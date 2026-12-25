@@ -1,0 +1,1006 @@
+//! The map: vehicles and their tracks over tiles, in 2D or (on request) 3D. The 3D view exists only
+//! while it is open.
+
+use std::time::Instant;
+
+use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, Stroke, Vec2};
+use serde::{Deserialize, Serialize};
+
+use crate::cache::TileCache;
+use crate::camera::{Camera, MAX_ZOOM, MIN_ZOOM, lat_lon, world};
+use crate::dock::{Pane, Panel, Screen};
+use crate::gpu::{TileInstance, ViewGpu};
+use crate::map_edit::{MissionLayer, Space, View};
+use crate::map_ui::{self, MapCx, MapUi, cursor, guided, jump, layers, vehicles};
+use crate::map_world::{MapWorld, Track};
+use crate::mission::geo::LatLon;
+use crate::mission::layers::{self as lists, Role};
+use crate::motion::Pose;
+use crate::plan::Plan;
+use crate::review::on_map::LogLayers;
+use crate::settings::Key;
+use crate::sim::flag::StartFlag;
+use crate::terrain::{Frame, MAX_DIST, MIN_DIST, Orbit, Terrain3d};
+use crate::terrain_gpu::{GpuAltitudes, VehicleInstance};
+use crate::tiles::{MapLayer, MapType, TileKey};
+
+/// Levels above the shown one that are loaded first, to stand in for it.
+const COARSE_BY: u8 = 3;
+
+/// One map: where it looks and what it shows. What maps have in common is in [`MapWorld`].
+pub struct MapView {
+    pub camera: Camera,
+    /// FLIGHT: keep the selected vehicle in the center.
+    pub follow: bool,
+    map_type: MapType,
+    /// Of the map type, with their numbers.
+    layers: Vec<(u16, MapLayer)>,
+    gpu: ViewGpu,
+    pub mission: MissionLayer,
+    pub sim_start: StartFlag,
+    instances: Vec<TileInstance>,
+    wanted: Vec<TileKey>,
+    pub three_d: Option<Terrain3d>,
+    /// The 3D view to open when the map is seen (again): a hidden map holds none.
+    closed_3d: Option<Orbit>,
+    /// Physical size of the map last drawn.
+    pub size_px: [f64; 2],
+    /// What lies over it.
+    pub over: MapUi,
+    /// It shows a flight: a Flight Map, unless the plan is being edited on it (`planning`).
+    pub(crate) flight: bool,
+    /// A Flight Map on which "Edit plan" is on, until Done. Not remembered.
+    planning: bool,
+    ease: Option<Ease>,
+    /// Of the vehicles whose first position was shown ([`MapWorld::epoch`]).
+    fixed: Option<u64>,
+    pub(crate) keys: Keys,
+    /// Remember the view.
+    keep: bool,
+    /// The Log Map (REVIEW): what it shows of the log.
+    pub log: Option<LogLayers>,
+    /// Its tracks (2D and 3D).
+    lines: Vec<Track>,
+    /// Where the last 3D picture was taken from.
+    frame: Option<Frame>,
+}
+
+/// Where one map keeps what it is, as the app saves it. A Mission Map's first copy has keys apart
+/// from the Flight Map's, and so has a first copy on another screen than its own: a window popped
+/// out of one screen shows along with the next.
+pub(crate) struct Keys {
+    follow: Key<bool>,
+    view: Key<Option<SavedView>>,
+    orbit: Key<Option<SavedOrbit>>,
+    map_type: Key<String>,
+    /// While it shows a flight, and while the plan is edited on it.
+    pub hidden: [Key<Vec<String>>; 2],
+}
+
+impl Keys {
+    fn new(screen: Screen, pane: &Pane) -> Self {
+        let home = if pane.panel == Panel::Map { Screen::Flight } else { Screen::Mission };
+        if !pane.copy.is_empty() || screen == home {
+            return Self::at(pane, &pane.copy);
+        }
+        let keys = Self::at(pane, &String::from(screen));
+        // Never seen: as the one at home.
+        if keys.map_type.get().is_empty() {
+            let first = Self::at(pane, "");
+            keys.follow.set(&first.follow.get());
+            keys.view.set(&first.view.get());
+            keys.orbit.set(&first.orbit.get());
+            keys.map_type.set(&first.map_type.get());
+            (0..2).for_each(|i| keys.hidden[i].set(&first.hidden[i].get()));
+        }
+        keys
+    }
+
+    fn at(pane: &Pane, copy: &str) -> Self {
+        const FOLLOW: Key<bool> = Key::new("omniMap.follow", || true);
+        const VIEWS: [Key<Option<SavedView>>; 2] = [Key::new("omniMap.view", || None), Key::new("omniMap.planView", || None)];
+        const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
+        const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
+        let i = usize::from(pane.panel != Panel::Map);
+        Self {
+            follow: FOLLOW.at(copy),
+            view: VIEWS[i].at(copy),
+            orbit: ORBITS[i].at(copy),
+            map_type: TYPES[i].at(copy),
+            hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
+        }
+    }
+}
+
+/// MapLibre counts zoom in tiles of 512 px: one less than here.
+const MAPLIBRE_ZOOM: f64 = 1.0;
+/// At least this near when centering on a vehicle: at its first position, and on Center.
+const FIRST_ZOOM: f64 = 16.0;
+const CENTER_ZOOM: f64 = 17.0;
+
+/// The 3D view as it was left.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct SavedOrbit {
+    /// Longitude, latitude.
+    center: [f64; 2],
+    bearing: f64,
+    tilt: f64,
+    dist: f64,
+}
+
+impl SavedOrbit {
+    fn of(o: &Orbit) -> Self {
+        let (lat, lon) = lat_lon(o.pivot);
+        Self {
+            center: [lon, lat],
+            bearing: o.bearing,
+            tilt: o.tilt,
+            dist: o.dist,
+        }
+    }
+
+    fn orbit(&self) -> Option<Orbit> {
+        let [lon, lat] = self.center;
+        let ok = lat.abs() <= 90.0 && lon.abs() <= 180.0 && (self.bearing + self.tilt + self.dist).is_finite();
+        ok.then(|| Orbit {
+            pivot: world(lat, lon),
+            alt: 0.0,
+            bearing: self.bearing.rem_euclid(360.0),
+            tilt: self.tilt.clamp(3.0, 90.0),
+            dist: self.dist.clamp(MIN_DIST, MAX_DIST),
+        })
+    }
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct SavedView {
+    /// Longitude, latitude.
+    center: [f64; 2],
+    zoom: f64,
+}
+
+impl SavedView {
+    fn camera(&self) -> Option<Camera> {
+        let ([lon, lat], zoom) = (self.center, self.zoom + MAPLIBRE_ZOOM);
+        let ok = lat.abs() <= 90.0 && lon.abs() <= 180.0 && zoom.is_finite();
+        ok.then(|| Camera::at(lat, lon, zoom.clamp(MIN_ZOOM, MAX_ZOOM)))
+    }
+
+    fn of(c: &Camera) -> Self {
+        let (lat, lon) = lat_lon([c.x, c.y]);
+        Self {
+            center: [lon, lat],
+            zoom: c.zoom - MAPLIBRE_ZOOM,
+        }
+    }
+}
+
+/// The view on its way somewhere.
+struct Ease {
+    from: Camera,
+    to: Camera,
+    start: Instant,
+    s: f64,
+}
+
+impl MapView {
+    /// `camera`: look there, and remember nothing (benchmarks, trials); else as it was left.
+    pub fn new(w: &MapWorld, (screen, pane): (Screen, &Pane), camera: Option<Camera>, map_type: Option<MapType>) -> Self {
+        let (keys, flight) = (Keys::new(screen, pane), pane.panel == Panel::Map);
+        let keep = camera.is_none();
+        let map_type = map_type.or_else(|| MapType::from_id(&keys.map_type.get())).unwrap_or(MapType::Satellite);
+        let left = || keys.view.get().and_then(|v| v.camera());
+        // Meigs Field, MCS's default location.
+        let camera = camera.or_else(left).unwrap_or_else(|| Camera::at(41.859_374_7, -87.608_471_8, 15.0));
+        let mut map = Self {
+            camera,
+            follow: keep && keys.follow.get(),
+            map_type,
+            layers: Vec::new(),
+            gpu: ViewGpu::new(&w.gpu),
+            mission: MissionLayer::default(),
+            sim_start: StartFlag::default(),
+            instances: Vec::new(),
+            wanted: Vec::new(),
+            three_d: None,
+            closed_3d: keys.orbit.get().filter(|_| keep).and_then(|o| o.orbit()),
+            size_px: [0.0; 2],
+            over: MapUi::default(),
+            flight,
+            planning: false,
+            ease: None,
+            fixed: (!keep).then_some(w.epoch),
+            keys,
+            keep,
+            log: None,
+            lines: Vec::new(),
+            frame: None,
+        };
+        map.set_map_type(map_type);
+        map
+    }
+
+    /// A map opened beside another starts with what that one shows.
+    pub fn start_as(&mut self, other: &Self) {
+        self.camera = other.camera;
+        self.closed_3d = other.three_d.as_ref().map(|t| t.orbit).or(other.closed_3d);
+        self.fixed = other.fixed;
+        self.set_map_type(other.map_type);
+        self.set_follow((other.flight || other.planning) && other.follow);
+        (0..2).for_each(|i| self.keys.hidden[i].set(&other.keys.hidden[i].get()));
+        self.save();
+    }
+
+    /// Remember where it was left (at rest: not while it moves with the vehicle).
+    pub fn save(&self) {
+        if !self.keep {
+            return;
+        }
+        let orbit = self.three_d.as_ref().map(|t| t.orbit).or(self.closed_3d);
+        self.keys.view.set(&Some(SavedView::of(&self.shown_view())));
+        self.keys.orbit.set(&orbit.as_ref().map(SavedOrbit::of));
+        self.keys.map_type.set(&self.map_type.id().into());
+    }
+
+    /// Not seen now: it keeps no 3D view, only where that looked.
+    pub fn hide(&mut self) {
+        if let Some(t) = self.three_d.take() {
+            self.closed_3d = Some(t.orbit);
+        }
+    }
+
+    pub fn set_follow(&mut self, on: bool) {
+        // While planning it doesn't follow: moving the map then says nothing about after Done.
+        if self.follow != on && !self.planning {
+            self.follow = on;
+            if self.keep {
+                self.keys.follow.set(&on);
+            }
+        }
+    }
+
+    pub fn role(&self) -> Role {
+        match (&self.log, self.flight) {
+            (Some(_), _) => Role::Log,
+            (None, true) => Role::Flight,
+            (None, false) => Role::Plan,
+        }
+    }
+
+    /// The plan is edited on this Flight Map ("Edit plan").
+    pub fn planning(&self) -> bool {
+        self.planning
+    }
+
+    fn set_planning(&mut self, on: bool) {
+        (self.planning, self.flight) = (on, !on);
+    }
+
+    /// The setting with the layers hidden now.
+    pub(crate) fn hidden(&self) -> &Key<Vec<String>> {
+        &self.keys.hidden[usize::from(!self.flight)]
+    }
+
+    /// The vehicle kept in the center.
+    fn following(&self, w: &MapWorld) -> Option<u8> {
+        w.selected.filter(|_| self.flight && self.follow)
+    }
+
+    /// What it shows, in 2D.
+    pub fn shown_view(&self) -> Camera {
+        let orbit = self.three_d.as_ref().map(|t| t.orbit).or(self.closed_3d);
+        orbit.map_or(self.camera, |o| o.to_2d(self.size_px[1].max(100.0)))
+    }
+
+    /// The vehicles it draws: a Flight Map all of them, a Mission Map the selected one, the Log Map
+    /// (a flight of the past) none.
+    fn drawn(&self, w: &MapWorld) -> impl Fn(u8) -> bool + use<> {
+        let (live, flight, selected) = (self.log.is_none(), self.flight, w.selected);
+        move |id| live && (flight || selected == Some(id))
+    }
+
+    /// Where the view is, or will be.
+    pub fn going_to(&self) -> Camera {
+        self.ease.as_ref().map_or(self.camera, |e| e.to)
+    }
+
+    pub fn ease_to(&mut self, to: Camera, s: f64) {
+        self.ease = Some(Ease {
+            from: self.camera,
+            to,
+            start: Instant::now(),
+            s,
+        });
+    }
+
+    /// Show this place, as near as now or nearer.
+    fn go(&mut self, lat: f64, lon: f64, least: f64) {
+        match &mut self.three_d {
+            Some(t) => {
+                let o = Orbit::from_2d(&Camera::at(lat, lon, least), self.size_px[1].max(100.0));
+                (t.orbit.pivot, t.orbit.dist) = (o.pivot, t.orbit.dist.min(o.dist));
+            }
+            None => self.ease_to(Camera::at(lat, lon, self.camera.zoom.max(least)), 0.6),
+        }
+    }
+
+    pub fn center_on_vehicle(&mut self, w: &MapWorld) {
+        let shown = w.selected.and_then(|id| w.vehicles.get(&id)?.motion.shown(Instant::now()));
+        if let Some(p) = shown {
+            self.go(p.lat, p.lon, CENTER_ZOOM);
+        }
+    }
+
+    /// The Log Map (REVIEW): the log's tracks and mission, no vehicles, and nothing remembered.
+    /// `look`: where it starts.
+    pub fn for_log(w: &MapWorld, look: Option<(Camera, MapType)>) -> Self {
+        let pane = Pane {
+            panel: Panel::LogMap,
+            copy: Default::default(),
+        };
+        let (camera, map_type) = look.unzip();
+        let mut map = Self::new(w, (Screen::Review, &pane), camera, map_type);
+        map.keep = false;
+        map.log = Some(LogLayers::default());
+        map
+    }
+
+    /// The Log Map, with the log's mission as `plan`; what else is on it is drawn over it.
+    pub fn ui_log(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, rect: egui::Rect, plan: &mut Plan, cx: &MapCx<'_>) -> egui::Response {
+        self.mission.show(false);
+        let response = ui.allocate_rect(rect, Sense::click_and_drag());
+        let ppp = f64::from(ui.ctx().pixels_per_point());
+        if self.three_d.is_some() {
+            self.ui_3d(w, ui, &response, ppp, plan, cx);
+        } else {
+            self.ui_2d(w, ui, &response, ppp, plan, cx);
+        }
+        let scale = self.three_d.is_none().then(|| cursor::meters_per_point(&self.camera, ppp));
+        let credit = self.credits();
+        self.over.cursor.ui(ui, rect, &w.height_source, &credit, scale);
+        response
+    }
+
+    /// The Log Map's tracks, on no other map.
+    pub fn set_lines(&mut self, w: &MapWorld, lines: impl Iterator<Item = (Color32, Vec<([f64; 2], f32)>)>) {
+        self.lines = lines
+            .map(|(color, points)| {
+                let mut l = Track::new(color, 2.5);
+                l.append(&w.gpu, &points);
+                l
+            })
+            .collect();
+    }
+
+    /// Where a point (altitude: m AMSL) is in the picture last drawn in `rect`.
+    pub fn place(&self, rect: egui::Rect, ppp: f64, w: [f64; 2], alt: f64) -> Option<Pos2> {
+        let Some(f) = self.frame.filter(|_| self.three_d.is_some()) else {
+            let camera = self.camera;
+            return Some(View { camera, rect, ppp }.screen(w));
+        };
+        let (p, _) = f.project(f.local(w, alt))?;
+        Some(rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32))
+    }
+
+    pub fn map_type(&self) -> MapType {
+        self.map_type
+    }
+
+    pub fn set_map_type(&mut self, t: MapType) {
+        self.map_type = t;
+        self.layers = t.layers().iter().map(|l| (l.number(), *l)).collect();
+    }
+
+    /// Heights still to be loaded for it.
+    pub fn heights_pending(&self) -> usize {
+        self.three_d.as_ref().map_or(0, Terrain3d::tiles_pending)
+    }
+
+    /// Tiles (3D: pieces of ground) in the last frame.
+    pub fn tiles_drawn(&self) -> usize {
+        self.three_d.as_ref().map_or(self.instances.len(), |t| t.chunks.len())
+    }
+
+    /// Move the view so that all these show.
+    pub fn show_all(&mut self, points: &[LatLon]) {
+        let points: Vec<_> = points.iter().map(|p| world(p.0, p.1)).collect();
+        self.show_points(&points, 0.4);
+    }
+
+    /// What Fit shows: the plan and, where the vehicle's lists are drawn, those.
+    pub(crate) fn to_fit(&self, plan: &Plan, cx: &MapCx<'_>) -> Vec<LatLon> {
+        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        let mut out = if self.flight && !shown.lists.iter().any(|l| l[1]) {
+            Vec::new()
+        } else {
+            plan.extent()
+        };
+        if self.flight && shown.lists.iter().any(|l| l[0]) {
+            out.extend(cx.shown.vehicle.extent());
+        }
+        out
+    }
+
+    /// Move the view so that these show; `s`: in this time.
+    pub fn show_points(&mut self, points: &[[f64; 2]], s: f64) {
+        if points.is_empty() {
+            return;
+        }
+        self.set_follow(false);
+        let mut c = self.camera;
+        c.fit(points.iter().copied(), self.size_px);
+        match &mut self.three_d {
+            Some(t) => {
+                let o = Orbit::from_2d(&c, self.size_px[1]);
+                (t.orbit.pivot, t.orbit.dist) = (o.pivot, o.dist);
+            }
+            None => self.ease_to(c, s),
+        }
+    }
+
+    /// Open the 3D view on what the 2D map shows, or go back.
+    pub fn set_three_d(&mut self, on: bool, w: &MapWorld, ctx: &egui::Context) {
+        let height = self.size_px[1].max(100.0);
+        self.closed_3d = None;
+        if !on {
+            if let Some(t) = self.three_d.take() {
+                self.camera = t.orbit.to_2d(height);
+            }
+            for t in self.mission.tracks_mut().chain(&mut self.lines) {
+                t.gpu_alts = GpuAltitudes::default();
+            }
+        } else if self.three_d.is_none() {
+            let wake = ctx.clone();
+            let orbit = Orbit::from_2d(&self.camera, height);
+            let heights = w.height_source.clone().another();
+            self.three_d = Some(Terrain3d::new(&w.render, &w.cache.atlas, heights, orbit, move || wake.request_repaint()));
+        }
+    }
+
+    /// `plan` is the user's; the vehicle's lists are in `cx`. A Flight Map shows both, edits none.
+    pub fn ui(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) {
+        let flight = self.flight;
+        self.mission.show(!flight);
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+        let ppp = f64::from(ui.ctx().pixels_per_point());
+        self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
+        if let Some(o) = self.closed_3d {
+            self.set_three_d(true, w, ui.ctx());
+            if let Some(t) = &mut self.three_d {
+                t.orbit = o;
+            }
+        }
+        if self.three_d.is_some() {
+            self.ui_3d(w, ui, &response, ppp, plan, cx);
+        } else {
+            self.ui_2d(w, ui, &response, ppp, plan, cx);
+        }
+        let scale = self.three_d.is_none().then(|| cursor::meters_per_point(&self.camera, ppp));
+        let credit = self.credits();
+        ui.scope(|ui| {
+            ui.set_clip_rect(rect.intersect(ui.clip_rect()));
+            self.over.cursor.ui(ui, rect, &w.height_source, &credit, scale);
+            if flight {
+                let bearing = self.three_d.as_ref().map_or(0.0, |t| t.orbit.bearing as f32);
+                self.over.wind.ui(ui, rect.right_top() + egui::vec2(-47.0, 10.0), cx.vehicle, bearing);
+            }
+            self.controls(w, ui, rect, plan, cx);
+            self.banner(ui, rect, cx.vehicle.is_some_and(|v| v.armed));
+        });
+        if std::mem::take(&mut self.over.edit_plan) {
+            self.set_planning(true);
+            ui.ctx().request_repaint();
+        }
+        if let Some((lat, lon)) = self.over.dialogs(ui.ctx(), cx, &w.targets) {
+            self.fixed = Some(w.epoch);
+            self.set_follow(false);
+            self.go(lat, lon, jump::ZOOM);
+        }
+    }
+
+    /// A Flight Map with the plan on it is framed, so it is never taken for a flying one. While the
+    /// vehicle is armed any map that edits the plan says so.
+    fn banner(&mut self, ui: &mut egui::Ui, rect: egui::Rect, armed: bool) {
+        if self.flight || self.log.is_some() || !(self.planning || armed) {
+            return;
+        }
+        let t = crate::theme::of(ui.ctx());
+        let color = if armed { t.warn } else { t.accent };
+        if self.planning {
+            ui.painter().rect_stroke(rect, 0.0, Stroke::new(3.0, color), egui::StrokeKind::Inside);
+        }
+        let text = if armed {
+            "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+        } else {
+            "Editing the plan"
+        };
+        let mut done = false;
+        let at = rect.center_top() + egui::vec2(0.0, 10.0);
+        egui::Area::new(ui.scope_id().with("planning"))
+            .order(egui::Order::Middle)
+            .pivot(Align2::CENTER_TOP)
+            .fixed_pos(at)
+            .constrain_to(rect)
+            .show(ui.ctx(), |ui| {
+                let frame = egui::Frame::new().fill(t.bg_panel).stroke(Stroke::new(1.0, color)).corner_radius(4.0);
+                frame.inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(text).color(if armed { t.warn } else { t.text }));
+                        done = self.planning && ui.button("Done").on_hover_text("Back to Flight mode").clicked();
+                    });
+                });
+            });
+        if done {
+            self.set_planning(false);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// The map's own menu (FLIGHT), or its items in the mission's.
+    fn menus(&mut self, w: &mut MapWorld, response: &egui::Response, plan: &mut Plan, space: &Space<'_>, cx: &MapCx<'_>) {
+        // (The Log Map has its own.)
+        if self.log.is_some() {
+            return;
+        }
+        if let Some(p) = response.interact_pointer_pos().filter(|_| response.secondary_clicked()) {
+            self.over.menu_at = (space.ground)(p);
+        }
+        let over = &mut self.over;
+        let sim = &mut self.sim_start;
+        self.mission.menu(response, plan, cx.shown.of_plan, space, |ui, at| {
+            over.map_items(ui, at);
+            sim.menu_item(ui, at.0, at.1);
+        });
+        if self.flight && self.over.flight_menu(response, cx, &w.targets, |ui, (lat, lon)| sim.menu_item(ui, lat, lon)) {
+            w.clear_tracks();
+        }
+    }
+
+    /// Smoothly on to where it was sent. True while on the way.
+    fn easing(&mut self, now: Instant) -> bool {
+        let Some(e) = &self.ease else { return false };
+        let x = (now.saturating_duration_since(e.start).as_secs_f64() / e.s).min(1.0);
+        let x = x * x * (3.0 - 2.0 * x);
+        let far = e.from.to_px([e.to.x, e.to.y]);
+        // Too far to see the way: there at once.
+        if x >= 1.0 || far[0].hypot(far[1]) > 4.0 * self.size_px[0].max(500.0) {
+            self.camera = e.to;
+            self.ease = None;
+            return true;
+        }
+        let mut c = e.from;
+        c.zoom += (e.to.zoom - e.from.zoom) * x;
+        // As much of the way as looks even while zooming.
+        let k = if (e.to.zoom - e.from.zoom).abs() < 1e-6 {
+            x
+        } else {
+            (1.0 - (e.from.zoom - c.zoom).exp2()) / (1.0 - (e.from.zoom - e.to.zoom).exp2())
+        };
+        let dx = e.to.x - e.from.x;
+        c.x = (e.from.x + (dx - dx.round()) * k).rem_euclid(1.0);
+        c.y = e.from.y + (e.to.y - e.from.y) * k;
+        self.camera = c;
+        true
+    }
+
+    /// The vehicle whose icon is there.
+    fn vehicle_at(w: &MapWorld, view: &View, p: Pos2, now: Instant) -> Option<u8> {
+        w.vehicles.iter().rev().find_map(|(id, v)| {
+            let pose = v.motion.shown(now)?;
+            (view.screen(world(pose.lat, pose.lon)).distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
+        })
+    }
+
+    fn ui_2d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
+        let now = Instant::now();
+        let rect = response.rect;
+        // On the markers as they were drawn last: what the user aimed at.
+        let seen = View {
+            camera: self.camera,
+            rect,
+            ppp,
+        };
+        let (screen, ground) = (|w, _| Some(seen.screen(w)), |p| Some(seen.lat_lon(p)));
+        let space = Space {
+            rect,
+            screen: &screen,
+            ground: &ground,
+        };
+        self.menus(w, response, plan, &space, cx);
+        // The measuring tool first, then the vehicles, then the mission.
+        let measuring = self.over.measure.input(ui, response, |p| Some(seen.lat_lon(p)));
+        let pointed = response
+            .hover_pos()
+            .filter(|_| !measuring && self.flight)
+            .and_then(|p| Self::vehicle_at(w, &seen, p, now));
+        if let Some(id) = pointed {
+            response.clone().on_hover_text_at_pointer(format!("System {id}"));
+        }
+        let picked = pointed.filter(|_| response.clicked());
+        w.selected = picked.or(w.selected);
+        let dragging = !measuring && picked.is_none() && self.mission.edit(ui, response, plan, &space);
+        if response.dragged() && !dragging {
+            let d = response.drag_delta();
+            if d != Vec2::ZERO {
+                self.set_follow(false);
+                self.fixed = Some(w.epoch);
+                self.ease = None;
+                self.camera.pan_px(f64::from(d.x) * ppp, f64::from(d.y) * ppp);
+            }
+        }
+        if let Some(p) = response.hover_pos() {
+            let levels = zoom_levels(ui);
+            self.over.cursor.moved(seen.lat_lon(p), self.camera.zoom);
+            if levels != 0.0 {
+                self.ease = None;
+                // Following: zoom about the vehicle, which stays in the center.
+                let at = if self.following(w).is_some() { [0.0; 2] } else { seen.from_center(p) };
+                self.camera.zoom_at(levels, at);
+            }
+        }
+        if self.easing(now) {
+            ui.ctx().request_repaint();
+        }
+        let first = w.selected.filter(|_| self.fixed != Some(w.epoch) && self.flight);
+        if let Some(p) = first.and_then(|id| w.vehicles.get(&id)?.motion.shown(now)) {
+            self.fixed = Some(w.epoch);
+            self.ease = None;
+            self.camera = Camera::at(p.lat, p.lon, self.camera.zoom.max(FIRST_ZOOM));
+        }
+        if let Some(p) = self.followed(w, now) {
+            [self.camera.x, self.camera.y] = world(p.lat, p.lon);
+        }
+
+        self.lay_out(&mut w.cache);
+        let view = View {
+            camera: self.camera,
+            rect,
+            ppp,
+        };
+        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
+            ui.ctx().request_repaint();
+        }
+        let (screen, ground) = (|w, _| Some(view.screen(w)), |p| Some(view.lat_lon(p)));
+        let space = Space {
+            rect,
+            screen: &screen,
+            ground: &ground,
+        };
+        self.mission.place(&space);
+        let start = world(self.sim_start.at.0, self.sim_start.at.1);
+        // A map watching a flight never jumps.
+        if self.sim_start.take_moved() && w.vehicles.is_empty() && !rect.contains(view.screen(start)) {
+            [self.camera.x, self.camera.y] = start;
+            ui.ctx().request_repaint();
+        }
+
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, 0.0, Color32::from_gray(40));
+        let hidden = self.hidden().get();
+        let on = |l: &layers::Layer| !self.flight || l.shown(&hidden);
+        let tracks = self.flight && on(&layers::TRACK);
+        // The Log Map shows a flight of the past: nothing of the vehicles there are now.
+        let live = self.log.is_none();
+        let of_vehicles = w.vehicles.values().filter(|_| tracks).map(|v| &v.track);
+        let shared = w.lines.iter().filter(|_| live);
+        let lines = shared.chain(&self.lines).chain(self.mission.tracks()).chain(of_vehicles).map(|t| &t.line);
+        // The areas of the plan lie between the tiles and the lines.
+        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, &self.instances, std::iter::empty()));
+        self.mission.under(&painter, &space);
+        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, &[], lines));
+        let place = |lat, lon| Some(view.screen(world(lat, lon)));
+        if self.flight && on(&layers::GUIDED) {
+            for (id, t) in w.targets.list() {
+                let radius = cx.params.view();
+                let circle = Some(id).filter(|id| cx.vehicle.is_some_and(|v| v.sysid == *id));
+                guided::paint(&painter, &t, circle.and_then(|_| guided::loiter(&radius)), place);
+            }
+        }
+        let markers = self.mission.markers(plan, &cx.shown, &view, true);
+        painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
+        self.mission.over(&painter, &cx.shown, &space, |_| 0.0);
+
+        let mut moving = false;
+        let drawn = self.drawn(w);
+        let (heading, bearing) = (self.flight && on(&layers::HEADING), self.flight && on(&layers::BEARING));
+        for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
+            if self.flight
+                && let Some(h) = v.home.and_then(|(lat, lon)| place(lat, lon)).filter(|h| map_ui::seen(rect, *h, 12.0))
+            {
+                vehicles::home(&painter, h);
+            }
+            let Some(pose) = v.motion.shown(now) else { continue };
+            moving |= v.motion.moving(now);
+            let p = view.screen(world(pose.lat, pose.lon));
+            // From the last message's position to where smoothing draws the vehicle.
+            if let Some((last, _)) = v.last_point.filter(|_| tracks) {
+                painter.line_segment([view.screen(last), p], Stroke::new(v.track.line.width, v.track.line.color));
+            }
+            if !map_ui::seen(rect, p, 220.0) {
+                continue;
+            }
+            if heading {
+                vehicles::nav_line(&painter, p, pose.angles[2] as f32, vehicles::HEADING);
+            }
+            if bearing
+                && v.nav.is_some()
+                && let Some(to) = v.bearing.at(&pose, now)
+            {
+                vehicles::nav_line(&painter, p, to as f32, vehicles::BEARING);
+            }
+            let color = vehicles::color(v.connected, Some(*id) == w.selected);
+            vehicles::icon(&painter, p, pose.angles[2] as f32, v.class, color);
+        }
+        self.sim_start.paint(&painter, view.screen(start));
+        self.over.measure.paint(&painter, place);
+        if moving {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn followed(&self, w: &MapWorld, now: Instant) -> Option<Pose> {
+        w.vehicles.get(&self.following(w)?)?.motion.shown(now)
+    }
+
+    /// Drag: move over the ground. Right-drag: turn and tilt. Wheel: nearer, further.
+    fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
+        let now = Instant::now();
+        let rect = response.rect;
+        let followed = self.followed(w, now);
+        let Some(mut view_3d) = self.three_d.take() else { return };
+        let t = &mut view_3d;
+        let mut editing = false;
+        // On the markers as they were drawn last: what the user aimed at.
+        if let Some(frame) = self.frame {
+            let heights = &t.heights;
+            let screen = project_3d(frame, rect, ppp);
+            let ground = |p: Pos2| {
+                let d = (p - rect.center()) * ppp as f32;
+                let at = frame.ground_at([f64::from(d.x), f64::from(d.y)], |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
+                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+            };
+            let space = Space {
+                rect,
+                screen: &screen,
+                ground: &ground,
+            };
+            self.menus(w, response, plan, &space, cx);
+            editing = self.mission.edit(ui, response, plan, &space);
+        }
+        if !editing && response.dragged_by(PointerButton::Primary) && response.drag_delta() != Vec2::ZERO {
+            self.set_follow(false);
+        }
+        let selected = w.selected;
+        let drawn = self.drawn(w);
+        let d = response.drag_delta();
+        if d != Vec2::ZERO && !editing {
+            if response.dragged_by(PointerButton::Primary) {
+                t.orbit.pan_px(f64::from(d.x) * ppp, f64::from(d.y) * ppp, self.size_px[1]);
+            } else {
+                t.orbit.bearing = (t.orbit.bearing + f64::from(d.x) * 0.3).rem_euclid(360.0);
+                t.orbit.tilt = (t.orbit.tilt + f64::from(d.y) * 0.3).clamp(3.0, 90.0);
+            }
+        }
+        if response.hovered() {
+            t.orbit.dist = (t.orbit.dist * (-zoom_levels(ui)).exp2()).clamp(MIN_DIST, MAX_DIST);
+        }
+        if let Some(p) = &followed {
+            t.orbit.pivot = world(p.lat, p.lon);
+        }
+
+        let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
+        let (frame, mut more) = t.lay_out(&mut w.cache, &self.layers, self.size_px, followed.map(|p| p.alt), dt);
+        self.frame = Some(frame);
+
+        let screen = project_3d(frame, rect, ppp);
+        let space = Space {
+            rect,
+            screen: &screen,
+            ground: &|_| None,
+        };
+        let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
+        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
+        self.mission.place(&space);
+        let start = world(self.sim_start.at.0, self.sim_start.at.1);
+        let ground = f64::from(t.heights.ground(start).unwrap_or(0.0));
+        let start_at = screen(start, ground);
+        if self.sim_start.take_moved() && w.vehicles.is_empty() && !start_at.is_some_and(|p| rect.contains(p)) {
+            t.orbit.pivot = start;
+            more = true;
+        }
+
+        let mut instances = Vec::new();
+        let mut labels = Vec::new();
+        let live = self.log.is_none();
+        for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
+            let Some(pose) = v.motion.shown(now) else { continue };
+            more |= v.motion.moving(now);
+            let color = vehicles::color(v.connected, Some(*id) == selected);
+            instances.push(vehicle_instance(&frame, &pose, color));
+            labels.extend(screen(world(pose.lat, pose.lon), pose.alt).map(|p| (p, *id)));
+        }
+        for track in w
+            .vehicles
+            .values_mut()
+            .map(|v| &mut v.track)
+            .filter(|_| self.flight)
+            .chain(w.lines.iter_mut().filter(|_| live))
+            .chain(&mut self.lines)
+            .chain(self.mission.tracks_mut())
+        {
+            track.gpu_alts.sync(&t.gpu, &track.alts);
+        }
+        let lines = w
+            .lines
+            .iter()
+            .filter(|_| live)
+            .chain(w.vehicles.values().map(|v| &v.track).filter(|_| self.flight))
+            .chain(&self.lines)
+            .chain(self.mission.tracks())
+            .map(|t| (&t.line, &t.gpu_alts));
+        let edge = t.edge();
+        let painter = ui.painter_at(rect);
+        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, &t.chunks, &instances, lines));
+        let view = View {
+            camera: self.camera,
+            rect,
+            ppp,
+        };
+        self.mission.under(&painter, &space);
+        let markers = self.mission.markers(plan, &cx.shown, &view, false);
+        painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
+        self.mission
+            .over(&painter, &cx.shown, &space, |p| f64::from(t.heights.ground(world(p.0, p.1)).unwrap_or(0.0)));
+        if let Some(p) = start_at {
+            self.sim_start.paint(&painter, p);
+        }
+        for (p, id) in labels {
+            painter.text(p + egui::vec2(14.0, -14.0), Align2::LEFT_BOTTOM, id, FontId::proportional(13.0), Color32::WHITE);
+        }
+        self.three_d = Some(view_3d);
+        if more {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// Whose pictures and heights are shown.
+    fn credits(&self) -> String {
+        let terrain = self.three_d.as_ref().map(|_| crate::heights::LAYERS).unwrap_or_default();
+        let all = self.map_type.layers().iter().chain(terrain).map(|l| l.attribution);
+        all.collect::<Vec<_>>().join(" | ")
+    }
+
+    /// This frame's tiles: what to draw (`instances`) and what to load.
+    fn lay_out(&mut self, cache: &mut TileCache) {
+        self.instances.clear();
+        self.wanted.clear();
+        let (cam, scale) = (self.camera, self.camera.scale());
+        let half = [self.size_px[0] / 2.0, self.size_px[1] / 2.0];
+        let mut ring = Vec::new();
+        let mut shown = Vec::new();
+        let mut coarse = Vec::new();
+
+        for (li, &(number, layer)) in self.layers.iter().enumerate() {
+            let z = (cam.zoom.round() as u8).min(layer.max_zoom);
+            let n = f64::from(1u32 << z);
+            let range = |c: f64, half: f64| (((c - half / scale) * n).floor() as i64, ((c + half / scale) * n).floor() as i64);
+            let ((x0, x1), (y0, y1)) = (range(cam.x, half[0]), range(cam.y, half[1]));
+            let key = |x: i64, y: i64| TileKey {
+                layer: number,
+                z,
+                x: x.rem_euclid(n as i64) as u32,
+                y: y as u32,
+            };
+            let center = [cam.x * n - 0.5, cam.y * n - 0.5];
+            for y in (y0 - 1).max(0)..=(y1 + 1).min(n as i64 - 1) {
+                for x in x0 - 1..=x1 + 1 {
+                    let k = key(x, y);
+                    let load = cache.should_load(&k);
+                    if x < x0 || x > x1 || y < y0 || y > y1 {
+                        if load {
+                            ring.push((0.0, k));
+                        }
+                        continue;
+                    }
+                    if load {
+                        shown.push(((x as f64 - center[0]).hypot(y as f64 - center[1]), k));
+                        if z >= COARSE_BY {
+                            let up = k.parent(COARSE_BY);
+                            if cache.should_load(&up) && !coarse.contains(&up) {
+                                coarse.push(up);
+                            }
+                        }
+                    }
+                    // The same sum for the edges two neighbors share, so no gap shows between them.
+                    let rect = [
+                        ((x as f64 / n - cam.x) * scale) as f32,
+                        ((y as f64 / n - cam.y) * scale) as f32,
+                        (((x + 1) as f64 / n - cam.x) * scale) as f32,
+                        (((y + 1) as f64 / n - cam.y) * scale) as f32,
+                    ];
+                    if let Some(slot) = cache.show(k) {
+                        self.instances.push(TileInstance {
+                            rect,
+                            uv: [0.0, 0.0, 1.0, 1.0],
+                            slot,
+                        });
+                    } else if li == 0 || !cache.is_missing(&k) {
+                        // An upper layer has no tile where its service covers nothing: the one
+                        // below shows there, not a blurred parent.
+                        stand_in(&mut self.instances, cache, k, rect);
+                    }
+                }
+            }
+        }
+        // Most wanted last: around the view, then the view from its edges in, then the coarse ones.
+        shown.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.wanted.extend(ring.into_iter().chain(shown).map(|(_, k)| k));
+        self.wanted.extend(coarse);
+        cache.want(&mut self.wanted);
+    }
+}
+
+/// Until a tile is there: the nearest parent held, and the children held over it.
+fn stand_in(instances: &mut Vec<TileInstance>, cache: &mut TileCache, k: TileKey, rect: [f32; 4]) {
+    if let Some(p) = cache.nearest(k, k.z.saturating_sub(8)) {
+        instances.push(TileInstance {
+            rect,
+            uv: [p.u, p.v, p.u + p.size, p.v + p.size],
+            slot: p.slot,
+        });
+    }
+    let mid = [(rect[0] + rect[2]) / 2.0, (rect[1] + rect[3]) / 2.0];
+    for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        let child = TileKey {
+            z: k.z + 1,
+            x: k.x * 2 + dx,
+            y: k.y * 2 + dy,
+            ..k
+        };
+        if let Some(slot) = cache.show(child) {
+            let (l, r) = if dx == 0 { (rect[0], mid[0]) } else { (mid[0], rect[2]) };
+            let (t, b) = if dy == 0 { (rect[1], mid[1]) } else { (mid[1], rect[3]) };
+            instances.push(TileInstance {
+                rect: [l, t, r, b],
+                uv: [0.0, 0.0, 1.0, 1.0],
+                slot,
+            });
+        }
+    }
+}
+
+/// Where things are on the screen in the 3D view.
+fn project_3d(frame: Frame, rect: egui::Rect, ppp: f64) -> impl Fn([f64; 2], f64) -> Option<Pos2> {
+    move |w, alt| {
+        let (p, _) = frame.project(frame.local(w, alt))?;
+        Some(rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32))
+    }
+}
+
+fn zoom_levels(ui: &egui::Ui) -> f64 {
+    let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
+    f64::from(scroll) / 120.0 + f64::from(pinch).log2()
+}
+
+/// Turned as it flies, and never smaller than can be seen.
+fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32) -> VehicleInstance {
+    const LEAST_PX: f64 = 16.0;
+    let at = frame.local(world(pose.lat, pose.lon), pose.alt);
+    let away = (0..3).map(|i| (at[i] - frame.eye[i]).powi(2)).sum::<f64>().sqrt();
+    let m_per_px = away / f64::from(frame.view_proj_focal()) / (frame.size_px[1] / 2.0);
+    let [(sr, cr), (sp, cp), (sy, cy)] = pose.angles.map(|a| a.to_radians().sin_cos());
+    let ahead = [sy * cp, cy * cp, sp];
+    let level = [cy, -sy, 0.0];
+    let up = [-sy * sp, -cy * sp, cp];
+    // Rolling right lowers the right wing.
+    let right: [f64; 3] = std::array::from_fn(|i| level[i] * cr - up[i] * sr);
+    let four = |v: [f64; 3], w: f64| [v[0] as f32, v[1] as f32, v[2] as f32, w as f32];
+    VehicleInstance {
+        at: four(at, (LEAST_PX * m_per_px).max(2.0)),
+        right: four(right, 0.0),
+        ahead: four(ahead, 0.0),
+        color: color.to_array().map(|c| f32::from(c) / 255.0),
+    }
+}

@@ -46,7 +46,6 @@ use crate::vehicle::is_vehicle_heartbeat;
 
 /// SYSTEM > GCS Relay: the endpoints other ground stations connect to.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RelayConfig {
     /// Off: no endpoint runs (each keeps its settings).
@@ -56,7 +55,6 @@ pub struct RelayConfig {
 
 /// One place a secondary ground station connects to.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RelayEndpoint {
     /// Chosen by the UI; names the endpoint in [`RelayStatus`] and [`Relay::kick`].
@@ -73,7 +71,6 @@ pub struct RelayEndpoint {
 
 /// How secondaries reach an endpoint. Serialized as `{"kind":"udpServer","port":14552,…}` etc.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum RelayTransport {
     /// Listen for UDP; a ground station that sends anything (its heartbeat) gets the stream.
@@ -120,7 +117,6 @@ impl RelayTransport {
 
 /// What a secondary may send to the vehicle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RelayAccess {
     /// Nothing: it watches (and gets its reads answered by MCS, when that is on).
@@ -130,14 +126,12 @@ pub enum RelayAccess {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RelayStatus {
     pub endpoints: Vec<RelayEndpointStatus>,
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RelayEndpointStatus {
     pub id: String,
@@ -152,10 +146,8 @@ pub struct RelayEndpointStatus {
 
 /// A ground station on an endpoint.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RelayClientStatus {
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub id: u64,
     /// Its IP address and port, or the serial port.
     pub address: String,
@@ -165,16 +157,12 @@ pub struct RelayClientStatus {
     /// It uses MCS's own system id (255 unless changed in SYSTEM > Settings): the vehicle's answers to either go to both.
     pub same_sysid_as_mcs: bool,
     /// Milliseconds since it last sent something (None: never).
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub heard_ms_ago: Option<u64>,
     /// Messages sent on to the vehicle (control).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub to_vehicle: u64,
     /// Messages kept from the vehicle (monitor).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub blocked: u64,
     /// Requests MCS answered itself.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub answered: u64,
 }
 

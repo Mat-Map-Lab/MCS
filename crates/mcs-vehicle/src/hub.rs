@@ -35,7 +35,6 @@ use crate::tlog::Recorder;
 use crate::vehicle::{self, VehicleState};
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct StatusText {
     pub sysid: u8,
@@ -43,12 +42,10 @@ pub struct StatusText {
     pub severity: u8,
     pub text: String,
     /// Unix time in ms.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub time: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CommandAck {
     pub sysid: u8,
@@ -58,12 +55,10 @@ pub struct CommandAck {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkStatus {
     /// Which link ([`Hub::link_id`]): changes whenever a link opens or closes, so a page can
     /// tell its files and targets came from another link.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub link: u64,
     pub connected: bool,
     pub description: String,
@@ -91,15 +86,12 @@ pub enum HubEvent {
 
 /// What the UI gets on every tick.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     /// Changes whenever any telemetry changed; lets the poller skip identical frames.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
     /// The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
     /// arrives, what the UI holds are the old link's vehicles.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub link: u64,
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
@@ -114,7 +106,6 @@ pub struct Snapshot {
 
 /// A system / component heard on the link (Mission Planner's sysid list).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkComponent {
     pub sysid: u8,

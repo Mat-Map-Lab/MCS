@@ -39,14 +39,12 @@ const TRIES: u8 = 3;
 
 /// What a graph wants: the new samples of these values.
 #[derive(Debug, Clone, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct GraphRequest {
     pub sysid: u8,
     /// Readout, source or `named:` ids.
     pub ids: Vec<String>,
     /// `GraphSamples.next` of the last answer (0: everything kept).
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub after: u64,
     /// Ask the vehicle to send these values this often (at most 50); null: as it does already.
     pub hz: Option<u16>,
@@ -54,7 +52,6 @@ pub struct GraphRequest {
 
 /// The samples of the values a graph asked for.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct GraphSamples {
     /// Changes when the history starts over (another link, a jump in a played log): samples got
@@ -63,7 +60,6 @@ pub struct GraphSamples {
     /// The time now, ms on the samples' clock (it stands still while a played log is paused).
     pub now: f64,
     /// Ask for samples after this next time.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub next: u64,
     /// One per id asked for, in that order.
     pub series: Vec<GraphSeries>,
@@ -71,7 +67,6 @@ pub struct GraphSamples {
 
 /// New samples of one value, oldest first.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct GraphSeries {
     /// When, ms.
     pub t: Vec<f64>,

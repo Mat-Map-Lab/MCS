@@ -1,7 +1,0 @@
-/* VEHICLE > Passthrough: its rows apart (setup.css has the rest). */
-.passthrough > * + * {
-  margin-block-start: 10px;
-}
-.passthrough > h4 {
-  margin-block-start: 14px;
-}

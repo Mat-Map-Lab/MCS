@@ -34,7 +34,6 @@ pub const BUTTON: Duration = Duration::from_millis(400);
 
 /// A condition's live value, for the editor's ✓ / ✗.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ConditionLive {
     pub ok: bool,
@@ -381,7 +380,6 @@ impl Engine {
 
 /// A text an active function shows on the HUD.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct HudText {
     pub text: String,

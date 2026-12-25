@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 
 /// A value in a condition or an action parameter.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(untagged)]
 pub enum Scalar {
     Bool(bool),
@@ -48,7 +47,6 @@ pub fn js_number_text(n: f64) -> String {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum Match {
     #[default]
@@ -59,7 +57,6 @@ pub enum Match {
 /// How a condition compares. Choices: is / isNot (+ atLeast / below when ordered). Numbers:
 /// gt / lt / ge / le / between. Booleans: is. Text: contains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum Op {
     Is,
@@ -75,7 +72,6 @@ pub enum Op {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Condition {
     pub id: String,
@@ -88,12 +84,10 @@ pub struct Condition {
     pub values: Vec<Scalar>,
     /// Inputs that need one more thing (`InputDef::arg`): "lat, lon" for a point.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub arg: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum ControlType {
     /// True for a moment each time it is pressed.
@@ -105,7 +99,6 @@ pub enum ControlType {
 /// How the UI asks before a button / switch runs its own actions (the styles of LAYOUT >
 /// Confirmations). Only asked when it has an action for the vehicle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum PressConfirm {
     /// Click, then click again within 3 s.
@@ -123,7 +116,6 @@ pub enum PressConfirm {
 /// Controls panel or on the Actions tab. Pressing it runs its own actions (and logic functions
 /// can watch it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LogicControl {
     pub id: String,
@@ -169,7 +161,6 @@ impl LogicControl {
 
 /// When a one-off action happens: as the function becomes active, or as it stops.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum When {
     #[default]
@@ -179,7 +170,6 @@ pub enum When {
 
 /// Every kind of action (see `catalog::ACTIONS` for labels, parameters and flags).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum ActionKind {
     HudText,
@@ -202,7 +192,6 @@ pub enum ActionKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Action {
     pub id: String,
@@ -240,7 +229,6 @@ fn yes() -> bool {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LogicRule {
     pub id: String,
@@ -270,7 +258,6 @@ pub struct LogicRule {
 
 /// Which vehicle a function watches and commands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum VehicleTarget {
     /// The vehicle selected in MCS, else the first one; with a [`VehicleKind`], the selected one
@@ -283,7 +270,6 @@ pub enum VehicleTarget {
 
 /// Which kind of vehicle a function is for, so one set of functions serves a plane and a copter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum VehicleKind {
     #[default]

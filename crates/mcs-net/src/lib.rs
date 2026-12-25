@@ -238,7 +238,6 @@ fn rejected_server_text(e: &ureq::Error) -> Option<String> {
 /// The user is asked whether a group may download (its setting is Ask, or a large download on a
 /// metered connection). Answered with [`answer`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetAsk {
     pub group: ServiceGroup,
@@ -367,7 +366,6 @@ pub fn set_state(state: NetworkState) -> Result<NetworkState, String> {
 
 /// What the status indicator shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetStatus {
     pub state: NetworkState,
@@ -395,19 +393,14 @@ pub fn status() -> NetStatus {
 
 /// Requests a service was asked for since start-up (for the settings page and Report an issue).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceStats {
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub requests: u64,
     /// Sent, without an answer (network) or with an error status.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub failed: u64,
     /// Not sent: the gate held them back.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub refused: u64,
     /// When the last request was sent (ms since 1970).
-    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub last_request_ms: Option<i64>,
 }
 
@@ -426,7 +419,6 @@ fn count(service: Service, f: impl FnOnce(&mut ServiceStats)) {
 
 /// One group on the settings page.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct GroupRow {
     pub group: ServiceGroup,
@@ -437,7 +429,6 @@ pub struct GroupRow {
 
 /// One service on the settings page.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceRow {
     pub service: Service,
@@ -453,7 +444,6 @@ pub struct ServiceRow {
 
 /// Everything the settings page shows.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct NetOverview {
     pub status: NetStatus,

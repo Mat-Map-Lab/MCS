@@ -1,12 +1,6 @@
 # Rust build output (the Cargo workspace is the repository root)
 /target/
 
-# Frontend dependencies and build output
-node_modules
-dist
-dist-ssr
-*.local
-
 # Reference material (Mission Planner source, other tools) - kept locally, not part of MCS
 /reference-code/
 
@@ -18,11 +12,6 @@ __pycache__/
 logs
 !site/docs/guide/images/logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
 # Editor / OS (shared VS Code extension recommendations are kept)
 .vscode/*
@@ -37,17 +26,15 @@ Thumbs.db
 *.sw?
 
 # SITL simulators bundled into the installer (fetched by scripts/fetch-sitl.mjs)
-/src-tauri/sitl-bundle/*
-!/src-tauri/sitl-bundle/README.md
+/packaging/sitl-bundle/*
+!/packaging/sitl-bundle/README.md
 
 # mcs-convert and mcs-flash, built for the installer (scripts/build-tools.mjs)
-/src-tauri/bin-bundle/*
-!/src-tauri/bin-bundle/README.md
+/packaging/bin-bundle/*
+!/packaging/bin-bundle/README.md
 
-# The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
-dist-web
-dist-demo
-# End-to-end test output (e2e/README.md)
-test-results
-playwright-report
-/src/web/wasm/
+# Packages of the website (site/), and of older branches' React app
+node_modules
+
+# What scripts/package.mjs puts together
+/packaging/stage/

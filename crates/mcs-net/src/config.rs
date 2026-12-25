@@ -13,7 +13,6 @@ use crate::services::{Service, ServiceGroup, authority_of, host_of, is_local_net
 
 /// What MCS may reach outside the PC. Vehicle links are never affected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum NetworkState {
     /// Nothing.
@@ -27,7 +26,6 @@ pub enum NetworkState {
 
 /// A group's setting: download, ask the first time, or never.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum GroupSetting {
     On,
@@ -60,7 +58,6 @@ pub struct UserSettings {
 
 /// A value an administrator set: a default the user may change, or locked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Managed<T> {
     pub value: T,
@@ -351,7 +348,6 @@ pub(crate) fn policy_proxy() -> Option<String> {
 
 /// The user's answer when asked about a group.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AskAnswer {
     /// Turn the group On (or, asked about a metered connection: download on it until MCS closes).

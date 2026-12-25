@@ -26,7 +26,6 @@ const V2_OVERHEAD: usize = 12;
 
 /// Which message: sender and message id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct InspectorKey {
     pub sysid: u8,
@@ -37,7 +36,6 @@ pub struct InspectorKey {
 
 /// One field of a message, its value as text (enums by name, flags joined with `|`).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct InspectorField {
     pub name: String,
     pub value: String,
@@ -45,7 +43,6 @@ pub struct InspectorField {
 
 /// One message type from one component.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct InspectorMessage {
     pub key: InspectorKey,
@@ -56,10 +53,8 @@ pub struct InspectorMessage {
     /// Bytes per second on the wire (MAVLink 2 framing), over the same time.
     pub bytes_per_sec: f32,
     /// How many have arrived (or been sent) since the link opened.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub count: u64,
     /// Milliseconds since the last one.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub age_ms: u64,
     /// The latest one's fields, alphabetical; only for the messages asked for.
     pub fields: Option<Vec<InspectorField>>,
@@ -67,7 +62,6 @@ pub struct InspectorMessage {
 
 /// A component that sent messages.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct InspectorComponent {
     pub sysid: u8,
@@ -84,7 +78,6 @@ pub struct InspectorComponent {
 
 /// What the inspector panel shows.
 #[derive(Debug, Clone, Default, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct InspectorSnapshot {
     /// By system id, then component id.
     pub components: Vec<InspectorComponent>,

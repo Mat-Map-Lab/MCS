@@ -14,7 +14,6 @@ const FRESH: Duration = Duration::from_secs(5 * 60);
 
 /// Where the proxy in use came from, for the settings page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum ProxySource {
     None,

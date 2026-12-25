@@ -35,7 +35,6 @@ const PATH_MAX_SAMPLES: usize = 1000;
 
 /// The ground station's antenna.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosAntenna {
     pub lat: f64,
@@ -46,7 +45,6 @@ pub struct LosAntenna {
 
 /// What must be clear between the antenna and the aircraft.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosRadio {
     /// Part of the first Fresnel zone that must be clear too; null: the line itself only
@@ -58,7 +56,6 @@ pub struct LosRadio {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosFresnel {
     /// The link's frequency, Hz.
@@ -69,7 +66,6 @@ pub struct LosFresnel {
 
 /// What stands between the antenna and a point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum LosStatus {
     /// The line and the Fresnel zone asked for are clear of the terrain.
@@ -84,7 +80,6 @@ pub enum LosStatus {
 
 /// A point checked: where it is and what stands between it and the antenna.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosSample {
     pub lat: f64,
@@ -98,7 +93,6 @@ pub struct LosSample {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LosResult {
     /// The ground under the antenna, m AMSL; null when not known (yet).

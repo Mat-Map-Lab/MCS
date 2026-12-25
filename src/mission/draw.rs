@@ -1,0 +1,1028 @@
+//! The plan on the map, all but its numbered markers and their editing (`crate::map_edit`): the
+//! path and what goes along it, the geofence, rally points, survey areas, map overlays, ground
+//! stations and the marks where the path comes near the ground. As the app's src/panels/map/
+//! missionOverlay.ts, fenceOverlay.ts, surveyOverlay.ts, overlayLayer.ts, gcsOverlay.ts and
+//! groundMarks.ts. Lines go to the GPU, made again only when what they show changes; the rest is
+//! painted by egui.
+
+pub mod lists;
+mod paint;
+mod shapes;
+
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::ops::Range;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use eframe::egui::{Color32, Rect};
+use mcs_mission::MissionKind;
+use mcs_mission::kml::{AltitudeMode, Shape};
+use mcs_mission::missionfile::{LockAttr, Survey};
+
+use self::lists::Emphasis;
+use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind};
+use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler, triangles};
+use crate::camera::{TILE_PX, world};
+use crate::gpu::MapGpu;
+use crate::heights::Heights;
+use crate::map_world::Track;
+use crate::mission::analysis::Analysis;
+use crate::mission::geo::{LatLon, along_line, distance_m};
+use crate::mission::ground_check::{GroundCheckResult, Level};
+use crate::mission::jumps::leg_points;
+use crate::mission::radii::{LoiterDirection, RING_SEGMENTS, RadiusKind, circle_ring};
+use crate::mission::survey::survey_handles;
+use crate::mission::survey_rows::{block_start, path_of};
+use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
+use crate::plan::{ABSOLUTE, PathPoint, Plan, TERRAIN, Uid};
+use crate::theme::{self, Theme};
+
+const fn rgb(v: u32) -> Color32 {
+    Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+}
+
+/// The two missions' colors, the same in every theme: a plan being changed never passes for what
+/// the vehicle flies.
+pub const VEHICLE: Color32 = rgb(0xffe14d);
+pub const PLAN: Color32 = rgb(0x36e2e2);
+/// DO_JUMPs, loiter exits, the return.
+const JUMP: Color32 = rgb(0xff9f43);
+const ACCEPT: Color32 = rgb(0x7fd0ff);
+const LOCK: Color32 = rgb(0xc084fc);
+const INCLUSION: Color32 = rgb(0x3ddc84);
+const EXCLUSION: Color32 = rgb(0xff453a);
+/// How much wider a line's dark outline is than the line.
+const CASING: f32 = 3.0;
+
+/// The dark outline that keeps a line seen on light and dark imagery alike.
+fn casing(opacity: f32) -> Color32 {
+    Color32::BLACK.gamma_multiply(0.85 * opacity)
+}
+
+/// 3D: lines on the ground run this much (m) over it, or its coarser pieces would cover them.
+const LIFT: f32 = 3.0;
+/// 3D: a line on the ground has a point this often (m), but at most so many between two corners.
+const DRAPE_M: f64 = 40.0;
+const DRAPE_MOST: f64 = 200.0;
+/// Dashes all the radius circles together may have.
+const CIRCLE_DASHES: usize = 100_000;
+
+/// What to draw of the plan (the layer switches).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Show {
+    pub mission: bool,
+    pub fence: bool,
+    pub rally: bool,
+    pub surveys: bool,
+    pub overlays: bool,
+    pub gcs: bool,
+    /// Where the mission comes near the ground.
+    pub marks: bool,
+}
+
+impl Default for Show {
+    fn default() -> Self {
+        Self {
+            mission: true,
+            fence: true,
+            rally: true,
+            surveys: true,
+            overlays: true,
+            gcs: true,
+            marks: true,
+        }
+    }
+}
+
+/// What is made again together. In the order drawn.
+#[derive(Clone, Copy)]
+enum P {
+    Overlays,
+    Fence,
+    Survey,
+    Radii,
+    Lit,
+    Locked,
+    Path,
+    Extra,
+    /// No lines of their own: the path's points; tags and marks.
+    Geometry,
+    Pins,
+    Marks,
+}
+const PARTS: usize = 11;
+
+#[derive(Default)]
+struct Part {
+    of: Option<u64>,
+    tracks: Vec<Track>,
+    /// 3D: the ground it was made over (world point, height; NaN: not known then).
+    ground: Vec<([f64; 2], f32)>,
+    /// That has changed; made again, but not before `rest`.
+    stale: bool,
+    rest: Option<Instant>,
+}
+
+/// The ground under a part being made; remembers what it said. None in 2D.
+struct Floor<'a> {
+    heights: Option<&'a Heights>,
+    seen: RefCell<Vec<([f64; 2], f32)>>,
+}
+
+impl Floor<'_> {
+    fn at(&self, lat: f64, lon: f64) -> Option<f64> {
+        let w = world(lat, lon);
+        if !w[0].is_finite() || !w[1].is_finite() {
+            return None;
+        }
+        let h = self.heights?.ground(w);
+        self.seen.borrow_mut().push((w, h.unwrap_or(f32::NAN)));
+        h.map(f64::from)
+    }
+
+    /// Just over the ground.
+    fn over(&self, p: LatLon) -> f32 {
+        self.at(p.0, p.1).map_or(0.0, |h| h as f32 + LIFT)
+    }
+
+    /// A line on the ground: in 3D with points close enough to follow it.
+    fn drape(&self, line: &[LatLon]) -> Vec<At> {
+        if self.heights.is_none() {
+            return line.iter().map(|p| at(*p, 0.0)).collect();
+        }
+        denser(line).into_iter().map(|p| at(p, self.over(p))).collect()
+    }
+}
+
+/// `line` with points between, for following the ground.
+fn denser(line: &[LatLon]) -> Vec<LatLon> {
+    let mut out: Vec<LatLon> = line.first().copied().into_iter().collect();
+    for w in line.windows(2) {
+        let n = (distance_m(w[0], w[1]) / DRAPE_M).ceil().clamp(1.0, DRAPE_MOST) as usize;
+        out.extend((1..n).map(|k| {
+            let t = k as f64 / n as f64;
+            (w[0].0 + (w[1].0 - w[0].0) * t, w[0].1 + (w[1].1 - w[0].1) * t)
+        }));
+        out.push(w[1]);
+    }
+    out
+}
+
+/// What a frame's drawing is for.
+struct Now<'a> {
+    gpu: &'a MapGpu,
+    plan: &'a Plan,
+    a: &'a Analysis,
+    on_vehicle: bool,
+    heights: Option<&'a Heights>,
+    /// World units per screen point, at the zoom level lines' dashes are cut for.
+    px: f64,
+    theme: Theme,
+}
+
+pub struct PlanLayer {
+    pub show: Show,
+    /// How strongly the mission, the fence and the rally points are drawn (`lists::Lists::of`).
+    pub emphasis: [Emphasis; 3],
+    /// Draw the fence's and surveys' corners, the return point and the rally points here.
+    pub handles: bool,
+    parts: [Part; PARTS],
+    three_d: bool,
+    on_vehicle: bool,
+    /// The path's points; the part of them that is the leg to each row.
+    path: Vec<At>,
+    legs: HashMap<usize, Range<usize>>,
+    /// Jumps, tangents and the return, by the row they belong to.
+    extra: Vec<(usize, Vec<At>)>,
+    /// 3D: the altitude of each of the analysis's circles.
+    circle_alts: Vec<f32>,
+    /// Goes up when the path is made again.
+    geometry: u64,
+    curved: bool,
+    /// A survey not in the mission is shown by its path, in dashes.
+    preview: bool,
+    labels: Vec<Label>,
+    loiters: Vec<Loiter>,
+    fence_fills: Vec<Fill>,
+    survey_fills: Vec<Fill>,
+    dots: Vec<Dot>,
+    fence_pins: Vec<Pin>,
+    survey_pins: Vec<Pin>,
+    pins: Vec<Pin>,
+    marks: Vec<Mark>,
+    marks_of: Option<Arc<GroundCheckResult>>,
+    /// The next piece of ground to look at again.
+    look: usize,
+    /// Pixels per point and the theme, as last painted with.
+    seen: Cell<(f32, Theme)>,
+    /// What the last frame drew that has a hover text.
+    hits: RefCell<Vec<(Rect, Hit)>>,
+    scratch: RefCell<paint::Scratch>,
+}
+
+impl Default for PlanLayer {
+    fn default() -> Self {
+        Self {
+            show: Show::default(),
+            emphasis: [Emphasis::Normal; 3],
+            handles: true,
+            parts: Default::default(),
+            three_d: false,
+            on_vehicle: false,
+            path: Vec::new(),
+            legs: HashMap::new(),
+            extra: Vec::new(),
+            circle_alts: Vec::new(),
+            geometry: 0,
+            curved: false,
+            preview: false,
+            labels: Vec::new(),
+            loiters: Vec::new(),
+            fence_fills: Vec::new(),
+            survey_fills: Vec::new(),
+            dots: Vec::new(),
+            fence_pins: Vec::new(),
+            survey_pins: Vec::new(),
+            pins: Vec::new(),
+            marks: Vec::new(),
+            marks_of: None,
+            look: 0,
+            seen: Cell::new((1.0, theme::DEFAULT)),
+            hits: RefCell::default(),
+            scratch: RefCell::default(),
+        }
+    }
+}
+
+fn key(of: impl Hash) -> u64 {
+    let mut h = DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
+}
+
+fn track(gpu: &MapGpu, color: Color32, width: f32, points: &[At]) -> Option<Track> {
+    if points.iter().filter(|p| finite(p)).count() < 2 {
+        return None;
+    }
+    let mut t = Track::new(color, width);
+    t.append(gpu, points);
+    Some(t)
+}
+
+/// The dash of a line `width` wide whose pattern runs `on` to `off` of `period` widths of `unit`:
+/// the GPU rounds a line's ends outward by half its width.
+fn dash(px: f64, unit: f32, [on, off, period]: [f32; 3], width: f32) -> Dash {
+    let round = width / 2.0;
+    let from = on * unit + round;
+    Dash {
+        from: f64::from(from) * px,
+        to: f64::from((off * unit - round).max(from + 0.1)) * px,
+        period: f64::from(period * unit) * px,
+    }
+}
+
+/// "#rrggbb" of the file; white if it is something else.
+fn css(color: &str) -> Color32 {
+    theme::from_hex(color).unwrap_or(Color32::WHITE)
+}
+
+impl PlanLayer {
+    /// Take what changed. `a`: worked out from this `plan`. `zoom`: the camera's (3D: about the
+    /// same view's in 2D). `heights`: in 3D. True: the ground is still settling, call again soon.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, zoom: f64, heights: Option<&Heights>) -> bool {
+        self.three_d = heights.is_some();
+        self.on_vehicle = on_vehicle;
+        let (ppp, theme) = self.seen.get();
+        // Dashes are cut again every half zoom level, not in every frame of zooming.
+        let level = (zoom * 2.0).round();
+        let now = Now {
+            gpu,
+            plan,
+            a,
+            on_vehicle,
+            heights,
+            px: f64::from(ppp) / (TILE_PX * (level / 2.0).exp2()),
+            theme,
+        };
+        if let Some(h) = heights {
+            self.look_at_ground(h);
+        }
+        let zoomed = (level as i64, ppp.to_bits());
+        let all = (on_vehicle, self.three_d, self.show, self.handles);
+        let [mission, fence, rally] = plan.revisions();
+        let of = |on: bool, z: (i64, u32)| if on { z } else { (0, 0) };
+        let picked = |k: MissionKind| if self.handles { key(plan.doc(k).selected()) } else { 0 };
+        let quiet = self.emphasis.map(|e| e == Emphasis::Quiet);
+
+        let overlays = plan
+            .overlays
+            .iter()
+            .map(|o| (o.id, o.visible, &o.color, o.shapes.as_ptr() as usize, o.shapes.len()));
+        let overlays = key(overlays.collect::<Vec<_>>());
+        let fence_key = key((all, fence, self.emphasis[1], picked(MissionKind::Fence), of(quiet[1], zoomed)));
+        let pins = key((all, rally, plan.revision, picked(MissionKind::Rally)));
+        self.part(P::Overlays, key((all, overlays)), &now, Self::overlays);
+        self.part(P::Fence, fence_key, &now, Self::fence);
+        self.part(P::Pins, pins, &now, Self::rally_and_stations);
+        self.part(P::Geometry, key((all, a.revision, mission, rally)), &now, Self::geometry);
+
+        let anchor = plan.doc(MissionKind::Mission).anchor;
+        let z = of(self.preview, zoomed);
+        let survey = key((all, mission, plan.survey, anchor, theme.survey, z, self.preview));
+        self.part(P::Survey, survey, &now, Self::surveys);
+
+        let g = (all, self.geometry);
+        self.part(P::Radii, key((g, zoomed)), &now, Self::radii);
+        let z = of(self.curved, zoomed);
+        self.part(P::Lit, key((g, &plan.lit_legs, theme.accent, theme.text_muted, z)), &now, Self::lit);
+        self.part(P::Locked, key((g, z)), &now, Self::locked);
+        self.part(P::Path, key((g, self.emphasis[0], of(quiet[0], zoomed))), &now, Self::path);
+        self.part(P::Extra, key((g, of(!a.extra.is_empty(), zoomed))), &now, Self::extra);
+
+        let ground = a.ground();
+        if !self.marks_of.as_ref().is_some_and(|m| Arc::ptr_eq(m, &ground)) {
+            self.marks_of = Some(ground);
+            self.parts[P::Marks as usize].of = None;
+        }
+        self.part(P::Marks, key((all, mission)), &now, Self::marks);
+        self.parts.iter().any(|p| p.stale)
+    }
+
+    /// Make a part again if it isn't `of` this.
+    fn part(&mut self, p: P, of: u64, now: &Now, make: fn(&mut Self, &Now, &Floor) -> Vec<Track>) {
+        let part = &self.parts[p as usize];
+        let start = Instant::now();
+        if part.of == Some(of) && !(part.stale && part.rest.is_none_or(|t| t <= start)) {
+            return;
+        }
+        let floor = Floor {
+            heights: now.heights,
+            seen: RefCell::default(),
+        };
+        let tracks = make(self, now, &floor);
+        // While the ground loads it changes in every frame: no more than a tenth of the time.
+        let rest = (start.elapsed() * 10).max(Duration::from_millis(250));
+        self.parts[p as usize] = Part {
+            of: Some(of),
+            tracks,
+            ground: floor.seen.into_inner(),
+            stale: false,
+            rest: now.heights.is_some().then(|| start + rest),
+        };
+    }
+
+    /// Whether the ground is still as the parts were made over it: a few points in each frame.
+    fn look_at_ground(&mut self, heights: &Heights) {
+        const EACH: usize = 400;
+        let all: usize = self.parts.iter().map(|p| p.ground.len()).sum();
+        if self.look >= all {
+            self.look = 0;
+        }
+        let (mut skip, mut left) = (self.look, EACH);
+        self.look += EACH;
+        for p in &mut self.parts {
+            let n = p.ground.len();
+            let from = skip.min(n);
+            skip -= from;
+            let some = &p.ground[from..(from + left).min(n)];
+            left -= some.len();
+            p.stale |= some.iter().any(|(w, was)| {
+                let h = heights.ground(*w).unwrap_or(f32::NAN);
+                h.is_nan() != was.is_nan() || (h - was).abs() > 1.0
+            });
+        }
+    }
+
+    /// The lines, in the order to draw them.
+    pub fn tracks(&self) -> impl Iterator<Item = &Track> {
+        self.parts.iter().flat_map(|p| &p.tracks)
+    }
+
+    pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
+        self.parts.iter_mut().flat_map(|p| &mut p.tracks)
+    }
+
+    fn color(&self) -> Color32 {
+        if self.on_vehicle { VEHICLE } else { PLAN }
+    }
+
+    // ------------------------------------------------------------ the mission
+
+    /// The path, the lines along it, and the altitudes of its circles.
+    fn geometry(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        self.geometry += 1;
+        self.path.clear();
+        self.legs.clear();
+        self.extra.clear();
+        self.labels.clear();
+        self.loiters.clear();
+        self.circle_alts.clear();
+        self.curved = !now.a.curves.is_empty();
+        if !self.show.mission {
+            return Vec::new();
+        }
+        let (plan, a) = (now.plan, now.a);
+        let ground = |lat, lon| floor.at(lat, lon);
+        let item = |p: &PathPoint| p.row.map_or_else(|| plan.home(), |r| plan.rows().get(r).map(|r| &r.item));
+        let alt = |p: &PathPoint| -> f64 {
+            if !self.three_d {
+                return 0.0;
+            }
+            let own = match p.row {
+                Some(_) => item(p).and_then(|it| plan.alt_msl(it, ground)),
+                None => plan.home().map(|h| h.z).filter(|z| *z != 0.0),
+            };
+            own.or_else(|| ground(p.lat, p.lon)).unwrap_or(0.0)
+        };
+        let alts: Vec<f64> = a.path.iter().map(alt).collect();
+
+        let mut pen = Pen::default();
+        for (k, w) in a.path.windows(2).enumerate() {
+            let Some(row) = w[1].row else { continue };
+            let line = leg_points(w[0].at(), w[1].at(), a.curves.get(&row).map(Vec::as_slice));
+            let follows = self.three_d && item(&w[1]).is_some_and(|it| it.frame == TERRAIN);
+            let leg = if follows {
+                let z = item(&w[1]).map_or(0.0, |it| it.z);
+                over_ground(&line, alts[k], z, alts[k + 1], floor)
+            } else {
+                rising(&line, alts[k], alts[k + 1])
+            };
+            // Each leg starts where the one before it ended.
+            let joined = pen.points.last().is_some_and(finite);
+            let from = pen.points.len() - usize::from(joined);
+            leg.into_iter().skip(usize::from(joined)).for_each(|p| pen.to(p));
+            self.legs.insert(row, from..pen.points.len());
+        }
+        self.path = pen.points;
+
+        // In 3D the lines along the path start and end at its altitudes: at the point they meet,
+        // else at the row they belong to.
+        let mut heights: HashMap<[u64; 2], f64> = HashMap::new();
+        if self.three_d {
+            let bits = |p: LatLon| [p.0.to_bits(), p.1.to_bits()];
+            let rally = plan.doc(MissionKind::Rally).rows().iter();
+            heights.extend(rally.filter_map(|r| Some((bits(r.at()), plan.alt_msl(&r.item, ground)?))));
+            heights.extend(a.path.iter().zip(&alts).map(|(p, z)| (bits(p.at()), *z)));
+        }
+        let of_row = |row: usize| {
+            let k = a.path.partition_point(|p| p.row.is_none_or(|r| r <= row));
+            k.checked_sub(1).and_then(|k| alts.get(k)).copied().unwrap_or(0.0)
+        };
+        for l in &a.extra {
+            let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else {
+                continue;
+            };
+            let end = |p: LatLon| heights.get(&[p.0.to_bits(), p.1.to_bits()]).copied().unwrap_or_else(|| of_row(l.index));
+            let (za, zb) = (end(first), end(last));
+            self.extra.push((l.index, rising(&l.points, za, zb)));
+            let Some(label) = &l.label else { continue };
+            let point = |f: f64| along_line(&l.points, f).map(|(p, _)| at(p, (za + (zb - za) * f) as f32));
+            let middle = point(0.5);
+            self.labels.push(Label {
+                at: middle.unwrap_or_else(|| at(first, za as f32)),
+                arrow: middle.and_then(|m| Some([m, point(0.8)?, point(0.85)?])),
+                text: label.text.clone(),
+                title: label.title.clone(),
+            });
+        }
+        for c in &a.circles {
+            let z = of_row(c.index) as f32;
+            self.circle_alts.push(z);
+            if let Some(way) = c.direction {
+                self.loiters.push(Loiter {
+                    at: at(c.at, z),
+                    radius: c.radius * per_meter(c.at.0),
+                    left: way == LoiterDirection::Ccw,
+                    opacity: if c.assumed {
+                        0.35
+                    } else if c.from_param {
+                        0.55
+                    } else {
+                        0.95
+                    },
+                });
+            }
+        }
+        Vec::new()
+    }
+
+    fn path(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        let width = if self.emphasis[0] == Emphasis::Loud { 3.5 } else { 2.5 };
+        let line = |color: Color32, w: f32| {
+            if self.emphasis[0] != Emphasis::Quiet {
+                return track(now.gpu, color, w, &self.path);
+            }
+            // The pattern starts anew at every waypoint, as if each leg were its own line.
+            let mut legs: Vec<&Range<usize>> = self.legs.values().collect();
+            legs.sort_by_key(|r| r.start);
+            let mut pen = Pen::default();
+            legs.into_iter().for_each(|r| pen.piece(self.path[r.clone()].iter().copied()));
+            track(now.gpu, color, w, &dashed(&pen.points, dash(now.px, width, [0.0, 3.0, 6.0], w)))
+        };
+        [line(casing(1.0), width + CASING), line(self.color().gamma_multiply(0.9), width)]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    /// In turns the mission's color, orange and a gap, all on the dark outline.
+    fn extra(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        const WIDTH: f32 = 2.0;
+        let mut pen = Pen::default();
+        for (_, line) in &self.extra {
+            pen.piece(line.iter().copied());
+        }
+        let line = |color, width, part: [f32; 2]| {
+            let d = dash(now.px, WIDTH, [part[0], part[1], 8.0], width);
+            track(now.gpu, color, width, &dashed(&pen.points, d))
+        };
+        let all = [
+            line(casing(1.0), WIDTH + CASING, [0.0, 6.0]),
+            line(self.color().gamma_multiply(0.95), WIDTH, [0.0, 3.0]),
+            line(JUMP.gamma_multiply(0.95), WIDTH, [3.0, 6.0]),
+        ];
+        all.into_iter().flatten().collect()
+    }
+
+    fn radii(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        const WIDTH: f32 = 1.6;
+        let circles = &now.a.circles;
+        let most = CIRCLE_DASHES / circles.len().max(1);
+        // Fainter when the radius is the vehicle's parameter, fainter still when that is a guess.
+        let mut pens: BTreeMap<(bool, u8), Pen> = BTreeMap::new();
+        for (c, z) in circles.iter().zip(&self.circle_alts) {
+            let opacity = if c.assumed {
+                77
+            } else if c.from_param {
+                128
+            } else {
+                230
+            };
+            let pen = pens.entry((c.kind == RadiusKind::Loiter, opacity)).or_default();
+            let d = dash(now.px, WIDTH, [0.0, 3.0, 5.0], WIDTH);
+            let r = c.radius * per_meter(c.at.0);
+            if r / now.px < 1.5 {
+                continue; // a dot under its marker
+            }
+            if c.radius <= 5000.0 {
+                let period = d.period / now.px;
+                dashed_circle(pen, at(c.at, *z), r, now.px, period, (d.to - d.from) / d.period, most);
+            } else {
+                let ring = circle_ring(c.at, c.radius, LoiterDirection::Cw, 2 * RING_SEGMENTS);
+                let ring: Vec<At> = ring.into_iter().map(|p| at(p, *z)).collect();
+                pen.piece(dashed(&ring, d));
+            }
+        }
+        let track = |((loiter, opacity), pen): ((bool, u8), Pen)| {
+            let color = if loiter { self.color() } else { ACCEPT };
+            track(now.gpu, color.gamma_multiply_u8(opacity), WIDTH, &pen.points)
+        };
+        pens.into_iter().filter_map(track).collect()
+    }
+
+    /// These rows' legs in one see-through band.
+    fn band(&self, now: &Now, color: Color32, width: f32, rows: impl Iterator<Item = usize>) -> Option<Track> {
+        let mut pen = Pen::default();
+        for row in rows {
+            let leg = self.legs.get(&row).map(|r| &self.path[r.clone()]);
+            let lines = self.extra.iter().filter(|(r, l)| *r == row && l.len() > 1);
+            // A jump's or the return's row has no leg of its own; a loiter's tangent isn't its leg.
+            let own = leg.into_iter().chain(lines.map(|(_, l)| l.as_slice()).filter(|_| leg.is_none()));
+            own.for_each(|l| pen.piece(simpler(l, now.px * 0.75)));
+        }
+        track(now.gpu, color.gamma_multiply(0.6), width, &pen.points)
+    }
+
+    fn lit(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        let (selected, hovered): &(BTreeSet<usize>, BTreeSet<usize>) = &now.plan.lit_legs;
+        let hovered = hovered.difference(selected).copied();
+        let all = [
+            self.band(now, now.theme.text_muted, 10.0, hovered),
+            self.band(now, now.theme.accent, 10.0, selected.iter().copied()),
+        ];
+        all.into_iter().flatten().collect()
+    }
+
+    fn locked(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        let holds = |l: &LockAttr| matches!(l, LockAttr::Dist | LockAttr::Bearing | LockAttr::Aoc);
+        let rows = now.plan.rows().iter().enumerate();
+        let rows = rows.filter(|(i, r)| r.locks.iter().any(holds) && self.legs.contains_key(i)).map(|(i, _)| i);
+        self.band(now, LOCK.gamma_multiply(0.92), 8.0, rows).into_iter().collect()
+    }
+
+    fn marks(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        /// A mark this close (m) to a waypoint is at it: a badge on its corner.
+        const AT_WAYPOINT: f64 = 25.0;
+        self.marks.clear();
+        let Some(result) = self.marks_of.clone().filter(|_| self.show.mission && self.show.marks) else {
+            return Vec::new();
+        };
+        let rows = now.plan.rows();
+        let mut points: Vec<LatLon> = rows.iter().map(|r| r.at()).filter(|p| placed(*p)).collect();
+        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let near = |p: LatLon| {
+            let by = AT_WAYPOINT / 111_320.0;
+            let from = points.partition_point(|q| q.0 < p.0 - by);
+            points[from..].iter().take_while(|q| q.0 <= p.0 + by).any(|q| distance_m(*q, p) <= AT_WAYPOINT)
+        };
+        for (row, marks) in &result.marks {
+            // The check may still be of a longer plan.
+            let Some(item) = rows.get(*row) else { continue };
+            for m in marks {
+                let Some(p) = m.at.filter(|p| p.0.is_finite() && p.1.is_finite()) else {
+                    continue;
+                };
+                self.marks.push(Mark {
+                    at: at(p, floor.at(p.0, p.1).map_or(0.0, |h| (h + m.above) as f32)),
+                    danger: m.level == Level::Danger,
+                    badge: near(p),
+                    uid: item.uid,
+                    title: format!("Item {}: {}", row + 1, m.text),
+                });
+            }
+        }
+        // The worst first: where marks crowd, they are the ones shown.
+        self.marks.sort_by_key(|m| !m.danger);
+        Vec::new()
+    }
+
+    // ------------------------------------------------------------ fence, rally points, stations
+
+    fn fence(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        self.fence_fills.clear();
+        self.fence_pins.clear();
+        if !self.show.fence {
+            return Vec::new();
+        }
+        let doc = now.plan.doc(MissionKind::Fence);
+        let shapes = fence_shapes(doc.rows());
+        let quiet = self.emphasis[1] == Emphasis::Quiet;
+        let mut pens = [Pen::default(), Pen::default()];
+        let mut area = |inclusion: bool, ring: &[LatLon], fill: bool| {
+            pens[usize::from(!inclusion)].piece(floor.drape(ring));
+            if fill {
+                let (color, opacity) = match (inclusion, quiet) {
+                    (true, false) => (INCLUSION, 0.07),
+                    (true, true) => (INCLUSION, 0.03),
+                    (false, false) => (EXCLUSION, 0.22),
+                    (false, true) => (EXCLUSION, 0.08),
+                };
+                self.fence_fills.push(filled(ring, color.gamma_multiply(opacity), floor));
+            }
+        };
+        for p in &shapes.polygons {
+            let corners = ring(p.corners.iter().map(|c| c.1));
+            // Two corners: refused by the vehicle, but shown.
+            area(p.inclusion, &corners, p.corners.len() >= 3);
+        }
+        for (_, inclusion, at, radius) in &shapes.circles {
+            if *radius > 0.0 && radius.is_finite() {
+                area(*inclusion, &circle_ring(*at, *radius, LoiterDirection::Cw, RING_SEGMENTS), true);
+            }
+        }
+        self.fence_handles(now, &shapes, floor);
+
+        let width = match self.emphasis[1] {
+            Emphasis::Normal => 2.2,
+            Emphasis::Loud => 3.2,
+            Emphasis::Quiet => 1.6,
+        };
+        let opacity = if self.on_vehicle { 0.6 } else { 0.95 };
+        let line = |(pen, color): (Pen, Color32)| {
+            let points = if quiet {
+                dashed(&pen.points, dash(now.px, width, [0.0, 2.0, 3.5], width))
+            } else {
+                pen.points
+            };
+            track(now.gpu, color.gamma_multiply(opacity), width, &points)
+        };
+        pens.into_iter().zip([INCLUSION, EXCLUSION]).filter_map(line).collect()
+    }
+
+    fn fence_handles(&mut self, now: &Now, shapes: &shapes::FenceShapes, floor: &Floor) {
+        if !self.handles {
+            return;
+        }
+        let doc = now.plan.doc(MissionKind::Fence);
+        let selected = |row: usize| doc.rows().get(row).is_some_and(|r| doc.selected().contains(&r.uid));
+        let mut pin = |row: usize, p: LatLon, kind: PinKind, title: String| {
+            self.fence_pins.push(Pin {
+                at: at(p, floor.over(p)),
+                kind,
+                selected: selected(row),
+                text: String::new(),
+                title,
+            });
+        };
+        let name = |inclusion: bool| if inclusion { "Inclusion" } else { "Exclusion" };
+        for (n, p) in shapes.polygons.iter().enumerate() {
+            for (k, (row, c)) in p.corners.iter().enumerate() {
+                let title = format!("{} polygon {}, corner {}", name(p.inclusion), n + 1, k + 1);
+                pin(*row, *c, PinKind::Corner(p.inclusion), title);
+            }
+        }
+        for (row, inclusion, c, radius) in &shapes.circles {
+            pin(*row, *c, PinKind::Center(*inclusion), format!("{} circle (drag to move)", name(*inclusion)));
+            if !now.on_vehicle && radius.is_finite() {
+                let edge = crate::mission::geo::destination(*c, 90.0, *radius);
+                pin(*row, edge, PinKind::Radius(*inclusion), "Drag to change the radius".into());
+            }
+        }
+        if let Some((row, p)) = shapes.return_point {
+            pin(row, p, PinKind::Return, "Fence return point".into());
+        }
+    }
+
+    fn rally_and_stations(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        self.pins.clear();
+        let doc = now.plan.doc(MissionKind::Rally);
+        if self.show.rally && self.handles {
+            for (i, r) in doc.rows().iter().enumerate().filter(|(_, r)| placed(r.at())) {
+                let z = now.plan.alt_msl(&r.item, |lat, lon| floor.at(lat, lon));
+                self.pins.push(Pin {
+                    at: at(r.at(), z.map_or_else(|| floor.over(r.at()), |z| z as f32)),
+                    kind: PinKind::Rally,
+                    selected: doc.selected().contains(&r.uid),
+                    text: format!("R{}", i + 1),
+                    title: format!("Rally point {}", i + 1),
+                });
+            }
+        }
+        if self.show.gcs && !now.on_vehicle {
+            for p in now.plan.gcs.points.iter().filter(|p| p.lat.is_finite() && p.lon.is_finite()) {
+                let off = if p.enabled { "" } else { ", not checked" };
+                self.pins.push(Pin {
+                    at: at((p.lat, p.lon), floor.at(p.lat, p.lon).map_or(0.0, |h| (h + p.height.max(0.0)) as f32)),
+                    kind: PinKind::Station(css(&p.color), p.enabled),
+                    selected: false,
+                    text: p.name.clone(),
+                    title: format!("{}: a ground station (Antenna LOS){off}; drag to move it", p.name),
+                });
+            }
+        }
+        Vec::new()
+    }
+
+    // ------------------------------------------------------------ surveys, overlays
+
+    fn surveys(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        self.survey_fills.clear();
+        self.survey_pins.clear();
+        self.preview = false;
+        if !self.show.surveys {
+            return Vec::new();
+        }
+        let (plan, color) = (now.plan, now.theme.survey);
+        let mut outlines = [Pen::default(), Pen::default()];
+        let mut paths = Pen::default();
+        let points = |p: &[[f64; 2]]| -> Vec<LatLon> { p.iter().map(|p| (p[0], p[1])).collect() };
+        for v in plan.surveys() {
+            let selected = plan.survey == Some(v.id);
+            let pen = &mut outlines[usize::from(selected)];
+            let area = ring(points(&v.area));
+            if v.area.len() >= 2 {
+                pen.piece(floor.drape(&area));
+            }
+            if v.area.len() >= 3 {
+                let opacity = if selected { 0.16 } else { 0.07 };
+                self.survey_fills.push(filled(&area, color.gamma_multiply(opacity), floor));
+            }
+            // The line it goes along, down the middle of its strip.
+            if let Some(l) = v.line.as_ref().filter(|l| l.points.len() >= 2) {
+                pen.piece(floor.drape(&crate::mission::spline::continuous(&points(&l.points))));
+            }
+            // Not in the mission: its path is shown here. In it, its waypoints are the mission's.
+            if block_start(plan.rows(), v.id).is_none() {
+                let anchor = plan.doc(MissionKind::Mission).anchor;
+                let path = path_of(v, plan.home(), plan.rows(), anchor);
+                if path.points.len() >= 2 {
+                    self.preview = true;
+                    paths.piece(floor.drape(&crate::mission::spline::continuous(&points(&path.points))));
+                }
+            }
+            if selected && self.handles && !now.on_vehicle {
+                self.survey_handles(v, floor);
+            }
+        }
+        let [others, selected] = outlines;
+        let path = dashed(&paths.points, dash(now.px, 1.6, [0.0, 2.0, 4.0], 1.6));
+        let color = color.gamma_multiply(0.9);
+        let all = [
+            track(now.gpu, color, 1.4, &others.points),
+            track(now.gpu, color, 2.4, &selected.points),
+            track(now.gpu, color, 1.6, &path),
+        ];
+        all.into_iter().flatten().collect()
+    }
+
+    fn survey_handles(&mut self, v: &Survey, floor: &Floor) {
+        for (i, p) in survey_handles(v).iter().enumerate() {
+            let p = (p[0], p[1]);
+            let (kind, title) = match (v.circle.is_some(), i) {
+                (true, 0) => (PinKind::SurveyCenter, "Survey center: drag to move".into()),
+                (true, _) => (PinKind::SurveyRadius, "Drag to change the radius".into()),
+                (false, _) => {
+                    let what = if v.line.is_some() { "line point" } else { "corner" };
+                    (
+                        PinKind::SurveyCorner,
+                        format!("Survey {what} {}: drag to move, right-click for the menu", i + 1),
+                    )
+                }
+            };
+            self.survey_pins.push(Pin {
+                at: at(p, floor.over(p)),
+                kind,
+                selected: false,
+                text: String::new(),
+                title,
+            });
+        }
+    }
+
+    /// KML files: lines and dots only, never in the way of the plan. In 3D at the altitudes they
+    /// give, else on the ground.
+    fn overlays(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        self.dots.clear();
+        if !self.show.overlays || now.on_vehicle {
+            return Vec::new();
+        }
+        let mut pens: BTreeMap<[u8; 4], Pen> = BTreeMap::new();
+        for o in now.plan.overlays.iter().filter(|o| o.visible) {
+            let color = css(&o.color);
+            let pen = pens.entry(color.to_array()).or_default();
+            // A line at its altitudes; None where the ground isn't known yet.
+            let place = |points: &[[f64; 2]], alts: &[f64], mode: AltitudeMode, close: bool| -> Vec<At> {
+                let good = |p: &[f64; 2]| p[0].abs() <= 90.0 && p[1].abs() <= 180.0;
+                let ends = points.iter().enumerate().filter(|(_, p)| good(p));
+                let ends: Vec<(usize, LatLon)> = ends.map(|(i, p)| (i, (p[0], p[1]))).collect();
+                let again = ends.first().copied().filter(|_| close && ends.len() > 2);
+                let ends: Vec<(usize, LatLon)> = ends.into_iter().chain(again).collect();
+                if floor.heights.is_none() || mode == AltitudeMode::ClampToGround {
+                    let line: Vec<LatLon> = ends.iter().map(|e| e.1).collect();
+                    return floor.drape(&crate::mission::spline::continuous(&line));
+                }
+                let lifted = ends.iter().map(|(i, p)| {
+                    let z = alts.get(*i).copied().unwrap_or(0.0);
+                    let base = if mode == AltitudeMode::Absolute { Some(0.0) } else { floor.at(p.0, p.1) };
+                    base.map_or(GAP, |b| at(*p, (b + z) as f32))
+                });
+                lifted.collect()
+            };
+            for s in &o.shapes {
+                match s {
+                    Shape::Polygon {
+                        outer,
+                        holes,
+                        outer_alts,
+                        hole_alts,
+                        altitude_mode,
+                        ..
+                    } => {
+                        pen.piece(place(outer, outer_alts, *altitude_mode, true));
+                        for (i, h) in holes.iter().enumerate() {
+                            let alts = hole_alts.get(i).map_or(&[][..], Vec::as_slice);
+                            pen.piece(place(h, alts, *altitude_mode, true));
+                        }
+                    }
+                    Shape::Line {
+                        points, alts, altitude_mode, ..
+                    } => pen.piece(place(points, alts, *altitude_mode, false)),
+                    Shape::Point {
+                        lat,
+                        lon,
+                        alt,
+                        altitude_mode,
+                        name,
+                    } => {
+                        let Some(top) = place(&[[*lat, *lon]], &[*alt], *altitude_mode, false).pop().filter(finite) else {
+                            continue;
+                        };
+                        if floor.heights.is_some() && *altitude_mode != AltitudeMode::ClampToGround {
+                            // On a stalk from the ground.
+                            pen.piece([at((*lat, *lon), floor.over((*lat, *lon))), top]);
+                        }
+                        self.dots.push(Dot {
+                            at: top,
+                            color,
+                            title: name.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        let line = |([r, g, b, _], pen): ([u8; 4], Pen)| track(now.gpu, Color32::from_rgb(r, g, b).gamma_multiply(0.9), 2.0, &pen.points);
+        pens.into_iter().filter_map(line).collect()
+    }
+
+    /// The hover text of what is drawn at `pos`: a leg's label, a mark, a corner.
+    pub fn label_at(&self, pos: eframe::egui::Pos2) -> Option<&str> {
+        match self.hit(pos)? {
+            Hit::Label(i) => self.labels.get(i).map(|l| l.title.as_str()),
+            Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
+            Hit::Fence(i) => self.fence_pins.get(i).map(|p| p.title.as_str()),
+            Hit::Survey(i) => self.survey_pins.get(i).map(|p| p.title.as_str()),
+            Hit::Pin(i) => self.pins.get(i).map(|p| p.title.as_str()),
+            Hit::Dot(i) => self.dots.get(i).map(|d| d.title.as_str()),
+        }
+        .filter(|s| !s.is_empty())
+    }
+
+    /// The waypoint whose ground mark is at `pos`: a click there selects it.
+    pub fn mark_at(&self, pos: eframe::egui::Pos2) -> Option<Uid> {
+        match self.hit(pos)? {
+            Hit::Mark(i) => self.marks.get(i).map(|m| m.uid),
+            _ => None,
+        }
+    }
+
+    /// The leg whose line passes within `near` points of `pos`, by the row it goes to: the nearest.
+    pub fn leg_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project) -> Option<usize> {
+        let mut best = (near, None);
+        for (row, range) in &self.legs {
+            let mut before: Option<eframe::egui::Pos2> = None;
+            for p in &self.path[range.clone()] {
+                let now = finite(p).then(|| project(p.0, f64::from(p.1))).flatten();
+                if let (Some(a), Some(b)) = (before, now) {
+                    let ab = b - a;
+                    let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+                    let far = (a + ab * t).distance(pos);
+                    if far < best.0 {
+                        best = (far, Some(*row));
+                    }
+                }
+                before = now;
+            }
+        }
+        best.1
+    }
+
+    fn hit(&self, pos: eframe::egui::Pos2) -> Option<Hit> {
+        self.hits.borrow().iter().rev().find(|(r, _)| r.contains(pos)).map(|(_, h)| *h)
+    }
+}
+
+/// A leg whose altitude changes evenly from one end to the other.
+fn rising(line: &[LatLon], from: f64, to: f64) -> Vec<At> {
+    let d = |w: &[LatLon]| distance_m(w[0], w[1]);
+    let total: f64 = if from == to { 0.0 } else { line.windows(2).map(d).sum() };
+    let mut s = 0.0;
+    let point = |i: usize| {
+        if i > 0 && total > 0.0 {
+            s += d(&line[i - 1..=i]);
+        }
+        at(line[i], (if total > 0.0 { from + (to - from) * s / total } else { from }) as f32)
+    };
+    (0..line.len()).map(point).collect()
+}
+
+/// A leg to a waypoint `above` the ground: the vehicle follows the ground along it. `to`: the
+/// waypoint's altitude, for while the ground isn't known.
+fn over_ground(line: &[LatLon], from: f64, above: f64, to: f64, floor: &Floor) -> Vec<At> {
+    let line = denser(line);
+    let mut s = 0.0;
+    let samples: Vec<Sample> = (0..line.len())
+        .map(|i| {
+            if i > 0 {
+                s += distance_m(line[i - 1], line[i]);
+            }
+            Sample { at: line[i], s }
+        })
+        .collect();
+    let ground: Vec<Option<f64>> = line.iter().map(|p| floor.at(p.0, p.1)).collect();
+    let known: Option<Vec<f64>> = ground.into_iter().collect();
+    let (Some(ground), Some(a), Some(b)) = (known, line.first(), line.last()) else {
+        return rising(&line, from, to);
+    };
+    let ends = (LegEnd::new(*a, from, ABSOLUTE), LegEnd::new(*b, above, TERRAIN));
+    match flown_profile(&ends.0, &ends.1, &samples, &ground, None) {
+        Some(z) => line.iter().zip(z).map(|(p, z)| at(*p, z as f32)).collect(),
+        None => rising(&line, from, to),
+    }
+}
+
+/// The area inside a closed ring. In 3D in pieces small enough to lie on the ground.
+fn filled(ring: &[LatLon], color: Color32, floor: &Floor) -> Fill {
+    let corners: Vec<[f64; 2]> = ring.iter().map(|p| world(p.0, p.1)).collect();
+    let mut t = triangles(&corners);
+    if floor.heights.is_some() {
+        let size = |i: usize| {
+            let (lo, hi) = corners.iter().fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p[i]), h.max(p[i])));
+            hi - lo
+        };
+        t = finer(t, size(0).max(size(1)) / 16.0, 1500);
+    }
+    let corner = |w: [f64; 2]| {
+        let (lat, lon) = crate::camera::lat_lon(w);
+        (w, if floor.heights.is_some() { floor.over((lat, lon)) } else { 0.0 })
+    };
+    Fill {
+        corners: t.into_iter().flatten().map(corner).collect(),
+        color,
+    }
+}
+
+#[cfg(test)]
+mod tests;

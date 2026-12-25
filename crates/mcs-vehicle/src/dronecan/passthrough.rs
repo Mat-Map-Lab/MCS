@@ -20,7 +20,6 @@ use super::codec::Value;
 use super::session::Session;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum CanPassthroughKind {
     /// Here3: RTCMStream both ways.
@@ -31,7 +30,6 @@ pub enum CanPassthroughKind {
 
 /// A running passthrough.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanPassthroughState {
     pub kind: CanPassthroughKind,
@@ -39,9 +37,7 @@ pub struct CanPassthroughState {
     pub port: u16,
     /// A TCP client is connected.
     pub client: bool,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub to_bus: u64,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub from_bus: u64,
     pub error: Option<String>,
 }

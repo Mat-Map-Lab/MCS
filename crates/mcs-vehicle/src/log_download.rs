@@ -56,7 +56,6 @@ const TIME_VALID: u32 = 1_262_304_000;
 
 /// A log on the vehicle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VehicleLog {
     /// Its number in the vehicle's list.

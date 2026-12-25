@@ -93,7 +93,6 @@ impl AxisKind {
 
 /// An axis of a device.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct AxisInfo {
     /// As the user knows it ("Left stick ↕", "Z rotation (twist)", "Slider 2").
@@ -101,13 +100,11 @@ pub struct AxisInfo {
     /// It usually rests at one end (trigger, lever, slider, pedal), not in the middle.
     pub lever: bool,
     #[serde(skip)]
-    #[cfg_attr(feature = "ts", ts(skip))]
     pub kind: Option<AxisKind>,
 }
 
 /// What kind of device it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum PadKind {
     /// An Xbox-style gamepad (XInput).
@@ -118,7 +115,6 @@ pub enum PadKind {
 
 /// A game controller on this PC.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PadInfo {
     /// What a setup names it by: `xinput:<slot>`, or `hid:<vendor>:<product>` and its serial
@@ -152,7 +148,6 @@ impl PadInfo {
 
 /// A device at one moment.
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct PadState {
     /// -1 to 1, by [`PadInfo::axes`] index.

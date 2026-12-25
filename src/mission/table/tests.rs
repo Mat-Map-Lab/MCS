@@ -1,0 +1,122 @@
+//! The table as used with a mouse and keyboard.
+
+use std::sync::Arc;
+
+use eframe::egui::{Event, Modifiers, PointerButton};
+use mcs_mission::MissionKind::Mission;
+
+use super::super::analysis::{Analysis, Rally};
+use super::super::overlay_ui::tests::Hand;
+use super::*;
+use crate::heights::FakeHeights;
+
+/// Three waypoints north of home, 100, 110 and 120 m high.
+fn plan() -> Plan {
+    let mut p = Plan::default();
+    p.set_home(41.0, -87.0, Some(180.0), None);
+    for i in 1..=3 {
+        let uid = p.add_waypoint(41.0 + 0.01 * f64::from(i), -87.0, true);
+        p.edit_point(Some(uid), None, None, Some(90.0 + 10.0 * f64::from(i)), None);
+    }
+    p.unselect_all();
+    p
+}
+
+fn alts(p: &Plan) -> Vec<f64> {
+    p.rows().iter().map(|r| r.item.z).collect()
+}
+
+fn shown() -> impl FnMut(&mut Ui, &mut Plan) {
+    let (mut table, mut a) = (Table::default(), None);
+    move |ui: &mut Ui, plan: &mut Plan| {
+        let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), ui.ctx()));
+        a.update(plan, None, Rally::Plan, ui.ctx());
+        table.ui(ui, plan, Mission, a);
+    }
+}
+
+#[test]
+fn a_cell_is_typed_in() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    h.retype("110", "150", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 150.0, 120.0]);
+    h.plan.undo(Mission);
+    assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
+    // Not a number: refused.
+    h.idle(&mut draw);
+    h.retype("110", "abc", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
+}
+
+#[test]
+fn a_legs_length_moves_its_waypoint() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    assert!(h.shows("H → 1") && h.shows("2 → 3"));
+    // All three are as long: the last is the one found.
+    let leg = h.plan.legs()[2].unwrap();
+    h.retype(&format!("{:.0}", leg.dist), "2000", &mut draw);
+    h.enter(&mut draw);
+    let dist = h.plan.legs()[2].unwrap().dist;
+    assert!((dist - 2000.0).abs() < 1.0, "{dist}");
+}
+
+#[test]
+fn a_row_is_dragged_by_its_number() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    let (from, to) = (h.find("3"), h.find("1") - vec2(0.0, 10.0));
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    let none = Modifiers::NONE;
+    h.frame(vec![Event::PointerMoved(from)], none, &mut draw);
+    h.frame(vec![button(from, true)], none, &mut draw);
+    for i in 1..=6 {
+        h.frame(vec![Event::PointerMoved(from + (to - from) * i as f32 / 6.0)], none, &mut draw);
+    }
+    h.frame(vec![button(to, false)], none, &mut draw);
+    h.idle(&mut draw);
+    assert_eq!(alts(&h.plan), [120.0, 100.0, 110.0]);
+}
+
+#[test]
+fn a_row_is_moved_and_deleted_by_its_buttons() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    // The last row's.
+    h.click("↑", &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 120.0, 110.0]);
+    h.click("✕", &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 120.0]);
+}
+
+/// Shift+click marks a column's cells in the rows: what is typed in one goes to all.
+#[test]
+fn a_value_goes_to_all_rows_marked() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    h.click("100", &mut draw);
+    h.enter(&mut draw);
+    let at = h.find("120");
+    let button = |pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::SHIFT,
+    };
+    h.frame(vec![Event::PointerMoved(at)], Modifiers::SHIFT, &mut draw);
+    h.frame(vec![button(true)], Modifiers::SHIFT, &mut draw);
+    h.frame(vec![button(false)], Modifiers::SHIFT, &mut draw);
+    h.idle(&mut draw);
+    assert_eq!(h.plan.selected().len(), 3);
+    h.retype("110", "200", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(alts(&h.plan), [200.0; 3]);
+}

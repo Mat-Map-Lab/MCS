@@ -1,0 +1,899 @@
+//! The plan on a map, and changing it there with the mouse: what is under the pointer, and
+//! dragging it. The tools that add to it are in `mission::tools`, the right-click menu in
+//! `mission::map_menu`, the lines and areas in `mission::draw`. On FLIGHT nothing can be changed.
+//! As the app's src/panels/plan/PlanMode.tsx.
+
+use std::collections::BTreeSet;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+use eframe::egui::{self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect, Response, Stroke, vec2};
+use mcs_mission::MissionKind;
+
+use crate::camera::{Camera, lat_lon, world};
+use crate::gpu::MapGpu;
+use crate::heights::Heights;
+use crate::map_world::Track;
+use crate::markers::{Marker, MarkerSet};
+use crate::mission::analysis::Analysis;
+use crate::mission::draw::lists::Lists;
+use crate::mission::draw::{PLAN, PlanLayer, VEHICLE};
+use crate::mission::geo::{LatLon, along_line, destination, distance_m};
+use crate::mission::jumps::leg_points;
+use crate::mission::survey::survey_handles;
+use crate::mission::survey_rows::{self, LIVE_POINTS};
+use crate::mission::tools::{Area, Tool, show_list};
+use crate::mission::{layers, survey_ui};
+use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle};
+use crate::theme;
+
+pub use crate::mission::home_ground::HomeGround;
+
+/// The app's `.wp-marker` colors (styles.css): the same in every theme.
+const MARKER: Color32 = Color32::from_rgb(0x1d, 0x1f, 0x22);
+const HOME: Color32 = Color32::from_rgb(0xcc, 0, 0);
+const RADIUS: f32 = 11.0;
+/// A leg or edge shorter than this on the screen (points) has no `+`.
+const PLUS_LEG: f32 = 48.0;
+/// How near (points) the pointer must be to a `+` for it to show: a map full of them hides the path.
+const REVEAL: f32 = 60.0;
+/// How near (points) to a leg's line counts as on it.
+const LEG_NEAR: f32 = 6.0;
+
+/// The 2D map as shown now.
+#[derive(Clone, Copy)]
+pub struct View {
+    pub camera: Camera,
+    pub rect: Rect,
+    pub ppp: f64,
+}
+
+impl View {
+    pub fn screen(&self, w: [f64; 2]) -> Pos2 {
+        let [x, y] = self.camera.to_px(w);
+        self.rect.center() + egui::vec2((x / self.ppp) as f32, (y / self.ppp) as f32)
+    }
+
+    pub fn from_center(&self, p: Pos2) -> [f64; 2] {
+        let d = p - self.rect.center();
+        [f64::from(d.x) * self.ppp, f64::from(d.y) * self.ppp]
+    }
+
+    pub fn lat_lon(&self, p: Pos2) -> (f64, f64) {
+        let [x, y] = self.camera.from_px(self.from_center(p));
+        lat_lon([x.rem_euclid(1.0), y.clamp(0.0, 1.0)])
+    }
+}
+
+/// Between the ground and the screen, in 2D or 3D.
+#[derive(Clone, Copy)]
+pub struct Space<'a> {
+    pub rect: Rect,
+    /// Where a world point at an altitude (m AMSL) is; None: behind the 3D camera.
+    pub screen: &'a dyn Fn([f64; 2], f64) -> Option<Pos2>,
+    /// The ground at a place on the screen; None: the sky.
+    pub ground: &'a dyn Fn(Pos2) -> Option<LatLon>,
+}
+
+/// What a map is shown with beside the plan.
+#[derive(Clone, Copy)]
+pub struct Shown<'a> {
+    /// The lists as read from the selected vehicle, which of them were, and what follows from them.
+    pub vehicle: &'a Plan,
+    pub read: [bool; 3],
+    pub of_vehicle: &'a Analysis,
+    pub of_plan: &'a Analysis,
+    /// Pointed at in the Mission Graph.
+    pub graph: Option<LatLon>,
+}
+
+/// What the mouse can take hold of.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Hit {
+    Home,
+    /// By row of its list.
+    Row(usize),
+    Fence(usize),
+    FenceRadius(usize),
+    Rally(usize),
+    /// A survey's corner (point, center, edge).
+    Survey(u32, usize),
+    Station(u32),
+    /// The `+` of the leg to this row.
+    Plus(usize),
+    /// The `+` after this corner, of a fence polygon or a survey.
+    FencePlus(usize),
+    SurveyPlus(u32, usize),
+}
+
+impl Hit {
+    fn is_plus(self) -> bool {
+        matches!(self, Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..))
+    }
+
+    /// The list it is of, and its row there.
+    pub fn row(self) -> Option<(MissionKind, usize)> {
+        match self {
+            Self::Row(r) => Some((MissionKind::Mission, r)),
+            Self::Fence(r) | Self::FenceRadius(r) => Some((MissionKind::Fence, r)),
+            Self::Rally(r) => Some((MissionKind::Rally, r)),
+            _ => None,
+        }
+    }
+
+    /// Half the size it is caught in.
+    fn reach(self) -> f32 {
+        match self {
+            Self::Home | Self::Row(_) | Self::Rally(_) => RADIUS + 2.0,
+            Self::Station(_) => 12.0,
+            Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) => 11.0,
+            Self::Fence(_) | Self::Survey(..) => 9.0,
+            Self::FenceRadius(_) => 8.0,
+        }
+    }
+}
+
+struct Grip {
+    hit: Hit,
+    at: LatLon,
+    world: [f64; 2],
+    /// m AMSL, in 3D.
+    alt: f64,
+    screen: Option<Pos2>,
+}
+
+/// A `+`, and the ends of the line it is on.
+struct Plus {
+    hit: Hit,
+    world: [f64; 2],
+    alt: f64,
+    ends: [([f64; 2], f64); 2],
+}
+
+/// A drag in progress. `off`: from the pointer to what it holds, degrees.
+#[derive(Clone)]
+enum Drag {
+    /// The mission's selected waypoints; the pointer was last there.
+    Rows(LatLon),
+    /// One waypoint (None: home), as its locks let it.
+    Point(Option<Uid>, LatLon),
+    Item(MissionKind, Uid, LatLon),
+    Radius(Uid),
+    Survey {
+        id: u32,
+        corner: usize,
+        off: LatLon,
+        last: Option<LatLon>,
+    },
+    Station(u32, LatLon),
+    /// Of the screen: a box's corner, or a lasso's points.
+    Box(Pos2),
+    Lasso(Vec<Pos2>),
+}
+
+#[derive(Default)]
+pub struct MissionLayer {
+    /// On MISSION: the plan can be changed.
+    pub editing: bool,
+    /// The select tool picked up.
+    pub area: Option<Area>,
+    /// The fence polygon clicks add corners to.
+    pub drawing: Option<u32>,
+    pub lists: Lists,
+    /// The vehicle's lists, and the plan's.
+    layers: [PlanLayer; 2],
+    grips: Vec<Grip>,
+    plusses: Vec<Plus>,
+    grips_of: Option<u64>,
+    /// The vehicle's waypoints and home, and where they are on the screen.
+    theirs: Vec<Grip>,
+    theirs_of: Option<u64>,
+    drag: Option<Drag>,
+    drags: u64,
+    /// It lit the leg pointed at.
+    lit: bool,
+    pub(crate) menu: Option<crate::mission::map_menu::At>,
+    set: MarkerSet,
+    /// What `set` was made for.
+    drawn: Option<u64>,
+    /// The `+` near the pointer.
+    near: Vec<(Hit, Pos2)>,
+}
+
+fn hash(of: impl Hash) -> u64 {
+    let mut h = DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
+}
+
+fn plus(a: LatLon, b: LatLon) -> LatLon {
+    (a.0 + b.0, a.1 + b.1)
+}
+
+impl MissionLayer {
+    /// Whether the plan is edited on it.
+    pub fn show(&mut self, editing: bool) {
+        if self.editing != editing {
+            self.editing = editing;
+            (self.drag, self.area, self.drawing, self.menu) = (None, None, None, None);
+            self.renew();
+        }
+    }
+
+    /// Other lists are shown, or in another role: nothing made for the ones before counts.
+    pub fn renew(&mut self) {
+        (self.grips_of, self.theirs_of, self.drawn) = (None, None, None);
+    }
+
+    pub fn tracks(&self) -> impl Iterator<Item = &Track> {
+        self.layers.iter().flat_map(PlanLayer::tracks)
+    }
+
+    pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
+        self.layers.iter_mut().flat_map(PlanLayer::tracks_mut)
+    }
+
+    /// Whether a list of the plan's is drawn.
+    fn draws(&self, k: MissionKind) -> bool {
+        let show = self.layers[1].show;
+        match k {
+            MissionKind::Mission => show.mission,
+            MissionKind::Fence => show.fence,
+            MissionKind::Rally => show.rally,
+        }
+    }
+
+    /// Take what changed. `heights`: in 3D. True: to be called again soon.
+    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, s: &Shown<'_>, shown: &layers::Drawn, zoom: f64, heights: Option<&Heights>) -> bool {
+        let a = s.of_plan;
+        self.lists
+            .update(self.editing, shown.lists, s.vehicle, s.read, plan, a.revision, &|n| a.param(n));
+        let mut more = false;
+        for (i, (p, a)) in [(s.vehicle, s.of_vehicle), (plan, s.of_plan)].into_iter().enumerate() {
+            let theirs = i == 0;
+            let lists = self.lists.of(theirs);
+            let l = &mut self.layers[i];
+            l.emphasis = lists.map(|x| x.1);
+            [l.show.mission, l.show.fence, l.show.rally] = lists.map(|x| x.0);
+            (l.show.surveys, l.show.gcs, l.show.overlays) = (!theirs && shown.surveys, !theirs && shown.gcs, !theirs && shown.overlays);
+            l.show.marks = shown.marks;
+            // Changed since in this frame: with the next one, when what follows from it is known.
+            if a.is_of(p) {
+                more |= l.sync(gpu, p, a, theirs, zoom, heights);
+            }
+        }
+        self.take_grips(plan, s, heights);
+        more
+    }
+
+    fn take_grips(&mut self, plan: &Plan, s: &Shown<'_>, heights: Option<&Heights>) {
+        let ground = |lat: f64, lon: f64| heights?.ground_at(lat, lon).map(f64::from);
+        let v = self.layers[0].show.mission;
+        let of = hash((s.vehicle.revision, v, heights.is_some()));
+        // In 3D the ground loads bit by bit.
+        if self.theirs_of != Some(of) || heights.is_some() {
+            self.theirs_of = Some(of);
+            self.theirs = if v { waypoints(s.vehicle, heights.is_some(), &ground) } else { Vec::new() };
+        }
+        let show = self.layers[1].show;
+        let of = hash((plan.revision, plan.survey, show, self.editing, s.of_plan.revision, heights.is_some()));
+        if self.grips_of == Some(of) && heights.is_none() {
+            return;
+        }
+        self.grips_of = Some(of);
+        self.grips.clear();
+        self.plusses.clear();
+        if show.mission {
+            self.grips = waypoints(plan, heights.is_some(), &ground);
+            if self.editing {
+                self.leg_plusses(plan, s.of_plan);
+            }
+        }
+        if !self.editing {
+            return;
+        }
+        // In the order drawn, the top last.
+        let on_ground = |p: LatLon| ground(p.0, p.1).unwrap_or(0.0);
+        let mut grip = |hit, at: LatLon, alt: f64| {
+            self.grips.push(Grip {
+                hit,
+                at,
+                world: world(at.0, at.1),
+                alt,
+                screen: None,
+            });
+        };
+        if show.fence {
+            let rows = plan.doc(MissionKind::Fence).rows();
+            for (i, r) in rows.iter().enumerate().filter(|(_, r)| plan::has_position(&r.item)) {
+                grip(Hit::Fence(i), r.at(), on_ground(r.at()));
+                if is_circle(r.item.command) {
+                    let edge = destination(r.at(), 90.0, r.item.param1);
+                    grip(Hit::FenceRadius(i), edge, on_ground(edge));
+                }
+            }
+        }
+        if show.rally {
+            for (i, r) in plan.doc(MissionKind::Rally).rows().iter().enumerate() {
+                let alt = plan.alt_msl(&r.item, ground).unwrap_or_else(|| on_ground(r.at()));
+                grip(Hit::Rally(i), r.at(), alt);
+            }
+        }
+        if show.gcs {
+            for p in &plan.gcs.points {
+                let at = (p.lat, p.lon);
+                grip(Hit::Station(p.id), at, on_ground(at) + p.height.max(0.0));
+            }
+        }
+        let survey = plan.survey.and_then(|id| plan.survey_of(id)).filter(|_| show.surveys);
+        if let Some(v) = survey {
+            for (i, p) in survey_handles(v).iter().enumerate() {
+                let at = (p[0], p[1]);
+                grip(Hit::Survey(v.id, i), at, on_ground(at));
+            }
+        }
+        self.edge_plusses(plan, &on_ground);
+    }
+
+    /// Each leg's `+`, halfway along it: not inside a survey, whose rows come from its settings.
+    fn leg_plusses(&mut self, plan: &Plan, a: &Analysis) {
+        let survey = |h: Hit| match h {
+            Hit::Row(r) => plan.rows()[r].survey,
+            _ => None,
+        };
+        for w in self.grips.windows(2) {
+            let Hit::Row(row) = w[1].hit else { continue };
+            if survey(w[0].hit).is_some() && survey(w[0].hit) == survey(w[1].hit) {
+                continue;
+            }
+            let line = leg_points(w[0].at, w[1].at, a.curves.get(&row).map(Vec::as_slice));
+            let Some((middle, _)) = along_line(&line, 0.5) else { continue };
+            self.plusses.push(Plus {
+                hit: Hit::Plus(row),
+                world: world(middle.0, middle.1),
+                alt: (w[0].alt + w[1].alt) / 2.0,
+                ends: [(w[0].world, w[0].alt), (w[1].world, w[1].alt)],
+            });
+        }
+    }
+
+    /// The `+` of the fence polygons' and the selected survey's edges.
+    fn edge_plusses(&mut self, plan: &Plan, ground: &dyn Fn(LatLon) -> f64) {
+        let mut edge = |hit: Hit, a: LatLon, b: LatLon| {
+            let b = (b.0, crate::mission::geo::unwrap_lon(a.1, b.1));
+            let middle = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+            let end = |p: LatLon| (world(p.0, p.1), ground(p));
+            self.plusses.push(Plus {
+                hit,
+                world: world(middle.0, middle.1),
+                alt: ground(middle),
+                ends: [end(a), end(b)],
+            });
+        };
+        let show = self.layers[1].show;
+        if show.fence {
+            let rows = plan.doc(MissionKind::Fence).rows();
+            let mut start = 0;
+            for i in 0..rows.len() {
+                if i > 0 && rows[i].poly != rows[i - 1].poly {
+                    start = i;
+                }
+                let ends = rows[i].poly.is_some() && rows.get(i + 1).is_none_or(|n| n.poly != rows[i].poly);
+                let next = if ends { start } else { i + 1 };
+                // Closed only once it is an area.
+                if rows[i].poly.is_some() && (!ends || i - start >= 2) {
+                    edge(Hit::FencePlus(i), rows[i].at(), rows[next].at());
+                }
+            }
+        }
+        let survey = plan.survey.and_then(|id| plan.survey_of(id));
+        if let Some(v) = survey.filter(|v| show.surveys && v.circle.is_none()) {
+            let p: Vec<LatLon> = survey_handles(v).iter().map(|p| (p[0], p[1])).collect();
+            let closed = v.line.is_none() && p.len() >= 3;
+            for i in 0..p.len() {
+                if i + 1 < p.len() || closed {
+                    edge(Hit::SurveyPlus(v.id, i), p[i], p[(i + 1) % p.len()]);
+                }
+            }
+        }
+    }
+
+    /// Place what can be taken hold of on the screen.
+    pub fn place(&mut self, space: &Space<'_>) {
+        for g in self.grips.iter_mut().chain(&mut self.theirs) {
+            g.screen = (space.screen)(g.world, g.alt);
+        }
+    }
+
+    fn plusses_near(&mut self, at: Option<Pos2>, space: &Space<'_>) {
+        self.near.clear();
+        let Some(at) = at.filter(|_| self.editing && self.area.is_none()) else {
+            return;
+        };
+        for p in &self.plusses {
+            let Some(m) = (space.screen)(p.world, p.alt).filter(|m| m.distance(at) <= REVEAL) else {
+                continue;
+            };
+            let [a, b] = p.ends.map(|(w, z)| (space.screen)(w, z));
+            if a.zip(b).is_some_and(|(a, b)| a.distance(b) >= PLUS_LEG) {
+                self.near.push((p.hit, m));
+            }
+        }
+    }
+
+    pub fn hit(&self, at: Pos2) -> Option<Hit> {
+        let near = |hit: Hit, p: Pos2| {
+            let up = if matches!(hit, Hit::Station(_)) { vec2(0.0, 9.0) } else { vec2(0.0, 0.0) };
+            let d = p - up - at;
+            // Tags are boxes, markers round.
+            let far = if matches!(hit, Hit::Home | Hit::Row(_)) {
+                d.length()
+            } else {
+                d.x.abs().max(d.y.abs())
+            };
+            far <= hit.reach()
+        };
+        if !self.editing {
+            return None;
+        }
+        let grip = self.grips.iter().rev().find(|g| g.screen.is_some_and(|p| near(g.hit, p)));
+        grip.map(|g| g.hit).or_else(|| self.near.iter().find(|(h, p)| near(*h, *p)).map(|(h, _)| *h))
+    }
+
+    /// The leg under the pointer, by the row it goes to.
+    pub fn leg_at(&self, at: Pos2, space: &Space<'_>) -> Option<usize> {
+        let l = &self.layers[1];
+        l.show.mission.then(|| l.leg_at(at, LEG_NEAR, space.screen)).flatten()
+    }
+
+    /// The mouse on the map, and its keys. True while it drags something of the plan, not the map.
+    pub fn edit(&mut self, ui: &egui::Ui, response: &Response, plan: &mut Plan, space: &Space<'_>) -> bool {
+        if !self.editing {
+            return false;
+        }
+        self.keys(ui.ctx(), plan);
+        let (pointer, m) = (response.hover_pos(), ui.input(|i| i.modifiers));
+        self.plusses_near(pointer.or(response.interact_pointer_pos()), space);
+        let hovered = pointer.filter(|_| self.drag.is_none());
+        let hit = hovered.and_then(|p| self.hit(p));
+        let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
+        let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
+        // With another tool a leg is only in its way.
+        let legs = !picking && self.area.is_none() && matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan);
+        let leg = hovered.filter(|_| hit.is_none() && mark.is_none() && legs).and_then(|p| self.leg_at(p, space));
+        if leg.is_some() || self.lit {
+            self.lit = leg.is_some();
+            let lit: BTreeSet<usize> = leg.into_iter().collect();
+            if plan.lit_legs.1 != lit {
+                plan.lit_legs.1 = lit;
+                ui.ctx().request_repaint();
+            }
+        }
+        if let Some(text) = hovered.and_then(|p| self.layers.iter().rev().find_map(|l| l.label_at(p))) {
+            response.clone().on_hover_text_at_pointer(text);
+        }
+        if picking || self.area.is_some() {
+            ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
+        } else if hit.is_some() || mark.is_some() || leg.is_some() {
+            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+        }
+
+        if let Some(p) = response.interact_pointer_pos().filter(|_| response.clicked()) {
+            let before = plan.revision;
+            self.clicked(plan, p, mark, m, space);
+            if plan.revision != before {
+                ui.ctx().request_repaint();
+            }
+        }
+        if response.drag_started_by(PointerButton::Primary)
+            && let Some(from) = ui.input(|i| i.pointer.press_origin())
+        {
+            self.start_drag(m, plan, space, from);
+        }
+        // Ended by a frame that didn't see it stop (the window lost the mouse).
+        if !response.dragged() && !response.drag_stopped() && self.drag.take().is_some() {
+            plan.end_live();
+        }
+        if self.drag.is_none() {
+            return false;
+        }
+        if let Some(p) = response.interact_pointer_pos() {
+            self.dragged(ui, plan, space, p, response.drag_stopped(), m.command);
+        }
+        if response.drag_stopped() {
+            self.drag = None;
+            plan.end_live();
+        }
+        ui.ctx().request_repaint();
+        true
+    }
+
+    fn clicked(&mut self, plan: &mut Plan, p: Pos2, mark: Option<Uid>, m: egui::Modifiers, space: &Space<'_>) {
+        let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
+        if picking {
+            if let Some(at) = (space.ground)(p) {
+                self.picked(plan, at);
+            }
+            return;
+        }
+        if self.area.is_some() {
+            if !m.command {
+                plan.unselect_all();
+            }
+            return;
+        }
+        if let Some(uid) = mark {
+            plan.click(MissionKind::Mission, uid, m.command, m.shift);
+            return show_list(plan, Mode::Mission);
+        }
+        match self.hit(p) {
+            Some(Hit::Home) => return show_list(plan, Mode::Mission),
+            Some(Hit::Survey(id, _)) => {
+                survey_ui::select(plan, id);
+                return show_list(plan, Mode::Survey);
+            }
+            Some(Hit::Station(_)) => return show_list(plan, Mode::Gcs),
+            Some(h) if h.is_plus() => {
+                self.insert(plan, h, None);
+                return;
+            }
+            Some(h) => {
+                if let Some((k, uid)) = h.row().and_then(|(k, r)| Some((k, plan.doc(k).rows().get(r)?.uid))) {
+                    plan.click(k, uid, m.command, m.shift);
+                    show_list(plan, k.into());
+                }
+                return;
+            }
+            None => {}
+        }
+        let legs = matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan);
+        if let Some(row) = self.leg_at(p, space).filter(|_| legs) {
+            return select_leg(plan, row, m.command);
+        }
+        if let Some(at) = (space.ground)(p) {
+            self.click_ground(plan, at);
+        }
+    }
+
+    /// A `+` clicked, or dragged to `at`: a new point there, which can be dragged on.
+    fn insert(&mut self, plan: &mut Plan, h: Hit, live: Option<(LatLon, u64)>) -> Option<Drag> {
+        let middle = self.plusses.iter().find(|p| p.hit == h).map(|p| lat_lon(p.world))?;
+        let (at, live) = live.map_or((middle, None), |(at, l)| (at, Some(l)));
+        let none = (0.0, 0.0);
+        match h {
+            Hit::Plus(row) => {
+                let uid = plan.split_leg(row, at.0, at.1, live);
+                show_list(plan, Mode::Mission);
+                Some(Drag::Point(Some(uid), none))
+            }
+            Hit::FencePlus(row) => {
+                let r = plan.doc(MissionKind::Fence).rows().get(row).cloned()?;
+                let uid = plan.add_vertex(at.0, at.1, r.poly?, plan::is_inclusion(r.item.command), Some(r.uid), live);
+                show_list(plan, Mode::Fence);
+                Some(Drag::Item(MissionKind::Fence, uid, none))
+            }
+            Hit::SurveyPlus(id, after) => {
+                plan.edit_survey(id, live, |v| {
+                    survey_rows::add_corner(v, [at.0, at.1], Some(after));
+                });
+                Some(Drag::Survey {
+                    id,
+                    corner: after + 1,
+                    off: none,
+                    last: None,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn live(&self) -> u64 {
+        u64::MAX - self.drags
+    }
+
+    fn start_drag(&mut self, m: egui::Modifiers, plan: &mut Plan, space: &Space<'_>, from: Pos2) {
+        self.drags += 1;
+        plan.end_live();
+        self.drag = match self.area {
+            Some(Area::Lasso) => Some(Drag::Lasso(vec![from])),
+            Some(Area::Box) => Some(Drag::Box(from)),
+            None => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from))),
+        };
+    }
+
+    fn hold(&mut self, m: egui::Modifiers, plan: &mut Plan, space: &Space<'_>, from: Pos2) -> Option<Drag> {
+        let hit = self.hit(from)?;
+        let pointer = (space.ground)(from)?;
+        if hit.is_plus() {
+            return self.insert(plan, hit, Some((pointer, self.live())));
+        }
+        let at = self.grips.iter().find(|g| g.hit == hit)?.at;
+        let off = (at.0 - pointer.0, at.1 - pointer.1);
+        if let Some((k, row)) = hit.row() {
+            let r = plan.doc(k).rows().get(row)?;
+            let uid = r.uid;
+            // Made from its survey's settings.
+            if r.survey.is_some() {
+                return None;
+            }
+            if !plan.doc(k).selected().contains(&uid) {
+                plan.click(k, uid, m.command, false);
+            }
+            show_list(plan, k.into());
+            return Some(match (hit, k) {
+                (Hit::FenceRadius(_), _) => Drag::Radius(uid),
+                (_, MissionKind::Mission) if plan.selected().len() > 1 => Drag::Rows(pointer),
+                (_, MissionKind::Mission) => Drag::Point(Some(uid), off),
+                _ => Drag::Item(k, uid, off),
+            });
+        }
+        match hit {
+            Hit::Home => {
+                show_list(plan, Mode::Mission);
+                Some(Drag::Point(None, off))
+            }
+            Hit::Survey(id, corner) => {
+                show_list(plan, Mode::Survey);
+                Some(Drag::Survey { id, corner, off, last: None })
+            }
+            Hit::Station(id) => {
+                show_list(plan, Mode::Gcs);
+                Some(Drag::Station(id, off))
+            }
+            _ => None,
+        }
+    }
+
+    fn dragged(&mut self, ui: &egui::Ui, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, add: bool) {
+        let live = self.live();
+        let ground = (space.ground)(p);
+        let Some(drag) = &mut self.drag else { return };
+        let to = |off: &LatLon| ground.map(|g| plus(g, *off));
+        match drag {
+            Drag::Rows(last) => {
+                if let Some(now) = ground.filter(|g| g != last) {
+                    plan.shift_selected(now.0 - last.0, now.1 - last.1, live);
+                    *last = now;
+                }
+            }
+            Drag::Point(key, off) => {
+                if let Some(at) = to(off) {
+                    plan.drag_point(*key, at.0, at.1, live);
+                }
+            }
+            Drag::Item(k, uid, off) => {
+                if let Some(at) = to(off) {
+                    plan.update(*k, *uid, Some(live), |it| (it.x, it.y) = at);
+                }
+            }
+            Drag::Radius(uid) => {
+                let doc = plan.doc(MissionKind::Fence);
+                let center = doc.row_of(*uid).map(|i| doc.rows()[i].at());
+                if let Some((c, at)) = center.zip(ground) {
+                    // Whole meters, tenths for a small one.
+                    let r = distance_m(c, at).max(1.0);
+                    let r = if r < 10.0 { (r * 10.0).round() / 10.0 } else { r.round() };
+                    plan.update(MissionKind::Fence, *uid, Some(live), |it| it.param1 = r);
+                }
+            }
+            Drag::Survey { id, corner, off, last } => {
+                *last = to(off).or(*last);
+                let long = plan.rows().iter().filter(|r| r.survey == Some(*id)).count() > LIVE_POINTS;
+                // One of many waypoints is made again only when let go.
+                if let Some(at) = last.filter(|_| !long || stopped) {
+                    plan.edit_survey(*id, Some(live), |v| {
+                        survey_rows::move_handle(v, *corner, [at.0, at.1]);
+                    });
+                }
+            }
+            Drag::Station(id, off) => {
+                if let Some(at) = to(off)
+                    && let Some(s) = plan.gcs.points.iter_mut().find(|s| s.id == *id)
+                {
+                    (s.lat, s.lon) = (at.0, crate::mission::geo::wrap_lon(at.1));
+                    plan.touch();
+                }
+            }
+            Drag::Box(from) => {
+                let r = Rect::from_two_pos(*from, p);
+                outline(&ui.painter_at(space.rect), vec![r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()]);
+                if stopped {
+                    self.select_inside(plan, add, |s| r.contains(s));
+                }
+            }
+            Drag::Lasso(line) => {
+                if line.last().is_none_or(|l| l.distance(p) > 3.0) {
+                    line.push(p);
+                }
+                outline(&ui.painter_at(space.rect), line.clone());
+                if stopped {
+                    let line = std::mem::take(line);
+                    self.select_inside(plan, add, |s| inside(&line, s));
+                }
+            }
+        }
+    }
+
+    /// The points inside a box or lasso, of every list drawn; the table then shows the list with
+    /// the most of them.
+    fn select_inside(&self, plan: &mut Plan, add: bool, inside: impl Fn(Pos2) -> bool) {
+        if !add {
+            plan.unselect_all();
+        }
+        for k in KINDS.into_iter().filter(|k| self.draws(*k)) {
+            let of = |g: &Grip| {
+                let row = g.hit.row().filter(|(of, _)| *of == k && !matches!(g.hit, Hit::FenceRadius(_)))?.1;
+                g.screen.filter(|p| inside(*p)).and_then(|_| plan.doc(k).rows().get(row)).map(|r| r.uid)
+            };
+            let uids: Vec<Uid> = self.grips.iter().filter_map(of).collect();
+            if !uids.is_empty() {
+                plan.select_many(k, uids, true);
+            }
+        }
+        let n = plan.selected_counts();
+        let most = (0..3).rev().max_by_key(|i| n[*i]).unwrap_or(0);
+        if n[most] > 0 {
+            show_list(plan, KINDS[most].into());
+        }
+    }
+
+    /// The numbered markers, for `MarkerSet::paint`. In 2D they are set again only when what they
+    /// show or the zoom changes (which decides what is a dot).
+    pub fn markers(&mut self, plan: &Plan, s: &Shown<'_>, view: &View, flat: bool) -> &mut MarkerSet {
+        let of = (
+            (plan.revision, s.vehicle.revision, self.grips_of, self.theirs_of),
+            (plan.selected(), s.vehicle.selected()),
+            (view.camera.zoom.to_bits(), view.ppp.to_bits()),
+            self.lists.draws[0].both,
+        );
+        let of = hash(of);
+        if flat && self.drawn == Some(of) {
+            return &mut self.set;
+        }
+        self.drawn = flat.then_some(of);
+        let mut set = std::mem::take(&mut self.set);
+        set.clear(flat);
+        let both = self.lists.draws[0].both;
+        // Beside the plan's the vehicle's are dots: only the plan's numbers are the table's.
+        markers(&mut set, &self.theirs, s.vehicle, VEHICLE, both, false, view, flat);
+        markers(&mut set, &self.grips, plan, PLAN, false, self.editing, view, flat);
+        self.set = set;
+        &mut self.set
+    }
+
+    /// The areas: under the lines.
+    pub fn under(&self, painter: &Painter, space: &Space<'_>) {
+        self.layers.iter().for_each(|l| l.under(painter, space.screen));
+    }
+
+    /// Tags, labels and marks: over the markers.
+    pub fn over(&self, painter: &Painter, s: &Shown<'_>, space: &Space<'_>, ground: impl Fn(LatLon) -> f64) {
+        self.layers.iter().for_each(|l| l.over(painter, space.screen));
+        if self.drag.is_none() {
+            for (hit, p) in &self.near {
+                let color = match hit {
+                    Hit::SurveyPlus(..) => theme::of(painter.ctx()).survey,
+                    Hit::FencePlus(_) => Color32::from_rgb(0x3d, 0xdc, 0x84),
+                    _ => PLAN,
+                };
+                painter.circle(*p, 9.0, MARKER.gamma_multiply(0.75), Stroke::new(1.5, color));
+                let bar = Stroke::new(1.5, color);
+                painter.line_segment([*p - vec2(4.0, 0.0), *p + vec2(4.0, 0.0)], bar);
+                painter.line_segment([*p - vec2(0.0, 4.0), *p + vec2(0.0, 4.0)], bar);
+            }
+        }
+        if let Some(p) = s.graph.and_then(|at| (space.screen)(world(at.0, at.1), ground(at))) {
+            painter.circle_filled(p, 8.0, Color32::from_black_alpha(153));
+            painter.circle(p, 6.0, theme::of(painter.ctx()).accent, Stroke::new(2.0, Color32::WHITE));
+        }
+    }
+}
+
+/// A click on a leg selects its two waypoints (home isn't a row), as in the table.
+pub fn select_leg(plan: &mut Plan, row: usize, add: bool) {
+    let path = plan.path();
+    let Some(k) = path.iter().position(|p| p.row == Some(row)) else { return };
+    let ends = path[k.saturating_sub(1)..=k].iter().filter_map(|p| p.row);
+    let uids: Vec<Uid> = ends.map(|r| plan.uid(r)).collect();
+    let only = uids.first().copied().filter(|_| uids.len() == 1 && !add);
+    plan.select_many(MissionKind::Mission, uids, add);
+    plan.only_leg = only;
+    show_list(plan, Mode::Mission);
+}
+
+/// Home and the waypoints, in order.
+fn waypoints(plan: &Plan, three_d: bool, ground: &dyn Fn(f64, f64) -> Option<f64>) -> Vec<Grip> {
+    let alt = |row: Option<usize>, at: LatLon| {
+        if !three_d {
+            return 0.0;
+        }
+        let own = match row {
+            Some(r) => plan.alt_msl(&plan.rows()[r].item, ground),
+            None => plan.home().map(|h| h.z).filter(|z| *z != 0.0),
+        };
+        own.or_else(|| ground(at.0, at.1)).unwrap_or(0.0)
+    };
+    let grip = |p: plan::PathPoint| Grip {
+        hit: p.row.map_or(Hit::Home, Hit::Row),
+        at: p.at(),
+        world: world(p.lat, p.lon),
+        alt: alt(p.row, p.at()),
+        screen: None,
+    };
+    plan.path().into_iter().map(grip).collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn markers(set: &mut MarkerSet, grips: &[Grip], plan: &Plan, color: Color32, dots: bool, editing: bool, view: &View, flat: bool) {
+    let mark = Marker {
+        at: [0.0; 2],
+        text: "",
+        radius: RADIUS,
+        ring_width: 2.0,
+        halo: 0.0,
+        fill: MARKER,
+        ring: color,
+        text_color: color,
+    };
+    let halo = if editing { RADIUS + 3.5 } else { 0.0 };
+    let mut numbered: Option<Pos2> = None;
+    for g in grips.iter().filter(|g| matches!(g.hit, Hit::Home | Hit::Row(_))) {
+        let Some(p) = g.screen else { continue };
+        let row = g.hit.row().map(|r| r.1);
+        let selected = row.is_some_and(|r| plan.rows().get(r).is_some_and(|r| plan.selected().contains(&r.uid)));
+        let here = Marker {
+            at: if flat { g.world } else { view.from_center(p) },
+            ..mark
+        };
+        // Where they crowd, some are only dots: a number nobody could read isn't worth drawing.
+        if row.is_some() && !selected && (dots || numbered.is_some_and(|n| n.distance(p) < 1.5 * RADIUS)) {
+            set.push(Marker {
+                radius: if dots { 5.0 } else { 3.5 },
+                ring_width: 1.0,
+                fill: color,
+                ring: Color32::BLACK,
+                ..here
+            });
+            continue;
+        }
+        numbered = Some(p);
+        match row {
+            None => set.push(Marker {
+                text: "H",
+                halo,
+                fill: Color32::WHITE,
+                ring: HOME,
+                text_color: HOME,
+                ..here
+            }),
+            Some(r) => set.push(Marker {
+                text: &(r + 1).to_string(),
+                halo,
+                fill: if selected { color } else { MARKER },
+                text_color: if selected { Color32::BLACK } else { color },
+                ..here
+            }),
+        }
+    }
+}
+
+/// What a box or lasso goes round.
+fn outline(painter: &Painter, points: Vec<Pos2>) {
+    let accent = theme::of(painter.ctx()).accent;
+    if let [a, _, c, _] = points[..] {
+        painter.rect_filled(Rect::from_two_pos(a, c), 0.0, accent.gamma_multiply(0.15));
+    }
+    painter.add(egui::Shape::closed_line(points.clone(), Stroke::new(3.5, Color32::from_black_alpha(140))));
+    painter.add(egui::Shape::closed_line(points, Stroke::new(1.5, accent)));
+}
+
+/// Whether a point is inside a loop drawn on the screen.
+fn inside(line: &[Pos2], p: Pos2) -> bool {
+    let mut odd = false;
+    for i in 0..line.len() {
+        let (a, b) = (line[i], line[(i + 1) % line.len()]);
+        if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+            odd = !odd;
+        }
+    }
+    odd
+}

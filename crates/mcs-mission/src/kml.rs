@@ -17,7 +17,6 @@ pub type LatLon = [f64; 2];
 
 /// How a shape's altitudes are measured (KML `altitudeMode`, see the module docs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum AltitudeMode {
     /// On the ground, following the terrain; the altitudes are ignored.
@@ -36,7 +35,6 @@ impl AltitudeMode {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase")]
 // The altitudes and modes are optional (`.mission` files from before they were kept, and a
 // plan's file stays the same when they say nothing): none read as KML's default, on the ground.
@@ -49,13 +47,10 @@ pub enum Shape {
         outer: Vec<LatLon>,
         holes: Vec<Vec<LatLon>>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<Vec<f64>>", optional))]
         outer_alts: Vec<f64>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Vec<f64>>>", optional))]
         hole_alts: Vec<Vec<f64>>,
         #[serde(default, skip_serializing_if = "AltitudeMode::is_ground")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<AltitudeMode>", optional))]
         altitude_mode: AltitudeMode,
     },
     /// `alts`: the altitudes (m), one per point.
@@ -64,10 +59,8 @@ pub enum Shape {
         name: String,
         points: Vec<LatLon>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<Vec<f64>>", optional))]
         alts: Vec<f64>,
         #[serde(default, skip_serializing_if = "AltitudeMode::is_ground")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<AltitudeMode>", optional))]
         altitude_mode: AltitudeMode,
     },
     #[serde(rename_all = "camelCase")]
@@ -77,7 +70,6 @@ pub enum Shape {
         lon: f64,
         alt: f64,
         #[serde(default, skip_serializing_if = "AltitudeMode::is_ground")]
-        #[cfg_attr(feature = "ts", ts(as = "Option<AltitudeMode>", optional))]
         altitude_mode: AltitudeMode,
     },
 }

@@ -25,7 +25,6 @@ use crate::firmware_version::{FirmwareVersion, ReleaseType};
 use crate::modes::Firmware;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamMeta {
     pub display_name: String,
@@ -46,7 +45,6 @@ pub struct ParamMeta {
 
 /// How well a documentation set matches the vehicle's firmware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum DocsMatch {
     /// ArduPilot's documentation for exactly the vehicle's release.
@@ -62,7 +60,6 @@ pub enum DocsMatch {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MetaSet {
     /// Where the descriptions came from, for the UI ("ArduPilot 4.5.7", "Mission Planner").
@@ -79,7 +76,6 @@ pub struct MetaSet {
 
 /// One vehicle type's documentation available for offline use (SYSTEM > Settings).
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsCatalog {
     pub firmware: Firmware,
@@ -92,7 +88,6 @@ pub struct DocsCatalog {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsRelease {
     pub version: String,
@@ -102,7 +97,6 @@ pub struct DocsRelease {
 
 /// A documentation file carried in a UI profile: gzip-compressed apm.pdef.xml, base64.
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct DocsFile {
     pub firmware: Firmware,

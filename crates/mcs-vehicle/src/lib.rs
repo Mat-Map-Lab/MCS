@@ -2,7 +2,7 @@
 //! with no UI dependency.
 //!
 //! Data flows one way: **link → hub (vehicle state) → UI snapshots/events**. Commands go the
-//! other way through [`hub::Hub`] methods. Keeping this crate free of Tauri means it can be unit
+//! other way through [`hub::Hub`] methods. Keeping this crate free of the UI means it can be unit
 //! tested, reused by other tools, and a UI crash can never corrupt link state.
 
 pub mod adsb;

@@ -1,8 +1,8 @@
-// `npm run check:agents`: keeps AGENTS.md (the router) and .agents/skills/ honest, so agents are
+// Keeps AGENTS.md (the router) and .agents/skills/ honest, so agents are
 // never sent to a file, script or skill that is gone (the layout follows tangency-labs/solidcraft):
 // - every repository path named in AGENTS.md, .agents/skills/README.md or a SKILL.md (in backticks
 //   or as a Markdown link) exists; placeholders (`<…>`, `*`) are skipped;
-// - every `npm run <script>` names a script in package.json;
+// - none names an npm script (the app has none);
 // - the AGENTS.md table and the README table each list exactly the skills that have a SKILL.md;
 // - each SKILL.md has front matter `name` equal to its folder and a `description`;
 // - AGENTS.md stays a router (ROUTER_MAX chars) and skills stay short (SKILL_MAX); `-- --sizes`
@@ -29,7 +29,6 @@ const skills = fs
   .sort();
 const docs = ["AGENTS.md", `${DIR}/README.md`, ...skills.map((s) => `${DIR}/${s}/SKILL.md`)];
 const roots = new Set(fs.readdirSync(ROOT));
-const scripts = Object.keys(JSON.parse(read("package.json")).scripts ?? {});
 
 for (const doc of docs) {
   const text = read(doc);
@@ -47,8 +46,8 @@ for (const doc of docs) {
     if (!rel && !roots.has(full.split("/")[0])) continue; // not a repository path (a command, a type…)
     if (!exists(full)) problems.push(`${doc}: names \`${raw}\`, which does not exist`);
   }
-  for (const m of text.matchAll(/npm run ([\w:-]+)/g))
-    if (!scripts.includes(m[1])) problems.push(`${doc}: \`npm run ${m[1]}\` is not a script in package.json`);
+  // The website has its own package.json.
+  if (!doc.includes("mcs-docs") && /npm run/.test(text)) problems.push(`${doc}: names an npm script; the app has none`);
 }
 
 /** Skill names in a doc's table rows (`| … skills/<name>/SKILL.md … |` or `[`<name>`](<name>/SKILL.md)`). */

@@ -10,10 +10,6 @@ reviews:
     enabled: true
     drafts: false
   path_filters:
-    # Generated: checked by npm run check:contract / check:notices, never edited by hand.
-    - "!src/core/generated/**"
-    # Translation catalogs: extracted, checked by npm run check:i18n.
-    - "!src/locales/**/*.po"
     # The website and its user guide, with their pictures.
     - "!site/docs/**"
     - "!THIRD-PARTY-NOTICES.txt"
@@ -26,13 +22,8 @@ reviews:
         Mission Planner (GPLv3) is a reference for formats and behavior only. Flag any code
         that looks copied or ported from Mission Planner or from code under an incompatible
         license.
-    - path: "{src-tauri,crates}/**/*.rs"
+    - path: "{src,crates}/**/*.rs"
       instructions: |
         Never crash, never block: link callbacks run inside catch_unwind, blocking work stays
-        off the UI thread. Rust emits to the UI only with emit_ui after ui_events!. A closed
-        set of values crossing to the UI is an enum, not a string. Internal values are SI.
-    - path: "src/**/*.{ts,tsx}"
-      instructions: |
-        The UI calls Rust only through src/core/api.ts and listens only through
-        src/core/events.ts. Colors use theme variables. Risky buttons are a ConfirmButton.
-        No floating windows. American English in user-facing text.
+        off the UI thread. Internal values are SI. Colors come from the theme. Risky buttons ask
+        first. No floating windows. American English in user-facing text.

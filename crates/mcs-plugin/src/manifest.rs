@@ -36,7 +36,6 @@ pub const PROTOCOL: u32 = 1;
 const BUILTIN: [&str; 5] = ["mission", "terrainDir", "run", "job", "plugin"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginManifest {
     /// Manifest format version ([`PROTOCOL`]).
@@ -63,14 +62,12 @@ pub struct PluginManifest {
     pub timeout_s: u32,
     /// The page the run writes, relative to the run folder (shown in a Plugin panel).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub page: Option<String>,
     #[serde(default)]
     pub params: Vec<PluginParam>,
     /// Also (or only) a service: the same program kept running beside MCS, talking to it in JSON
     /// lines on stdin / stdout (`crate::service`).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub service: Option<PluginService>,
     /// What it may get from or do in MCS; each one the user grants (SYSTEM > Plugins).
     #[serde(default)]
@@ -79,7 +76,6 @@ pub struct PluginManifest {
 
 /// How MCS starts a plugin's service.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginService {
     /// Its arguments: `{plugin}`, `{job}`-less placeholders and params, as for a run.
@@ -90,7 +86,6 @@ pub struct PluginService {
 /// Something a plugin may get from or do in MCS, granted by the user. A plugin asking for what it
 /// wasn't granted is refused (and told so).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum PluginPermission {
     /// The vehicles' telemetry (position, attitude, speeds, battery, mode…), at most 10 times a second.
@@ -118,7 +113,6 @@ fn default_timeout() -> u32 {
 
 /// What MCS prepares for a run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum PluginInput {
     /// The PLAN mission (unsaved edits included) as `mission.waypoints`.
@@ -129,7 +123,6 @@ pub enum PluginInput {
 
 /// A setting the user changes in SYSTEM > Plugins.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginParam {
     /// Letters, digits, `_`; used as `{id}` in args.
@@ -142,25 +135,20 @@ pub struct PluginParam {
     pub default: PluginParamValue,
     /// A number's quantity: shown in the user's units, always given to the plugin in SI.
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub quantity: Option<PluginQuantity>,
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub min: Option<f64>,
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub max: Option<f64>,
     /// A choice's options.
     #[serde(default)]
     pub choices: Vec<PluginChoice>,
     /// A flag's argument when it is on (e.g. `--allow-missing-terrain`).
     #[serde(default)]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub arg: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum PluginParamType {
     Number,
@@ -171,7 +159,6 @@ pub enum PluginParamType {
 
 /// The same quantities as the UI's units (src/core/units.ts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum PluginQuantity {
     /// Altitudes and heights, m.
@@ -187,7 +174,6 @@ pub enum PluginQuantity {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginChoice {
     pub value: String,
@@ -196,7 +182,6 @@ pub struct PluginChoice {
 
 /// A param's value: a number (SI), a flag, or text (also a choice's value).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(untagged)]
 pub enum PluginParamValue {
     Number(f64),

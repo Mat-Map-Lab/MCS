@@ -1,0 +1,215 @@
+//! What all maps share: the tiles on the GPU, the vehicles with their tracks, and where they were
+//! sent. However many maps are open, a tile is loaded and a track point uploaded once.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Instant;
+
+use eframe::egui::{self, Color32};
+use eframe::egui_wgpu::RenderState;
+use mcs_vehicle::hub::Snapshot;
+use mcs_vehicle::vehicle::VehicleClass;
+
+use crate::cache::TileCache;
+use crate::gpu::{GpuLine, MAX_SLOTS, MapGpu, TileAtlas};
+use crate::heights::HeightSource;
+use crate::map_ui::guided::Targets;
+use crate::map_ui::layers;
+use crate::map_ui::vehicles::{self, Nav, TargetBearing};
+use crate::markers::MarkerGpu;
+use crate::motion::{Attitude, Fix, Motion};
+use crate::terrain_gpu::GpuAltitudes;
+use crate::tiles::{TileSource, WORKERS};
+
+/// A position this far from the last one starts the track again (another place, or a log's jump).
+const TRACK_JUMP_M: f64 = 5000.0;
+/// Nearer points than this are left out of the track.
+const TRACK_STEP_M: f64 = 1.0;
+
+/// A line at its altitudes. The 2D map draws `line` alone; the altitudes reach the GPU only while
+/// a 3D view is open.
+pub struct Track {
+    pub line: GpuLine,
+    pub alts: Vec<f32>,
+    pub(crate) gpu_alts: GpuAltitudes,
+}
+
+impl Track {
+    pub fn new(color: Color32, width: f32) -> Self {
+        Self {
+            line: GpuLine::new(color, width),
+            alts: Vec::new(),
+            gpu_alts: GpuAltitudes::default(),
+        }
+    }
+
+    /// Keep the last `most` points.
+    fn trim(&mut self, gpu: &MapGpu, most: usize) {
+        if let Some(gone) = self.line.trim(gpu, most) {
+            self.alts.drain(..gone);
+            self.gpu_alts = GpuAltitudes::default();
+        }
+    }
+
+    pub fn append(&mut self, gpu: &MapGpu, points: &[([f64; 2], f32)]) {
+        self.line.append(gpu, points.iter().map(|p| p.0));
+        self.alts.extend(points.iter().map(|p| p.1));
+    }
+}
+
+pub(crate) struct Vehicle {
+    pub(crate) motion: Motion,
+    pub(crate) connected: bool,
+    pub(crate) class: VehicleClass,
+    pub(crate) home: Option<(f64, f64)>,
+    pub(crate) nav: Option<Nav>,
+    pub(crate) bearing: TargetBearing,
+    pub(crate) track: Track,
+    pub(crate) last_point: Option<([f64; 2], f32)>,
+}
+
+/// What the map needs to know of a vehicle.
+pub struct VehicleUpdate {
+    pub sysid: u8,
+    pub fix: Fix,
+    pub attitude: Attitude,
+    /// When the message arrived.
+    pub at: Instant,
+    pub connected: bool,
+    pub class: VehicleClass,
+    pub home: Option<(f64, f64)>,
+    /// None when it isn't going anywhere (disarmed, no waypoint).
+    pub nav: Option<Nav>,
+}
+
+pub struct MapWorld {
+    pub(crate) cache: TileCache,
+    pub(crate) gpu: MapGpu,
+    pub(crate) marker_gpu: Option<MarkerGpu>,
+    pub(crate) vehicles: BTreeMap<u8, Vehicle>,
+    /// Lines that are nobody's track (the benchmark's).
+    pub(crate) lines: Vec<Track>,
+    /// The vehicle the panels show; a click on another one changes it.
+    pub selected: Option<u8>,
+    pub targets: Targets,
+    /// Goes up when the last vehicle went: the next one's first position is news again.
+    pub epoch: u64,
+    pub(crate) render: RenderState,
+    pub(crate) height_source: Arc<dyn HeightSource>,
+    /// The data folder the tiles are from (`data_dir::moved`).
+    folder: u64,
+}
+
+impl MapWorld {
+    pub fn new(rs: &RenderState, ctx: &egui::Context, source: Arc<dyn TileSource>, height_source: Arc<dyn HeightSource>) -> Self {
+        let wake = ctx.clone();
+        let atlas = TileAtlas::new(rs, MAX_SLOTS);
+        Self {
+            gpu: MapGpu::new(rs, &atlas),
+            cache: TileCache::new(atlas, source, WORKERS, move || wake.request_repaint()),
+            marker_gpu: None,
+            vehicles: BTreeMap::new(),
+            lines: Vec::new(),
+            selected: None,
+            targets: Targets::default(),
+            epoch: 0,
+            render: rs.clone(),
+            height_source,
+            folder: crate::data_dir::moved(),
+        }
+    }
+
+    /// Before the maps of a frame are drawn.
+    pub fn begin(&mut self, ctx: &egui::Context) {
+        let folder = crate::data_dir::moved();
+        if std::mem::replace(&mut self.folder, folder) != folder {
+            self.cache.forget();
+        }
+        if self.cache.take_loaded(|_, _| ()) {
+            ctx.request_repaint();
+        }
+    }
+
+    pub fn new_line(&mut self, color: Color32, width: f32, points: &[([f64; 2], f32)]) {
+        let mut l = Track::new(color, width);
+        l.append(&self.gpu, points);
+        self.lines.push(l);
+    }
+
+    pub fn clear_lines(&mut self) {
+        self.lines.clear();
+    }
+
+    pub fn track_points(&self) -> usize {
+        self.vehicles.values().map(|v| &v.track).chain(&self.lines).map(|t| t.line.len()).sum()
+    }
+
+    pub fn clear_tracks(&mut self) {
+        for v in self.vehicles.values_mut() {
+            v.track = Track::new(vehicles::TRACK, 2.0);
+            v.last_point = None;
+        }
+    }
+
+    pub fn clear_vehicles(&mut self) {
+        self.vehicles.clear();
+        self.epoch += 1;
+    }
+
+    /// The vehicles there are now: others are gone from the maps too.
+    pub fn has(&mut self, s: &Snapshot) {
+        let had = !self.vehicles.is_empty();
+        self.vehicles.retain(|id, _| s.vehicles.iter().any(|v| v.sysid == *id));
+        if had && self.vehicles.is_empty() {
+            self.epoch += 1;
+        }
+        self.targets.follow(s);
+    }
+
+    pub fn update_vehicle(&mut self, u: &VehicleUpdate) {
+        let v = self.vehicles.entry(u.sysid).or_insert_with(|| Vehicle {
+            motion: Motion::default(),
+            connected: false,
+            class: u.class,
+            home: None,
+            nav: None,
+            bearing: TargetBearing::default(),
+            track: Track::new(vehicles::TRACK, 2.0),
+            last_point: None,
+        });
+        v.motion.update(u.fix, u.attitude, u.at);
+        (v.connected, v.class, v.home, v.nav) = (u.connected, u.class, u.home, u.nav);
+        if let Some(n) = u.nav {
+            v.bearing.update(n, (u.fix.lat, u.fix.lon), v.motion.at(u.at).as_ref(), u.at);
+        }
+    }
+
+    pub fn append_track(&mut self, sysid: u8, points: &[([f64; 2], f32)]) {
+        let Some(v) = self.vehicles.get_mut(&sysid) else { return };
+        let mut new = Vec::with_capacity(points.len());
+        for p in points {
+            if let Some((at, alt)) = v.last_point {
+                let m = world_m(at, p.0);
+                if m > TRACK_JUMP_M {
+                    v.track = Track::new(vehicles::TRACK, 2.0);
+                    new.clear();
+                } else if m < TRACK_STEP_M && (p.1 - alt).abs() < TRACK_STEP_M as f32 {
+                    continue;
+                }
+            }
+            v.last_point = Some(*p);
+            new.push(*p);
+        }
+        if !new.is_empty() {
+            v.track.append(&self.gpu, &new);
+        }
+        v.track.trim(&self.gpu, layers::TRACK_LENGTH.get().max(2));
+    }
+}
+
+/// Meters between two world points close to each other.
+fn world_m(a: [f64; 2], b: [f64; 2]) -> f64 {
+    let dx = b[0] - a[0];
+    let cos = 1.0 / (std::f64::consts::PI * (1.0 - 2.0 * a[1])).cosh();
+    (dx - dx.round()).hypot(b[1] - a[1]) * 40_075_016.686 * cos
+}

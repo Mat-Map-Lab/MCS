@@ -17,7 +17,6 @@ use crate::terrain_tiles::TerrainTiles;
 
 /// A terrain dataset.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum TerrainDataset {
     /// SRTM `.hgt` squares from terrain.ardupilot.org (as Mission Planner).
@@ -38,7 +37,6 @@ impl TerrainDataset {
 
 /// What a terrain lookup is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum TerrainUse {
     /// The cursor's Ground readout and the Terrain overlay.
@@ -54,7 +52,6 @@ pub enum TerrainUse {
 /// For each use: may the other dataset answer where the chosen one can't (not in the folder and
 /// not downloadable, offline, a void)? Not while the chosen one is still downloading.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainFillGaps {
     pub maps: bool,
@@ -76,7 +73,6 @@ impl TerrainFillGaps {
 
 /// The terrain setting (SYSTEM > Settings; the UI saves it and sends it as it starts).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainSettings {
     pub dataset: TerrainDataset,

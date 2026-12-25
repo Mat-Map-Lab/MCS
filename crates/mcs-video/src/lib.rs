@@ -29,7 +29,6 @@ pub use web::{Fetched, FilePart};
 
 /// Where a stream is, and its login (empty: none, or the one in the address, `user:password@`).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoAddress {
     pub url: String,
@@ -40,7 +39,6 @@ pub struct VideoAddress {
 /// How an RTSP camera sends its video: over the RTSP connection (TCP: nothing lost, late on a
 /// poor link), or as UDP packets (losses show, but it stays current).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum RtspTransport {
     Tcp,
@@ -49,7 +47,6 @@ pub enum RtspTransport {
 
 /// The kinds of web stream MCS plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum WebStreamKind {
     /// HTTP Live Streaming: an `.m3u8` playlist.
@@ -64,7 +61,6 @@ pub enum WebStreamKind {
 
 /// What to open.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "lowercase", rename_all_fields = "camelCase")]
 pub enum VideoSource {
     Rtsp {
@@ -84,7 +80,6 @@ pub enum VideoSource {
 
 /// How the frames that follow are encoded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoConfig {
     /// WebCodecs' name for the codec (`avc1.64001f`), or `jpeg`: each frame is a JPEG picture.
@@ -96,7 +91,6 @@ pub struct VideoConfig {
 
 /// Why a stream ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum VideoEndReason {
     /// MCS may not connect now (offline, the group is off or asks first, the policy).
@@ -110,7 +104,6 @@ pub enum VideoEndReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoEnd {
     pub reason: VideoEndReason,

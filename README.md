@@ -25,14 +25,24 @@ vehicles: test every change in the simulator first, keep a way to take control t
 depend on MCS (an RC transmitter, or another ground station), and follow the rules where you
 operate. You are responsible for the safe operation of your vehicle.
 
-## Running it (development)
+## Trying it
 
-Needs Rust (via rustup, with the Visual Studio C++ build tools) and Node.js LTS.
+Needs only [Rust](https://rustup.rs) (on Windows with the Visual Studio C++ build tools):
 
 ```
-npm install          (first time only)
-npm run tauri dev
+cargo run --release
 ```
+
+The first build takes a few minutes. `cargo run --release -- --help` lists the options.
+
+- **Without building:** every pull request's checks keep a Windows program (`mcs-windows`, under
+  Artifacts on the run's page).
+- **The simulator** (SIMULATE screen, Windows): `node scripts/fetch-sitl.mjs` brings ArduPilot's
+  programs once, for use offline; else MCS downloads them when you start it.
+- **While changing code:** `node scripts/dev.mjs` rebuilds and reopens MCS on every change.
+
+This is a rewrite in Rust (egui, wgpu) of the earlier React / Tauri app, which is kept at the tag
+`react-reference`. It doesn't do everything yet.
 
 Then pick a port at the top right and press **CONNECT**:
 

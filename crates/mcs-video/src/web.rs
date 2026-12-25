@@ -156,7 +156,6 @@ pub struct Fetched {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct VideoFetchHead {
     /// Where it came from after redirects: a playlist's addresses are relative to it.

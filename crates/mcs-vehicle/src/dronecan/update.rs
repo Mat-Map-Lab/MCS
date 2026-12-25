@@ -88,7 +88,6 @@ pub fn download(url: &str) -> Result<Vec<u8>, String> {
 
 /// Published firmware for a node.
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CanFirmwareOffer {
     pub url: String,

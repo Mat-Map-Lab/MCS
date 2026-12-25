@@ -14,7 +14,6 @@ use crate::vehicle::{Flight, VehicleState};
 
 /// What a readout measures, for unit conversion in the UI (src/core/units.ts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum Quantity {
     /// Altitudes, m.
@@ -30,7 +29,6 @@ pub enum Quantity {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReadoutDef {
     pub id: &'static str,
@@ -46,7 +44,6 @@ pub struct ReadoutDef {
 
 /// A readout's value: a number (SI) or a word.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(untagged)]
 pub enum ReadoutValue {
     Number(f64),
@@ -368,152 +365,5 @@ mod tests {
             assert_eq!(text(&v), shown);
             assert_eq!(number("timeInAir", &v), Some(s));
         }
-    }
-
-    /// `npm run check:contract`: the UI's list of readouts (src/core/generated/readouts.ts).
-    #[cfg(feature = "ts")]
-    #[test]
-    fn export_bindings_readouts() {
-        let dir = std::env::var("TS_RS_EXPORT_DIR").unwrap_or_else(|_| "./bindings".into());
-        let json = serde_json::to_string_pretty(READOUTS).unwrap();
-        let text = format!(
-            "// Generated from crates/mcs-vehicle/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.\n\
-             import type {{ ReadoutDef }} from \"./ReadoutDef\";\n\n\
-             /** Every readout, in the order the UI lists them. Values arrive in VehicleState.readouts. */\n\
-             export const READOUTS: ReadoutDef[] = {json};\n"
-        );
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(std::path::Path::new(&dir).join("readouts.ts"), text).unwrap();
-    }
-}
-
-/// `npm run check:contract`: sample vehicle states with the readouts Rust works out for them
-/// (src/core/generated/readout-samples.json). src/core/fields.test.ts recomputes every value
-/// with the UI's reference formulas and fails on any difference: both sides must agree.
-#[cfg(all(test, feature = "ts"))]
-mod samples {
-    use crate::vehicle::{Home, VehicleState, Wind};
-
-    fn samples() -> Vec<VehicleState> {
-        let base = || {
-            let mut v = VehicleState::new(1, 1);
-            v.mode_name = "Auto".into();
-            v
-        };
-        let mut out = vec![base()];
-        let mut v = base();
-        v.has_position = true;
-        v.lat = 41.859430;
-        v.lon = -87.609520;
-        v.home = Some(Home {
-            lat: 41.86,
-            lon: -87.61,
-            alt: 180.0,
-        });
-        v.alt_rel = 0.1;
-        v.alt_msl = 180.3;
-        v.groundspeed = 21.7;
-        v.airspeed = 22.35;
-        v.airspeed_source = Some(crate::vehicle::AirspeedSource::Synthetic);
-        v.set_velocity([20.0, -3.0, 1.0]);
-        v.climb = -1.25;
-        v.wind = Some(Wind {
-            direction: 359.5,
-            speed: 4.4,
-            speed_z: 0.1,
-        });
-        v.wp_dist = 312.0;
-        v.yaw = -90.5;
-        v.heading = 269.0;
-        v.roll = 12.3;
-        v.pitch = -3.7;
-        v.aoa = Some(4.1);
-        v.ssa = Some(-0.4);
-        v.throttle = 55;
-        v.current_wp = 3;
-        v.nav_bearing = 271.0;
-        v.target_bearing = 268.5;
-        v.xtrack_error = -2.4;
-        v.alt_error = 1.1;
-        v.aspd_error = -0.3;
-        v.battery_voltage = 11.1;
-        v.battery_current = 7.85;
-        v.battery_remaining = 42;
-        v.gps_fix = 6;
-        v.gps_sats = 17;
-        v.gps_hdop = 0.7;
-        v.link_quality = 99.1;
-        v.terrain = Some(crate::terrain::TerrainReport {
-            terrain_height: Some(176.4),
-            current_height: Some(4.15),
-            spacing: 100,
-            pending: 12,
-            loaded: 44,
-            stale: false,
-        });
-        v.flight = Some(crate::vehicle::Flight {
-            air_s: 4_327.0,
-            distance: 61_234.5,
-        });
-        out.push(v.clone());
-        // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
-        let mut u = v.clone();
-        u.battery_current = -1.0;
-        u.battery_remaining = -1;
-        u.has_position = false;
-        u.gps_fix = 20;
-        u.wind = Some(Wind {
-            direction: 0.49,
-            speed: 0.0,
-            speed_z: 0.0,
-        });
-        u.aoa = None;
-        u.yaw = 359.9;
-        // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
-        u.terrain = Some(crate::terrain::TerrainReport {
-            terrain_height: None,
-            current_height: None,
-            spacing: 0,
-            pending: 56,
-            loaded: 0,
-            stale: false,
-        });
-        out.push(u);
-        let mut w = v;
-        w.sysid = 7;
-        w.home = None;
-        w.wind = None;
-        w.yaw = 0.0;
-        w.gps_fix = 0;
-        w.terrain = None;
-        w.flight = Some(crate::vehicle::Flight { air_s: 307.0, distance: 0.0 });
-        out.push(w);
-        // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
-        let mut out: Vec<VehicleState> = out
-            .into_iter()
-            .map(|v| {
-                let mut s = v.snapshot();
-                s.ms_since_heartbeat = 0;
-                s.connected = true;
-                s.mark_terrain(true);
-                s.readouts = super::all(&s);
-                s
-            })
-            .collect();
-        // Terrain reports paused: no terrain readouts.
-        let mut stale = out[0].clone();
-        stale.mark_terrain(false);
-        stale.readouts = super::all(&stale);
-        out.push(stale);
-        out
-    }
-
-    #[test]
-    fn export_bindings_readout_samples() {
-        let dir = std::env::var("TS_RS_EXPORT_DIR").unwrap_or_else(|_| "./bindings".into());
-        std::fs::create_dir_all(&dir).unwrap();
-        let mut json = serde_json::to_string_pretty(&samples()).unwrap();
-        json.push('\n');
-        std::fs::write(std::path::Path::new(&dir).join("readout-samples.json"), json).unwrap();
     }
 }

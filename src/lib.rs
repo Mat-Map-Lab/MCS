@@ -1,0 +1,857 @@
+//! Experiment: a native frontend for MCS (egui + wgpu), map first.
+//!
+//! It is handed the Hub and the tile store, so it can run on its own (main.rs) or, later, inside
+//! the current app's process on the same vehicle link.
+
+mod about;
+pub mod actions;
+pub mod bench;
+pub mod cache;
+pub mod camera;
+pub mod confirm;
+pub mod connection;
+pub mod coords;
+pub mod data_dir;
+pub mod debug;
+pub mod dock;
+pub mod draw;
+pub mod gcs_id;
+pub mod gpu;
+pub mod health;
+pub mod heights;
+pub mod hud;
+pub mod keep_awake;
+pub mod map_edit;
+pub mod map_ui;
+pub mod map_view;
+pub mod map_world;
+pub mod maps;
+pub mod markers;
+pub mod messages;
+pub mod mission;
+pub mod mission_ui;
+pub mod motion;
+pub mod net_ui;
+pub mod params;
+pub mod plan;
+pub mod popout;
+pub mod readouts;
+pub mod registry;
+pub mod review;
+pub mod screens;
+pub mod script;
+pub mod services;
+pub mod settings;
+pub mod settings_ui;
+pub mod setup;
+pub mod setup_screen;
+pub mod sim;
+pub mod spoken;
+pub mod telemetry;
+pub mod terrain;
+pub mod terrain_gpu;
+pub mod theme;
+pub mod tiles;
+pub mod tiling;
+pub mod toast;
+mod top_bar;
+pub mod units;
+pub mod vehicle;
+
+use std::collections::BTreeSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use eframe::egui;
+use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, wgpu};
+use mcs_vehicle::hub::{Hub, Snapshot};
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::vehicle::VehicleState;
+
+use actions::{Actions, Commands};
+use bench::Bench;
+use camera::{Camera, lat_lon};
+use connection::Connection;
+use dock::{Dock, Pane, Panel, Screen};
+use heights::HeightSource;
+use hud::Hud;
+use map_edit::HomeGround;
+use map_edit::Shown;
+use map_ui::MapCx;
+use map_ui::vehicles::Nav;
+use map_world::{MapWorld, VehicleUpdate};
+use maps::{Maps, Start};
+use mcs_mission::MissionKind;
+use messages::{Inbox, Messages};
+use mission::analysis::{Analysis, Rally};
+use mission::fallbacks::fallback_params;
+use mission::table::selected_legs;
+use mission_ui::{MissionPanel, Target};
+use motion::{Attitude, Fix};
+use params::Params;
+use plan::{KINDS, Plan};
+use services::transfer::Transfer;
+use services::{Env, Services};
+use setup_screen::{Cx, SetupScreen};
+use telemetry::Telemetry;
+use tiles::{MapType, TileSource};
+
+/// Where the map's pictures and heights come from.
+#[derive(Clone)]
+pub struct Sources {
+    pub tiles: Arc<dyn TileSource>,
+    pub heights: Arc<dyn HeightSource>,
+}
+
+pub struct Options {
+    /// Where the map looks at first (else where it was left).
+    pub camera: Option<Camera>,
+    pub map_type: Option<MapType>,
+    /// Connected at start (else from the top bar).
+    pub connect: Option<LinkConfig>,
+    /// UDP also from other computers.
+    pub lan: bool,
+    /// The screen shown first (else the last one).
+    pub screen: Option<Screen>,
+    /// The page of VEHICLE or SETTINGS shown first (else the last one).
+    pub page: Option<String>,
+    /// Panels opened on it, if they aren't.
+    pub panels: Vec<Panel>,
+    pub bench: Option<bench::Kind>,
+    /// Start in the 3D view, looking this way (bearing, tilt).
+    pub three_d: Option<(f64, f64)>,
+    /// A flight log opened at start.
+    pub log: Option<PathBuf>,
+    /// A mission file opened at start.
+    pub plan: Option<PathBuf>,
+    /// A made-up mission of this many waypoints (to measure with).
+    pub fake_mission: Option<usize>,
+    pub vsync: bool,
+    /// Save a picture of the window a few seconds after start, and close.
+    pub screenshot: Option<PathBuf>,
+    /// Clicks to do before that (`--do`).
+    pub script: Option<script::Script>,
+}
+
+/// Open the window; returns when it closes. On Windows and Linux any thread may call it.
+pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
+    let mut wgpu_options = WgpuConfiguration::default();
+    wgpu_options.surface.present_mode = if options.vsync {
+        wgpu::PresentMode::AutoVsync
+    } else {
+        wgpu::PresentMode::AutoNoVsync
+    };
+    wgpu_options.surface.desired_maximum_frame_latency = Some(1);
+    if let WgpuSetup::CreateNew(setup) = &mut wgpu_options.wgpu_setup {
+        setup.device_descriptor = Arc::new(|adapter| wgpu::DeviceDescriptor {
+            label: Some("mcs"),
+            required_limits: gpu::device_limits(adapter),
+            ..Default::default()
+        });
+    }
+    let fixed = options.bench.is_some() || options.screenshot.is_some();
+    let dock = if options.bench.is_some() {
+        Dock::map_only()
+    } else {
+        Dock::new(layout_file())
+    };
+    let window = if fixed { dock::Window::default() } else { dock.window };
+    let native = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size(window.size.max(egui::vec2(640.0, 400.0)))
+            .with_maximized(window.maximized)
+            .with_app_id("mcs")
+            .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../packaging/icons/128x128.png")).unwrap_or_default()),
+        wgpu_options,
+        #[cfg(windows)]
+        event_loop_builder: Some(Box::new(|b| {
+            use winit::platform::windows::EventLoopBuilderExtWindows;
+            b.with_any_thread(true);
+        })),
+        ..Default::default()
+    };
+    eframe::run_native("MCS", native, Box::new(|cc| Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?))))
+}
+
+struct App {
+    commands: Commands,
+    params: Params,
+    connection: Connection,
+    messages: Messages,
+    hud: Hud,
+    actions: Actions,
+    services: Services,
+    debug: debug::Debug,
+    review: review::LogPanels,
+    sim: sim::Sim,
+    /// The vehicle the panels show, and commands go to.
+    selected: Option<u8>,
+    /// The mission on it, for the map; as of this vehicle and revision.
+    on_vehicle: Plan,
+    on_vehicle_of: (Option<u8>, u64),
+    /// What follows from the plan, and from the vehicle's lists.
+    of_plan: Analysis,
+    of_vehicle: Analysis,
+    telemetry: Telemetry,
+    maps: Maps,
+    heights: Arc<dyn HeightSource>,
+    plan: Plan,
+    mission: MissionPanel,
+    home_ground: HomeGround,
+    dock: Dock,
+    settings: SetupScreen,
+    vehicle: SetupScreen,
+    /// Of `vehicle`.
+    vehicle_pages: Vec<&'static str>,
+    /// Shown both on VEHICLE and in panels.
+    shared: vehicle::Shared,
+    /// Panels that broke: they show that until opened again, the rest goes on.
+    failed: BTreeSet<Pane>,
+    /// Asked before closing with unsaved changes; `close`: answered.
+    ask_close: bool,
+    close: bool,
+    snapshot: Option<Snapshot>,
+    bench: Option<Bench>,
+    vsync: bool,
+    adapter: String,
+    screenshot: Option<PathBuf>,
+    script: Option<script::Script>,
+    started: std::time::Instant,
+    /// Mean time between frames, ms; 0 at rest.
+    frame_ms: f32,
+    /// Counted for the next mean.
+    frames: (u32, Duration),
+    last_frame: std::time::Instant,
+    draw_always: bool,
+    window_title: String,
+}
+
+impl App {
+    fn new(cc: &eframe::CreationContext<'_>, o: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources, mut dock: Dock) -> Result<Self, String> {
+        let rs = cc.wgpu_render_state.as_ref().ok_or("no GPU to draw the map with")?;
+        let info = rs.adapter.get_info();
+        let wake = cc.egui_ctx.clone();
+        if let Some(f) = settings::file().filter(|_| o.bench.is_none()) {
+            settings::open(&f);
+        }
+        let mut connection = Connection::new(o.lan);
+        data_dir::start();
+        settings_ui::link::start(&hub);
+        if let Some(c) = o.connect {
+            connection.connect(&hub, c, &cc.egui_ctx);
+        }
+        let start = Start {
+            camera: o.camera,
+            map_type: o.map_type,
+            three_d: o.three_d,
+        };
+        let maps = Maps::new(MapWorld::new(rs, &cc.egui_ctx, sources.tiles, sources.heights.clone()), start);
+        dock.screen = o.screen.unwrap_or(dock.screen);
+        // A picture has all windows in it.
+        cc.egui_ctx.set_embed_viewports(o.screenshot.is_some());
+        for p in o.panels {
+            if !dock.is_open(p) {
+                dock.toggle(p);
+            }
+        }
+        theme::set_fonts(&cc.egui_ctx);
+        theme::apply_saved(&cc.egui_ctx);
+        units::apply(&cc.egui_ctx);
+        net_ui::start(&cc.egui_ctx);
+        let mut plan = Plan::as_left();
+        if let Some(n) = o.fake_mission {
+            plan.replace_mission(bench::mission(n));
+        }
+        let mut mission = MissionPanel::default();
+        if let Some(p) = o.plan {
+            mission.open_path(p, &cc.egui_ctx);
+        }
+        let [of_plan, of_vehicle] = [0, 1].map(|_| Analysis::new(sources.heights.clone(), &cc.egui_ctx));
+        let commands = Commands {
+            hub: hub.clone(),
+            inbox: inbox.clone(),
+            transfer: Transfer::default(),
+        };
+        let shared = vehicle::Shared::default();
+        let (mut settings, mut vehicle) = (settings_ui::screen(), vehicle::screen(&shared));
+        if let Some(page) = o.page {
+            let screen = if dock.screen == Screen::Vehicle { &mut vehicle } else { &mut settings };
+            screen.open(&page);
+        }
+        let mut sim = sim::Sim::new(hub.clone(), inbox.clone(), sources.heights.clone(), &cc.egui_ctx);
+        let mut review = review::LogPanels::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
+        if let Some(log) = o.log {
+            review.review.open_for_both(&log);
+        }
+        sim.autostart(&sim::options::OPTIONS.get());
+        let params = Params::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
+        Ok(Self {
+            services: Services::start(&commands, &params, &cc.egui_ctx),
+            dock,
+            settings,
+            vehicle_pages: vehicle.ids(),
+            vehicle,
+            shared,
+            heights: sources.heights,
+            plan,
+            mission,
+            home_ground: HomeGround::default(),
+            failed: BTreeSet::new(),
+            ask_close: false,
+            close: o.bench.is_some() || o.screenshot.is_some(),
+            telemetry: Telemetry::start(hub, move || wake.request_repaint()),
+            maps,
+            messages: Messages::new(inbox.clone(), &cc.egui_ctx),
+            params,
+            commands,
+            connection,
+            hud: Hud::default(),
+            actions: Actions::default(),
+            debug: debug::Debug::default(),
+            review,
+            sim,
+            selected: None,
+            on_vehicle: Plan::default(),
+            on_vehicle_of: (None, 0),
+            of_plan,
+            of_vehicle,
+            snapshot: None,
+            bench: o.bench.map(Bench::new),
+            vsync: o.vsync,
+            adapter: format!("{} ({:?})", info.name, info.backend),
+            screenshot: o.screenshot,
+            script: o.script,
+            started: std::time::Instant::now(),
+            frame_ms: 0.0,
+            frames: (0, Duration::ZERO),
+            last_frame: std::time::Instant::now(),
+            draw_always: false,
+            window_title: String::new(),
+        })
+    }
+
+    fn take_telemetry(&mut self) {
+        let Some(u) = self.telemetry.take() else { return };
+        let maps = &mut self.maps.world;
+        if u.new_link {
+            maps.clear_vehicles();
+        }
+        for v in u.snapshot.vehicles.iter().filter(|v| v.has_position) {
+            let deg = |a: [f32; 3]| a.map(f64::from);
+            let update = VehicleUpdate {
+                sysid: v.sysid,
+                fix: Fix {
+                    lat: v.lat,
+                    lon: v.lon,
+                    alt: f64::from(v.alt_msl),
+                    velocity: v.velocity_ned.unwrap_or_default().map(f64::from),
+                },
+                attitude: Attitude {
+                    angles: deg([v.roll, v.pitch, v.yaw]),
+                    rates: deg([v.roll_rate, v.pitch_rate, v.yaw_rate]),
+                },
+                at: u.at,
+                connected: v.connected,
+                class: v.vehicle_class,
+                home: v.home.map(|h| (h.lat, h.lon)),
+                nav: (v.armed && v.wp_dist > 0.0).then(|| Nav {
+                    target_bearing: f64::from(v.target_bearing),
+                    wp_dist: f64::from(v.wp_dist),
+                    current_wp: v.current_wp,
+                    groundspeed: f64::from(v.groundspeed),
+                }),
+            };
+            maps.update_vehicle(&update);
+        }
+        for (id, points) in &u.points {
+            maps.append_track(*id, points);
+        }
+        // The first one, until the user chooses.
+        if !u.snapshot.vehicles.iter().any(|v| Some(v.sysid) == self.selected) {
+            self.selected = u.snapshot.vehicles.first().map(|v| v.sysid);
+        }
+        maps.selected = self.selected;
+        maps.has(&u.snapshot);
+        self.snapshot = Some(u.snapshot);
+        let v = selected(self.snapshot.as_ref(), self.selected);
+        self.hud.update(v, u.at);
+    }
+
+    /// What the maps show of the vehicle's lists: as last read, the mission's current item selected.
+    fn take_vehicle_mission(&mut self) {
+        let of = (self.selected, self.mission.vehicles_revision);
+        if self.on_vehicle_of != of {
+            self.on_vehicle_of = of;
+            for k in KINDS {
+                let list = self.selected.and_then(|id| self.mission.on_vehicle(id, k));
+                self.on_vehicle.replace(k, list.cloned().unwrap_or_default());
+            }
+        }
+        let v = selected(self.snapshot.as_ref(), self.selected);
+        let row = v.and_then(|v| actions::current_row(v, self.on_vehicle.rows().len()));
+        let uid = row.map(|r| self.on_vehicle.uid(r));
+        self.on_vehicle.show_current(uid);
+    }
+
+    /// The plan for the vehicle connected, and what follows from it and from the vehicle's lists.
+    fn work_out(&mut self, ctx: &egui::Context) {
+        let target = self.target();
+        let family = target.family();
+        for p in [&mut self.plan, &mut self.on_vehicle] {
+            if p.family != family {
+                p.family = family;
+                p.touch();
+            }
+        }
+        let v = selected(self.snapshot.as_ref(), self.selected).filter(|v| v.connected);
+        if let Some(h) = v.and_then(|v| v.home.as_ref()) {
+            self.plan.adopt_home(h.lat, h.lon, h.alt);
+        }
+        if v.is_some() {
+            // A few by name, once each; never the whole list.
+            self.params.ask_for(fallback_params(family));
+        }
+        let view = self.params.view();
+        let params = v.map(|_| &view);
+        if let Some(warning) = self.of_plan.update(&self.plan, params, Rally::Plan, ctx) {
+            toast::warn(ctx, warning);
+        }
+        let read = self.has_read()[2];
+        self.of_vehicle.update(&self.on_vehicle, params, Rally::Vehicle { read }, ctx);
+        self.plan.lit_legs.0 = selected_legs(&self.plan, &self.of_plan.legs);
+        if let Some(points) = &self.plan.fit {
+            let all = if points.is_empty() { self.plan.extent() } else { points.clone() };
+            // Kept until a map with the plan is seen.
+            if self.maps.fit_plan(&all) {
+                self.plan.fit = None;
+            }
+        }
+    }
+
+    /// Which of the selected vehicle's lists were read.
+    fn has_read(&self) -> [bool; 3] {
+        KINDS.map(|k| self.selected.is_some_and(|id| self.mission.on_vehicle(id, k).is_some()))
+    }
+
+    fn count_frame(&mut self, ctx: &egui::Context) {
+        const REST: Duration = Duration::from_millis(400);
+        let now = std::time::Instant::now();
+        let since = now - std::mem::replace(&mut self.last_frame, now);
+        if since >= REST {
+            self.frame_ms = 0.0;
+            self.frames = (0, Duration::ZERO);
+        } else {
+            self.frames.0 += 1;
+            self.frames.1 += since;
+            // A mean over half a second: steady enough to read.
+            if self.frames.1 > Duration::from_millis(500) || self.frame_ms == 0.0 {
+                self.frame_ms = self.frames.1.as_secs_f32() * 1000.0 / self.frames.0 as f32;
+                if self.frames.1 > Duration::from_millis(500) {
+                    self.frames = (0, Duration::ZERO);
+                }
+            }
+            // One more when it comes to rest, to say so.
+            ctx.request_repaint_after(REST);
+        }
+        if self.draw_always {
+            ctx.request_repaint();
+        }
+    }
+
+    fn target(&self) -> Target {
+        let v = selected(self.snapshot.as_ref(), self.selected).filter(|v| v.connected);
+        Target {
+            sysid: v.map(|v| v.sysid),
+            armed: v.is_some_and(|v| v.armed),
+            firmware: v.map_or(Firmware::Unknown, |v| v.firmware),
+        }
+    }
+
+    /// The VEHICLE pages' work goes on whichever screen shows.
+    fn poll_setup(&mut self, ctx: &egui::Context) {
+        let cx = Cx {
+            commands: &self.commands,
+            snapshot: self.snapshot.as_ref(),
+            vehicle: selected(self.snapshot.as_ref(), self.selected),
+            services: Some(&mut self.services),
+            messages: &self.messages,
+            params: &self.params,
+            p: &self.params.view(),
+            pages: &self.vehicle_pages,
+            open: None,
+        };
+        self.shared.setup.borrow_mut().poll(ctx, &cx);
+    }
+
+    fn panels(&mut self, ui: &mut egui::Ui) {
+        let target = self.target();
+        let read = self.has_read();
+        let Self {
+            dock,
+            maps,
+            plan,
+            mission,
+            commands,
+            snapshot,
+            failed,
+            messages,
+            hud,
+            actions,
+            debug,
+            review,
+            sim,
+            on_vehicle,
+            of_plan,
+            of_vehicle,
+            services,
+            params,
+            shared,
+            ..
+        } = self;
+        let v = selected(snapshot.as_ref(), self.selected);
+        let cx = MapCx {
+            snapshot: snapshot.as_ref(),
+            vehicle: v,
+            commands,
+            params,
+            shown: Shown {
+                vehicle: on_vehicle,
+                read,
+                of_vehicle,
+                of_plan,
+                graph: None,
+            },
+        };
+        // Closed and opened again, it gets another chance.
+        failed.retain(|p| dock.holds(p));
+        maps.begin(ui.ctx(), dock);
+        let before = plan.revision;
+        if !dock.shows(Panel::LogMap) {
+            review.map.rest();
+        }
+        let main = ui.ctx().viewport_id();
+        dock.ui(ui, |ui, at, kept| {
+            let p = at.panel;
+            let pane = Pane {
+                panel: p,
+                copy: at.copy.clone(),
+            };
+            // A window has its own keys.
+            if matches!(p, Panel::PlanMap | Panel::Waypoints) && ui.ctx().viewport_id() != main {
+                mission_ui::shortcuts(ui.ctx(), plan);
+            }
+            if failed.contains(&pane) {
+                ui.centered_and_justified(|ui| ui.label(format!("{} stopped working. Close it and open it again.", p.title())));
+                return;
+            }
+            // One broken panel doesn't take the window along.
+            let drawn = catch_unwind(AssertUnwindSafe(|| match p {
+                Panel::Parameters => shared.tree.borrow_mut().ui(ui, params, &params.view()),
+                Panel::ParamGroups => shared.groups.borrow_mut().ui(ui, params, &params.view()),
+                Panel::Map | Panel::PlanMap => {
+                    if ui.rect_contains_pointer(ui.max_rect()) {
+                        maps.used(at.screen, &pane);
+                    }
+                    let (world, map) = maps.get(at.screen, &pane, ui.ctx());
+                    let mut o = sim::options::OPTIONS.get();
+                    map.sim_start.take(&o, at.screen);
+                    map.ui(world, ui, plan, &cx);
+                    if map.planning() && ui.ctx().viewport_id() != main {
+                        mission_ui::shortcuts(ui.ctx(), plan);
+                    }
+                    map.sim_start.keep(&mut o, at.screen);
+                    sim::options::OPTIONS.set(&o);
+                }
+                Panel::LogMap => review.map.ui(ui, &mut review.review, maps, &cx),
+                Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
+                Panel::Hud => {
+                    let rect = ui.available_rect_before_wrap();
+                    hud.ui(ui, v, v.and_then(|v| messages.latest_of(v.sysid, hud::MESSAGE)));
+                    services::logic::hud_overlay(ui, rect);
+                }
+                _ => {
+                    let t = theme::of(ui.ctx());
+                    ui.painter().rect_filled(ui.max_rect(), 0.0, t.bg_panel);
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    egui::Frame::new().inner_margin(6.0).show(ui, |ui| match p {
+                        Panel::Quick => kept.quick(&at.copy).ui(ui, v),
+                        Panel::Status => readouts::status(ui, v),
+                        Panel::Messages => messages.ui(ui),
+                        Panel::Actions => actions.ui(ui, v, v.and_then(|v| mission.on_vehicle(v.sysid, MissionKind::Mission)), commands),
+                        Panel::Waypoints => mission.ui(ui, plan, commands, snapshot.as_ref(), target, of_plan),
+                        Panel::Joystick => {
+                            let snapshot = snapshot.as_ref();
+                            services.joystick.ui(ui, Env { commands, snapshot, v });
+                        }
+                        Panel::LogicControls => {
+                            let snapshot = snapshot.as_ref();
+                            services.logic.panel(ui, Env { commands, snapshot, v });
+                        }
+                        Panel::SimSetup => {
+                            let mut o = sim::options::OPTIONS.get();
+                            sim.setup(ui, &mut o);
+                            sim::options::OPTIONS.set(&o);
+                        }
+                        Panel::SimLog => sim.log(ui),
+                        Panel::Inspector => debug.inspector(ui, commands),
+                        Panel::SystemLog => debug.system_log(ui),
+                        // Drawn above, up to the edges.
+                        Panel::Map | Panel::PlanMap | Panel::Hud | Panel::Parameters | Panel::ParamGroups => {}
+                        Panel::LogMap | Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => {}
+                    });
+                }
+            }));
+            if drawn.is_err() {
+                log::error!("the {} panel panicked", p.title());
+                maps.forget(at.screen, &pane);
+                failed.insert(pane);
+            }
+        });
+        self.maps.end();
+        // A click on a vehicle.
+        self.selected = self.maps.world.selected;
+        // A change made on one map is on the others too, some of them drawn before it.
+        if self.plan.revision != before || ui.input(|i| i.pointer.any_released()) {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// The screen shown: its panels, or its page.
+    fn screen(&mut self, ui: &mut egui::Ui) {
+        let screen = match self.dock.screen {
+            Screen::Vehicle => &mut self.vehicle,
+            Screen::Settings => &mut self.settings,
+            _ => return self.panels(ui),
+        };
+        let vehicle = selected(self.snapshot.as_ref(), self.selected);
+        let mut cx = Cx {
+            commands: &self.commands,
+            snapshot: self.snapshot.as_ref(),
+            vehicle,
+            services: Some(&mut self.services),
+            messages: &self.messages,
+            params: &self.params,
+            p: &self.params.view(),
+            pages: &self.vehicle_pages,
+            open: None,
+        };
+        if self.dock.screen == Screen::Vehicle {
+            screen.subject = vehicle::subject(vehicle);
+        }
+        screen.ui(ui, &mut cx);
+        if let Some(id) = cx.open {
+            self.vehicle.open(id);
+            self.dock.screen = Screen::Vehicle;
+        }
+        // Always: the windows of every screen are drawn too.
+        self.panels(ui);
+    }
+
+    /// Unsaved changes: ask before the window closes.
+    fn closing(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_dirty() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.ask_close = true;
+        }
+        if !self.ask_close {
+            return;
+        }
+        let answer = egui::Modal::new(egui::Id::unique("close")).show(ctx, |ui| {
+            ui.label("The plan has unsaved changes.");
+            ui.horizontal(|ui| (ui.button("Close without saving").clicked(), ui.button("Cancel").clicked()))
+                .inner
+        });
+        if answer.inner.0 {
+            self.close = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if answer.inner.0 || answer.inner.1 || answer.should_close() {
+            self.ask_close = false;
+        }
+    }
+
+    /// The bottom bar: how fast it draws, and what the map holds.
+    fn status(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_centered(|ui| {
+            self.fps(ui);
+            let place = self.maps.shown().map(|m| {
+                let c = m.camera;
+                let (lat, lon) = lat_lon([c.x, c.y]);
+                let at = units::of(ui.ctx()).position(lat, lon, 5);
+                let loading = self.maps.tiles_pending();
+                format!("{at}  zoom {:.1}  |  tiles {} drawn, {loading} loading  |  ", c.zoom, m.tiles_drawn())
+            });
+            let points = self.maps.world.track_points();
+            ui.weak(format!("{}{points} track points  |  {}", place.unwrap_or_default(), self.adapter));
+        });
+    }
+
+    /// Frames per second while the window is being drawn. It is drawn only when something changes,
+    /// so at rest there is no rate to show, unless it is told to draw all the time.
+    fn fps(&mut self, ui: &mut egui::Ui) {
+        let t = theme::of(ui.ctx());
+        let text = if self.frame_ms > 0.0 {
+            format!("{:.0} FPS", 1000.0 / self.frame_ms)
+        } else {
+            "Idle".into()
+        };
+        // One width, so nothing beside it moves.
+        let (r, response) = ui.allocate_exact_size(egui::vec2(60.0, ui.available_height()), egui::Sense::click());
+        let color = if self.draw_always || response.hovered() { t.accent } else { t.text };
+        ui.painter()
+            .text(r.left_center(), egui::Align2::LEFT_CENTER, text, theme::bold(t.font_size - 1.0), color);
+        let hint = format!("{:.2} ms per frame. Click: draw all the time, to measure.", self.frame_ms);
+        if response.on_hover_text(hint).clicked() {
+            self.draw_always = !self.draw_always;
+        }
+    }
+}
+
+/// The bottom bar with the frame rate and the map's numbers (⚙ menu).
+const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", || false);
+
+/// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
+fn layout_file() -> Option<PathBuf> {
+    let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
+    own.or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("MCS").join("native-layout.json")))
+}
+
+fn selected(s: Option<&Snapshot>, sysid: Option<u8>) -> Option<&VehicleState> {
+    s?.vehicles.iter().find(|v| Some(v.sysid) == sysid)
+}
+
+/// A connection string; UDP listens on this PC only unless `lan` (no firewall prompt).
+pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
+    let mut c = LinkConfig::parse(s)?;
+    if let LinkConfig::UdpIn { local_only, .. } = &mut c {
+        *local_only = !lan;
+    }
+    Some(c)
+}
+
+impl eframe::App for App {
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+        if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
+            s.feed(input);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        theme::apply_saved(&ctx);
+        units::apply(&ctx);
+        self.take_telemetry();
+        self.count_frame(&ctx);
+        if let Some(b) = &mut self.bench {
+            ctx.request_repaint();
+            let (world, map) = self.maps.get(Screen::Mission, &Panel::PlanMap.into(), &ctx);
+            if !b.frame(world, map, &ctx, frame.info().cpu_usage.map(|s| s * 1000.0)) {
+                b.print(map.size_px, &self.adapter, self.vsync);
+                self.bench = None;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+        self.messages.poll();
+        self.review.review.poll();
+        motion::follow(self.review.review.playback.as_ref(), std::time::Instant::now());
+        if let Some(e) = self.connection.poll() {
+            toast::bad(&ctx, &e);
+            self.commands.inbox.say(3, e);
+        }
+        self.mission.poll(&mut self.plan, &self.commands, self.snapshot.as_ref());
+        if let Some(s) = &self.snapshot {
+            self.mission.follow(s, self.commands.hub.is_connected(), &self.commands, &ctx);
+            self.params.follow(s, self.selected, params::PULL_ON_CONNECT.get());
+        }
+        self.take_vehicle_mission();
+        self.poll_setup(&ctx);
+        self.home_ground.poll(&mut self.plan, &self.heights, &ctx);
+        self.work_out(&ctx);
+        let env = Env {
+            commands: &self.commands,
+            snapshot: self.snapshot.as_ref(),
+            v: selected(self.snapshot.as_ref(), self.selected),
+        };
+        if let Some(p) = services::take_open_page(&ctx) {
+            self.dock.screen = Screen::Settings;
+            self.settings.open(p.id());
+        }
+        self.services.poll(env, &mut self.plan, &mut self.mission, &mut self.dock.screen, &ctx);
+        // Only where the plan is seen: Delete must not reach it from another screen.
+        if self.dock.kind() == Screen::Mission || self.dock.shows_here(Panel::PlanMap) || (self.maps.planning() && self.dock.shows_here(Panel::Map)) {
+            mission_ui::shortcuts(&ctx, &mut self.plan);
+        }
+        ui.spacing_mut().item_spacing.y = 0.0;
+        if self.bench.is_none() {
+            self.top_bar(ui);
+        }
+        let mut below = ui.available_rect_before_wrap();
+        let mut bar = None;
+        if DEBUG_BAR.get() {
+            let (above, under) = below.split_top_bottom_at_y(below.bottom() - 20.0);
+            (below, bar) = (above, Some(under));
+        } else {
+            // Nothing on screen would say so.
+            self.draw_always = false;
+        }
+        ui.painter().rect_filled(below, 0.0, egui::Color32::BLACK);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(below), |ui| self.screen(ui));
+        if let Some(bar) = bar {
+            ui.painter().rect_filled(bar, 0.0, theme::of(&ctx).bg_bar);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(egui::vec2(6.0, 2.0))), |ui| self.status(ui));
+        }
+        self.mission.toast(&ctx);
+        self.params.dialogs(&ctx);
+        self.services.overlay(&ctx);
+        toast::ui(&ctx);
+        about::ui(&ctx);
+        net_ui::ask(&ctx);
+        if self.script.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(20));
+        }
+        self.closing(&ctx);
+        self.review.review.settle();
+        if self.bench.is_none() && self.screenshot.is_none() {
+            self.dock.window.note(&ctx);
+        }
+        if ctx.input(|i| i.pointer.any_released()) {
+            self.dock.save();
+            self.maps.save();
+        }
+
+        if self.screenshot.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(100));
+            let ready = self
+                .script
+                .as_ref()
+                .map_or(self.started.elapsed() > Duration::from_secs(8), script::Script::is_done);
+            if ready {
+                let path = self.screenshot.take().unwrap_or_default();
+                let close = ctx.clone();
+                ctx.request_screenshot(move |shot| {
+                    save_png(&path, &shot);
+                    close.send_viewport_cmd(egui::ViewportCommand::Close);
+                });
+            }
+        }
+    }
+
+    fn on_exit(&mut self) {
+        self.services.stop();
+        services::store::flush();
+        self.maps.save();
+        self.dock.save();
+        settings::flush();
+    }
+}
+
+fn save_png(path: &std::path::Path, shot: &egui::ColorImage) {
+    let [w, h] = shot.resolution();
+    let bytes: Vec<u8> = shot.pixels().iter().flat_map(|c| c.to_array()).collect();
+    if let Err(e) = image::save_buffer(path, &bytes, w as u32, h as u32, image::ColorType::Rgba8) {
+        eprintln!("screenshot not saved in {}: {e}", path.display());
+    }
+}

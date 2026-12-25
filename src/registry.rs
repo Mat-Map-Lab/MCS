@@ -1,0 +1,193 @@
+//! Every panel there is (src/panels/registry.ts), in one table.
+//!
+//! To add a panel: one line in `panels!` below, and its drawing in `App::panels` (lib.rs; the
+//! compiler asks for it). Its place in the "Add panel here" menu, its tab title, whether it can be
+//! open more than once and who takes the room of a growing window all come from the line.
+//!
+//! - The id (first) is saved in layouts: never rename it.
+//! - The group is the screen it belongs to: its column in the menu. It can be opened on any screen.
+//! - `One`: one per screen, "add" moves it; it is drawn in one place at a time, so it may keep its
+//!   state in `App`. `Many`: any number, each with settings of its own: read and saved with
+//!   `settings::Key::at(&at.copy)`, and no other state that two copies would share.
+//!   `Soon`: not made yet, so not in the menu.
+//! - `Rest`; `First` for what is better larger (maps, graphs), `Last` for what keeps its size (HUD).
+
+use eframe::egui::Color32;
+use serde::{Deserialize, Serialize};
+
+use crate::theme::Theme;
+
+macro_rules! panels {
+    ($($id:ident, $title:literal, $group:ident, $copies:ident, $room:ident;)*) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+        pub enum Panel { $($id,)* }
+
+        const TABLE: &[Entry] = &[
+            $(Entry { panel: Panel::$id, title: $title, group: Group::$group, copies: Copies::$copies, room: Room::$room },)*
+        ];
+    };
+}
+
+panels! {
+    // id, title, group, copies, room
+    Hud, "HUD", Flight, Many, Last;
+    Map, "Flight Map", Flight, Many, First;
+    Quick, "Quick", Flight, Many, Rest;
+    Actions, "Actions", Flight, One, Rest;
+    Messages, "Messages", Flight, Many, Rest;
+    Status, "Status", Flight, Many, Rest;
+    PlanMap, "Mission Map", Mission, Many, First;
+    Waypoints, "Mission", Mission, One, Rest;
+    LogMap, "Log Map", Review, One, First;
+    LogGraph, "Log Graph", Review, One, First;
+    LogParams, "Log Parameters", Review, One, Rest;
+    LogMessages, "Log Messages", Review, One, Rest;
+    LogPlayback, "Log Playback", Review, One, Rest;
+    Parameters, "Parameters", Vehicle, One, Rest;
+    ParamGroups, "Param Groups", Vehicle, One, Rest;
+    LogicControls, "Logic Controls", Settings, One, Rest;
+    Joystick, "Joystick", Settings, One, Rest;
+    SimSetup, "Simulator", Simulate, One, Rest;
+    SimLog, "Simulator Log", Simulate, One, Rest;
+    Inspector, "MAVLink Inspector", Debug, One, Rest;
+    SystemLog, "System Log", Debug, One, Rest;
+}
+
+struct Entry {
+    panel: Panel,
+    title: &'static str,
+    group: Group,
+    copies: Copies,
+    room: Room,
+}
+
+impl Entry {
+    fn is_made(&self) -> bool {
+        self.copies != Copies::Soon
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Copies {
+    One,
+    Many,
+    Soon,
+}
+
+/// Who takes the room when the window grows, and gives it when it shrinks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Room {
+    Last,
+    Rest,
+    First,
+}
+
+/// The columns of the "Add panel here" menu, in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Group {
+    Flight,
+    Mission,
+    Review,
+    Vehicle,
+    Settings,
+    Simulate,
+    Debug,
+}
+
+impl Group {
+    const ALL: [Self; 7] = [
+        Self::Flight,
+        Self::Mission,
+        Self::Review,
+        Self::Vehicle,
+        Self::Settings,
+        Self::Simulate,
+        Self::Debug,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Flight => "Flight",
+            Self::Mission => "Mission",
+            Self::Review => "Review",
+            Self::Vehicle => "Vehicle",
+            Self::Settings => "Settings",
+            Self::Simulate => "Simulate",
+            Self::Debug => "Debug",
+        }
+    }
+
+    pub fn color(self, t: &Theme) -> Color32 {
+        let c = match self {
+            Self::Flight => Color32::from_rgb(0x8c, 0xc6, 0x3f),
+            Self::Mission => Color32::from_rgb(0xff, 0xe1, 0x4d),
+            Self::Review => t.accent,
+            Self::Vehicle => Color32::from_rgb(0x7f, 0xd0, 0xff),
+            Self::Settings => t.mcs_accent,
+            Self::Simulate => t.warn,
+            Self::Debug => t.text_muted,
+        };
+        // Readable on a light theme too.
+        if t.light { c.lerp_to_gamma(Color32::BLACK, 0.45) } else { c }
+    }
+
+    /// Drawn below this one's column, to keep the columns about as long as each other.
+    fn under(self) -> Option<Self> {
+        match self {
+            Self::Review => Some(Self::Mission),
+            Self::Settings => Some(Self::Vehicle),
+            Self::Debug => Some(Self::Simulate),
+            _ => None,
+        }
+    }
+
+    pub fn panels(self) -> impl Iterator<Item = Panel> {
+        TABLE.iter().filter(move |e| e.group == self && e.is_made()).map(|e| e.panel)
+    }
+
+    /// The menu's columns: the groups that have panels.
+    pub fn columns() -> Vec<Vec<Self>> {
+        let shown: Vec<Self> = Self::ALL.into_iter().filter(|g| g.panels().next().is_some()).collect();
+        let below = |g: &Self| g.under().filter(|u| shown.contains(u));
+        let top = shown.iter().filter(|g| below(g).is_none());
+        top.map(|t| std::iter::once(*t).chain(shown.iter().copied().filter(|g| below(g) == Some(*t))).collect())
+            .collect()
+    }
+}
+
+impl Panel {
+    /// By its title, without regard to case and spaces (`--panel systemlog`).
+    pub fn named(name: &str) -> Option<Self> {
+        let plain = |s: &str| s.replace(' ', "").to_lowercase();
+        TABLE.iter().find(|e| e.is_made() && plain(e.title) == plain(name)).map(|e| e.panel)
+    }
+
+    fn entry(self) -> &'static Entry {
+        // The table is made with the enum: in its order.
+        &TABLE[self as usize]
+    }
+
+    pub fn title(self) -> &'static str {
+        self.entry().title
+    }
+
+    pub fn is_multi(self) -> bool {
+        self.entry().copies == Copies::Many
+    }
+
+    pub fn room(self) -> Room {
+        self.entry().room
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_panel_is_in_the_menu_once() {
+        let menu: Vec<Panel> = Group::columns().into_iter().flatten().flat_map(Group::panels).collect();
+        assert_eq!(menu.len(), TABLE.iter().filter(|e| e.is_made()).count());
+        assert!(TABLE.iter().all(|e| e.panel.entry().title == e.title && menu.contains(&e.panel) == e.is_made()));
+    }
+}

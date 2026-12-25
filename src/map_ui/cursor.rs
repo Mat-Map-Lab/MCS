@@ -1,0 +1,174 @@
+//! Bottom left of the map (src/panels/map/CursorReadout.tsx, baseMap.tsx): the scale, the ground
+//! and the position under the mouse, and whose pictures these are.
+
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
+use mcs_map::srtm::Terrain;
+use mcs_vehicle::readouts::Quantity;
+
+use crate::camera::Camera;
+use crate::heights::HeightSource;
+use crate::{coords, units};
+
+/// Missing terrain is downloaded only from this zoom on: further out the mouse crosses a square of
+/// several MB every few hundred pixels.
+const FETCH_ZOOM: f64 = 9.0;
+const RETRY: Duration = Duration::from_secs(1);
+
+type Place = (f64, f64, bool);
+
+#[derive(Default)]
+pub struct Cursor {
+    at: Option<(f64, f64)>,
+    zoom: f64,
+    asked: Option<(Place, Instant)>,
+    /// To the thread that looks up the ground, started with the first question.
+    ask: Option<Sender<Place>>,
+    ground: Arc<Mutex<Option<Terrain>>>,
+}
+
+impl Cursor {
+    pub fn moved(&mut self, at: (f64, f64), zoom: f64) {
+        (self.at, self.zoom) = (Some(at), zoom);
+    }
+
+    fn look_up(&mut self, ctx: &egui::Context, heights: &Arc<dyn HeightSource>) -> Option<Terrain> {
+        let (lat, lon) = self.at?;
+        let place = (lat, lon, self.zoom.round() >= FETCH_ZOOM);
+        let found = *self.ground.lock().unwrap_or_else(PoisonError::into_inner);
+        let again = found == Some(Terrain::Downloading) && self.asked.is_some_and(|(_, at)| at.elapsed() >= RETRY);
+        if again || self.asked.is_none_or(|(p, _)| p != place) {
+            self.asked = Some((place, Instant::now()));
+            let ask = self.ask.get_or_insert_with(|| start(ctx.clone(), heights.clone(), self.ground.clone()));
+            // Ended with a failure: another is started for the next question.
+            if ask.send(place).is_err() {
+                self.ask = None;
+            }
+        }
+        if found == Some(Terrain::Downloading) {
+            ctx.request_repaint_after(RETRY);
+        }
+        found
+    }
+
+    /// `meters_per_point`: None in 3D, where no one scale holds.
+    pub fn ui(&mut self, ui: &mut Ui, rect: Rect, heights: &Arc<dyn HeightSource>, credit: &str, meters_per_point: Option<f64>) {
+        let ground = self.look_up(ui.ctx(), heights);
+        let u = units::of(ui.ctx());
+        let text = Color32::from_gray(230);
+        let back = Color32::from_rgba_unmultiplied(20, 22, 24, 179);
+        let mut bottom = rect.bottom();
+        let p = ui.painter();
+
+        let g = p.layout(credit.into(), FontId::proportional(10.0), text, rect.width() - 8.0);
+        let r = Rect::from_min_size(pos2(rect.left(), bottom - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
+        p.rect_filled(r, 0.0, back);
+        p.galley(r.min + vec2(4.0, 2.0), g, text);
+        bottom = r.top() - 3.0;
+
+        let meters = |m: f64| u.format(Quantity::Alt, m, 0);
+        let elevation = match (self.at, ground) {
+            (None, _) => "—".into(),
+            (_, None) => "…".into(),
+            (_, Some(Terrain::Height(h))) => format!("{} AMSL", meters(h)),
+            (_, Some(Terrain::Ocean)) => format!("{} AMSL (sea)", meters(0.0)),
+            (_, Some(Terrain::Downloading)) => "downloading terrain…".into(),
+            (_, Some(Terrain::Offline)) => "no terrain data (offline)".into(),
+            (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => "zoom in for terrain".into(),
+            (_, Some(Terrain::Missing)) => "no terrain data".into(),
+        };
+        let position = self.at.map_or("—, —".into(), |(lat, lon)| u.position(lat, lon, 6));
+        let mono = FontId::monospace(11.0);
+        for (id, line) in [("cursor position", position), ("cursor ground", format!("Ground {elevation}"))] {
+            let g = p.layout_no_wrap(line, mono.clone(), text);
+            let r = Rect::from_min_size(pos2(rect.left() + 8.0, bottom - g.size().y - 4.0), g.size() + vec2(10.0, 4.0));
+            p.rect_filled(r, 3.0, back);
+            p.galley(r.min + vec2(5.0, 2.0), g, text);
+            bottom = r.top() - 3.0;
+            let r = ui.interact(r, ui.scope_id().with(id), egui::Sense::hover());
+            match self.at {
+                Some((lat, lon)) if id == "cursor position" => {
+                    r.on_hover_ui(|ui| {
+                        ui.label(coords::in_all_formats(lat, lon, 6));
+                    });
+                }
+                Some(_) => {
+                    r.on_hover_text("Ground elevation under the mouse (above mean sea level).");
+                }
+                None => {}
+            }
+        }
+        if let Some(m) = meters_per_point {
+            scale(p, pos2(rect.left() + 8.0, bottom), m);
+        }
+    }
+}
+
+fn start(ctx: egui::Context, heights: Arc<dyn HeightSource>, ground: Arc<Mutex<Option<Terrain>>>) -> Sender<Place> {
+    let (tx, rx) = channel::<Place>();
+    let spawned = std::thread::Builder::new().name("cursor-ground".into()).spawn(move || {
+        while let Ok(mut place) = rx.recv() {
+            // Only where the mouse is by now.
+            while let Ok(newer) = rx.try_recv() {
+                place = newer;
+            }
+            let found = heights.ground(place.0, place.1, place.2);
+            if ground.lock().unwrap_or_else(PoisonError::into_inner).replace(found) != Some(found) {
+                ctx.request_repaint();
+            }
+        }
+    });
+    if let Err(e) = spawned {
+        log::error!("the ground lookup could not start: {e}");
+    }
+    tx
+}
+
+/// Meters on the ground per point at the view's center.
+pub fn meters_per_point(c: &Camera, ppp: f64) -> f64 {
+    const AROUND: f64 = 40_075_016.686;
+    let lat = crate::camera::lat_lon([c.x, c.y]).0;
+    AROUND * lat.to_radians().cos() / c.scale() * ppp
+}
+
+/// The longest round distance not over `most`: 1, 2, 3 or 5 and zeros.
+fn round_number(most: f64) -> f64 {
+    let ten = 10f64.powf(most.max(1e-9).log10().floor());
+    let d = most / ten;
+    ten * [10.0, 5.0, 3.0, 2.0].into_iter().find(|n| d >= *n).unwrap_or(1.0)
+}
+
+/// A ruler of at most 100 points, its bottom left at `at`.
+fn scale(p: &egui::Painter, at: Pos2, m: f64) {
+    let long = round_number(100.0 * m);
+    let text = if long >= 1000.0 {
+        format!("{} km", long / 1000.0)
+    } else {
+        format!("{long} m")
+    };
+    let g = p.layout_no_wrap(text, FontId::monospace(11.0), Color32::from_gray(230));
+    let r = Rect::from_min_max(at - vec2(0.0, g.size().y + 4.0), at + vec2((long / m) as f32, 0.0));
+    p.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(20, 22, 24, 179));
+    p.galley(pos2(r.left() + 5.0, r.top() + 1.0), g, Color32::from_gray(230));
+    let line = [r.left_top(), r.left_bottom(), r.right_bottom(), r.right_top()];
+    p.add(egui::Shape::line(line.to_vec(), Stroke::new(2.0, Color32::from_gray(200))));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_scales() {
+        let shown: Vec<f64> = [1234.0, 999.0, 480.0, 250.0, 100.0, 0.7].into_iter().map(round_number).collect();
+        for (a, b) in shown.iter().zip([1000.0, 500.0, 300.0, 200.0, 100.0, 0.5]) {
+            assert!((a - b).abs() < 1e-9, "{shown:?}");
+        }
+        // At the equator, zoom 0 shows the world in 256 px.
+        let m = meters_per_point(&Camera::at(0.0, 0.0, 2.0), 1.0);
+        assert!((m - 40_075_016.686 / 1024.0).abs() < 1e-3);
+    }
+}

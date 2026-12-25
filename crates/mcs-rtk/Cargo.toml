@@ -11,11 +11,6 @@ mcs-net = { path = "../mcs-net" }
 log = "0.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serialport = "4.10.1"
-# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [dev-dependencies]
 serde_json = "1"
-
-[features]
-ts = ["dep:ts-rs"]

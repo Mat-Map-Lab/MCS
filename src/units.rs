@@ -1,0 +1,384 @@
+//! Display units, chosen per quantity (src/core/units.ts). Everything inside MCS stays SI:
+//! convert only where a value is shown or typed. Parameters are never converted.
+//!
+//! ```ignore
+//! let u = units::of(ui.ctx());
+//! u.format(Quantity::Dist, 2500.0, 0)        // "2500 m", "1.35 nm": 0 = its decimals in SI
+//! u.number(Quantity::Alt, v.alt_rel, 1)      // without the unit; u.label(q) is the unit
+//! u.position(lat, lon, 7)                    // degrees, DMS, UTM or MGRS, as chosen
+//! units::Input::new(Quantity::Alt).ui(ui, "alt", &mut meters)  // typed in the user's unit
+//! ```
+
+use std::collections::BTreeMap;
+
+use eframe::egui::{self, Key as K, Ui};
+pub use mcs_vehicle::readouts::Quantity;
+
+use crate::coords::{self, Format};
+use crate::settings::Key;
+
+#[derive(Debug, PartialEq)]
+pub struct Unit {
+    pub label: &'static str,
+    /// In menus.
+    pub name: &'static str,
+    /// Shown = SI × factor.
+    pub factor: f64,
+    /// Over a quantity's usual decimals (miles need more).
+    extra: i32,
+}
+
+const fn unit(label: &'static str, name: &'static str, factor: f64, extra: i32) -> Unit {
+    Unit { label, name, factor, extra }
+}
+
+// Exact: a typed 300 ft is 91.44 m.
+const FT: f64 = 1.0 / 0.3048;
+const MI: f64 = 1609.344;
+const NM: f64 = 1852.0;
+const M: Unit = unit("m", "Meters (m)", 1.0, 0);
+const FEET: Unit = unit("ft", "Feet (ft)", FT, 0);
+const MS: Unit = unit("m/s", "Meters per second (m/s)", 1.0, 0);
+
+static SPEEDS: [Unit; 4] = [
+    MS,
+    unit("kph", "Kilometers per hour (kph)", 3.6, 0),
+    unit("mph", "Miles per hour (mph)", 3600.0 / MI, 0),
+    unit("kts", "Knots (kts)", 3600.0 / NM, 0),
+];
+static LENGTHS: [Unit; 2] = [M, FEET];
+static DISTANCES: [Unit; 4] = [
+    M,
+    FEET,
+    unit("mi", "Statute miles (mi, 5280 ft)", 1.0 / MI, 2),
+    unit("nm", "Nautical miles (nm, 1852 m)", 1.0 / NM, 2),
+];
+static CLIMBS: [Unit; 3] = [
+    MS,
+    unit("ft/min", "Feet per minute (ft/min)", FT * 60.0, -1),
+    unit("ft/s", "Feet per second (ft/s)", FT, 0),
+];
+
+pub const ALL: [Quantity; 5] = [Quantity::Speed, Quantity::Alt, Quantity::Dist, Quantity::Short, Quantity::Vspeed];
+
+pub fn choices(q: Quantity) -> &'static [Unit] {
+    match q {
+        Quantity::Speed => &SPEEDS,
+        Quantity::Alt | Quantity::Short => &LENGTHS,
+        Quantity::Dist => &DISTANCES,
+        Quantity::Vspeed => &CLIMBS,
+    }
+}
+
+fn key(q: Quantity) -> &'static str {
+    match q {
+        Quantity::Speed => "speed",
+        Quantity::Alt => "alt",
+        Quantity::Dist => "dist",
+        Quantity::Short => "short",
+        Quantity::Vspeed => "vspeed",
+    }
+}
+
+/// The unit chosen for each quantity, by its label; one not in it is metric.
+const CHOSEN: Key<BTreeMap<String, String>> = Key::new("units.v2", BTreeMap::new);
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Units {
+    /// In [`ALL`]'s order.
+    units: [&'static Unit; 5],
+    pub format: Format,
+}
+
+pub const METRIC: Units = Units {
+    units: [&MS, &M, &M, &M, &MS],
+    format: Format::Dd,
+};
+
+/// The units in use, everywhere in this frame.
+pub fn of(ctx: &egui::Context) -> Units {
+    ctx.data(|d| d.get_temp(egui::Id::unique("units"))).unwrap_or(METRIC)
+}
+
+/// Take the saved choice up (the app does at the start of each frame).
+pub fn apply(ctx: &egui::Context) {
+    let now = saved();
+    if of(ctx) != now {
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("units"), now));
+        ctx.request_repaint();
+    }
+}
+
+/// For what has no window (speech, exports); in a panel use [`of`].
+pub fn saved() -> Units {
+    let mut u = METRIC;
+    let chosen = CHOSEN.get();
+    for (to, q) in u.units.iter_mut().zip(ALL) {
+        if let Some(c) = chosen.get(key(q)).and_then(|id| choices(q).iter().find(|c| c.label == id)) {
+            *to = c;
+        }
+    }
+    u.format = coords::FORMAT.get();
+    u
+}
+
+pub fn choose(q: Quantity, u: &Unit) {
+    let mut chosen = CHOSEN.get();
+    chosen.insert(key(q).into(), u.label.into());
+    CHOSEN.set(&chosen);
+}
+
+/// Metric everywhere; positions stay as they are shown.
+pub fn reset() {
+    CHOSEN.reset();
+}
+
+impl Units {
+    #[must_use]
+    pub fn with(mut self, q: Quantity, label: &str) -> Self {
+        if let Some((i, u)) = ALL.iter().position(|a| *a == q).zip(choices(q).iter().find(|u| u.label == label)) {
+            self.units[i] = u;
+        }
+        self
+    }
+
+    pub fn unit(&self, q: Quantity) -> &'static Unit {
+        ALL.iter().position(|a| *a == q).map_or(&M, |i| self.units[i])
+    }
+
+    pub fn label(&self, q: Quantity) -> &'static str {
+        self.unit(q).label
+    }
+
+    /// SI → shown.
+    pub fn convert(&self, q: Quantity, si: impl Into<f64>) -> f64 {
+        si.into() * self.unit(q).factor
+    }
+
+    /// Shown → SI.
+    pub fn to_si(&self, q: Quantity, shown: f64) -> f64 {
+        shown / self.unit(q).factor
+    }
+
+    /// Decimals for a value that has `base` of them in SI (1.24 mi, not 1 mi).
+    pub fn decimals(&self, q: Quantity, base: usize) -> usize {
+        usize::try_from(i32::try_from(base).unwrap_or(0) + self.unit(q).extra).unwrap_or(0)
+    }
+
+    pub fn number(&self, q: Quantity, si: impl Into<f64>, base: usize) -> String {
+        fixed(self.convert(q, si), self.decimals(q, base))
+    }
+
+    /// With its unit.
+    pub fn format(&self, q: Quantity, si: impl Into<f64>, base: usize) -> String {
+        format!("{} {}", self.number(q, si, base), self.label(q))
+    }
+
+    /// A typed value as SI.
+    pub fn parse(&self, q: Quantity, text: &str) -> Option<f64> {
+        parse_number(text).map(|n| self.to_si(q, n))
+    }
+
+    /// `decimals`: of decimal degrees; the other formats go by them.
+    pub fn position(&self, lat: f64, lon: f64, decimals: usize) -> String {
+        coords::format(lat, lon, decimals, self.format)
+    }
+}
+
+/// `n` with these decimals, never "-0.0".
+pub fn fixed(n: f64, decimals: usize) -> String {
+    let s = format!("{n:.decimals$}");
+    if s.starts_with('-') && s.bytes().all(|b| matches!(b, b'-' | b'0' | b'.')) {
+        s[1..].into()
+    } else {
+        s
+    }
+}
+
+/// A typed number; a comma is taken for the decimal point.
+pub fn parse_number(text: &str) -> Option<f64> {
+    text.trim().replace(',', ".").parse().ok().filter(|n: &f64| n.is_finite())
+}
+
+/// `n` with at most these decimals and no trailing zeros, as fields show it.
+pub fn trimmed(n: f64, decimals: usize) -> String {
+    let s = fixed(n, decimals);
+    if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.').into()
+    } else {
+        s
+    }
+}
+
+/// A number typed in (src/shell/UnitInput.tsx): shown in the user's unit, kept in SI. What is
+/// being typed counts on Enter or on leaving; Escape takes it back.
+#[derive(Clone)]
+pub struct Input {
+    q: Option<Quantity>,
+    decimals: usize,
+    width: f32,
+    range: (f64, f64),
+    hint: String,
+}
+
+impl Input {
+    pub fn new(q: Quantity) -> Self {
+        Self { q: Some(q), ..Self::plain() }
+    }
+
+    /// A number without a unit.
+    pub fn plain() -> Self {
+        Self {
+            q: None,
+            decimals: 1,
+            width: 70.0,
+            range: (f64::NEG_INFINITY, f64::INFINITY),
+            hint: String::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn decimals(mut self, n: usize) -> Self {
+        self.decimals = n;
+        self
+    }
+
+    #[must_use]
+    pub fn width(mut self, w: f32) -> Self {
+        self.width = w;
+        self
+    }
+
+    /// In SI; a typed value is brought within it.
+    #[must_use]
+    pub fn range(mut self, least: f64, most: f64) -> Self {
+        self.range = (least, most);
+        self
+    }
+
+    /// Shown while empty.
+    #[must_use]
+    pub fn hint(mut self, s: impl Into<String>) -> Self {
+        self.hint = s.into();
+        self
+    }
+
+    /// The response is `changed` when a new value was taken.
+    pub fn ui(self, ui: &mut Ui, id: impl egui::AsIdSalt, si: &mut f64) -> egui::Response {
+        let mut r = self.show(ui, id, Some(*si));
+        if let Some(Some(v)) = r.1 {
+            *si = v;
+            r.0.mark_changed();
+        }
+        r.0
+    }
+
+    /// One that may be left empty.
+    pub fn ui_or_empty(self, ui: &mut Ui, id: impl egui::AsIdSalt, si: &mut Option<f64>) -> egui::Response {
+        let mut r = self.show(ui, id, *si);
+        if let Some(v) = r.1 {
+            *si = v;
+            r.0.mark_changed();
+        }
+        r.0
+    }
+
+    fn show(self, ui: &mut Ui, id: impl egui::AsIdSalt, si: Option<f64>) -> (egui::Response, Option<Option<f64>>) {
+        let id = ui.scope_id().with(("number", id));
+        let units = of(ui.ctx());
+        let convert = |si| self.q.map_or(si, |q| units.convert(q, si));
+        let shown = si.map_or_else(String::new, |v| trimmed(convert(v), self.decimals));
+        let draft: Option<String> = ui.data(|d| d.get_temp(id));
+        let mut text = draft.clone().unwrap_or_else(|| shown.clone());
+        let field = egui::TextEdit::singleline(&mut text).id(id).desired_width(self.width).hint_text(self.hint);
+        let mut r = ui.add(field);
+        // Its own mark is each letter typed.
+        r.flags.remove(egui::response::Flags::CHANGED);
+        if r.has_focus() {
+            ui.data_mut(|d| d.insert_temp(id, text));
+            return (r, None);
+        }
+        if draft.is_none() {
+            return (r, None);
+        }
+        ui.data_mut(|d| d.remove::<String>(id));
+        // Unchanged: the exact value stays (what is shown is rounded).
+        if text.trim() == shown || ui.input(|i| i.key_pressed(K::Escape)) {
+            return (r, None);
+        }
+        let new = if text.trim().is_empty() {
+            Some(None)
+        } else {
+            let n = parse_number(&text).map(|n| self.q.map_or(n, |q| units.to_si(q, n)));
+            n.map(|n| Some(n.clamp(self.range.0, self.range.1)))
+        };
+        (r, new)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{Event, Modifiers, RawInput};
+
+    #[test]
+    fn shown_in_the_chosen_unit() {
+        let u = METRIC.with(Quantity::Dist, "nm").with(Quantity::Alt, "ft").with(Quantity::Vspeed, "ft/min");
+        assert_eq!(u.format(Quantity::Dist, 2500.0, 0), "1.35 nm");
+        assert_eq!(u.format(Quantity::Alt, 91.44, 0), "300 ft");
+        assert_eq!(u.format(Quantity::Vspeed, 2.5, 1), "492 ft/min");
+        assert_eq!(u.format(Quantity::Speed, -0.01, 1), "0.0 m/s");
+        assert!((u.parse(Quantity::Alt, " 300 ").unwrap() - 91.44).abs() < 1e-9);
+        assert_eq!(u.parse(Quantity::Alt, "abc"), None);
+        assert_eq!([trimmed(100.0, 2), trimmed(41.8594300, 7), trimmed(0.0, 0)], ["100", "41.85943", "0"]);
+    }
+
+    /// Saved choices name their unit by its label.
+    #[test]
+    fn labels_of_saved_units_stay() {
+        let labels = |q| choices(q).iter().map(|u| u.label).collect::<Vec<_>>().join(" ");
+        assert_eq!(ALL.map(labels), ["m/s kph mph kts", "m ft", "m ft mi nm", "m ft", "m/s ft/min ft/s"]);
+    }
+
+    #[test]
+    fn a_typed_value_counts_on_enter_and_an_untouched_one_stays_exact() {
+        let ctx = egui::Context::default();
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("units"), METRIC.with(Quantity::Alt, "ft")));
+        let mut v = 100.123;
+        let mut frame = |events: Vec<Event>, focus: bool| {
+            let mut changed = false;
+            let input = RawInput { events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                let r = Input::new(Quantity::Alt).ui(ui, "alt", &mut v);
+                if focus {
+                    r.request_focus();
+                }
+                changed |= r.changed();
+            });
+            out.textures_delta.clear();
+            (changed, v)
+        };
+        let press = |key| Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        frame(vec![], true);
+        frame(vec![], false);
+        assert_eq!(frame(vec![press(K::Enter)], false), (false, 100.123));
+        frame(vec![], true);
+        frame(vec![], false);
+        let all = Event::Key {
+            key: K::A,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::COMMAND,
+        };
+        assert!(!frame(vec![all, Event::Text("300".into())], false).0, "not while typing");
+        let (changed, now) = frame(vec![press(K::Enter)], false);
+        assert!(changed && (now - 91.44).abs() < 1e-9, "{now}");
+    }
+}

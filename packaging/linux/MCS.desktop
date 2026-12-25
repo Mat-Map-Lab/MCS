@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MCS
+Comment=MCS - Mission Control System ground station
+Exec=mcs %F
+Icon=mcs
+Terminal=false
+Categories=Science;
+MimeType=application/x-mcs-mission
+StartupWMClass=mcs

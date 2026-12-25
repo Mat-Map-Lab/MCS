@@ -49,7 +49,7 @@ jobs:
             exit 0
           fi
           version=$(node -p '
-            const [major, minor, patch] = require("./package.json").version.split("-")[0].split(".").map(Number);
+            const [major, minor, patch] = require("fs").readFileSync("Cargo.toml", "utf8").match(/^version = "([^"]+)"/m)[1].split("-")[0].split(".").map(Number);
             `${major}.${minor}.${patch + 1}`
           ')-nightly.$(date -u +%Y%m%d)
           echo "Nightly $version of $GITHUB_SHA"
@@ -66,15 +66,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.plan.outputs.version }}
-
-  # The end-to-end tests, all of them, on the packages as this nightly ships them
-  # (e2e-packages.yml). Beside publishing: a failure shows on the run and blocks nothing.
-  e2e:
-    needs: [plan, build]
-    uses: ./.github/workflows/e2e-packages.yml
-    with:
-      version: ${{ needs.plan.outputs.version }}
-      grep: "@smoke|@full|@sitl"
 
   publish:
     name: Update the nightly prerelease

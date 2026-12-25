@@ -2,7 +2,7 @@
 # the version, makes sure main's head passed `check`, builds every package with build.yml (the
 # Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the web planner and
 # demo, and the Cygwin source packages the GPL / LGPL requires beside the installer), tests them
-# (e2e-packages.yml: end-to-end smoke tests), and only when all of them built and passed: commits
+# and, only when all of them built: commits
 # the version on top of the commit it built, tags it v<version>, merges it into main and publishes
 # the GitHub Release. A failure before that
 # leaves nothing to clean up: fix main and run it again.
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Next version from package.json's: patch (0.5.0 → 0.5.1), minor (→ 0.6.0), major (→ 1.0.0)"
+        description: "Next version from Cargo.toml's: patch (0.5.0 → 0.5.1), minor (→ 0.6.0), major (→ 1.0.0)"
         type: choice
         options: [minor, patch, major]
         default: minor
@@ -66,19 +66,13 @@ jobs:
           echo "::error::Run the release on ${{ github.event.repository.default_branch }}, not $GITHUB_REF_NAME"
           exit 1
       - uses: actions/checkout@v7
-      # Pull requests may leave messages untranslated (shown in English); a release may not. Before
-      # anything is built, and also when main's head already passed `check`. A dry run only lists them.
-      - name: Every message is translated
-        env:
-          REQUIRE: ${{ !inputs.dry_run && '--require' || '' }}
-        run: node scripts/i18n-missing.mjs $REQUIRE
       - name: Version
         id: version
         env:
           BUMP: ${{ inputs.bump }}
           EXACT: ${{ inputs.version }}
         run: |
-          current=$(node -p 'require("./package.json").version')
+          current=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           version=$(CURRENT="$current" node -e '
             const re = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
             const exact = process.env.EXACT.trim().replace(/^v/, "");
@@ -147,19 +141,10 @@ jobs:
     with:
       version: ${{ needs.preflight.outputs.version }}
 
-  # The end-to-end @smoke tests on the packages just built (e2e-packages.yml): a release whose
-  # packages don't start, show their text or open their screens is not published.
-  e2e:
-    needs: [preflight, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    uses: ./.github/workflows/e2e-packages.yml
-    with:
-      version: ${{ needs.preflight.outputs.version }}
-
   publish:
     name: ${{ inputs.dry_run && 'Release notes (dry run)' || 'Commit the version, tag, publish' }}
-    needs: [preflight, build, e2e]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.e2e.result == 'success' }}
+    needs: [preflight, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -183,10 +168,6 @@ jobs:
           path: assets
       - uses: actions/download-artifact@v8
         with:
-          name: web
-          path: assets/web
-      - uses: actions/download-artifact@v8
-        with:
           name: sitl-version
       - name: Release notes
         env:
@@ -202,8 +183,6 @@ jobs:
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
             echo "- **macOS**: builds are temporarily paused."
-            echo "- **Web planner**: \`mcs-web-planner-${VERSION}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
-            echo "- **Web demo**: \`mcs-web-demo-${VERSION}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo
@@ -230,7 +209,6 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
-            assets/web/*.zip
 
       - name: The release app's token
         if: ${{ !inputs.dry_run }}
@@ -251,7 +229,7 @@ jobs:
         with:
           node-version: lts/*
 
-      # The commit "Version <version>" (npm run set-version, as build.yml built it) on top of the
+      # The commit "Version <version>" (scripts/set-version.mjs, as build.yml built it) on top of the
       # commit built, so the tag's source is exactly what the packages were built from. A re-run of
       # this job (a later step failed) finds its tag and goes on from there.
       - name: Commit the version and tag it
@@ -276,7 +254,7 @@ jobs:
             release=$remote
           else
             git checkout -q --detach "$GITHUB_SHA"
-            npm run set-version -- "$VERSION"
+            node scripts/set-version.mjs "$VERSION"
             if git diff --quiet; then
               # main already had this version (set by hand in a pull request).
               release=$GITHUB_SHA
@@ -307,7 +285,7 @@ jobs:
             git checkout -q --detach "$main"
             if [ "$main" != "$GITHUB_SHA" ] && ! git merge -q --no-ff -m "Merge release $TAG" "$RELEASE"; then
               git merge --abort
-              echo "::error::$TAG is tagged, but its version doesn't merge into $MAIN: run npm run set-version -- $VERSION on $MAIN in a pull request, then re-run this job"
+              echo "::error::$TAG is tagged, but its version doesn't merge into $MAIN: run node scripts/set-version.mjs $VERSION on $MAIN in a pull request, then re-run this job"
               exit 1
             fi
             [ "$main" = "$GITHUB_SHA" ] && git checkout -q --detach "$RELEASE"
@@ -318,14 +296,13 @@ jobs:
           done
           exit 1
 
-      # Published with the app's token, so `release: published` starts pages.yml (the website's
-      # planner and demo) and planner-image.yml (the ghcr.io image).
+      # Published with the app's token, so `release: published` starts pages.yml (the website).
       - name: Publish the GitHub Release
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, web/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           if [ "$PRERELEASE" = "true" ]; then

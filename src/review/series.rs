@@ -1,0 +1,222 @@
+//! A field's values ready to draw at any zoom: the lowest and highest sample of every stretch are
+//! found ahead, so a graph of ten million samples costs its width in pixels, not its samples. What
+//! is drawn is what `mcs_dataflash::series::thin` keeps: each column's first, lowest, highest and
+//! last sample.
+
+use std::sync::Arc;
+
+use mcs_dataflash::log::Values;
+
+/// Samples in a block; blocks in a block of the next level.
+const FAN: usize = 16;
+
+pub struct Series {
+    pub values: Arc<Values>,
+    /// The indexes of the lowest and highest sample of each block of 16, 256, … samples.
+    levels: Vec<Vec<[u32; 2]>>,
+}
+
+impl Series {
+    pub fn new(values: Arc<Values>) -> Self {
+        let v = &values.value;
+        let best = |all: &mut dyn Iterator<Item = [u32; 2]>| {
+            all.reduce(|a, b| {
+                let lower = v[b[0] as usize] < v[a[0] as usize];
+                let higher = v[b[1] as usize] > v[a[1] as usize];
+                [if lower { b[0] } else { a[0] }, if higher { b[1] } else { a[1] }]
+            })
+        };
+        let mut levels: Vec<Vec<[u32; 2]>> = Vec::new();
+        // Indexes are 32 bits: 4 billion samples don't fit in memory anyway.
+        let n = v.len().min(u32::MAX as usize);
+        let blocks = (0..n / FAN).filter_map(|b| best(&mut (b * FAN..(b + 1) * FAN).map(|i| [i as u32; 2])));
+        levels.push(blocks.collect());
+        while let Some(last) = levels.last().filter(|l| l.len() >= FAN * 2) {
+            let next = last.as_chunks::<FAN>().0.iter().filter_map(|c| best(&mut c.iter().copied())).collect();
+            levels.push(next);
+        }
+        Self { values, levels }
+    }
+
+    pub fn len(&self) -> usize {
+        self.values.time.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The lowest and the highest sample's indexes in `[from, to)`; None: no samples there.
+    fn extremes(&self, from: usize, to: usize) -> Option<(usize, usize)> {
+        if from >= to {
+            return None;
+        }
+        let v = &self.values.value;
+        let (mut lo, mut hi) = (from, from);
+        let mut take = |[a, b]: [u32; 2]| {
+            let (a, b) = (a as usize, b as usize);
+            if v[a] < v[lo] {
+                lo = a;
+            }
+            if v[b] > v[hi] {
+                hi = b;
+            }
+        };
+        // At each level the ragged ends, then the whole blocks between them one level up.
+        let (mut i, mut j) = (from, to);
+        for level in 0.. {
+            let at = |k: usize| match level {
+                0 => [k as u32; 2],
+                l => self.levels[l - 1][k],
+            };
+            let up = self.levels.get(level).map_or(0, Vec::len);
+            let (a, b) = (i.div_ceil(FAN), (j / FAN).min(up));
+            if a >= b {
+                (i..j).for_each(|k| take(at(k)));
+                break;
+            }
+            (i..a * FAN).chain(b * FAN..j).for_each(|k| take(at(k)));
+            (i, j) = (a, b);
+        }
+        Some((lo, hi))
+    }
+
+    /// The lowest and highest value drawn between two moments: of the samples there, and of the
+    /// line where it crosses the edges (a stretch between two samples has none inside it).
+    pub fn range(&self, from: f64, to: f64) -> Option<(f64, f64)> {
+        let time = &self.values.time;
+        let (i, j) = (time.partition_point(|t| *t < from), time.partition_point(|t| *t <= to));
+        let inside = self.extremes(i, j).map(|(a, b)| [self.values.value[a], self.values.value[b]]);
+        let all = inside.into_iter().flatten().chain(self.line_at(from)).chain(self.line_at(to));
+        all.fold(None, |r, v| Some(r.map_or((v, v), |(a, b): (f64, f64)| (a.min(v), b.max(v)))))
+    }
+
+    /// The line's value at a moment, between the samples either side; None: outside them.
+    fn line_at(&self, t: f64) -> Option<f64> {
+        let (time, value) = (&self.values.time, &self.values.value);
+        let i = time.partition_point(|x| *x < t);
+        if time.get(i) == Some(&t) {
+            return Some(value[i]);
+        }
+        let (a, b) = (i.checked_sub(1)?, i);
+        let f = (t - time[a]) / (time.get(b)? - time[a]);
+        Some(value[a] + f * (value[b] - value[a]))
+    }
+
+    /// The last sample at or before a moment.
+    pub fn at(&self, t: f64) -> Option<f64> {
+        let i = self.values.time.partition_point(|x| *x <= t);
+        Some(self.values.value[i.checked_sub(1)?])
+    }
+
+    /// The samples to draw between two moments in `columns` px, one more on each side so the line
+    /// runs to the edges: `out` gets (time, value).
+    pub fn thin(&self, from: f64, to: f64, columns: usize, out: &mut Vec<(f64, f64)>) {
+        out.clear();
+        let (time, value) = (&self.values.time, &self.values.value);
+        let lo = time.partition_point(|t| *t < from).saturating_sub(1);
+        let hi = (time.partition_point(|t| *t <= to) + 1).min(time.len());
+        let columns = columns.max(1);
+        if hi.saturating_sub(lo) <= columns * 4 || to <= from {
+            out.extend((lo..hi).map(|i| (time[i], value[i])));
+            return;
+        }
+        let width = (to - from) / columns as f64;
+        let mut i = lo;
+        while i < hi {
+            // Every sample up to the column's right edge; those outside the stretch alone.
+            let column = ((time[i] - from) / width).floor();
+            let mut j = i + 1;
+            if (0.0..columns as f64).contains(&column) {
+                let edge = from + (column + 1.0) * width;
+                // Its end is near: steps that double, then a search within the last one.
+                let mut step = 1;
+                while j < hi && time[j] < edge {
+                    step *= 2;
+                    let far = (j + step).min(hi);
+                    j += time[j..far].partition_point(|t| *t < edge);
+                }
+            }
+            let (a, b) = self.extremes(i, j).unwrap_or((i, i));
+            let mut keep = [i, a.min(b), a.max(b), j - 1];
+            keep.sort_unstable();
+            for (n, k) in keep.into_iter().enumerate() {
+                if n == 0 || keep[n - 1] != k {
+                    out.push((time[k], value[k]));
+                }
+            }
+            i = j;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mcs_dataflash::series;
+
+    fn wavy(n: usize) -> Series {
+        let time: Vec<f64> = (0..n).map(|i| i as f64 / 400.0).collect();
+        let value = time
+            .iter()
+            .enumerate()
+            .map(|(i, t)| t.sin() * 10.0 + ((i * 7919) % 101) as f64 / 50.0 + if i % 9973 == 17 { 80.0 } else { 0.0 })
+            .collect();
+        Series::new(Arc::new(Values { time, value }))
+    }
+
+    /// The crate looks at every sample; what is drawn must be the same.
+    #[test]
+    fn draws_what_the_crate_keeps() {
+        let mut out = Vec::new();
+        for n in [0, 1, 3, 15, 16, 17, 500, 5_000, 123_457] {
+            let s = wavy(n);
+            let end = n as f64 / 400.0;
+            for (from, to) in [
+                (0.0, end),
+                (end * 0.3, end * 0.31),
+                (end * 0.501, end * 0.9),
+                (-3.0, end + 5.0),
+                (end + 1.0, end + 2.0),
+            ] {
+                for columns in [1, 7, 300] {
+                    s.thin(from, to, columns, &mut out);
+                    let want = series::thin("", &s.values, from, to, columns);
+                    let highs = |v: &mut dyn Iterator<Item = f64>| v.fold((f64::MAX, f64::MIN), |r, x| (r.0.min(x), r.1.max(x)));
+                    assert!(out.len().abs_diff(want.time.len()) <= columns * 2, "{n} {from} {to} {columns}");
+                    assert_eq!(
+                        highs(&mut out.iter().map(|p| p.1)),
+                        highs(&mut want.value.iter().copied()),
+                        "{n} {from} {to} {columns}"
+                    );
+                    assert_eq!(out.first().map(|p| p.0), want.time.first().copied());
+                    assert_eq!(out.last().map(|p| p.0), want.time.last().copied());
+                    assert!(out.windows(2).all(|w| w[0].0 <= w[1].0));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn extremes_of_any_stretch() {
+        let s = wavy(10_000);
+        for (i, j) in [(0, 10_000), (1, 9_999), (17, 18), (250, 263), (255, 4_097), (4_095, 8_193), (9_990, 10_000)] {
+            let v = &s.values.value[i..j];
+            let (a, b) = s.extremes(i, j).unwrap();
+            assert_eq!(s.values.value[a], v.iter().copied().fold(f64::MAX, f64::min), "{i} {j}");
+            assert_eq!(s.values.value[b], v.iter().copied().fold(f64::MIN, f64::max), "{i} {j}");
+        }
+        assert!(s.extremes(5, 5).is_none());
+    }
+
+    #[test]
+    fn between_two_samples() {
+        let s = Series::new(Arc::new(Values {
+            time: vec![0.0, 10.0],
+            value: vec![1.0, 3.0],
+        }));
+        assert_eq!(s.range(4.0, 6.0), Some((1.8, 2.2)));
+        assert_eq!((s.at(-1.0), s.at(9.9), s.at(10.0)), (None, Some(1.0), Some(3.0)));
+        assert_eq!(s.range(11.0, 12.0), None);
+    }
+}

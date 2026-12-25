@@ -1,0 +1,260 @@
+//! The connection controls (src/shell/ConnectionControls.tsx): which link, and connecting. Opening
+//! and closing a link can wait for a network or a driver, so both happen off the UI thread.
+
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, Id, vec2};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::{LinkConfig, PortInfo, list_serial_ports};
+use serde::{Deserialize, Serialize};
+
+use crate::confirm::{Confirm, How};
+use crate::params::PULL_ON_CONNECT;
+use crate::theme;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Kind {
+    Udp,
+    UdpClient,
+    Tcp,
+    Serial(String),
+}
+
+/// The link last chosen; kept with the layout.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Chosen {
+    pub kind: Kind,
+    pub host: String,
+    /// UDP's; TCP has its own.
+    pub port: u16,
+    #[serde(default = "tcp_port")]
+    pub tcp: u16,
+    pub baud: u32,
+}
+
+fn tcp_port() -> u16 {
+    5760
+}
+
+impl Default for Chosen {
+    fn default() -> Self {
+        Self {
+            kind: Kind::Udp,
+            host: "127.0.0.1".into(),
+            port: 14550,
+            tcp: tcp_port(),
+            baud: 57600,
+        }
+    }
+}
+
+const BAUDS: [u32; 11] = [9600, 19200, 38400, 57600, 111_100, 115_200, 230_400, 460_800, 500_000, 921_600, 1_500_000];
+
+impl Chosen {
+    /// `lan`: UDP also from other computers (Windows asks about the firewall).
+    fn config(&self, lan: bool) -> LinkConfig {
+        let (host, port) = (self.host.trim().to_string(), self.port);
+        match &self.kind {
+            Kind::Udp => LinkConfig::UdpIn { port, local_only: !lan },
+            Kind::UdpClient => LinkConfig::UdpOut { host, port },
+            Kind::Tcp => LinkConfig::TcpOut { host, port: self.tcp },
+            Kind::Serial(name) => LinkConfig::Serial {
+                port: name.clone(),
+                baud: self.baud,
+            },
+        }
+    }
+
+    fn name(&self) -> &str {
+        match &self.kind {
+            Kind::Udp => "UDP",
+            Kind::UdpClient => "UDPCl",
+            Kind::Tcp => "TCP",
+            Kind::Serial(name) => name,
+        }
+    }
+}
+
+pub struct Connection {
+    lan: bool,
+    job: Option<Receiver<Result<(), String>>>,
+    ports: Vec<PortInfo>,
+    listing: Option<Receiver<Vec<PortInfo>>>,
+    listed: Option<Instant>,
+}
+
+/// Run `work` off the UI thread and wake the UI for its result.
+pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+    let (tx, rx) = channel();
+    let ctx = ctx.clone();
+    let spawned = std::thread::Builder::new().name("link".into()).spawn(move || {
+        let _ = tx.send(work());
+        ctx.request_repaint();
+    });
+    if let Err(e) = spawned {
+        log::error!("link thread could not start: {e}");
+    }
+    rx
+}
+
+impl Connection {
+    pub fn new(lan: bool) -> Self {
+        Self {
+            lan,
+            job: None,
+            ports: Vec::new(),
+            listing: None,
+            listed: None,
+        }
+    }
+
+    pub fn connect(&mut self, hub: &Arc<Hub>, config: LinkConfig, ctx: &egui::Context) {
+        let hub = hub.clone();
+        self.job = Some(away(ctx, move || hub.connect(config).map_err(|e| format!("Connect failed: {e}"))));
+    }
+
+    /// Why the link didn't open, once.
+    pub fn poll(&mut self) -> Option<String> {
+        match self.listing.as_ref().map(Receiver::try_recv) {
+            Some(Ok(p)) => (self.ports, self.listing) = (p, None),
+            Some(Err(TryRecvError::Disconnected)) => self.listing = None,
+            _ => {}
+        }
+        match self.job.as_ref()?.try_recv() {
+            Err(TryRecvError::Empty) => None,
+            r => {
+                self.job = None;
+                match r {
+                    Ok(r) => r.err(),
+                    Err(_) => Some("Connect failed: the link thread stopped".into()),
+                }
+            }
+        }
+    }
+
+    fn disconnect(&mut self, hub: &Arc<Hub>, ctx: &egui::Context) {
+        let hub = hub.clone();
+        self.job = Some(away(ctx, move || {
+            hub.disconnect();
+            Ok(())
+        }));
+    }
+
+    fn list_ports(&mut self, ctx: &egui::Context) {
+        if self.listing.is_none() && self.listed.is_none_or(|l| l.elapsed() > Duration::from_secs(2)) {
+            self.listed = Some(Instant::now());
+            self.listing = Some(away(ctx, list_serial_ports));
+        }
+    }
+
+    /// From right to left.
+    pub fn ui(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &mut Chosen) {
+        let t = theme::of(ui.ctx());
+        let status = hub.link_status();
+        let (on, waiting) = (status.connected, status.reconnecting);
+        let size = vec2(92.0, 52.0);
+        ui.spacing_mut().button_padding.x = 2.0;
+        ui.add_enabled_ui(self.job.is_none(), |ui| {
+            let busy = self.job.is_some();
+            if waiting {
+                let b = theme::colored(if busy { "…" } else { "RECONNECTING" }, t.connect_bg, t.warn);
+                let hint = format!(
+                    "{} dropped: MCS connects again when its port is back. Click to stop waiting.",
+                    status.description
+                );
+                if ui.add_sized(size, b).on_hover_text(hint).clicked() {
+                    let hub = hub.clone();
+                    self.job = Some(away(ui.ctx(), move || {
+                        hub.stop_reconnecting();
+                        Ok(())
+                    }));
+                }
+            } else if on && status.playback {
+                // A log's vehicle isn't real: ending it never asks.
+                if ui.add_sized(size, theme::colored("DISCONNECT", t.disconnect_bg, t.accent_dim)).clicked() {
+                    self.disconnect(hub, ui.ctx());
+                }
+            } else if on {
+                let b = Confirm {
+                    id: Id::unique("disconnect"),
+                    label: "DISCONNECT",
+                    question: "Disconnect?",
+                    how: How::Twice,
+                    fill: t.disconnect_bg,
+                    border: t.accent_dim,
+                    size,
+                };
+                if b.ui(ui, "") {
+                    self.disconnect(hub, ui.ctx());
+                }
+            } else {
+                let label = if busy { "Connecting…" } else { "CONNECT" };
+                if ui.add_sized(size, theme::colored(label, t.connect_bg, t.danger)).clicked() {
+                    self.connect(hub, link.config(self.lan), ui.ctx());
+                }
+            }
+        });
+        // The link above, what connecting does below.
+        let at = ui.available_rect_before_wrap();
+        let wide = if matches!(link.kind, Kind::UdpClient | Kind::Tcp) { 256.0 } else { 178.0 };
+        let at = egui::Rect::from_min_max(egui::pos2(at.right() - wide, at.top()), at.max);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            ui.spacing_mut().interact_size.y = 22.0;
+            ui.add_enabled_ui(!on && !waiting && self.job.is_none(), |ui| ui.horizontal(|ui| self.fields(ui, link)));
+            let mut pull = PULL_ON_CONNECT.get();
+            let r = ui.checkbox(&mut pull, egui::RichText::new("Pull params on connect").size(11.0).color(t.text_muted))
+                .on_hover_text("Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE.");
+            if r.clicked() {
+                PULL_ON_CONNECT.set(&pull);
+            }
+        });
+    }
+
+    fn fields(&mut self, ui: &mut egui::Ui, link: &mut Chosen) {
+        let list = egui::ComboBox::from_id_salt("link").selected_text(link.name()).width(84.0).show_ui(ui, |ui| {
+            for kind in [Kind::Udp, Kind::UdpClient, Kind::Tcp] {
+                let name = Chosen {
+                    kind: kind.clone(),
+                    ..link.clone()
+                };
+                ui.selectable_value(&mut link.kind, kind, name.name());
+            }
+            if let Kind::Serial(name) = &link.kind
+                && self.listed.is_some()
+                && self.listing.is_none()
+                && !self.ports.iter().any(|p| p.name == *name)
+            {
+                let _ = ui.selectable_label(true, format!("{name} (not found)"));
+            }
+            for p in &self.ports {
+                ui.selectable_value(&mut link.kind, Kind::Serial(p.name.clone()), format!("{} {}", p.name, p.description));
+            }
+        });
+        if list.inner.is_some() {
+            self.list_ports(ui.ctx());
+        }
+        if matches!(link.kind, Kind::Serial(_)) {
+            egui::ComboBox::from_id_salt("baud")
+                .selected_text(link.baud.to_string())
+                .width(84.0)
+                .show_ui(ui, |ui| {
+                    for b in BAUDS {
+                        ui.selectable_value(&mut link.baud, b, b.to_string());
+                    }
+                });
+        } else {
+            if link.kind != Kind::Udp {
+                ui.add(egui::TextEdit::singleline(&mut link.host).desired_width(96.0)).on_hover_text("Host");
+            }
+            let (port, hint) = match link.kind {
+                Kind::Tcp => (&mut link.tcp, "Port"),
+                Kind::Udp => (&mut link.port, "Listen port"),
+                _ => (&mut link.port, "Port"),
+            };
+            ui.add(egui::DragValue::new(port).range(1..=65535).speed(0.0)).on_hover_text(hint);
+        }
+    }
+}

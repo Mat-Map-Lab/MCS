@@ -9,8 +9,3 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 # The mission as PLAN edits it (Log::mission_items).
 mcs-mission = { path = "../mcs-mission" }
 serde = { version = "1", features = ["derive"] }
-# TypeScript types for the UI, generated from the Rust types (src/core/generated, `npm run check:contract`).
-ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
-
-[features]
-ts = ["dep:ts-rs"]

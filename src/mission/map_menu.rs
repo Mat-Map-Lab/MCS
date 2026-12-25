@@ -1,0 +1,307 @@
+//! The right-click menu of a map that edits the plan (src/panels/plan/PlanMenu.tsx).
+
+use std::collections::BTreeSet;
+
+use eframe::egui::{self, Response, Ui};
+use mcs_mission::MissionKind;
+use mcs_mission::missionfile::LockAttr;
+
+use super::analysis::Analysis;
+use super::geo::LatLon;
+use super::survey::survey_handles;
+use super::tools::{Tool, add_circle_survey, kind_name, start_survey};
+use super::{survey_rows, survey_ui};
+use crate::map_edit::{Hit, MissionLayer, Space};
+use crate::plan::{KINDS, Mode, Plan, Uid, cmd, has_altitude, is_circle, is_inclusion, is_vertex, leg_touches_survey};
+
+/// What was right-clicked, and where.
+#[derive(Clone, Copy)]
+pub struct At {
+    pub at: LatLon,
+    /// An item of a list; None: the map.
+    item: Option<(MissionKind, Uid)>,
+    corner: Option<(u32, usize)>,
+    /// The row a leg goes to.
+    leg: Option<usize>,
+}
+
+impl MissionLayer {
+    /// `more`: items of the map itself, for the point clicked.
+    pub fn menu(&mut self, response: &Response, plan: &mut Plan, a: &Analysis, space: &Space<'_>, more: impl FnOnce(&mut Ui, LatLon)) {
+        if !self.editing {
+            return;
+        }
+        if let Some(p) = response.interact_pointer_pos().filter(|_| response.secondary_clicked())
+            && let Some(ground) = (space.ground)(p)
+        {
+            let hit = self.hit(p);
+            let item = hit.and_then(Hit::row).and_then(|(k, r)| Some((k, plan.doc(k).rows().get(r)?)));
+            let home = plan.home().filter(|_| hit == Some(Hit::Home)).map(|h| (h.x, h.y));
+            self.menu = Some(At {
+                at: item.map(|(_, r)| r.at()).or(home).unwrap_or(ground),
+                item: item.map(|(k, r)| (k, r.uid)),
+                corner: match hit {
+                    Some(Hit::Survey(id, i)) => Some((id, i)),
+                    _ => None,
+                },
+                leg: self.leg_at(p, space).filter(|_| hit.is_none()),
+            });
+        }
+        egui::Popup::context_menu(response).show(|ui| {
+            let Some(m) = self.menu else { return };
+            ui.set_min_width(210.0);
+            crate::map_ui::position(ui, m.at);
+            ui.separator();
+            if let Some((id, i)) = m.corner {
+                survey_corner(ui, plan, id, i);
+                ui.separator();
+            } else if m.item.is_none() {
+                self.add_items(ui, plan, m.at);
+                ui.separator();
+            }
+            more(ui, m.at);
+            if let Some(row) = m.leg {
+                leg_locks(ui, plan, a, row);
+            }
+            if let Some((k, uid)) = m.item {
+                self.item(ui, plan, a, k, uid);
+            }
+            delete_selected(ui, plan, m.item.map(|i| i.0));
+        });
+    }
+
+    /// What every list can add there; an area being drawn first.
+    fn add_items(&mut self, ui: &mut Ui, plan: &mut Plan, at: LatLon) {
+        let item = |ui: &mut Ui, text: &str| ui.button(text).clicked();
+        if self.drawing.is_some() {
+            if item(ui, "Add corner here") {
+                plan.set_mode(Mode::Fence);
+                self.click_fence(plan, at, Tool::PolyIn);
+            }
+            if item(ui, "Finish polygon") {
+                self.drawing = None;
+            }
+            ui.separator();
+        }
+        let drawn = plan.survey_drawing.and_then(|id| plan.survey_of(id)).map(|v| (v.id, v.line.is_some()));
+        if let Some((id, line)) = drawn {
+            if item(ui, if line { "Add point here" } else { "Add corner here" }) {
+                plan.set_mode(Mode::Survey);
+                plan.edit_survey(id, None, |v| {
+                    survey_rows::add_corner(v, [at.0, at.1], None);
+                });
+            }
+            if item(ui, if line { "Finish line" } else { "Finish area" }) {
+                plan.survey_drawing = None;
+            }
+            ui.separator();
+        }
+        heading(ui, "Mission");
+        if item(ui, "Add waypoint here") {
+            plan.set_mode(Mode::Mission);
+            plan.add_waypoint(at.0, at.1, true);
+        }
+        if item(ui, "Insert waypoint after selected") {
+            plan.set_mode(Mode::Mission);
+            plan.add_waypoint(at.0, at.1, false);
+        }
+        if item(ui, "Set home here") {
+            plan.set_home(at.0, at.1, None, None);
+        }
+        heading(ui, "Geofence");
+        let fence = [
+            ("Start inclusion polygon here", Tool::PolyIn),
+            ("Start exclusion polygon here", Tool::PolyOut),
+            ("Inclusion circle here", Tool::CircleIn),
+            ("Exclusion circle here", Tool::CircleOut),
+            ("Set return point here", Tool::Return),
+        ];
+        for (text, tool) in fence {
+            if item(ui, text) {
+                plan.set_mode(Mode::Fence);
+                if matches!(tool, Tool::PolyIn | Tool::PolyOut) {
+                    self.drawing = None;
+                    plan.survey_drawing = None;
+                }
+                self.click_fence(plan, at, tool);
+            }
+        }
+        heading(ui, "Rally points and surveys");
+        if item(ui, "Add rally point here") {
+            plan.set_mode(Mode::Rally);
+            plan.add_rally(at.0, at.1);
+        }
+        for (text, line) in [("Start a survey area here", false), ("Start a survey line here", true)] {
+            if item(ui, text) {
+                plan.set_mode(Mode::Survey);
+                self.drawing = None;
+                start_survey(plan, at, line);
+            }
+        }
+        if item(ui, "Survey circle here") {
+            plan.set_mode(Mode::Survey);
+            add_circle_survey(plan, at);
+        }
+    }
+
+    fn item(&mut self, ui: &mut Ui, plan: &mut Plan, a: &Analysis, k: MissionKind, uid: Uid) {
+        let Some(row) = plan.doc(k).row_of(uid) else { return };
+        let it = plan.doc(k).rows()[row].clone();
+        ui.separator();
+        let one = BTreeSet::from([uid]);
+        let command = it.item.command;
+        match k {
+            MissionKind::Mission => {
+                heading(ui, &format!("Waypoint {}", row + 1));
+                if it.survey.is_none() {
+                    lock(ui, plan, a, row, LockAttr::Pos, "Lock position");
+                    if has_altitude(&it.item) {
+                        lock(ui, plan, a, row, LockAttr::Alt, "Lock altitude");
+                    }
+                    ui.separator();
+                }
+                if ui.button(format!("Delete item {}", row + 1)).clicked() {
+                    plan.delete(k, &one);
+                }
+            }
+            MissionKind::Fence if is_vertex(command) => {
+                if ui.button("Delete this corner").clicked() {
+                    plan.delete(k, &one);
+                }
+                if ui.button("Delete polygon").clicked()
+                    && let Some(p) = it.poly
+                {
+                    let all = plan.polygon_uids(p);
+                    plan.delete(k, &all);
+                }
+                let (text, to) = if is_inclusion(command) {
+                    ("Make it an exclusion polygon", cmd::POLY_OUT)
+                } else {
+                    ("Make it an inclusion polygon", cmd::POLY_IN)
+                };
+                if ui.button(text).clicked() {
+                    plan.set_fence_type(uid, to, None);
+                }
+                if ui.button("Add corners to this polygon").clicked() {
+                    (self.drawing, self.area, plan.survey_drawing) = (it.poly, None, None);
+                }
+            }
+            MissionKind::Fence if is_circle(command) => {
+                if ui.button("Delete circle").clicked() {
+                    plan.delete(k, &one);
+                }
+                let (text, to) = if is_inclusion(command) {
+                    ("Make it an exclusion circle", cmd::CIRCLE_OUT)
+                } else {
+                    ("Make it an inclusion circle", cmd::CIRCLE_IN)
+                };
+                if ui.button(text).clicked() {
+                    plan.set_fence_type(uid, to, None);
+                }
+            }
+            MissionKind::Fence => {
+                if ui.button("Delete return point").clicked() {
+                    plan.delete(k, &one);
+                }
+            }
+            MissionKind::Rally => {
+                if ui.button(format!("Delete rally point R{}", row + 1)).clicked() {
+                    plan.delete(k, &one);
+                }
+            }
+        }
+    }
+}
+
+fn heading(ui: &mut Ui, text: &str) {
+    ui.add_space(2.0);
+    ui.weak(text);
+}
+
+/// A lock's switch, as the table's padlock: on a selected row it is for every selected row.
+fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize, attr: LockAttr, text: &str) {
+    let r = &plan.rows()[row];
+    let (uid, on) = (r.uid, r.locks.contains(&attr));
+    let selected = plan.selected();
+    let rows = if selected.len() > 1 && selected.contains(&uid) {
+        selected.clone()
+    } else {
+        BTreeSet::from([uid])
+    };
+    let of = if rows.len() > 1 {
+        format!(" ({} selected)", rows.len())
+    } else {
+        String::new()
+    };
+    let mark = if on { "✓" } else { "   " };
+    let can = on || plan.can_lock(row, attr, &a.legs);
+    let why = match a.legs.get(row).copied().flatten() {
+        Some(l) if l.terrain => "This leg follows the ground (a Terrain end): its climb angle can't be locked",
+        _ => "Can't compare these altitude frames",
+    };
+    if ui
+        .add_enabled(can, egui::Button::new(format!("{mark} {text}{of}")))
+        .on_disabled_hover_text(why)
+        .clicked()
+    {
+        plan.set_lock(&rows, attr, !on);
+    }
+}
+
+fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize) {
+    // A survey's legs, and those into and out of it, are made from its settings: nothing to lock.
+    let Some(leg) = a.legs.get(row).copied().flatten() else { return };
+    if row >= plan.rows().len() || leg_touches_survey(plan.rows(), row) {
+        return;
+    }
+    ui.separator();
+    let from = leg.from.map_or("H".into(), |r| (r + 1).to_string());
+    heading(ui, &format!("Leg {from} → {}", row + 1));
+    lock(ui, plan, a, row, LockAttr::Dist, "Lock distance");
+    lock(ui, plan, a, row, LockAttr::Bearing, "Lock bearing");
+    lock(ui, plan, a, row, LockAttr::Aoc, "Lock climb angle");
+}
+
+fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize) {
+    let Some(v) = plan.survey_of(id) else { return };
+    let (line, circle) = (v.line.is_some(), v.circle.is_some());
+    if circle {
+        heading(ui, &v.name);
+        return;
+    }
+    let last = survey_handles(v).len() <= survey_rows::min_corners(v);
+    let what = if line { "point" } else { "corner" };
+    heading(ui, &format!("{}, {what} {}", v.name, i + 1));
+    let least = if line {
+        "A line needs at least 2 points"
+    } else {
+        "An area needs at least 3 corners"
+    };
+    let delete = egui::Button::new(format!("Delete this {what}"));
+    if ui.add_enabled(!last, delete).on_disabled_hover_text(least).clicked() {
+        plan.edit_survey(id, None, |v| {
+            survey_rows::remove_corner(v, i);
+        });
+    }
+    if ui.button(if line { "Add points to this line" } else { "Add corners to this area" }).clicked() {
+        plan.set_mode(Mode::Survey);
+        survey_ui::select(plan, id);
+        survey_ui::draw(plan, Some(id));
+    }
+}
+
+fn delete_selected(ui: &mut Ui, plan: &mut Plan, of: Option<MissionKind>) {
+    let n = plan.selected_counts();
+    let lists: Vec<&str> = KINDS.into_iter().zip(n).filter(|(_, n)| *n > 0).map(|(k, _)| kind_name(k)).collect();
+    if lists.len() > 1 {
+        let text = format!("Delete the {} selected ({})", n.iter().sum::<usize>(), lists.join(", "));
+        if ui.button(text).on_hover_text("Every selected item, of every list (as Delete)").clicked() {
+            plan.delete_selected();
+        }
+    } else if let Some(k) = of
+        && let Some(n) = Some(plan.doc(k).selected().len()).filter(|n| *n > 1)
+        && ui.button(format!("Delete the {n} selected")).clicked()
+    {
+        plan.delete_selected();
+    }
+}

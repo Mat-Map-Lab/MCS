@@ -1,11 +1,11 @@
 // Writes THIRD-PARTY-NOTICES.txt: every third-party package compiled into MCS (Rust crates built
-// for Windows, Linux or macOS, one file for all; npm production dependencies) with its license, and
+// for Windows, Linux or macOS, one file for all) with its license, and
 // the license files each package ships, copied verbatim (identical texts printed once, under every package that uses them).
 // Nothing here is written from memory: a package without a license file is listed as such.
 //
 //   node scripts/third-party-notices.mjs          (re-run after changing dependencies)
 //   node scripts/third-party-notices.mjs --check  (fails if the file is out of date)
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +18,6 @@ const OWN = new Set([
   "mcs-util",
   "mcs-net",
   "mcs-mission",
-  "mcs-web",
   "mcs-convert",
   "mcs-serve",
   "mcs-vehicle",
@@ -35,8 +34,7 @@ const OWN = new Set([
 ]);
 
 const opts = (cwd) => ({ cwd, encoding: "utf8", maxBuffer: 1 << 28 });
-// npm is a .cmd on Windows: run it through the shell (fixed arguments only).
-const run = (cmd, args, cwd) => (cmd === "npm" ? execSync(`npm ${args.join(" ")}`, opts(cwd)) : execFileSync(cmd, args, opts(cwd)));
+const run = (cmd, args, cwd) => execFileSync(cmd, args, opts(cwd));
 
 function licenseFiles(dir) {
   let names = [];
@@ -72,28 +70,11 @@ const rust = meta.packages
     files: licenseFiles(path.dirname(p.manifest_path)),
   }));
 
-// npm: production dependencies (what the UI bundle is built from).
-const npmTree = JSON.parse(run("npm", ["ls", "--omit=dev", "--all", "--json", "--long"], ROOT));
-const npmPkgs = new Map();
-(function walk(deps) {
-  for (const d of Object.values(deps ?? {})) {
-    if (!d.path || !d.version) continue;
-    const key = `${d.name}@${d.version}`;
-    if (!npmPkgs.has(key) && !OWN.has(d.name)) {
-      const pj = JSON.parse(fs.readFileSync(path.join(d.path, "package.json"), "utf8"));
-      const lic = typeof pj.license === "string" ? pj.license : (pj.license?.type ?? "not stated");
-      const repo = typeof pj.repository === "string" ? pj.repository : (pj.repository?.url ?? pj.homepage ?? "");
-      npmPkgs.set(key, { eco: "npm package", name: d.name, version: d.version, license: lic, url: repo, files: licenseFiles(d.path) });
-    }
-    walk(d.dependencies);
-  }
-})(npmTree.dependencies);
-
 // Packages published without a license file: the texts in licenses/third-party/, each taken from
 // the exact source its sources.json names, used only for the versions listed there.
 const EXTRA = path.join(ROOT, "licenses", "third-party");
 const extra = JSON.parse(fs.readFileSync(path.join(EXTRA, "sources.json"), "utf8")).folders;
-for (const p of [...rust, ...npmPkgs.values()]) {
+for (const p of rust) {
   if (p.files.length) continue;
   const hit = Object.entries(extra).find(([, f]) => f.packages[p.name] === p.version);
   if (!hit) continue;
@@ -117,7 +98,7 @@ const vendored = VENDORED.map(({ name, dir }) => {
   };
 });
 
-const all = [...rust, ...npmPkgs.values(), ...vendored].sort(
+const all = [...rust, ...vendored].sort(
   (a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
 );
 
@@ -170,7 +151,7 @@ if (process.argv.includes("--check")) {
 } else {
   fs.writeFileSync(OUT, result);
   console.log(
-    `${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
+    `${all.length} packages (${rust.length} Rust, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
   );
 }
 for (const p of missing) console.log(`  no license file: ${p.name} ${p.version} (${p.license})`);

@@ -1,0 +1,1992 @@
+//! The plan being edited: the mission, the geofence and the rally points, each a list with its own
+//! selection and undo, and what goes with them. No UI here. Rules as the app's
+//! src/mission/planStore.ts and catalog.ts.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::PathBuf;
+
+use mcs_mission::mission_commands::{self as catalog, ParamMap};
+use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, Survey, SurveyStart};
+use mcs_mission::{Mission, MissionItem, MissionKind};
+use serde::{Deserialize, Serialize};
+
+use crate::mission::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
+use crate::mission::geo::{self, LatLon, home_set, wrap_lon};
+use crate::mission::route::{Way, shortest_stops};
+use crate::mission::survey::{NOT_KNOWN, is_known};
+use crate::mission::survey_rows::{self, RowMaker};
+use crate::settings::Key;
+
+pub use crate::mission::geo::PathPoint;
+
+const UNDO_STEPS: usize = 200;
+/// What new points get (existing ones are never changed by these).
+pub const DEFAULT_ALT: Key<f64> = Key::new("plan.defaultAlt", || 100.0);
+pub const DEFAULT_FRAME: Key<u8> = Key::new("plan.defaultFrame", || RELATIVE);
+/// 0: left to the autopilot's WP_RADIUS.
+pub const DEFAULT_WP_RADIUS: Key<f64> = Key::new("plan.defaultWpRadius", || 0.0);
+pub const DEFAULT_FENCE_RADIUS: Key<f64> = Key::new("plan.defaultFenceRadius", || 100.0);
+/// The vehicle type planned for without a vehicle.
+pub const FAMILY: Key<u8> = Key::new("plan.family", || catalog::PLANE);
+const MODE: Key<Mode> = Key::new("plan.mode", || Mode::Mission);
+
+pub const RELATIVE: u8 = 3;
+pub const ABSOLUTE: u8 = 0;
+pub const TERRAIN: u8 = 10;
+const WAYPOINT: u16 = 16;
+
+/// The fence's and rally points' commands.
+pub mod cmd {
+    pub const RETURN: u16 = 5000;
+    pub const POLY_IN: u16 = 5001;
+    pub const POLY_OUT: u16 = 5002;
+    pub const CIRCLE_IN: u16 = 5003;
+    pub const CIRCLE_OUT: u16 = 5004;
+    pub const RALLY: u16 = 5100;
+}
+
+pub fn is_vertex(command: u16) -> bool {
+    matches!(command, cmd::POLY_IN | cmd::POLY_OUT)
+}
+
+pub fn is_circle(command: u16) -> bool {
+    matches!(command, cmd::CIRCLE_IN | cmd::CIRCLE_OUT)
+}
+
+pub fn is_inclusion(command: u16) -> bool {
+    matches!(command, cmd::POLY_IN | cmd::CIRCLE_IN)
+}
+
+/// What the table shows and the map edits: one of the vehicle's lists, or what goes with them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Mission,
+    Fence,
+    Rally,
+    Overlay,
+    Survey,
+    Gcs,
+}
+
+impl Mode {
+    pub const ALL: [Self; 6] = [Self::Mission, Self::Fence, Self::Rally, Self::Overlay, Self::Survey, Self::Gcs];
+
+    /// The list it edits (surveys make mission rows).
+    pub fn list(self) -> Option<MissionKind> {
+        match self {
+            Self::Mission | Self::Survey => Some(MissionKind::Mission),
+            Self::Fence => Some(MissionKind::Fence),
+            Self::Rally => Some(MissionKind::Rally),
+            Self::Overlay | Self::Gcs => None,
+        }
+    }
+}
+
+impl From<MissionKind> for Mode {
+    fn from(k: MissionKind) -> Self {
+        match k {
+            MissionKind::Mission => Self::Mission,
+            MissionKind::Fence => Self::Fence,
+            MissionKind::Rally => Self::Rally,
+        }
+    }
+}
+
+pub const KINDS: [MissionKind; 3] = [MissionKind::Mission, MissionKind::Fence, MissionKind::Rally];
+
+pub type Uid = u32;
+
+/// A row of one of the plan's lists.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    /// Its own through every edit; goes nowhere else.
+    pub uid: Uid,
+    pub item: MissionItem,
+    /// Mission: what is locked on it (`mission::constraints`).
+    pub locks: Vec<LockAttr>,
+    /// Mission: the survey that made it.
+    pub survey: Option<u32>,
+    /// Mission: the runway whose approach it is held on.
+    pub runway: Option<u32>,
+    /// Mission: a loiter flown into on a tangent, and the waypoint kept on its circle for that.
+    pub tangent_entry: bool,
+    pub entry_point: bool,
+    /// Fence: the polygon this corner belongs to.
+    pub poly: Option<u32>,
+}
+
+impl Item {
+    pub fn plain(uid: Uid, item: MissionItem) -> Self {
+        Self {
+            uid,
+            item: normal(item),
+            locks: Vec::new(),
+            survey: None,
+            runway: None,
+            tangent_entry: false,
+            entry_point: false,
+            poly: None,
+        }
+    }
+
+    fn row(&self) -> PlanRow {
+        PlanRow {
+            item: self.item.clone(),
+            locks: self.locks.clone(),
+            survey: self.survey,
+            runway: self.runway,
+            tangent_entry: self.tangent_entry,
+            entry_point: self.entry_point,
+        }
+    }
+
+    pub fn at(&self) -> LatLon {
+        (self.item.x, self.item.y)
+    }
+}
+
+/// Longitude in -180..180: a repeated copy of the world would overflow MAVLink's integers.
+fn normal(mut it: MissionItem) -> MissionItem {
+    if matches!(it.frame, 0 | 3 | 5 | 6 | 10 | 11) && has_position(&it) {
+        it.y = wrap_lon(it.y);
+    }
+    it
+}
+
+/// A plan's overlays and name: replaced with the mission by a plan file, and brought back by its undo.
+#[derive(Clone, PartialEq)]
+struct Whole {
+    overlays: Vec<MapOverlay>,
+    name: String,
+    notes: String,
+}
+
+#[derive(Clone, Default, PartialEq)]
+struct State {
+    /// Home: the mission's only.
+    home: Option<PlanRow>,
+    rows: Vec<Item>,
+    surveys: Vec<Survey>,
+    runways: Vec<Runway>,
+    /// Only in an undo step that replaced it all.
+    whole: Option<Whole>,
+}
+
+/// One of the vehicle's lists.
+#[derive(Default)]
+pub struct Doc {
+    state: State,
+    selected: BTreeSet<Uid>,
+    /// Where a Shift range starts, and what a new row goes after.
+    pub anchor: Option<Uid>,
+    undo: Vec<State>,
+    redo: Vec<State>,
+    /// The drag or typing in progress: its later changes join the first one's undo step.
+    live: Option<u64>,
+    pub dirty: bool,
+    /// Changes with every edit of it.
+    pub revision: u64,
+}
+
+impl Doc {
+    pub fn rows(&self) -> &[Item] {
+        &self.state.rows
+    }
+
+    pub fn selected(&self) -> &BTreeSet<Uid> {
+        &self.selected
+    }
+
+    pub fn row_of(&self, uid: Uid) -> Option<usize> {
+        self.state.rows.iter().position(|r| r.uid == uid)
+    }
+
+    /// The selected rows, in order.
+    pub fn selected_rows(&self) -> Vec<usize> {
+        (0..self.state.rows.len())
+            .filter(|i| self.selected.contains(&self.state.rows[*i].uid))
+            .collect()
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    fn changed(&mut self) {
+        self.revision += 1;
+        self.dirty = true;
+        let uids: BTreeSet<Uid> = self.state.rows.iter().map(|r| r.uid).collect();
+        self.selected.retain(|u| uids.contains(u));
+        self.anchor = self.anchor.filter(|u| uids.contains(u));
+    }
+
+    fn step(&mut self, back: bool, whole: impl FnOnce(Whole) -> Whole) {
+        let (from, to) = if back {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        let Some(mut s) = from.pop() else { return };
+        let was = s.whole.take().map(whole);
+        let mut now = std::mem::replace(&mut self.state, s);
+        now.whole = was;
+        to.push(now);
+        self.live = None;
+        self.changed();
+    }
+}
+
+/// A survey's rows are one row of the table.
+pub fn list_rows(rows: &[Item]) -> Vec<std::ops::Range<usize>> {
+    let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+    for (i, r) in rows.iter().enumerate() {
+        match out.last_mut() {
+            Some(l) if r.survey.is_some() && rows[l.start].survey == r.survey => l.end = i + 1,
+            _ => out.push(i..i + 1),
+        }
+    }
+    out
+}
+
+pub struct Plan {
+    mission: Doc,
+    fence: Doc,
+    rally: Doc,
+    mode: Mode,
+    /// What actions work on in a mode without a list.
+    last_list: MissionKind,
+    next_uid: Uid,
+    next_poly: u32,
+    pub overlays: Vec<MapOverlay>,
+    pub gcs: GroundStations,
+    pub name: String,
+    pub notes: String,
+    /// Changes with every edit of anything in it.
+    pub revision: u64,
+    /// The .mission file Save writes to.
+    pub path: Option<PathBuf>,
+    /// Home was put somewhere without an altitude: it is to get the ground's.
+    pub home_needs_ground: bool,
+    /// The vehicle family planned for.
+    pub family: u8,
+    /// To be said in a toast (true: a refusal).
+    pub said: Vec<(bool, String)>,
+    /// The survey being edited, and the one clicks add corners to.
+    pub survey: Option<u32>,
+    pub survey_drawing: Option<u32>,
+    /// The next click on the map places this survey's center, or (0) a new circle's.
+    pub survey_pick: Option<u32>,
+    /// The same for a ground station (0: a new one).
+    pub gcs_pick: Option<u32>,
+    /// Asked of the map: show all of it, or these points.
+    pub fit: Option<Vec<LatLon>>,
+    /// The legs lit in the table, by the row each goes to: selected, pointed at.
+    pub lit_legs: (BTreeSet<usize>, BTreeSet<usize>),
+    /// The leg from home was picked, not the waypoint it goes to (this one, which is selected).
+    pub only_leg: Option<Uid>,
+}
+
+impl Default for Plan {
+    fn default() -> Self {
+        Self {
+            mission: Doc::default(),
+            fence: Doc::default(),
+            rally: Doc::default(),
+            mode: Mode::Mission,
+            last_list: MissionKind::Mission,
+            next_uid: 1,
+            next_poly: 1,
+            overlays: Vec::new(),
+            gcs: GroundStations::default(),
+            name: String::new(),
+            notes: String::new(),
+            revision: 0,
+            path: None,
+            home_needs_ground: false,
+            family: catalog::PLANE,
+            said: Vec::new(),
+            survey: None,
+            survey_drawing: None,
+            survey_pick: None,
+            gcs_pick: None,
+            fit: None,
+            lit_legs: Default::default(),
+            only_leg: None,
+        }
+    }
+}
+
+pub fn has_position(it: &MissionItem) -> bool {
+    catalog::command(it.command).is_none_or(|c| c.has_location) && (it.x != 0.0 || it.y != 0.0) && it.x.is_finite() && it.y.is_finite()
+}
+
+/// It carries an altitude, and so a frame.
+pub fn has_altitude(it: &MissionItem) -> bool {
+    catalog::command(it.command).is_none_or(|c| c.has_alt)
+}
+
+pub fn slot(it: &mut MissionItem, n: u8) -> &mut f64 {
+    match n {
+        1 => &mut it.param1,
+        2 => &mut it.param2,
+        3 => &mut it.param3,
+        _ => &mut it.param4,
+    }
+}
+
+/// Where a column of the waypoint table is stored for this command and vehicle family.
+pub fn mapping(command: u16, field: &str, family: u8) -> Option<&'static ParamMap> {
+    catalog::command(command)?.params.iter().find(|p| p.field == field && p.vehicles & family != 0)
+}
+
+pub fn get_field(it: &MissionItem, field: &str, family: u8) -> Option<f64> {
+    mapping(it.command, field, family).map(|m| *slot(&mut it.clone(), m.slot))
+}
+
+/// Only the mapped parameter changes; nothing if the command has none for it.
+pub fn set_field(it: &mut MissionItem, field: &str, value: f64, family: u8) {
+    if let Some(m) = mapping(it.command, field, family).filter(|_| value.is_finite()) {
+        *slot(it, m.slot) = value;
+    }
+}
+
+/// The parameters are cleared: what they mean depends on the command.
+fn change_command(it: &mut MissionItem, command: u16) {
+    if it.command == command {
+        return;
+    }
+    let (location, alt) = catalog::command(command).map_or((true, true), |c| (c.has_location, c.has_alt));
+    it.command = command;
+    (it.param1, it.param2, it.param3, it.param4) = (0.0, 0.0, 0.0, 0.0);
+    if !location {
+        (it.x, it.y) = (0.0, 0.0);
+    }
+    if !alt {
+        it.z = 0.0;
+    }
+}
+
+/// The default WP radius, where the command has an acceptance radius.
+fn with_defaults(mut it: MissionItem, family: u8) -> MissionItem {
+    let r = DEFAULT_WP_RADIUS.get();
+    if r > 0.0 {
+        set_field(&mut it, "acceptRadius", r, family);
+    }
+    it
+}
+
+/// A waypoint with the planning defaults as they are now.
+pub fn new_waypoint(lat: f64, lon: f64, family: u8) -> MissionItem {
+    let it = MissionItem {
+        command: WAYPOINT,
+        frame: DEFAULT_FRAME.get(),
+        ..MissionItem::home(lat, lon, DEFAULT_ALT.get())
+    };
+    with_defaults(it, family)
+}
+
+fn blank(command: u16, frame: u8, lat: f64, lon: f64, alt: f64) -> MissionItem {
+    MissionItem {
+        command,
+        frame,
+        ..MissionItem::home(lat, lon, alt)
+    }
+}
+
+/// Each fence polygon's corners together, in the order its first one appears, each with the number of corners as the
+/// vehicle expects. A polygon whose corners disagree on the type takes its first one's.
+fn normalize_fence(rows: Vec<Item>, next_poly: &mut u32) -> Vec<Item> {
+    let mut polygons: BTreeMap<u32, Vec<Item>> = BTreeMap::new();
+    let mut out: Vec<Result<Item, u32>> = Vec::with_capacity(rows.len());
+    for mut r in rows {
+        if !is_vertex(r.item.command) {
+            r.poly = None;
+            out.push(Ok(r));
+            continue;
+        }
+        let id = *r.poly.get_or_insert_with(|| {
+            *next_poly += 1;
+            *next_poly
+        });
+        let corners = polygons.entry(id).or_default();
+        if corners.is_empty() {
+            out.push(Err(id));
+        }
+        corners.push(r);
+    }
+    out.into_iter()
+        .flat_map(|r| match r {
+            Ok(r) => vec![r],
+            Err(id) => {
+                let mut corners = polygons.remove(&id).unwrap_or_default();
+                let (n, command) = (corners.len() as f64, corners.first().map_or(cmd::POLY_IN, |c| c.item.command));
+                for c in &mut corners {
+                    (c.item.param1, c.item.command) = (n, command);
+                }
+                corners
+            }
+        })
+        .collect()
+}
+
+/// The polygons of a list as loaded: a run of corners of one type, as many as the first one says.
+fn assign_polygons(rows: &mut [Item], next_poly: &mut u32) {
+    let (mut left, mut command) = (0usize, 0);
+    for r in rows {
+        r.poly = None;
+        if !is_vertex(r.item.command) {
+            left = 0;
+            continue;
+        }
+        if left == 0 || r.item.command != command {
+            *next_poly += 1;
+            command = r.item.command;
+            // A count that can't be right: the run lasts until the type changes.
+            let n = r.item.param1;
+            left = if n.fract() == 0.0 && n >= 3.0 { n as usize } else { usize::MAX };
+        }
+        left -= 1;
+        r.poly = Some(*next_poly);
+    }
+}
+
+/// Targets of DO_JUMP (row numbers, the first row is 1) follow the row they pointed at; if it is
+/// gone, the one that took its place.
+fn keep_jump_targets(before: &[Uid], rows: &mut [Item], family: u8) {
+    if before.len() == rows.len() && before.iter().zip(rows.iter()).all(|(u, r)| *u == r.uid) {
+        return;
+    }
+    let now: HashMap<Uid, usize> = rows.iter().enumerate().map(|(i, r)| (r.uid, i)).collect();
+    let was: BTreeSet<Uid> = before.iter().copied().collect();
+    for r in rows.iter_mut().filter(|r| was.contains(&r.uid)) {
+        let Some(target) = get_field(&r.item, "jumpTo", family) else { continue };
+        if target.fract() != 0.0 || target < 1.0 || target > before.len() as f64 {
+            continue;
+        }
+        let old = target as usize - 1;
+        let at = before[old..].iter().chain(before[..old].iter().rev()).find_map(|u| now.get(u));
+        if let Some(i) = at {
+            set_field(&mut r.item, "jumpTo", (i + 1) as f64, family);
+        }
+    }
+}
+
+const LEG_LOCKS: [LockAttr; 3] = [LockAttr::Dist, LockAttr::Bearing, LockAttr::Aoc];
+
+/// The leg to this row starts or ends at a survey's waypoint: made from its settings, so nothing
+/// on it can be locked.
+pub fn leg_touches_survey(rows: &[Item], i: usize) -> bool {
+    let Some(r) = rows.get(i) else { return false };
+    r.survey.is_some() || rows[..i].iter().rev().find(|r| has_position(&r.item)).is_some_and(|r| r.survey.is_some())
+}
+
+fn numbers(rows: &[usize]) -> String {
+    let list: Vec<String> = rows.iter().map(|r| (r + 1).to_string()).collect();
+    format!("{} {}", if rows.len() == 1 { "row" } else { "rows" }, list.join(", "))
+}
+
+const TERRAIN_ANGLE: &str = "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked";
+const REFUSED: &str = "That conflicts with the locked values: unlock one of them first.";
+
+/// Take off the locks that can't hold after an edit; said why.
+fn drop_locks(home: Option<&MissionItem>, rows: &mut [Item], said: &mut Vec<(bool, String)>) {
+    let mut survey = Vec::new();
+    for i in 0..rows.len() {
+        if rows[i].locks.is_empty() || !has_position(&rows[i].item) || !leg_touches_survey(rows, i) {
+            continue;
+        }
+        let (whole, had) = (rows[i].survey.is_some(), rows[i].locks.len());
+        rows[i].locks.retain(|l| !whole && !LEG_LOCKS.contains(l));
+        if rows[i].locks.len() < had {
+            survey.push(i);
+        }
+    }
+    if !survey.is_empty() {
+        let text = "A survey's waypoints are made from its settings, so the legs into and out of it can't be locked";
+        said.push((false, format!("{text}: unlocked {}.", numbers(&survey))));
+    }
+    let mut before = home_set(home).map(|_| ABSOLUTE);
+    let mut angles = Vec::new();
+    for (i, r) in rows.iter_mut().enumerate().filter(|(_, r)| has_position(&r.item)) {
+        let was = before.replace(r.item.frame);
+        let terrain = was.is_some_and(|f| f == TERRAIN || r.item.frame == TERRAIN);
+        if terrain && r.locks.contains(&LockAttr::Aoc) {
+            r.locks.retain(|l| *l != LockAttr::Aoc);
+            angles.push(i);
+        }
+    }
+    if !angles.is_empty() {
+        said.push((false, format!("{TERRAIN_ANGLE}: unlocked the climb angle on {}.", numbers(&angles))));
+    }
+}
+
+/// The mission as the solver takes it: home, then every row with a position.
+struct Solvable {
+    points: Vec<SolvePoint>,
+    keys: Vec<Option<Uid>>,
+    home_alt: Option<f64>,
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+enum Solve {
+    Done,
+    Refused,
+    /// The row has no place on the path.
+    OffPath,
+}
+
+/// The selected rows, one after another, that can be flown in another order.
+struct RouteRun {
+    rows: std::ops::Range<usize>,
+    stops: Vec<std::ops::Range<usize>>,
+    start: Option<LatLon>,
+    end: Option<LatLon>,
+}
+
+impl Plan {
+    /// The user's plan: in the mode it was left in.
+    pub fn as_left() -> Self {
+        let mut p = Self::default();
+        p.mode = MODE.get();
+        p.last_list = p.mode.list().unwrap_or(MissionKind::Mission);
+        p
+    }
+
+    pub fn doc(&self, k: MissionKind) -> &Doc {
+        match k {
+            MissionKind::Mission => &self.mission,
+            MissionKind::Fence => &self.fence,
+            MissionKind::Rally => &self.rally,
+        }
+    }
+
+    fn doc_mut(&mut self, k: MissionKind) -> &mut Doc {
+        match k {
+            MissionKind::Mission => &mut self.mission,
+            MissionKind::Fence => &mut self.fence,
+            MissionKind::Rally => &mut self.rally,
+        }
+    }
+
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    pub fn set_mode(&mut self, m: Mode) {
+        if m != self.mode {
+            self.mode = m;
+            self.last_list = m.list().unwrap_or(self.last_list);
+            // Asked for in the Survey tab.
+            if m != Mode::Survey {
+                self.survey_pick = None;
+            }
+            MODE.set(&m);
+        }
+    }
+
+    /// The list actions work on.
+    pub fn active(&self) -> MissionKind {
+        self.last_list
+    }
+
+    /// The mission's rows.
+    pub fn rows(&self) -> &[Item] {
+        &self.mission.state.rows
+    }
+
+    pub fn surveys(&self) -> &[Survey] {
+        &self.mission.state.surveys
+    }
+
+    pub fn runways(&self) -> &[Runway] {
+        &self.mission.state.runways
+    }
+
+    pub fn home(&self) -> Option<&MissionItem> {
+        self.mission.state.home.as_ref().map(|r| &r.item)
+    }
+
+    pub fn home_locks(&self) -> &[LockAttr] {
+        self.mission.state.home.as_ref().map_or(&[], |h| &h.locks)
+    }
+
+    /// All of it, as a .mission file holds it.
+    pub fn file(&self) -> PlanFile {
+        let rows = |d: &Doc| d.state.rows.iter().map(Item::row).collect();
+        PlanFile {
+            name: self.name.clone(),
+            notes: self.notes.clone(),
+            home: self.mission.state.home.clone(),
+            mission: rows(&self.mission),
+            fence: rows(&self.fence),
+            rally: rows(&self.rally),
+            surveys: self.surveys().to_vec(),
+            runways: self.runways().to_vec(),
+            overlays: self.overlays.clone(),
+            gcs: self.gcs.clone(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        KINDS.iter().all(|k| self.doc(*k).rows().is_empty()) && self.surveys().is_empty() && self.runways().is_empty() && self.overlays.is_empty()
+    }
+
+    pub fn uid(&self, row: usize) -> Uid {
+        self.rows()[row].uid
+    }
+
+    pub fn row_of(&self, uid: Uid) -> Option<usize> {
+        self.mission.row_of(uid)
+    }
+
+    /// The mission's selected rows.
+    pub fn selected(&self) -> &BTreeSet<Uid> {
+        &self.mission.selected
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        KINDS.iter().any(|k| self.doc(*k).dirty)
+    }
+
+    /// What each list is at, to tell after a save whether it changed meanwhile.
+    pub fn revisions(&self) -> [u64; 3] {
+        KINDS.map(|k| self.doc(k).revision)
+    }
+
+    /// Saved or written, unless changed since `revision`.
+    pub fn mark_saved(&mut self, k: MissionKind, revision: u64) {
+        let d = self.doc_mut(k);
+        d.dirty &= d.revision != revision;
+        self.revision += 1;
+    }
+
+    /// One list as the vehicle gets it.
+    pub fn to_mission(&self, k: MissionKind) -> Mission {
+        Mission {
+            home: self.home().cloned(),
+            items: self.doc(k).state.rows.iter().map(|r| r.item.clone()).collect(),
+        }
+    }
+
+    pub fn warn(&mut self, text: impl Into<String>) {
+        self.said.push((true, text.into()));
+    }
+
+    // ------------------------------------------------------------ edits and undo
+
+    /// Every edit goes through here. `live`: a drag's or field's key, whose changes in a row are
+    /// one undo step. Whether something changed.
+    fn edit(&mut self, k: MissionKind, live: Option<u64>, f: impl FnOnce(&mut State)) -> bool {
+        let d = self.doc_mut(k);
+        let joins = live.is_some() && live == d.live;
+        let before = d.state.clone();
+        f(&mut d.state);
+        if d.state == before {
+            return false;
+        }
+        let uids: Vec<Uid> = before.rows.iter().map(|r| r.uid).collect();
+        match k {
+            MissionKind::Mission => self.settle_mission(&before, &uids),
+            MissionKind::Fence => {
+                let rows = std::mem::take(&mut self.fence.state.rows);
+                self.fence.state.rows = normalize_fence(rows, &mut self.next_poly);
+            }
+            MissionKind::Rally => {}
+        }
+        let d = self.doc_mut(k);
+        // A survey without a path yet isn't in the mission: nothing to save there.
+        let quiet = !d.dirty && d.state.rows == before.rows && d.state.home == before.home;
+        if !joins {
+            d.undo.push(before);
+            if d.undo.len() > UNDO_STEPS {
+                d.undo.remove(0);
+            }
+        }
+        d.live = live;
+        d.redo.clear();
+        d.changed();
+        d.dirty &= !quiet;
+        self.revision += 1;
+        true
+    }
+
+    /// Surveys' rows as their surveys make them, jumps to the rows they went to, only locks that hold.
+    fn settle_mission(&mut self, before: &State, uids: &[Uid]) {
+        let family = self.family;
+        let mut next = self.next_uid;
+        let mut new_uid = || {
+            next += 1;
+            next - 1
+        };
+        let mut mk = RowMaker {
+            family,
+            waypoint: &|lat, lon| new_waypoint(lat, lon, family),
+            new_uid: &mut new_uid,
+        };
+        let s = &mut self.mission.state;
+        for v in s.surveys.iter_mut().filter(|v| !is_known(v)) {
+            // Its waypoints couldn't follow: it stays as it was, but for its name.
+            if let Some(was) = before.surveys.iter().find(|w| w.id == v.id) {
+                let old = Survey {
+                    name: v.name.clone(),
+                    ..was.clone()
+                };
+                if *v != old {
+                    *v = old;
+                    self.said.push((true, format!("{}: {NOT_KNOWN}", v.name)));
+                }
+            }
+        }
+        keep_jump_targets(uids, &mut s.rows, family);
+        let mut added = Vec::new();
+        if !s.surveys.is_empty() || s.rows.iter().any(|r| r.survey.is_some()) {
+            let order = |rows: &[Item]| rows.iter().map(|r| r.uid).collect::<Vec<_>>();
+            let home = s.home.as_ref().map(|h| h.item.clone());
+            let was = order(&s.rows);
+            let (rows, surveys) = (std::mem::take(&mut s.rows), std::mem::take(&mut s.surveys));
+            let made = survey_rows::surveys_in_mission(&before.rows, home.as_ref(), rows, surveys, self.mission.anchor, &mut mk);
+            (s.rows, s.surveys, added) = (made.items, made.surveys, made.added);
+            keep_jump_targets(&was, &mut s.rows, family);
+            let was = order(&s.rows);
+            s.rows = survey_rows::normalize_survey_rows(home.as_ref(), std::mem::take(&mut s.rows), &s.surveys, &mut mk);
+            keep_jump_targets(&was, &mut s.rows, family);
+        }
+        drop_locks(s.home.as_ref().map(|h| &h.item), &mut s.rows, &mut self.said);
+        self.next_uid = next;
+        if let Some(first) = added.first() {
+            self.mission.anchor = Some(*first);
+            self.mission.selected = added.into_iter().collect();
+        }
+    }
+
+    /// The drag or typing is over: the next change is a new undo step.
+    pub fn end_live(&mut self) {
+        for k in KINDS {
+            self.doc_mut(k).live = None;
+        }
+    }
+
+    pub fn undo(&mut self, k: MissionKind) {
+        self.step(k, true);
+    }
+
+    pub fn redo(&mut self, k: MissionKind) {
+        self.step(k, false);
+    }
+
+    fn step(&mut self, k: MissionKind, back: bool) {
+        let mut now = self.whole();
+        self.doc_mut(k).step(back, |w| std::mem::replace(&mut now, w));
+        (self.overlays, self.name, self.notes) = (now.overlays, now.name, now.notes);
+        self.revision += 1;
+    }
+
+    fn whole(&self) -> Whole {
+        Whole {
+            overlays: self.overlays.clone(),
+            name: self.name.clone(),
+            notes: self.notes.clone(),
+        }
+    }
+
+    // ------------------------------------------------------------ whole plans
+
+    fn new_uid(&mut self) -> Uid {
+        self.next_uid += 1;
+        self.next_uid - 1
+    }
+
+    fn plain_rows(&mut self, k: MissionKind, items: Vec<MissionItem>) -> Vec<Item> {
+        let rows = items.into_iter().map(PlanRow::plain).collect();
+        self.items_of(k, rows)
+    }
+
+    fn items_of(&mut self, k: MissionKind, rows: Vec<PlanRow>) -> Vec<Item> {
+        let mut out: Vec<Item> = rows
+            .into_iter()
+            .map(|r| Item {
+                locks: r.locks,
+                survey: r.survey,
+                runway: r.runway,
+                tangent_entry: r.tangent_entry,
+                entry_point: r.entry_point,
+                ..Item::plain(self.new_uid(), r.item)
+            })
+            .collect();
+        if k == MissionKind::Fence {
+            assign_polygons(&mut out, &mut self.next_poly);
+            out = normalize_fence(out, &mut self.next_poly);
+        }
+        out
+    }
+
+    /// Put a list's new contents in place, as saved. `keep`: undo brings the earlier ones back.
+    fn put(&mut self, k: MissionKind, mut state: State, keep: bool, whole: Option<Whole>) {
+        let d = self.doc_mut(k);
+        std::mem::swap(&mut d.state, &mut state);
+        if keep {
+            state.whole = whole;
+            d.undo.push(state);
+        } else {
+            d.undo.clear();
+        }
+        d.redo.clear();
+        d.live = None;
+        d.selected.clear();
+        d.changed();
+        d.dirty = false;
+        self.revision += 1;
+    }
+
+    /// Open a plan (undo brings each list of the earlier one back).
+    pub fn open(&mut self, file: PlanFile, path: Option<PathBuf>) {
+        self.put_file(file, true, &KINDS);
+        self.path = path;
+        self.fit = Some(Vec::new());
+    }
+
+    /// The plan kept from the last run.
+    pub fn restore(&mut self, file: PlanFile, dirty: [bool; 3], path: Option<PathBuf>) {
+        self.put_file(file, false, &KINDS);
+        for (k, dirty) in KINDS.into_iter().zip(dirty) {
+            self.doc_mut(k).dirty = dirty;
+        }
+        self.path = path;
+    }
+
+    /// The overlays and ground stations are replaced with the mission's.
+    pub fn put_file(&mut self, mut file: PlanFile, keep: bool, lists: &[MissionKind]) {
+        for k in lists {
+            let rows = match k {
+                MissionKind::Mission => std::mem::take(&mut file.mission),
+                MissionKind::Fence => std::mem::take(&mut file.fence),
+                MissionKind::Rally => std::mem::take(&mut file.rally),
+            };
+            let mut state = State {
+                rows: self.items_of(*k, rows),
+                ..State::default()
+            };
+            let mut whole = None;
+            if *k == MissionKind::Mission {
+                state.home = file.home.take();
+                state.surveys = std::mem::take(&mut file.surveys);
+                state.runways = std::mem::take(&mut file.runways);
+                whole = Some(self.whole());
+                self.overlays = std::mem::take(&mut file.overlays);
+                self.gcs = std::mem::take(&mut file.gcs);
+                self.survey = state.surveys.first().map(|v| v.id);
+                (self.survey_drawing, self.survey_pick, self.gcs_pick) = (None, None, None);
+            }
+            self.put(*k, state, keep, whole);
+        }
+        (self.name, self.notes) = (file.name, file.notes);
+    }
+
+    /// A list from the vehicle or a waypoint file in place of this one; the rest stays. Surveys go
+    /// with the mission they were part of; runways stay.
+    pub fn replace(&mut self, k: MissionKind, m: Mission) {
+        let home = match k {
+            MissionKind::Mission => m.home.map(PlanRow::plain).or(self.mission.state.home.clone()),
+            _ => None,
+        };
+        let runways = if k == MissionKind::Mission { self.runways().to_vec() } else { Vec::new() };
+        let state = State {
+            home,
+            runways,
+            rows: self.plain_rows(k, m.items),
+            ..State::default()
+        };
+        self.put(k, state, true, None);
+    }
+
+    pub fn replace_mission(&mut self, m: Mission) {
+        self.replace(MissionKind::Mission, m);
+    }
+
+    /// The vehicle's home in a plan without one: not an edit, but surveys flown from it follow.
+    pub fn adopt_home(&mut self, lat: f64, lon: f64, alt: f64) {
+        if home_set(self.home()).is_some() || (lat == 0.0 && lon == 0.0) {
+            return;
+        }
+        let (before, uids) = (self.mission.state.clone(), self.rows().iter().map(|r| r.uid).collect::<Vec<_>>());
+        self.mission.state.home = Some(PlanRow::plain(MissionItem::home(lat, wrap_lon(lon), alt)));
+        self.settle_mission(&before, &uids);
+        let dirty = self.mission.dirty;
+        self.mission.changed();
+        self.mission.dirty = dirty;
+        self.revision += 1;
+    }
+
+    // ------------------------------------------------------------ selection
+
+    /// Select these of one list; a survey's rows go together.
+    fn choose(&mut self, k: MissionKind, uids: BTreeSet<Uid>, anchor: Option<Uid>) {
+        let uids = match k {
+            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), &uids),
+            _ => uids,
+        };
+        self.only_leg = None;
+        let d = self.doc_mut(k);
+        (d.selected, d.anchor) = (uids, anchor);
+    }
+
+    fn clear_others(&mut self, k: MissionKind) {
+        for other in KINDS.into_iter().filter(|o| *o != k) {
+            self.unselect(other);
+        }
+    }
+
+    pub fn unselect(&mut self, k: MissionKind) {
+        self.choose(k, BTreeSet::new(), None);
+    }
+
+    pub fn unselect_all(&mut self) {
+        KINDS.into_iter().for_each(|k| self.unselect(k));
+    }
+
+    pub fn select_only(&mut self, k: MissionKind, uid: Uid) {
+        self.clear_others(k);
+        self.choose(k, BTreeSet::from([uid]), Some(uid));
+    }
+
+    /// The mission's current item, on the map of a vehicle.
+    pub fn show_current(&mut self, uid: Option<Uid>) {
+        self.mission.selected = uid.into_iter().collect();
+    }
+
+    /// A click on a row or marker: Ctrl adds or takes off, Shift selects from the last one clicked.
+    pub fn click(&mut self, k: MissionKind, uid: Uid, ctrl: bool, shift: bool) {
+        let d = self.doc(k);
+        let range = d.anchor.and_then(|a| d.row_of(a)).zip(d.row_of(uid)).filter(|_| shift);
+        if let Some((a, b)) = range {
+            let anchor = d.anchor;
+            let mut all: BTreeSet<Uid> = d.rows()[a.min(b)..=a.max(b)].iter().map(|r| r.uid).collect();
+            if ctrl {
+                all.extend(&d.selected);
+            } else {
+                self.clear_others(k);
+            }
+            self.choose(k, all, anchor);
+        } else if ctrl {
+            let mut all = d.selected.clone();
+            if !all.contains(&uid) {
+                all.insert(uid);
+                return self.choose(k, all, Some(uid));
+            }
+            let gone = match k {
+                MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), &BTreeSet::from([uid])),
+                _ => BTreeSet::from([uid]),
+            };
+            all.retain(|u| !gone.contains(u));
+            let anchor = self.doc(k).anchor.filter(|a| all.contains(a)).or(all.last().copied());
+            self.choose(k, all, anchor);
+        } else {
+            self.select_only(k, uid);
+        }
+    }
+
+    /// Select these; `add`: to what is selected, in every list.
+    pub fn select_many(&mut self, k: MissionKind, uids: impl IntoIterator<Item = Uid>, add: bool) {
+        if !add {
+            self.clear_others(k);
+        }
+        let d = self.doc(k);
+        let mut all: BTreeSet<Uid> = uids.into_iter().collect();
+        if add {
+            all.extend(&d.selected);
+        }
+        let last = d.rows().iter().rev().map(|r| r.uid).find(|u| all.contains(u));
+        let anchor = d.anchor.filter(|a| all.contains(a)).or(last);
+        self.choose(k, all, anchor);
+    }
+
+    pub fn select_all(&mut self, k: MissionKind) {
+        let all: Vec<Uid> = self.doc(k).rows().iter().map(|r| r.uid).collect();
+        self.select_many(k, all, false);
+    }
+
+    /// How many of each list, as the user counts them (fence corners one by one).
+    pub fn selected_counts(&self) -> [usize; 3] {
+        KINDS.map(|k| self.doc(k).selected.len())
+    }
+
+    // ------------------------------------------------------------ rows
+
+    /// Change one row's item.
+    pub fn update(&mut self, k: MissionKind, uid: Uid, live: Option<u64>, f: impl FnOnce(&mut MissionItem)) {
+        self.edit(k, live, |s| {
+            if let Some(r) = s.rows.iter_mut().find(|r| r.uid == uid) {
+                f(&mut r.item);
+                r.item = normal(r.item.clone());
+            }
+        });
+    }
+
+    pub fn set_command(&mut self, k: MissionKind, uid: Uid, command: u16, live: Option<u64>) {
+        if k == MissionKind::Fence {
+            return self.set_fence_type(uid, command, live);
+        }
+        let family = self.family;
+        self.update(k, uid, live, |it| {
+            if it.command != command {
+                change_command(it, command);
+                *it = with_defaults(it.clone(), family);
+            }
+        });
+    }
+
+    /// The type of a fence row. A corner's whole polygon changes with it; a corner turned into
+    /// anything else leaves its polygon.
+    pub fn set_fence_type(&mut self, uid: Uid, command: u16, live: Option<u64>) {
+        let Some(row) = self.fence.row_of(uid).map(|i| self.fence.rows()[i].clone()) else {
+            return;
+        };
+        self.edit(MissionKind::Fence, live, |s| {
+            for r in &mut s.rows {
+                if is_vertex(row.item.command) && is_vertex(command) {
+                    if r.poly == row.poly {
+                        r.item.command = command;
+                    }
+                } else if r.uid == uid {
+                    let radius = r.item.param1;
+                    let circles = is_circle(r.item.command) && is_circle(command);
+                    change_command(&mut r.item, command);
+                    if circles {
+                        r.item.param1 = radius;
+                    }
+                    r.poly = None;
+                }
+            }
+        });
+    }
+
+    /// The altitude numbers stay: only what they are measured from changes.
+    pub fn set_all_frames(&mut self, k: MissionKind, frame: u8) {
+        self.edit(k, None, |s| {
+            s.rows.iter_mut().filter(|r| has_altitude(&r.item)).for_each(|r| r.item.frame = frame);
+            for v in &mut s.surveys {
+                if s.rows.iter().any(|r| r.survey == Some(v.id)) {
+                    v.settings.frame = frame;
+                }
+            }
+        });
+    }
+
+    /// The row a new one goes at: `at`, or after the survey it falls inside.
+    fn outside_surveys(&self, mut at: usize) -> usize {
+        let survey = |i: usize| self.rows().get(i).and_then(|r| r.survey);
+        while at > 0 && survey(at).is_some() && survey(at) == survey(at - 1) {
+            at += 1;
+        }
+        at
+    }
+
+    /// Put a new row at `at`, and select it.
+    pub fn insert(&mut self, k: MissionKind, at: usize, item: MissionItem, live: Option<u64>) -> Uid {
+        let mut at = at.min(self.doc(k).rows().len());
+        if k == MissionKind::Mission {
+            at = self.outside_surveys(at);
+        }
+        let row = Item::plain(self.new_uid(), item);
+        let uid = row.uid;
+        self.edit(k, live, |s| s.rows.insert(at, row));
+        self.select_only(k, uid);
+        uid
+    }
+
+    /// `at_end`, else after the last one clicked.
+    pub fn add(&mut self, k: MissionKind, item: MissionItem, at_end: bool) -> Uid {
+        let d = self.doc(k);
+        let after = d.anchor.and_then(|u| d.row_of(u)).filter(|_| !at_end);
+        let at = after.map_or(d.rows().len(), |r| r + 1);
+        self.insert(k, at, item, None)
+    }
+
+    pub fn add_waypoint(&mut self, lat: f64, lon: f64, at_end: bool) -> Uid {
+        self.add(MissionKind::Mission, new_waypoint(lat, lon, self.family), at_end)
+    }
+
+    pub fn add_rally(&mut self, lat: f64, lon: f64) -> Uid {
+        let it = blank(cmd::RALLY, DEFAULT_FRAME.get(), lat, lon, DEFAULT_ALT.get());
+        self.add(MissionKind::Rally, it, true)
+    }
+
+    /// A waypoint in the leg to row `at`, between the altitudes of its ends.
+    pub fn split_leg(&mut self, at: usize, lat: f64, lon: f64, live: Option<u64>) -> Uid {
+        let mut wp = new_waypoint(lat, lon, self.family);
+        if let Some(next) = self.rows().get(at) {
+            let before = self.rows()[..at].iter().rev().find(|r| has_position(&r.item));
+            wp.frame = next.item.frame;
+            wp.z = before
+                .filter(|b| b.item.frame == wp.frame)
+                .map_or(next.item.z, |b| (b.item.z + next.item.z) / 2.0);
+        }
+        self.insert(MissionKind::Mission, at, wp, live)
+    }
+
+    /// Several rows at the end, in one step.
+    pub fn append(&mut self, k: MissionKind, rows: Vec<Item>) {
+        self.edit(k, None, |s| s.rows.extend(rows));
+        self.unselect(k);
+    }
+
+    pub fn delete(&mut self, k: MissionKind, uids: &BTreeSet<Uid>) {
+        let gone = match k {
+            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), uids),
+            _ => uids.clone(),
+        };
+        self.edit(k, None, |s| s.rows.retain(|r| !gone.contains(&r.uid)));
+    }
+
+    /// The selected rows of every list; each list's is an undo step of its own.
+    pub fn delete_selected(&mut self) {
+        for k in KINDS {
+            let uids = self.doc(k).selected.clone();
+            if !uids.is_empty() {
+                self.delete(k, &uids);
+            }
+        }
+    }
+
+    pub fn clear(&mut self, k: MissionKind) {
+        self.edit(k, None, |s| s.rows.clear());
+    }
+
+    /// Put these rows, together and in their order, before the one that is at `to` now.
+    pub fn move_rows(&mut self, k: MissionKind, uids: &BTreeSet<Uid>, to: usize) {
+        let moving = match k {
+            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), uids),
+            _ => uids.clone(),
+        };
+        self.edit(k, None, |s| {
+            let (mut head, mut group, mut tail) = (Vec::new(), Vec::new(), Vec::new());
+            for (i, r) in std::mem::take(&mut s.rows).into_iter().enumerate() {
+                match (moving.contains(&r.uid), i < to) {
+                    (true, _) => group.push(r),
+                    (_, true) => head.push(r),
+                    _ => tail.push(r),
+                }
+            }
+            s.rows = head.into_iter().chain(group).chain(tail).collect();
+        });
+    }
+
+    /// Change the order of the rows as the table shows them (a survey is one).
+    fn reorder(&mut self, k: MissionKind, f: impl FnOnce(&mut Vec<Vec<Item>>)) {
+        self.edit(k, None, |s| {
+            let mut rows: Vec<Vec<Item>> = list_rows(&s.rows).into_iter().map(|r| s.rows[r].to_vec()).collect();
+            f(&mut rows);
+            s.rows = rows.into_iter().flatten().collect();
+        });
+    }
+
+    /// One place up or down.
+    pub fn move_row(&mut self, k: MissionKind, uid: Uid, down: bool) {
+        self.reorder(k, |rows| {
+            let Some(i) = rows.iter().position(|r| r.iter().any(|x| x.uid == uid)) else {
+                return;
+            };
+            let j = if down { i + 1 } else { i.wrapping_sub(1) };
+            if j < rows.len() {
+                rows.swap(i, j);
+            }
+        });
+    }
+
+    /// The selected rows as the table counts them.
+    pub fn picked(&self, k: MissionKind) -> Vec<usize> {
+        let d = self.doc(k);
+        let rows = list_rows(d.rows());
+        (0..rows.len()).filter(|i| d.selected.contains(&d.rows()[rows[*i].start].uid)).collect()
+    }
+
+    /// The selected rows in reverse order, in the places they hold.
+    pub fn reverse_selected(&mut self, k: MissionKind) {
+        let at = self.picked(k);
+        self.reorder(k, |rows| {
+            for i in 0..at.len() / 2 {
+                rows.swap(at[i], at[at.len() - 1 - i]);
+            }
+        });
+    }
+
+    /// The selected rows if they are three or more in a row, each a waypoint or a survey, and the
+    /// points flown from and to.
+    fn route_run(&self) -> Option<RouteRun> {
+        let all = list_rows(self.rows());
+        let at = self.picked(MissionKind::Mission);
+        let (first, last) = (*at.first()?, *at.last()?);
+        if at.len() < 3 || last - first != at.len() - 1 {
+            return None;
+        }
+        let stops = all[first..=last].to_vec();
+        let rows = stops[0].start..stops[stops.len() - 1].end;
+        let r = self.rows();
+        if !stops.iter().all(|s| r[s.start].survey.is_some() || has_position(&r[s.start].item)) {
+            return None;
+        }
+        let before = r[..rows.start].iter().rev().find(|r| has_position(&r.item)).map(Item::at);
+        Some(RouteRun {
+            start: before.or(home_set(self.home()).map(|h| (h.x, h.y))),
+            end: r[rows.end..].iter().find(|r| has_position(&r.item)).map(Item::at),
+            rows,
+            stops,
+        })
+    }
+
+    pub fn can_shorten(&self) -> bool {
+        self.route_run().is_some()
+    }
+
+    /// The selected run in its shortest order; a survey is one stop, flown from its best corner.
+    pub fn shortest_route(&mut self) {
+        let Some(run) = self.route_run() else { return };
+        let rows = self.rows();
+        let survey = |s: &std::ops::Range<usize>| self.surveys().iter().find(|v| Some(v.id) == rows[s.start].survey);
+        let ways: Vec<Vec<survey_rows::SurveyWay>> = run.stops.iter().map(|s| survey(s).map(survey_rows::survey_ways).unwrap_or_default()).collect();
+        let stops: Vec<Vec<Way>> = std::iter::zip(&run.stops, &ways)
+            .map(|(s, w)| {
+                if !w.is_empty() {
+                    let way = |w: &survey_rows::SurveyWay| Way {
+                        entry: w.entry,
+                        exit: w.exit,
+                        length: w.length,
+                    };
+                    return w.iter().map(way).collect();
+                }
+                let mut points = rows[s.clone()].iter().filter(|r| has_position(&r.item)).map(Item::at);
+                let entry = points.next().unwrap_or(rows[s.start].at());
+                vec![Way {
+                    entry,
+                    exit: points.next_back().unwrap_or(entry),
+                    length: 0.0,
+                }]
+            })
+            .collect();
+        let best = shortest_stops(&stops, run.start, run.end);
+        let order: Vec<Item> = best.order.iter().flat_map(|i| rows[run.stops[*i].clone()].to_vec()).collect();
+        // The start corner chosen, for the surveys that wouldn't pick it themselves.
+        let starts: Vec<(u32, SurveyStart)> = std::iter::zip(&run.stops, &ways)
+            .enumerate()
+            .filter_map(|(k, (s, w))| Some((survey(s)?.id, w.get(best.way[k])?.start?)))
+            .collect();
+        let length = |p: &Self| p.legs().iter().flatten().map(|l| l.dist).sum::<f64>();
+        let was = length(self);
+        let run_path: Vec<LatLon> = run
+            .start
+            .into_iter()
+            .chain(rows[run.rows.clone()].iter().filter(|r| has_position(&r.item)).map(Item::at))
+            .chain(run.end)
+            .collect();
+        let run_was: f64 = run_path.windows(2).map(|w| geo::distance_m(w[0], w[1])).sum();
+        // Both ways to settle the surveys' starts, measured as they would be flown.
+        let selected = self.mission.selected.clone();
+        let mut found: Option<(f64, bool)> = None;
+        let attempt = |p: &mut Self, pin: bool| {
+            p.edit(MissionKind::Mission, None, |s| {
+                s.rows.splice(run.rows.clone(), order.iter().cloned());
+                if pin {
+                    for v in &mut s.surveys {
+                        if let Some((_, start)) = starts.iter().find(|x| x.0 == v.id) {
+                            v.settings.start = *start;
+                        }
+                    }
+                }
+            })
+        };
+        let dirty = self.mission.dirty;
+        let take_back = |p: &mut Self| {
+            p.undo(MissionKind::Mission);
+            p.mission.redo.clear();
+            p.mission.dirty = dirty;
+            p.mission.selected = selected.clone();
+        };
+        for pin in [false, true] {
+            if (pin && starts.is_empty()) || !attempt(self, pin) {
+                continue;
+            }
+            let l = length(self);
+            if l < was - 0.01 && found.is_none_or(|f| l < f.0 - 0.01) {
+                found = Some((l, pin));
+            }
+            take_back(self);
+        }
+        let Some((l, pin)) = found else {
+            return self.said.push((false, "Already the shortest order for these rows".into()));
+        };
+        attempt(self, pin);
+        let percent = (100.0 * (was - l) / run_was.max(was - l)).round().max(1.0);
+        self.said.push((false, format!("Shortest order: the path is {percent}% shorter")));
+    }
+
+    // ------------------------------------------------------------ fence
+
+    /// A new polygon's id: its first corner makes it.
+    pub fn new_polygon(&mut self) -> u32 {
+        self.next_poly += 1;
+        self.next_poly
+    }
+
+    /// A corner of polygon `poly`, after `after` or at its end; a new polygon goes at the list's end.
+    pub fn add_vertex(&mut self, lat: f64, lon: f64, poly: u32, inclusion: bool, after: Option<Uid>, live: Option<u64>) -> Uid {
+        let command = if inclusion { cmd::POLY_IN } else { cmd::POLY_OUT };
+        let mut v = Item::plain(self.new_uid(), blank(command, ABSOLUTE, lat, lon, 0.0));
+        v.poly = Some(poly);
+        let uid = v.uid;
+        self.edit(MissionKind::Fence, live, |s| {
+            let after = after.and_then(|a| s.rows.iter().position(|r| r.uid == a));
+            let at = after.or(s.rows.iter().rposition(|r| r.poly == Some(poly)));
+            // Same type as the polygon it joins.
+            if let Some(first) = s.rows.iter().find(|r| r.poly == Some(poly)) {
+                v.item.command = first.item.command;
+            }
+            s.rows.insert(at.map_or(s.rows.len(), |i| i + 1), v);
+        });
+        self.select_only(MissionKind::Fence, uid);
+        uid
+    }
+
+    pub fn new_polygon_rows(&mut self, corners: &[[f64; 2]], inclusion: bool) -> Vec<Item> {
+        let poly = Some(self.new_polygon());
+        let command = if inclusion { cmd::POLY_IN } else { cmd::POLY_OUT };
+        let row = |p: &[f64; 2]| Item {
+            poly,
+            ..Item::plain(self.new_uid(), blank(command, ABSOLUTE, p[0], p[1], 0.0))
+        };
+        corners.iter().map(row).collect()
+    }
+
+    pub fn add_circle(&mut self, lat: f64, lon: f64, inclusion: bool) -> Uid {
+        let command = if inclusion { cmd::CIRCLE_IN } else { cmd::CIRCLE_OUT };
+        let mut it = blank(command, ABSOLUTE, lat, lon, 0.0);
+        it.param1 = DEFAULT_FENCE_RADIUS.get();
+        self.add(MissionKind::Fence, it, true)
+    }
+
+    /// There is only one: an existing one is moved.
+    pub fn set_return_point(&mut self, lat: f64, lon: f64) {
+        match self.fence.rows().iter().find(|r| r.item.command == cmd::RETURN).map(|r| r.uid) {
+            Some(uid) => self.update(MissionKind::Fence, uid, None, |it| (it.x, it.y) = (lat, lon)),
+            None => {
+                self.add(MissionKind::Fence, blank(cmd::RETURN, ABSOLUTE, lat, lon, 0.0), true);
+            }
+        }
+    }
+
+    pub fn polygon_uids(&self, poly: u32) -> BTreeSet<Uid> {
+        self.fence.rows().iter().filter(|r| r.poly == Some(poly)).map(|r| r.uid).collect()
+    }
+
+    // ------------------------------------------------------------ surveys
+
+    /// Change the surveys; the rows they make follow.
+    pub fn edit_surveys(&mut self, live: Option<u64>, f: impl FnOnce(&mut Vec<Survey>)) {
+        self.edit(MissionKind::Mission, live, |s| f(&mut s.surveys));
+    }
+
+    pub fn edit_survey(&mut self, id: u32, live: Option<u64>, f: impl FnOnce(&mut Survey)) {
+        self.edit_surveys(live, |all| {
+            if let Some(v) = all.iter_mut().find(|v| v.id == id) {
+                f(v);
+            }
+        });
+    }
+
+    pub fn survey_of(&self, id: u32) -> Option<&Survey> {
+        self.surveys().iter().find(|v| v.id == id)
+    }
+
+    /// Its waypoints become plain rows, and it is gone.
+    pub fn decompose_survey(&mut self, id: u32) {
+        self.edit(MissionKind::Mission, None, |s| {
+            s.rows.iter_mut().filter(|r| r.survey == Some(id)).for_each(|r| r.survey = None);
+            s.surveys.retain(|v| v.id != id);
+        });
+        self.survey = self.survey.filter(|s| *s != id).or(self.surveys().first().map(|v| v.id));
+    }
+
+    pub fn remove_survey(&mut self, id: u32) {
+        self.edit(MissionKind::Mission, None, |s| {
+            s.rows.retain(|r| r.survey != Some(id));
+            s.surveys.retain(|v| v.id != id);
+        });
+        self.survey = self.survey.filter(|s| *s != id).or(self.surveys().first().map(|v| v.id));
+        self.survey_drawing = self.survey_drawing.filter(|s| *s != id);
+    }
+
+    // ------------------------------------------------------------ home
+
+    /// Home, at `alt` m above sea level (None: as it was, then the ground's).
+    pub fn set_home(&mut self, lat: f64, lon: f64, alt: Option<f64>, live: Option<u64>) {
+        let lon = wrap_lon(lon);
+        let at = |p: &Self| p.home().map(|h| (h.x, h.y));
+        let before = at(self);
+        self.edit(MissionKind::Mission, live, |s| {
+            let was = s.home.take();
+            let z = alt.unwrap_or(was.as_ref().map_or(0.0, |h| h.item.z));
+            s.home = Some(PlanRow {
+                locks: was.map(|h| h.locks).unwrap_or_default(),
+                ..PlanRow::plain(MissionItem::home(lat, lon, z))
+            });
+        });
+        self.home_needs_ground |= alt.is_none() && at(self) != before;
+    }
+
+    /// The ground's height where home was put: part of the step that put it there. Nothing if it
+    /// is elsewhere by now.
+    pub fn ground_home(&mut self, at: (f64, f64), alt: f64) {
+        if let Some(h) = self.mission.state.home.as_mut().filter(|h| (h.item.x, h.item.y) == at && h.item.z != alt) {
+            h.item.z = alt;
+            self.mission.changed();
+            self.revision += 1;
+        }
+    }
+
+    // ------------------------------------------------------------ locks
+
+    fn solvable(&self) -> Solvable {
+        let home = home_set(self.home());
+        let point = |it: &MissionItem, frame, locks: &[LockAttr], fixed| SolvePoint {
+            lat: it.x,
+            lon: it.y,
+            alt: it.z,
+            frame,
+            locks: locks.to_vec(),
+            fixed,
+        };
+        let mut s = Solvable {
+            points: Vec::new(),
+            keys: Vec::new(),
+            home_alt: home.map(|h| h.z),
+        };
+        if let Some(h) = home {
+            s.points.push(point(h, ABSOLUTE, self.home_locks(), true));
+            s.keys.push(None);
+        }
+        for r in self.rows().iter().filter(|r| has_position(&r.item)) {
+            // A survey's waypoints are made from its settings: never moved.
+            s.points.push(point(&r.item, r.item.frame, &r.locks, r.survey.is_some()));
+            s.keys.push(Some(r.uid));
+        }
+        s
+    }
+
+    /// Make one edit so that every lock still holds, the rest moving as little as it can.
+    fn solve(&mut self, key: Option<Uid>, live: Option<u64>, edit: impl FnOnce(usize) -> SolveEdit) -> Solve {
+        let s = self.solvable();
+        let Some(point) = s.keys.iter().position(|k| *k == key) else {
+            return Solve::OffPath;
+        };
+        let done = constraints::solve(&s.points, s.home_alt, &edit(point));
+        if !done.ok {
+            return Solve::Refused;
+        }
+        let to: HashMap<Option<Uid>, (f64, f64, f64)> = done.moved.iter().map(|i| (s.keys[*i], done.points[*i])).collect();
+        self.edit(MissionKind::Mission, live, |s| {
+            // Home's altitude is the ground's: never solved.
+            if let (Some(h), Some(p)) = (&mut s.home, to.get(&None)) {
+                (h.item.x, h.item.y) = (p.0, wrap_lon(p.1));
+            }
+            for r in &mut s.rows {
+                if let Some(p) = to.get(&Some(r.uid)) {
+                    (r.item.x, r.item.y, r.item.z) = (p.0, wrap_lon(p.1), p.2);
+                }
+            }
+        });
+        Solve::Done
+    }
+
+    /// A position or altitude typed into a mission row (None: home): set exactly, the others follow
+    /// their locks. False, and said why, when those don't allow it.
+    pub fn edit_point(&mut self, key: Option<Uid>, lat: Option<f64>, lon: Option<f64>, alt: Option<f64>, live: Option<u64>) -> bool {
+        let done = self.solve(key, live, |point| SolveEdit::Set { point, lat, lon, alt });
+        let moved = lat.is_some() || lon.is_some();
+        match (done, key) {
+            (Solve::Refused, _) => {
+                self.warn(REFUSED);
+                return false;
+            }
+            (Solve::OffPath, None) => {
+                let (x, y) = self.home().map_or((0.0, 0.0), |h| (h.x, h.y));
+                self.set_home(lat.unwrap_or(x), lon.unwrap_or(y), alt, live);
+            }
+            (Solve::OffPath, Some(uid)) => self.update(MissionKind::Mission, uid, live, |it| {
+                (it.x, it.y, it.z) = (lat.unwrap_or(it.x), lon.unwrap_or(it.y), alt.unwrap_or(it.z));
+            }),
+            (Solve::Done, None) => self.home_needs_ground |= moved,
+            (Solve::Done, _) => {}
+        }
+        true
+    }
+
+    /// A value typed for the leg to a row: the waypoint at its far end moves, or what the locks
+    /// leave free. False, and said why, when it can't be.
+    pub fn edit_leg(&mut self, uid: Uid, attr: LegAttr, value: f64, live: Option<u64>) -> bool {
+        let sane = match attr {
+            LegAttr::Dist => value > 0.0,
+            LegAttr::Aoc => value.abs() < 89.0,
+            LegAttr::Bearing => value.is_finite(),
+        };
+        if !sane {
+            return false;
+        }
+        if attr == LegAttr::Aoc {
+            let s = self.solvable();
+            let p = s.keys.iter().position(|k| *k == Some(uid)).unwrap_or(0);
+            if p > 0 {
+                let (a, b) = (s.points[p - 1].frame, s.points[p].frame);
+                if alt_offsets(a, b, s.home_alt).is_none() {
+                    self.warn(if a == TERRAIN || b == TERRAIN {
+                        format!("{TERRAIN_ANGLE}.")
+                    } else {
+                        "Can't compare these altitude frames without home: set home first.".into()
+                    });
+                    return false;
+                }
+            }
+        }
+        let value = if attr == LegAttr::Bearing { value.rem_euclid(360.0) } else { value };
+        let done = self.solve(Some(uid), live, |point| SolveEdit::Leg { point, attr, value });
+        match done {
+            Solve::Done => return true,
+            Solve::Refused => self.warn(REFUSED),
+            Solve::OffPath => self.warn("This row has no leg there."),
+        }
+        false
+    }
+
+    /// A marker (None: home) dragged there. Locked legs pull their neighbors along; where the locks
+    /// stop it, it stays at the last place it could be.
+    pub fn drag_point(&mut self, key: Option<Uid>, lat: f64, lon: f64, live: u64) {
+        match self.solve(key, Some(live), |point| SolveEdit::Drag { point, lat, lon }) {
+            Solve::Done => self.home_needs_ground |= key.is_none(),
+            Solve::Refused => {}
+            Solve::OffPath => match key {
+                None => self.set_home(lat, lon, None, Some(live)),
+                Some(uid) => self.update(MissionKind::Mission, uid, Some(live), |it| (it.x, it.y) = (lat, lon)),
+            },
+        }
+    }
+
+    /// Nothing holds this row where it is, nor the legs at it.
+    pub fn can_move(&self, row: usize) -> bool {
+        let next = (row + 1..self.rows().len()).find(|i| has_position(&self.rows()[*i].item));
+        let locked = |i: usize, l: &[LockAttr]| self.rows()[i].locks.iter().any(|x| l.contains(x));
+        self.rows()[row].survey.is_none() && !locked(row, &[LockAttr::Pos]) && !locked(row, &LEG_LOCKS) && next.is_none_or(|n| !locked(n, &LEG_LOCKS))
+    }
+
+    /// Move the selected mission rows that may move by so many degrees (one step of a drag).
+    pub fn shift_selected(&mut self, dlat: f64, dlon: f64, live: u64) {
+        let rows: Vec<usize> = self
+            .mission
+            .selected_rows()
+            .into_iter()
+            .filter(|i| self.can_move(*i) && has_position(&self.rows()[*i].item))
+            .collect();
+        self.edit(MissionKind::Mission, Some(live), |s| {
+            for i in rows {
+                let it = &mut s.rows[i].item;
+                it.x = (it.x + dlat).clamp(-85.0, 85.0);
+                it.y = wrap_lon(it.y + dlon);
+            }
+        });
+    }
+
+    /// Whether this can be locked on this row.
+    pub fn can_lock(&self, row: usize, attr: LockAttr, legs: &[Option<geo::Leg>]) -> bool {
+        let r = &self.rows()[row];
+        let def = catalog::command(r.item.command);
+        let location = def.is_none_or(|d| d.has_location);
+        let leg = legs.get(row).copied().flatten();
+        r.survey.is_none()
+            && match attr {
+                LockAttr::Pos => location,
+                LockAttr::Alt => location && def.is_none_or(|d| d.has_alt),
+                LockAttr::Dist | LockAttr::Bearing => leg.is_some() && !leg_touches_survey(self.rows(), row),
+                LockAttr::Aoc => leg.is_some_and(|l| l.angle.is_some()) && !leg_touches_survey(self.rows(), row),
+            }
+    }
+
+    /// Lock or unlock on these rows, in one step. Not a change to be saved.
+    pub fn set_lock(&mut self, uids: &BTreeSet<Uid>, attr: LockAttr, on: bool) {
+        self.change_locks(uids, |l| {
+            l.retain(|a| *a != attr);
+            if on {
+                l.push(attr);
+            }
+        });
+    }
+
+    pub fn clear_locks(&mut self, uids: &BTreeSet<Uid>) {
+        self.change_locks(uids, Vec::clear);
+    }
+
+    fn change_locks(&mut self, uids: &BTreeSet<Uid>, f: impl Fn(&mut Vec<LockAttr>)) {
+        let dirty = self.mission.dirty;
+        self.edit(MissionKind::Mission, None, |s| {
+            for i in 0..s.rows.len() {
+                if !uids.contains(&s.rows[i].uid) || s.rows[i].survey.is_some() {
+                    continue;
+                }
+                let touches = leg_touches_survey(&s.rows, i);
+                let locks = &mut s.rows[i].locks;
+                f(locks);
+                // Rows selected with others keep only the locks that can hold.
+                locks.retain(|l| !touches || !LEG_LOCKS.contains(l));
+            }
+        });
+        self.mission.dirty = dirty;
+    }
+
+    // ------------------------------------------------------------ overlays, ground stations
+
+    /// They are kept with the plan, without undo.
+    pub fn touch(&mut self) {
+        self.revision += 1;
+    }
+
+    pub fn add_overlay(&mut self, name: String, file: String, shapes: Vec<mcs_mission::kml::Shape>) {
+        /// Distinct, readable on satellite imagery.
+        const PALETTE: [&str; 7] = ["#00e5ff", "#ff4fd8", "#ffd60a", "#ff9f43", "#7cff6b", "#ffffff", "#a78bfa"];
+        self.overlays.push(MapOverlay {
+            id: self.overlays.iter().map(|o| o.id).max().unwrap_or(0) + 1,
+            name,
+            file,
+            color: PALETTE[self.overlays.len() % PALETTE.len()].into(),
+            visible: true,
+            shapes,
+        });
+        self.touch();
+    }
+
+    pub fn add_station(&mut self, lat: f64, lon: f64) -> u32 {
+        /// Apart from the path's colors, the mission's yellow and home's blue.
+        const PALETTE: [&str; 6] = ["#a44fd8", "#17b8c9", "#e05fb8", "#8d6e63", "#5c6bc0", "#ffffff"];
+        let points = &mut self.gcs.points;
+        let top = points.iter().map(|p| p.id).max().unwrap_or(0);
+        let id = top.checked_add(1).or_else(|| (1..).find(|i| points.iter().all(|p| p.id != *i))).unwrap_or(1);
+        // Home is the first.
+        let name = (points.len() + 2..).map(|n| format!("GCS {n}")).find(|n| points.iter().all(|p| p.name != *n));
+        points.push(GcsPoint {
+            id,
+            name: name.unwrap_or_default(),
+            lat,
+            lon: wrap_lon(lon),
+            height: self.gcs.home_height,
+            color: PALETTE[points.len() % PALETTE.len()].into(),
+            enabled: true,
+        });
+        self.touch();
+        id
+    }
+
+    // ------------------------------------------------------------ geometry
+
+    /// Home, then every row with a position.
+    pub fn path(&self) -> Vec<PathPoint> {
+        geo::path(self.home(), self.rows())
+    }
+
+    /// The leg to each mission row; None for rows without one.
+    pub fn legs(&self) -> Vec<Option<geo::Leg>> {
+        geo::legs(self.home(), self.rows())
+    }
+
+    /// Everything to show when the map is fitted to the plan.
+    pub fn extent(&self) -> Vec<LatLon> {
+        let mut out: Vec<LatLon> = self.path().iter().map(|p| p.at()).collect();
+        for r in self.fence.rows().iter().filter(|r| has_position(&r.item)) {
+            if is_circle(r.item.command) {
+                out.extend([0.0, 90.0, 180.0, 270.0].map(|b| geo::destination(r.at(), b, r.item.param1.abs())));
+            } else {
+                out.push(r.at());
+            }
+        }
+        out.extend(self.rally.rows().iter().filter(|r| has_position(&r.item)).map(Item::at));
+        out.extend(self.surveys().iter().flat_map(|v| v.area.iter().map(|p| (p[0], p[1]))));
+        out.extend(self.gcs.points.iter().map(|p| (p.lat, p.lon)));
+        if out.is_empty() {
+            out = self.overlays.iter().filter(|o| o.visible).flat_map(|o| shape_points(&o.shapes)).collect();
+        }
+        out
+    }
+
+    /// A row's altitude above sea level; `ground` gives the terrain there. None: not known.
+    pub fn alt_msl(&self, it: &MissionItem, ground: impl Fn(f64, f64) -> Option<f64>) -> Option<f64> {
+        match it.frame {
+            ABSOLUTE => Some(it.z),
+            TERRAIN => Some(ground(it.x, it.y)? + it.z),
+            _ => {
+                let h = self.home()?;
+                // A home set on the map has no altitude yet: the ground's.
+                Some(if h.z == 0.0 { ground(h.x, h.y).unwrap_or(0.0) } else { h.z } + it.z)
+            }
+        }
+    }
+}
+
+/// Every point of these shapes.
+pub fn shape_points(shapes: &[mcs_mission::kml::Shape]) -> Vec<LatLon> {
+    use mcs_mission::kml::Shape;
+    let mut out = Vec::new();
+    for s in shapes {
+        match s {
+            Shape::Polygon { outer, holes, .. } => out.extend(outer.iter().chain(holes.iter().flatten()).map(|p| (p[0], p[1]))),
+            Shape::Line { points, .. } => out.extend(points.iter().map(|p| (p[0], p[1]))),
+            Shape::Point { lat, lon, .. } => out.push((*lat, *lon)),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use catalog::{COPTER, PLANE};
+    use mcs_mission::DO_JUMP;
+
+    const M: MissionKind = MissionKind::Mission;
+    const F: MissionKind = MissionKind::Fence;
+
+    fn plan(n: usize) -> Plan {
+        let mut p = Plan::default();
+        p.set_home(41.0, -87.0, Some(180.0), None);
+        for i in 0..n {
+            p.add_waypoint(41.0 + 0.01 * (i + 1) as f64, -87.0, true);
+        }
+        p
+    }
+
+    fn lats(p: &Plan) -> Vec<i64> {
+        p.rows().iter().map(|r| ((r.item.x - 41.0) * 100.0).round() as i64).collect()
+    }
+
+    fn jump(p: &mut Plan, at: usize, target: f64) {
+        let mut it = blank(DO_JUMP, 3, 0.0, 0.0, 0.0);
+        it.param1 = target;
+        p.insert(M, at, it, None);
+    }
+
+    fn one(p: &Plan, row: usize) -> BTreeSet<Uid> {
+        BTreeSet::from([p.uid(row)])
+    }
+
+    #[test]
+    fn a_drag_is_one_undo_step() {
+        let mut p = plan(3);
+        for i in 1..6 {
+            p.drag_point(Some(p.uid(1)), 41.02 + 0.001 * i as f64, -87.0, 7);
+        }
+        p.end_live();
+        assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7);
+        p.drag_point(Some(p.uid(1)), 41.03, -87.0, 7);
+        p.undo(M);
+        assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7, "the next drag was its own step");
+        p.undo(M);
+        assert_eq!(lats(&p), [1, 2, 3]);
+        p.redo(M);
+        assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7);
+    }
+
+    #[test]
+    fn jumps_follow_their_waypoint() {
+        let mut p = plan(4);
+        jump(&mut p, 4, 3.0); // to the third waypoint
+        p.delete(M, &one(&p, 0));
+        assert_eq!(p.rows()[3].item.param1, 2.0);
+        p.insert(M, 0, new_waypoint(41.5, -87.0, PLANE), None);
+        assert_eq!(p.rows()[4].item.param1, 3.0);
+        // Its waypoint deleted: the one that took its place.
+        p.delete(M, &one(&p, 2));
+        assert_eq!(p.rows()[3].item.param1, 3.0);
+        p.undo(M);
+        assert_eq!(p.rows()[4].item.param1, 3.0);
+    }
+
+    #[test]
+    fn rows_change_places() {
+        let mut p = plan(5);
+        let two = BTreeSet::from([p.uid(1), p.uid(2)]);
+        p.move_rows(M, &two, 4);
+        assert_eq!(lats(&p), [1, 4, 2, 3, 5]);
+        p.move_rows(M, &two, 0);
+        assert_eq!(lats(&p), [2, 3, 1, 4, 5]);
+        p.move_row(M, p.uid(0), false);
+        assert_eq!(lats(&p), [2, 3, 1, 4, 5], "already first");
+        p.select_all(M);
+        p.reverse_selected(M);
+        assert_eq!(lats(&p), [5, 4, 1, 3, 2]);
+        assert!(p.can_shorten());
+        p.shortest_route();
+        assert_eq!(lats(&p), [1, 2, 3, 4, 5]);
+        assert!(p.said[0].1.starts_with("Shortest order: the path is "), "{:?}", p.said);
+        p.undo(M);
+        assert_eq!(lats(&p), [5, 4, 1, 3, 2], "in one step");
+    }
+
+    #[test]
+    fn a_survey_is_one_row() {
+        let mut p = plan(2);
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        let v = survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+        p.select_only(M, p.uid(0));
+        p.edit_surveys(None, |all| all.push(v));
+        let n = p.rows().iter().filter(|r| r.survey.is_some()).count();
+        assert!(
+            n > 4 && p.rows()[1].survey.is_some() && p.rows()[n + 1].survey.is_none(),
+            "after the selected row"
+        );
+        assert_eq!(list_rows(p.rows()).len(), 3);
+        p.insert(M, 3, new_waypoint(41.9, -87.0, PLANE), None);
+        assert!(
+            p.rows()[n + 1].survey.is_none() && p.rows()[n].survey.is_some(),
+            "goes after the survey, not into it"
+        );
+        p.move_row(M, p.uid(2), true);
+        assert!(p.rows()[1].survey.is_none() && p.rows()[2].survey.is_some(), "moves whole");
+        p.delete(M, &one(&p, 4));
+        assert!(p.rows().iter().all(|r| r.survey.is_none()) && p.surveys().is_empty());
+        p.undo(M);
+        let id = p.surveys()[0].id;
+        p.decompose_survey(id);
+        assert!(p.surveys().is_empty() && p.rows().len() == n + 3);
+    }
+
+    #[test]
+    fn locks_hold_and_refuse() {
+        let mut p = plan(3);
+        p.set_lock(&one(&p, 2), LockAttr::Dist, true);
+        p.mark_saved(M, p.doc(M).revision);
+        let was = p.legs()[2].unwrap().dist;
+        p.drag_point(Some(p.uid(1)), 41.05, -87.01, 1);
+        assert!((p.legs()[2].unwrap().dist - was).abs() < 0.02 && lats(&p)[2] != 3, "the locked leg follows");
+        p.set_lock(&one(&p, 1), LockAttr::Pos, true);
+        p.set_lock(&one(&p, 2), LockAttr::Pos, true);
+        assert!(!p.edit_leg(p.uid(2), LegAttr::Dist, 5000.0, None));
+        assert_eq!(p.said.pop().unwrap().1, REFUSED);
+        // A Terrain end can't have a locked climb angle.
+        p.clear_locks(&p.rows().iter().map(|r| r.uid).collect());
+        p.set_lock(&one(&p, 1), LockAttr::Aoc, true);
+        p.set_all_frames(M, TERRAIN);
+        assert!(p.rows()[1].locks.is_empty() && p.said.pop().unwrap().1.contains("on row 2."));
+    }
+
+    #[test]
+    fn a_new_command_clears_the_parameters() {
+        let mut p = plan(1);
+        p.update(M, p.uid(0), None, |it| set_field(it, "acceptRadius", 30.0, PLANE));
+        assert_eq!(p.rows()[0].item.param2, 30.0);
+        assert_eq!(get_field(&p.rows()[0].item, "acceptRadius", COPTER), None);
+        p.set_command(M, p.uid(0), 20, None); // RETURN_TO_LAUNCH
+        let it = &p.rows()[0].item;
+        assert_eq!((it.param2, it.x, it.y), (0.0, 0.0, 0.0));
+        assert_eq!(p.path().len(), 1, "home alone");
+    }
+
+    #[test]
+    fn fence_polygons_stay_whole() {
+        let mut p = Plan::default();
+        let a = p.new_polygon();
+        for (lat, lon) in [(1.0, 1.0), (1.0, 2.0), (2.0, 2.0)] {
+            p.add_vertex(lat, lon, a, true, None, None);
+        }
+        p.add_circle(5.0, 5.0, false);
+        let first = p.doc(F).rows()[0].uid;
+        p.add_vertex(1.0, 1.5, a, false, Some(first), None);
+        let commands = |p: &Plan| p.doc(F).rows().iter().map(|r| (r.item.command, r.item.param1)).collect::<Vec<_>>();
+        let corner = (cmd::POLY_IN, 4.0);
+        assert_eq!(commands(&p), [corner, corner, corner, corner, (cmd::CIRCLE_OUT, 100.0)]);
+        p.set_fence_type(first, cmd::POLY_OUT, None);
+        assert!(commands(&p)[..4].iter().all(|c| c.0 == cmd::POLY_OUT));
+        // Read back from a vehicle: the counts say which corners belong together.
+        let m = p.to_mission(F);
+        let twice = Mission {
+            home: None,
+            items: m.items[..4].iter().chain(&m.items[..4]).cloned().collect(),
+        };
+        p.replace(F, twice);
+        let polys: BTreeSet<_> = p.doc(F).rows().iter().map(|r| r.poly).collect();
+        assert_eq!(polys.len(), 2);
+        p.undo(F);
+        assert_eq!(p.doc(F).rows().len(), 5);
+    }
+
+    #[test]
+    fn a_selection_can_cross_lists() {
+        let mut p = plan(3);
+        let r = p.add_rally(42.0, -87.0);
+        assert_eq!(p.selected_counts(), [0, 0, 1]);
+        p.click(M, p.uid(0), true, false);
+        p.click(M, p.uid(2), true, true);
+        assert_eq!(p.selected_counts(), [3, 0, 1]);
+        p.delete_selected();
+        assert!(p.rows().is_empty() && p.doc(MissionKind::Rally).row_of(r).is_none());
+    }
+
+    #[test]
+    fn other_lists_survive_a_read_from_the_vehicle() {
+        let mut p = plan(2);
+        p.add_rally(1.0, 2.0);
+        p.replace_mission(Mission::default());
+        assert!(p.rows().is_empty() && p.home().is_some() && p.file().rally.len() == 1);
+        p.undo(M);
+        assert_eq!(p.rows().len(), 2);
+        assert_eq!(p.alt_msl(&p.rows()[0].item, |_, _| None), Some(280.0));
+    }
+
+    #[test]
+    fn undo_brings_a_whole_plan_back() {
+        let mut p = plan(2);
+        p.add_overlay("a".into(), "a.kml".into(), Vec::new());
+        p.open(PlanFile::default(), None);
+        assert!(p.overlays.is_empty() && p.home().is_none());
+        p.undo(M);
+        assert!(p.overlays.len() == 1 && p.rows().len() == 2);
+        p.redo(M);
+        assert!(p.overlays.is_empty());
+    }
+
+    /// A plan with what this app can't work out yet goes through it unchanged, whatever else is edited.
+    #[test]
+    fn a_survey_not_known_here_is_kept() {
+        use mcs_mission::missionfile::{RunwayApproach, SurveyPattern};
+        let mut p = Plan::default();
+        p.set_home(41.0, -87.0, Some(180.0), None);
+        p.edit_surveys(None, |s| {
+            let area = vec![[41.0, -87.0], [41.01, -87.0], [41.01, -87.01]];
+            s.push(survey_rows::new_survey(&[], area, 100.0, RELATIVE));
+        });
+        let mut f = p.file();
+        assert!(f.mission.len() > 3);
+        f.surveys[0].settings.pattern = SurveyPattern::Racetrack;
+        f.mission.truncate(3);
+        f.mission[0].entry_point = true;
+        f.mission[1].tangent_entry = true;
+        f.mission[2].runway = Some(3);
+        f.runways = vec![Runway {
+            id: 3,
+            name: "RWY 1".into(),
+            lat: 41.0,
+            lon: -87.0,
+            end_lat: 41.0,
+            end_lon: -87.01,
+            approach: RunwayApproach::default(),
+            far: None,
+        }];
+        let mut p = Plan::default();
+        p.open(f.clone(), None);
+        p.add_waypoint(41.02, -87.0, true);
+        assert_eq!((&p.file().mission[..3], &p.file().runways), (&f.mission[..], &f.runways));
+        let id = f.surveys[0].id;
+        p.edit_survey(id, None, |v| v.settings.spacing = 7.0);
+        assert_eq!((&p.file().surveys, p.said.len()), (&f.surveys, 1));
+        p.edit_survey(id, None, |v| v.name = "Pipeline".into());
+        assert_eq!(p.surveys()[0].name, "Pipeline");
+        assert_eq!(p.file().mission[..3], f.mission[..]);
+    }
+}

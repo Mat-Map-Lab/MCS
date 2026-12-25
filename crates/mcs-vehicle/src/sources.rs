@@ -24,7 +24,6 @@ use crate::vehicle::{Flight, VehicleState};
 
 /// A source as the UI lists it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SourceDef {
     pub id: String,
@@ -40,7 +39,6 @@ pub struct SourceDef {
     pub text: bool,
     /// Parameters it is worked out with: the UI reads them by name when it shows the source.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<&'static [&'static str]>,
 }
 
@@ -204,7 +202,7 @@ const MIN_DEPRESSION_DEG: f64 = 2.0;
 const U16_NONE: u16 = u16::MAX;
 const I16_NONE: i16 = i16::MAX;
 
-/// The sources. A new one: a row here, then `npm run check:contract -- --write`.
+/// The sources. A new one: a row here.
 fn build() -> Table {
     use Quantity::*;
     let mut b = Table::default();
@@ -2732,23 +2730,5 @@ mod tests {
         let mut v = r.v.clone();
         r.s.fill(&mut v);
         assert!(v.sources.is_empty());
-    }
-
-    /// `npm run check:contract`: the UI's list of sources (src/core/generated/sources.ts).
-    #[cfg(feature = "ts")]
-    #[test]
-    fn export_bindings_sources() {
-        let dir = std::env::var("TS_RS_EXPORT_DIR").unwrap_or_else(|_| "./bindings".into());
-        // One line each: there are hundreds.
-        let rows: String = defs().map(|d| format!("  {},\n", serde_json::to_string(d).unwrap())).collect();
-        let text = format!(
-            "// Generated from crates/mcs-vehicle/src/sources.rs by `npm run check:contract`. Do not edit.\n\
-             import type {{ SourceDef }} from \"./SourceDef\";\n\n\
-             /** Every extra source (HUD user items), in the order the UI lists them. The watched ones' values\n\
-             \x20*  arrive in VehicleState.sources. Load with import(): the list is long. */\n\
-             export const SOURCES: SourceDef[] = [\n{rows}];\n"
-        );
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(std::path::Path::new(&dir).join("sources.ts"), text).unwrap();
     }
 }

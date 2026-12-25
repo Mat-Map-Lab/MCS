@@ -1,0 +1,84 @@
+//! The SETTINGS screen: this program on this PC, never the vehicle's setup (src/shell/SystemView.tsx).
+
+mod general;
+pub mod link;
+mod map_data;
+mod online;
+mod param_docs;
+mod spoken;
+mod theme_page;
+
+use crate::services::Page;
+use crate::settings::Key;
+use crate::setup_screen::{Group, SetupScreen, page};
+
+const PAGE: Key<String> = Key::new("system.page", || "settings".into());
+
+/// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
+fn groups() -> Vec<Group> {
+    let general = "Units, connection, spoken alerts, map and terrain data, theme";
+    vec![
+        Group {
+            label: "Controls",
+            pages: vec![
+                page(
+                    "controls",
+                    "Buttons & Switches",
+                    "Your own buttons and switches: modes, commands, reboot…",
+                    Page::Controls,
+                ),
+                page("logic", "Logic Functions", "When … then …: HUD text, speech, sounds, commands", Page::Logic).find("automation rules conditions"),
+            ],
+        },
+        Group {
+            label: "Display",
+            pages: vec![],
+        },
+        Group {
+            label: "Connections",
+            pages: vec![
+                page(
+                    "relay",
+                    "GCS Relay",
+                    "Share the vehicle link with other ground stations, with or without control",
+                    Page::Relay,
+                )
+                .find("forward udp tcp serial"),
+                page(
+                    "rtk",
+                    "RTK / GPS Inject",
+                    "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP",
+                    Page::Rtk,
+                )
+                .find("rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"),
+                page(
+                    "net",
+                    "Online services",
+                    "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service",
+                    online::Online::default(),
+                )
+                .find("network offline proxy mirror policy google bing tiles downloads metered"),
+            ],
+        },
+        Group {
+            label: "Program",
+            pages: vec![
+                page("settings", "General", general, general::General::default()).find(
+                    "settings colors position format coordinates utm mgrs gcs id data folder terrain radius memory spoken alerts voice speech \
+                 sleep reconnect",
+                ),
+                page(
+                    "plugins",
+                    "Plugins",
+                    "Programs that add to MCS: add their folder, set them up, run them",
+                    Page::Plugins,
+                )
+                .find("extensions python"),
+            ],
+        },
+    ]
+}
+
+pub fn screen() -> SetupScreen {
+    SetupScreen::new("Settings", "This program on this PC, not the vehicle", |t| t.mcs_accent, PAGE, groups())
+}

@@ -43,7 +43,6 @@ const FRAME_TERRAIN: u8 = 10;
 
 /// The vehicle a `.plan` file is written for (its `vehicleType` and `firmwareType`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct QgcVehicle {
     pub family: QgcFamily,
@@ -53,7 +52,6 @@ pub struct QgcVehicle {
 
 /// The kind of vehicle, as MCS's planning family (catalog.ts `Family`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum QgcFamily {
     Plane,

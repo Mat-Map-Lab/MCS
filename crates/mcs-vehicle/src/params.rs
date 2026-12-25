@@ -23,7 +23,6 @@ use crate::modes::Firmware;
 
 /// One parameter as the UI sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Param {
     pub name: String,
@@ -35,7 +34,6 @@ pub struct Param {
 }
 
 #[derive(Debug, Clone, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamSet {
     pub params: Vec<Param>,
@@ -47,7 +45,6 @@ pub struct ParamSet {
 
 /// How a parameter list was fetched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum ParamSource {
     /// MAVFTP `param.pck` (with defaults).

@@ -7,7 +7,7 @@ guide.
 MCS (Mission Control System) is a ground control station for ArduPilot (Plane, QuadPlane / VTOL,
 Copter, Rover / Boat, Sub) and PX4 vehicles over MAVLink. It aims to replace Mission Planner for
 its users: faster, harder to crash, easier to customize, with a layout they already know. It is
-a Windows desktop app: a Rust core, a Tauri 2 shell and a React / TypeScript UI.
+a Windows desktop app in Rust, with egui and wgpu.
 
 Help is welcome, whether that's a one-line fix or owning a whole area. This page covers how to
 build it, how the code is laid out, the rules that aren't negotiable, and how to send a change.
@@ -16,32 +16,19 @@ reported privately ([SECURITY.md](SECURITY.md)).
 
 ## Get it running
 
-Needs Rust (rustup, with the Visual Studio C++ build tools) and Node.js LTS. npm commands run
-from the repository root, cargo commands from it too (the root Cargo.toml is the workspace).
+Needs Rust (rustup, with the Visual Studio C++ build tools). The scripts need Node.js LTS, but no
+packages. Commands run from the repository root.
 
 ```sh
-npm install                            # first time (also installs the pre-commit hook)
-npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust on change)
-npm run tauri build                    # release installer in target/release/bundle/nsis/
-npm run check                          # everything CI runs: contract, notices, bundle, tests
-npm run dev:web / npm run build:web    # the web planner in a browser (port 1430) / dist-web/
-npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1431) / dist-demo/
-npx tsc --noEmit                       # type-check the UI
-npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
-npm test                               # UI tests (Vitest)
-npm run analyze                        # what is in the UI bundle (treemaps), and which file loads which (tree)
-npm run analyze:exe                    # everything in mcs.exe: Rust code, UI, data (Windows; a release build)
-npm run e2e                            # end-to-end tests on the web builds (build them first; e2e/README.md)
-npm run e2e:fakes                      # the fake vehicle and NTRIP caster the app's @full tests drive
-npm run format                         # format the files you changed (rustfmt, Prettier)
-npm run i18n:extract                   # after changing UI text: update src/locales/*/**/*.po
-npm run i18n:missing                   # the messages each language still needs translated
-# cargo
+git config core.hooksPath .githooks    # once: format the Rust files you commit
+cargo run                              # run MCS (debug; --release for full speed)
+node scripts/dev.mjs                   # the same, rebuilt and reopened on every change
+cargo clippy --all-targets --no-deps -- -D warnings
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
 cargo test -p mcs-map                  # map tiles, overlays, terrain
 cargo test -p mcs-logic                # logic functions
-cargo test -p mcs --lib                # Tauri commands / events on the mock runtime
+cargo test -p mcs                      # the app
 cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
 cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
 ```

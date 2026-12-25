@@ -1,0 +1,189 @@
+//! What is made again when, and that odd plans neither panic nor draw nonsense. They need a GPU
+//! (any, a software one too) and pass without one.
+
+use std::task::{Context, Poll, Waker};
+
+use eframe::egui::{self, Pos2, pos2, vec2};
+use eframe::egui_wgpu::{RenderState, RendererOptions, WgpuConfiguration, WgpuSetup, wgpu};
+use mcs_mission::{Mission, MissionItem};
+
+use super::*;
+use crate::camera::Camera;
+use crate::gpu::TileAtlas;
+use crate::heights::FakeHeights;
+use crate::mission::analysis::Rally;
+use crate::plan::cmd;
+
+fn wait<T>(f: impl Future<Output = T>) -> T {
+    let mut f = std::pin::pin!(f);
+    loop {
+        match f.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(v) => return v,
+            Poll::Pending => std::thread::yield_now(),
+        }
+    }
+}
+
+pub fn gpu() -> Option<(RenderState, MapGpu)> {
+    let config = WgpuConfiguration {
+        wgpu_setup: WgpuSetup::without_display_handle(),
+        ..Default::default()
+    };
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let rs = wait(RenderState::create(&config, &instance, None, RendererOptions::default())).ok()?;
+    let gpu = MapGpu::new(&rs, &TileAtlas::new(&rs, 16));
+    Some((rs, gpu))
+}
+
+pub fn item(command: u16, lat: f64, lon: f64, param1: f64) -> MissionItem {
+    MissionItem {
+        command,
+        frame: 3,
+        param1,
+        ..MissionItem::home(lat, lon, 100.0)
+    }
+}
+
+pub fn list(plan: &mut Plan, k: MissionKind, items: Vec<MissionItem>) {
+    let home = Some(MissionItem::home(40.0, -87.0, 200.0));
+    plan.replace(k, Mission { home, items });
+}
+
+struct Bench {
+    gpu: MapGpu,
+    ctx: egui::Context,
+    a: Analysis,
+    layer: PlanLayer,
+}
+
+impl Bench {
+    fn new() -> Option<Self> {
+        let ctx = egui::Context::default();
+        theme::set_fonts(&ctx);
+        Some(Self {
+            gpu: gpu()?.1,
+            a: Analysis::new(Arc::new(FakeHeights), &ctx),
+            ctx,
+            layer: PlanLayer::default(),
+        })
+    }
+
+    fn frame(&mut self, plan: &Plan, camera: Camera, heights: Option<&Heights>) -> [Option<u64>; PARTS] {
+        self.a.update(plan, None, Rally::Plan, &self.ctx);
+        self.layer.sync(&self.gpu, plan, &self.a, false, camera.zoom, heights);
+        let project = |w: [f64; 2], _: f64| -> Option<Pos2> {
+            let [x, y] = camera.to_px(w);
+            Some(pos2(400.0 + x as f32, 300.0 + y as f32))
+        };
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))),
+            ..Default::default()
+        };
+        let mut out = self.ctx.run_ui(input, |ui| {
+            self.layer.under(ui.painter(), &project);
+            self.layer.over(ui.painter(), &project);
+        });
+        out.textures_delta.clear();
+        self.layer.parts.each_ref().map(|p| p.of)
+    }
+}
+
+/// Which parts differ.
+fn made(a: &[Option<u64>; PARTS], b: &[Option<u64>; PARTS]) -> Vec<usize> {
+    (0..PARTS).filter(|i| a[*i] != b[*i]).collect()
+}
+
+#[test]
+fn only_what_changed_is_made_again() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    let wps = (0..40).map(|i| item(16, 40.0 + f64::from(i) * 1e-3, -87.0, 0.0)).collect();
+    list(&mut plan, MissionKind::Mission, wps);
+    plan.add_circle(40.01, -87.0, true);
+    let mut c = Camera::at(40.01, -87.0, 14.0);
+    b.frame(&plan, c, None);
+    let first = b.frame(&plan, c, None);
+    assert_eq!(b.layer.tracks().count(), 3, "the path on its outline, and the fence");
+    c.pan_px(100.0, 50.0);
+    c.zoom += 0.1;
+    assert_eq!(made(&first, &b.frame(&plan, c, None)), [0; 0], "panned, and zoomed a little");
+    plan.lit_legs.0.insert(3);
+    let lit = b.frame(&plan, c, None);
+    assert_eq!(made(&first, &lit), [P::Lit as usize]);
+    plan.add_rally(40.0, -87.01);
+    let rally = made(&lit, &b.frame(&plan, c, None));
+    assert!(rally.contains(&(P::Pins as usize)) && !rally.contains(&(P::Survey as usize)), "{rally:?}");
+    b.layer.emphasis = [Emphasis::Quiet; 3];
+    b.frame(&plan, c, None);
+    let points: usize = b.layer.parts[P::Path as usize].tracks.iter().map(|t| t.line.len()).sum();
+    assert!(points > 150, "in dashes: {points}");
+}
+
+#[test]
+fn odd_plans() {
+    let Some(mut b) = Bench::new() else { return };
+    let heights = Heights::default();
+    let odd = [f64::NAN, f64::INFINITY, 0.0, 90.0, -90.0, 180.0, -180.0, 1e9, 40.0];
+    let mut plan = Plan::default();
+    for command in [16, 18, 20, 82, 177, 31] {
+        let all = odd.iter().flat_map(|a| odd.iter().map(|b| item(command, *a, *b, *a)));
+        list(&mut plan, MissionKind::Mission, all.collect());
+        for z in [2.0, 13.0, 22.0] {
+            b.frame(&plan, Camera::at(40.0, 180.0, z), None);
+        }
+        b.frame(&plan, Camera::at(90.0, 0.0, 15.0), Some(&heights));
+    }
+    for command in [cmd::POLY_IN, cmd::POLY_OUT, cmd::CIRCLE_IN, cmd::RETURN] {
+        let all = odd.iter().flat_map(|a| odd.iter().map(|b| item(command, *a, *b, *a)));
+        list(&mut plan, MissionKind::Fence, all.collect());
+        b.frame(&plan, Camera::at(40.0, 180.0, 10.0), None);
+        b.frame(&plan, Camera::at(40.0, 180.0, 10.0), Some(&heights));
+    }
+    let bad = vec![[f64::NAN, 1.0], [40.0, 400.0]];
+    plan.add_overlay(
+        String::new(),
+        String::new(),
+        vec![Shape::Polygon {
+            name: String::new(),
+            outer: bad.clone(),
+            holes: vec![vec![], bad],
+            outer_alts: vec![],
+            hole_alts: vec![],
+            altitude_mode: AltitudeMode::RelativeToGround,
+        }],
+    );
+    plan.overlays[0].color = "red".into();
+    b.frame(&plan, Camera::at(40.0, 180.0, f64::NAN), Some(&heights));
+    b.frame(&Plan::default(), Camera::at(0.0, 0.0, 2.0), None);
+    assert_eq!(b.layer.tracks().count(), 0);
+}
+
+#[test]
+fn a_jump_has_its_label_and_hover_text() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    let mut jump = item(177, 0.0, 0.0, 1.0);
+    jump.param2 = 3.0;
+    let items = vec![item(16, 40.0, -87.0, 0.0), item(16, 40.0, -86.99, 0.0), jump];
+    list(&mut plan, MissionKind::Mission, items);
+    b.frame(&plan, Camera::at(40.0, -86.995, 15.0), None);
+    let text = b.layer.label_at(pos2(400.0, 300.0));
+    assert_eq!(text, Some("DO_JUMP (item 3): back to item 1, 3 times"));
+    // Too short on the screen for a label.
+    b.frame(&plan, Camera::at(40.0, -86.995, 6.0), None);
+    assert_eq!(b.layer.label_at(pos2(400.0, 300.0)), None);
+}
+
+#[test]
+fn legs_over_the_ground() {
+    let floor = Floor {
+        heights: None,
+        seen: RefCell::default(),
+    };
+    let line = [(40.0, -87.0), (40.01, -87.0)];
+    let up = rising(&line, 100.0, 200.0);
+    assert!((up[0].1, up[1].1) == (100.0, 200.0));
+    // Not known: evenly between the ends, with points to follow the ground later.
+    let leg = over_ground(&line, 100.0, 50.0, 200.0, &floor);
+    assert!(leg.len() > 20 && leg[0].1 == 100.0 && leg[leg.len() - 1].1 == 200.0);
+}

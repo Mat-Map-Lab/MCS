@@ -2,8 +2,8 @@
 # to the PR, and run check.yml again on that commit (a push with this workflow's token starts no
 # workflow by itself; a dispatch does). Without it every update would fail the notices check.
 #
-# Safety: the token can push, so nothing from the updated packages runs here: npm install
-# scripts are off, and the notices script only reads manifests and license files
+# Safety: the token can push, so nothing from the updated packages runs here: the
+# notices script only reads manifests and license files
 # (`cargo metadata` / `cargo tree` build nothing). Only Dependabot's own PRs run it.
 name: dependabot notices
 
@@ -30,7 +30,6 @@ jobs:
         with:
           node-version: lts/*
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci --ignore-scripts
       - run: node scripts/third-party-notices.mjs
       - name: Commit the notices and run the checks on that commit
         env:

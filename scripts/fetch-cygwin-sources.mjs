@@ -1,5 +1,5 @@
 // Fetch the Cygwin source packages for the runtime DLLs that ship with the SITL simulators
-// (src-tauri/sitl-bundle/, from scripts/fetch-sitl.mjs), to attach to the GitHub Release beside
+// (packaging/sitl-bundle/, from scripts/fetch-sitl.mjs), to attach to the GitHub Release beside
 // the installer (RELEASING.md). They are NOT put in the installer.
 //
 // The DLLs carry no reliable package version, so each one is matched by content: the Cygwin
@@ -9,8 +9,8 @@
 //
 //   node scripts/fetch-cygwin-sources.mjs [--mirror https://…/cygwin]
 //
-// Writes the source packages to target/release/bundle/third-party-source/ and records
-// them in src-tauri/sitl-bundle/cygwin-sources.json, which fetch-sitl.mjs reads to name them in
+// Writes the source packages to target/package/third-party-source/ and records
+// them in packaging/sitl-bundle/cygwin-sources.json, which fetch-sitl.mjs reads to name them in
 // sitl\NOTICE.txt. Needs Windows' own tar.exe (bsdtar: reads .tar.xz and .tar.zst).
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -20,8 +20,8 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BUNDLE = path.join(ROOT, "src-tauri", "sitl-bundle");
-const OUT = path.join(ROOT, "target", "release", "bundle", "third-party-source");
+const BUNDLE = path.join(ROOT, "packaging", "sitl-bundle");
+const OUT = path.join(ROOT, "target", "package", "third-party-source");
 const MIRRORS = ["https://cygwin.mirror.constant.com", "https://mirrors.kernel.org/sourceware/cygwin", "https://mirror.clarkson.edu/cygwin"];
 // Bundled DLL → the Cygwin binary package that installs it (as usr/bin/<dll>).
 const PACKAGES = {
@@ -192,7 +192,7 @@ try {
   const list = [...sources.values()].map(({ file, sha512, packages, dlls }) => ({ file, sha512, packages, dlls }));
   fs.writeFileSync(path.join(BUNDLE, "cygwin-sources.json"), JSON.stringify(list, null, 2) + "\n");
   console.log(`\nAttach these to the GitHub Release (not the installer):\n  ${list.map((s) => path.join(OUT, s.file)).join("\n  ")}`);
-  console.log("Then run a build (npm run tauri build) so sitl\\NOTICE.txt names them.");
+  console.log("Then run it again (node scripts/fetch-sitl.mjs) so sitl\\NOTICE.txt names them.");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

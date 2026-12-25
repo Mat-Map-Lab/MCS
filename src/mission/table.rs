@@ -1,0 +1,1552 @@
+//! The table of the list being edited: mission, fence or rally points
+//! (src/panels/plan/WaypointTablePanel.tsx). Columns have fixed meanings, never relabeled per
+//! command: what a column stores where comes from `mcs_mission::mission_commands`; one that a row
+//! doesn't use shows "–".
+//!
+//! A leg's values stand half a row up, between its two waypoints. Every number is text until it is
+//! clicked: only one is edited at a time, and only the rows in view are drawn.
+
+mod draw;
+#[cfg(test)]
+mod tests;
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::ops::Range;
+use std::sync::Arc;
+
+use eframe::egui::{self, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
+use mcs_mission::MissionKind;
+use mcs_mission::mission_commands::{self as catalog, COMMANDS, Choice, FIELDS};
+use mcs_mission::missionfile::{LockAttr, SurveyPattern};
+
+use super::analysis::Analysis;
+use super::constraints::LegAttr;
+use super::fallbacks::{field_fallback, loiter_time_radius_misleads, radius_ignored};
+use super::geo;
+use super::ground_check::{GroundCheckResult, Level};
+use super::survey_ui;
+use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
+use crate::coords::{self, Format};
+use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, has_altitude, has_position, is_vertex, list_rows};
+use crate::settings::Key as Setting;
+use crate::theme;
+use crate::units::{self, Quantity, Units, parse_number, trimmed};
+
+const ROW: f32 = 26.0;
+const HEAD: f32 = 26.0;
+const FONT: f32 = 12.0;
+/// Between the waypoints' half and the legs'.
+const GAP: f32 = 18.0;
+const ACTIONS: f32 = 76.0;
+const LEG_NAME: f32 = 72.0;
+/// A padlock's place, at the left of its cell.
+const LOCK: f32 = 16.0;
+/// Wheel ticks less than this apart (s) are one undo step.
+const WHEEL_BURST: f64 = 1.0;
+/// A refused value is marked this long (s).
+const BAD: f64 = 1.2;
+/// Columns are measured this long (s) after the last change.
+const FIT_AFTER: f64 = 0.15;
+
+/// The four parameters as they are sent, in place of the named columns.
+pub const RAW: Setting<bool> = Setting::new("plan.rawParams", || false);
+/// Columns dragged to a width, by name; the rest fit what is in them.
+const WIDTHS: Setting<BTreeMap<String, f32>> = Setting::new("plan.colWidths", BTreeMap::new);
+
+pub const FRAMES: [(u8, &str, &str); 3] = [(RELATIVE, "Rel", "Relative"), (ABSOLUTE, "Abs", "Absolute (AMSL)"), (TERRAIN, "Ter", "Terrain")];
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Col {
+    Idx,
+    Command,
+    Polygon,
+    Field(&'static str),
+    Raw(u8),
+    Lat,
+    Lon,
+    /// The whole position, in a format other than decimal degrees.
+    Pos,
+    Alt,
+    Frame,
+    Actions,
+    Gap,
+    Leg,
+    Dist,
+    Bearing,
+    Angle,
+}
+
+impl Col {
+    /// As `plan.colWidths` names it; None: its width is fixed.
+    fn key(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Idx => "idx",
+            Self::Command => "command",
+            Self::Polygon => "polygon",
+            Self::Field(f) => f,
+            Self::Raw(n) => ["P1", "P2", "P3", "P4"][usize::from(n.clamp(1, 4)) - 1],
+            Self::Lat => "lat",
+            Self::Lon => "lon",
+            Self::Pos => "pos",
+            Self::Alt => "alt",
+            Self::Frame => "frame",
+            Self::Dist => "dist",
+            Self::Bearing => "bearing",
+            Self::Angle => "aoc",
+            Self::Actions | Self::Gap | Self::Leg => return None,
+        })
+    }
+
+    fn is_leg(self) -> bool {
+        matches!(self, Self::Leg | Self::Dist | Self::Bearing | Self::Angle)
+    }
+
+    fn is_position(self) -> bool {
+        matches!(self, Self::Lat | Self::Lon | Self::Pos)
+    }
+
+    /// Its cells in several rows can be edited together.
+    fn is_shared(self) -> bool {
+        matches!(self, Self::Command | Self::Raw(_) | Self::Alt | Self::Frame) || matches!(self, Self::Field(f) if !is_auto(f))
+    }
+
+    fn lock(self) -> Option<LockAttr> {
+        Some(match self {
+            Self::Lat | Self::Lon | Self::Pos => LockAttr::Pos,
+            Self::Alt => LockAttr::Alt,
+            Self::Dist => LockAttr::Dist,
+            Self::Bearing => LockAttr::Bearing,
+            Self::Angle => LockAttr::Aoc,
+            _ => return None,
+        })
+    }
+
+    fn leg_attr(self) -> Option<LegAttr> {
+        Some(match self {
+            Self::Dist => LegAttr::Dist,
+            Self::Bearing => LegAttr::Bearing,
+            Self::Angle => LegAttr::Aoc,
+            _ => return None,
+        })
+    }
+}
+
+/// Filled in by MCS (a fence polygon's corner count): shown, not editable.
+fn is_auto(field: &str) -> bool {
+    field == "vertices"
+}
+
+/// The columns shown in the user's units (FIELD_QUANTITY in src/mission/catalog.ts).
+fn quantity(field: &str) -> Option<Quantity> {
+    Some(match field {
+        "radius" | "acceptRadius" | "passRadius" | "distance" => Quantity::Short,
+        "speed" => Quantity::Speed,
+        "abortAlt" => Quantity::Alt,
+        _ => return None,
+    })
+}
+
+/// Negative speeds are flags (-1: no change), never converted.
+fn field_unit(field: &str, v: f64) -> Option<Quantity> {
+    quantity(field).filter(|q| *q != Quantity::Speed || v >= 0.0)
+}
+
+/// A step that grows with the value: lengths, PWM.
+fn is_scaled(field: &str) -> bool {
+    matches!(field, "radius" | "acceptRadius" | "passRadius" | "distance" | "abortAlt" | "value")
+}
+
+fn command_name(id: u16) -> String {
+    catalog::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into())
+}
+
+fn frame_name(f: u8) -> String {
+    FRAMES.iter().find(|x| x.0 == f).map_or_else(|| format!("Frame {f}"), |x| x.1.into())
+}
+
+/// The wheel's step on altitudes (shown units): about 1 % of their range, as 1, 2 or 5 × a power
+/// of ten and at least 1. None without a range: the step then grows with the value.
+fn alt_wheel_step(range: Option<(f64, f64)>) -> Option<f64> {
+    let (least, most) = range?;
+    let raw = (most - least) / 100.0;
+    if !raw.is_finite() || raw <= 0.0 {
+        return None;
+    }
+    if raw <= 1.0 {
+        return Some(1.0);
+    }
+    let p = 10f64.powf(raw.log10().floor());
+    let m = raw / p;
+    Some(
+        p * if m >= 5.0 {
+            5.0
+        } else if m >= 2.0 {
+            2.0
+        } else {
+            1.0
+        },
+    )
+}
+
+/// To the next whole step up or down (133.4 → 134 → 135).
+fn stepped(from: f64, step: f64, up: bool) -> f64 {
+    let v = if up {
+        ((from / step + 1e-9).floor() + 1.0) * step
+    } else {
+        ((from / step - 1e-9).ceil() - 1.0) * step
+    };
+    (v * 1e10).round() / 1e10
+}
+
+/// A row: home, or the one of this uid (a survey's: its first).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Key {
+    Home,
+    Row(Uid),
+}
+
+/// A row of the table.
+#[derive(Clone, PartialEq, Debug)]
+enum Line {
+    Home,
+    /// Items of the list: more than one for a survey only.
+    Items(Range<usize>),
+}
+
+/// A number that can be edited, in shown units.
+struct Number {
+    value: f64,
+    decimals: usize,
+    /// While it isn't edited.
+    shown: String,
+    step: f64,
+    scaled: bool,
+    wraps: bool,
+    /// What the autopilot uses where the row has 0.
+    faint: bool,
+}
+
+impl Number {
+    fn new(value: f64, decimals: usize) -> Self {
+        Self {
+            value,
+            decimals,
+            shown: trimmed(value, decimals),
+            step: 1.0,
+            scaled: false,
+            wraps: false,
+            faint: false,
+        }
+    }
+
+    fn wheel(mut self, step: f64, scaled: bool) -> Self {
+        (self.step, self.scaled) = (step, scaled);
+        self
+    }
+}
+
+/// What a cell shows.
+enum Body {
+    Blank,
+    /// The row has no such value.
+    Na,
+    Text(String),
+    Number(Number),
+    /// A position as text.
+    Position(String),
+    /// A drop-down; `true`: marked.
+    Pick(String, bool),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Target {
+    Cell(Key, Col),
+    /// The frame of every row.
+    AllFrames,
+}
+
+struct Picking {
+    target: Target,
+    rect: Rect,
+    /// Typed to find an entry.
+    typed: String,
+    at: Option<usize>,
+    /// The frame it was opened in.
+    since: u64,
+    scrolled: bool,
+}
+
+impl Picking {
+    fn new(ui: &Ui, target: Target, rect: Rect) -> Self {
+        Self {
+            target,
+            rect,
+            typed: String::new(),
+            at: None,
+            since: ui.ctx().cumulative_pass_nr(),
+            scrolled: false,
+        }
+    }
+}
+
+struct Edit {
+    key: Key,
+    col: Col,
+    /// Entered in this format, over the position's columns.
+    format: Option<Format>,
+    text: String,
+    initial: String,
+    typed: bool,
+    /// Not drawn yet: it takes the focus.
+    new: bool,
+    /// The last wheel tick: its value, when, and the plan's revision after it.
+    wheeled: Option<(f64, f64, u64)>,
+    drawn: bool,
+}
+
+struct RowDrag {
+    from: Pos2,
+    uid: Uid,
+    uids: BTreeSet<Uid>,
+    moved: bool,
+}
+
+enum Menu {
+    Column(Col),
+    Position(Key, geo::LatLon),
+}
+
+/// What of the list takes working out, kept until something in it changes.
+struct Facts {
+    of: u64,
+    cols: Vec<Col>,
+    lines: Vec<Line>,
+    /// The line of each item.
+    line_of: Vec<usize>,
+    legs: Arc<Vec<Option<geo::Leg>>>,
+    /// A polygon's number and how many corners it has.
+    polygons: HashMap<u32, (usize, usize)>,
+    alt_steps: Vec<(u8, Option<f64>)>,
+    /// The frame all rows have; None: they differ. (None, None): no row has one.
+    frame: (bool, Option<u8>),
+    /// (rows locked, rows that can be) for each lockable column.
+    locks: Vec<(LockAttr, usize, usize)>,
+}
+
+/// What everything is drawn from.
+struct Cx<'a> {
+    kind: MissionKind,
+    family: u8,
+    units: Units,
+    a: &'a Analysis,
+    ground: Arc<GroundCheckResult>,
+    facts: Arc<Facts>,
+}
+
+#[derive(Default)]
+pub struct Table {
+    /// Which copy of the panel this is ("": the first).
+    pub copy: String,
+    facts: Option<Arc<Facts>>,
+    fit: HashMap<&'static str, f32>,
+    /// What `fit` was measured of; and what it should be since when.
+    fit_of: Option<u64>,
+    fit_due: Option<(u64, f64)>,
+    glyphs: HashMap<char, f32>,
+    edit: Option<Edit>,
+    picking: Option<Picking>,
+    bad: Option<(Key, Col, f64)>,
+    /// Cells of this column edited together, while these rows are selected.
+    multi: Option<(Col, BTreeSet<Uid>)>,
+    drag: Option<RowDrag>,
+    resize: Option<(&'static str, f32, f32)>,
+    menu: Option<Menu>,
+    /// Scrolled to already.
+    seen: Option<Uid>,
+    /// Counts the edits, for their undo steps.
+    step: u64,
+    /// This table lit the legs pointed at.
+    lit: bool,
+}
+
+/// The legs lit because of what is selected: one waypoint's two, those between several, or the one
+/// that was picked.
+pub fn selected_legs(plan: &Plan, legs: &[Option<geo::Leg>]) -> BTreeSet<usize> {
+    let picked = plan.selected();
+    let mut out = BTreeSet::new();
+    if let Some(row) = plan.only_leg.filter(|u| picked.len() == 1 && picked.contains(u)).and_then(|u| plan.row_of(u)) {
+        out.insert(row);
+        return out;
+    }
+    match picked.len() {
+        0 => {}
+        1 => {
+            if let Some(row) = picked.first().and_then(|u| plan.row_of(*u)) {
+                legs_at(legs, Some(row), &mut out);
+            }
+        }
+        _ => {
+            for (i, l) in legs.iter().enumerate().take(plan.rows().len()) {
+                let on = |r: usize| picked.contains(&plan.uid(r));
+                if l.is_some_and(|l| l.from.is_some_and(on)) && on(i) {
+                    out.insert(i);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The legs into and out of a waypoint (None: home).
+fn legs_at(legs: &[Option<geo::Leg>], row: Option<usize>, out: &mut BTreeSet<usize>) {
+    if let Some(r) = row.filter(|r| legs.get(*r).is_some_and(Option::is_some)) {
+        out.insert(r);
+    }
+    let start = row.map_or(0, |r| r + 1);
+    out.extend(
+        (start..legs.len())
+            .find(|i| legs[*i].is_some())
+            .filter(|i| legs[*i].is_some_and(|l| l.from == row)),
+    );
+}
+
+fn key_hash(of: impl Hash) -> u64 {
+    let mut h = DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
+}
+
+fn has_location(it: &Item) -> bool {
+    catalog::command(it.item.command).is_none_or(|c| c.has_location)
+}
+
+fn has_alt(it: &Item) -> bool {
+    catalog::command(it.item.command).is_none_or(|c| c.has_alt)
+}
+
+impl Facts {
+    fn new(of: u64, plan: &Plan, kind: MissionKind, raw: bool, units: &Units, legs: Arc<Vec<Option<geo::Leg>>>) -> Self {
+        let rows = plan.doc(kind).rows();
+        let mission = kind == MissionKind::Mission;
+        let mut cols = vec![Col::Idx, Col::Command];
+        if kind == MissionKind::Fence {
+            cols.push(Col::Polygon);
+        }
+        if raw {
+            cols.extend((1..=4).map(Col::Raw));
+        } else {
+            // A parameter column shows only while a row uses it.
+            let used = |f: &str| rows.iter().any(|r| plan::mapping(r.item.command, f, plan.family).is_some());
+            cols.extend(FIELDS.iter().filter(|f| used(f.id)).map(|f| Col::Field(f.id)));
+        }
+        if units.format == Format::Dd {
+            cols.extend([Col::Lat, Col::Lon]);
+        } else {
+            cols.push(Col::Pos);
+        }
+        if kind != MissionKind::Fence {
+            cols.extend([Col::Alt, Col::Frame]);
+        }
+        cols.push(Col::Actions);
+        if mission {
+            cols.extend([Col::Gap, Col::Leg]);
+            if legs.iter().any(Option::is_some) {
+                cols.extend([Col::Dist, Col::Bearing]);
+            }
+            if legs.iter().flatten().any(|l| l.angle.is_some() || l.terrain) {
+                cols.push(Col::Angle);
+            }
+        }
+        let mut lines = Vec::new();
+        if mission {
+            lines.push(Line::Home);
+        }
+        let mut line_of = vec![0; rows.len()];
+        for r in list_rows(rows) {
+            line_of[r.clone()].fill(lines.len());
+            lines.push(Line::Items(r));
+        }
+        let mut polygons = HashMap::new();
+        for r in rows.iter().filter(|r| is_vertex(r.item.command)) {
+            if let Some(p) = r.poly {
+                let n = polygons.len() + 1;
+                polygons.entry(p).or_insert((n, 0)).1 += 1;
+            }
+        }
+        // Home counts as Absolute.
+        let mut spans: Vec<(u8, f64, f64)> = Vec::new();
+        let home = geo::home_set(plan.home()).filter(|_| mission).map(|h| (ABSOLUTE, h.z));
+        let own = rows.iter().filter(|r| has_altitude(&r.item) && (r.item.x != 0.0 || r.item.y != 0.0));
+        for (f, z) in home.into_iter().chain(own.map(|r| (r.item.frame, r.item.z))) {
+            let z = units.convert(Quantity::Alt, z);
+            match spans.iter_mut().find(|s| s.0 == f) {
+                Some(s) => (s.1, s.2) = (s.1.min(z), s.2.max(z)),
+                None => spans.push((f, z, z)),
+            }
+        }
+        let mut frames = rows.iter().filter(|r| has_altitude(&r.item)).map(|r| r.item.frame);
+        let first = frames.next();
+        let locks = if mission {
+            let all = [LockAttr::Pos, LockAttr::Alt, LockAttr::Dist, LockAttr::Bearing, LockAttr::Aoc];
+            let count = |l| {
+                let can = (0..rows.len()).filter(|i| plan.can_lock(*i, l, &legs));
+                can.fold((l, 0, 0), |(l, n, of), i| (l, n + usize::from(rows[i].locks.contains(&l)), of + 1))
+            };
+            all.map(count).to_vec()
+        } else {
+            Vec::new()
+        };
+        Self {
+            of,
+            cols,
+            lines,
+            line_of,
+            polygons,
+            alt_steps: spans.into_iter().map(|(f, a, b)| (f, alt_wheel_step(Some((a, b))))).collect(),
+            frame: (first.is_some(), first.filter(|f| frames.all(|x| x == *f))),
+            locks,
+            legs,
+        }
+    }
+}
+
+impl Cx<'_> {
+    fn is_mission(&self) -> bool {
+        self.kind == MissionKind::Mission
+    }
+
+    fn leg(&self, i: usize) -> Option<geo::Leg> {
+        self.facts.legs.get(i).copied().flatten()
+    }
+
+    fn alt(&self, si: f64, frame: u8) -> Number {
+        let step = self.facts.alt_steps.iter().find(|s| s.0 == frame).and_then(|s| s.1);
+        Number::new(self.units.convert(Quantity::Alt, si), 1).wheel(step.unwrap_or(1.0), step.is_none())
+    }
+
+    fn field_shown(field: &str, si: f64, u: &Units) -> f64 {
+        field_unit(field, si).map_or(si, |q| u.convert(q, si))
+    }
+
+    fn position(&self, col: Col, lat: f64, lon: f64) -> Body {
+        match col {
+            Col::Lat => Body::Number(Number::new(lat, 7).wheel(1e-5, false)),
+            Col::Lon => Body::Number(Number::new(lon, 7).wheel(1e-5, false)),
+            _ => Body::Position(self.units.position(lat, lon, 7)),
+        }
+    }
+
+    /// The Angle of a leg with a Terrain end, which can't be set: over the ground, or above home
+    /// where the plane's terrain following is off. The text, its tooltip, faint, too steep.
+    fn terrain_angle(&self, i: usize, rows: &[Item]) -> (String, String, bool, bool) {
+        let s = self.ground.legs.get(&i);
+        let limits = self.a.limits.as_ref().filter(|_| leg_is_sloped(&rows[i].item));
+        let (angle, mut say, faint, steep);
+        if let Some(off) = self.a.terrain_off.as_ref().filter(|t| t.plane) {
+            angle = s.and_then(|s| s.above_home_angle);
+            faint = false;
+            say = off.text.to_string();
+            if angle.is_none() {
+                say += " Set home to work out its slope.";
+            }
+            steep = steep_leg(angle, limits);
+        } else {
+            let status = s.map_or(GroundStatus::Loading, |s| s.slope_status);
+            let f = s.and_then(|s| s.follow);
+            let straight = s.is_some_and(|s| !s.follows);
+            angle = f.map(|f| f.angle);
+            faint = status != GroundStatus::Ok;
+            let window = self.units.format(Quantity::Dist, SLOPE_WINDOW_M, 0);
+            let how = if straight {
+                "Flown straight from the previous waypoint's height above the ground"
+            } else {
+                "Follows the ground (with terrain data on board)"
+            };
+            say = match f {
+                _ if status == GroundStatus::Missing => format!("{how}: no terrain data here, so its slope is unknown."),
+                None => format!("{how}: looking up the terrain…"),
+                Some(f) => {
+                    let goes = if f.angle >= 0.0 { "climbs" } else { "descends" };
+                    let mut say = format!("{how}: {goes} {:.1}° from the previous waypoint", f.angle.abs());
+                    if !straight {
+                        say += &format!("; steepest over {window}: {:.1}° up, {:.1}° down", f.climb, f.descent);
+                    }
+                    say + ". Can't be set or locked."
+                }
+            };
+            steep = f.filter(|_| !faint).and_then(|f| steep_terrain_leg(&f, &window, limits));
+        }
+        let marked = steep.is_some();
+        if let Some(steep) = steep {
+            say = format!("{steep} {say}");
+        }
+        (angle.map_or("–".into(), one_decimal), say, faint, marked)
+    }
+
+    /// Why a leg's own angle is marked.
+    fn too_steep(&self, i: usize, rows: &[Item]) -> Option<String> {
+        let leg = self.leg(i).filter(|l| !l.terrain && leg_is_sloped(&rows[i].item))?;
+        steep_leg(leg.angle, self.a.limits.as_ref())
+    }
+
+    /// A leg's value, in the row it goes to.
+    fn leg_body(&self, i: usize, col: Col, rows: &[Item]) -> Body {
+        let Some(leg) = self.leg(i) else { return Body::Blank };
+        match col {
+            Col::Leg => Body::Text(format!("{} → {}", leg.from.map_or("H".into(), |r| (r + 1).to_string()), i + 1)),
+            Col::Dist => {
+                let (u, q) = (&self.units, Quantity::Dist);
+                let whole = u.decimals(q, 0);
+                let step = 10f64.powi(-i32::try_from(whole).unwrap_or(0));
+                Body::Number(Number {
+                    shown: u.number(q, leg.dist, 0),
+                    ..Number::new(u.convert(q, leg.dist), u.decimals(q, 2)).wheel(step, true)
+                })
+            }
+            Col::Bearing => Body::Number(Number {
+                shown: format!("{:03}", (leg.bearing.round() as i64).rem_euclid(360)),
+                wraps: true,
+                ..Number::new(leg.bearing, 2)
+            }),
+            _ if leg.terrain => Body::Text(self.terrain_angle(i, rows).0),
+            _ => match leg.angle {
+                Some(a) => Body::Number(Number {
+                    shown: one_decimal(a),
+                    ..Number::new(a, 2).wheel(0.1, false)
+                }),
+                None => Body::Text("–".into()),
+            },
+        }
+    }
+
+    fn body(&self, plan: &Plan, line: &Line, col: Col) -> Body {
+        let rows = plan.doc(self.kind).rows();
+        let r = match line {
+            Line::Home => {
+                let (lat, lon, alt) = plan.home().map_or((0.0, 0.0, 0.0), |h| (h.x, h.y, h.z));
+                return match col {
+                    Col::Idx => Body::Text("H".into()),
+                    Col::Command => Body::Text("HOME".into()),
+                    Col::Lat | Col::Lon | Col::Pos => self.position(col, lat, lon),
+                    Col::Alt => Body::Number(self.alt(alt, ABSOLUTE)),
+                    Col::Frame => Body::Text("Abs".into()),
+                    _ => Body::Blank,
+                };
+            }
+            Line::Items(r) => r,
+        };
+        let i = r.start;
+        let Some(it) = rows.get(i) else { return Body::Blank };
+        if col.is_leg() {
+            return self.leg_body(i, col, rows);
+        }
+        if let Some(id) = it.survey {
+            let survey = plan.survey_of(id);
+            return match (col, survey) {
+                (Col::Idx, _) => Body::Text(format!("{}–{}", i + 1, r.end)),
+                (Col::Alt, Some(v)) => Body::Number(self.alt(v.settings.alt, v.settings.frame)),
+                (Col::Frame, Some(v)) => Body::Pick(frame_name(v.settings.frame), false),
+                (Col::Alt | Col::Frame, None) => Body::Na,
+                _ => Body::Blank,
+            };
+        }
+        let m = &it.item;
+        match col {
+            Col::Idx => Body::Text((i + 1).to_string()),
+            Col::Command => {
+                let known = catalog::command(m.command);
+                let fits = known.is_none_or(|c| c.vehicles & self.family != 0);
+                let name = command_name(m.command);
+                Body::Pick(if fits { name } else { format!("{name} (not for this vehicle)") }, !fits)
+            }
+            Col::Polygon => {
+                let n = it.poly.and_then(|p| self.facts.polygons.get(&p));
+                n.map_or(Body::Na, |n| Body::Text(n.0.to_string()))
+            }
+            Col::Raw(n) => Body::Number(Number::new(raw(it, n), 6).wheel(1.0, true)),
+            Col::Field(f) => {
+                let Some(map) = plan::mapping(m.command, f, self.family) else {
+                    return Body::Na;
+                };
+                let si = plan::get_field(m, f, self.family).unwrap_or(0.0);
+                let v = Self::field_shown(f, si, &self.units);
+                if is_auto(f) {
+                    return Body::Text(trimmed(v, 3));
+                }
+                if !map.choices.is_empty() {
+                    let c = map.choices.iter().find(|c| c.value == v);
+                    return Body::Pick(c.map_or_else(|| format!("{} (unknown)", trimmed(v, 3)), |c| c.label.into()), false);
+                }
+                let mut n = Number::new(v, 3).wheel(1.0, is_scaled(f));
+                if let Some(b) = self.fallback(plan, i, f) {
+                    n.shown = trimmed(Self::field_shown(f, b.value, &self.units), 3);
+                    n.faint = true;
+                }
+                Body::Number(n)
+            }
+            Col::Lat | Col::Lon | Col::Pos if has_location(it) => self.position(col, m.x, m.y),
+            Col::Alt if has_alt(it) => Body::Number(self.alt(m.z, m.frame)),
+            Col::Frame if has_alt(it) => Body::Pick(frame_name(m.frame), false),
+            Col::Lat | Col::Lon | Col::Pos | Col::Alt | Col::Frame => Body::Na,
+            _ => Body::Blank,
+        }
+    }
+
+    /// What the autopilot flies where the row has 0.
+    fn fallback(&self, plan: &Plan, i: usize, field: &str) -> Option<super::fallbacks::FallbackValue> {
+        let rows = plan.rows();
+        if !self.is_mission() || plan::get_field(&rows.get(i)?.item, field, self.family)? != 0.0 {
+            return None;
+        }
+        field_fallback(rows, i, plan.home(), field, self.family, &|n| self.a.param(n))
+    }
+
+    /// A radius the autopilot never reads.
+    fn ignored(&self, it: &Item, field: &str) -> bool {
+        self.is_mission()
+            && radius_ignored(it.item.command, field, self.family)
+            && plan::get_field(&it.item, field, self.family).is_some_and(|v| loiter_time_radius_misleads(v, self.a.param("WP_LOITER_RAD")))
+    }
+
+    /// The marks against the ground a cell shows: a jump's at its target, else at the altitude.
+    fn ground_marks(&self, plan: &Plan, r: &Range<usize>, col: Col) -> Option<(Level, String)> {
+        if !self.is_mission() {
+            return None;
+        }
+        let rows = plan.rows();
+        let jumps = plan::mapping(rows[r.start].item.command, "jumpTo", self.family).is_some();
+        if !(col == Col::Alt && !jumps || col == Col::Field("jumpTo") && jumps) {
+            return None;
+        }
+        if r.len() == 1 {
+            let marks = Analysis::marks(&self.ground, r.start);
+            let level = marks.iter().map(|m| m.level).max()?;
+            return Some((level, marks.iter().map(|m| m.text.as_str()).collect::<Vec<_>>().join(" ")));
+        }
+        // A survey's: the worst first, so a danger is never among those left out.
+        let of = |i| {
+            Analysis::marks(&self.ground, i)
+                .iter()
+                .map(move |m| (m.level, format!("Item {}: {}", i + 1, m.text)))
+        };
+        let mut all: Vec<(Level, String)> = r.clone().flat_map(of).collect();
+        all.sort_by_key(|m| std::cmp::Reverse(m.0));
+        let level = all.first()?.0;
+        let more = all.len().saturating_sub(6);
+        let mut lines: Vec<String> = all.into_iter().take(6).map(|m| m.1).collect();
+        if more > 0 {
+            lines.push(format!("…and {more} more"));
+        }
+        Some((level, lines.join("\n")))
+    }
+
+    /// A Terrain altitude the connected vehicle won't follow.
+    fn frame_off(&self, plan: &Plan, r: &Range<usize>) -> Option<&'static str> {
+        let it = &plan.doc(self.kind).rows()[r.start];
+        let frame = match it.survey {
+            Some(id) => plan.survey_of(id).map(|v| v.settings.frame),
+            None => has_alt(it).then_some(it.item.frame),
+        };
+        self.a
+            .terrain_off
+            .as_ref()
+            .filter(|_| self.is_mission() && frame == Some(TERRAIN))
+            .map(|t| t.text)
+    }
+
+    /// How a cell is marked: yellow or red.
+    fn level(&self, plan: &Plan, line: &Line, col: Col) -> Option<Level> {
+        let Line::Items(r) = line else { return None };
+        let rows = plan.doc(self.kind).rows();
+        let it = rows.get(r.start)?;
+        let yellow = |on: bool| on.then_some(Level::Warn);
+        match col {
+            Col::Angle => yellow(match self.leg(r.start)? {
+                l if l.terrain => self.terrain_angle(r.start, rows).3,
+                _ => self.too_steep(r.start, rows).is_some(),
+            }),
+            Col::Frame => yellow(self.frame_off(plan, r).is_some()),
+            Col::Field(f) if it.survey.is_none() && self.ignored(it, f) => Some(Level::Warn),
+            _ => self.ground_marks(plan, r, col).map(|m| m.0),
+        }
+    }
+
+    /// The padlock a cell has: its state.
+    fn lock(&self, plan: &Plan, line: &Line, col: Col) -> Option<bool> {
+        let (Line::Items(r), Some(l), true) = (line, col.lock(), self.is_mission()) else {
+            return None;
+        };
+        plan.can_lock(r.start, l, &self.facts.legs).then(|| plan.rows()[r.start].locks.contains(&l))
+    }
+
+    /// A cell's tooltip.
+    fn hint(&self, plan: &Plan, line: &Line, col: Col) -> String {
+        let position = "Right-click to enter or copy the position as DMS, UTM or MGRS";
+        let leg_hint = match col {
+            Col::Dist => "Distance from the previous waypoint",
+            Col::Bearing => "Bearing from the previous waypoint (° true)",
+            _ => "Climb angle from the previous waypoint (negative = descending)",
+        };
+        let as_text = |lat, lon| format!("{}\nRight-click to enter or copy it in another format.", coords::in_all_formats(lat, lon, 7));
+        let r = match line {
+            Line::Home => {
+                return match col {
+                    Col::Lat | Col::Lon => position.into(),
+                    Col::Pos => plan.home().map(|h| as_text(h.x, h.y)).unwrap_or_default(),
+                    Col::Alt => {
+                        "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)".into()
+                    }
+                    _ => String::new(),
+                };
+            }
+            Line::Items(r) => r,
+        };
+        let rows = plan.doc(self.kind).rows();
+        let Some(it) = rows.get(r.start) else { return String::new() };
+        let ground = self.ground_marks(plan, r, col).map(|m| m.1);
+        if col.is_leg() {
+            return match (col, self.leg(r.start)) {
+                (Col::Leg, _) | (_, None) => String::new(),
+                (Col::Angle, Some(l)) if l.terrain => self.terrain_angle(r.start, rows).1,
+                (Col::Angle, Some(l)) if l.angle.is_none() => "Can't compare these altitude frames".into(),
+                (Col::Angle, _) => self.too_steep(r.start, rows).unwrap_or_else(|| leg_hint.into()),
+                _ => leg_hint.into(),
+            };
+        }
+        let survey = it.survey.is_some();
+        let off = self.frame_off(plan, r);
+        match col {
+            Col::Idx if survey => format!("Items {}–{} (as sent to the vehicle). Drag to move the survey.", r.start + 1, r.end),
+            Col::Idx => {
+                let hidden = self.hidden(it);
+                if hidden.is_empty() {
+                    String::new()
+                } else {
+                    format!("Values not shown in the current columns:\n{}", hidden.join("\n"))
+                }
+            }
+            Col::Command if !survey => {
+                catalog::command(it.item.command).map_or("Command not in MCS's list; parameters shown raw".into(), |c| c.description.into())
+            }
+            Col::Lat | Col::Lon if !survey && has_location(it) => position.into(),
+            Col::Pos if !survey && has_location(it) => as_text(it.item.x, it.item.y),
+            Col::Alt if survey => ground.unwrap_or_else(|| "Altitude of every survey waypoint".into()),
+            Col::Alt if has_alt(it) => ground.unwrap_or_else(|| "Altitude".into()),
+            Col::Alt => ground.unwrap_or_default(),
+            Col::Frame if survey => [off.unwrap_or_default(), "Altitude frame of every survey waypoint"].join(" ").trim().into(),
+            Col::Frame if has_alt(it) => {
+                let stop = if self.stops(r.start) { SPLINE_STOP } else { "" };
+                [off.unwrap_or_default(), stop].join(" ").trim().into()
+            }
+            Col::Field(f) if !survey => {
+                let (Some(map), Some(def)) = (plan::mapping(it.item.command, f, self.family), FIELDS.iter().find(|d| d.id == f)) else {
+                    return String::new();
+                };
+                if self.ignored(it, f) {
+                    return ignored_radius(self.a.param("WP_LOITER_RAD"));
+                }
+                if let Some(g) = ground {
+                    return format!("{g} ({})", def.hint);
+                }
+                match self.fallback(plan, r.start, f) {
+                    Some(b) => format!("{} (P{}). 0: shows {}", def.hint, map.slot, b.source),
+                    None if is_auto(f) || !map.choices.is_empty() => def.hint.into(),
+                    None => format!("{} (P{})", def.hint, map.slot),
+                }
+            }
+            _ => String::new(),
+        }
+    }
+
+    /// A copter's spline path stops there for a change of frame.
+    fn stops(&self, i: usize) -> bool {
+        self.is_mission() && self.a.spline_stops.contains(&i)
+    }
+
+    /// Values a row has that no column shows.
+    fn hidden(&self, it: &Item) -> Vec<String> {
+        if self.facts.cols.contains(&Col::Raw(1)) {
+            return Vec::new();
+        }
+        let maps = catalog::command(it.item.command).map_or(&[][..], |c| c.params);
+        let own = |n: u8| maps.iter().find(|m| m.slot == n && m.vehicles & self.family != 0);
+        let mut out = Vec::new();
+        for n in 1..=4 {
+            let v = raw(it, n);
+            match own(n) {
+                _ if v == 0.0 => {}
+                Some(m) if self.facts.cols.contains(&Col::Field(m.field)) => {}
+                Some(m) => {
+                    let label = FIELDS.iter().find(|f| f.id == m.field).map_or(m.field, |f| f.label);
+                    out.push(format!("{label}: {v}"));
+                }
+                None => out.push(format!("P{n} = {v} (not used by this command on this vehicle; kept as-is)")),
+            }
+        }
+        out
+    }
+
+    fn label(&self, col: Col) -> String {
+        let u = &self.units;
+        match col {
+            Col::Idx => "#".into(),
+            Col::Command if self.is_mission() => "Command".into(),
+            Col::Command => "Type".into(),
+            Col::Polygon => "Polygon".into(),
+            // "Radius (m)" → "Radius (ft)".
+            Col::Field(f) => {
+                let label = FIELDS.iter().find(|d| d.id == f).map_or(f, |d| d.label);
+                quantity(f).map_or(label.into(), |q| format!("{} ({})", label.split(" (").next().unwrap_or(label), u.label(q)))
+            }
+            Col::Lat => "Lat".into(),
+            Col::Lon => "Lon".into(),
+            Col::Pos => u.format.short().into(),
+            Col::Alt => format!("Alt ({})", u.label(Quantity::Alt)),
+            Col::Frame => "Frame".into(),
+            Col::Leg => "Leg".into(),
+            Col::Dist => format!("Dist ({})", u.label(Quantity::Dist)),
+            Col::Bearing => "Bearing (°)".into(),
+            Col::Angle => "Angle (°)".into(),
+            Col::Raw(_) => col.key().unwrap_or_default().into(),
+            Col::Actions | Col::Gap => String::new(),
+        }
+    }
+
+    fn head_hint(&self, col: Col) -> String {
+        match col {
+            Col::Idx => "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in \
+                         Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to \
+                         all of them. Drag a row's number to move it (with the other selected rows)."
+                .into(),
+            Col::Polygon => "Which fence polygon this corner belongs to".into(),
+            Col::Raw(_) => "Raw MAVLink parameter".into(),
+            Col::Field(f) => FIELDS.iter().find(|d| d.id == f).map_or(String::new(), |d| d.hint.into()),
+            Col::Pos => format!(
+                "Position as {} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.",
+                self.units.format.short()
+            ),
+            Col::Leg => "The leg's two waypoints".into(),
+            Col::Dist => "Distance from the previous waypoint".into(),
+            Col::Bearing => "Bearing from the previous waypoint (° true)".into(),
+            Col::Angle => "Climb angle from the previous waypoint (negative = descending)".into(),
+            _ => "Right-click a column for its menu".into(),
+        }
+    }
+
+    /// Change one row's value in a column. False: refused.
+    fn set(&self, plan: &mut Plan, key: Key, col: Col, v: f64, live: Option<u64>) -> bool {
+        let alt = |v: f64| self.units.to_si(Quantity::Alt, v);
+        let Key::Row(uid) = key else {
+            return match col {
+                Col::Lat => plan.edit_point(None, Some(v), None, None, live),
+                Col::Lon => plan.edit_point(None, None, Some(v), None, live),
+                Col::Alt => {
+                    let (x, y) = plan.home().map_or((0.0, 0.0), |h| (h.x, h.y));
+                    plan.set_home(x, y, Some(alt(v)), live);
+                    true
+                }
+                _ => false,
+            };
+        };
+        let Some(it) = plan.doc(self.kind).row_of(uid).map(|i| plan.doc(self.kind).rows()[i].clone()) else {
+            return false;
+        };
+        if let Some(attr) = col.leg_attr() {
+            let v = if attr == LegAttr::Dist { self.units.to_si(Quantity::Dist, v) } else { v };
+            return plan.edit_leg(uid, attr, v, live);
+        }
+        if let Some(id) = it.survey {
+            plan.edit_survey(id, live, |s| match col {
+                Col::Alt => s.settings.alt = alt(v),
+                Col::Frame => s.settings.frame = v as u8,
+                _ => {}
+            });
+            return true;
+        }
+        let point = self.is_mission() && has_location(&it);
+        match col {
+            Col::Lat if point => return plan.edit_point(Some(uid), Some(v), None, None, live),
+            Col::Lon if point => return plan.edit_point(Some(uid), None, Some(v), None, live),
+            Col::Alt if point => return plan.edit_point(Some(uid), None, None, Some(alt(v)), live),
+            Col::Command => plan.set_command(self.kind, uid, v as u16, live),
+            _ => plan.update(self.kind, uid, live, |m| match col {
+                Col::Lat => m.x = v,
+                Col::Lon => m.y = v,
+                Col::Alt => m.z = alt(v),
+                Col::Frame => m.frame = v as u8,
+                Col::Raw(n) => *plan::slot(m, n) = v,
+                Col::Field(f) => plan::set_field(m, f, field_unit(f, v).map_or(v, |q| self.units.to_si(q, v)), self.family),
+                _ => {}
+            }),
+        }
+        true
+    }
+
+    fn set_position(&self, plan: &mut Plan, key: Key, (lat, lon): geo::LatLon) -> bool {
+        match key {
+            Key::Home => plan.edit_point(None, Some(lat), Some(lon), None, None),
+            Key::Row(uid) if self.is_mission() => plan.edit_point(Some(uid), Some(lat), Some(lon), None, None),
+            Key::Row(uid) => {
+                plan.update(self.kind, uid, None, |m| (m.x, m.y) = (lat, lon));
+                true
+            }
+        }
+    }
+
+    fn line_of(&self, plan: &Plan, key: Key) -> Option<usize> {
+        match key {
+            Key::Home => self.is_mission().then_some(0),
+            Key::Row(uid) => self.facts.line_of.get(plan.doc(self.kind).row_of(uid)?).copied(),
+        }
+    }
+
+    fn key_of(&self, plan: &Plan, line: &Line) -> Option<Key> {
+        match line {
+            Line::Home => Some(Key::Home),
+            Line::Items(r) => plan.doc(self.kind).rows().get(r.start).map(|r| Key::Row(r.uid)),
+        }
+    }
+}
+
+const SPLINE_STOP: &str = "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that \
+                           change. To fly through, use Terrain on both sides, or Absolute / Relative on both.";
+
+fn ignored_radius(param: Option<f64>) -> String {
+    let (named, turn) = match param {
+        None => (String::new(), ""),
+        Some(r) if r < 0.0 => (format!(" ({r})"), " (counter-clockwise: it is negative)"),
+        Some(r) => (format!(" ({r})"), ""),
+    };
+    format!(
+        "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD{named}. Only the sign is used: negative = counter-clockwise, 0 or \
+         positive = WP_LOITER_RAD's direction{turn}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+    )
+}
+
+fn raw(it: &Item, n: u8) -> f64 {
+    let m = &it.item;
+    match n {
+        1 => m.param1,
+        2 => m.param2,
+        3 => m.param3,
+        _ => m.param4,
+    }
+}
+
+fn one_decimal(v: f64) -> String {
+    format!("{:.1}", if v.abs() < 0.05 { 0.0 } else { v })
+}
+
+/// What a value typed in a column may be.
+fn valid(col: Col, v: f64) -> bool {
+    match col {
+        Col::Lat => v.abs() <= 90.0,
+        Col::Lon => v.abs() <= 180.0,
+        Col::Dist => v > 0.0,
+        Col::Angle => v.abs() < 89.0,
+        _ => v.is_finite(),
+    }
+}
+
+fn pattern_name(p: SurveyPattern) -> &'static str {
+    match p {
+        SurveyPattern::Lines => "Lines",
+        SurveyPattern::Crosshatch => "Crosshatch",
+        SurveyPattern::Zigzag => "Zigzag",
+        SurveyPattern::Concentric => "Concentric rings",
+        SurveyPattern::Spiral => "Spiral",
+        SurveyPattern::Sector => "Sector",
+        SurveyPattern::Square => "Expanding square",
+        SurveyPattern::Loops => "Loops",
+        SurveyPattern::Racetrack => "Racetrack",
+        SurveyPattern::Figure8 => "Figure 8",
+    }
+}
+
+/// Where everything is on the screen this frame.
+struct Geometry {
+    /// Of the whole table, its header at the top.
+    origin: Pos2,
+    /// The part in view.
+    clip: Rect,
+    /// (column, x from the origin, width)
+    cols: Vec<(Col, f32, f32)>,
+    width: f32,
+    lines: usize,
+}
+
+impl Geometry {
+    fn top(&self, line: usize) -> f32 {
+        self.origin.y + HEAD + line as f32 * ROW
+    }
+
+    fn head(&self) -> Rect {
+        Rect::from_min_size(pos2(self.origin.x, self.clip.top()), vec2(self.width, HEAD))
+    }
+
+    fn cell(&self, line: usize, col: Col) -> Option<Rect> {
+        let (_, x, w) = self.cols.iter().find(|c| c.0 == col)?;
+        let up = if col.is_leg() { ROW / 2.0 } else { 0.0 };
+        Some(Rect::from_min_size(pos2(self.origin.x + x, self.top(line) - up), vec2(*w, ROW)))
+    }
+
+    fn col_at(&self, x: f32) -> Option<Col> {
+        let x = x - self.origin.x;
+        self.cols.iter().find(|c| x >= c.1 && x < c.1 + c.2).map(|c| c.0)
+    }
+
+    /// The line and column at a place below the header.
+    fn at(&self, p: Pos2) -> Option<(usize, Col)> {
+        let col = self.col_at(p.x)?;
+        let up = if col.is_leg() { ROW / 2.0 } else { 0.0 };
+        let line = ((p.y + up - self.origin.y - HEAD) / ROW).floor();
+        (line >= 0.0 && (line as usize) < self.lines).then_some((line as usize, col))
+    }
+
+    /// The lines in view, and one more on each side.
+    fn seen(&self) -> Range<usize> {
+        let line = |y: f32| ((y - self.origin.y - HEAD) / ROW).floor();
+        let first = (line(self.clip.top()) - 1.0).max(0.0) as usize;
+        first..((line(self.clip.bottom()) + 2.0).max(0.0) as usize).min(self.lines)
+    }
+}
+
+impl Table {
+    /// The whole of it, in the room there is.
+    pub fn ui(&mut self, ui: &mut Ui, plan: &mut Plan, kind: MissionKind, a: &Analysis) {
+        let units = units::of(ui.ctx());
+        let raw = RAW.at(&self.copy).get();
+        let revision = plan.doc(kind).revision;
+        let of = key_hash((revision, kind as u8, plan.family, raw, format!("{units:?}"), a.revision));
+        let facts = match &self.facts {
+            Some(f) if f.of == of => f.clone(),
+            _ => {
+                let legs = match kind {
+                    MissionKind::Mission if a.is_of(plan) => a.legs.clone(),
+                    MissionKind::Mission => plan.legs(),
+                    _ => Vec::new(),
+                };
+                let f = Arc::new(Facts::new(of, plan, kind, raw, &units, Arc::new(legs)));
+                self.facts = Some(f.clone());
+                f
+            }
+        };
+        let cx = Cx {
+            kind,
+            family: plan.family,
+            units,
+            a,
+            ground: a.ground(),
+            facts,
+        };
+        self.fit(ui, plan, &cx);
+        if self.multi.as_ref().is_some_and(|m| m.1 != *plan.doc(kind).selected()) {
+            // Selected elsewhere (the map): what was typed is for the rows marked till now.
+            self.finish(ui, plan, &cx, false);
+            self.multi = None;
+        }
+
+        let widths = WIDTHS.at(&self.copy).get();
+        let mut x = 0.0;
+        let mut cols = Vec::with_capacity(cx.facts.cols.len());
+        for col in &cx.facts.cols {
+            let w = match (col, col.key()) {
+                (Col::Gap, _) => GAP,
+                (Col::Leg, _) => LEG_NAME,
+                (Col::Actions, _) => ACTIONS,
+                (_, Some(k)) => widths.get(k).or(self.fit.get(k)).copied().unwrap_or(80.0),
+                _ => 80.0,
+            };
+            cols.push((*col, x, w));
+            x += w;
+        }
+        let lines = cx.facts.lines.len();
+        let empty = plan.doc(kind).rows().is_empty();
+        let height = HEAD + ROW * lines as f32 + if empty { 60.0 } else { 6.0 };
+        // Scrolled to what was picked on the map.
+        let anchor = plan.doc(kind).anchor;
+        let to = anchor.filter(|a| self.seen != Some(*a)).and_then(|a| cx.line_of(plan, Key::Row(a)));
+        self.seen = anchor;
+
+        self.wheel(ui, plan, &cx);
+        egui::ScrollArea::both().id_salt("rows").auto_shrink(false).show_viewport(ui, |ui, _| {
+            let origin = ui.max_rect().min;
+            ui.allocate_rect(Rect::from_min_size(origin, vec2(x, height)), Sense::hover());
+            let g = Geometry {
+                origin,
+                clip: ui.clip_rect(),
+                cols,
+                width: x,
+                lines,
+            };
+            if let Some(line) = to {
+                // Clear of the header.
+                let r = Rect::from_min_size(pos2(g.clip.left(), g.top(line) - HEAD), vec2(1.0, ROW + HEAD));
+                ui.scroll_to_rect(r, None);
+            }
+            self.rows(ui, plan, &cx, &g);
+            if empty {
+                empty_text(ui, kind, pos2(g.clip.left() + 14.0, g.top(lines) + 14.0), g.clip.width() - 28.0);
+            }
+            self.head(ui, plan, &cx, &g);
+        });
+        self.pick_ui(ui, plan, &cx);
+        if self.edit.as_ref().is_some_and(|e| !e.drawn) {
+            // Scrolled out of view, or its row is gone.
+            self.finish(ui, plan, &cx, false);
+        }
+    }
+
+    // ------------------------------------------------------------ column widths
+
+    fn text_width(&mut self, ui: &Ui, text: &str) -> f32 {
+        let font = FontId::proportional(FONT);
+        let glyphs = &mut self.glyphs;
+        text.chars()
+            .map(|c| *glyphs.entry(c).or_insert_with(|| ui.ctx().fonts_mut(|f| f.glyph_width(&font, c))))
+            .sum()
+    }
+
+    /// Widths that fit what is in the columns, a moment after it last changed.
+    fn fit(&mut self, ui: &Ui, plan: &Plan, cx: &Cx<'_>) {
+        // The autopilot's values and the ground's change what is shown too.
+        let of = key_hash((cx.facts.of, cx.ground.loading));
+        if self.fit_of == Some(of) {
+            return;
+        }
+        let now = ui.input(|i| i.time);
+        if self.fit_of.is_some() {
+            match self.fit_due {
+                Some((o, at)) if o == of => {
+                    if now < at {
+                        return ui.ctx().request_repaint_after_secs((at - now) as f32);
+                    }
+                }
+                _ => {
+                    self.fit_due = Some((of, now + FIT_AFTER));
+                    ui.ctx().request_repaint_after_secs(FIT_AFTER as f32);
+                    // A new column can't wait.
+                    if cx.facts.cols.iter().filter_map(|c| c.key()).all(|k| self.fit.contains_key(k)) {
+                        return;
+                    }
+                }
+            }
+        }
+        (self.fit_of, self.fit_due) = (Some(of), None);
+        for col in &cx.facts.cols {
+            let Some(key) = col.key() else { continue };
+            let lock = if cx.facts.locks.iter().any(|l| Some(l.0) == col.lock() && l.2 > 0) {
+                LOCK
+            } else {
+                0.0
+            };
+            let select = if *col == Col::Frame { self.text_width(ui, "Mixed") + 24.0 } else { 0.0 };
+            let mut need = self.text_width(ui, &cx.label(*col)) * 1.06 + 20.0 + lock + select;
+            for line in &cx.facts.lines {
+                let more = if col.is_leg() { 12.0 } else { 0.0 };
+                let w = match cx.body(plan, line, *col) {
+                    Body::Blank | Body::Na => continue,
+                    Body::Text(t) if *col == Col::Idx => {
+                        let hidden = match line {
+                            Line::Items(r) if r.len() == 1 => !cx.hidden(&plan.doc(cx.kind).rows()[r.start]).is_empty(),
+                            _ => false,
+                        };
+                        self.text_width(ui, &t) + 20.0 + if hidden { 24.0 } else { 0.0 }
+                    }
+                    Body::Text(t) => self.text_width(ui, &t) + 14.0 + more,
+                    Body::Number(n) => self.text_width(ui, &n.shown) + 18.0 + more + lock,
+                    Body::Position(t) => self.text_width(ui, &t) + 18.0 + lock,
+                    Body::Pick(t, _) => self.text_width(ui, &t) + 30.0,
+                };
+                need = need.max(w);
+            }
+            self.fit.insert(key, need.ceil().clamp(28.0, 600.0));
+        }
+    }
+
+    // ------------------------------------------------------------ editing
+
+    fn live(&self) -> Option<u64> {
+        Some(key_hash(("table", &self.copy, self.step)))
+    }
+
+    /// This cell and others are edited together.
+    fn in_multi(&self, key: Key, col: Col) -> bool {
+        matches!((&self.multi, key), (Some((c, uids)), Key::Row(uid)) if *c == col && uids.contains(&uid))
+    }
+
+    /// A cell's new value: its row's, or that of all cells edited together (one undo step). `from`:
+    /// a tick of the wheel, by which each of them moves. False: this row's was refused.
+    fn commit(&mut self, plan: &mut Plan, cx: &Cx<'_>, key: Key, col: Col, v: f64, from: Option<f64>) -> bool {
+        let live = self.live();
+        if !self.in_multi(key, col) {
+            return cx.set(plan, key, col, v, live);
+        }
+        let marked = self.multi.as_ref().map(|m| m.1.clone()).unwrap_or_default();
+        let uids: Vec<Uid> = plan.doc(cx.kind).rows().iter().map(|r| r.uid).filter(|u| marked.contains(u)).collect();
+        let mut ok = true;
+        for uid in uids {
+            // As it is now: an altitude solved round locks may have moved it.
+            let doc = plan.doc(cx.kind);
+            let Some(i) = doc.row_of(uid).filter(|i| doc.rows()[*i].survey.is_none()) else {
+                continue;
+            };
+            let value = match cx.body(plan, &Line::Items(i..i + 1), col) {
+                Body::Number(n) => from.map_or(v, |from| ((n.value + v - from) * 1e10).round() / 1e10),
+                Body::Pick(..) => v,
+                _ => continue,
+            };
+            let done = cx.set(plan, Key::Row(uid), col, value, live);
+            if Key::Row(uid) == key {
+                ok = done;
+            }
+        }
+        ok
+    }
+
+    fn start(&mut self, ui: &Ui, plan: &mut Plan, cx: &Cx<'_>, key: Key, col: Col, format: Option<Format>) {
+        self.finish(ui, plan, cx, false);
+        let Some(line) = cx.line_of(plan, key).and_then(|l| cx.facts.lines.get(l)) else {
+            return;
+        };
+        let text = match cx.body(plan, line, col) {
+            _ if format.is_some() => {
+                let at = position_of(plan, cx.kind, key);
+                coords::format(at.0, at.1, 7, format.unwrap_or_default())
+            }
+            Body::Number(n) => trimmed(n.value, n.decimals),
+            Body::Position(t) => t,
+            _ => return,
+        };
+        self.edit = Some(Edit {
+            key,
+            col,
+            format: format.or((col == Col::Pos).then_some(cx.units.format)),
+            initial: text.clone(),
+            text,
+            typed: false,
+            new: true,
+            wheeled: None,
+            drawn: true,
+        });
+    }
+
+    /// The editing is over: take the value, unless it was given up.
+    fn finish(&mut self, ui: &Ui, plan: &mut Plan, cx: &Cx<'_>, cancel: bool) {
+        let Some(e) = self.edit.take() else { return };
+        let changed = e.text.trim() != e.initial.trim() || (e.typed && self.in_multi(e.key, e.col));
+        if !cancel && changed {
+            self.step += 1;
+            let ok = match e.format {
+                Some(f) => coords::parse(&e.text, Some(f)).is_some_and(|at| cx.set_position(plan, e.key, at)),
+                None => parse_number(&e.text)
+                    .filter(|v| valid(e.col, *v))
+                    .is_some_and(|v| self.commit(plan, cx, e.key, e.col, v, None)),
+            };
+            if !ok {
+                self.refuse(ui, e.key, e.col);
+            }
+        }
+        plan.end_live();
+    }
+
+    fn refuse(&mut self, ui: &Ui, key: Key, col: Col) {
+        self.bad = Some((key, col, ui.input(|i| i.time) + BAD));
+        ui.ctx().request_repaint_after_secs(BAD as f32);
+    }
+
+    /// The wheel over the number being edited steps it; the table doesn't scroll.
+    fn wheel(&mut self, ui: &Ui, plan: &mut Plan, cx: &Cx<'_>) {
+        let Some(e) = self.edit.as_ref().filter(|e| e.format.is_none() && !e.new) else {
+            return;
+        };
+        let (key, col) = (e.key, e.col);
+        let id = self.field_id(ui);
+        let over = ui.ctx().read_response(id).is_some_and(|r| r.contains_pointer() && r.has_focus());
+        if !over {
+            return;
+        }
+        let ticks: Vec<(bool, egui::Modifiers)> = ui.input_mut(|i| {
+            i.smooth_scroll_delta = Vec2::ZERO;
+            let tick = |e: &egui::Event| match e {
+                egui::Event::MouseWheel { delta, modifiers, .. } => {
+                    let d = if delta.y == 0.0 { delta.x } else { delta.y };
+                    (d != 0.0).then_some((d > 0.0, *modifiers))
+                }
+                _ => None,
+            };
+            i.events.iter().filter_map(tick).collect()
+        });
+        let now = ui.input(|i| i.time);
+        for (up, m) in ticks {
+            let Some(line) = cx.line_of(plan, key).and_then(|l| cx.facts.lines.get(l)) else {
+                return;
+            };
+            let Body::Number(n) = cx.body(plan, line, col) else { return };
+            let Some(e) = &self.edit else { return };
+            let last = e.wheeled.filter(|w| now - w.1 < WHEEL_BURST && w.2 == plan.revision);
+            let typed = (e.text.trim() != e.initial.trim()).then(|| parse_number(&e.text)).flatten();
+            let from = last.map(|w| w.0).or(typed).unwrap_or(n.value);
+            let mut step = n.step;
+            if n.scaled && from != 0.0 {
+                step = step.max(10f64.powf(from.abs().log10().floor() - 2.0));
+            }
+            step *= if m.shift {
+                10.0
+            } else if m.ctrl || m.command {
+                0.1
+            } else {
+                1.0
+            };
+            let mut v = stepped(from, step, up);
+            if n.wraps {
+                v = v.rem_euclid(360.0);
+            }
+            if last.is_none() {
+                plan.end_live();
+                self.step += 1;
+            }
+            if !valid(col, v) || !self.commit(plan, cx, key, col, v, Some(from)) {
+                self.refuse(ui, key, col);
+                return;
+            }
+            if let Some(e) = &mut self.edit {
+                e.wheeled = Some((v, now, plan.revision));
+                e.text = trimmed(v, n.decimals);
+                // Taken already: leaving the field doesn't take it again.
+                e.initial.clone_from(&e.text);
+                e.typed = false;
+            }
+        }
+    }
+
+    fn field_id(&self, ui: &Ui) -> egui::Id {
+        ui.scope_id().with(("cell", &self.copy))
+    }
+
+    /// The field over the cell being edited.
+    fn field(&mut self, ui: &mut Ui, plan: &mut Plan, cx: &Cx<'_>, g: &Geometry, id: egui::Id) {
+        let t = theme::of(ui.ctx());
+        let Some(e) = &mut self.edit else { return };
+        e.drawn = false;
+        let (key, col) = (e.key, e.col);
+        let Some(line) = cx.line_of(plan, key) else { return };
+        let Some(mut r) = g.cell(line, col) else { return };
+        if e.format.is_some() && col == Col::Lat {
+            r.max.x = g.cell(line, Col::Lon).map_or(r.max.x, |l| l.max.x);
+        }
+        // Under the header or out of view: as if it was left.
+        let body = g.clip.with_min_y(g.clip.top() + HEAD);
+        if !body.expand(1.0).contains(r.center()) && !e.new {
+            return;
+        }
+        e.drawn = true;
+        let locked = cx.facts.lines.get(line).and_then(|l| cx.lock(plan, l, col));
+        let mut r = r.shrink2(if col.is_leg() { vec2(3.0, 2.0) } else { vec2(2.0, 2.0) });
+        ui.painter().rect(r, 3.0, t.bg_input, Stroke::new(1.0, t.accent), StrokeKind::Inside);
+        if locked.is_some() {
+            r.min.x += LOCK - 2.0;
+        }
+        // Tab goes to the next cell that can be typed in.
+        let tab = ui.input_mut(|i| {
+            let back = i.consume_key(egui::Modifiers::SHIFT, egui::Key::Tab);
+            (back || i.consume_key(egui::Modifiers::NONE, egui::Key::Tab)).then_some(back)
+        });
+        if e.new {
+            let all = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(e.text.chars().count()));
+            let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
+            state.cursor.set_char_range(Some(all));
+            state.store(ui.ctx(), id);
+        }
+        let hint = match e.format {
+            Some(Format::Dms) => r#"41°51'33.8"N 87°36'30.6"W"#,
+            Some(Format::Utm) => "16T 449494 4634344",
+            Some(Format::Mgrs) => "16T DM 49494 34344",
+            _ => "lat, lon",
+        };
+        let edit = egui::TextEdit::singleline(&mut e.text)
+            .id(id)
+            .frame(egui::Frame::NONE)
+            .margin(egui::Margin::symmetric(4, 0))
+            .font(FontId::proportional(FONT))
+            .align(egui::Align2::RIGHT_CENTER)
+            .hint_text(if e.format.is_some() { hint } else { "" });
+        let response = ui.put(r, edit);
+        if response.changed() {
+            (e.typed, e.wheeled) = (true, None);
+        }
+        if std::mem::take(&mut e.new) {
+            response.request_focus();
+            return;
+        }
+        if let Some(back) = tab {
+            self.finish(ui, plan, cx, false);
+            if let Some((key, col)) = self.next(plan, cx, key, col, back) {
+                self.start(ui, plan, cx, key, col, None);
+            }
+        } else if !response.has_focus() {
+            let cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+            self.finish(ui, plan, cx, cancel);
+        }
+    }
+
+    /// The next cell with a number, row after row.
+    fn next(&self, plan: &Plan, cx: &Cx<'_>, key: Key, col: Col, back: bool) -> Option<(Key, Col)> {
+        let (cols, lines) = (&cx.facts.cols, &cx.facts.lines);
+        let n = cols.len();
+        let mut at = cx.line_of(plan, key)? * n + cols.iter().position(|c| *c == col)?;
+        loop {
+            at = if back { at.checked_sub(1)? } else { at + 1 };
+            let line = lines.get(at / n)?;
+            if matches!(cx.body(plan, line, cols[at % n]), Body::Number(_) | Body::Position(_)) {
+                return Some((cx.key_of(plan, line)?, cols[at % n]));
+            }
+        }
+    }
+}
+
+fn position_of(plan: &Plan, kind: MissionKind, key: Key) -> geo::LatLon {
+    match key {
+        Key::Home => plan.home().map_or((0.0, 0.0), |h| (h.x, h.y)),
+        Key::Row(uid) => {
+            let doc = plan.doc(kind);
+            doc.row_of(uid).map_or((0.0, 0.0), |i| doc.rows()[i].at())
+        }
+    }
+}
+
+fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
+    let parts: &[(&str, bool)] = match kind {
+        MissionKind::Mission => &[
+            ("Click on the map to add waypoints, or use ", false),
+            ("Read", true),
+            (" / ", false),
+            ("Load", true),
+            (".", false),
+        ],
+        MissionKind::Fence => &[
+            (
+                "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use ",
+                false,
+            ),
+            ("Read", true),
+            (" / ", false),
+            ("Load", true),
+            (" / ", false),
+            ("Load KML", true),
+            (".", false),
+        ],
+        MissionKind::Rally => &[
+            ("No rally points. Click on the MISSION map to add one, or use ", false),
+            ("Read", true),
+            (" / ", false),
+            ("Load", true),
+            (".", false),
+        ],
+    };
+    let mut job = super::overlay_ui::rich(ui, parts);
+    job.wrap.max_width = width.max(80.0);
+    let galley = ui.painter().layout_job(job);
+    ui.painter().galley(at, galley, theme::of(ui.ctx()).text_muted);
+}
