@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, Vec2, vec2};
+use eframe::egui::{self, Vec2};
 use egui_tiles::{Container, Linear, LinearDir, Tile, TileId, Tiles, Tree};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -16,6 +16,7 @@ use crate::popout::Popout;
 pub use crate::registry::Panel;
 use crate::screens::Entry;
 use crate::tiling;
+use crate::window::Window;
 
 /// Goes up when saved layouts no longer fit; an older one is replaced by the default.
 const VERSION: u32 = 2;
@@ -297,39 +298,6 @@ fn split_off(tree: &mut Tree<Pane>, host: TileId, pane: TileId, dir: LinearDir, 
             }
         }
         _ => tree.root = Some(both),
-    }
-}
-
-/// The main window, as it was left.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Window {
-    pub size: Vec2,
-    pub maximized: bool,
-}
-
-impl Default for Window {
-    fn default() -> Self {
-        Self {
-            size: vec2(1600.0, 900.0),
-            maximized: false,
-        }
-    }
-}
-
-impl Window {
-    pub fn note(&mut self, ctx: &egui::Context) {
-        let (rect, maximized, minimized) = ctx.input(|i| {
-            let v = i.viewport();
-            (v.inner_rect, v.maximized.unwrap_or(false), v.minimized.unwrap_or(false))
-        });
-        if minimized {
-            return;
-        }
-        self.maximized = maximized;
-        if let Some(r) = rect.filter(|_| !maximized) {
-            self.size = r.size();
-        }
     }
 }
 

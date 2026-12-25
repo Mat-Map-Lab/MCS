@@ -18,6 +18,10 @@ pub struct Popout {
     home: Option<TileId>,
     pub(crate) tree: Tree<Pane>,
     size: Vec2,
+    /// Where its panels were in the main window: it opens there.
+    from: egui::Pos2,
+    /// Its first place on the desktop, once it has one.
+    at: Option<egui::Pos2>,
     /// Stays above the main window.
     on_top: bool,
     /// Bring it forward once.
@@ -72,6 +76,7 @@ impl Dock {
         let Some(group) = group else { return };
         let count = tree.tiles.get_container(group).map_or(0, Container::num_children);
         let size = tree.tiles.rect(group).map_or(grid / 2.0, |r| r.size());
+        let from = tree.tiles.rect(group).map_or(egui::Pos2::ZERO, |r| r.min);
         let (slot, home) = if alone && count > 1 {
             // A group of its own beside it, for its place.
             let slot = tiling::split_off(tree, tile, group);
@@ -108,6 +113,8 @@ impl Dock {
             tree,
             // Three quarters of what it had.
             size: (size * 0.75).max(vec2(240.0, 160.0)),
+            from,
+            at: None,
             on_top: true,
             focus: false,
         });
@@ -205,6 +212,8 @@ impl Dock {
 
     pub(crate) fn windows(&mut self, ctx: &egui::Context, mut draw: impl FnMut(&mut egui::Ui, &Place)) {
         let mut closed = Vec::new();
+        // Where the main window's inside is; not known everywhere (Wayland).
+        let main = ctx.input(|i| i.viewport().inner_rect).map(|r| r.min);
         for i in 0..self.popouts.len() {
             let screen = self.popouts[i].screen;
             let (kind, label) = (self.kind_of(screen), self.label(screen).to_string());
@@ -217,11 +226,15 @@ impl Dock {
                 .filter_map(|t| titles.get(p.tree.tiles.get_pane(t)?).cloned())
                 .collect();
             let level = if p.on_top { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
-            let builder = ViewportBuilder::default()
+            p.at = p.at.or_else(|| Some(main? + p.from.to_vec2() + vec2(30.0, 30.0)));
+            let mut builder = ViewportBuilder::default()
                 .with_title(format!("{} ({label}) - MCS", shown.join(", ")))
                 .with_inner_size(p.size)
                 .with_min_inner_size([160.0, 80.0])
                 .with_window_level(level);
+            if let Some(at) = p.at {
+                builder = builder.with_position(at);
+            }
             let id = p.viewport();
             if std::mem::take(&mut p.focus) {
                 ctx.send_viewport_cmd_to(id, ViewportCommand::Minimized(false));
@@ -237,6 +250,7 @@ impl Dock {
                     b.acts.push(Act::Return);
                 }
                 crate::toast::ui(ui.ctx());
+                crate::edit_menu::ui(ui.ctx());
                 b.acts
             });
             for a in acts {

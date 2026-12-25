@@ -45,6 +45,8 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
 - `cargo run --example mission_vehicle -- 127.0.0.1:14770 plan.mission`: a fake plane that keeps lists.
 - `dock.rs`: panels tile and tab, never float. The layout, its lock and the theme are kept in
   `%LOCALAPPDATA%\MCS\layout.json` (`MCS_NATIVE_LAYOUT` names another file).
+- `window.rs`: the main window's place, kept in the layout file; `edit_menu.rs`: Cut / Copy / Paste in any
+  text field, so a field needs nothing of its own.
 - `profile/`: the setup as `.mcsprofile` files and presets; a new setting gets its place in `profile/parts.rs`
   (a test asks for it). `old_app/`: brings over what the React app kept, on a first start.
 - `theme.rs` has the app's two built-in themes; a test compares them with `src/core/theme.ts`.

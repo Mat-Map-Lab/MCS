@@ -22,6 +22,7 @@ pub mod data_dir;
 pub mod debug;
 pub mod dock;
 pub mod draw;
+mod edit_menu;
 pub mod gcs_id;
 pub mod gpu;
 pub mod health;
@@ -76,6 +77,7 @@ pub mod vehicle_models;
 pub mod video;
 #[cfg(target_arch = "wasm32")]
 mod web;
+mod window;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -194,11 +196,11 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
     } else {
         Dock::new(layout_file())
     };
-    let window = if fixed { dock::Window::default() } else { dock.window };
+    let window = if fixed { window::Window::fixed() } else { dock.window };
+    window::prepare();
     let native = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(window.size.max(egui::vec2(640.0, 400.0)))
-            .with_maximized(window.maximized)
+        viewport: window
+            .builder()
             .with_app_id("mcs")
             .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../packaging/icons/128x128.png")).unwrap_or_default()),
         wgpu_options: gpu_setup(options.vsync),
@@ -210,7 +212,14 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
         })),
         ..Default::default()
     };
-    eframe::run_native("MCS", native, Box::new(|cc| Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?))))
+    eframe::run_native(
+        "MCS",
+        native,
+        Box::new(move |cc| {
+            window.put(cc);
+            Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?))
+        }),
+    )
 }
 
 struct App {
@@ -955,10 +964,11 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
 }
 
 impl eframe::App for App {
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, input: &mut egui::RawInput) {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
             s.feed(input);
         }
+        edit_menu::feed(ctx, input);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -1050,6 +1060,7 @@ impl eframe::App for App {
         toast::ui(&ctx);
         about::ui(&ctx);
         self.report(&ctx);
+        edit_menu::ui(&ctx);
         net_ui::ask(&ctx);
         if self.script.is_some() {
             ctx.request_repaint_after(Duration::from_millis(20));

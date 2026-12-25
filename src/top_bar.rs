@@ -86,7 +86,14 @@ impl App {
         let shown: Vec<Screen> = self.dock.screens.iter().filter(|e| !e.hidden).map(|e| e.screen).collect();
         let widths: Vec<f32> = shown.iter().map(|s| button_width(ui, self.dock.label(*s))).collect();
         let all: f32 = widths.iter().sum();
-        let after = if locked { 0.0 } else { 40.0 + RESET };
+        // In a narrow window RESET SCREENS moves into the menu of all screens.
+        let beside = ui.available_width() - 40.0 - RESET;
+        let reset_beside = all <= beside || beside >= 200.0;
+        let after = match (locked, reset_beside) {
+            (true, _) => 0.0,
+            (false, true) => 40.0 + RESET,
+            (false, false) => 40.0,
+        };
         let room = (ui.available_width() - after).max(90.0);
         let overflow = all > room;
         let strip = if overflow { room - 32.0 } else { all };
@@ -103,9 +110,26 @@ impl App {
                 .id_salt("screens")
                 .scroll_source(source)
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-            strip.show(ui, |ui| {
+            // The current one in view once it changes.
+            let last = Id::unique("screen last shown");
+            let now = self.dock.screen;
+            let changed = ui.data(|d| d.get_temp::<Screen>(last)) != Some(now);
+            if changed {
+                ui.data_mut(|d| d.insert_temp(last, now));
+            }
+            // An arrow was clicked.
+            let go = Id::unique("screens scroll to");
+            let strip = match ui.data_mut(|d| d.remove_temp::<f32>(go)) {
+                Some(x) => strip.horizontal_scroll_offset(x),
+                None => strip,
+            };
+            let out = strip.show(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 for (s, w) in shown.iter().zip(&widths) {
+                    if changed && *s == now {
+                        let at = Rect::from_min_size(ui.cursor().min, vec2(*w, 1.0));
+                        ui.scroll_to_rect(at, None);
+                    }
                     self.screen_button(ui, t, *s, *w);
                 }
                 // Dragged to an edge: on to the screens out of view.
@@ -124,11 +148,27 @@ impl App {
                     ui.ctx().request_repaint();
                 }
             });
+            // More out of view at an edge: a page of them at a time.
+            let end = (out.content_size.x - rect.width()).max(0.0);
+            let was = out.state.clamped_offset().x;
+            for (more, left, arrow, by) in [(was > 1.0, rect.left(), "‹", -1.0), (was < end - 1.0, rect.right() - 18.0, "›", 1.0)] {
+                let at = Rect::from_min_size(pos2(left, rect.top()), vec2(18.0, rect.height()));
+                if more {
+                    let b = Button::new(RichText::new(arrow).size(18.0)).fill(t.topbar_top).corner_radius(0.0);
+                    if ui.put(at, b).on_hover_text("More screens").clicked() {
+                        let to = (was + by * (rect.width() * 0.8).max(80.0)).clamp(0.0, end);
+                        ui.data_mut(|d| d.insert_temp(go, to));
+                        ui.ctx().request_repaint();
+                    }
+                }
+            }
         });
         let small = |s: &str| Button::new(RichText::new(s.to_string()).size(17.0)).min_size(vec2(28.0, 28.0));
         if overflow {
             ui.add_space(4.0);
-            let (r, _) = MenuButton::from_button(small("▾")).ui(ui, |ui| {
+            // Two clicks for RESET SCREENS.
+            let config = menu::MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
+            let (r, _) = MenuButton::from_button(small("▾")).config(config).ui(ui, |ui| {
                 heading(ui, t, "Screens");
                 ScrollArea::vertical().max_height(ui.ctx().content_rect().height() * 0.7).show(ui, |ui| {
                     for s in &shown {
@@ -139,6 +179,10 @@ impl App {
                         }
                     }
                 });
+                if !locked && !reset_beside {
+                    ui.separator();
+                    self.reset_screens_button(ui, t);
+                }
             });
             r.on_hover_text("All screens");
         }
@@ -148,7 +192,13 @@ impl App {
         ui.add_space(4.0);
         let (r, _) = MenuButton::from_button(small("+")).ui(ui, |ui| add_menu(ui, t, &mut self.dock));
         r.on_hover_text("Add a screen");
-        ui.add_space(8.0);
+        if reset_beside {
+            ui.add_space(8.0);
+            self.reset_screens_button(ui, t);
+        }
+    }
+
+    fn reset_screens_button(&mut self, ui: &mut Ui, t: Theme) {
         let reset = Confirm {
             id: Id::unique("reset-screens"),
             label: "RESET SCREENS",
