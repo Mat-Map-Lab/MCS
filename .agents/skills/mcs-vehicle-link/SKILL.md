@@ -13,6 +13,8 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
 ## Rules
 - **Data flows one way:** link thread → `Hub` → `telemetry.rs` → a repaint. The window never waits on the
   link. Commands go through `Commands::run`: a thread, and the answer in Messages.
+- **A driver can hold a write or an open for seconds** (a board on USB that restarts). Never send with
+  the Hub's `link` locked: the window looks at it every frame. Closing waits `CLOSE_WAIT` at most.
 - **Never crash:** link callbacks run inside `catch_unwind`; the shipped profiles in `Cargo.toml` keep
   `panic = "unwind"`. Panics are in the system log (`mcs-logging`).
 - GCS identity: system id 255 (the user's choice: `link::gcs_sysid()`, never a literal), component 190.

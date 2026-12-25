@@ -566,6 +566,11 @@ impl VehicleState {
         self.last_attitude.is_some_and(|t| t.elapsed().as_secs() < 3)
     }
 
+    /// When the last ATTITUDE arrived: a new time is a new attitude, even one with the same angles.
+    pub fn attitude_at(&self) -> Option<Instant> {
+        self.last_attitude
+    }
+
     /// Ms since the last heartbeat.
     /// How long it has been armed; None while disarmed.
     pub fn armed_for(&self) -> Option<Duration> {
