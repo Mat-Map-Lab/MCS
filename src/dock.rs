@@ -148,7 +148,9 @@ impl Screen {
             Self::Mission => {
                 let map = tabs(&mut tiles, &[Panel::PlanMap]);
                 let table = tabs(&mut tiles, &[Panel::Waypoints]);
-                split(&mut tiles, LinearDir::Vertical, (map, 0.64), (table, 0.36))
+                let graph = tabs(&mut tiles, &[Panel::MissionGraph]);
+                let below = split(&mut tiles, LinearDir::Horizontal, (table, 0.5), (graph, 0.5));
+                split(&mut tiles, LinearDir::Vertical, (map, 0.64), (below, 0.36))
             }
             // src/shell/ReviewView.tsx: the messages 400 wide, the playback 260 high.
             Self::Review => {
@@ -225,6 +227,41 @@ struct Saved {
     window: Window,
     #[serde(default)]
     kept: Value,
+    /// Panels added to the default layouts since, that this one was offered already.
+    #[serde(default)]
+    offered: u32,
+}
+
+/// 1: the Mission Graph beside the Mission panel.
+const OFFERED: u32 = 1;
+
+/// The Mission Graph beside the table, where MISSION is still as it was before there was one.
+fn offer_graph(tree: &mut Tree<Pane>) {
+    let mut panes: Vec<Panel> = tiling::panes(tree).into_iter().map(|p| p.1.panel).collect();
+    panes.sort();
+    let table = tiling::panes(tree).into_iter().find(|p| p.1.panel == Panel::Waypoints);
+    if panes == [Panel::PlanMap, Panel::Waypoints]
+        && let Some(host) = table.and_then(|t| tree.tiles.parent_of(t.0))
+    {
+        let graph = tree.tiles.insert_pane(Panel::MissionGraph.into());
+        split_off(tree, host, graph, LinearDir::Horizontal, 0.5);
+    }
+}
+
+/// Put a pane in a group of its own beside (or below) `host`, which keeps `share` of its place.
+fn split_off(tree: &mut Tree<Pane>, host: TileId, pane: TileId, dir: LinearDir, share: f32) {
+    let parent = tree.tiles.parent_of(host);
+    let tabs = tree.tiles.insert_tab_tile(vec![pane]);
+    let both = split(&mut tree.tiles, dir, (host, share), (tabs, 1.0 - share));
+    match parent.and_then(|id| tree.tiles.get_mut(id)) {
+        Some(Tile::Container(c)) => {
+            let _ = c.replace_child(host, both);
+            if let Container::Linear(l) = c {
+                l.shares.replace_with(host, both);
+            }
+        }
+        _ => tree.root = Some(both),
+    }
 }
 
 /// The main window, as it was left.
@@ -331,7 +368,10 @@ impl Dock {
             dock.screens = crate::screens::read(s.screens);
             for (name, tree) in s.trees {
                 let Ok(screen) = Screen::try_from(name) else { continue };
-                if let Some(tree) = read_tree(screen.tree_id(), tree, screen == Screen::Mission) {
+                if let Some(mut tree) = read_tree(screen.tree_id(), tree, screen == Screen::Mission) {
+                    if s.offered < 1 && screen == Screen::Mission {
+                        offer_graph(&mut tree);
+                    }
                     dock.trees.insert(screen, tree);
                 }
             }
@@ -437,19 +477,8 @@ impl Dock {
         let Some(host) = host.and_then(|id| tree.tiles.parent_of(id)) else {
             return self.add(p, None);
         };
-        let parent = tree.tiles.parent_of(host);
         let pane = tree.tiles.insert_pane(p.into());
-        let tabs = tree.tiles.insert_tab_tile(vec![pane]);
-        let both = split(&mut tree.tiles, LinearDir::Vertical, (host, 0.6), (tabs, 0.4));
-        match parent.and_then(|id| tree.tiles.get_mut(id)) {
-            Some(Tile::Container(c)) => {
-                let _ = c.replace_child(host, both);
-                if let Container::Linear(l) = c {
-                    l.shares.replace_with(host, both);
-                }
-            }
-            _ => tree.root = Some(both),
-        }
+        split_off(tree, host, pane, LinearDir::Vertical, 0.6);
     }
 
     /// Save the layouts if they changed. Call it when no drag is going on.
@@ -471,6 +500,7 @@ impl Dock {
             sizes: self.sizes.iter().map(|(s, v)| ((*s).into(), *v)).collect(),
             window: self.window,
             kept: serde_json::to_value(&self.kept).unwrap_or_default(),
+            offered: OFFERED,
         };
         let Ok(text) = serde_json::to_string(&now) else { return };
         if text != self.saved {
@@ -525,6 +555,27 @@ mod tests {
         std::fs::remove_file(file).unwrap();
     }
 
+    /// A layout from before the Mission Graph gets it once; one the user arranged is left alone.
+    #[test]
+    fn the_graph_comes_once() {
+        let file = file("graph");
+        let mut d = Dock::new(Some(file.clone()));
+        d.screen = Screen::Mission;
+        assert!(d.is_open(Panel::MissionGraph));
+        d.toggle(Panel::MissionGraph);
+        d.save();
+        assert!(!Dock::new(Some(file.clone())).is_open(Panel::MissionGraph), "closed by the user");
+        let old = std::fs::read_to_string(&file).unwrap().replace("\"offered\":1", "\"offered\":0");
+        std::fs::write(&file, old).unwrap();
+        let mut d = Dock::new(Some(file.clone()));
+        assert!(d.is_open(Panel::MissionGraph) && d.is_open(Panel::Waypoints) && d.is_open(Panel::PlanMap));
+        std::fs::remove_file(file).unwrap();
+        let mut own = Screen::Flight.default_tree();
+        let was = tiling::panes(&own).len();
+        offer_graph(&mut own);
+        assert_eq!(tiling::panes(&own).len(), was);
+    }
+
     /// A panel this version doesn't know goes, a panel saved by its name alone stays.
     #[test]
     fn a_layout_from_another_version_is_kept() {
@@ -535,6 +586,9 @@ mod tests {
             .replace("Waypoints", "Hologram");
         assert!(text.contains("Hologram"));
         let read = read_tree(tree.id(), serde_json::from_str(&text).unwrap(), true).unwrap();
-        assert_eq!(tiling::panes(&read).into_iter().map(|p| p.1).collect::<Vec<_>>(), [Panel::PlanMap.into()]);
+        assert_eq!(
+            tiling::panes(&read).into_iter().map(|p| p.1).collect::<Vec<_>>(),
+            [Panel::PlanMap.into(), Panel::MissionGraph.into()]
+        );
     }
 }

@@ -13,7 +13,7 @@ use mcs_vehicle::mission as protocol;
 use super::overlay_ui::plural;
 use crate::plan::{KINDS, Mode, Plan};
 
-const GENERATOR: &str = concat!("MCS native ", env!("CARGO_PKG_VERSION"));
+pub(super) const GENERATOR: &str = concat!("MCS native ", env!("CARGO_PKG_VERSION"));
 
 /// A plan, a list or a flight log with one in it.
 pub fn read(path: &Path) -> Result<LoadedFile, String> {
@@ -106,7 +106,7 @@ impl Save {
         let whole = |format| convert::write(plan, format, &name, vehicle, GENERATOR);
         let put = |path: &Path, text: &str| {
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            crate::dock::write_whole(path, text.as_bytes()).map_err(|e| format!("{name}: {e}"))
+            super::kept::write(path, text.as_bytes()).map_err(|e| format!("{name}: {e}"))
         };
         let (text, warnings) = match self {
             Self::Plan => whole(Format::Mission),

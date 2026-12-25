@@ -641,6 +641,10 @@ fn muted_line(text: String, t: &Theme) -> TipLine {
 }
 
 impl GraphPanel {
+    pub fn new(copy: String) -> Self {
+        Self { copy, ..Default::default() }
+    }
+
     fn kind_key(&self) -> Key<GraphKind> {
         KIND.at(&self.copy)
     }

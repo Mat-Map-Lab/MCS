@@ -307,7 +307,7 @@ fn stations(ui: &mut Ui, plan: &mut Plan, home: Option<LatLon>, report: Option<&
             4 => changed |= height(ui, p.id, &mut p.height),
             5 => live_cell(ui, live(Station::Point(p.id), p.enabled), units),
             _ => {
-                let id = egui::Id::unique(("remove station", p.id));
+                let id = ui.scope_id().with(("remove station", p.id));
                 if remove_button(ui, id, "Remove this ground station from the plan") {
                     gone = Some(p.id);
                 }

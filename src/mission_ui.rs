@@ -21,6 +21,7 @@ use mcs_vehicle::modes::Firmware;
 
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
+use crate::dock::Screen;
 use crate::mission::analysis::Analysis;
 use crate::mission::files::{self, Save};
 use crate::mission::holds::{self, HomeMatch};
@@ -172,6 +173,12 @@ pub struct MissionPanel {
     pub vehicles_revision: u64,
     /// A .kml read, waiting for what it is to become.
     kml: Option<(PathBuf, Vec<Shape>)>,
+    /// What each panel is at, by its screen and copy.
+    views: BTreeMap<(Screen, String), View>,
+}
+
+#[derive(Default)]
+struct View {
     table: Table,
     survey: SurveyPanel,
 }
@@ -541,7 +548,19 @@ impl MissionPanel {
 
     // ------------------------------------------------------------ the panel
 
-    pub fn ui(&mut self, ui: &mut Ui, plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
+    /// `at`: the screen and copy of the panel.
+    #[allow(clippy::too_many_arguments)]
+    pub fn ui(&mut self, ui: &mut Ui, at: (Screen, &str), plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
+        // Taken out while it is used beside `self`.
+        let key = (at.0, at.1.to_string());
+        let mut view = self.views.remove(&key).unwrap_or_default();
+        view.table.copy.clone_from(&key.1);
+        self.panel(ui, &mut view, plan, c, s, target, a);
+        self.views.insert(key, view);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn panel(&mut self, ui: &mut Ui, view: &mut View, plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
         let vehicle_home = target.sysid.and_then(|id| reported_home(s, id));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
@@ -554,25 +573,24 @@ impl MissionPanel {
                 }
                 Mode::Survey => survey_ui::toolbar(ui, plan),
                 Mode::Gcs => gcs_ui::toolbar(ui, plan),
-                Mode::Mission | Mode::Fence | Mode::Rally => self.toolbar(ui, plan, c, target, vehicle_home),
+                Mode::Mission | Mode::Fence | Mode::Rally => self.toolbar(ui, &view.table.copy, plan, c, target, vehicle_home),
             }
         });
-        self.ask_kml(ui.ctx(), plan, c);
         match plan.mode() {
             Mode::Overlay => overlay_ui::ui(ui, plan),
-            Mode::Survey => self.survey.ui(ui, plan),
+            Mode::Survey => view.survey.ui(ui, plan),
             Mode::Gcs => gcs_ui::ui(ui, plan, vehicle_home.map(|h| (h.0, h.1)), None),
             Mode::Mission | Mode::Fence | Mode::Rally => {
                 let k = plan.active();
                 let all = ui.available_rect_before_wrap();
                 let (table, summary) = all.split_top_bottom_at_y(all.bottom() - 22.0);
-                ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| self.table.ui(ui, plan, k, a));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| view.table.ui(ui, plan, k, a));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(summary), |ui| summary_line(ui, plan, k, a));
             }
         }
     }
 
-    fn toolbar(&mut self, ui: &mut Ui, plan: &mut Plan, c: &Commands, target: Target, vehicle_home: Option<Place>) {
+    fn toolbar(&mut self, ui: &mut Ui, copy: &str, plan: &mut Plan, c: &Commands, target: Target, vehicle_home: Option<Place>) {
         let k = plan.active();
         if let Some(id) = target.sysid {
             ui.weak("For");
@@ -587,7 +605,7 @@ impl MissionPanel {
         ui.separator();
         edit_buttons(ui, plan, k, vehicle_home);
         ui.separator();
-        let raw = RAW.at(&self.table.copy);
+        let raw = RAW.at(copy);
         let mut on = raw.get();
         let hint = "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle";
         if ui.checkbox(&mut on, "Raw P1–P4").on_hover_text(hint).changed() {
@@ -752,7 +770,7 @@ impl MissionPanel {
     }
 
     /// What the .kml file just read is to become.
-    fn ask_kml(&mut self, ctx: &egui::Context, plan: &mut Plan, c: &Commands) {
+    pub fn ask_kml(&mut self, ctx: &egui::Context, plan: &mut Plan, c: &Commands) {
         let Some((path, shapes)) = &self.kml else { return };
         let polygons = files::polygons(shapes);
         let answer = egui::Modal::new(egui::Id::unique("load-kml")).show(ctx, |ui| {
@@ -1234,7 +1252,7 @@ mod tests {
         let mut draw = |ui: &mut Ui, plan: &mut Plan| {
             let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), ui.ctx()));
             a.update(plan, None, crate::mission::analysis::Rally::Plan, ui.ctx());
-            panel.ui(ui, plan, &c, None, target, a);
+            panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a);
         };
         let mut h = Hand::new(plan);
         h.idle(&mut draw);

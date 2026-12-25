@@ -14,6 +14,7 @@ use crate::map_edit::{MissionLayer, Space, View};
 use crate::map_ui::{self, MapCx, MapUi, cursor, guided, jump, layers, vehicles};
 use crate::map_world::{MapWorld, Track};
 use crate::mission::geo::LatLon;
+use crate::mission::kept::last_home;
 use crate::mission::layers::{self as lists, Role};
 use crate::motion::Pose;
 use crate::plan::Plan;
@@ -190,8 +191,9 @@ impl MapView {
         let keep = camera.is_none();
         let map_type = map_type.or_else(|| MapType::from_id(&keys.map_type.get())).unwrap_or(MapType::Satellite);
         let left = || keys.view.get().and_then(|v| v.camera());
-        // Meigs Field, MCS's default location.
-        let camera = camera.or_else(left).unwrap_or_else(|| Camera::at(41.859_374_7, -87.608_471_8, 15.0));
+        // Never moved: at the last home, else Meigs Field, MCS's default location.
+        let (lat, lon) = last_home().unwrap_or((41.859_374_7, -87.608_471_8));
+        let camera = camera.or_else(left).unwrap_or_else(|| Camera::at(lat, lon, 15.0));
         let mut map = Self {
             camera,
             follow: keep && keys.follow.get(),

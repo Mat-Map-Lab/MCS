@@ -37,7 +37,8 @@ panels! {
     Messages, "Messages", Flight, Many, Rest;
     Status, "Status", Flight, Many, Rest;
     PlanMap, "Mission Map", Mission, Many, First;
-    Waypoints, "Mission", Mission, One, Rest;
+    Waypoints, "Mission", Mission, Many, Rest;
+    MissionGraph, "Mission Graph", Mission, Many, First;
     LogMap, "Log Map", Review, One, First;
     LogGraph, "Log Graph", Review, One, First;
     LogParams, "Log Parameters", Review, One, Rest;

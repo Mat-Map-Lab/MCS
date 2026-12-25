@@ -59,7 +59,7 @@ mod top_bar;
 pub mod units;
 pub mod vehicle;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -89,6 +89,9 @@ use mcs_mission::MissionKind;
 use messages::{Inbox, Messages};
 use mission::analysis::{Analysis, Rally};
 use mission::fallbacks::fallback_params;
+use mission::geo::LatLon;
+use mission::graph_ui::GraphPanel;
+use mission::kept::{self, Kept};
 use mission::table::selected_legs;
 use mission_ui::{MissionPanel, Target};
 use motion::{Attitude, Fix};
@@ -208,6 +211,10 @@ struct App {
     plan: Plan,
     mission: MissionPanel,
     home_ground: HomeGround,
+    kept: Kept,
+    /// The Mission Graphs, by screen and copy, and where one is pointed at (for the maps).
+    graphs: BTreeMap<(Screen, String), GraphPanel>,
+    graph_at: Option<LatLon>,
     dock: Dock,
     settings: SetupScreen,
     vehicle: SetupScreen,
@@ -245,6 +252,9 @@ impl App {
         if let Some(f) = settings::file().filter(|_| o.bench.is_none()) {
             settings::open(&f);
         }
+        // Benchmarks and made-up missions keep nothing.
+        let real = o.bench.is_none() && o.fake_mission.is_none();
+        let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
         let mut connection = Connection::new(o.lan);
         data_dir::start();
         settings_ui::link::start(&hub);
@@ -273,6 +283,10 @@ impl App {
         units::apply(&cc.egui_ctx);
         net_ui::start(&cc.egui_ctx);
         let mut plan = Plan::as_left();
+        let (kept, problem) = kept_plan.restore(&mut plan);
+        if let Some(p) = problem {
+            toast::warn(&cc.egui_ctx, p);
+        }
         if let Some(n) = o.fake_mission {
             plan.replace_mission(bench::mission(n));
         }
@@ -311,6 +325,9 @@ impl App {
             plan,
             mission,
             home_ground: HomeGround::default(),
+            kept,
+            graphs: BTreeMap::new(),
+            graph_at: None,
             failed: BTreeSet::new(),
             ask_close: false,
             close: o.bench.is_some() || o.screenshot.is_some(),
@@ -526,9 +543,12 @@ impl App {
             services,
             params,
             shared,
+            graphs,
+            graph_at,
             ..
         } = self;
         let v = selected(snapshot.as_ref(), self.selected);
+        let mut pointed = None;
         let cx = MapCx {
             snapshot: snapshot.as_ref(),
             vehicle: v,
@@ -539,7 +559,7 @@ impl App {
                 read,
                 of_vehicle,
                 of_plan,
-                graph: None,
+                graph: *graph_at,
             },
         };
         // Closed and opened again, it gets another chance.
@@ -557,7 +577,7 @@ impl App {
                 copy: at.copy.clone(),
             };
             // A window has its own keys.
-            if matches!(p, Panel::PlanMap | Panel::Waypoints) && ui.ctx().viewport_id() != main {
+            if matches!(p, Panel::PlanMap | Panel::Waypoints | Panel::MissionGraph) && ui.ctx().viewport_id() != main {
                 mission_ui::shortcuts(ui.ctx(), plan);
             }
             if failed.contains(&pane) {
@@ -582,6 +602,12 @@ impl App {
                     map.sim_start.keep(&mut o, at.screen);
                     sim::options::OPTIONS.set(&o);
                 }
+                Panel::MissionGraph => {
+                    ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
+                    let g = graphs.entry((at.screen, at.copy.clone())).or_insert_with(|| GraphPanel::new(at.copy.clone()));
+                    g.ui(ui, plan, of_plan);
+                    pointed = pointed.or(g.hover);
+                }
                 Panel::LogMap => review.map.ui(ui, &mut review.review, maps, &cx),
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
@@ -598,7 +624,7 @@ impl App {
                         Panel::Status => readouts::status(ui, v),
                         Panel::Messages => messages.ui(ui),
                         Panel::Actions => actions.ui(ui, v, v.and_then(|v| mission.on_vehicle(v.sysid, MissionKind::Mission)), commands),
-                        Panel::Waypoints => mission.ui(ui, plan, commands, snapshot.as_ref(), target, of_plan),
+                        Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan),
                         Panel::Joystick => {
                             let snapshot = snapshot.as_ref();
                             services.joystick.ui(ui, Env { commands, snapshot, v });
@@ -616,7 +642,7 @@ impl App {
                         Panel::Inspector => debug.inspector(ui, commands),
                         Panel::SystemLog => debug.system_log(ui),
                         // Drawn above, up to the edges.
-                        Panel::Map | Panel::PlanMap | Panel::Hud | Panel::Parameters | Panel::ParamGroups => {}
+                        Panel::Map | Panel::PlanMap | Panel::MissionGraph | Panel::Hud | Panel::Parameters | Panel::ParamGroups => {}
                         Panel::LogMap | Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => {}
                     });
                 }
@@ -624,9 +650,13 @@ impl App {
             if drawn.is_err() {
                 log::error!("the {} panel panicked", p.title());
                 maps.forget(at.screen, &pane);
+                graphs.remove(&(at.screen, at.copy.clone()));
                 failed.insert(pane);
             }
         });
+        if std::mem::replace(graph_at, pointed) != pointed {
+            ui.ctx().request_repaint();
+        }
         self.maps.end();
         // A click on a vehicle.
         self.selected = self.maps.world.selected;
@@ -671,9 +701,9 @@ impl App {
         self.panels(ui);
     }
 
-    /// Unsaved changes: ask before the window closes.
+    /// Changes that won't be there at the next start: ask before the window closes.
     fn closing(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_dirty() {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_dirty() && !self.kept.works() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.ask_close = true;
         }
@@ -794,6 +824,9 @@ impl eframe::App for App {
         self.poll_setup(&ctx);
         self.home_ground.poll(&mut self.plan, &self.heights, &ctx);
         self.work_out(&ctx);
+        if let Some(problem) = self.kept.poll(&self.plan, &ctx) {
+            toast::warn(&ctx, problem);
+        }
         let env = Env {
             commands: &self.commands,
             snapshot: self.snapshot.as_ref(),
@@ -805,7 +838,8 @@ impl eframe::App for App {
         }
         self.services.poll(env, &mut self.plan, &mut self.mission, &mut self.dock.screen, &ctx);
         // Only where the plan is seen: Delete must not reach it from another screen.
-        if self.dock.kind() == Screen::Mission || self.dock.shows_here(Panel::PlanMap) || (self.maps.planning() && self.dock.shows_here(Panel::Map)) {
+        let shown = [Panel::PlanMap, Panel::Waypoints, Panel::MissionGraph].iter().any(|p| self.dock.shows_here(*p));
+        if self.dock.kind() == Screen::Mission || shown || (self.maps.planning() && self.dock.shows_here(Panel::Map)) {
             mission_ui::shortcuts(&ctx, &mut self.plan);
         }
         ui.spacing_mut().item_spacing.y = 0.0;
@@ -827,6 +861,7 @@ impl eframe::App for App {
             ui.painter().rect_filled(bar, 0.0, theme::of(&ctx).bg_bar);
             ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(egui::vec2(6.0, 2.0))), |ui| self.status(ui));
         }
+        self.mission.ask_kml(&ctx, &mut self.plan, &self.commands);
         self.mission.toast(&ctx);
         self.params.dialogs(&ctx);
         self.services.overlay(&ctx);
@@ -864,6 +899,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
+        self.kept.stop(&self.plan);
         self.services.stop();
         services::store::flush();
         self.maps.save();

@@ -851,11 +851,8 @@ impl Plan {
     }
 
     /// The plan kept from the last run.
-    pub fn restore(&mut self, file: PlanFile, dirty: [bool; 3], path: Option<PathBuf>) {
+    pub fn restore(&mut self, file: PlanFile, path: Option<PathBuf>) {
         self.put_file(file, false, &KINDS);
-        for (k, dirty) in KINDS.into_iter().zip(dirty) {
-            self.doc_mut(k).dirty = dirty;
-        }
         self.path = path;
     }
 

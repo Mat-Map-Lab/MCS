@@ -14,6 +14,7 @@ pub mod ground_check;
 pub mod holds;
 pub mod home_ground;
 pub mod jumps;
+pub mod kept;
 pub mod layers;
 pub mod map_menu;
 pub mod overlay_ui;

@@ -227,7 +227,7 @@ pub fn ui(ui: &mut Ui, plan: &mut Plan) {
                     if ui.button("Zoom").on_hover_text("Zoom the maps to this overlay").clicked() {
                         fit = Some(shape_points(&o.shapes));
                     }
-                    let id = egui::Id::unique(("remove overlay", o.id));
+                    let id = ui.scope_id().with(("remove overlay", o.id));
                     if remove_button(ui, id, "Remove this overlay from the maps") {
                         gone = Some(o.id);
                     }
