@@ -43,7 +43,10 @@ cargo test -p mcs-vehicle                 # one crate
 cargo clippy --all-targets --no-deps -- -D warnings
 ```
 Local builds are debug builds: `--release` only to measure drawing (`mcs-gpu`), it is slow to build.
+
+## Running everything: CI does it
 CI (`.github/workflows/check.yml`) runs on every PR: formatting, clippy, `cargo test --workspace` on
-Windows and Linux, the notices, `scripts/check-agents.mjs`. Don't run it all before a commit or wait for
-CI unless asked: run what your change needs. What CI only verifies you make yourself: the notices
-after a dependency change (`mcs-packaging`).
+Windows and Linux, the notices, `scripts/check-agents.mjs`.
+- Don't run the tests before a commit or PR, or wait for CI, unless asked.
+- Run a single test only when it helps the work, such as the one you are writing.
+- What CI only verifies you make yourself: the notices after a dependency change (`mcs-packaging`).

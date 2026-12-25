@@ -37,7 +37,8 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
 - A PR with a visible UI change has before / after screenshots (open map sources only) attached
   with `gh … --attach`, never committed: `drive-mcs`.
 - Commits are formatted by the pre-commit hook, only the files you change: `mcs-format`.
-- CI runs the checks on every PR: don't run them all first or wait for CI unless asked. After editing
+- CI runs the tests and checks on every PR: don't run them first (a single test only when it helps the
+  work, such as the one you are writing) or wait for CI, unless asked: `mcs-tests`. After editing
   AGENTS.md or a skill, `node scripts/check-agents.mjs` passes before you push: `mcs-skills`.
 
 ## Skills: read the one for your task
