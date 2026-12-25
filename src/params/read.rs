@@ -67,7 +67,7 @@ impl Params {
     /// `component`: its name, when it isn't an autopilot.
     pub(super) fn refresh(&self, of: Component, component: Option<String>) {
         let link = self.0.hub.link_id();
-        {
+        let read = {
             let mut s = self.state();
             if s.view.loading.is_some() {
                 return;
@@ -80,10 +80,16 @@ impl Params {
                 s.view.waiting_for_disarm.take_if(|w| *w == of.sysid);
             }
             self.0.cancel.store(false, Ordering::Relaxed);
-        }
+            s.read += 1;
+            s.read_on = link;
+            s.read
+        };
         self.away("param-read", move |me| {
-            let result = me.download(of);
+            let result = me.download(of, read);
             let mut s = me.state();
+            if s.read != read {
+                return; // its link is gone
+            }
             s.view.loading = None;
             match result {
                 Ok(Some(set)) => {
@@ -110,6 +116,7 @@ impl Params {
                     s.view.list = Arc::new(list.with(set.params));
                 }
                 Ok(None) => s.view.error = Some("Reading cancelled".into()),
+                Err(_) if me.0.hub.link_id() != link => {} // no news of a vehicle that is gone
                 Err(e) => {
                     s.view.error = Some(e.clone());
                     drop(s);
@@ -119,18 +126,21 @@ impl Params {
         });
     }
 
-    /// None: cancelled.
-    fn download(&self, of: Component) -> Result<Option<ParamSet>, String> {
+    /// The read numbered `read`. None: cancelled.
+    fn download(&self, of: Component, read: u64) -> Result<Option<ParamSet>, String> {
         let progress = |done, total| {
-            if self.0.cancel.load(Ordering::Relaxed) {
+            let mut s = self.state();
+            if s.read != read || self.0.cancel.load(Ordering::Relaxed) {
+                drop(s);
                 // Unwinds without a panic message; it frees what the download holds.
                 resume_unwind(Box::new(Cancelled));
             }
-            self.state().view.loading = Some((done, total));
+            s.view.loading = Some((done, total));
+            drop(s);
             self.0.ctx.request_repaint();
         };
-        let read = || params::download(&self.0.hub, of.sysid, Some(of.compid), &progress);
-        match catch_unwind(AssertUnwindSafe(read)) {
+        let run = || params::download(&self.0.hub, of.sysid, Some(of.compid), &progress);
+        match catch_unwind(AssertUnwindSafe(run)) {
             Ok(_) if self.0.cancel.load(Ordering::Relaxed) => Ok(None),
             Ok(r) => r.map(Some),
             Err(e) if e.is::<Cancelled>() => Ok(None),
@@ -297,6 +307,11 @@ impl Params {
 
 fn new_link(s: &mut State, link: u64) {
     s.view.link = link;
+    if s.view.loading.is_some() && s.read_on != link {
+        // Left behind: it holds up no read on this link.
+        s.read += 1;
+        s.view.loading = None;
+    }
     s.handled.clear();
     s.due.clear();
     s.asked = BTreeSet::new();
