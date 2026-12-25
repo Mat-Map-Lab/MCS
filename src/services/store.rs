@@ -99,6 +99,12 @@ fn write_all(rx: &Receiver<Write>) {
 }
 
 fn send(w: Write) {
+    if !crate::platform::DESKTOP {
+        let (tx, rx) = channel();
+        let _ = tx.send(w);
+        drop(tx);
+        return write_all(&rx);
+    }
     let _ = writer().lock().unwrap_or_else(PoisonError::into_inner).send(w);
 }
 

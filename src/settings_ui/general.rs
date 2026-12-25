@@ -10,6 +10,7 @@ use super::spoken;
 use super::theme_page::ThemeSection;
 use crate::coords::{self, Format};
 use crate::motion;
+use crate::platform;
 use crate::setup_screen::{Body, Cx, check, note, rule, section, section_with};
 use crate::{theme, units};
 
@@ -50,23 +51,31 @@ pub struct General {
 impl Body for General {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         units_section(ui);
-        section(ui, "Motion smoothing", |ui| {
-            rule(ui);
-            let mut on = motion::SMOOTHING.get();
-            let about = "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from \
-                         the last speed and turn rate. Untick to see each value as reported, in steps.";
-            if check(ui, &mut on, "Smooth vehicle motion between telemetry messages", about) {
-                motion::SMOOTHING.set(&on);
-            }
-        });
-        link::connection(ui, &cx.commands.hub);
-        link::gcs_id(ui, cx);
-        link::sleep(ui, cx);
-        spoken::ui(ui);
-        self.logs.ui(ui, &cx.commands.hub);
+        if platform::edition() != platform::Edition::Planner {
+            smoothing(ui);
+        }
+        if platform::DESKTOP {
+            link::connection(ui, &cx.commands.hub);
+            link::gcs_id(ui, cx);
+            link::sleep(ui, cx);
+            spoken::ui(ui);
+            self.logs.ui(ui, &cx.commands.hub);
+        }
         self.map.ui(ui);
         self.theme.ui(ui);
     }
+}
+
+fn smoothing(ui: &mut Ui) {
+    section(ui, "Motion smoothing", |ui| {
+        rule(ui);
+        let mut on = motion::SMOOTHING.get();
+        let about = "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from \
+                     the last speed and turn rate. Untick to see each value as reported, in steps.";
+        if check(ui, &mut on, "Smooth vehicle motion between telemetry messages", about) {
+            motion::SMOOTHING.set(&on);
+        }
+    });
 }
 
 /// A named row with its control and a remark at the right (the app's units table).

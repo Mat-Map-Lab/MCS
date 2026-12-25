@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::files::GENERATOR;
 use super::geo::{LatLon, home_set};
 use crate::plan::Plan;
+use crate::platform;
 use crate::settings::Key;
 
 /// At most one save this long after a change (a drag makes many).
@@ -140,6 +141,8 @@ pub struct Kept {
     save: Option<Sender<PlanFile>>,
     failed: Option<Receiver<Option<String>>>,
     thread: Option<JoinHandle<()>>,
+    /// In a page, which has no threads: writes what was sent.
+    in_page: Option<Box<dyn FnMut()>>,
     /// The plan's revision last looked at, and what was sent then.
     revision: u64,
     last: Option<PlanFile>,
@@ -157,13 +160,9 @@ impl Kept {
         let (failed_tx, failed) = channel();
         let Some(file) = file else { return Reading { found, kept: Self::default() } };
         let ctx = ctx.clone();
-        let work = move || {
-            let f = read(&file);
-            let keep_off = f.keep_off;
-            if found_tx.send(f).is_err() || keep_off {
-                return;
-            }
-            let mut said = false;
+        let mut said = false;
+        let from = file.clone();
+        let mut write_all = move || {
             while let Ok(mut plan) = plans.recv() {
                 // Only the newest of those that came while one was written.
                 while let Ok(newer) = plans.try_recv() {
@@ -177,6 +176,23 @@ impl Kept {
                     let _ = failed_tx.send(error.map(|e| format!("The plan couldn't be kept for the next run: {e}")));
                     ctx.request_repaint();
                 }
+            }
+        };
+        if !platform::DESKTOP {
+            let _ = found_tx.send(read(&from));
+            let kept = Self {
+                save: Some(save),
+                failed: Some(failed),
+                in_page: Some(Box::new(write_all)),
+                ..Self::default()
+            };
+            return Reading { found, kept };
+        }
+        let work = move || {
+            let f = read(&from);
+            let keep_off = f.keep_off;
+            if found_tx.send(f).is_ok() && !keep_off {
+                write_all();
             }
         };
         let thread = std::thread::Builder::new().name("kept-plan".into()).spawn(work);
@@ -233,6 +249,17 @@ impl Kept {
         if self.last.as_ref() != Some(&now) || self.broken {
             self.last = Some(now.clone());
             let _ = save.send(now);
+            if let Some(write) = &mut self.in_page {
+                write();
+            }
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn keep_now(&mut self, plan: &Plan) {
+        if plan.revision != self.revision || self.due.is_some() {
+            self.revision = plan.revision;
+            self.keep(plan);
         }
     }
 

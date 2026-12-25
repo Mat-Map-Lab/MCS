@@ -176,6 +176,9 @@ pub fn start(home: PathBuf, o: Outside, ready: impl FnOnce(Arc<Host>) + Send + '
             host.refresh(done.unwrap_or_else(|_| Err("MCS had a problem with this".into())).err());
         }
     };
+    if !crate::platform::DESKTOP {
+        return acts;
+    }
     if let Err(e) = std::thread::Builder::new().name("plugins".into()).spawn(work) {
         log::error!("plugins can't run: {e}");
     }

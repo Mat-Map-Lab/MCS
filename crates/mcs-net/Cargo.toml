@@ -24,6 +24,10 @@ rustls = { version = "0.23.46", default-features = false, features = ["std"] }
 # std for the browser (lib.rs).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 mcs-web-std = { path = "../mcs-web-std" }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["AbortSignal", "Headers", "RequestCredentials", "RequestInit", "Response", "Window"] }
 
 [target."cfg(windows)".dependencies]
 # metered.rs: GetNetworkConnectivityHint (loaded at run time); proxy.rs: the system proxy

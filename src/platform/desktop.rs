@@ -3,14 +3,21 @@
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use super::{FileDialog, Next};
+use super::{Edition, FileDialog, Next};
+
+pub const fn edition() -> Edition {
+    Edition::Desktop
+}
 
 /// Do `work` beside the UI. An error: it won't be done.
 pub fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()> {
     std::thread::Builder::new().name(name.into()).spawn(work).map(drop)
 }
+
+/// A shorter pause is slept, exactly, and a wake waits for its end.
+const EXACT: Duration = Duration::from_millis(20);
 
 #[derive(Default)]
 struct Signal {
@@ -44,6 +51,13 @@ impl Worker {
                             if left.is_zero() {
                                 break;
                             }
+                            // Windows wakes a wait only every ~15 ms: too late for the telemetry.
+                            if left < EXACT {
+                                drop(state);
+                                std::thread::sleep(left);
+                                state = s.state.lock().unwrap_or_else(PoisonError::into_inner);
+                                continue;
+                            }
                             s.changed.wait_timeout(state, left).unwrap_or_else(PoisonError::into_inner).0
                         }
                         _ => s.changed.wait(state).unwrap_or_else(PoisonError::into_inner),
@@ -61,6 +75,13 @@ impl Worker {
     pub fn wake(&self) {
         self.0.state.lock().unwrap_or_else(PoisonError::into_inner).0 = true;
         self.0.changed.notify_one();
+    }
+}
+
+impl Worker {
+    /// Goes on until it answers [`Next::Stop`].
+    pub fn detach(self) {
+        std::mem::forget(self);
     }
 }
 

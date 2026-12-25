@@ -148,11 +148,23 @@ from the opposite one.
 
 ## Browser
 
-The web planner and the demo are to be this app as WebAssembly, in the same PR. *In progress*, first
-the planner, then the demo. The whole app compiles for `wasm32-unknown-unknown`, and a check keeps it so.
-No page has run yet. How it works: `src/platform/` (work beside the UI, file dialogs) and
-`crates/mcs-web-std` (a clock, files kept in the browser's storage). #184 is the related "Web browser"
-relay endpoint.
+The web planner and the demo are this app as WebAssembly, in the same PR. *In progress*. The whole app
+compiles for `wasm32-unknown-unknown`, and a check keeps it so. How it works: `src/platform/` (which
+edition it is, work beside the UI, file dialogs), `crates/mcs-web-std` (a clock, files kept in the
+browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
+
+- Runs in a page, on WebGL2: the planner with its maps in 2D and 3D, table, tools, graph, Antenna LOS and
+  settings; the plan is kept between visits. A page has no threads, so long work goes in parts
+  (`Worker::request_in_parts` in `src/mission/worker.rs`).
+- Left out because a browser can't do it, or its owners don't allow it: links, firmware, plugins, joystick,
+  video, logs, folders, pop-out windows, radar loops, Google and Bing maps, UI profiles.
+- Missing: the demo's simulated vehicle (the demo opens with none), hiding the VEHICLE pages a page can't
+  use, the phone layout, taking over the plan and settings of the old planner, the website and the release
+  files, the planner's container.
+- Not tried: WebGPU, Firefox, Safari, phones, a Load / Save / Export by hand.
+- The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).
+
+#184 is the related "Web browser" relay endpoint.
 
 ## Release
 
@@ -166,8 +178,8 @@ relay endpoint.
   -f packages=true`.
 - Linux symbols on tabs and buttons: from DejaVu Sans (`src/theme.rs`; the packages depend on it), and from
   Noto Emoji (OFL) and emoji-icon-font (MIT), which egui's `monochrome_emoji_fonts` puts into the Linux program
-  only (0.7 MB). Bundling these two is a choice that can be reversed: remove the `egui` line for Linux in
-  `Cargo.toml`, and ⌖ ⏮ ⏸ 📁 📄 📌 🔒 🔓 need drawn icons instead.
+  and the browser build only (0.7 MB). Bundling these two is a choice that can be reversed: remove the `egui` lines for Linux and
+  wasm32 in `Cargo.toml`, and ⌖ ⏮ ⏸ 📁 📄 📌 🔒 🔓 need drawn icons instead.
 - On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
 - Linux prereleases have `~` in the version (`0.11.0~nightly…`), so that the release sorts after them.
 - Every bundled package has its license text (`THIRD-PARTY-NOTICES.txt`).

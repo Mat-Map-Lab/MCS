@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
@@ -19,6 +19,7 @@ use super::radii::mission_radii;
 use super::terrain_legs::*;
 use crate::heights::HeightSource;
 use crate::plan::{Item, get_field};
+use crate::platform::{Next, Worker};
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -87,8 +88,6 @@ struct Heights {
     no_data: HashMap<Cell, Instant>,
     /// Goes up when what is known is thrown away: answers asked for before are dropped.
     epoch: u64,
-    started: bool,
-    stop: bool,
 }
 
 impl Heights {
@@ -126,8 +125,8 @@ impl Heights {
 struct Shared {
     source: Arc<dyn HeightSource>,
     heights: Mutex<Heights>,
-    /// Something is wanted, or it is time to stop.
-    work: Condvar,
+    /// Looks up what is wanted; started with the first that is.
+    worker: Mutex<Option<Worker>>,
     revision: AtomicU64,
     wake: Box<dyn Fn() + Send + Sync>,
 }
@@ -139,11 +138,11 @@ pub struct Ground(Arc<Shared>);
 impl Ground {
     /// `wake`: heights arrived (called from the thread, at most ~10 times a second).
     pub fn new(source: Arc<dyn HeightSource>, wake: impl Fn() + Send + Sync + 'static) -> Self {
-        let (heights, work, revision) = Default::default();
+        let (heights, worker, revision) = Default::default();
         Self(Arc::new(Shared {
             source,
             heights,
-            work,
+            worker,
             revision,
             wake: Box::new(wake),
         }))
@@ -182,15 +181,9 @@ impl Ground {
             out = f(out, g);
         }
         if new {
-            if !h.started {
-                h.started = true;
-                let shared = self.0.clone();
-                if let Err(e) = std::thread::Builder::new().name("mission-ground".into()).spawn(move || look_up(&shared)) {
-                    log::error!("the mission's ground lookup could not start: {e}");
-                    h.started = false;
-                }
-            }
-            self.0.work.notify_one();
+            drop(h);
+            let start = || Worker::start("mission-ground", look_up(self.0.clone()));
+            lock(&self.0.worker).get_or_insert_with(start).wake();
         }
         out
     }
@@ -215,8 +208,6 @@ impl Ground {
         self.forget(|h| {
             *h = Heights {
                 epoch: h.epoch,
-                started: h.started,
-                stop: h.stop,
                 ..Heights::default()
             }
         });
@@ -230,24 +221,26 @@ impl Ground {
             h.epoch += 1;
         }
         self.0.revision.fetch_add(1, Ordering::Release);
-        self.0.work.notify_one();
+        if let Some(w) = &*lock(&self.0.worker) {
+            w.wake();
+        }
         (self.0.wake)();
     }
 }
 
 impl Drop for Ground {
     fn drop(&mut self) {
-        lock(&self.0.heights).stop = true;
-        self.0.work.notify_one();
+        // Its step holds the heights too.
+        drop(lock(&self.0.worker).take());
     }
 }
 
-fn look_up(s: &Shared) {
+fn look_up(s: Arc<Shared>) -> impl FnMut() -> Next + Send + 'static {
     // Since when there is news not told yet, and when some was told last.
     let mut news: Option<Instant> = None;
     let mut told: Option<Instant> = None;
-    let mut h = lock(&s.heights);
-    while !h.stop {
+    move || {
+        let mut h = lock(&s.heights);
         let now = Instant::now();
         let batch = h.batch(now);
         // Tell when there is nothing left to look up now, or it has been a while.
@@ -260,25 +253,13 @@ fn look_up(s: &Shared) {
             h = lock(&s.heights);
         }
         let Some((cell, keys)) = batch else {
-            if h.stop {
-                return;
-            }
             // `wake` ran unlocked: something may be wanted since.
             if h.wanted.keys().any(|c| h.waiting.get(c).is_none_or(|t| *t <= Instant::now())) {
-                continue;
+                return Next::Again;
             }
             let retry = h.wanted.keys().filter_map(|c| h.waiting.get(c)).min().copied();
             let tell = news.map(|_| told.map_or(now, |t| t + WAKE_EVERY));
-            h = match retry.into_iter().chain(tell).min() {
-                Some(t) => {
-                    s.work
-                        .wait_timeout(h, t.saturating_duration_since(Instant::now()))
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .0
-                }
-                None => s.work.wait(h).unwrap_or_else(PoisonError::into_inner),
-            };
-            continue;
+            return retry.into_iter().chain(tell).min().map_or(Next::Idle, Next::At);
         };
         let epoch = h.epoch;
         drop(h);
@@ -299,7 +280,7 @@ fn look_up(s: &Shared) {
         }
         h = lock(&s.heights);
         if h.epoch != epoch {
-            continue; // from the old source, or from before the maps went online: whoever needs them asks again
+            return Next::Again; // from the old source, or from before the maps went online: whoever needs them asks again
         }
         let mut new = !found.is_empty();
         h.known.extend(found);
@@ -318,6 +299,7 @@ fn look_up(s: &Shared) {
         if new {
             news.get_or_insert(now);
         }
+        Next::Again
     }
 }
 
@@ -681,15 +663,13 @@ struct Job {
     request: Option<Arc<Request>>,
     /// Ask again: a new request, or new ground.
     due: bool,
-    started: bool,
-    stop: bool,
+    worker: Option<Worker>,
     result: Arc<GroundCheckResult>,
 }
 
 #[derive(Default)]
 struct Jobs {
     job: Mutex<Job>,
-    work: Condvar,
     checking: AtomicBool,
 }
 
@@ -707,8 +687,12 @@ impl GroundCheck {
         let (jobs, wake): (Arc<Jobs>, Arc<dyn Fn() + Send + Sync>) = (Arc::default(), Arc::new(wake));
         let (j, w) = (jobs.clone(), wake.clone());
         let ground = Ground::new(source, move || {
-            lock(&j.job).due = true;
-            j.work.notify_one();
+            let mut job = lock(&j.job);
+            job.due = true;
+            if let Some(w) = &job.worker {
+                w.wake();
+            }
+            drop(job);
             w();
         });
         Self {
@@ -728,16 +712,8 @@ impl GroundCheck {
         let mut job = lock(&self.jobs.job);
         job.request = Some(Arc::new(r));
         job.due = true;
-        if !job.started {
-            job.started = true;
-            let (ground, jobs, wake) = (self.ground.clone(), self.jobs.clone(), self.wake.clone());
-            let run = move || run_checks(&ground, &jobs, &*wake);
-            if let Err(e) = std::thread::Builder::new().name("mission-check".into()).spawn(run) {
-                log::error!("the mission's ground check could not start: {e}");
-                job.started = false;
-            }
-        }
-        self.jobs.work.notify_one();
+        let start = || Worker::start("mission-check", run_checks(self.ground.clone(), self.jobs.clone(), self.wake.clone()));
+        job.worker.get_or_insert_with(start).wake();
     }
 
     /// Nothing to check: no marks from now on.
@@ -758,23 +734,21 @@ impl GroundCheck {
 
 impl Drop for GroundCheck {
     fn drop(&mut self) {
-        lock(&self.jobs.job).stop = true;
-        self.jobs.work.notify_one();
+        drop(lock(&self.jobs.job).worker.take());
     }
 }
 
-fn run_checks(ground: &Ground, jobs: &Jobs, wake: &(dyn Fn() + Send + Sync)) {
+fn run_checks(ground: Arc<Ground>, jobs: Arc<Jobs>, wake: Arc<dyn Fn() + Send + Sync>) -> impl FnMut() -> Next + Send + 'static {
     let mut last = HashMap::new();
-    let mut job = lock(&jobs.job);
-    while !job.stop {
+    move || {
+        let mut job = lock(&jobs.job);
         let Some(r) = job.request.clone().filter(|_| job.due) else {
-            job = jobs.work.wait(job).unwrap_or_else(PoisonError::into_inner);
-            continue;
+            return Next::Idle;
         };
         job.due = false;
         jobs.checking.store(true, Ordering::Release);
         drop(job);
-        let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(&r, ground, &mut last)));
+        let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(&r, &ground, &mut last)));
         job = lock(&jobs.job);
         jobs.checking.store(false, Ordering::Release);
         match checked {
@@ -783,11 +757,11 @@ fn run_checks(ground: &Ground, jobs: &Jobs, wake: &(dyn Fn() + Send + Sync)) {
                 job.result = Arc::new(result);
                 drop(job);
                 wake();
-                job = lock(&jobs.job);
             }
             Ok(_) => {}
             Err(_) => log::error!("the mission's ground check failed"),
         }
+        Next::Again
     }
 }
 

@@ -3,13 +3,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use eframe::egui;
 use mcs_map::srtm::Terrain;
 
 use crate::heights::HeightSource;
 use crate::plan::{GroundAsked, Plan};
+use crate::platform::{Next, Worker};
 
 /// A home put on the map gets the height of the ground there, as in the app: waypoint altitudes
 /// are measured from it. Looked up off the UI thread, once more when home moved meanwhile. So does
@@ -53,7 +54,7 @@ impl HomeGround {
             return;
         }
         let Some(at) = plan.home().map(|h| (h.x, h.y)) else { return };
-        self.job = lookup(at, heights, ctx);
+        self.job = Some(lookup(at, heights, ctx));
     }
 
     /// One at a time.
@@ -71,39 +72,29 @@ impl HomeGround {
             return ctx.request_repaint();
         }
         if let Some(of) = asked.first() {
-            self.runway = lookup(of.2, heights, ctx).map(|job| (*of, job));
+            self.runway = Some((*of, lookup(of.2, heights, ctx)));
         }
     }
 }
 
-fn lookup(at: (f64, f64), heights: &Arc<dyn HeightSource>, ctx: &egui::Context) -> Option<Lookup> {
+fn lookup(at: (f64, f64), heights: &Arc<dyn HeightSource>, ctx: &egui::Context) -> Lookup {
     let (tx, ground) = channel();
     let moved = Arc::new(AtomicBool::new(false));
     let (heights, ctx, stop) = (heights.clone(), ctx.clone(), moved.clone());
-    let spawned = std::thread::Builder::new().name("ground-height".into()).spawn(move || {
-        let mut alt = None;
-        for _ in 0..TRIES {
-            match heights.lookup(at.0, at.1) {
-                Terrain::Height(h) => alt = Some(h),
-                Terrain::Ocean => alt = Some(0.0),
-                Terrain::Downloading if !stop.load(Ordering::Relaxed) => {
-                    std::thread::sleep(RETRY);
-                    continue;
-                }
-                _ => {}
-            }
-            break;
-        }
+    let mut tries = 1..TRIES;
+    let ask = move || {
+        let alt = match heights.lookup(at.0, at.1) {
+            Terrain::Height(h) => Some(h),
+            Terrain::Ocean => Some(0.0),
+            Terrain::Downloading if !stop.load(Ordering::Relaxed) && tries.next().is_some() => return Next::At(Instant::now() + RETRY),
+            _ => None,
+        };
         let _ = tx.send(alt);
         ctx.request_repaint();
-    });
-    match spawned {
-        Ok(_) => Some(Lookup { ground, at, moved }),
-        Err(e) => {
-            log::error!("ground height not looked up: {e}");
-            None
-        }
-    }
+        Next::Stop
+    };
+    Worker::start("ground-height", ask).detach();
+    Lookup { ground, at, moved }
 }
 
 #[cfg(test)]

@@ -481,6 +481,10 @@ impl Joystick {
             emit,
             order: Arc::default(),
         };
+        // A page has no threads: the joystick stays off there.
+        if cfg!(target_arch = "wasm32") {
+            return Joystick { h, quit };
+        }
         let (hh, q) = (h.clone(), quit.clone());
         std::thread::Builder::new()
             .name("joystick".into())

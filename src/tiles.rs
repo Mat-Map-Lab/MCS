@@ -324,6 +324,8 @@ struct Shared {
 
 pub struct Loader {
     shared: Arc<Shared>,
+    #[cfg(target_arch = "wasm32")]
+    worker: crate::platform::Worker,
     done: Receiver<LoadedTile>,
 }
 
@@ -339,6 +341,9 @@ impl Loader {
         });
         let (tx, done) = channel();
         let on_loaded: Arc<dyn Fn() + Send + Sync> = Arc::new(on_loaded);
+        #[cfg(target_arch = "wasm32")]
+        let worker = crate::platform::Worker::start("tiles", in_page(shared.clone(), source, workers, tx, on_loaded));
+        #[cfg(not(target_arch = "wasm32"))]
         for i in 0..workers {
             let (shared, source, tx, on_loaded) = (shared.clone(), source.clone(), tx.clone(), on_loaded.clone());
             let spawned = std::thread::Builder::new()
@@ -348,7 +353,12 @@ impl Loader {
                 log::error!("tile worker {i} could not start: {e}");
             }
         }
-        Self { shared, done }
+        Self {
+            shared,
+            #[cfg(target_arch = "wasm32")]
+            worker,
+            done,
+        }
     }
 
     pub fn start_over(&self) -> u64 {
@@ -367,6 +377,8 @@ impl Loader {
         let n = q.wanted.len();
         drop(q);
         if n > 0 {
+            #[cfg(target_arch = "wasm32")]
+            self.worker.wake();
             self.shared.work.notify_all();
         }
     }
@@ -395,6 +407,67 @@ impl Drop for Loader {
     }
 }
 
+impl Queue {
+    /// The most wanted tile, its layer's name and the generation: to be loaded now.
+    fn next(&mut self) -> Option<(TileKey, Cow<'static, str>, u64)> {
+        while let Some(k) = self.wanted.pop() {
+            // Two maps can want the same one.
+            if self.busy.insert(k) {
+                return Some((k, MapLayer::numbered(k.layer).map_or(Cow::Borrowed(""), |l| l.name), self.generation));
+            }
+        }
+        None
+    }
+}
+
+/// [`work`] in a page, a tile a step. What the source has only asked its server for is asked again
+/// until it is there, `most` tiles at once.
+#[cfg(target_arch = "wasm32")]
+fn in_page(
+    shared: Arc<Shared>,
+    source: Arc<dyn TileSource>,
+    most: usize,
+    tx: Sender<LoadedTile>,
+    on_loaded: Arc<dyn Fn() + Send + Sync>,
+) -> impl FnMut() -> crate::platform::Next + Send + 'static {
+    use crate::platform::Next;
+    const AGAIN: Duration = Duration::from_millis(20);
+    let mut waiting = std::collections::VecDeque::new();
+    let mut looked_at = 0;
+    move || {
+        let mut q = shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        if q.closed {
+            return Next::Stop;
+        }
+        waiting.retain(|(_, _, generation)| *generation == q.generation);
+        let mut one = if waiting.len() < most { q.next() } else { None };
+        drop(q);
+        if one.is_none() && looked_at < waiting.len() {
+            looked_at += 1;
+            one = waiting.pop_front();
+        }
+        let Some((key, layer, generation)) = one else {
+            looked_at = 0;
+            return if waiting.is_empty() {
+                Next::Idle
+            } else {
+                Next::At(std::time::Instant::now() + AGAIN)
+            };
+        };
+        mcs_net::take_under_way();
+        let rgba = source.picture(&layer, u32::from(key.z), key.x, key.y);
+        if mcs_net::take_under_way() {
+            waiting.push_back((key, layer, generation));
+        } else if tx.send(LoadedTile { generation, key, rgba }).is_err() {
+            return Next::Stop;
+        } else {
+            on_loaded();
+        }
+        Next::Again
+    }
+}
+
+#[cfg_attr(target_arch = "wasm32", expect(dead_code))]
 fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_loaded: &(dyn Fn() + Send + Sync)) {
     loop {
         let (key, layer, generation) = {
@@ -403,12 +476,8 @@ fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_lo
                 if q.closed {
                     return;
                 }
-                if let Some(k) = q.wanted.pop() {
-                    // Two maps can want the same one.
-                    if !q.busy.insert(k) {
-                        continue;
-                    }
-                    break (k, MapLayer::numbered(k.layer).map_or(Cow::Borrowed(""), |l| l.name), q.generation);
+                if let Some(next) = q.next() {
+                    break next;
                 }
                 q = shared.work.wait(q).unwrap();
             }

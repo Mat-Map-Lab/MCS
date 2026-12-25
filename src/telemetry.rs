@@ -2,16 +2,16 @@
 //! point whether or not a frame was drawn for it.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::hub::{Hub, Snapshot};
 
 use crate::camera::world;
+use crate::platform::{self, Next, Worker};
 
 /// How often the Hub is looked at: what this adds to a message's way to the screen, at most.
-const EVERY: Duration = Duration::from_millis(5);
+const EVERY: Duration = Duration::from_millis(if platform::DESKTOP { 5 } else { 20 });
 /// Without a new message, states are still passed on this often (a lost link shows by its age).
 const AT_LEAST: Duration = Duration::from_millis(500);
 
@@ -31,24 +31,15 @@ pub struct Update {
 
 pub struct Telemetry {
     latest: Arc<Mutex<Option<Update>>>,
-    stop: Arc<AtomicBool>,
+    /// Ends when this is dropped.
+    _watch: Worker,
 }
 
 impl Telemetry {
     pub fn start(hub: Arc<Hub>, wake: impl Fn() + Send + 'static) -> Self {
         let latest = Arc::new(Mutex::new(None));
-        let stop = Arc::new(AtomicBool::new(false));
-        let t = Self {
-            latest: latest.clone(),
-            stop: stop.clone(),
-        };
-        let spawned = std::thread::Builder::new()
-            .name("telemetry".into())
-            .spawn(move || watch(&hub, &latest, &stop, &wake));
-        if let Err(e) = spawned {
-            log::error!("telemetry thread could not start: {e}");
-        }
-        t
+        let watch = Worker::start("telemetry", watch(hub, latest.clone(), wake));
+        Self { latest, _watch: watch }
     }
 
     /// What is new since the last call.
@@ -57,25 +48,19 @@ impl Telemetry {
     }
 }
 
-impl Drop for Telemetry {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-    }
-}
-
-fn watch(hub: &Hub, latest: &Mutex<Option<Update>>, stop: &AtomicBool, wake: &dyn Fn()) {
-    // The link, and the jumps in the log played on it.
-    let run = |link| (link, hub.playback().map(|p| p.status().epoch));
+fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Send + 'static) -> impl FnMut() -> Next + Send + 'static {
     let mut last: Option<(u64, (u64, Option<u32>), Instant)> = None;
     let mut last_point: BTreeMap<u8, (f64, f64)> = BTreeMap::new();
-    while !stop.load(Ordering::Relaxed) {
-        std::thread::sleep(EVERY);
+    move || {
+        let next = Next::At(Instant::now() + EVERY);
+        // The link, and the jumps in the log played on it.
+        let run = |link| (link, hub.playback().map(|p| p.status().epoch));
         let before = hub.playback().map(|p| p.status().epoch);
         let snapshot = hub.snapshot();
         let run = run(snapshot.link);
         if run.1 != before {
             // It may be of before the jump or after it.
-            continue;
+            return next;
         }
         let now = Instant::now();
         let changed = last.is_some_and(|(_, last, _)| last != run);
@@ -83,7 +68,7 @@ fn watch(hub: &Hub, latest: &Mutex<Option<Update>>, stop: &AtomicBool, wake: &dy
         let new_link = changed && !same_log;
         let jump = snapshot.playback_ms.filter(|_| changed && same_log);
         if last.is_some_and(|(version, _, at)| !changed && version == snapshot.version && now - at < AT_LEAST) {
-            continue;
+            return next;
         }
         last = Some((snapshot.version, run, now));
         if changed {
@@ -111,5 +96,6 @@ fn watch(hub: &Hub, latest: &Mutex<Option<Update>>, stop: &AtomicBool, wake: &dy
         });
         drop(slot);
         wake();
+        next
     }
 }

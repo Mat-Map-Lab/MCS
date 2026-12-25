@@ -2,6 +2,10 @@
 // No console window beside a released program; its output still goes to the one it was started from.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+// The browser's, as in lib.rs.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;

@@ -15,6 +15,7 @@
 use eframe::egui::Color32;
 use serde::{Deserialize, Serialize};
 
+use crate::platform::{Edition, edition};
 use crate::theme::Theme;
 
 macro_rules! panels {
@@ -73,7 +74,7 @@ struct Entry {
 
 impl Entry {
     fn is_made(&self) -> bool {
-        self.copies != Copies::Soon
+        self.copies != Copies::Soon && self.panel.is_in(edition())
     }
 }
 
@@ -179,6 +180,29 @@ impl Panel {
 
     pub fn title(self) -> &'static str {
         self.entry().title
+    }
+
+    /// Whether that MCS has it: not what needs a real vehicle's link, or this PC's devices and files.
+    pub fn is_in(self, e: Edition) -> bool {
+        match e {
+            Edition::Desktop => true,
+            Edition::Planner => matches!(self, Self::PlanMap | Self::Waypoints | Self::MissionGraph),
+            Edition::Demo => !matches!(
+                self,
+                Self::Video
+                    | Self::LinkStats
+                    | Self::LogMap
+                    | Self::LogGraph
+                    | Self::LogParams
+                    | Self::LogMessages
+                    | Self::LogPlayback
+                    | Self::LogicControls
+                    | Self::Joystick
+                    | Self::SimSetup
+                    | Self::SimLog
+                    | Self::Inspector
+            ),
+        }
     }
 
     pub fn is_multi(self) -> bool {

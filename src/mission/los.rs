@@ -11,7 +11,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32};
-use mcs_map::antenna_los::{LosAntenna, LosFresnel, LosRadio, LosStatus, analyze};
+use mcs_map::antenna_los::{Analysis, LosAntenna, LosFresnel, LosRadio, LosStatus, analyze};
+use mcs_map::srtm::Terrain;
 use mcs_mission::MissionItem;
 use mcs_mission::missionfile::{GroundStations, LosCriterion};
 
@@ -417,7 +418,11 @@ fn without_home(m: &Mission) -> (Vec<(bool, Vec<Point>)>, bool) {
     (runs.filter(|r| r.len() > 1).map(|r| (true, r)).collect(), all.contains(&None))
 }
 
-fn check(job: Job) -> Done {
+/// Samples checked before a page may draw a frame: up to 600 heights each.
+const AT_ONCE: usize = 8;
+
+/// Does a part of the check each time it is called.
+fn check(job: Job) -> impl FnMut() -> Option<Done> + Send + 'static {
     let Job {
         of,
         mission: m,
@@ -429,47 +434,87 @@ fn check(job: Job) -> Done {
     let param = |n: &str| m.params.get(n).copied();
     let known = known_path(m.home.as_ref(), &m.rows, &m.rally, m.family, &m.jumps, &m.loiters, &param, &|p| ground.at(p));
     let (path, gaps) = known.map_or_else(|| without_home(&m), |p| (p, false));
-    Done {
-        of,
-        result: check_path(path, gaps, &antennas, &radio, &heights).map(Arc::new),
+    let mut check = PathCheck::new(path, gaps, antennas, radio, heights);
+    move || {
+        let result = check.go_on(AT_ONCE)?;
+        Some(Done {
+            of,
+            result: result.map(Arc::new),
+        })
     }
 }
 
-/// `path`: whether a line's altitudes are known, and its points.
-fn check_path(
-    path: Vec<(bool, Vec<Point>)>,
-    gaps: bool,
-    antennas: &[LosAntenna],
-    radio: &LosRadio,
-    heights: &Arc<dyn HeightSource>,
-) -> Result<Checked, String> {
-    let finite = |p: &Point| p.0.0.is_finite() && p.0.1.is_finite() && p.1.is_finite();
-    let paths: Vec<Vec<(f64, f64, f64)>> = path
-        .iter()
-        .map(|(known, p)| match known {
-            true => p.iter().filter(|p| finite(p)).map(|p| (p.0.0, p.0.1, p.1)).collect(),
-            false => Vec::new(),
-        })
-        .collect();
-    let mut out = Checked {
-        partial: gaps || path.iter().any(|p| !p.0),
-        gaps,
-        ..Checked::default()
-    };
-    // Nothing is said of a line whose altitudes are only guessed.
-    out.lines = path
-        .into_iter()
-        .map(|(known, points)| Line {
-            status: if known {
-                Vec::new()
-            } else {
-                vec![vec![LosStatus::Unknown; points.len()]; antennas.len()]
-            },
-            points,
-        })
-        .collect();
-    for (n, a) in antennas.iter().enumerate() {
-        let r = analyze(a, radio, &paths, |lat, lon| heights.ground(lat, lon, true))?;
+type Lookup = Box<dyn Fn(f64, f64) -> Terrain + Send>;
+
+/// A path checked from one antenna after the other.
+struct PathCheck {
+    paths: Vec<Vec<(f64, f64, f64)>>,
+    antennas: Vec<LosAntenna>,
+    radio: LosRadio,
+    heights: Arc<dyn HeightSource>,
+    /// From the antenna whose top comes next in `out`.
+    now: Option<Analysis<Lookup>>,
+    out: Checked,
+}
+
+impl PathCheck {
+    /// `path`: whether a line's altitudes are known, and its points.
+    fn new(path: Vec<(bool, Vec<Point>)>, gaps: bool, antennas: Vec<LosAntenna>, radio: LosRadio, heights: Arc<dyn HeightSource>) -> Self {
+        let finite = |p: &Point| p.0.0.is_finite() && p.0.1.is_finite() && p.1.is_finite();
+        let paths = path
+            .iter()
+            .map(|(known, p)| match known {
+                true => p.iter().filter(|p| finite(p)).map(|p| (p.0.0, p.0.1, p.1)).collect(),
+                false => Vec::new(),
+            })
+            .collect();
+        let mut out = Checked {
+            partial: gaps || path.iter().any(|p| !p.0),
+            gaps,
+            ..Checked::default()
+        };
+        // Nothing is said of a line whose altitudes are only guessed.
+        out.lines = path
+            .into_iter()
+            .map(|(known, points)| Line {
+                status: if known {
+                    Vec::new()
+                } else {
+                    vec![vec![LosStatus::Unknown; points.len()]; antennas.len()]
+                },
+                points,
+            })
+            .collect();
+        Self {
+            paths,
+            antennas,
+            radio,
+            heights,
+            now: None,
+            out,
+        }
+    }
+
+    /// Checks up to `samples` more; the result once there are no more.
+    fn go_on(&mut self, samples: usize) -> Option<Result<Checked, String>> {
+        let n = self.out.tops.len();
+        let Some(a) = self.antennas.get(n) else { return Some(Ok(self.finish())) };
+        let now = match &mut self.now {
+            Some(now) => now,
+            none => {
+                let heights = self.heights.clone();
+                let ground: Lookup = Box::new(move |lat, lon| heights.ground(lat, lon, true));
+                match Analysis::new(a, &self.radio, &self.paths, ground) {
+                    Ok(new) => none.insert(new),
+                    Err(e) => return Some(Err(e)),
+                }
+            }
+        };
+        if !now.go_on(samples) {
+            return None;
+        }
+        let r = self.now.take()?.finish();
+        let out = &mut self.out;
         out.pending |= r.pending;
         out.incomplete |= r.antenna_ground.is_none();
         out.tops.push(r.antenna_ground.map(|g| ((a.lat, a.lon), g + a.height)));
@@ -479,10 +524,15 @@ fn check_path(
             }
             line.status.push(samples.iter().map(|s| s.status).collect());
         }
+        None
     }
-    out.lines.retain(|l| l.points.len() > 1);
-    out.incomplete |= out.partial || out.lines.iter().flat_map(|l| &l.status).any(|s| s.contains(&LosStatus::Unknown));
-    Ok(out)
+
+    fn finish(&mut self) -> Checked {
+        let mut out = std::mem::take(&mut self.out);
+        out.lines.retain(|l| l.points.len() > 1);
+        out.incomplete |= out.partial || out.lines.iter().flat_map(|l| &l.status).any(|s| s.contains(&LosStatus::Unknown));
+        out
+    }
 }
 
 fn check_live(job: LiveJob) -> LiveDone {
@@ -638,7 +688,7 @@ impl Los {
                     ground: ground.clone(),
                     heights: heights.clone(),
                 };
-                self.worker.request(job, || (check, waker(ctx)));
+                self.worker.request_in_parts(job, || (check, waker(ctx)));
             }
             Some(t) => ctx.request_repaint_after(t - now),
             None => {}
@@ -732,6 +782,15 @@ mod tests {
         f.lines.iter().map(|l| l.0).collect()
     }
 
+    fn check_path(path: Vec<(bool, Vec<Point>)>, from: &[LosAntenna], heights: &Arc<dyn HeightSource>) -> Checked {
+        let mut check = PathCheck::new(path, false, from.to_vec(), PLAIN, heights.clone());
+        loop {
+            if let Some(r) = check.go_on(3) {
+                return r.unwrap();
+            }
+        }
+    }
+
     #[test]
     fn unknown_ground_never_passes_for_clear() {
         let f = found(vec![line(&[&[C, C, U, C, C]])], None);
@@ -816,7 +875,7 @@ mod tests {
         let heights: Arc<dyn HeightSource> = Arc::new(Ridge);
         let (a, b, c) = (((41.001, -87.0), 180.0), ((41.04, -87.0), 180.0), ((41.045, -87.0), 5000.0));
         let path = vec![(true, vec![a, b]), (false, vec![b, c])];
-        let r = check_path(path, false, &[HOME, HOME], &PLAIN, &heights).unwrap();
+        let r = check_path(path, &[HOME, HOME], &heights);
         assert_eq!(r.tops[0], Some(((41.0, -87.0), 102.0)));
         assert!(r.partial && r.incomplete && !r.pending);
         let s = &r.lines[0].status;
@@ -824,7 +883,7 @@ mod tests {
         assert_eq!(r.lines[1].status, [[U, U], [U, U]], "high enough to be clear, but only a guess");
         // Past the end of the terrain.
         let far = vec![(true, vec![((41.06, -87.0), 5000.0), ((41.07, -87.0), 5000.0)])];
-        let r = check_path(far, false, &[HOME], &PLAIN, &heights).unwrap();
+        let r = check_path(far, &[HOME], &heights);
         assert!(r.incomplete && !r.partial && r.lines[0].status[0].iter().all(|s| *s == U));
     }
 

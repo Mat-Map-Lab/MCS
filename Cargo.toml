@@ -46,6 +46,8 @@ winit = { version = "0.30", default-features = false }
 
 # A browser (src/platform/browser.rs): WebGPU, or WebGL 2 where there is none.
 [target."cfg(target_arch = \"wasm32\")".dependencies]
+# As on Linux: its two symbol fonts. Without them the browser draws the symbols, as colored emoji.
+egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
 mcs-web-std = { path = "crates/mcs-web-std" }
 js-sys = "0.3"
 wasm-bindgen = "0.2"

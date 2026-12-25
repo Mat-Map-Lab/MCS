@@ -12,6 +12,7 @@ use mcs_vehicle::readouts::Quantity;
 use super::general::row;
 use crate::connection::away;
 use crate::data_dir::{self, DEFAULT_MB, FOLDER, Folder, MEMORY, MEMORY_MB, RADIUS_3D, Source, TERRAIN};
+use crate::platform;
 use crate::setup_screen::{Level, check, choice, note, section, status};
 use crate::{theme, units};
 
@@ -50,6 +51,10 @@ fn sub(ui: &mut Ui, title: &str) {
 impl MapData {
     pub fn ui(&mut self, ui: &mut Ui) {
         section(ui, "Map and terrain data", |ui| {
+            // A page has no data folder and reads one terrain, in small tiles.
+            if !platform::DESKTOP {
+                return radius(ui);
+            }
             note(
                 ui,
                 "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out \

@@ -10,6 +10,7 @@ use egui_tiles::{Container, LinearDir, SimplificationOptions, TabState, Tabs, Ti
 
 use crate::dock::{Dock, Pane, Panel, Place, Screen};
 use crate::maps::is_map;
+use crate::platform;
 use crate::registry::{Group, Room};
 use crate::theme::{self, Theme};
 
@@ -170,7 +171,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     pub fn window_menu(&mut self, ui: &mut Ui, group: Option<TileId>) {
         let t = self.theme;
         let heading = |ui: &mut Ui, s: &str| ui.label(RichText::new(s.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
-        if let Some(g) = group {
+        if let Some(g) = group.filter(|_| platform::DESKTOP) {
             heading(ui, "Window");
             let (text, hint, act) = if self.window.is_some() {
                 ("Return to MCS", "Closing the window does the same", Act::Return)
@@ -258,7 +259,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         ui.separator();
         if self.window.is_some() {
             item(ui, true, "Return window to MCS", "Closing the window does the same", Act::Return);
-        } else {
+        } else if platform::DESKTOP {
             item(ui, true, "Pop out this tab", "This tab in its own OS window", Act::PopOut(tile));
         }
         if multi {
@@ -345,6 +346,9 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
             if ui.add(pin).on_hover_text(hint).clicked() {
                 self.acts.push(Act::Pin);
             }
+            return;
+        }
+        if !platform::DESKTOP {
             return;
         }
         let hint = "Pop out into its own window (drag it anywhere, even to another monitor)";

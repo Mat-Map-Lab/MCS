@@ -265,6 +265,10 @@ impl Logic {
             }),
             cv: Condvar::new(),
         });
+        // A page has no threads: the functions can be edited there, not run.
+        if cfg!(target_arch = "wasm32") {
+            return Self { inner, thread: None };
+        }
         let i = inner.clone();
         let thread = std::thread::Builder::new()
             .name("logic".into())

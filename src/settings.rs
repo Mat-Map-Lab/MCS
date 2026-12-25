@@ -14,12 +14,14 @@ use std::any::Any;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::platform::{Next, Worker};
 
 const VERSION: u32 = 1;
 /// Changes in a row (a slider) are written together.
@@ -103,7 +105,7 @@ struct Saved {
 }
 
 static STORE: LazyLock<Mutex<Store>> = LazyLock::new(Mutex::default);
-static CHANGED: Condvar = Condvar::new();
+static WRITER: Mutex<Option<Worker>> = Mutex::new(None);
 
 fn lock() -> MutexGuard<'static, Store> {
     STORE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -156,7 +158,9 @@ impl Store {
             None => self.values.remove(key),
         };
         self.changed = true;
-        CHANGED.notify_all();
+        if let Some(w) = &*WRITER.lock().unwrap_or_else(PoisonError::into_inner) {
+            w.wake();
+        }
     }
 
     /// What is to be written, once.
@@ -189,20 +193,22 @@ pub fn flush() {
 pub fn open(file: &Path) -> bool {
     let first = !file.exists();
     *lock() = Store::load(file.into());
-    let write = || {
-        loop {
-            let mut s = lock();
-            while !s.changed {
-                s = CHANGED.wait(s).unwrap_or_else(PoisonError::into_inner);
-            }
-            drop(s);
-            std::thread::sleep(WAIT);
-            flush();
+    let mut due = None;
+    let write = move || {
+        if !lock().changed {
+            due = None;
+            return Next::Idle;
         }
+        // A moment later: a slider makes many changes.
+        let at = *due.get_or_insert_with(|| Instant::now() + WAIT);
+        if Instant::now() < at {
+            return Next::At(at);
+        }
+        due = None;
+        flush();
+        Next::Again
     };
-    if let Err(e) = std::thread::Builder::new().name("settings".into()).spawn(write) {
-        log::error!("settings are saved only on closing: {e}");
-    }
+    *WRITER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Worker::start("settings", write));
     first
 }
 

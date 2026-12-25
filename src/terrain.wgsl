@@ -238,7 +238,8 @@ struct Line {
 @group(1) @binding(0) var<uniform> line: Line;
 
 struct LineOut {
-    @builtin(position) pos: vec4f,
+    // the depths of two draws are compared
+    @invariant @builtin(position) pos: vec4f,
     @location(0) q: vec2f,
     @location(1) @interpolate(flat) len: f32,
     @location(2) @interpolate(flat) before: vec2f,

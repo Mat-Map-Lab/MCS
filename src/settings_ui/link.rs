@@ -8,6 +8,7 @@ use mcs_vehicle::hub::Hub;
 use mcs_vehicle::reconnect::{self, Timing};
 
 use crate::keep_awake::{self, KEEP_AWAKE};
+use crate::platform;
 use crate::settings::Key;
 use crate::setup_screen::{Cx, Level, check, note, section, status};
 use crate::{gcs_id, spoken};
@@ -17,6 +18,9 @@ pub const AUTO_RECONNECT: Key<bool> = Key::new("conn.autoReconnect", || true);
 /// The saved choices, before the first link is opened.
 pub fn start(hub: &Arc<Hub>) {
     gcs_id::apply_saved();
+    if !platform::DESKTOP {
+        return;
+    }
     hub.set_auto_reconnect(AUTO_RECONNECT.get());
     reconnect::start(hub, Timing::default());
     keep_awake::start(hub);

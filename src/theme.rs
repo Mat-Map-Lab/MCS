@@ -248,6 +248,9 @@ pub fn set_fonts(ctx: &Context) {
         fallback.insert(1.min(fallback.len()), "symbols".into());
         f.families.entry(FontFamily::Monospace).or_default().push("symbols".into());
     }
+    // It has the arrows the others lack; what is still missing (✓ ✎) the browser draws.
+    #[cfg(target_arch = "wasm32")]
+    fallback.push("Hack".into());
     fallback = with(&f, "segoe", &fallback);
     let strong = with(&f, "segoe-bold", &fallback);
     let semi = with(&f, "segoe-semibold", &fallback);

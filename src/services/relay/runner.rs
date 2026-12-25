@@ -57,6 +57,9 @@ impl Runner {
         let state = Arc::new(Mutex::new(State::default()));
         let (work, rx) = channel();
         let shared = state.clone();
+        if !crate::platform::DESKTOP {
+            return Self { state, work: Some(work) };
+        }
         let spawned = std::thread::Builder::new()
             .name("relay-config".into())
             .spawn(move || run(&hub, &keep, &changed, &shared, &rx));

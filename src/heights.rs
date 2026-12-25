@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::{FADE_3D_M, MAX_LEVEL, MAX_RADIUS_3D_M, MIN_LEVEL_3D, Radius3d, TerrainHeatmap};
@@ -13,6 +13,7 @@ use mcs_map::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 
 use crate::camera::world;
 use crate::data_dir;
+use crate::platform::{Next, Worker};
 use crate::tiles::{MapLayer, TILE, TileKey, TileSource};
 
 pub const MIN_Z: u8 = MIN_LEVEL_3D as u8;
@@ -93,9 +94,10 @@ fn outgrown(cut: (f64, f64), at: (f64, f64), radius_m: f64) -> bool {
 }
 
 /// Ask for the missing squares around the view, and notice when one has arrived.
-fn watch(heights: &Weak<MapHeights>) {
+fn watch(heights: Weak<MapHeights>) -> impl FnMut() -> Next + Send + 'static {
     let mut generation = None;
-    while let Some(h) = heights.upgrade() {
+    move || {
+        let Some(h) = heights.upgrade() else { return Next::Stop };
         let looking = h.looking.lock().unwrap().as_ref().map(|l| (l.view, l.radius_m));
         if let Some(((lat, lon), radius)) = looking {
             let r = h.heatmap.range_around(lat, lon, Radius3d::new(radius), MIN_LEVEL_3D);
@@ -103,8 +105,7 @@ fn watch(heights: &Weak<MapHeights>) {
                 h.revision.fetch_add(1, Ordering::Relaxed);
             }
         }
-        drop(h);
-        std::thread::sleep(Duration::from_secs(2));
+        Next::At(Instant::now() + Duration::from_secs(2))
     }
 }
 
@@ -134,9 +135,7 @@ impl HeightSource for MapHeights {
         drop(g);
         self.watcher.get_or_init(|| {
             let this = self.this.clone();
-            if let Err(e) = std::thread::Builder::new().name("terrain-watch".into()).spawn(move || watch(&this)) {
-                log::error!("terrain watcher could not start: {e}");
-            }
+            Worker::start("terrain-watch", watch(this)).detach();
         });
     }
 

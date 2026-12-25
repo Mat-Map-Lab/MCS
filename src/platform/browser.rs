@@ -12,7 +12,15 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Blob, HtmlAnchorElement, HtmlInputElement, Url};
 
-use super::{FileDialog, Next};
+use super::{Edition, FileDialog, Next};
+
+pub fn edition() -> Edition {
+    thread_local!(static EDITION: Edition = {
+        let of = document().and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-mcs"));
+        if of.as_deref() == Some("demo") { Edition::Demo } else { Edition::Planner }
+    });
+    EDITION.with(|e| *e)
+}
 
 /// Do `work` at a later turn of the event loop, after the frame being drawn.
 pub fn spawn(_name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()> {
@@ -78,6 +86,13 @@ impl Worker {
         if let Some(s) = steps.filter(|s| !s.now.get()) {
             schedule(self.number, &s, 0);
         }
+    }
+}
+
+impl Worker {
+    /// Goes on until it answers [`Next::Stop`].
+    pub fn detach(self) {
+        std::mem::forget(self);
     }
 }
 

@@ -145,10 +145,13 @@ impl MapView {
         self.hud(w, ui, rect, cx);
         let (flight, editing) = (self.flight, self.role() == Role::Plan);
         let left = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(TOOL.x, rect.height()));
-        let mut beside = None;
+        let (mut beside, mut covered) = (None, None);
         if editing {
-            let room = Rect::from_min_max(left.min, rect.max - vec2(EDGE, EDGE));
-            beside = Some(self.mission.toolbar(ui, room, plan));
+            // Never over whose pictures these are.
+            let bottom = self.over.cursor.credit.map_or(rect.bottom() - EDGE, |c| c.top() - 4.0);
+            let room = Rect::from_min_max(left.min, pos2(rect.right() - EDGE, bottom));
+            let (tools, notes) = self.mission.toolbar(ui, room, plan);
+            (beside, covered) = (Some(notes), Some(tools));
         }
         let under = column(ui, left, |ui| {
             if let Some(log) = &mut self.log {
@@ -166,6 +169,7 @@ impl MapView {
             }
             ui.min_rect().bottom()
         });
+        self.over.cursor.covered = covered;
         self.notes(w, ui, rect, beside.unwrap_or(pos2(left.left(), under + 4.0)));
 
         let right = Rect::from_min_size(rect.right_top() + vec2(-EDGE - VIEW, EDGE), vec2(VIEW, rect.height()));

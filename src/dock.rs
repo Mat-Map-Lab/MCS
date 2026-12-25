@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::connection::Chosen;
 use crate::maps::MapId;
+use crate::platform::{self, Edition};
 use crate::popout::Popout;
 pub use crate::registry::Panel;
 use crate::screens::Entry;
@@ -101,6 +102,24 @@ impl Screen {
     /// The built-in ones, in the app's order.
     pub const ALL: [Screen; 6] = [Self::Flight, Self::Mission, Self::Review, Self::Simulate, Self::Vehicle, Self::Settings];
 
+    /// Those this MCS has.
+    pub fn all() -> impl Iterator<Item = Screen> + Clone {
+        Self::ALL.into_iter().filter(|s| s.is_in(platform::edition()))
+    }
+
+    fn is_in(self, e: Edition) -> bool {
+        match e {
+            Edition::Desktop => true,
+            Edition::Planner => matches!(self, Self::Mission | Self::Settings),
+            Edition::Demo => !matches!(self, Self::Review | Self::Simulate),
+        }
+    }
+
+    /// The one shown until another is chosen.
+    pub fn first() -> Screen {
+        Self::all().next().unwrap_or(Self::Mission)
+    }
+
     /// Panels the user arranges; else a fixed page.
     pub fn is_tiled(self) -> bool {
         !matches!(self, Self::Vehicle | Self::Settings)
@@ -133,7 +152,10 @@ impl Screen {
     pub(crate) fn default_tree(self) -> Tree<Pane> {
         let mut tiles = Tiles::default();
         let tabs = |tiles: &mut Tiles<Pane>, panels: &[Panel]| {
-            let panes = panels.iter().map(|p| tiles.insert_pane((*p).into())).collect();
+            let panes = {
+                let here = panels.iter().filter(|p| p.is_in(platform::edition()));
+                here.map(|p| tiles.insert_pane((*p).into())).collect()
+            };
             tiles.insert_tab_tile(panes)
         };
         let root = match self {
@@ -253,7 +275,7 @@ fn offer_graphs(tree: &mut Tree<Pane>) {
     let beside = [Panel::Status, Panel::Quick, Panel::Messages, Panel::Actions].into_iter().find_map(of);
     let Some(host) = beside.and_then(|t| tree.tiles.parent_of(t)) else { return };
     for p in [Panel::LogPlayback, Panel::DataGraph, Panel::Imu] {
-        if of(p).is_none() {
+        if of(p).is_none() && p.is_in(platform::edition()) {
             let pane = tree.tiles.insert_pane(p.into());
             if let Some(Tile::Container(c)) = tree.tiles.get_mut(host) {
                 c.add_child(pane);
@@ -352,7 +374,7 @@ pub(crate) fn read_tree(id: egui::Id, v: Value, mission: bool) -> Option<Tree<Pa
     panes.sort_by(|a, b| a.1.cmp(&b.1));
     for (i, (tile, p)) in panes.iter().enumerate() {
         let again = i > 0 && (panes[i - 1].1 == *p || (!p.panel.is_multi() && panes[i - 1].1.panel == p.panel));
-        if again || p.copy == UNKNOWN {
+        if again || p.copy == UNKNOWN || !p.panel.is_in(platform::edition()) {
             tree.remove_recursively(*tile);
         }
     }
@@ -368,7 +390,7 @@ impl Dock {
             trees: BTreeMap::new(),
             sizes: BTreeMap::new(),
             screens: crate::screens::read(vec![]),
-            screen: Screen::Flight,
+            screen: Screen::first(),
             locked: false,
             kept: Kept::default(),
             window: Window::default(),

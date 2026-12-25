@@ -18,6 +18,7 @@ use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
 use serde::{Deserialize, Serialize};
 
 use crate::connection::away;
+use crate::platform;
 use crate::settings::Key;
 use crate::tiles::Part;
 
@@ -118,7 +119,7 @@ pub fn terrain_credit() -> impl Iterator<Item = &'static [Part]> {
         (Cow::Borrowed("sources"), "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"),
         (Cow::Borrowed(")"), ""),
     ];
-    let (first, second) = TERRAIN.get().order(TerrainUse::Maps);
+    let (first, second) = terrain_settings().order(TerrainUse::Maps);
     std::iter::once(first).chain(second).map(|d| match d {
         TerrainDataset::Srtm => SRTM,
         TerrainDataset::TerrainTiles => TILES,
@@ -158,9 +159,28 @@ fn read_from(dir: &std::path::Path) {
     terrain.set_data_dir(dir);
 }
 
+/// What the mission's ground is from, for its notes.
+pub fn mission_ground() -> &'static str {
+    match terrain_settings().dataset {
+        TerrainDataset::Srtm => "SRTM",
+        TerrainDataset::TerrainTiles => "Terrain Tiles",
+    }
+}
+
+/// The choice. A page may not read SRTM's server, whose squares are large for one too.
+pub fn terrain_settings() -> TerrainSettings {
+    if platform::DESKTOP {
+        return TERRAIN.get();
+    }
+    TerrainSettings {
+        dataset: TerrainDataset::TerrainTiles,
+        ..TerrainSettings::default()
+    }
+}
+
 fn apply_terrain() {
     let terrain = &stores().1;
-    terrain.set_settings(TERRAIN.get());
+    terrain.set_settings(terrain_settings());
     let mb = MEMORY.get();
     let mb = if MEMORY_MB.contains(&mb) { mb } else { DEFAULT_MB };
     terrain.srtm().set_cache_limit((mb as usize) << 20);

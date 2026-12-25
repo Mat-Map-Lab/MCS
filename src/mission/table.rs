@@ -30,6 +30,7 @@ use super::tangent::takes_tangent_entry;
 use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
 use crate::coords::{self, Format};
 use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_made, is_vertex, list_rows};
+use crate::platform::{Edition, edition};
 use crate::settings::Key as Setting;
 use crate::theme;
 use crate::units::{self, Quantity, Units, parse_number, trimmed};
@@ -1628,7 +1629,13 @@ fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
             (".", false),
         ],
     };
-    let mut job = super::overlay_ui::rich(ui, parts);
+    let mut parts = parts.to_vec();
+    if edition() == Edition::Planner
+        && let Some(i) = parts.iter().position(|p| p.0 == "Read")
+    {
+        parts.drain(i..i + 2);
+    }
+    let mut job = super::overlay_ui::rich(ui, &parts);
     job.wrap.max_width = width.max(80.0);
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(at, galley, theme::of(ui.ctx()).text_muted);

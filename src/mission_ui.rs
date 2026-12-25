@@ -31,7 +31,7 @@ use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
 use crate::mission::{draw, gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
-use crate::platform::{self, Ask, FileDialog};
+use crate::platform::{self, Ask, Edition, FileDialog, edition};
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
 
@@ -602,8 +602,13 @@ impl MissionPanel {
             Mode::Mission | Mode::Fence | Mode::Rally => {
                 let k = plan.active();
                 let all = ui.available_rect_before_wrap();
-                let (table, summary) = all.split_top_bottom_at_y(all.bottom() - 22.0);
-                ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| view.table.ui(ui, plan, k, a));
+                // Below the toolbar, even where that leaves the summary no room.
+                let (table, summary) = all.split_top_bottom_at_y((all.bottom() - 22.0).max(all.top()));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| {
+                    // A low panel has no room for even a row.
+                    ui.shrink_clip_rect(table);
+                    view.table.ui(ui, plan, k, a);
+                });
                 ui.scope_builder(egui::UiBuilder::new().max_rect(summary), |ui| summary_line(ui, plan, k, a));
             }
         }
@@ -618,8 +623,10 @@ impl MissionPanel {
         if target.own_family().is_none() {
             families(ui, plan);
         }
-        self.transfers(ui, plan, c, target, k);
-        ui.separator();
+        if edition() != Edition::Planner {
+            self.transfers(ui, plan, c, target, k);
+            ui.separator();
+        }
         self.files_ui(ui, plan, target, k);
         ui.separator();
         edit_buttons(ui, plan, k, vehicle_home);
@@ -682,6 +689,7 @@ impl MissionPanel {
             let label = format!("⇧ {name}");
             let (back, edge) = if fast { (t.bg_raised, t.border) } else { (t.accent_dim, t.accent) };
             let size = vec2(if fast { 104.0 } else { 118.0 }, ui.spacing().interact_size.y);
+            room_for(ui, size.x);
             let clicked = ui.add_enabled_ui(on, |ui| {
                 let id = ui.scope_id().with(("write", fast, index(k), target.sysid));
                 if target.armed {
@@ -1025,7 +1033,7 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
             plan.clear(k);
         }
     });
-    if k == MissionKind::Mission {
+    if k == MissionKind::Mission && edition() != Edition::Planner {
         let hint = "Set home to the vehicle's home position (or right-click the map: Set home here)";
         if tool(ui, vehicle_home.is_some(), "Use vehicle home", hint)
             && let Some((lat, lon, alt)) = vehicle_home
@@ -1065,6 +1073,23 @@ fn row_tools(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     }
 }
 
+/// The next row of a wrapped toolbar, unless this has room for `width` more: a widget wraps by
+/// itself, a nested [`Ui`] runs over the edge.
+fn room_for(ui: &mut Ui, width: f32) {
+    if width > ui.available_size_before_wrap().x && ui.cursor().left() > ui.max_rect().left() + 1.0 {
+        ui.end_row();
+    }
+}
+
+/// Items that go to the next row of a wrapped toolbar as one, by their width in the frame before.
+fn together(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui)) {
+    let id = ui.scope_id().with(name);
+    let width = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or_default();
+    room_for(ui, width);
+    let r = ui.horizontal(add).response.rect;
+    ui.data_mut(|d| d.insert_temp(id, r.width()));
+}
+
 /// What new points get.
 fn defaults(ui: &mut Ui, k: MissionKind) {
     let u = units::of(ui.ctx());
@@ -1086,11 +1111,15 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
     match k {
         MissionKind::Mission => {
             let hint = "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.";
-            number(ui, "WP Radius", &plan::DEFAULT_WP_RADIUS, Quantity::Short, 0.0, hint);
+            together(ui, "wp radius", |ui| {
+                number(ui, "WP Radius", &plan::DEFAULT_WP_RADIUS, Quantity::Short, 0.0, hint)
+            });
         }
         MissionKind::Fence => {
             let hint = "Radius of new fence circles. Existing circles are not changed.";
-            return number(ui, "Circle radius", &plan::DEFAULT_FENCE_RADIUS, Quantity::Short, 1.0, hint);
+            return together(ui, "circle radius", |ui| {
+                number(ui, "Circle radius", &plan::DEFAULT_FENCE_RADIUS, Quantity::Short, 1.0, hint)
+            });
         }
         MissionKind::Rally => {}
     }
@@ -1099,20 +1128,22 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
     } else {
         "Altitude given to new rally points. Existing ones are not changed."
     };
-    number(ui, "Default Alt", &plan::DEFAULT_ALT, Quantity::Alt, -1000.0, hint);
-    let now = plan::DEFAULT_FRAME.get();
-    let name = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.2);
-    let r = egui::ComboBox::from_id_salt("default frame")
-        .selected_text(name)
-        .width(110.0)
-        .show_ui(ui, |ui| {
-            for (id, _, name) in FRAMES {
-                if ui.selectable_label(id == now, name).clicked() {
-                    plan::DEFAULT_FRAME.set(&id);
+    together(ui, "default alt", |ui| {
+        number(ui, "Default Alt", &plan::DEFAULT_ALT, Quantity::Alt, -1000.0, hint);
+        let now = plan::DEFAULT_FRAME.get();
+        let name = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.2);
+        let r = egui::ComboBox::from_id_salt("default frame")
+            .selected_text(name)
+            .width(110.0)
+            .show_ui(ui, |ui| {
+                for (id, _, name) in FRAMES {
+                    if ui.selectable_label(id == now, name).clicked() {
+                        plan::DEFAULT_FRAME.set(&id);
+                    }
                 }
-            }
-        });
-    r.response.on_hover_text("Altitude frame for new points");
+            });
+        r.response.on_hover_text("Altitude frame for new points");
+    });
 }
 
 /// "2 inclusion polygons, return point", and how many polygons the vehicle would reject.

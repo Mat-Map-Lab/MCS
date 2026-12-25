@@ -7,6 +7,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use super::servers::Server;
+use crate::platform;
 use crate::settings::Key;
 use crate::tiles::{MapLayer, Part};
 
@@ -156,10 +157,11 @@ fn all(servers: &[Server]) -> Vec<MapType> {
 }
 
 /// What the menus offer: not a Google / Bing source with nothing in the cache while its downloads
-/// are off, which would only show an empty map. `cached`: the layers with tiles.
+/// are off, which would only show an empty map, and none of them in a web page. `cached`: the layers
+/// with tiles.
 pub fn offered(servers: &[Server], downloads: bool, cached: &[String]) -> Vec<MapType> {
     let mut types = all(servers);
-    types.retain(|t| !t.commercial || downloads || t.layers.iter().all(|l| cached.iter().any(|c| *c == l.name)));
+    types.retain(|t| !t.commercial || (platform::DESKTOP && downloads) || t.layers.iter().all(|l| cached.iter().any(|c| *c == l.name)));
     types
 }
 

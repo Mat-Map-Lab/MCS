@@ -14,6 +14,7 @@ use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, S
 use mcs_vehicle::graphs::{GraphRequest, GraphSamples};
 use mcs_vehicle::hub::Hub;
 
+use crate::platform::{Next, Worker};
 use crate::registry::Panel;
 use crate::theme::{self, Theme};
 
@@ -221,22 +222,18 @@ impl Feed {
             return;
         }
         let (wanted, hub) = (Arc::downgrade(&self.wanted), Arc::downgrade(hub));
-        let spawned = std::thread::Builder::new().name("graphs".into()).spawn(move || {
-            loop {
-                std::thread::sleep(KEEP_ASKING);
-                let (Some(wanted), Some(hub)) = (Weak::upgrade(&wanted), Weak::upgrade(&hub)) else {
-                    return;
-                };
-                let of = wanted.lock().unwrap_or_else(PoisonError::into_inner).clone();
-                if let Some((sysid, ids)) = of {
-                    let after = u64::MAX;
-                    hub.graph_samples(&GraphRequest { sysid, ids, after, hz: None });
-                }
+        let ask = move || {
+            let (Some(wanted), Some(hub)) = (Weak::upgrade(&wanted), Weak::upgrade(&hub)) else {
+                return Next::Stop;
+            };
+            let of = wanted.lock().unwrap_or_else(PoisonError::into_inner).clone();
+            if let Some((sysid, ids)) = of {
+                let after = u64::MAX;
+                hub.graph_samples(&GraphRequest { sysid, ids, after, hz: None });
             }
-        });
-        if let Err(e) = spawned {
-            log::error!("graphs thread could not start: {e}");
-        }
+            Next::At(Instant::now() + KEEP_ASKING)
+        };
+        Worker::start("graphs", ask).detach();
     }
 
     /// The panel was closed: nothing is recorded for it any more.

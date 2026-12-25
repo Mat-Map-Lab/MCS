@@ -18,9 +18,19 @@ use std::time::Instant;
 #[cfg_attr(not(target_arch = "wasm32"), path = "desktop.rs")]
 mod imp;
 
-pub use imp::{Worker, confirm, spawn, touch};
+pub use imp::{Worker, confirm, edition, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
+
+/// Which MCS this is: the program, or one of the two web pages (`data-mcs` in packaging/web/).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Edition {
+    Desktop,
+    /// Plans only: it has no vehicle, ever.
+    Planner,
+    /// With a pretend vehicle in the page.
+    Demo,
+}
 
 /// What a [`Worker`] does after a step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

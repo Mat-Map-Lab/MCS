@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::servers::{Server, ServerKind};
 use super::sources::CHART;
+use crate::platform;
 use crate::settings::Key;
 use crate::tiles::{MapLayer, Part};
 
@@ -182,7 +183,9 @@ pub fn offered(servers: &[Server]) -> Vec<Overlay> {
             opacity: 0.7,
         })
     });
-    built_in().into_iter().chain(mine).collect()
+    // Radar servers answer programs, not other sites' pages.
+    let here = |o: &Overlay| platform::DESKTOP || !matches!(o.what, What::Loop(_));
+    built_in().into_iter().chain(mine).filter(here).collect()
 }
 
 impl Overlay {

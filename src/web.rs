@@ -27,10 +27,29 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
             move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> { Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?)) };
         let started = runner.start(canvas, web, Box::new(create)).await;
         said(started.as_ref().err());
+        keep_when_hidden(&runner);
         // It goes on for as long as the page is open.
         std::mem::forget(runner);
     });
     Ok(())
+}
+
+/// A page is never told that it is closed, only that it isn't seen any more: keep everything then.
+fn keep_when_hidden(runner: &eframe::WebRunner) {
+    let Some(window) = web_sys::window() else { return };
+    let runner = runner.clone();
+    let hidden = Closure::<dyn Fn()>::new(move || {
+        if web_sys::window().and_then(|w| w.document()).is_some_and(|d| d.hidden())
+            && let Some(mut app) = runner.app_mut::<App>()
+        {
+            app.put_away();
+        }
+    });
+    let f = hidden.as_ref().unchecked_ref();
+    let document = window.document();
+    let _ = document.map(|d| d.add_event_listener_with_callback("visibilitychange", f));
+    let _ = window.add_event_listener_with_callback("pagehide", f);
+    hidden.forget();
 }
 
 /// A line of the system log, for the browser's own console.

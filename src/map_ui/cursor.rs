@@ -12,6 +12,7 @@ use mcs_vehicle::readouts::Quantity;
 
 use crate::camera::Camera;
 use crate::heights::HeightSource;
+use crate::platform::{Next, Worker};
 use crate::tiles::Part;
 use crate::{coords, units};
 
@@ -28,10 +29,12 @@ pub struct Cursor {
     zoom: f64,
     asked: Option<(Place, Instant)>,
     /// To the thread that looks up the ground, started with the first question.
-    ask: Option<Sender<Place>>,
+    ask: Option<(Sender<Place>, Worker)>,
     ground: Arc<Mutex<Option<Terrain>>>,
     /// Where the pictures' credit was drawn last.
     pub credit: Option<Rect>,
+    /// Where the tools were drawn last: the lines over the credit go beside them, not under them.
+    pub covered: Option<Rect>,
 }
 
 impl Cursor {
@@ -51,9 +54,11 @@ impl Cursor {
         let again = found == Some(Terrain::Downloading) && self.asked.is_some_and(|(_, at)| at.elapsed() >= RETRY);
         if again || self.asked.is_none_or(|(p, _)| p != place) {
             self.asked = Some((place, Instant::now()));
-            let ask = self.ask.get_or_insert_with(|| start(ctx.clone(), heights.clone(), self.ground.clone()));
+            let (ask, worker) = self.ask.get_or_insert_with(|| start(ctx.clone(), heights.clone(), self.ground.clone()));
             // Ended with a failure: another is started for the next question.
-            if ask.send(place).is_err() {
+            if ask.send(place).is_ok() {
+                worker.wake();
+            } else {
                 self.ask = None;
             }
         }
@@ -107,6 +112,9 @@ impl Cursor {
         }
         bottom = r.top() - 3.0;
 
+        const LINES: f32 = 66.0;
+        let covered = self.covered.filter(|c| c.bottom() > bottom - LINES);
+        let left = covered.map_or(rect.left(), |c| c.right()) + 8.0;
         let meters = |m: f64| u.format(Quantity::Alt, m, 0);
         let elevation = match (self.at, ground) {
             (None, _) => "—".into(),
@@ -122,7 +130,7 @@ impl Cursor {
         let mono = FontId::monospace(11.0);
         for (id, line) in [("cursor position", position), ("cursor ground", format!("Ground {elevation}"))] {
             let g = p.layout_no_wrap(line, mono.clone(), text);
-            let r = Rect::from_min_size(pos2(rect.left() + 8.0, bottom - g.size().y - 4.0), g.size() + vec2(10.0, 4.0));
+            let r = Rect::from_min_size(pos2(left, bottom - g.size().y - 4.0), g.size() + vec2(10.0, 4.0));
             p.rect_filled(r, 3.0, back);
             p.galley(r.min + vec2(5.0, 2.0), g, text);
             bottom = r.top() - 3.0;
@@ -140,29 +148,23 @@ impl Cursor {
             }
         }
         if let Some(m) = meters_per_point {
-            scale(p, pos2(rect.left() + 8.0, bottom), m);
+            scale(p, pos2(left, bottom), m);
         }
     }
 }
 
-fn start(ctx: egui::Context, heights: Arc<dyn HeightSource>, ground: Arc<Mutex<Option<Terrain>>>) -> Sender<Place> {
+fn start(ctx: egui::Context, heights: Arc<dyn HeightSource>, ground: Arc<Mutex<Option<Terrain>>>) -> (Sender<Place>, Worker) {
     let (tx, rx) = channel::<Place>();
-    let spawned = crate::platform::spawn("cursor-ground", move || {
-        while let Ok(mut place) = rx.recv() {
-            // Only where the mouse is by now.
-            while let Ok(newer) = rx.try_recv() {
-                place = newer;
-            }
-            let found = heights.ground(place.0, place.1, place.2);
-            if ground.lock().unwrap_or_else(PoisonError::into_inner).replace(found) != Some(found) {
-                ctx.request_repaint();
-            }
+    let look = move || {
+        // Only where the mouse is by now.
+        let Some(place) = rx.try_iter().last() else { return Next::Idle };
+        let found = heights.ground(place.0, place.1, place.2);
+        if ground.lock().unwrap_or_else(PoisonError::into_inner).replace(found) != Some(found) {
+            ctx.request_repaint();
         }
-    });
-    if let Err(e) = spawned {
-        log::error!("the ground lookup could not start: {e}");
-    }
-    tx
+        Next::Again
+    };
+    (tx, Worker::start("cursor-ground", look))
 }
 
 /// Meters on the ground per point at the view's center.

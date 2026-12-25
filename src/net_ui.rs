@@ -5,13 +5,14 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use eframe::egui::containers::menu::{MenuButton, MenuConfig};
 use eframe::egui::{self, Button, Color32, Context, FontId, PopupCloseBehavior, RichText, Sense, Stroke, Ui, vec2};
 use mcs_net::{AskAnswer, NetAsk, NetStatus, NetworkState};
 
 use crate::connection::away;
+use crate::platform::{Next, Worker};
 use crate::setup_screen::{choice, note};
 use crate::{theme, toast};
 
@@ -45,15 +46,11 @@ pub fn start(ctx: &Context) {
     let wake = ctx.clone();
     mcs_net::set_ask_hook(move |_| wake.request_repaint());
     let ctx = ctx.clone();
-    let spawned = std::thread::Builder::new().name("net-status".into()).spawn(move || {
-        loop {
-            refresh(&ctx);
-            std::thread::sleep(Duration::from_secs(1));
-        }
-    });
-    if let Err(e) = spawned {
-        log::error!("network status thread could not start: {e}");
-    }
+    let look = move || {
+        refresh(&ctx);
+        Next::At(Instant::now() + Duration::from_secs(1))
+    };
+    Worker::start("net-status", look).detach();
 }
 
 fn refresh(ctx: &Context) {

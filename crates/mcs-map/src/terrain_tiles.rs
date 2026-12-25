@@ -33,6 +33,7 @@ pub const SEA_BELOW: f32 = -500.0;
 /// Decoded tiles kept in memory (256 KB each).
 const KEEP: usize = 128;
 /// Downloads at once.
+#[cfg_attr(target_arch = "wasm32", expect(dead_code))]
 const WORKERS: usize = 4;
 /// A tile the server answered with an error (not a missing file), or one that came back as no
 /// Terrarium PNG or could not be saved, is not asked for again this long.
@@ -80,6 +81,7 @@ struct Inner {
     bad: HashSet<TileKey>,
 }
 
+#[cfg_attr(target_arch = "wasm32", expect(dead_code))] // no threads to wake
 struct Fetcher {
     state: Mutex<FetchState>,
     wake: Condvar,
@@ -88,6 +90,7 @@ struct Fetcher {
     arrived: AtomicU64,
 }
 
+#[cfg_attr(target_arch = "wasm32", expect(dead_code))]
 struct FetchState {
     dir: PathBuf,
     queue: VecDeque<TileKey>,
@@ -112,7 +115,12 @@ impl TerrainTiles {
 
     fn with_server(dir: PathBuf, base: &str) -> Self {
         Self {
-            inner: Mutex::new(Inner { dir: dir.clone(), cache: HashMap::new(), tick: 0, bad: HashSet::new() }),
+            inner: Mutex::new(Inner {
+                dir: dir.clone(),
+                cache: HashMap::new(),
+                tick: 0,
+                bad: HashSet::new(),
+            }),
             fetch: Arc::new(Fetcher {
                 state: Mutex::new(FetchState {
                     dir,
@@ -217,7 +225,9 @@ impl TerrainTiles {
     /// pixels around it (within that tile). Below [`SEA_BELOW`]: [`Terrain::Ocean`]. A tile not
     /// in the folder is downloaded when `fetch`; never waits for the network.
     pub fn lookup_at(&self, z: u32, lat: f64, lon: f64, fetch: bool) -> Terrain {
-        let Some(p) = pixel_of(z.min(MAX_LEVEL), lat, lon) else { return Terrain::Missing };
+        let Some(p) = pixel_of(z.min(MAX_LEVEL), lat, lon) else {
+            return Terrain::Missing;
+        };
         match self.tile(p.key, fetch) {
             TileAnswer::Ready(h) => {
                 // Pixel centers are at +0.5.
@@ -228,7 +238,11 @@ impl TerrainTiles {
                 let top = v(r0, c0) * (1.0 - dc) + v(r0, c0 + 1) * dc;
                 let bottom = v(r0 + 1, c0) * (1.0 - dc) + v(r0 + 1, c0 + 1) * dc;
                 let height = top * (1.0 - dr) + bottom * dr;
-                if height < f64::from(SEA_BELOW) { Terrain::Ocean } else { Terrain::Height(height) }
+                if height < f64::from(SEA_BELOW) {
+                    Terrain::Ocean
+                } else {
+                    Terrain::Height(height)
+                }
             }
             TileAnswer::Downloading => Terrain::Downloading,
             TileAnswer::Missing => Terrain::Missing,
@@ -276,7 +290,7 @@ impl TerrainTiles {
             }
             return TileAnswer::Ready(h);
         }
-        let mut f = self.fetch.state.lock().unwrap();
+        let f = self.fetch.state.lock().unwrap();
         if f.queue.contains(&key) || f.active.contains(&key) {
             return TileAnswer::Downloading;
         }
@@ -290,10 +304,32 @@ impl TerrainTiles {
         if !f.enabled || mcs_net::check(mcs_net::Service::TerrainTiles, &self.fetch.url(key)).is_err() {
             return TileAnswer::Offline;
         }
+        self.download(f, key, &dir)
+    }
+
+    /// In a page the asking call does it all: a later one gets the answer.
+    #[cfg(target_arch = "wasm32")]
+    fn download(&self, mut f: std::sync::MutexGuard<'_, FetchState>, key: TileKey, dir: &Path) -> TileAnswer {
+        f.active.insert(key);
+        let generation = f.generation;
+        drop(f);
+        if self.fetch.one(key, dir, generation) {
+            self.tile(key, false)
+        } else {
+            TileAnswer::Downloading
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn download(&self, mut f: std::sync::MutexGuard<'_, FetchState>, key: TileKey, _: &Path) -> TileAnswer {
         f.queue.push_back(key);
         if f.workers < WORKERS {
             let fetcher = self.fetch.clone();
-            if std::thread::Builder::new().name("terrain-tiles-download".into()).spawn(move || fetcher.run()).is_ok() {
+            if std::thread::Builder::new()
+                .name("terrain-tiles-download".into())
+                .spawn(move || fetcher.run())
+                .is_ok()
+            {
                 f.workers += 1;
             } else if f.workers == 0 {
                 f.queue.clear();
@@ -311,6 +347,7 @@ impl Fetcher {
     }
 
     /// A download thread: the newest request first (the view the user looks at now).
+    #[cfg_attr(target_arch = "wasm32", expect(dead_code))]
     fn run(&self) {
         loop {
             let (key, dir, generation) = {
@@ -322,36 +359,43 @@ impl Fetcher {
                 f.active.insert(key);
                 (key, f.dir.clone(), f.generation)
             };
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, &dir, generation)))
-                .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
-            let mut f = self.state.lock().unwrap();
-            f.active.remove(&key);
-            // The folder or the server's address changed while downloading: what failed belongs to
-            // the old one, and the queue now holds the new one's work.
-            let stale = f.generation != generation;
-            match result {
-                Ok(()) => {}
-                Err(_) if stale => {}
-                // The server has no such tile.
-                Err(DownloadError::Net(mcs_net::NetError::Status(404 | 403))) => {
-                    f.absent.insert(key);
-                }
-                // Everything else waiting would fail the same way: drop it; lookups ask again
-                // once the gate's pause is over.
-                Err(DownloadError::Net(e)) if e.is_network() || matches!(e, mcs_net::NetError::Refused(_)) => {
-                    log::warn!("terrain tiles: download failed, pausing downloads: {e}");
-                    f.queue.clear();
-                }
-                // A server error, or a tile that came back as no PNG or could not be saved (the
-                // network worked, so the gate does not pause): not asked for again for a while.
-                Err(e) => {
-                    log::warn!("terrain tile {}/{}/{}: {e}", key.0, key.1, key.2);
-                    f.failed.insert(key, Instant::now());
-                }
-            }
-            drop(f);
-            self.arrived.fetch_add(1, Ordering::Relaxed);
+            self.one(key, &dir, generation);
         }
+    }
+
+    /// One download. False: it is still under way (in a browser), to be asked for again.
+    fn one(&self, key: TileKey, dir: &Path, generation: u64) -> bool {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, dir, generation)))
+            .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
+        let mut f = self.state.lock().unwrap();
+        f.active.remove(&key);
+        // The folder or the server's address changed while downloading: what failed belongs to
+        // the old one, and the queue now holds the new one's work.
+        let stale = f.generation != generation;
+        match result {
+            Ok(()) => {}
+            Err(DownloadError::Net(mcs_net::NetError::Refused(mcs_net::Refusal::UnderWay))) => return false,
+            Err(_) if stale => {}
+            // The server has no such tile.
+            Err(DownloadError::Net(mcs_net::NetError::Status(404 | 403))) => {
+                f.absent.insert(key);
+            }
+            // Everything else waiting would fail the same way: drop it; lookups ask again
+            // once the gate's pause is over.
+            Err(DownloadError::Net(e)) if e.is_network() || matches!(e, mcs_net::NetError::Refused(_)) => {
+                log::warn!("terrain tiles: download failed, pausing downloads: {e}");
+                f.queue.clear();
+            }
+            // A server error, or a tile that came back as no PNG or could not be saved (the
+            // network worked, so the gate does not pause): not asked for again for a while.
+            Err(e) => {
+                log::warn!("terrain tile {}/{}/{}: {e}", key.0, key.1, key.2);
+                f.failed.insert(key, Instant::now());
+            }
+        }
+        drop(f);
+        self.arrived.fetch_add(1, Ordering::Relaxed);
+        true
     }
 
     /// Download tile `key` into `dir`. It is kept only if the folder and the server's address
@@ -362,8 +406,10 @@ impl Fetcher {
         if path.is_file() {
             return Ok(()); // arrived meanwhile
         }
-        let bytes =
-            mcs_net::get(mcs_net::Service::TerrainTiles, self.url(key)).limit(MAX_BYTES).bytes().map_err(DownloadError::Net)?;
+        let bytes = mcs_net::get(mcs_net::Service::TerrainTiles, self.url(key))
+            .limit(MAX_BYTES)
+            .bytes()
+            .map_err(DownloadError::Net)?;
         if decode(&bytes).is_none() {
             return Err(DownloadError::Local("not a Terrarium PNG".into()));
         }
@@ -420,7 +466,11 @@ pub fn pixel_of(z: u32, lat: f64, lon: f64) -> Option<TilePixel> {
     let r = lat.to_radians();
     let fy = (1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0 * n;
     let (tx, ty) = ((fx.floor() as u32).min((1 << z) - 1), (fy.floor().max(0.0) as u32).min((1 << z) - 1));
-    Some(TilePixel { key: (z, tx, ty), x: (fx - f64::from(tx)) * TILE_PX as f64, y: (fy - f64::from(ty)) * TILE_PX as f64 })
+    Some(TilePixel {
+        key: (z, tx, ty),
+        x: (fx - f64::from(tx)) * TILE_PX as f64,
+        y: (fy - f64::from(ty)) * TILE_PX as f64,
+    })
 }
 
 /// A Terrarium PNG's heights; `None` if it is not a 256 px 8-bit RGB(A) PNG.

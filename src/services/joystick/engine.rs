@@ -255,6 +255,10 @@ impl Handle {
         c.hub
             .on_link_closing(move || h.stop_and_release(StopReason::User, "the link it was on was closed in MCS"));
         let (control, buttons) = (me.clone(), me.clone());
+        let params = me.hear_params(&c.hub);
+        if !crate::platform::DESKTOP {
+            return (me, params);
+        }
         // Not started: the runner is dropped, which leaves the joystick off.
         let spawned = [
             std::thread::Builder::new()
@@ -267,7 +271,6 @@ impl Handle {
         for e in spawned.into_iter().filter_map(Result::err) {
             log::error!("the joystick can't be used, a thread could not start: {e}");
         }
-        let params = me.hear_params(&c.hub);
         (me, params)
     }
 

@@ -48,7 +48,8 @@ pub fn read(saved: Vec<Value>) -> Vec<Entry> {
 pub(crate) fn complete(saved: Vec<Entry>) -> Vec<Entry> {
     let mut out: Vec<Entry> = Vec::new();
     for e in saved {
-        if out.iter().any(|o| o.screen == e.screen) {
+        let gone = e.is_built_in() && !Screen::all().any(|s| s == e.screen);
+        if gone || out.iter().any(|o| o.screen == e.screen) {
             continue;
         }
         let page = e.is_built_in() && !e.screen.is_tiled();
@@ -61,12 +62,13 @@ pub(crate) fn complete(saved: Vec<Entry>) -> Vec<Entry> {
             e
         });
     }
-    for (i, s) in Screen::ALL.into_iter().enumerate() {
+    for (i, s) in Screen::all().enumerate() {
         if out.iter().any(|e| e.screen == s) {
             continue;
         }
         let place = |p: &Screen| out.iter().position(|e| e.screen == *p);
-        let at = Screen::ALL[..i].iter().rev().find_map(place).map_or(0, |p| p + 1);
+        let before: Vec<Screen> = Screen::all().take(i).collect();
+        let at = before.iter().rev().find_map(place).map_or(0, |p| p + 1);
         out.insert(at, built_in(s));
     }
     if out.iter().all(|e| e.hidden) {
@@ -162,11 +164,11 @@ impl Dock {
     /// To show instead of `s`: its nearest shown neighbor, left first.
     fn neighbor(&self, s: Screen) -> Screen {
         let Some(i) = self.screens.iter().position(|e| e.screen == s) else {
-            return Screen::Flight;
+            return Screen::first();
         };
         let shown = |i: Option<usize>| self.screens.get(i?).filter(|e| !e.hidden).map(|e| e.screen);
         let near = (1..self.screens.len()).find_map(|d| shown(i.checked_sub(d)).or_else(|| shown(Some(i + d))));
-        near.unwrap_or(Screen::Flight)
+        near.unwrap_or(Screen::first())
     }
 
     pub fn can_hide(&self) -> bool {
@@ -228,8 +230,8 @@ impl Dock {
     /// The built-in screens as they come, before the user's own, which stay as they are.
     pub fn reset_screens(&mut self) {
         let own: Vec<Entry> = self.screens.iter().filter(|e| !e.is_built_in()).cloned().collect();
-        self.screens = Screen::ALL.into_iter().map(built_in).chain(own).collect();
-        Screen::ALL.into_iter().for_each(|s| self.reset_layout(s));
+        self.screens = Screen::all().map(built_in).chain(own).collect();
+        Screen::all().for_each(|s| self.reset_layout(s));
     }
 
     /// The user's screens deleted too.
@@ -237,7 +239,7 @@ impl Dock {
         let own: Vec<Screen> = self.screens.iter().filter(|e| !e.is_built_in()).map(|e| e.screen).collect();
         own.into_iter().for_each(|s| self.delete_screen(s));
         self.reset_screens();
-        self.screen = Screen::Flight;
+        self.screen = Screen::first();
     }
 }
 

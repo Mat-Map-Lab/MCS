@@ -11,6 +11,7 @@ use mcs_vehicle::vehicle::VehicleState;
 
 use crate::confirm::{Confirm, How};
 use crate::dock::{Dock, Screen};
+use crate::platform::{DESKTOP, Edition, edition};
 use crate::screens::{ICONS, NAME, Start};
 use crate::theme::{self, Theme};
 use crate::{App, about, selected, units};
@@ -33,8 +34,13 @@ impl App {
         ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, Color32::BLACK));
         let inside = egui::UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 4.0)));
         ui.scope_builder(inside.layout(Layout::right_to_left(Align::Center)), |ui| {
-            self.connection.ui(ui, &self.commands.hub, &mut self.dock.kept.link);
-            self.vehicle_select(ui);
+            match edition() {
+                Edition::Desktop => self.connection.ui(ui, &self.commands.hub, &mut self.dock.kept.link),
+                e => about_page(ui, t, e),
+            }
+            if edition() != Edition::Planner {
+                self.vehicle_select(ui);
+            }
             self.tools(ui, t);
             ui.add_space(8.0);
             if ui.available_width() > 620.0 {
@@ -52,6 +58,11 @@ impl App {
 
     /// Two by two, as in the app: the network status and ⚙ over the log open and the lock.
     fn tools(&mut self, ui: &mut Ui, t: Theme) {
+        if !DESKTOP {
+            self.settings_menu(ui, t);
+            self.lock_button(ui, t);
+            return;
+        }
         let size = vec2(TOOL.x + 34.0, TOOL.y * 2.0 + 3.0);
         ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 3.0);
@@ -400,6 +411,9 @@ impl App {
 
     /// The vehicle's firmware and board after MCS's own version, as Mission Planner has them.
     fn title(&mut self, ctx: &egui::Context) {
+        if !DESKTOP {
+            return; // the page's own
+        }
         let v = selected(self.snapshot.as_ref(), self.selected);
         let app = format!("MCS - Mission Control System V{}{}", about::VERSION, about::commit());
         let title = vehicle_ident(v).map_or(app.clone(), |i| format!("{app} - {i}"));
@@ -434,6 +448,49 @@ fn vehicle_ident(v: Option<&VehicleState>) -> Option<String> {
     }
 }
 
+/// What a web page is, where the program has the connection, and where the program is.
+fn about_page(ui: &mut Ui, t: Theme, e: Edition) {
+    const SITE: &str = "https://mat-map-lab.github.io/MCS/";
+    const DOWNLOAD: &str = "https://mat-map-lab.github.io/MCS/download";
+    let planner = e == Edition::Planner;
+    let link = |ui: &mut Ui, text: &str, url: &str, hint: &str| {
+        let r = ui.add(egui::Hyperlink::from_label_and_url(text, url).open_in_new_tab(true));
+        r.on_hover_text(hint);
+    };
+    ui.spacing_mut().item_spacing.x = 10.0;
+    link(ui, "MCS site", SITE, "The MCS website");
+    let (get, hint, name, what, more) = if planner {
+        (
+            "Get MCS to fly it",
+            "Download MCS for Windows to fly the plan",
+            "Web planner",
+            "Plan, open and save missions in your browser",
+            "Plans are kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app.",
+        )
+    } else {
+        (
+            "Get MCS",
+            "Download MCS for Windows to fly a real vehicle",
+            "Web demo",
+            "Simulated plane, made-up data, not every feature",
+            "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, \
+             calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app.",
+        )
+    };
+    link(ui, get, DOWNLOAD, hint);
+    // What there is room for: the screens come first.
+    if ui.available_width() > if planner { 760.0 } else { 1000.0 } {
+        let size = vec2(270.0, TOOL.y * 2.0);
+        let text = ui.allocate_ui_with_layout(size, Layout::top_down(Align::Max), |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.add_space(8.0);
+            ui.label(RichText::new(name).strong());
+            ui.label(RichText::new(what).size(11.0).color(t.text_muted));
+        });
+        text.response.on_hover_text(more);
+    }
+}
+
 fn heading(ui: &mut Ui, t: Theme, s: &str) {
     ui.label(RichText::new(s.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
 }
@@ -456,7 +513,7 @@ fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
     if now.is_tiled() && ui.button(format!("Copy of {}", dock.label(now))).clicked() {
         add(ui, dock, Start::CopyOf(now));
     }
-    for s in Screen::ALL.into_iter().filter(|s| s.is_tiled()) {
+    for s in Screen::all().filter(|s| s.is_tiled()) {
         if ui.button(format!("From the {} layout", s.title())).clicked() {
             add(ui, dock, Start::From(s));
         }

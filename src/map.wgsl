@@ -5,6 +5,8 @@ struct TileView {
     // the Terrain overlay's lowest and highest ground (m), and how much it covers
     relief: vec2f,
     relief_opacity: f32,
+    // WebGL2 takes only multiples of 16 bytes
+    pad: vec2f,
 }
 @group(0) @binding(0) var<uniform> view: TileView;
 @group(0) @binding(1) var tiles: texture_2d_array<f32>;
@@ -87,7 +89,8 @@ struct LineView {
 @group(0) @binding(0) var<uniform> line: LineView;
 
 struct LineOut {
-    @builtin(position) pos: vec4f,
+    // the depths of two draws are compared
+    @invariant @builtin(position) pos: vec4f,
     @location(0) q: vec2f,
     @location(1) @interpolate(flat) len: f32,
     @location(2) @interpolate(flat) before: vec2f,

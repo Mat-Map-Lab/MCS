@@ -34,6 +34,36 @@ pub enum Tool {
     Return,
 }
 
+/// Between two tools, and around them.
+const GAP: f32 = 2.0;
+const PAD: f32 = 3.0;
+
+/// Where each tool of these groups goes (its column and top), how many columns there are and how
+/// high they are. A group is split only where it is higher than the map itself.
+fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32) {
+    let step = TOOL.y + GAP;
+    let room = height - PAD;
+    let (mut col, mut y, mut high) = (0, PAD, 0.0f32);
+    let mut spots = Vec::new();
+    for n in groups {
+        if y > PAD && y + *n as f32 * step > room {
+            (col, y) = (col + 1, PAD);
+        }
+        let mut group = Vec::new();
+        for _ in 0..*n {
+            if y > PAD && y + step > room {
+                (col, y) = (col + 1, PAD);
+            }
+            group.push((col, y));
+            y += step;
+            high = high.max(y);
+        }
+        spots.push(group);
+        y += 4.0;
+    }
+    (spots, col + 1, high + PAD - GAP)
+}
+
 const TOOL_PICKED: Key<Option<Tool>> = Key::new("plan.tool", || Some(Tool::Waypoint));
 
 const GREEN: Color32 = Color32::from_rgb(0x3d, 0xdc, 0x84);
@@ -351,27 +381,14 @@ impl MissionLayer {
         }
     }
 
-    /// The column, from `at` down; in more columns where the map isn't high enough. Where there is
-    /// room for the map's notes beside it.
-    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan) -> egui::Pos2 {
-        const GAP: f32 = 2.0;
-        const PAD: f32 = 3.0;
+    /// The column, from `at` down; in more columns where the map isn't high enough. Its place, and
+    /// where there is room for the map's notes beside it.
+    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan) -> (Rect, egui::Pos2) {
         let picked = Tool::picked().filter(|_| self.area.is_none());
         let groups = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len()];
-        // Where each group goes: (column, top).
-        let mut tops = Vec::new();
-        let (mut col, mut y, mut high) = (0, PAD, 0.0f32);
-        for n in groups {
-            let h = n as f32 * (TOOL.y + GAP);
-            if y > PAD && y + h > at.height() - PAD {
-                (col, y) = (col + 1, PAD);
-            }
-            tops.push((col, y));
-            y += h + 4.0;
-            high = high.max(y);
-        }
-        let wide = (col + 1) as f32 * (TOOL.x + PAD * 2.0);
-        let back = Rect::from_min_size(at.min, vec2(wide, high - 4.0 + PAD - GAP));
+        let (spots, columns, high) = arrange(&groups, at.height());
+        let wide = columns as f32 * (TOOL.x + PAD * 2.0);
+        let back = Rect::from_min_size(at.min, vec2(wide, high));
         crate::map_ui::cover(ui, back, "tools cover");
         let t = theme::of(ui.ctx());
         ui.painter().rect(
@@ -382,16 +399,13 @@ impl MissionLayer {
             egui::StrokeKind::Outside,
         );
         let place = |group: usize, i: usize| {
-            let (c, y) = tops[group];
-            let min = back.min + vec2(PAD + c as f32 * (TOOL.x + PAD * 2.0), y + i as f32 * (TOOL.y + GAP));
-            Rect::from_min_size(min, TOOL)
+            let (c, y) = spots[group][i];
+            Rect::from_min_size(back.min + vec2(PAD + c as f32 * (TOOL.x + PAD * 2.0), y), TOOL)
         };
-        for (g, (c, y)) in tops.iter().enumerate().skip(1) {
-            if *y > PAD {
-                let left = back.left() + *c as f32 * (TOOL.x + PAD * 2.0);
-                let y = back.top() + tops[g].1 - 3.0;
-                ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, y, egui::Stroke::new(1.0, t.border));
-            }
+        for (c, y) in spots.iter().skip(1).map(|g| g[0]).filter(|s| s.1 > PAD) {
+            let left = back.left() + c as f32 * (TOOL.x + PAD * 2.0);
+            let line = egui::Stroke::new(1.0, t.border);
+            ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, back.top() + y - 3.0, line);
         }
         for (g, rows) in [&ADD[..], &SURVEY[..], &FENCE[..]].into_iter().enumerate() {
             for (i, (tool, icon, name, hint)) in rows.iter().enumerate() {
@@ -438,7 +452,7 @@ impl MissionLayer {
         {
             self.drawing = None;
         }
-        self.below(ui, pos2(back.right() + 6.0, at.top()), plan)
+        (back, self.below(ui, pos2(back.right() + 6.0, at.top()), plan))
     }
 
     /// Beside the column's top: what is selected of each list, and which line is which.
@@ -531,4 +545,24 @@ fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
     let size = |a: &[[f64; 2]]| super::survey::area_m2(a);
     let inside = plan.surveys().iter().filter(|v| v.area.len() >= 3 && holds(&v.area));
     inside.min_by(|a, b| size(&a.area).total_cmp(&size(&b.area))).map(|v| v.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tools_take_more_columns_on_a_low_map() {
+        let groups = [5, 3, 5, 2];
+        for height in [1000.0, 480.0, 240.0, 160.0, 60.0] {
+            let (spots, columns, high) = arrange(&groups, height);
+            assert_eq!(spots.iter().map(Vec::len).collect::<Vec<_>>(), groups);
+            assert!(high <= height, "{height}: {high}");
+            let mut all: Vec<_> = spots.into_iter().flatten().map(|(c, y)| (c, y as i32)).collect();
+            assert!(all.iter().all(|s| s.0 < columns));
+            all.dedup();
+            assert_eq!(all.len(), 15, "{height}: each has a place of its own");
+        }
+        assert_eq!([1000.0, 480.0].map(|h| arrange(&groups, h).1), [1, 2]);
+    }
 }

@@ -2021,12 +2021,16 @@ name = "mcs-net"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "js-sys",
  "log",
  "mcs-web-std",
  "rustls",
  "serde",
  "serde_json",
  "ureq",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "windows-sys 0.101.0",
 ]
 

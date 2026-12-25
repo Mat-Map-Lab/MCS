@@ -19,6 +19,7 @@ use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_pro
 use super::radii::mission_radii;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
 use super::worker::Worker;
+use crate::data_dir::mission_ground;
 use crate::plan::{Item, has_altitude, has_position, is_made};
 use crate::units::Quantity;
 
@@ -166,7 +167,10 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
                     Some(Quantity::Alt),
                     vec![line("Above terrain", Ink::Accent, p.height_above_ground())],
                     refs,
-                    format!("Ground from SRTM; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it."),
+                    format!(
+                        "Ground from {}; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it.",
+                        mission_ground()
+                    ),
                 )
             }
         }
@@ -175,7 +179,7 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
                 area: true,
                 ..line("Terrain", Ink::Muted, p.points.iter().map(|q| q.ground).collect())
             }];
-            let mut note = "Above mean sea level; ground from SRTM.".to_string();
+            let mut note = format!("Above mean sea level; ground from {}.", mission_ground());
             if caution.m > 0.0 {
                 series.push(Series {
                     dashed: true,

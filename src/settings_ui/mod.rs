@@ -16,6 +16,7 @@ use eframe::egui::Ui;
 
 use crate::actions::editor::Editor;
 use crate::confirm_editor::Confirmations;
+use crate::platform::{DESKTOP, Edition, edition};
 use crate::services::Page;
 use crate::settings::Key;
 use crate::setup_screen::{Cx, Group, SetupScreen, page};
@@ -24,7 +25,11 @@ const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 
 /// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
 fn groups() -> Vec<Group> {
-    let general = "Units, connection, spoken alerts, telemetry logs, map and terrain data, theme";
+    let general = if DESKTOP {
+        "Units, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+    } else {
+        "Units, 3D terrain, theme"
+    };
     vec![
         Group {
             label: "Controls",
@@ -122,6 +127,22 @@ fn groups() -> Vec<Group> {
     ]
 }
 
+/// Whether that MCS has the page: the others need the PC, or a vehicle.
+fn is_in(id: &str, e: Edition) -> bool {
+    match e {
+        Edition::Desktop => true,
+        Edition::Planner => ["settings", "confirm"].contains(&id),
+        Edition::Demo => ["settings", "confirm", "actions"].contains(&id),
+    }
+}
+
 pub fn screen() -> SetupScreen {
-    SetupScreen::new("Settings", "This program on this PC, not the vehicle", |t| t.mcs_accent, PAGE, groups())
+    let mut groups = groups();
+    groups.iter_mut().for_each(|g| g.pages.retain(|p| is_in(p.id, edition())));
+    let subject = if DESKTOP {
+        "This program on this PC, not the vehicle"
+    } else {
+        "Kept in this browser"
+    };
+    SetupScreen::new("Settings", subject, |t| t.mcs_accent, PAGE, groups)
 }

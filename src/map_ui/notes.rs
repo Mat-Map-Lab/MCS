@@ -237,7 +237,7 @@ fn groups(map: Option<&MapType>, over: Option<&Overlay>) -> Vec<(ServiceGroup, S
             add(g, &o.label);
         }
         What::Terrain => {
-            let (first, second) = data_dir::TERRAIN.get().order(TerrainUse::Maps);
+            let (first, second) = data_dir::terrain_settings().order(TerrainUse::Maps);
             for d in std::iter::once(first).chain(second) {
                 match d {
                     TerrainDataset::Srtm => add(ServiceGroup::ArduPilotTerrain, "SRTM (ArduPilot)"),

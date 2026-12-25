@@ -412,6 +412,15 @@ impl App {
         })
     }
 
+    /// Keep what changed in the last moment; the page may never be seen again, or be back.
+    #[cfg(target_arch = "wasm32")]
+    fn put_away(&mut self) {
+        self.kept.keep_now(&self.plan);
+        self.maps.save();
+        self.dock.save();
+        settings::flush();
+    }
+
     fn take_telemetry(&mut self) {
         let Some(u) = self.telemetry.take() else { return };
         let maps = &mut self.maps.world;
