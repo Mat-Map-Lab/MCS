@@ -73,7 +73,7 @@ It stops the motors and servos. That is why this button must be held.
 ## Change the flight mode
 
 - **A mode button** switches at once. The buttons follow the vehicle type: a plane has **Auto**, **Loiter**, **RTL**, **FBWA**, **Manual**, **QLoiter** and **QLand**; a copter has **Auto**, **Loiter**, **RTL**, **AltHold**, **Stabilize**, **Land** and **Brake**. The mode in use is highlighted.
-- **Any other mode**: pick it in the list, then press **Set Mode**. The list keeps your last pick, so read the current mode in the heading above it or on the HUD.
+- **Any other mode**: pick it in the list, then press **Set Mode**. The list shows the vehicle's mode until you pick another, and again as soon as the vehicle changes mode.
 
 **QLoiter** and **QLand** are for QuadPlanes. ArduPilot describes every mode for [Plane](https://ardupilot.org/plane/docs/flight-modes.html), [Copter](https://ardupilot.org/copter/docs/flight-modes.html) and [Rover](https://ardupilot.org/rover/docs/rover-control-modes.html).
 

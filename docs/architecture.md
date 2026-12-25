@@ -239,7 +239,7 @@ crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs
                         (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
                         for pixel; `range` = lowest / highest ground in a view for the color scale,
                         `generation` when terrain arrived or the setting changed
-  src/antenna_los.rs    a Map tab's 3D Antenna LOS (from the Antenna LOS plugin): terrain between the
+  src/antenna_los.rs    a map's Antenna LOS, 2D and 3D (from the Antenna LOS plugin): terrain between the
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k). The ground stations and radio are the
                         plan's

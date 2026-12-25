@@ -1,5 +1,5 @@
 //! Antenna line of sight: where terrain stands between the ground station's antenna and the
-//! aircraft (the 3D Flight Map's Antenna LOS layer). Brought in from the Antenna LOS plugin
+//! aircraft (a map's Antenna LOS layer). Brought in from the Antenna LOS plugin
 //! (Mat-Map-Lab/antennaLOS-mcsPlugin, `los_template.html` `rayCheck`), same math:
 //!
 //! - the straight line from the antenna (its ground plus its height) to the aircraft is sampled

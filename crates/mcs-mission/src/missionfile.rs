@@ -45,7 +45,7 @@ pub struct PlanFile {
     pub surveys: Vec<Survey>,
     /// Shapes drawn on the maps for reference (from KML / KMZ files), never sent to the vehicle.
     pub overlays: Vec<MapOverlay>,
-    /// The ground stations whose line of sight to the path the 3D Flight Map's Antenna LOS
+    /// The ground stations whose line of sight to the path a map's Antenna LOS
     /// checks, and the radio it checks for; never sent to the vehicle.
     pub gcs: GroundStations,
     /// The runways drawn on the plan, whose approaches mission rows can be held on

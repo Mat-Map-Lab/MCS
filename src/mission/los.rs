@@ -1,7 +1,7 @@
 //! Antenna LOS: where terrain stands between the plan's ground stations and the mission's path, and
 //! the vehicle (src/panels/map3d/antennaLos.ts; the check itself is `mcs_map::antenna_los`). It
 //! checks the mission's own line as drawn in 3D, not the expected path, on threads of its own and
-//! only while a map in 3D shows it. What isn't known (ground not loaded, an altitude over it) is
+//! only while a map shows it. What isn't known (ground not loaded, an altitude over it) is
 //! never taken for a clear line.
 
 use std::cell::Cell;
@@ -159,11 +159,12 @@ pub enum Kind {
     Overlap,
 }
 
-/// In the order drawn.
+/// In the order drawn, the worst last: from above, a loiter's turns lie on each other, and one that
+/// is clear hides none that isn't.
 pub const KINDS: [Kind; 5] = [
-    Kind::Of(LosStatus::Unknown),
     Kind::Of(LosStatus::Clear),
     Kind::Overlap,
+    Kind::Of(LosStatus::Unknown),
     Kind::Of(LosStatus::Fresnel),
     Kind::Of(LosStatus::Blocked),
 ];
@@ -235,9 +236,22 @@ fn length(a: &Point, b: &Point) -> f64 {
 }
 
 impl Line {
+    /// Each station's line to the part from sample `i` on: the worse of its ends.
+    fn worse(&self, i: usize) -> impl Iterator<Item = LosStatus> + Clone + '_ {
+        self.status.iter().map(move |s| if rank(s[i]) >= rank(s[i + 1]) { s[i] } else { s[i + 1] })
+    }
+
+    /// How far on in `KINDS` the part from sample `i` on is.
+    fn drawn(&self, i: usize) -> usize {
+        let of = self.worse(i);
+        let several = of.clone().filter(|s| *s == LosStatus::Clear).count() >= 2;
+        let kind = if several { Kind::Overlap } else { Kind::Of(best(of)) };
+        KINDS.iter().position(|k| *k == kind).unwrap_or(0)
+    }
+
     fn parts(&self) -> Vec<Part> {
         let part = |(i, w): (usize, &[Point])| {
-            let of = self.status.iter().map(|s| if rank(s[i]) >= rank(s[i + 1]) { s[i] } else { s[i + 1] });
+            let of = self.worse(i);
             let count = |x: LosStatus| of.clone().filter(|s| *s == x).count();
             Part {
                 length: length(&w[0], &w[1]),
@@ -354,8 +368,13 @@ pub struct Spot {
 impl Found {
     /// The sample at the pointer: on the line between two that passes nearest, within `near`
     /// points, the nearer of them. `screen`: where a point is drawn; None: behind the camera.
-    pub fn spot(&self, pointer: egui::Pos2, near: f32, screen: impl Fn(&Point) -> Option<egui::Pos2>) -> Option<Spot> {
+    /// `flat`: seen from above; of lines on each other the one drawn on top.
+    pub fn spot(&self, pointer: egui::Pos2, near: f32, flat: bool, screen: impl Fn(&Point) -> Option<egui::Pos2>) -> Option<Spot> {
+        /// Lines this close (points) are on each other.
+        const SAME: f32 = 2.0;
         let mut best: (f32, Option<(usize, usize)>) = (near, None);
+        // How far, how far up it is drawn, the line and the sample.
+        let mut all: Vec<(f32, usize, (usize, usize))> = Vec::new();
         for (n, line) in self.checked.lines.iter().enumerate() {
             let mut before: Option<egui::Pos2> = None;
             for (i, p) in line.points.iter().enumerate() {
@@ -364,14 +383,22 @@ impl Found {
                     let ab: egui::Vec2 = b - a;
                     let t = ((pointer - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
                     let far = (a + ab * t).distance(pointer);
+                    let sample = (n, if t < 0.5 { i - 1 } else { i });
+                    if flat && far <= near {
+                        all.push((far, line.drawn(i - 1), sample));
+                    }
                     if far <= best.0 {
-                        best = (far, Some((n, if t < 0.5 { i - 1 } else { i })));
+                        best = (far, Some(sample));
                     }
                 }
                 before = now;
             }
         }
-        let (n, i) = best.1?;
+        let top = all
+            .iter()
+            .filter(|p| p.0 <= best.0 + SAME)
+            .max_by(|a, b| a.1.cmp(&b.1).then(b.0.total_cmp(&a.0)));
+        let (n, i) = top.map(|p| p.2).or(best.1)?;
         let line = &self.checked.lines[n];
         Some(Spot {
             at: line.points[i],
@@ -801,6 +828,23 @@ mod tests {
         assert_eq!(best([U, B].into_iter()), U);
         assert_eq!(best([F, B].into_iter()), F);
         assert_eq!(best([].into_iter()), U);
+    }
+
+    /// Two turns of a loiter, one over the other: the lower is blocked.
+    #[test]
+    fn from_above_the_blocked_turn_is_the_one_pointed_at() {
+        let turn = |s: LosStatus| line(&[&[s, s, s]]);
+        let screen = |p: &Point| Some(egui::pos2((p.0.1 * 111_194.93) as f32, 0.0));
+        let at = egui::pos2(90.0, 3.0);
+        for lines in [vec![turn(B), turn(C)], vec![turn(C), turn(B)]] {
+            let f = found(lines, None);
+            assert_eq!(f.spot(at, 12.0, true, screen).unwrap().status, [B]);
+            assert!(f.spot(egui::pos2(90.0, 13.0), 12.0, true, screen).is_none());
+        }
+        // In 3D the nearest, whatever it is.
+        let f = found(vec![turn(B), turn(C)], None);
+        assert_eq!(f.spot(at, 12.0, false, screen).unwrap().status, [C]);
+        assert_eq!(KINDS.last(), Some(&Kind::Of(B)));
     }
 
     #[test]
