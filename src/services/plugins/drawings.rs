@@ -4,9 +4,10 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use eframe::egui::Color32;
+use mcs_util::sync::lock;
 use serde_json::Value;
 
 /// A point, a line or a filled ring of a plugin's GeoJSON. Colors not given: the theme's accent.
@@ -61,10 +62,6 @@ pub struct Drawings {
     by_plugin: Mutex<BTreeMap<String, Drawing>>,
     moved: Mutex<Vec<Moved>>,
     revision: AtomicU64,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Drawings {

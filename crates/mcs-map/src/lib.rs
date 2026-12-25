@@ -13,7 +13,6 @@ pub mod antenna_los;
 pub mod frame_loop;
 pub mod radar;
 pub mod srtm;
-pub mod terrain_contours;
 pub mod terrain_heatmap;
 pub mod terrain_source;
 pub mod terrain_tiles;

@@ -14,13 +14,13 @@ use super::link::Link;
 use super::model::{self, Choice, EXAMPLES, Input, named};
 use super::parts::{self, Around, menu, push_right, room, row, select, small};
 use super::{import, panel};
-use crate::dock::write_whole;
-use crate::services::job::Job;
+use crate::job::Job;
 use crate::services::{Page, open_page, widgets};
 use crate::settings::Key;
 use crate::theme;
 use crate::toast::{self, Severity};
 use crate::units;
+use mcs_util::file::write_whole;
 
 const SELECTED: Key<Option<String>> = Key::new("logic.selected", || None);
 
@@ -33,7 +33,7 @@ enum Filed {
 #[derive(Default)]
 pub struct Functions {
     examples: bool,
-    file: Option<Job<Filed>>,
+    file: Job<Filed>,
 }
 
 fn dialog() -> crate::platform::FileDialog {
@@ -107,12 +107,12 @@ impl Functions {
             }
         }
         parts::part_title(ui, "File");
-        ui.add_enabled_ui(self.file.is_none(), |ui| {
+        ui.add_enabled_ui(!self.file.busy(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
                 let hint = "Add logic functions (and their buttons / switches) from a file, e.g. from another PC";
                 if ui.button("Import…").on_hover_text(hint).clicked() {
-                    self.file = Some(Job::asking(dialog().open(), ui.ctx(), read_file));
+                    self.file.asking(ui.ctx(), "logic file", dialog().open(), |path| Ok(read_file(path)));
                 }
                 let hint = "Save every logic function and button / switch to a file";
                 if ui.button("Export all…").on_hover_text(hint).clicked() {
@@ -141,13 +141,15 @@ impl Functions {
 
     fn save(&mut self, ui: &Ui, name: &str, text: String) {
         let name = format!("{name}.mcslogic");
-        self.file = Some(Job::asking(dialog().set_file_name(name).save(), ui.ctx(), move |path| {
-            Filed::Saved(path.map(|p| write_whole(&p, text.as_bytes()).map(|()| file_name(&p)).map_err(|e| e.to_string())))
-        }));
+        self.file.asking(ui.ctx(), "logic file", dialog().set_file_name(name).save(), move |path| {
+            Ok(Filed::Saved(
+                path.map(|p| write_whole(&p, text.as_bytes()).map(|()| file_name(&p)).map_err(|e| e.to_string())),
+            ))
+        });
     }
 
     fn filed(&mut self, ctx: &egui::Context, link: &Link) {
-        match Job::take(&mut self.file) {
+        match self.file.take().and_then(Result::ok) {
             Some(Filed::Saved(Some(Ok(name)))) => toast::info(ctx, format!("Saved to {name}")),
             Some(Filed::Saved(Some(Err(e)))) => toast::bad(ctx, format!("Export failed: {e}")),
             Some(Filed::Read(Some(Err(e)))) => toast::bad(ctx, format!("Import failed: {e}")),

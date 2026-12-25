@@ -15,6 +15,10 @@ use mcs_plugin::service::{self, FromPlugin, Line, Topic};
 use mcs_plugin::view::{self, Cell, Item, View};
 use serde_json::{Value, json};
 
+/// How long an example may take to answer or end. Far more than it needs: the first start of Python or
+/// Node on a GitHub PC takes 2 s mostly, but over 10 s now and then. Only one that hangs waits it out.
+const PATIENCE: Duration = Duration::from_secs(60);
+
 fn example(which: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/plugins").join(which)
 }
@@ -63,7 +67,8 @@ fn a_run_lists_the_missions_legs(lang: &str) {
         exe,
         args: m.expand_args(&builtin, &m.values(&BTreeMap::new())),
         cwd: run.clone(),
-        timeout: Duration::from_secs(m.timeout_s.into()),
+        // Not the manifest's: that is for a user's PC.
+        timeout: PATIENCE,
         env: vec![("PYTHONUNBUFFERED".into(), "1".into())],
     };
     let mut lines = Vec::new();
@@ -90,10 +95,9 @@ enum Got {
     Exit(Option<i32>),
 }
 
-/// The next message from the service (other lines are skipped), within 10 s.
+/// The next message from the service (other lines are skipped), within [`PATIENCE`].
 fn next(rx: &Receiver<Got>) -> FromPlugin {
-    let until = Instant::now() + Duration::from_secs(10);
-    match rx.recv_timeout(until.saturating_duration_since(Instant::now())).expect("an answer in time") {
+    match rx.recv_timeout(PATIENCE).expect("an answer in time") {
         Got::Message(m) => m,
         Got::Exit(code) => panic!("the service exited ({code:?})"),
     }

@@ -8,7 +8,7 @@ description: "Use when writing, placing or running tests in MCS: unit tests, pan
 ## Placement
 - **Unit tests** beside the code (`mod tests`), in the app and the crates. Logic worth testing is kept
   apart from its drawing.
-- **A panel or page, without a window:** `draw::testing::Hand` (`src/draw.rs`) draws it, clicks by the text
+- **A panel or page, without a window:** `draw::testing::Hand` (`crates/ui/mcs-ui/src/draw.rs`) draws it, clicks by the text
   shown, types, and says what is drawn. VEHICLE pages with a vehicle: `src/setup/bench.rs`.
 - **Loopback tests** (real Hub, fake vehicle on 127.0.0.1): the app's in `tests/`, a crate's in its own
   tests folder, such as `crates/mcs-vehicle/tests/hub_loopback.rs`. Helpers: `crates/mcs-vehicle/tests/common`

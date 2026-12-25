@@ -273,11 +273,16 @@ struct State {
     due: BTreeMap<u8, Instant>,
     /// The docs being loaded.
     docs_wanted: Option<String>,
-    /// Of the log played: another one means other values may hold now.
-    playback: Option<u32>,
+    /// The played log's `generation` when the last read of a whole list began: another one now means
+    /// other values may hold.
+    read_playback: Option<u32>,
     asked: BTreeSet<(u8, String)>,
     to_ask: Vec<(u8, String)>,
     asking: bool,
+    /// Counts the reads of a whole list: one whose number is past is over, whatever it brings.
+    read: u64,
+    /// The link the last of them is on.
+    read_on: u64,
 }
 
 struct Shared {
@@ -301,10 +306,12 @@ impl Params {
             handled: BTreeSet::new(),
             due: BTreeMap::new(),
             docs_wanted: None,
-            playback: None,
+            read_playback: None,
             asked: BTreeSet::new(),
             to_ask: Vec::new(),
             asking: false,
+            read: 0,
+            read_on: 0,
         };
         Self(Arc::new(Shared {
             hub,

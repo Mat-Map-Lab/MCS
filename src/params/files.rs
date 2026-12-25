@@ -45,7 +45,7 @@ impl Params {
             let v = me.view();
             let shown = |p: &Param| (p.name.clone(), v.pending.get(&p.name).copied().unwrap_or(p.value));
             let all: Vec<_> = v.list.params.iter().map(shown).collect();
-            if let Err(e) = crate::dock::write_whole(&path, write_param_file(&all).as_bytes()) {
+            if let Err(e) = mcs_util::file::write_whole(&path, write_param_file(&all).as_bytes()) {
                 me.tell("Parameters", format!("{}: {e}", crate::platform::shown(&path)));
             }
         });

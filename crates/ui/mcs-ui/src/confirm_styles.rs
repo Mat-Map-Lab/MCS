@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use eframe::egui::{Context, Id};
+use egui::{Context, Id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

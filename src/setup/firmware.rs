@@ -15,7 +15,8 @@ use mcs_vehicle::params::write_param_file;
 use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
 
 use super::flash::{Bootloader, Choose, FileInfo, Firmware, FlashJob, FlashPhase, FlashState, Flasher, Outside, Real, file_name};
-use super::kit::{self, Cx, Job, Look, ask_as, button, no_aside, section};
+use super::kit::{self, Cx, Look, ask_as, button, no_aside, section};
+use crate::job::Job;
 use crate::theme::{self, Theme};
 use crate::toast;
 

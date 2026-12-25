@@ -7,21 +7,20 @@
 #[cfg(target_arch = "wasm32")]
 extern crate mcs_web_std as std;
 
+// Under the paths they had in the app.
+pub use mcs_platform::{self as platform, settings};
+pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
+
 mod about;
 pub mod actions;
 pub mod bench;
-pub mod button_color;
 pub mod cache;
 pub mod camera;
-pub mod confirm;
 mod confirm_editor;
-pub mod confirm_styles;
 pub mod connection;
-pub mod coords;
 pub mod data_dir;
 pub mod debug;
 pub mod dock;
-pub mod draw;
 mod edit_menu;
 pub mod gcs_id;
 pub mod gpu;
@@ -44,9 +43,9 @@ pub mod mission_ui;
 pub mod motion;
 pub mod net_ui;
 pub mod old_app;
+pub mod on_screen;
 pub mod params;
 pub mod plan;
-pub mod platform;
 pub mod plots;
 pub mod popout;
 pub mod profile;
@@ -56,23 +55,20 @@ pub mod review;
 pub mod screens;
 pub mod script;
 pub mod services;
-pub mod settings;
 pub mod settings_ui;
 pub mod setup;
 pub mod setup_screen;
 pub mod sim;
+pub mod speech;
 pub mod spoken;
 pub mod telemetry;
 pub mod terrain;
 pub mod terrain_gpu;
-pub mod theme;
 pub mod tile_drop;
 pub mod tiles;
 pub mod tiling;
 pub mod tlog;
-pub mod toast;
 mod top_bar;
-pub mod units;
 pub mod vehicle;
 pub mod vehicle_models;
 #[cfg_attr(target_arch = "wasm32", path = "video/none.rs")]
@@ -163,19 +159,27 @@ pub struct Options {
     pub scale: Option<f32>,
     /// Save a picture of the window a few seconds after start, and close.
     pub screenshot: Option<PathBuf>,
+    /// And the texts in it to this file.
+    pub texts: Option<PathBuf>,
     /// Clicks to do before that (`--do`).
     pub script: Option<script::Script>,
 }
 
+/// How finished frames reach the screen: at its refresh rate, or as fast as they are drawn.
+fn surface_config(vsync: bool) -> eframe::SurfaceConfig {
+    eframe::SurfaceConfig {
+        present_mode: if vsync {
+            wgpu::PresentMode::AutoVsync
+        } else {
+            wgpu::PresentMode::AutoNoVsync
+        },
+        desired_maximum_frame_latency: Some(1),
+    }
+}
+
 /// How the window's contents are drawn.
 fn gpu_setup(vsync: bool) -> WgpuConfiguration {
-    let mut wgpu_options = WgpuConfiguration::default();
-    wgpu_options.surface.present_mode = if vsync {
-        wgpu::PresentMode::AutoVsync
-    } else {
-        wgpu::PresentMode::AutoNoVsync
-    };
-    wgpu_options.surface.desired_maximum_frame_latency = Some(1);
+    let mut wgpu_options = WgpuConfiguration::default().with_surface_config(surface_config(vsync));
     if let WgpuSetup::CreateNew(setup) = &mut wgpu_options.wgpu_setup {
         setup.device_descriptor = Arc::new(|adapter| wgpu::DeviceDescriptor {
             label: Some("mcs"),
@@ -197,7 +201,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
     let dock = if options.bench.is_some() {
         Dock::map_only()
     } else {
-        Dock::new(layout_file())
+        Dock::new(settings::layout_file())
     };
     let window = if fixed { window::Window::fixed() } else { dock.window };
     window::prepare();
@@ -279,6 +283,9 @@ struct App {
     vsync: bool,
     adapter: String,
     screenshot: Option<PathBuf>,
+    texts: Option<PathBuf>,
+    /// Followed for `texts` and `script`.
+    on_screen: on_screen::OnScreen,
     script: Option<script::Script>,
     started: std::time::Instant,
     /// Mean time between frames, ms; 0 at rest.
@@ -422,6 +429,12 @@ impl App {
             adapter: format!("{} ({:?})", info.name, info.backend),
             view_given: o.camera.is_some() && had_plan,
             screenshot: o.screenshot,
+            on_screen: if o.texts.is_some() || o.script.is_some() {
+                on_screen::OnScreen::follow(&cc.egui_ctx)
+            } else {
+                on_screen::OnScreen::default()
+            },
+            texts: o.texts,
             script: o.script,
             started: std::time::Instant::now(),
             frame_ms: 0.0,
@@ -1028,17 +1041,10 @@ impl App {
     }
 }
 
+/// No more frames than the display shows (vsync); SETTINGS > General. A benchmark has `--vsync` instead.
+pub const LIMIT_FRAME_RATE: settings::Key<bool> = settings::Key::new("native.limitFrameRate.v1", || true);
 /// The bottom bar with the frame rate and the map's numbers (⚙ menu).
 const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", || false);
-
-/// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
-fn layout_file() -> Option<PathBuf> {
-    let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
-    own.or_else(|| {
-        let dir = mcs_util::app_dir::app_dir()?;
-        Some(settings::taken_over(dir.join("layout.json"), &dir.join("native-layout.json")))
-    })
-}
 
 fn selected(s: Option<&Snapshot>, sysid: Option<u8>) -> Option<&VehicleState> {
     s?.vehicles.iter().find(|v| Some(v.sysid) == sysid)
@@ -1055,8 +1061,13 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
 
 impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        if self.script.is_some() || self.screenshot.is_some() {
+            // Behind other windows too: a hidden one isn't drawn, and the script would wait forever.
+            // It holds for one frame.
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::RequestPaintWhileHidden);
+        }
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
-            s.feed(input);
+            s.feed(input, &self.on_screen);
         }
         if self.guards.may_run(Part::EditMenu, std::time::Instant::now(), ctx.cumulative_frame_nr())
             && guard::catch(Part::EditMenu, || edit_menu::feed(ctx, input)).is_none()
@@ -1067,6 +1078,9 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if let Some(s) = &mut self.script {
+            s.was_read();
+        }
         self.part(&ctx, Part::Look, |_| {
             theme::apply_saved(&ctx);
             units::apply(&ctx);
@@ -1082,6 +1096,10 @@ impl eframe::App for App {
         // Not again for a frame drawn a second time.
         if ctx.current_pass_index() == 0 {
             self.count_frame(&ctx);
+        }
+        if self.bench.is_none() {
+            // Of every window; costs nothing while it stays the same.
+            frame.set_wgpu_surface_config(surface_config(LIMIT_FRAME_RATE.get()));
         }
         if let Some(b) = &mut self.bench {
             ctx.request_repaint();
@@ -1156,9 +1174,15 @@ impl eframe::App for App {
                 .map_or(self.started.elapsed() > Duration::from_secs(8), script::Script::is_done);
             if ready {
                 let path = self.screenshot.take().unwrap_or_default();
+                let (texts, on_screen) = (self.texts.take(), self.on_screen.clone());
                 let close = ctx.clone();
                 ctx.request_screenshot(move |shot| {
                     save_png(&path, &shot);
+                    if let Some(file) = &texts
+                        && let Err(e) = on_screen.save(file)
+                    {
+                        log::error!("the texts on screen were not saved in {}: {e}", file.display());
+                    }
                     close.send_viewport_cmd(egui::ViewportCommand::Close);
                 });
             }

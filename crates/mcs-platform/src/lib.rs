@@ -11,6 +11,12 @@
 //! - What a page can't do at all (serial ports, plugins, windows of their own…): hidden unless
 //!   [`DESKTOP`].
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
+pub mod settings;
+
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -23,6 +29,11 @@ pub use imp::offer_saved;
 pub use imp::{Worker, confirm, edition, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
+
+/// No sounds and no speech (`MCS_QUIET`): trial runs on a PC somebody works at.
+pub fn quiet() -> bool {
+    std::env::var_os("MCS_QUIET").is_some()
+}
 
 /// A user's file as messages name it: a page doesn't know its folder.
 pub fn shown(path: &Path) -> String {

@@ -136,16 +136,20 @@ pub fn next_waypoint(rows: &[Item], index: usize, family: u8) -> Option<&Item> {
     None
 }
 
+/// A waypoint this little of the radius inside a circle is on it: surveys put theirs there with a
+/// degree 0.1% longer than `distance_m`'s.
+const ON_CIRCLE: f64 = 0.01;
+
 /// Where a loiter that exits on its tangent leaves its circle toward `next`: where its heading
-/// points there. None when that is inside the circle.
+/// points there; at `next` itself when that is on the circle. None when it is inside.
 pub fn tangent_exit(c: &RadiusCircle, next: LatLon) -> Option<LatLon> {
     let d = distance_m(c.at, next);
-    if d.is_nan() || d <= c.radius {
+    if d.is_nan() || d <= c.radius * (1.0 - ON_CIRCLE) {
         return None;
     }
     // The angle at the center between the next waypoint and the tangent point: a clockwise circle
     // leaves on the side counter-clockwise of the line to the waypoint.
-    let side = (c.radius / d).acos().to_degrees();
+    let side = (c.radius / d).min(1.0).acos().to_degrees();
     let side = if c.direction == Some(LoiterDirection::Cw) { -side } else { side };
     Some(on_circle(c.at, c.radius, bearing_deg(c.at, next) + side))
 }

@@ -10,7 +10,7 @@ use mcs_plugin::manifest::{PluginManifest, PluginUi};
 use mcs_plugin::registry::PluginInfo;
 use serde_json::json;
 
-use super::host::{Host, lock};
+use super::host::Host;
 use super::pages::{self, Which};
 use super::run::Outcome;
 use super::service::{self, State};
@@ -19,6 +19,7 @@ use crate::draw;
 use crate::services::{Page, open_page, widgets};
 use crate::settings::Key;
 use crate::theme::{self, Theme};
+use mcs_util::sync::lock;
 
 /// The plugin a copy shows (its id).
 pub const PLUGIN: Key<String> = Key::new("plugin.panel.id", String::new);

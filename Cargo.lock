@@ -2224,23 +2224,24 @@ dependencies = [
  "egui_extras",
  "egui_tiles",
  "image",
- "js-sys",
  "log",
  "mcs-dataflash",
  "mcs-firmware",
+ "mcs-geo",
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
  "mcs-mission",
  "mcs-net",
+ "mcs-platform",
  "mcs-plugin",
  "mcs-rtk",
+ "mcs-ui",
  "mcs-ulog",
  "mcs-util",
  "mcs-vehicle",
  "mcs-video",
  "mcs-web-std",
- "rfd",
  "serde",
  "serde_json",
  "tokio",
@@ -2299,6 +2300,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-geo"
+version = "0.1.0"
+
+[[package]]
 name = "mcs-joystick"
 version = "0.1.0"
 dependencies = [
@@ -2325,6 +2330,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "log",
+ "mcs-geo",
  "mcs-net",
  "mcs-util",
  "mcs-web-std",
@@ -2363,6 +2369,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-platform"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "log",
+ "mcs-util",
+ "mcs-web-std",
+ "rfd",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "mcs-plugin"
 version = "0.1.0"
 dependencies = [
@@ -2391,6 +2413,19 @@ name = "mcs-serve"
 version = "0.1.0"
 
 [[package]]
+name = "mcs-ui"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "log",
+ "mcs-platform",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mcs-ulog"
 version = "0.1.0"
 dependencies = [
@@ -2416,6 +2451,7 @@ dependencies = [
  "mavlink",
  "mcs-dataflash",
  "mcs-firmware",
+ "mcs-geo",
  "mcs-mission",
  "mcs-net",
  "mcs-ulog",

@@ -961,6 +961,21 @@ mavlink-core 0.21.0 (Rust crate)
   License files: LICENSE-APACHE [T148], LICENSE-MIT [T149]
   (not in the published package; text from https://github.com/mavlink/rust-mavlink/tree/19795337a9c9634b2bebd4100cf5c10f56d340f5 (the commit the crates were published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE)
 
+mcs-geo 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
+mcs-platform 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
+mcs-ui 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
 md-5 0.10.6 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/RustCrypto/hashes

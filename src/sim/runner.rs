@@ -5,10 +5,11 @@ use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use eframe::egui;
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlEvent, SitlOptions};
 
@@ -82,10 +83,6 @@ pub(super) struct Shared {
 
 #[derive(Clone)]
 pub struct Runner(Arc<Shared>);
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// The simulators that come with MCS: `sitl` beside the program, else (run from the source) what
 /// scripts/fetch-sitl.mjs fetched.

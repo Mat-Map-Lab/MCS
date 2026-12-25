@@ -11,8 +11,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::dock::write_whole;
 use crate::settings::Key;
+use mcs_util::file::write_whole;
 
 pub fn dir() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_SERVICES_DIR").map(PathBuf::from);

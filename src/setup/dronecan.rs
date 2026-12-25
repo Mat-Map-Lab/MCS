@@ -21,7 +21,8 @@ use super::dronecan_lists::{DebugLog, Filter, Stats};
 use super::dronecan_look::{self as look, button, head, head_right};
 use super::dronecan_params::{Now, Params};
 use super::dronecan_text::{self as text, count, node_label};
-use super::kit::{Cx, Job, Look, ask_as, toolbar};
+use super::kit::{Cx, Look, ask_as, toolbar};
+use crate::job::Job;
 use crate::theme;
 use crate::toast;
 

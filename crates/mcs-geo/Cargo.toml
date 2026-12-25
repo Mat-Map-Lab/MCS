@@ -1,0 +1,7 @@
+[package]
+name = "mcs-geo"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS geometry: distances, bearings and great circles on the Earth"

@@ -12,12 +12,13 @@ use mcs_plugin::manifest::{self, PluginPermission, PluginUi};
 use mcs_plugin::run::{RunSpec, Stream};
 use mcs_plugin::service::{self, FromPlugin, Line, LogLevel, Service, Topic};
 use mcs_plugin::view::{self, Action, View};
+use mcs_util::sync::lock;
 use mcs_vehicle::mission::Mission;
 use serde_json::{Value, json};
 
 use super::command;
 use super::drawings::{Marker, shapes};
-use super::host::{Host, lock};
+use super::host::Host;
 use super::pages;
 
 const PUMP: Duration = Duration::from_millis(100);

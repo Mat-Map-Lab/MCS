@@ -9,10 +9,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mcs_logic::model::{Action, ActionKind, Scalar, When};
 use mcs_logic::runner::Request;
 use mcs_plugin::manifest::PluginPermission;
+use mcs_util::sync::lock;
 use mcs_vehicle::mission::Mission;
 use serde::{Deserialize, Serialize};
 
-use super::host::{Host, lock};
+use super::host::Host;
 
 /// Commands a plugin may have waiting at once, for the user or the vehicle.
 pub const MAX_IN_FLIGHT: usize = 4;

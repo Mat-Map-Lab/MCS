@@ -493,7 +493,7 @@ impl ParamDocs {
 
 fn save(path: &Path, files: &[&DocsFile]) -> Result<(), String> {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
-    crate::dock::write_whole(path, to_text(files, now).as_bytes()).map_err(|e| e.to_string())
+    mcs_util::file::write_whole(path, to_text(files, now).as_bytes()).map_err(|e| e.to_string())
 }
 
 /// A dictionary on this PC, with a ✕. True: remove it.

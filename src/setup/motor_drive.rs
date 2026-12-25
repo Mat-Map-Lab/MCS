@@ -11,10 +11,11 @@
 //! the test stops every motor.
 
 use std::sync::atomic::{AtomicU16, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use eframe::egui::Context;
+use mcs_util::sync::lock;
 use mcs_vehicle::calibration::SetupCommand;
 use mcs_vehicle::hub::Hub;
 
@@ -56,10 +57,6 @@ pub struct Drive {
     link: u64,
     pwm: Arc<AtomicU16>,
     shared: Arc<Mutex<Shared>>,
-}
-
-fn lock(s: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
-    s.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Drive {

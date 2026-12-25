@@ -292,7 +292,7 @@ fn ask_where(name: &str) -> Ask {
 }
 
 fn write(p: &Profile, path: &Path) -> Result<(), String> {
-    crate::dock::write_whole(path, p.text().as_bytes()).map_err(|e| format!("Export failed: {e}"))
+    mcs_util::file::write_whole(path, p.text().as_bytes()).map_err(|e| format!("Export failed: {e}"))
 }
 
 fn now_ms() -> u64 {

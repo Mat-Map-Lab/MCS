@@ -67,7 +67,9 @@ impl Params {
     /// `component`: its name, when it isn't an autopilot.
     pub(super) fn refresh(&self, of: Component, component: Option<String>) {
         let link = self.0.hub.link_id();
-        {
+        // Before the read: a change the log passes meanwhile is read after it (`follow`).
+        let playback = self.playback_generation();
+        let read = {
             let mut s = self.state();
             if s.view.loading.is_some() {
                 return;
@@ -76,13 +78,21 @@ impl Params {
             s.view.error = None;
             if component.is_none() {
                 s.handled.insert(of.sysid);
+                s.due.remove(&of.sysid);
                 s.view.waiting_for_disarm.take_if(|w| *w == of.sysid);
             }
             self.0.cancel.store(false, Ordering::Relaxed);
-        }
+            s.read += 1;
+            s.read_on = link;
+            s.read_playback = playback;
+            s.read
+        };
         self.away("param-read", move |me| {
-            let result = me.download(of);
+            let result = me.download(of, read);
             let mut s = me.state();
+            if s.read != read {
+                return; // its link is gone
+            }
             s.view.loading = None;
             match result {
                 Ok(Some(set)) => {
@@ -109,6 +119,7 @@ impl Params {
                     s.view.list = Arc::new(list.with(set.params));
                 }
                 Ok(None) => s.view.error = Some("Reading cancelled".into()),
+                Err(_) if me.0.hub.link_id() != link => {} // no news of a vehicle that is gone
                 Err(e) => {
                     s.view.error = Some(e.clone());
                     drop(s);
@@ -118,18 +129,25 @@ impl Params {
         });
     }
 
-    /// None: cancelled.
-    fn download(&self, of: Component) -> Result<Option<ParamSet>, String> {
+    fn playback_generation(&self) -> Option<u32> {
+        self.0.hub.playback().map(|p| p.status().generation)
+    }
+
+    /// The read numbered `read`. None: cancelled.
+    fn download(&self, of: Component, read: u64) -> Result<Option<ParamSet>, String> {
         let progress = |done, total| {
-            if self.0.cancel.load(Ordering::Relaxed) {
+            let mut s = self.state();
+            if s.read != read || self.0.cancel.load(Ordering::Relaxed) {
+                drop(s);
                 // Unwinds without a panic message; it frees what the download holds.
                 resume_unwind(Box::new(Cancelled));
             }
-            self.state().view.loading = Some((done, total));
+            s.view.loading = Some((done, total));
+            drop(s);
             self.0.ctx.request_repaint();
         };
-        let read = || params::download(&self.0.hub, of.sysid, Some(of.compid), &progress);
-        match catch_unwind(AssertUnwindSafe(read)) {
+        let run = || params::download(&self.0.hub, of.sysid, Some(of.compid), &progress);
+        match catch_unwind(AssertUnwindSafe(run)) {
             Ok(_) if self.0.cancel.load(Ordering::Relaxed) => Ok(None),
             Ok(r) => r.map(Some),
             Err(e) if e.is::<Cancelled>() => Ok(None),
@@ -193,7 +211,7 @@ impl Params {
 
     /// Every frame, before the panels: who is shown, the docs for it, and the read on connect.
     pub fn follow(&self, snapshot: &Snapshot, selected: Option<u8>, pull_on_connect: bool) {
-        let playback = self.0.hub.playback().map(|p| p.status().generation);
+        let playback = self.playback_generation();
         let mut s = self.look();
         if s.view.link != snapshot.link {
             new_link(&mut s, snapshot.link);
@@ -258,7 +276,9 @@ impl Params {
         }
         if let Some((&sysid, &at)) = s.due.iter().min_by_key(|(_, at)| **at) {
             let left = at.saturating_duration_since(Instant::now());
-            if left.is_zero() {
+            // One read at a time: during another it stays due, and is looked at again after it.
+            let busy = s.view.loading.is_some();
+            if left.is_zero() && !busy {
                 s.due.remove(&sysid);
                 // Only the vehicle shown; armed meanwhile: when it disarms.
                 match snapshot.vehicles.iter().find(|v| v.sysid == sysid) {
@@ -266,16 +286,21 @@ impl Params {
                         s.handled.remove(&sysid);
                     }
                     Some(v) if Some(sysid) == selected => {
-                        read = Some(Component { sysid, compid: v.compid });
+                        read = Some((Component { sysid, compid: v.compid }, None));
                     }
                     _ => {}
                 }
             }
-            self.0.ctx.request_repaint_after(left);
+            if !(left.is_zero() && busy) {
+                self.0.ctx.request_repaint_after(left);
+            }
         }
-        // The log went past another reading of them, or jumped.
-        if std::mem::replace(&mut s.playback, playback) != playback && playback.is_some() && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
-            read = read.or(s.view.list.of);
+        // The log went past another reading of them, or jumped, since the last read began; while one
+        // runs, this waits for its end.
+        let passed = playback.is_some() && s.read_playback != playback && s.view.loading.is_none();
+        if passed && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
+            let list = &s.view.list;
+            read = read.or(list.of.map(|c| (c, list.component.clone())));
         }
         drop(s);
         for text in say {
@@ -284,14 +309,19 @@ impl Params {
         if let Some(v) = docs_for {
             self.load_docs(v.firmware, v.firmware_version.as_ref());
         }
-        if let Some(c) = read {
-            self.refresh(c, None);
+        if let Some((c, component)) = read {
+            self.refresh(c, component);
         }
     }
 }
 
 fn new_link(s: &mut State, link: u64) {
     s.view.link = link;
+    if s.view.loading.is_some() && s.read_on != link {
+        // Left behind: it holds up no read on this link.
+        s.read += 1;
+        s.view.loading = None;
+    }
     s.handled.clear();
     s.due.clear();
     s.asked = BTreeSet::new();
@@ -300,4 +330,192 @@ fn new_link(s: &mut State, link: u64) {
     s.view.singles = Arc::default();
     s.view.waiting_for_disarm = None;
     s.view.picked = None;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::messages::Inbox;
+    use mcs_vehicle::hub::Hub;
+    use mcs_vehicle::link::LinkConfig;
+    use mcs_vehicle::vehicle::VehicleState;
+
+    use super::super::View;
+
+    /// Vehicle 8 (disarmed) is shown, and its time to be read has come while another is read.
+    fn due_during_a_read() -> (Params, Snapshot) {
+        let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &Default::default());
+        let mut v = VehicleState::new(8, 1);
+        v.connected = true;
+        let snapshot = Snapshot {
+            version: 1,
+            link: 0,
+            vehicles: vec![v],
+            components: Vec::new(),
+            playback_ms: None,
+        };
+        p.follow(&snapshot, Some(8), true);
+        {
+            let mut s = p.look();
+            assert!(s.due.contains_key(&8));
+            s.due.insert(8, Instant::now());
+            s.view.loading = Some((1, 10));
+        }
+        p.follow(&snapshot, Some(8), true);
+        assert!(p.look().due.contains_key(&8), "still to be read");
+        (p, snapshot)
+    }
+
+    #[test]
+    fn a_vehicle_selected_during_a_read_is_read_after_it() {
+        let (p, snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        p.follow(&snapshot, Some(8), true);
+        assert!(p.look().due.is_empty());
+        // It was asked for: there is no link here, so it fails.
+        let start = Instant::now();
+        while p.view().error.is_none() {
+            assert!(start.elapsed() < Duration::from_secs(10), "never read");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Armed by then, it waits until it disarms; no longer shown, it isn't read.
+    #[test]
+    fn what_holds_a_read_back_is_looked_at_when_the_other_ends() {
+        let (p, mut snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        snapshot.vehicles[0].armed = true;
+        p.follow(&snapshot, Some(8), true);
+        p.follow(&snapshot, Some(8), true);
+        let v = p.view();
+        assert!(v.loading.is_none() && v.error.is_none() && v.waiting_for_disarm == Some(8));
+
+        let (p, snapshot) = due_during_a_read();
+        p.look().view.loading = None;
+        p.follow(&snapshot, None, true);
+        assert!(p.look().due.is_empty() && p.view().loading.is_none());
+    }
+
+    #[test]
+    fn refreshed_by_hand_it_isnt_read_twice() {
+        let (p, _) = due_during_a_read();
+        p.look().view.loading = None;
+        p.refresh(Component { sysid: 8, compid: 1 }, None);
+        assert!(p.look().due.is_empty());
+    }
+
+    /// A log in which RTL_ALT goes from 1500 to 3000 after 5 s, paused at 2 s, and its parameters read.
+    fn log_read(name: &str) -> (Params, std::path::PathBuf) {
+        use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+        use mcs_vehicle::mavlink::{MavHeader, MavlinkVersion, write_versioned_msg};
+        // Docs only from an empty folder and never from the network.
+        // SAFETY: set to the same value by every test that uses it.
+        unsafe { std::env::set_var("MCS_PARAM_DOCS_DIR", std::env::temp_dir().join("mcs-native-no-docs")) };
+        let _ = mcs_net::config::set_state(mcs_net::config::NetworkState::Off);
+        let beat = || {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                mavlink_version: 3,
+                ..Default::default()
+            })
+        };
+        let alt = |value, index| {
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: "RTL_ALT".into(),
+                param_value: value,
+                param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32,
+                param_count: 1,
+                param_index: index,
+            })
+        };
+        let mut all: Vec<_> = (0..=20_u64).map(|n| (n * 500, beat())).collect();
+        all.extend([(100, alt(1500.0, 0)), (5100, alt(3000.0, u16::MAX))]);
+        all.sort_by_key(|m| m.0);
+        let mut bytes = Vec::new();
+        for (ms, m) in all {
+            bytes.extend((1_700_000_000_000_000 + ms * 1000).to_be_bytes());
+            let of = MavHeader {
+                system_id: 1,
+                component_id: 1,
+                sequence: 0,
+            };
+            write_versioned_msg(&mut bytes, MavlinkVersion::V2, of, &m).unwrap();
+        }
+        let path = std::env::temp_dir().join(format!("mcs-{name}-{}.tlog", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let hub = Arc::new(Hub::new(|_| {}));
+        hub.connect(LinkConfig::Tlog {
+            path: path.display().to_string(),
+        })
+        .unwrap();
+        hub.playback().unwrap().set_playing(false);
+        let p = Params::new(hub, Inbox::default(), &Default::default());
+        jump(&p, 2.0);
+        p.refresh(Component { sysid: 1, compid: 1 }, None);
+        frames(&p, |v| v.loading.is_none() && v.get("RTL_ALT") == Some(1500.0));
+        (p, path)
+    }
+
+    fn frame(p: &Params) {
+        p.follow(&p.hub().snapshot(), Some(1), true);
+    }
+
+    fn frames(p: &Params, done: impl Fn(&View) -> bool) {
+        let start = Instant::now();
+        loop {
+            frame(p);
+            let v = p.view();
+            if done(&v) {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "{:?} {:?} {:?}", v.list.params, v.loading, v.error);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// To `at` s, and until the log is there.
+    fn jump(p: &Params, at: f64) {
+        let log = p.hub().playback().unwrap();
+        let before = log.status().generation;
+        log.seek(at);
+        let start = Instant::now();
+        while log.status().generation == before {
+            assert!(start.elapsed() < Duration::from_secs(10), "the log never got there");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn what_a_log_passes_during_a_read_is_read_after_it() {
+        // `first`: no list is there yet while the read runs.
+        for first in [false, true] {
+            let (p, path) = log_read(if first { "first-read" } else { "later-read" });
+            // Another read has begun here, and has these values.
+            let mut read = {
+                let mut s = p.look();
+                s.view.loading = Some((0, 0));
+                if first { std::mem::take(&mut s.view.list) } else { s.view.list.clone() }
+            };
+            jump(&p, 7.0);
+            frame(&p);
+            assert!(p.view().loading.is_some(), "one read at a time");
+            // A part of the vehicle keeps its name.
+            Arc::make_mut(&mut read).component = first.then(|| "1-ADSB".into());
+            {
+                let mut s = p.look();
+                s.view.list = read;
+                s.view.loading = None;
+            }
+            frames(&p, |v| v.loading.is_none() && v.list.param("RTL_ALT").is_some_and(|x| x.value == 3000.0));
+            let v = p.view();
+            assert_eq!(v.list.component.is_some(), first);
+            // Once is enough.
+            (0..5).for_each(|_| frame(&p));
+            assert_eq!((p.view().list.generation, p.view().loading), (v.list.generation, None));
+            p.hub().disconnect();
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }

@@ -106,7 +106,7 @@ impl Save {
         let whole = |format| convert::write(plan, format, &name, vehicle, GENERATOR);
         let put = |path: &Path, text: &str| {
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            super::kept::write(path, text.as_bytes()).map_err(|e| format!("{name}: {e}"))
+            mcs_util::file::write_synced(path, text.as_bytes()).map_err(|e| format!("{name}: {e}"))
         };
         let (text, warnings) = match self {
             Self::Plan => whole(Format::Mission),

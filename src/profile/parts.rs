@@ -441,7 +441,7 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 25] = [
+pub const NOT_IN_PROFILES: [&str; 26] = [
     "oldApp.broughtOver",
     "system.page",
     "vehicle.page",
@@ -464,6 +464,7 @@ pub const NOT_IN_PROFILES: [&str; 25] = [
     "terrain.memoryMb",
     "video.streams.v1",
     "native.debugBar.v1",
+    "native.limitFrameRate.v1",
     "map.commercialTiles",
     "rtk.settings.v1",
     "relay.config.v1",

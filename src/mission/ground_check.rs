@@ -5,13 +5,14 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_source::TerrainDataset;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::{COPTER, PLANE};
+use mcs_util::sync::lock;
 
 use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
@@ -20,10 +21,6 @@ use super::terrain_legs::*;
 use crate::heights::HeightSource;
 use crate::plan::{Item, get_field};
 use crate::platform::{Next, Worker};
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 // ---------------------------------------------------------------- the ground, looked up
 

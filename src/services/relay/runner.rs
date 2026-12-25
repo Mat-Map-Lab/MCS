@@ -2,8 +2,9 @@
 //! made, as opening ports takes time. What Rust refuses is undone.
 
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::relay::RelayConfig;
 
@@ -45,10 +46,6 @@ struct State {
 pub struct Runner {
     state: Arc<Mutex<State>>,
     work: Option<Sender<Do>>,
-}
-
-fn lock(s: &Mutex<State>) -> MutexGuard<'_, State> {
-    s.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Runner {

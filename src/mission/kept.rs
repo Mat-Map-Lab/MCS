@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 use mcs_mission::missionfile::{self, PlanFile};
+use mcs_util::file::write_synced;
 use serde::{Deserialize, Serialize};
 
 use super::files::GENERATOR;
@@ -113,27 +114,6 @@ fn free_name(path: &Path) -> PathBuf {
     (1..1000).map(name).find(|p| !p.exists()).unwrap_or_else(|| name(1000))
 }
 
-/// Whole and on the disk before it takes the old one's place: after a power cut there is one or the
-/// other. For a user's plans.
-pub fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let mut part = path.as_os_str().to_owned();
-    part.push(format!(".{}.new", std::process::id()));
-    let written = std::fs::File::create(&part)
-        .and_then(|mut f| {
-            f.write_all(bytes)?;
-            f.sync_all()
-        })
-        .and_then(|()| std::fs::rename(&part, path));
-    if written.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
-    written
-}
-
 /// The kept plan's file, and the thread that reads and writes it.
 #[derive(Default)]
 pub struct Kept {
@@ -169,7 +149,7 @@ impl Kept {
                     plan = newer;
                 }
                 let text = missionfile::write(&plan, GENERATOR);
-                let error = write(&file, text.as_bytes()).err();
+                let error = write_synced(&file, text.as_bytes()).err();
                 // Said once until it works again.
                 if error.is_some() != said {
                     said = error.is_some();

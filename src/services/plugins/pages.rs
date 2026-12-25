@@ -9,9 +9,10 @@ use mcs_plugin::manifest::PluginUi;
 use mcs_plugin::pages::{Folders, FromPage, Pages};
 use serde_json::{Map, Value, json};
 
-use super::host::{Host, lock};
+use super::host::Host;
 use super::service::{self, State};
 use crate::theme::{self, Theme};
+use mcs_util::sync::lock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {

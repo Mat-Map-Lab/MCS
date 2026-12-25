@@ -4,9 +4,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use eframe::egui::text::{LayoutJob, TextFormat, TextWrapping};
-use eframe::egui::text_selection::LabelSelectionState;
-use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Galley, Id, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2};
+use egui::epaint::{ClippedShape, TextShape};
+use egui::text::{LayoutJob, TextFormat, TextWrapping};
+use egui::text_selection::LabelSelectionState;
+use egui::{Align2, Color32, CursorIcon, FontId, Galley, Id, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, Ui, pos2, vec2};
 
 use crate::theme::{self, Theme};
 
@@ -171,7 +172,6 @@ pub fn line_height(size: f32) -> f32 {
     (size * 1.35).round()
 }
 
-/// A panel used as a person would, without a window.
 /// The largest size, to half a point, at which `text` fits `room` in one line; never under `least`.
 pub fn fitted_size(ui: &Ui, text: &str, font: fn(f32) -> FontId, room: egui::Vec2, least: f32) -> f32 {
     const PROBE: f32 = 20.0;
@@ -186,9 +186,27 @@ pub fn fitted_size(ui: &Ui, text: &str, font: fn(f32) -> FontId, room: egui::Vec
     size
 }
 
-#[cfg(test)]
+/// Every text that isn't scrolled or cut away, with where it is.
+pub fn each_text(shapes: &[ClippedShape], f: &mut dyn FnMut(&TextShape, Rect)) {
+    fn look(s: &Shape, clip: Rect, f: &mut dyn FnMut(&TextShape, Rect)) {
+        match s {
+            Shape::Vec(all) => all.iter().for_each(|s| look(s, clip, f)),
+            Shape::Text(t) => {
+                let r = t.galley.rect.translate(t.pos.to_vec2());
+                if clip.intersects(r) {
+                    f(t, r);
+                }
+            }
+            _ => {}
+        }
+    }
+    shapes.iter().for_each(|s| look(&s.shape, s.clip_rect, f));
+}
+
+/// A panel used as a person would, without a window: for tests. Always there, not behind a feature: Cargo
+/// would compile this crate twice for it.
 pub mod testing {
-    use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, Rect, Shape, Ui};
+    use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Ui};
 
     pub struct Hand {
         pub ctx: egui::Context,
@@ -222,22 +240,7 @@ pub mod testing {
             let mut out = self.ctx.run_ui(input, |ui| panel(ui));
             out.textures_delta.clear();
             self.texts.clear();
-            for s in &out.shapes {
-                self.note(&s.shape, s.clip_rect);
-            }
-        }
-
-        fn note(&mut self, s: &Shape, clip: Rect) {
-            match s {
-                Shape::Vec(all) => all.iter().for_each(|s| self.note(s, clip)),
-                Shape::Text(t) => {
-                    let r = t.galley.rect.translate(t.pos.to_vec2());
-                    if clip.intersects(r) {
-                        self.texts.push((t.galley.text().into(), r));
-                    }
-                }
-                _ => {}
-            }
+            super::each_text(&out.shapes, &mut |t, r| self.texts.push((t.galley.text().into(), r)));
         }
 
         pub fn shows(&self, text: &str) -> bool {
