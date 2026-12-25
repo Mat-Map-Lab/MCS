@@ -52,7 +52,7 @@ pub fn credit_line(ui: &Ui, rect: Rect, credit: &[Part]) -> Rect {
 }
 
 /// The side of `credit_fold`'s button; the HUD over the pictures leaves it free.
-pub const FOLD: f32 = 20.0;
+pub const FOLD: f32 = crate::hud::CREDITS;
 
 /// Whose pictures these are, behind an "i" in the bottom left corner of `rect`: a click shows them
 /// beside it, another folds them again.

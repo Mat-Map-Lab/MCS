@@ -50,7 +50,7 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
   or .ulg too (`dataflash_playback.rs`, `ulog_playback.rs`). Sends fail; mission and parameter reads
   answer from the log.
 - Anything time-based must use the log's time during playback, not `Instant` (heartbeat age:
-  `Player::heartbeat_age_ms`; motion: `src/motion.rs`).
+  `Player::heartbeat_age_ms`; motion: `motion.rs`).
 
 ## mavlink crate notes
 - Dialect `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is `u32` (MCS uses u8 ids, ignores

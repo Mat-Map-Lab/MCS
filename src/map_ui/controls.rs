@@ -1,10 +1,9 @@
 //! The buttons over the map (src/panels/map/MapControls.tsx): tools top left, the view top right,
 //! and the Layers panel.
 
-use eframe::egui::{self, Color32, CornerRadius, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
+use eframe::egui::{self, Color32, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::MapCx;
-use super::icons::{self, Icon};
 use super::layers::{self, Swatch, section};
 use super::view_3d::Seat;
 use crate::map_view::MapView;
@@ -13,31 +12,12 @@ use crate::mission::layers::Role;
 use crate::plan::{Mode, Plan};
 use crate::theme;
 use crate::units::{self, Quantity};
+use mcs_ui::icons::{self, Icon, plate, side, view};
 
 pub const TOOL: egui::Vec2 = vec2(58.0, 42.0);
 const VIEW: f32 = 29.0;
 /// Between a column and the map's edge.
 const EDGE: f32 = 10.0;
-
-/// A button in one of the columns: it looks like the panel it is on until pointed at or on.
-fn plate(ui: &mut Ui, size: egui::Vec2, on: bool, hint: &str) -> (Rect, Response, Color32) {
-    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
-    let t = theme::of(ui.ctx());
-    let back = if on {
-        t.accent_dim
-    } else if r.hovered() {
-        t.button_hover()
-    } else {
-        t.bg_panel.gamma_multiply(0.92)
-    };
-    let edge = if on { t.accent } else { t.border };
-    // Not faded when it is off: what is on the map there (a tag, the HUD) would show through.
-    let mut p = ui.painter().clone();
-    p.set_opacity(1.0);
-    p.rect(rect, CornerRadius::same(4), back, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
-    let color = if !ui.is_enabled() { t.text_muted.gamma_multiply(0.5) } else { t.text };
-    (rect, r.on_hover_text(hint).on_disabled_hover_text(hint), color)
-}
 
 /// A tool: a picture over its name.
 pub fn tool(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
@@ -82,23 +62,11 @@ pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint
     r.on_hover_text(hint).clicked()
 }
 
-/// How large the view's buttons are here.
-fn side(ui: &Ui) -> f32 {
-    ui.spacing().interact_size.y
-}
-
 /// `count` of the view's buttons fit in a map this `high`: smaller ones on a low map.
 fn side_for(count: f32, high: f32) -> f32 {
     const GAP: f32 = 4.0;
     let room = high - 2.0 * EDGE - 18.0 - 2.0 * GAP;
     (room / count - GAP).clamp(18.0, VIEW)
-}
-
-pub(crate) fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
-    let (r, response, color) = plate(ui, Vec2::splat(side(ui)), on, hint);
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    icons::paint(ui.painter(), r.shrink(r.width() * 0.19), icon, color);
-    response.clicked()
 }
 
 /// The same setting as on SETTINGS > ADS-B traffic, for every Flight Map.

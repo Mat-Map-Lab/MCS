@@ -33,7 +33,7 @@ User requirements that hold on every panel and page.
   failed. Never a line that pushes the layout around. A wrong entry is marked at its field; a lasting
   state (offline, locked by policy) stays in place.
 - **Right-click menus:** egui's `context_menu`, with the same entries and words wherever the thing is.
-- **Icons:** the app's own from `src/map_ui/icons.rs` wherever the earlier app shows one.
+- **Icons:** the app's own from `crates/ui/mcs-ui/src/icons.rs` wherever the earlier app shows one.
 - **Text** is plain American English in the code; translations and right-to-left come in a later
   release. Sentences whole, not from pieces, so that they can be translated then. Options are bare
   names (TCP, UDP), without explaining common terms. Never respell names (parameters, MAVLink,

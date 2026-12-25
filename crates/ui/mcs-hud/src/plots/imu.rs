@@ -9,12 +9,12 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
+use egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
 use mcs_vehicle::hub::Hub;
 
 use super::{Buffer, Feed, GAP, Line, View, controls, key, line_color, note, plot};
-use crate::settings::Key;
-use crate::theme;
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
 
 /// As many as MAVLink has messages for (RAW_IMU, SCALED_IMU2, SCALED_IMU3).
 const IMUS: usize = 3;

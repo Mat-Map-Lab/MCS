@@ -2216,7 +2216,6 @@ dependencies = [
 name = "mcs"
 version = "0.10.0"
 dependencies = [
- "base64 0.23.1",
  "eframe",
  "egui",
  "egui_extras",
@@ -2225,6 +2224,7 @@ dependencies = [
  "log",
  "mcs-dataflash",
  "mcs-geo",
+ "mcs-hud",
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
@@ -2300,6 +2300,26 @@ dependencies = [
 [[package]]
 name = "mcs-geo"
 version = "0.1.0"
+
+[[package]]
+name = "mcs-hud"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "egui",
+ "image",
+ "log",
+ "mcs-pages",
+ "mcs-platform",
+ "mcs-setup",
+ "mcs-ui",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-video-ui",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "mcs-joystick"

@@ -5,14 +5,14 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use eframe::egui::{Color32, ColorImage, Context, Id, TextureHandle, TextureOptions};
+use egui::{Color32, ColorImage, Context, Id, TextureHandle, TextureOptions};
 use image::ImageFormat;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
-use crate::platform;
-use crate::settings::Key;
-use crate::theme;
+use mcs_platform as platform;
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
 
 // --- Angle of attack gauge ---
 

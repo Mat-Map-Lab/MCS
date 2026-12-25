@@ -1,12 +1,12 @@
 //! The Quick and Status panels: the vehicle's readouts (`mcs_vehicle::readouts`), big or as a list.
 
-use eframe::egui::{self, Align2, Color32, FontId, Popup, PopupCloseBehavior, Sense, Stroke, Vec2, pos2, vec2};
+use egui::{self, Align2, Color32, FontId, Popup, PopupCloseBehavior, Sense, Stroke, Vec2, pos2, vec2};
 use mcs_vehicle::readouts::{READOUTS, ReadoutDef, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
 
-use crate::settings::Key;
-use crate::theme::{self, Theme};
-use crate::units::{self, Units};
+use mcs_platform::settings::Key;
+use mcs_ui::theme::{self, Theme};
+use mcs_ui::units::{self, Units};
 
 /// The app's Quick colors.
 const COLORS: [u32; 6] = [0xe8e05a, 0x6fd3ff, 0xff9a5a, 0x9cff6f, 0xff7ad9, 0xc9a6ff];
@@ -471,7 +471,7 @@ mod tests {
         assert!(!ROWS.at(copy).is_saved(), "only what was changed");
         let again = Quick::load(copy);
         assert_eq!((again.columns, again.rows, again.scale, again.fields[1].color), (1, 4, 150, Some(0xff_ffff)));
-        crate::settings::forget_panel(copy);
+        mcs_platform::settings::forget_panel(copy);
     }
 
     #[test]

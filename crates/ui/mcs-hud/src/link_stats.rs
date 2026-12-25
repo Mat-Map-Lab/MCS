@@ -3,13 +3,13 @@
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Align, Align2, Color32, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{self, Align, Align2, Color32, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link_stats::{LinkSecond, LinkStatsSnapshot, RadioLevels};
 
 use crate::plots::{line_color, nice_ticks};
-use crate::settings::Key;
-use crate::theme::{self, Theme};
+use mcs_platform::settings::Key;
+use mcs_ui::theme::{self, Theme};
 
 const EVERY: Duration = Duration::from_secs(1);
 /// No packet for this long, ms: the link reads as silent.

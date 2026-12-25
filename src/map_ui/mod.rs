@@ -8,7 +8,7 @@ pub mod edge_wrap;
 pub mod fly_to;
 pub mod geo;
 pub mod guided;
-pub mod icons;
+pub use mcs_ui::icons;
 pub mod jump;
 pub mod layers;
 pub mod loops;

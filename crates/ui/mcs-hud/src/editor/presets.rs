@@ -4,15 +4,15 @@
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, ComboBox, Id, Ui};
+use egui::{self, ComboBox, Id, Ui};
 use mcs_util::local_time::from_unix_local;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::super::layout::{LAYOUT, Layout};
 use super::{head, muted};
-use crate::confirm::Risky;
-use crate::settings::Key;
+use mcs_platform::settings::Key;
+use mcs_ui::confirm::Risky;
 
 const PRESETS: Key<Presets> = Key::new("hud.presets.v1", Presets::default);
 /// The one last loaded or saved: the list says "Preset 2 (modified)".

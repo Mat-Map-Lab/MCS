@@ -12,11 +12,11 @@
 //!   `Soon`: not made yet, so not in the menu.
 //! - `Rest`; `First` for what is better larger (maps, graphs), `Last` for what keeps its size (HUD).
 
-use eframe::egui::Color32;
+use egui::Color32;
 use serde::{Deserialize, Serialize};
 
-use crate::platform::{Edition, edition};
-use crate::theme::Theme;
+use mcs_platform::{Edition, edition};
+use mcs_ui::theme::Theme;
 
 macro_rules! panels {
     ($($id:ident, $title:literal, $group:ident, $copies:ident, $room:ident;)*) => {

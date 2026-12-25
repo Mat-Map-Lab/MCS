@@ -17,6 +17,7 @@ publish = false
 [dependencies]
 mcs-dataflash = { path = "crates/mcs-dataflash" }
 mcs-geo = { path = "crates/mcs-geo" }
+mcs-hud = { path = "crates/ui/mcs-hud" }
 mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-mission = { path = "crates/mcs-mission" }
@@ -34,7 +35,6 @@ mcs-vehicle = { path = "crates/mcs-vehicle" }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
 egui_tiles = "0.19"
-base64 = "0.23"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }

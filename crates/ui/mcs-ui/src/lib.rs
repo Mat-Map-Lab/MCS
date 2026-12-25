@@ -12,6 +12,7 @@ pub mod confirm;
 pub mod confirm_styles;
 pub mod coords;
 pub mod draw;
+pub mod icons;
 pub mod job;
 pub mod theme;
 pub mod toast;

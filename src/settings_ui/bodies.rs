@@ -49,3 +49,14 @@ impl Body<Lent> for Confirmations {
         false
     }
 }
+
+impl Body<Lent> for crate::hud::editor::Editor {
+    fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
+        let locked = cx.dock.is_some_and(|d| d.locked);
+        self.ui(ui, &mut cx.plain(), locked);
+    }
+
+    fn scrolls(&self) -> bool {
+        false
+    }
+}

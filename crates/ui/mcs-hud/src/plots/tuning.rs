@@ -4,18 +4,18 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use eframe::egui::{self, Rect, RichText, Sense, Ui, vec2};
+use egui::{self, Rect, RichText, Sense, Ui, vec2};
 use mcs_vehicle::hub::{Hub, Snapshot};
 use mcs_vehicle::vehicle::VehicleState;
 use serde::{Deserialize, Serialize};
 
 use super::picker::{self, Picker};
 use super::{Feed, Line, View, controls, key, line_color, note, plot, time_label};
-use crate::params::Params;
-use crate::settings::Key;
-use crate::theme;
-use crate::units;
-use crate::vehicle::pid_loops;
+use mcs_pages::params::Params;
+use mcs_platform::settings::Key;
+use mcs_setup::vehicle::pid_loops;
+use mcs_ui::theme;
+use mcs_ui::units;
 
 /// As many as there are colors told apart.
 const MOST: usize = 8;
@@ -132,7 +132,7 @@ impl Extra {
             return;
         }
         let hub = hub.clone();
-        let spawned = crate::platform::spawn("graph-params", move || {
+        let spawned = mcs_platform::spawn("graph-params", move || {
             for n in names {
                 // The Hub notes the value; one the vehicle doesn't have just isn't known.
                 let _ = mcs_vehicle::params::read_one(&hub, sysid, n);

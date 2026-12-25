@@ -5,12 +5,12 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use eframe::egui::{Rect, Vec2, vec2};
+use egui::{Rect, Vec2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::items::{self, UserItem};
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 /// Where the user put the elements; one not in it is at its default place.
 pub const LAYOUT: Key<Layout> = Key::new("hud.layout.v1", Layout::default);
@@ -367,25 +367,19 @@ pub fn unit(hud: Vec2) -> f32 {
     (hud.x / 560.0).min(hud.y / 420.0).clamp(0.6, 2.2)
 }
 
+/// MCS's own elements, not the user's.
+pub fn element_ids() -> Vec<&'static str> {
+    ELEMENTS.iter().map(|e| e.id).collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     use super::*;
 
     fn widget(id: &str) -> Widget {
         widgets().into_iter().find(|w| w.id == id).unwrap()
-    }
-
-    #[test]
-    fn profiles_know_every_element() {
-        use crate::profile::parts;
-        let mut ids = ELEMENTS.map(|e| e.id).to_vec();
-        let mut known = parts::HUD_ELEMENTS.to_vec();
-        ids.sort_unstable();
-        known.sort_unstable();
-        assert_eq!(ids, known);
-        assert_eq!((LAYOUT.name.as_ref(), parts::HUD_OWN), (parts::HUD_LAYOUT, items::PREFIX));
     }
 
     #[test]
