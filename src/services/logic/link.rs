@@ -297,22 +297,3 @@ fn operate(c: LogicControl, logic: Arc<Logic>, shared: Arc<Shared>, ctx: egui::C
         failed.lock().results.remove(&control);
     }
 }
-
-/// Those texts over a HUD that fills `rect`, at the "Logic function text" element's usual place.
-pub fn hud_overlay(ui: &egui::Ui, rect: egui::Rect) {
-    let k = (rect.width() / 560.0).min(rect.height() / 420.0).clamp(0.6, 2.2);
-    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    let mut y = rect.top() + rect.height() * 0.64 - 48.0 * k;
-    for (text, color, large) in hud_texts(ui.ctx()) {
-        let size = if large { 34.0 } else { 20.0 } * k;
-        let at = egui::pos2(rect.center().x, y + size * 0.625);
-        let write = |by: f32, color| {
-            let font = crate::theme::bold(size);
-            p.text(at + egui::Vec2::splat(by), egui::Align2::CENTER_CENTER, &text, font, color);
-        };
-        // Readable over sky and ground.
-        write(1.5 * k, Color32::from_black_alpha(200));
-        write(0.0, color);
-        y += size * 1.25;
-    }
-}

@@ -184,6 +184,11 @@ impl Params {
         });
     }
 
+    /// Whether [`Params::ask_for`] still has some to read.
+    pub fn is_asking(&self) -> bool {
+        self.look().asking
+    }
+
     /// Every frame, before the panels: who is shown, the docs for it, and the read on connect.
     pub fn follow(&self, snapshot: &Snapshot, selected: Option<u8>, pull_on_connect: bool) {
         let playback = self.0.hub.playback().map(|p| p.status().generation);

@@ -25,7 +25,7 @@ use mcs_logic::runner::{Logic, LogicEvent, LogicOptions};
 use mcs_vehicle::modes::Firmware;
 
 use self::link::Shared;
-pub use self::link::{Link, hud_overlay, hud_texts, of};
+pub use self::link::{Link, hud_texts, of};
 use self::model::{Choice, screen_of};
 use super::{Env, Planned, sound, speech, widgets};
 use crate::actions::Commands;

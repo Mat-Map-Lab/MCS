@@ -657,6 +657,7 @@ impl App {
         }
         let main = ui.ctx().viewport_id();
         let mut fix = None;
+        let mut detail = None;
         dock.ui(ui, |ui, at| {
             let p = at.panel;
             let pane = Pane {
@@ -704,9 +705,9 @@ impl App {
                 }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
-                    let rect = ui.available_rect_before_wrap();
-                    hud.ui(ui, v, v.and_then(|v| messages.latest_of(v.sysid, hud::MESSAGE)));
-                    services::logic::hud_overlay(ui, rect);
+                    if let Some(p) = hud.ui(ui, v, message.as_ref()) {
+                        hud::open(ui.ctx(), p);
+                    }
                 }
                 _ => {
                     let t = theme::of(ui.ctx());
@@ -772,7 +773,13 @@ impl App {
                 graphs.remove(&(at.screen, at.copy.clone()));
                 failed.insert(pane);
             }
+            if let Some(p) = hud::take_open(ui.ctx()) {
+                detail = Some((at.screen, p, at.panel));
+            }
         });
+        if let Some((screen, p, host)) = detail {
+            dock.show_on(screen, p, &hud::DETAILS_BESIDE, host);
+        }
         if std::mem::replace(graph_at, pointed) != pointed {
             ui.ctx().request_repaint();
         }
@@ -951,6 +958,8 @@ impl eframe::App for App {
             self.mission.follow(s, self.commands.hub.is_connected(), &self.commands, &ctx);
             self.params.follow(s, self.selected, params::PULL_ON_CONNECT.get());
         }
+        let v = selected(self.snapshot.as_ref(), self.selected);
+        self.hud.follow(&ctx, v, &self.params, &self.commands.hub, self.review.review.playback.as_ref());
         self.maps.world.traffic.poll(&self.commands.hub, &ctx);
         self.take_vehicle_mission();
         self.poll_setup(&ctx);

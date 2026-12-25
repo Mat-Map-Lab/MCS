@@ -67,7 +67,9 @@ fn tlog(seconds: f64, hz: f64) -> Vec<u8> {
                 alt: ((up + 180.0) * 1e3) as i32,
                 relative_alt: (up * 1e3) as i32,
                 hdg: (heading.to_degrees() * 100.0) as u16,
-                ..Default::default()
+                vx: (2670.0 * (t * 0.06).cos()) as i16,
+                vy: (-2670.0 * (t * 0.06).sin()) as i16,
+                vz: (-150.0 * (t * 0.05).cos()) as i16,
             }),
         );
         put(

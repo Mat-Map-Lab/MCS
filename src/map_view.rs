@@ -827,9 +827,8 @@ impl MapView {
         }
         let Some(pose) = self.pose_3d(w, Instant::now()) else { return };
         let v = cx.vehicle.filter(|_| self.log.is_none());
-        cx.hud.0.over(ui, rect, v, cx.hud.1.filter(|_| v.is_some()), pose.angles);
-        if v.is_some() {
-            crate::services::logic::hud_overlay(ui, rect);
+        if let Some(p) = cx.hud.0.over(ui, rect, v, cx.hud.1.filter(|_| v.is_some()), pose.angles) {
+            crate::hud::open(ui.ctx(), p);
         }
     }
 

@@ -1,0 +1,200 @@
+//! The HUD (src/panels/hud/): the elements where the user put them ([`layout`]), their own items
+//! ([`items`]), and how the tapes, the horizon and the gauge look ([`tapes`], [`style`]). The
+//! attitude is carried on between messages, so the horizon turns smoothly at any rate they come in.
+
+pub mod draw;
+pub mod items;
+pub mod layout;
+mod pen;
+mod smooth;
+pub mod style;
+pub mod tapes;
+
+use std::cell::{Cell, RefCell};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, CursorIcon, Id, Rect, Sense};
+use mcs_util::local_time::{self, LocalTime};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::playback::PlaybackStatus;
+use mcs_vehicle::vehicle::VehicleState;
+
+use self::draw::{Look, Scene};
+use self::layout::{Element, Kind};
+use self::smooth::Smooth;
+use self::tapes::LimitSpeeds;
+use crate::messages::Message;
+use crate::motion::{self, Attitude, Fix, Motion};
+use crate::params::Params;
+use crate::registry::Panel;
+use crate::services::logic;
+use crate::units;
+
+/// How long the vehicle's last message shows, and ARMED after arming.
+pub const MESSAGE: Duration = Duration::from_secs(8);
+const ARMED: Duration = Duration::from_secs(5);
+
+/// A detail opens as a tab with the first of these that is open, so not over the HUD or a map.
+pub const DETAILS_BESIDE: [Panel; 7] = [
+    Panel::Prearm,
+    Panel::Ekf,
+    Panel::Vibe,
+    Panel::Quick,
+    Panel::Actions,
+    Panel::Messages,
+    Panel::Status,
+];
+
+#[derive(Default)]
+pub struct Hud {
+    of: Option<u8>,
+    motion: Motion,
+    armed: Option<Instant>,
+    smooth: RefCell<Smooth>,
+    limits: LimitSpeeds,
+    /// Unix time in the log playing, s.
+    log_time: Option<u64>,
+    /// One was drawn in the last frame: what it shows is read from the vehicle.
+    drawn: Cell<bool>,
+}
+
+/// What a HUD is drawn over.
+#[derive(Clone, Copy, PartialEq)]
+enum Behind {
+    Horizon,
+    /// A view with these angles.
+    View([f64; 3]),
+}
+
+impl Hud {
+    /// The selected vehicle's state (every one, whether or not the panel shows).
+    pub fn update(&mut self, v: Option<&VehicleState>, at: Instant) {
+        let sysid = v.map(|v| v.sysid);
+        if sysid != self.of {
+            *self = Self {
+                of: sysid,
+                ..Default::default()
+            };
+        }
+        let Some(v) = v else { return };
+        let nowhere = Fix {
+            lat: 0.0,
+            lon: 0.0,
+            alt: 0.0,
+            velocity: [0.0; 3],
+        };
+        let attitude = Attitude {
+            angles: [v.roll, v.pitch, v.yaw].map(f64::from),
+            rates: [v.roll_rate, v.pitch_rate, v.yaw_rate].map(f64::from),
+        };
+        self.motion.update(nowhere, attitude, at);
+        self.armed = if v.armed { self.armed.or(Some(at)) } else { None };
+    }
+
+    /// Every frame, before the panels: what it needs beside the vehicle's state.
+    pub fn follow(&mut self, ctx: &egui::Context, v: Option<&VehicleState>, params: &Params, hub: &Hub, playing: Option<&PlaybackStatus>) {
+        self.log_time = playing.map(|p| p.start_time / 1000 + ((p.start_time % 1000) as f64 / 1000.0 + p.position.max(0.0)) as u64);
+        if !self.drawn.replace(false) {
+            return;
+        }
+        let bands = tapes::BANDS.get();
+        let view = params.view();
+        tapes::read_limits(&bands, v, params, &view);
+        self.limits = tapes::limit_speeds(&bands, &view, false);
+        items::watch(ctx, hub, params);
+    }
+
+    /// The panel; the detail clicked on it, if one was.
+    pub fn ui(&self, ui: &mut egui::Ui, v: Option<&VehicleState>, message: Option<&Message>) -> Option<Panel> {
+        let (rect, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+        self.show(ui, rect, v, message, Behind::Horizon)
+    }
+
+    /// Over the 3D view out of the vehicle, turned as that is. Without `v` it has its attitude only.
+    pub fn over(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: [f64; 3]) -> Option<Panel> {
+        self.show(ui, rect, v, message, Behind::View(angles))
+    }
+
+    fn show(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, behind: Behind) -> Option<Panel> {
+        self.drawn.set(true);
+        let ctx = ui.ctx();
+        let now = Instant::now();
+        let smooth = motion::hud_smoothing();
+        let (angles, attitude_only) = match behind {
+            Behind::Horizon => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
+            Behind::View(angles) => (angles, v.is_none()),
+        };
+        let angles = angles.map(|a| a as f32);
+        let mut heading = v.map_or(if attitude_only { angles[2].rem_euclid(360.0) } else { 0.0 }, |v| v.heading);
+        let mut path = v.and_then(|v| v.flight_path);
+        let mut moving = smooth && behind == Behind::Horizon && self.motion.changing(now);
+        if smooth && v.is_some() {
+            let rate = motion::playback_rate();
+            let mut s = self.smooth.borrow_mut();
+            (heading, path) = s.update(heading, path, now, rate.unwrap_or(1.0) as f32, rate.is_some());
+            moving |= s.moving;
+        }
+        let look = Look::saved();
+        let scene = Scene {
+            v,
+            angles,
+            heading,
+            path,
+            message: message.map(|m| (m.text.as_str(), m.severity)),
+            just_armed: self.armed.is_some_and(|at| now.saturating_duration_since(at) < ARMED),
+            clock: clock(&self.log_time.map_or_else(local_time::now, local_time::from_unix_local)),
+            units: units::of(ctx),
+            logic: if attitude_only { Vec::new() } else { logic::hud_texts(ctx) },
+            limits: self.limits,
+            picture: look.horizon.image.as_ref().filter(|_| behind == Behind::Horizon).and_then(|p| p.texture(ctx)),
+            over: behind != Behind::Horizon,
+            attitude_only,
+            position_needed: false,
+            editing: false,
+            sample: false,
+        };
+        let u = layout::unit(rect.size());
+        let drawn = draw::draw(&ui.painter_at(rect), rect, u, &look, &scene);
+        if moving {
+            ctx.request_repaint();
+        }
+        // The clock, and what goes away after a while.
+        ctx.request_repaint_after(Duration::from_secs(1));
+        let mut clicked = None;
+        for (i, r) in drawn {
+            let Some(p) = detail(&look.widgets[i].kind) else { continue };
+            let r = ui.interact(r.intersect(rect), ui.scope_id().with(("hud", i)), Sense::click());
+            if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                clicked = Some(p);
+            }
+        }
+        clicked
+    }
+}
+
+fn clock(t: &LocalTime) -> String {
+    format!("{:02}:{:02}:{:02}", t.hour, t.minute, t.second)
+}
+
+/// What clicking an element opens.
+fn detail(k: &Kind) -> Option<Panel> {
+    match k {
+        Kind::Own(Element::Prearm) => Some(Panel::Prearm),
+        Kind::Own(Element::Ekf) => Some(Panel::Ekf),
+        Kind::Own(Element::Vibe) => Some(Panel::Vibe),
+        _ => None,
+    }
+}
+
+fn opened() -> Id {
+    Id::unique("hud detail")
+}
+
+/// Have a detail opened beside the panel being drawn (a HUD over a map can't do it itself).
+pub fn open(ctx: &egui::Context, p: Panel) {
+    ctx.data_mut(|d| d.insert_temp(opened(), Some(p)));
+}
+
+pub fn take_open(ctx: &egui::Context) -> Option<Panel> {
+    ctx.data_mut(|d| d.remove_temp::<Option<Panel>>(opened())).flatten()
+}

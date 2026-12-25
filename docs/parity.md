@@ -33,21 +33,20 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 
 | Branch | Holds |
 |---|---|
-| `parity/hud` | HUD layout, styles, tapes, smoothing (`src/hud/`) |
 | `parity/setup` | OSD page (`src/setup/osd*.rs`) |
 
 ## Flight
 
 | Feature | State | Reference |
 |---|---|---|
-| HUD | Done, basic; not compared detail by detail | `src/panels/hud/` |
+| HUD | Done (`src/hud/`): every element at its saved place, size and visibility; tapes, horizon, AOA zones and own items as saved, with the React app's keys (`hud.*`); logic functions' texts; the log's time while one plays. Clicking Not Ready to Arm, EKF or VIBE opens its panel, on the Cockpit camera's HUD too. Not tried: a plane with real AIRSPEED_* parameters, terrain reports, a horizon picture on screen | `src/panels/hud/` |
 | Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
 | Actions panel | Done (`src/actions/`): the grid, presets by vehicle type, its page in SETTINGS, users' buttons and switches, the joystick tile. Each tile tried against fake vehicles, never a real one; not tried: a connected joystick, PX4. The page's picture shows no mission items | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
-| HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
+| HUD layout editor, presets, editors of the tapes, horizon, AOA zones, own items | Missing. *In progress.* | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
 | Video panel, SETTINGS > Video streams | Done (`src/video/`), decoded by Windows, with made-up streams over 127.0.0.1: RTSP, UDP, MJPEG, HLS recordings (MPEG-TS), MP4. Missing: WebRTC (WHEP), encrypted HLS, anything but MJPEG on Linux. Not tried: a real camera or capture device, live HLS, HLS in MP4 pieces, WebM | `src/panels/video/`, #296 |
 | Video behind the HUD, Synthetic Vision | Missing. For the video: `video::STREAMS` and `Players::texture` are there | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
 | Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. The Data Graph has the PID "Stream" check boxes too. 10 minutes of samples at 50 Hz: about 10 ms a frame in a debug build. Not tried: a telemetry radio's report, a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
-| Pre-arm, EKF and vibration panels | Done, from the panel menu. Clicking the HUD's Not Ready / EKF / VIBE doesn't open them yet | `src/panels/registry.ts`, `HudPopups.tsx` |
+| Pre-arm, EKF and vibration panels | Done, from the panel menu or a click on the HUD | `src/panels/registry.ts`, `HudPopups.tsx` |
 | Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
 | `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
 | Log chip in the top bar | Done | `src/shell/LogChip.tsx` |

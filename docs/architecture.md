@@ -51,7 +51,7 @@ src/                    the app
   confirm.rs, confirm_styles.rs, confirm_editor.rs   risky buttons, how each asks, the page to choose it
   button_color.rs, toast.rs, draw.rs   parts used everywhere (and `draw::testing::Hand` for tests)
   connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
-  hud.rs, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
+  hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   gpu.rs, markers.rs, cache.rs, tiles.rs, terrain.rs, terrain_gpu.rs, heights.rs   drawing maps

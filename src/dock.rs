@@ -502,6 +502,13 @@ impl Dock {
         }
     }
 
+    /// [`Dock::show`] on a screen that may not be the one shown (a window's of its own).
+    pub fn show_on(&mut self, screen: Screen, p: Panel, beside: &[Panel], below: Panel) {
+        let shown = std::mem::replace(&mut self.screen, screen);
+        self.show(p, beside, below);
+        self.screen = shown;
+    }
+
     /// Bring a panel to the front on the screen shown: where it is, else as a tab with the first
     /// of `beside` that is open, else below `below`.
     pub fn show(&mut self, p: Panel, beside: &[Panel], below: Panel) {

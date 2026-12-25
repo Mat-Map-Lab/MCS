@@ -84,6 +84,12 @@ pub fn hud_smoothing() -> bool {
     if CLOCK.get().playback { PLAYBACK_SMOOTHING.get() } else { SMOOTHING.get() }
 }
 
+/// The speed of the log playing (0: paused); None: live.
+pub fn playback_rate() -> Option<f64> {
+    let c = CLOCK.get();
+    c.playback.then_some(c.rate)
+}
+
 fn seconds(from: Instant, to: Instant) -> f64 {
     to.saturating_duration_since(from).as_secs_f64() - from.saturating_duration_since(to).as_secs_f64()
 }
