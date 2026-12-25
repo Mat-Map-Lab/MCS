@@ -12,8 +12,8 @@ use std::time::Duration;
 use eframe::egui::{self, Button, ComboBox, Context, Margin, RichText, Stroke, Ui, vec2};
 use mcs_map::frame_loop::{TimeFormat, format_time};
 use mcs_net::{GroupSetting, NetOverview, NetworkState, ServiceGroup};
+use mcs_param_docs::param_meta::{self, DocsCatalog, DocsFile};
 use mcs_vehicle::modes::Firmware;
-use mcs_vehicle::param_meta::{self, DocsCatalog, DocsFile};
 use serde_json::{Value, json};
 
 use super::Cx;
@@ -527,7 +527,7 @@ fn chip(ui: &mut Ui, text: &str, hint: &str, what: &str, enabled: bool) -> bool 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mcs_vehicle::param_meta::DocsRelease;
+    use mcs_param_docs::param_meta::DocsRelease;
 
     fn file(fw: Firmware, version: Option<&str>, date: &str) -> DocsFile {
         DocsFile {

@@ -3,7 +3,7 @@
 //   node .agents/skills/drive-mcs/run.mjs <folder> [--vehicle "<example> <args>"] [--release] [--online] -- <mcs options>
 //
 // <folder> gets MCS's settings, layout, plan, logs and tiles; use it again to start where the last
-// run ended. --vehicle: a fake vehicle beside it (a program of examples/ or crates/mcs-vehicle's),
+// run ended. --vehicle: a fake vehicle beside it (a program of examples/ or crates/mcs-dronecan's),
 // stopped with it. With `--screenshot file.png` MCS closes by itself; without, when its window does.
 import { spawn } from "node:child_process";
 import fs from "node:fs";

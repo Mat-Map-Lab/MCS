@@ -10,6 +10,7 @@ description = "MCS's REVIEW panels: a flight log's graph, fields, parameters and
 mcs-dataflash = { path = "../../mcs-dataflash" }
 mcs-mission = { path = "../../mcs-mission" }
 mcs-pages = { path = "../mcs-pages" }
+mcs-param-docs = { path = "../../mcs-param-docs" }
 mcs-platform = { path = "../../mcs-platform" }
 mcs-setup = { path = "../mcs-setup" }
 mcs-ui = { path = "../mcs-ui" }

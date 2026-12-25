@@ -14,7 +14,7 @@
 //!   the GPS position's expected field and the vehicle's true heading, without turning it.
 //!   ArduPilot waits for each position as long as it takes and re-sends the request every few
 //!   seconds; a second start is "accepted" but carries on where it was, so only a reboot
-//!   abandons it (seen on ArduCopter SITL: `tests/sitl_live.rs`, run it after a protocol change).
+//!   abandons it (seen on ArduCopter SITL: `mcs-sitl`'s `tests/sitl_live.rs`, run it after a protocol change).
 //! * Calibration commands are never sent twice: a repeated start would restart a calibration
 //!   that is already running (the vehicle's answer can take seconds: gyro calibration blocks
 //!   until done). Everything but `RcFast` and `CompassCancel` is refused while armed.

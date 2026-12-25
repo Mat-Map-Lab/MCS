@@ -8,29 +8,20 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 [dependencies]
 mcs-geo = { path = "../mcs-geo" }
 mcs-util = { path = "../mcs-util" }
-mcs-net = { path = "../mcs-net" }
 mcs-mission = { path = "../mcs-mission" }
 mcs-dataflash = { path = "../mcs-dataflash" }
 mcs-ulog = { path = "../mcs-ulog" }
-mcs-firmware = { path = "../mcs-firmware", features = ["net"] }
-flate2 = "1"
 log = "0.4.35"
 mavlink = { version = "0.21.0", default-features = false, features = ["std", "dialect-ardupilotmega", "transport-tcp", "transport-udp", "serde", "mav2-message-extensions"] }
 num-traits = "0.2"
-roxmltree = "0.21.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 # The interface number tells a board's two USB ports apart (serial_passthrough.rs).
 serialport = { version = "4.10.1", features = ["usbportinfo-interface"] }
 
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-socket2 = "0.6"
-
 # std for the browser (lib.rs).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 mcs-web-std = { path = "../mcs-web-std" }
-
-[dev-dependencies]
 
 # In the code before CI checked this crate: take one out once it is fixed, never add one.
 [lints.clippy]

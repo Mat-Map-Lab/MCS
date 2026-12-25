@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 
 use egui::{self, Align2, Color32, FontId, Id, Mesh, Pos2, Rect, RichText, Shape, Stroke, Ui, vec2};
 use mcs_map::srtm::Terrain;
+use mcs_sitl::{SITL_TCP_PORT, SitlFrame, SitlFrameInfo, SitlVehicle};
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlFrame, SitlFrameInfo, SitlVehicle};
 
 use field::{Number, Position};
 use mcs_pages::messages::Inbox;
@@ -70,7 +70,7 @@ impl Sim {
         Self {
             runner: Runner::new(hub, inbox, heights.clone(), ctx.clone()),
             heights,
-            frames: mcs_vehicle::sitl::frames(),
+            frames: mcs_sitl::frames(),
             update: false,
             updating: false,
             ground: Ground::default(),

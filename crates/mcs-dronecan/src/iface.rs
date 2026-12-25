@@ -16,13 +16,13 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mavlink::MavHeader;
-use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
+use mcs_vehicle::mavlink::MavHeader;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
 
 use super::dsdl::crc16;
 use super::transfer::{CanFrame, dlc_to_len, len_to_dlc};
-use crate::hub::{Hub, Subscription};
-use crate::serial::ReadWhenReady;
+use mcs_vehicle::hub::{Hub, Subscription};
+use mcs_vehicle::serial::ReadWhenReady;
 
 /// A CAN bus as MCS sees it: frames out, frames in.
 pub trait CanPort: Send + Sync {
@@ -178,7 +178,7 @@ impl CanPort for Slcan {
 /// then CAN_SLCAN_SERNUM = 0, sent twice without waiting (the port changes protocol at once).
 /// After this the MAVLink link is dead: close it and open the port as SLCAN.
 pub fn autopilot_to_slcan(hub: &Hub, sysid: u8, bus: u8) -> Result<(), String> {
-    use crate::params;
+    use mcs_vehicle::params;
     let link = hub.link_id();
     let (cport, ptype) = params::read_one(hub, sysid, "CAN_SLCAN_CPORT")
         .map_err(|_| "This autopilot has no SLCAN (CAN_SLCAN_CPORT): use MAVLink CAN1 / CAN2 instead.".to_string())?;

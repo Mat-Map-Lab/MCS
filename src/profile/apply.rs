@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{Context, Id};
-use mcs_vehicle::param_meta;
+use mcs_param_docs::param_meta;
 
 use super::parts::DOCS;
 use super::{Plan, here};

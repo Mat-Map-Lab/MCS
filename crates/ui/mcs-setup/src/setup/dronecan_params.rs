@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use egui::{self, Color32, Context, Id, RichText, Stroke, TextEdit, Ui, vec2};
 use egui_extras::Column;
-use mcs_vehicle::dronecan::session::{CanNode, CanParam, CanParamValue};
+use mcs_dronecan::session::{CanNode, CanParam, CanParamValue};
 use mcs_vehicle::params::{parse_param_file, write_param_file};
 
 use super::dronecan_host::{Host, View};
@@ -763,7 +763,7 @@ impl Params {
 #[cfg(test)]
 mod tests {
     use egui::{Event, Modifiers, PointerButton};
-    use mcs_vehicle::dronecan::fake::{FakeNode, FakeParam};
+    use mcs_dronecan::fake::{FakeNode, FakeParam};
 
     use super::super::dronecan::tests::draw;
     use super::super::dronecan_host::tests::{bus, plug, until};

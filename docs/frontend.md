@@ -15,7 +15,7 @@ cargo test --workspace
 
 `--help` lists the rest. Tiles come from (and downloads go to) the app's data folder, under the
 app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsewhere. A fake vehicle:
-`crates/mcs-vehicle/examples/sim_vehicle.rs`.
+`crates/mcs-dronecan/examples/sim_vehicle.rs`.
 
 ## How it draws
 

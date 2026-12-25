@@ -4,7 +4,7 @@
 //
 // Same Windows (cygwin) builds Mission Planner and MCS download: the current *stable* release
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
-// parameter files MCS starts them with (crates/mcs-vehicle/src/sitl.rs, `frames!`). ArduPilot
+// parameter files MCS starts them with (crates/mcs-sitl/src/lib.rs, `frames!`). ArduPilot
 // only publishes Windows SITL builds for the current stable / beta / master, not older versions.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -20,7 +20,7 @@ const BINARIES = [
   ["CopterStable/ArduCopter.elf", "ArduCopter.exe"],
   ["RoverStable/ArduRover.elf", "ArduRover.exe"],
 ];
-// Only the DLLs the 64-bit simulators load (as `DLLS` in crates/mcs-vehicle/src/sitl.rs); the
+// Only the DLLs the 64-bit simulators load (as `DLLS` in crates/mcs-sitl/src/lib.rs); the
 // server's folders also hold 32-bit ones they never use.
 const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
 // The source of the Cygwin DLLs is attached to this version's GitHub Release
@@ -29,17 +29,17 @@ const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc+
 const REPO_URL = "https://github.com/Mat-Map-Lab/MCS";
 const VERSION = fs.readFileSync(path.join(OUT, "..", "..", "Cargo.toml"), "utf8").match(/^version = "([^"]+)"/m)[1];
 const RELEASE_URL = `${REPO_URL}/releases/tag/${VERSION.includes("-nightly.") ? "nightly" : `v${VERSION}`}`;
-// Every default parameter file a physics model names (`frames!` in sitl.rs, the one list), so
+// Every default parameter file a physics model names (`frames!` in mcs-sitl, the one list), so
 // any model starts offline with its defaults. They are a few hundred bytes each.
 const PARAM_FILES = [
   ...new Set(
     Array.from(
-      fs.readFileSync(path.join(OUT, "..", "..", "crates", "mcs-vehicle", "src", "sitl.rs"), "utf8").matchAll(/"((?:models|default_params)\/[\w.-]+\.parm)"/g),
+      fs.readFileSync(path.join(OUT, "..", "..", "crates", "mcs-sitl", "src", "lib.rs"), "utf8").matchAll(/"((?:models|default_params)\/[\w.-]+\.parm)"/g),
       (m) => m[1],
     ),
   ),
 ];
-if (PARAM_FILES.length < 10) throw new Error(`sitl.rs: found only ${PARAM_FILES.length} parameter files`);
+if (PARAM_FILES.length < 10) throw new Error(`mcs-sitl: found only ${PARAM_FILES.length} parameter files`);
 // The stable builds share one set of DLLs: take them from the Plane folder.
 const FILES = [
   ...BINARIES.map(([from, to]) => [SITL + from, to]),

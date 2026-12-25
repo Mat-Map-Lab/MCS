@@ -269,7 +269,11 @@ fn encode_prim(p: &Prim, v: Option<&Value>, w: &mut BitWriter) {
                 Some(v) => v.as_u64().map(|u| u as i128).or_else(|| v.as_i64().map(|i| i as i128)).unwrap_or(0),
                 None => 0,
             };
-            let u = if p.saturated { raw.clamp(0, mask as i128) as u64 } else { (raw as u64) & mask };
+            let u = if p.saturated {
+                raw.clamp(0, mask as i128) as u64
+            } else {
+                (raw as u64) & mask
+            };
             w.scalar(u, n);
         }
         PrimKind::Int => {
@@ -359,7 +363,11 @@ fn decode_prim(p: &Prim, r: &mut BitReader) -> Result<Value, String> {
         PrimKind::UInt => Value::UInt(r.scalar(n)?),
         PrimKind::Int => {
             let u = r.scalar(n)?;
-            let i = if n < 64 && u & (1 << (n - 1)) != 0 { (u as i64) - (1i64 << n) } else { u as i64 };
+            let i = if n < 64 && u & (1 << (n - 1)) != 0 {
+                (u as i64) - (1i64 << n)
+            } else {
+                u as i64
+            };
             Value::Int(i)
         }
         PrimKind::Float => match n {
@@ -515,7 +523,10 @@ mod tests {
         ]);
         let b = encode(reg(), i, true, &v, false);
         assert_eq!(decode(reg(), i, true, &b, false).unwrap(), v);
-        assert_eq!(decode(reg(), i, true, &b, false).unwrap().get("name").unwrap().as_text().unwrap(), "org.ardupilot.test");
+        assert_eq!(
+            decode(reg(), i, true, &b, false).unwrap().get("name").unwrap().as_text().unwrap(),
+            "org.ardupilot.test"
+        );
     }
 
     #[test]

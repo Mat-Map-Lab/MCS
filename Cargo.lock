@@ -2231,6 +2231,7 @@ dependencies = [
  "mcs-mission",
  "mcs-net",
  "mcs-pages",
+ "mcs-param-docs",
  "mcs-planner",
  "mcs-platform",
  "mcs-render",
@@ -2271,6 +2272,21 @@ dependencies = [
  "mcs-mission",
  "mcs-web-std",
  "serde",
+]
+
+[[package]]
+name = "mcs-dronecan"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "log",
+ "mcs-firmware",
+ "mcs-net",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serialport",
+ "socket2 0.6.7",
 ]
 
 [[package]]
@@ -2394,6 +2410,7 @@ dependencies = [
  "egui",
  "log",
  "mcs-net",
+ "mcs-param-docs",
  "mcs-platform",
  "mcs-ui",
  "mcs-util",
@@ -2401,6 +2418,20 @@ dependencies = [
  "mcs-web-std",
  "serde",
  "windows",
+]
+
+[[package]]
+name = "mcs-param-docs"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "log",
+ "mcs-net",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "roxmltree",
+ "serde",
 ]
 
 [[package]]
@@ -2472,6 +2503,7 @@ dependencies = [
  "mcs-dataflash",
  "mcs-mission",
  "mcs-pages",
+ "mcs-param-docs",
  "mcs-platform",
  "mcs-setup",
  "mcs-ui",
@@ -2516,6 +2548,7 @@ dependencies = [
  "mcs-platform",
  "mcs-plugin",
  "mcs-rtk",
+ "mcs-sitl",
  "mcs-ui",
  "mcs-util",
  "mcs-vehicle",
@@ -2532,6 +2565,7 @@ dependencies = [
  "egui",
  "egui_extras",
  "log",
+ "mcs-dronecan",
  "mcs-firmware",
  "mcs-net",
  "mcs-pages",
@@ -2542,6 +2576,20 @@ dependencies = [
  "mcs-web-std",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mcs-sitl"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mcs-net",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+ "socket2 0.6.7",
 ]
 
 [[package]]
@@ -2578,23 +2626,18 @@ dependencies = [
 name = "mcs-vehicle"
 version = "0.1.0"
 dependencies = [
- "flate2",
  "log",
  "mavlink",
  "mcs-dataflash",
- "mcs-firmware",
  "mcs-geo",
  "mcs-mission",
- "mcs-net",
  "mcs-ulog",
  "mcs-util",
  "mcs-web-std",
  "num-traits",
- "roxmltree",
  "serde",
  "serde_json",
  "serialport",
- "socket2 0.6.7",
 ]
 
 [[package]]

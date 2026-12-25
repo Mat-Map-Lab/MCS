@@ -5,7 +5,7 @@
 //! ("altitude" for Alt) matches too. Every word must match.
 
 use mcs_dataflash::log::ReviewMessage;
-use mcs_vehicle::log_meta::LogDocs;
+use mcs_param_docs::log_meta::LogDocs;
 
 /// Words that mean the same in log names and docs: ArduPilot's abbreviations and the words for
 /// them.
@@ -303,7 +303,7 @@ mod tests {
     use std::collections::HashMap;
 
     use mcs_dataflash::log::ReviewField;
-    use mcs_vehicle::log_meta::LogMessageDoc;
+    use mcs_param_docs::log_meta::LogMessageDoc;
 
     use super::*;
 

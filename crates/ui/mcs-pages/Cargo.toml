@@ -8,6 +8,7 @@ description = "What MCS's pages and panels share: the vehicle's parameters, send
 
 [dependencies]
 mcs-net = { path = "../../mcs-net" }
+mcs-param-docs = { path = "../../mcs-param-docs" }
 mcs-platform = { path = "../../mcs-platform" }
 mcs-ui = { path = "../mcs-ui" }
 mcs-util = { path = "../../mcs-util" }

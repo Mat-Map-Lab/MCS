@@ -486,13 +486,22 @@ impl Session {
         });
         let reader = {
             let inner = inner.clone();
-            std::thread::Builder::new().name("dronecan-rx".into()).spawn(move || inner.read_loop()).map_err(|e| e.to_string())?
+            std::thread::Builder::new()
+                .name("dronecan-rx".into())
+                .spawn(move || inner.read_loop())
+                .map_err(|e| e.to_string())?
         };
         let ticker = {
             let inner = inner.clone();
-            std::thread::Builder::new().name("dronecan-tick".into()).spawn(move || inner.tick_loop()).map_err(|e| e.to_string())?
+            std::thread::Builder::new()
+                .name("dronecan-tick".into())
+                .spawn(move || inner.tick_loop())
+                .map_err(|e| e.to_string())?
         };
-        Ok(Session { inner, threads: Mutex::new(vec![reader, ticker]) })
+        Ok(Session {
+            inner,
+            threads: Mutex::new(vec![reader, ticker]),
+        })
     }
 
     pub fn local_node(&self) -> u8 {
@@ -611,7 +620,11 @@ impl Session {
         let (tx, rx) = mpsc::channel();
         let id = self.inner.next_tap.fetch_add(1, Ordering::Relaxed);
         self.inner.taps.lock().unwrap().push((id, tx));
-        Tap { id, rx, inner: self.inner.clone() }
+        Tap {
+            id,
+            rx,
+            inner: self.inner.clone(),
+        }
     }
 
     /// Send a message (broadcast) of type `type_name` from MCS's node.
@@ -659,7 +672,11 @@ impl Session {
         let resp = self.inner.call(node, "uavcan.protocol.param.GetSet", &req, Duration::from_millis(500), 4)?;
         let p = param_from(0, &resp);
         if p.name != name {
-            return Err(if p.name.is_empty() { format!("node {node} has no parameter {name}") } else { format!("node {node} answered {} for {name}", p.name) });
+            return Err(if p.name.is_empty() {
+                format!("node {node} has no parameter {name}")
+            } else {
+                format!("node {node} answered {} for {name}", p.name)
+            });
         }
         if p.value != *value && !(matches!((&p.value, value), (CanParamValue::Real(a), CanParamValue::Real(b)) if (a - b).abs() <= 1e-6 * b.abs().max(1.0))) {
             log::info!("DroneCAN node {node}: {name} set to {:?}, node keeps {:?}", value, p.value);
@@ -671,7 +688,11 @@ impl Session {
     pub fn param_opcode(&self, node: u8, opcode: u8) -> Result<(), String> {
         let req = Value::record([("opcode", Value::UInt(opcode as u64)), ("argument", Value::Int(0))]);
         let resp = self.inner.call(node, "uavcan.protocol.param.ExecuteOpcode", &req, Duration::from_secs(1), 4)?;
-        if resp.get("ok").and_then(Value::as_bool) == Some(true) { Ok(()) } else { Err(format!("node {node} refused")) }
+        if resp.get("ok").and_then(Value::as_bool) == Some(true) {
+            Ok(())
+        } else {
+            Err(format!("node {node} refused"))
+        }
     }
 
     pub fn restart(&self, node: u8) -> Result<(), String> {
@@ -704,7 +725,10 @@ impl Session {
     /// (name, hardware version, software commit) of each node that has answered GetNodeInfo.
     pub fn node_infos(&self) -> Vec<(u8, String, String, Option<u32>)> {
         let s = self.inner.state.lock().unwrap();
-        s.nodes.values().filter_map(|e| Some((e.node.id, e.node.name.clone()?, e.node.hw_version.clone().unwrap_or_default(), e.vcs_commit))).collect()
+        s.nodes
+            .values()
+            .filter_map(|e| Some((e.node.id, e.node.name.clone()?, e.node.hw_version.clone().unwrap_or_default(), e.vcs_commit)))
+            .collect()
     }
 
     pub fn node(&self, id: u8) -> Option<(CanNode, Option<u64>)> {
@@ -747,13 +771,20 @@ pub fn value_text(v: &Value) -> String {
             }
             format!("[{}]", a.iter().map(value_text).collect::<Vec<_>>().join(", "))
         }
-        Value::Struct(f) => format!("{{{}}}", f.iter().map(|(n, v)| format!("{n}: {}", value_text(v))).collect::<Vec<_>>().join(", ")),
+        Value::Struct(f) => format!(
+            "{{{}}}",
+            f.iter().map(|(n, v)| format!("{n}: {}", value_text(v))).collect::<Vec<_>>().join(", ")
+        ),
         Value::Union(n, v) => format!("{n}: {}", value_text(v)),
     }
 }
 
 fn fmt_float(f: f64) -> String {
-    if f.is_finite() && f == f.trunc() && f.abs() < 1e15 { format!("{f:.1}") } else { format!("{}", (f as f32)) }
+    if f.is_finite() && f == f.trunc() && f.abs() < 1e15 {
+        format!("{f:.1}")
+    } else {
+        format!("{}", (f as f32))
+    }
 }
 
 /// A byte array that reads as text (names, log lines).
@@ -785,11 +816,21 @@ pub fn fields_of(reg: &Registry, sec: &Section, v: &Value) -> Vec<InspectField> 
 }
 
 fn field_of(reg: &Registry, name: &str, ty: Option<&Ty>, v: &Value, sec: &Section) -> InspectField {
-    let leaf = |value: String, number: Option<f64>| InspectField { name: name.to_string(), value: Some(value), number, children: Vec::new() };
+    let leaf = |value: String, number: Option<f64>| InspectField {
+        name: name.to_string(),
+        value: Some(value),
+        number,
+        children: Vec::new(),
+    };
     match (v, ty) {
         (Value::Struct(_) | Value::Union(..), Some(Ty::Compound(c))) => {
             let inner = &reg.types[*c].request;
-            InspectField { name: name.to_string(), value: None, number: None, children: fields_of(reg, inner, v) }
+            InspectField {
+                name: name.to_string(),
+                value: None,
+                number: None,
+                children: fields_of(reg, inner, v),
+            }
         }
         (Value::Array(items), Some(Ty::Array { elem, .. })) => {
             if let Some(t) = printable(v) {
@@ -803,10 +844,22 @@ fn field_of(reg: &Registry, name: &str, ty: Option<&Ty>, v: &Value, sec: &Sectio
                     children: items
                         .iter()
                         .enumerate()
-                        .map(|(i, it)| InspectField { name: format!("[{i}]"), value: None, number: None, children: fields_of(reg, &reg.types[*c].request, it) })
+                        .map(|(i, it)| InspectField {
+                            name: format!("[{i}]"),
+                            value: None,
+                            number: None,
+                            children: fields_of(reg, &reg.types[*c].request, it),
+                        })
                         .collect(),
                 },
-                _ if items.len() > 16 => leaf(format!("[{}] ({} items)", items.iter().take(16).map(value_text).collect::<Vec<_>>().join(", ") + ", …", items.len()), None),
+                _ if items.len() > 16 => leaf(
+                    format!(
+                        "[{}] ({} items)",
+                        items.iter().take(16).map(value_text).collect::<Vec<_>>().join(", ") + ", …",
+                        items.len()
+                    ),
+                    None,
+                ),
                 _ => leaf(format!("[{}]", items.iter().map(value_text).collect::<Vec<_>>().join(", ")), None),
             }
         }
@@ -1043,7 +1096,10 @@ impl Inner {
         }
         if kind == CanTransferKind::Response && to_us {
             let mut w = self.waiters.lock().unwrap();
-            if let Some(pos) = w.iter().position(|w| w.node == t.id.source && w.service == t.id.type_id && w.tid == t.transfer_id) {
+            if let Some(pos) = w
+                .iter()
+                .position(|w| w.node == t.id.source && w.service == t.id.type_id && w.tid == t.transfer_id)
+            {
                 let w = w.remove(pos);
                 let _ = w.tx.send(value);
             }
@@ -1143,14 +1199,27 @@ impl Inner {
         let Some(e) = s.nodes.get_mut(&src) else { return };
         e.node.name = v.get("name").and_then(Value::as_text);
         let hw = v.get("hardware_version");
-        e.node.hw_version = hw.map(|h| format!("{}.{}", h.get("major").and_then(Value::as_u64).unwrap_or(0), h.get("minor").and_then(Value::as_u64).unwrap_or(0)));
+        e.node.hw_version = hw.map(|h| {
+            format!(
+                "{}.{}",
+                h.get("major").and_then(Value::as_u64).unwrap_or(0),
+                h.get("minor").and_then(Value::as_u64).unwrap_or(0)
+            )
+        });
         e.node.unique_id = uid.map(|u| hex(&u));
         if let Some(sw) = v.get("software_version") {
             let flags = sw.get("optional_field_flags").and_then(Value::as_u64).unwrap_or(0);
             let commit = sw.get("vcs_commit").and_then(Value::as_u64).unwrap_or(0) as u32;
             let crc = sw.get("image_crc").and_then(Value::as_u64).unwrap_or(0);
-            let (maj, min) = (sw.get("major").and_then(Value::as_u64).unwrap_or(0), sw.get("minor").and_then(Value::as_u64).unwrap_or(0));
-            e.node.sw_version = Some(if flags & 1 != 0 { format!("{maj}.{min}.{commit:08x}") } else { format!("{maj}.{min}") });
+            let (maj, min) = (
+                sw.get("major").and_then(Value::as_u64).unwrap_or(0),
+                sw.get("minor").and_then(Value::as_u64).unwrap_or(0),
+            );
+            e.node.sw_version = Some(if flags & 1 != 0 {
+                format!("{maj}.{min}.{commit:08x}")
+            } else {
+                format!("{maj}.{min}")
+            });
             e.vcs_commit = (flags & 1 != 0).then_some(commit);
             e.image_crc = (flags & 2 != 0).then_some(crc);
             e.node.sw_crc = (flags & 2 != 0).then(|| format!("{crc:016X}"));
@@ -1165,9 +1234,16 @@ impl Inner {
         let v = Value::record([
             (
                 "status",
-                Value::record([("uptime_sec", Value::UInt(self.started.elapsed().as_secs())), ("health", Value::UInt(0)), ("mode", Value::UInt(0))]),
+                Value::record([
+                    ("uptime_sec", Value::UInt(self.started.elapsed().as_secs())),
+                    ("health", Value::UInt(0)),
+                    ("mode", Value::UInt(0)),
+                ]),
             ),
-            ("software_version", Value::record([("major", Value::UInt(version[0])), ("minor", Value::UInt(*version.get(1).unwrap_or(&0)))])),
+            (
+                "software_version",
+                Value::record([("major", Value::UInt(version[0])), ("minor", Value::UInt(*version.get(1).unwrap_or(&0)))]),
+            ),
             ("hardware_version", Value::record([("unique_id", Value::bytes(&uid))])),
             ("name", Value::bytes(b"io.github.mat-map-lab.mcs")),
         ]);
@@ -1220,8 +1296,13 @@ impl Inner {
                     let id = if let Some((&id, _)) = s.dna.allocated.iter().find(|(_, u)| **u == uid) {
                         id
                     } else {
-                        let free = |s: &State, id: u8| id != local && (1..=125).contains(&id) && !s.nodes.contains_key(&id) && !s.dna.allocated.contains_key(&id);
-                        let id = if wanted != 0 && free(&s, wanted) { Some(wanted) } else { (1..=125u8).rev().find(|&id| free(&s, id)) };
+                        let free =
+                            |s: &State, id: u8| id != local && (1..=125).contains(&id) && !s.nodes.contains_key(&id) && !s.dna.allocated.contains_key(&id);
+                        let id = if wanted != 0 && free(&s, wanted) {
+                            Some(wanted)
+                        } else {
+                            (1..=125u8).rev().find(|&id| free(&s, id))
+                        };
                         match id {
                             Some(id) => id,
                             None => return,
@@ -1239,7 +1320,11 @@ impl Inner {
             }
         };
         if let Some((id, uid)) = reply {
-            let msg = Value::record([("node_id", Value::UInt(id as u64)), ("first_part_of_unique_id", Value::Bool(false)), ("unique_id", Value::bytes(&uid))]);
+            let msg = Value::record([
+                ("node_id", Value::UInt(id as u64)),
+                ("first_part_of_unique_id", Value::Bool(false)),
+                ("unique_id", Value::bytes(&uid)),
+            ]);
             let _ = self.broadcast("uavcan.protocol.dynamic_node_id.Allocation", &msg);
         }
         let _ = t;
@@ -1261,7 +1346,10 @@ impl Inner {
                         let best = s.update_reads.map(|(_, b, _)| b).unwrap_or(0).max(got);
                         s.update_reads = Some((t.id.source, best, Instant::now()));
                     }
-                    (Value::record([("error", Value::record([("value", Value::Int(0))])), ("data", Value::bytes(chunk))]), true)
+                    (
+                        Value::record([("error", Value::record([("value", Value::Int(0))])), ("data", Value::bytes(chunk))]),
+                        true,
+                    )
                 }
                 None => (Value::record([("error", Value::record([("value", Value::Int(2))]))]), false),
             }
@@ -1273,12 +1361,18 @@ impl Inner {
     }
 
     fn answer_get_info(&self, t: &Received, v: &Value) {
-        let Some(ti) = self.reg.index_of("uavcan.protocol.file.GetInfo") else { return };
+        let Some(ti) = self.reg.index_of("uavcan.protocol.file.GetInfo") else {
+            return;
+        };
         let path = v.path("path.path").and_then(Value::as_text).unwrap_or_default();
         let size = self.state.lock().unwrap().files.get(&path).map(|f| f.data.len());
         let resp = match size {
             // FLAG_FILE | FLAG_READABLE
-            Some(n) => Value::record([("size", Value::UInt(n as u64)), ("error", Value::record([("value", Value::Int(0))])), ("entry_type", Value::record([("flags", Value::UInt(1 | 8))]))]),
+            Some(n) => Value::record([
+                ("size", Value::UInt(n as u64)),
+                ("error", Value::record([("value", Value::Int(0))])),
+                ("entry_type", Value::record([("flags", Value::UInt(1 | 8))])),
+            ]),
             None => Value::record([("error", Value::record([("value", Value::Int(2))]))]),
         };
         let _ = self.send_service(ti, false, t.id.source, t.transfer_id, t.id.priority, &resp);

@@ -17,6 +17,7 @@ mcs-planner = { path = "../../mcs-planner" }
 mcs-platform = { path = "../../mcs-platform" }
 mcs-plugin = { path = "../../mcs-plugin" }
 mcs-rtk = { path = "../../mcs-rtk" }
+mcs-sitl = { path = "../../mcs-sitl" }
 mcs-ui = { path = "../mcs-ui" }
 mcs-util = { path = "../../mcs-util" }
 mcs-vehicle = { path = "../../mcs-vehicle" }

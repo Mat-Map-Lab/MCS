@@ -876,7 +876,7 @@ mod tests {
     #[test]
     fn crc32_is_the_vehicles() {
         // Started at 0, no final inversion (standard CRC-32 of "123456789" is 0xCBF43926);
-        // checked against ArduPilot SITL in tests/sitl_ftp_live.rs.
+        // checked against ArduPilot SITL in mcs-sitl's tests/sitl_ftp_live.rs.
         assert_eq!(crc32(0, b"123456789"), 0x2DFD_2D88);
         assert_eq!(crc32(crc32(0, b"1234"), b"56789"), crc32(0, b"123456789"), "continues across pieces");
     }

@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use mcs_map::srtm::Terrain;
+use mcs_sitl::{SitlEvent, SitlOptions};
 use mcs_vehicle::demo::{self, Start};
 use mcs_vehicle::link::LinkConfig;
-use mcs_vehicle::sitl::{SitlEvent, SitlOptions};
 
 use super::runner::Shared;
 

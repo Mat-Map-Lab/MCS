@@ -12,12 +12,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mcs_dronecan::dsdl::{self, Registry};
+use mcs_dronecan::iface::{self, CanPort, MavCan, Mcast, Slcan};
+use mcs_dronecan::passthrough::{CanPassthroughKind, CanPassthroughState, Passthrough};
+use mcs_dronecan::session::{CanUpdatePhase, CanUpdateState, DroneCanState, Session, SessionOptions};
+use mcs_dronecan::update::{self, CanFirmwareOffer};
 use mcs_util::sync::lock;
-use mcs_vehicle::dronecan::dsdl::{self, Registry};
-use mcs_vehicle::dronecan::iface::{self, CanPort, MavCan, Mcast, Slcan};
-use mcs_vehicle::dronecan::passthrough::{CanPassthroughKind, CanPassthroughState, Passthrough};
-use mcs_vehicle::dronecan::session::{CanUpdatePhase, CanUpdateState, DroneCanState, Session, SessionOptions};
-use mcs_vehicle::dronecan::update::{self, CanFirmwareOffer};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use serde::{Deserialize, Serialize};
@@ -460,8 +460,8 @@ pub fn message_types() -> Vec<MessageType> {
 pub(super) mod tests {
     use std::time::Instant;
 
-    use mcs_vehicle::dronecan::fake::FakeNode;
-    use mcs_vehicle::dronecan::iface::loopback_pair;
+    use mcs_dronecan::fake::FakeNode;
+    use mcs_dronecan::iface::loopback_pair;
 
     use super::*;
 
