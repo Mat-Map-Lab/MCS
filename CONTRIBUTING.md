@@ -16,7 +16,8 @@ reported privately ([SECURITY.md](SECURITY.md)).
 
 ## Get it running
 
-Needs Rust (rustup, with the Visual Studio C++ build tools). The scripts need Node.js LTS, but no
+Needs Rust (rustup, with the Visual Studio C++ build tools); rustup fetches the version in
+`rust-toolchain.toml`, the one CI uses. The scripts need Node.js LTS, but no
 packages. Commands run from the repository root.
 
 ```sh

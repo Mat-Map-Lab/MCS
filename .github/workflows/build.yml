@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
       - name: Version
         if: ${{ inputs.version != '' || inputs.trial }}
         env:
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
       # A few MB: kept from any run, they take two minutes to build.
       - uses: actions/cache@v6
         id: packagers
@@ -179,10 +179,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: stable
-          targets: wasm32-unknown-unknown
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
+      - run: rustup target add wasm32-unknown-unknown
       - id: bindgen
         run: echo "version=$(node scripts/wasm-bindgen-version.mjs)" >> "$GITHUB_OUTPUT"
       # A few MB: kept from any run, it takes two minutes to build.
@@ -244,9 +242,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
+      - run: rustup target add ${{ matrix.target }}
       - name: Version
         if: ${{ inputs.version != '' || inputs.trial }}
         env:

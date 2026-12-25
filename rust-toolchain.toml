@@ -1,0 +1,6 @@
+# The Rust version of every build, here and in CI: rustup reads this file and installs what is missing.
+# Dependabot proposes newer ones; a new clippy may find more, so its PR fixes that too.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
