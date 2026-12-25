@@ -9,13 +9,13 @@ Code map: `docs/frontend.md`; each file's top comment says what it is. The look 
 and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 
 ## Adding things
-- **A panel:** one line in `panels!` (`src/registry.rs`, whose top explains the columns) and its arm in
+- **A panel:** one line in `panels!` (`src/registry.rs`: its top explains the columns) and its arm in
   `App::panels` (`src/lib.rs`). The id is saved in layouts: never rename it.
 - **A page:** a struct implementing `setup_screen::Body` and one `page(..)` line in `groups` of
   `src/vehicle/mod.rs` (the aircraft) or `src/settings_ui/mod.rs` (this program); never mix the two.
   What pages are made of: `src/vehicle/kit.rs`, `section` / `note` / `check` in `setup_screen.rs` of `mcs-pages`.
 - Nothing is listed before it works: no dead buttons or empty pages.
-- `src/lib.rs`, `src/dock.rs`, `src/registry.rs` are everybody's: small edits, your work in its own module.
+- `src/lib.rs`, `src/dock.rs`, `src/registry.rs` are everybody's: small edits, your work in a module.
 
 ## State
 - `One` panels may keep state in `App`. A `Many` panel's state is keyed by `at.screen` **and**
