@@ -97,6 +97,12 @@ impl Maps {
         self.views.remove(&(screen, pane.clone()));
     }
 
+    /// Each is made anew from what is saved.
+    pub fn forget_all(&mut self) {
+        self.views.clear();
+        self.last = None;
+    }
+
     /// After all of a frame's maps are drawn.
     pub fn end(&mut self) {
         self.world.cache.load_wanted();

@@ -20,6 +20,7 @@ use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::vehicle::VehicleState;
 
 use crate::actions::Commands;
+use crate::dock::Dock;
 use crate::messages::Messages;
 use crate::params::{Params, View};
 use crate::services::Services;
@@ -34,6 +35,8 @@ pub struct Cx<'a> {
     pub vehicle: Option<&'a VehicleState>,
     /// None in the tests of pages that don't use them.
     pub services: Option<&'a mut Services>,
+    /// The screens and panels, to read; None in those tests.
+    pub dock: Option<&'a Dock>,
     pub messages: &'a Messages,
     pub params: &'a Params,
     /// The parameters as they are now.

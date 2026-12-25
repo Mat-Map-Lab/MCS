@@ -11,7 +11,7 @@ pub mod button;
 pub(crate) mod common;
 mod controls;
 mod functions;
-mod import;
+pub mod import;
 mod link;
 mod model;
 mod panel;

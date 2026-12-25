@@ -46,6 +46,7 @@ pub mod plan;
 pub mod platform;
 pub mod plots;
 pub mod popout;
+pub mod profile;
 pub mod readouts;
 pub mod registry;
 pub mod review;
@@ -556,6 +557,7 @@ impl App {
             snapshot: self.snapshot.as_ref(),
             vehicle: selected(self.snapshot.as_ref(), self.selected),
             services: Some(&mut self.services),
+            dock: Some(&self.dock),
             messages: &self.messages,
             params: &self.params,
             p: &self.params.view(),
@@ -777,6 +779,7 @@ impl App {
             snapshot: self.snapshot.as_ref(),
             vehicle,
             services: Some(&mut self.services),
+            dock: Some(&self.dock),
             messages: &self.messages,
             params: &self.params,
             p: &self.params.view(),
@@ -891,6 +894,7 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         theme::apply_saved(&ctx);
         units::apply(&ctx);
+        self.load_profile(&ctx);
         self.take_telemetry();
         // Not again for a frame drawn a second time.
         if ctx.current_pass_index() == 0 {

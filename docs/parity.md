@@ -35,7 +35,6 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 |---|---|
 | `parity/hud` | HUD layout, styles, tapes, smoothing (`src/hud/`) |
 | `parity/setup` | OSD page (`src/setup/osd*.rs`) |
-| `parity/profiles` | `.mcsprofile` export and import, reading the old app's layouts (`src/profile/`) |
 
 ## Flight
 
@@ -117,7 +116,7 @@ from the opposite one.
 | UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
 | Plugins' own pages | Missing | `src/panels/plugin/` |
-| Profiles | Missing (`parity/profiles`) | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
+| Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
 | Report an issue | Missing | `src/shell/SettingsMenu.tsx` |
 | Recovery after a crash | To decide: a panic in a panel is caught, one in the top bar or the GPU ends MCS | #293 |
 | Translations | Left for a later release, on purpose | - |
@@ -129,8 +128,7 @@ from the opposite one.
 - The React app kept most settings, layouts and screens in its web view's local storage, under keys
   `mcs.<key>`. Nothing reads that yet. On Windows it should be a LevelDB folder under
   `%LOCALAPPDATA%\com.mcs.app\EBWebView`; the exact path and encoding are unchecked. Try it on copies only.
-- Turning the old layouts and screens into the new ones is started in `parity/profiles`
-  (`src/profile/dockview.rs`).
+- Old layouts and screens can be turned into the new ones: `src/profile/dockview.rs`, used by profiles.
 
 ## Browser
 

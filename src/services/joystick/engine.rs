@@ -358,6 +358,12 @@ impl Handle {
         v
     }
 
+    /// Other setups than it started with.
+    pub fn reload(&self, setups: Setups) {
+        self.lock().setups = setups;
+        self.order(Order::Look);
+    }
+
     /// Change the setup of a kind of vehicle (None: back to MCS's default).
     pub fn set_setup(&self, p: JoystickPreset, c: Option<&JoystickConfig>) {
         let mut m = self.lock();

@@ -7,6 +7,7 @@ mod logs;
 mod map_data;
 mod online;
 mod param_docs;
+mod profiles;
 mod spoken;
 mod theme_page;
 mod tile_servers;
@@ -102,6 +103,13 @@ fn groups() -> Vec<Group> {
                     "settings colors position format coordinates utm mgrs gcs id data folder terrain radius memory spoken alerts voice speech \
                  sleep reconnect telemetry logs tlog record recording",
                 ),
+                page(
+                    "profiles",
+                    "Profiles",
+                    "Save the whole setup or parts of it, load one, MCS defaults",
+                    profiles::Profiles::default(),
+                )
+                .find("export import backup preset share another computer reset"),
                 page(
                     "plugins",
                     "Plugins",

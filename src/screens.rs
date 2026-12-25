@@ -23,7 +23,7 @@ pub const ICONS: [&str; 12] = ["✈", "⌖", "◫", "▣", "◉", "★", "⚑", 
 /// Longest name.
 pub const NAME: usize = 24;
 
-fn built_in(s: Screen) -> Entry {
+pub(crate) fn built_in(s: Screen) -> Entry {
     Entry {
         screen: s,
         label: s.title().into(),
@@ -42,8 +42,12 @@ impl Entry {
 /// The saved list with the built-in screens it lacks (new in this version), each after the one
 /// before it. Pages keep their names.
 pub fn read(saved: Vec<Value>) -> Vec<Entry> {
+    complete(saved.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect())
+}
+
+pub(crate) fn complete(saved: Vec<Entry>) -> Vec<Entry> {
     let mut out: Vec<Entry> = Vec::new();
-    for e in saved.into_iter().filter_map(|v| serde_json::from_value::<Entry>(v).ok()) {
+    for e in saved {
         if out.iter().any(|o| o.screen == e.screen) {
             continue;
         }
@@ -101,8 +105,11 @@ impl Dock {
 
     /// Add a screen and show it.
     pub fn add_screen(&mut self, start: Start) -> Screen {
+        // The time, as in the app: a screen from another PC's profile is never taken for one of these.
         let ids = self.screens.iter().filter_map(|e| if let Screen::User(n) = e.screen { Some(n) } else { None });
-        let screen = Screen::User(ids.max().unwrap_or(0) + 1);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let now = now.map_or(0, |t| t.as_millis() as u64);
+        let screen = Screen::User(now.max(ids.max().unwrap_or(0) + 1));
         let new = |label, icon: &str, template| Entry {
             screen,
             label,

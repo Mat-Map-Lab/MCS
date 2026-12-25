@@ -102,6 +102,11 @@ impl RtkInject {
         }
     }
 
+    /// A profile may bring other bases; the caster and its login never.
+    pub fn reload(&mut self) {
+        self.positions = store::load(settings::POSITIONS_KEY);
+    }
+
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
         self.was_drawn = std::mem::take(&mut self.drawn);

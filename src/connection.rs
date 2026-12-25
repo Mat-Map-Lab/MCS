@@ -69,7 +69,8 @@ impl Chosen {
         }
     }
 
-    fn name(&self) -> &str {
+    /// The app's name for it (its `conn.port`).
+    pub fn name(&self) -> &str {
         match &self.kind {
             Kind::Udp => "UDP",
             Kind::UdpClient => "UDPCl",
