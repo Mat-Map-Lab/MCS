@@ -95,11 +95,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The app; the library crates aren't all formatted yet (scripts/format.mjs).
-      - run: cargo fmt -p mcs --check
-      - name: Clippy (the app)
+      # The app and every crate but the few not formatted yet (NOT_YET in scripts/format.mjs).
+      - run: node scripts/format.mjs --done --check
+      - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --locked --all-targets --no-deps -- -D warnings
+        run: cargo clippy --workspace --locked --all-targets --no-deps -- -D warnings
 
   rust:
     name: Rust (${{ matrix.name }})

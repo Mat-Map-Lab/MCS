@@ -30,3 +30,12 @@ socket2 = "0.6"
 mcs-web-std = { path = "../mcs-web-std" }
 
 [dev-dependencies]
+
+# In the code before CI checked this crate: take one out once it is fixed, never add one.
+[lints.clippy]
+collapsible_if = "allow"
+doc_lazy_continuation = "allow"
+manual_is_multiple_of = "allow"
+should_implement_trait = "allow"
+type_complexity = "allow"
+useless_conversion = "allow"

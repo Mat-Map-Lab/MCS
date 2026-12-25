@@ -12,7 +12,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
 - License texts come from their official source, never from memory; `THIRD-PARTY-NOTICES.txt` is
   generated: `node scripts/third-party-notices.mjs --check` in CI, `mcs-packaging`.
 - Each crate has one job: a new module goes in the crate its name fits, else ask; `mcs-vehicle` and
-  `mcs-map` never depend on each other: `docs/architecture.md` ("Which crate a module goes in"), review.
+  `mcs-map` never depend on each other: `docs/architecture.md` ("Which crate a module goes in"), `crates/mcs-net/tests/crate_layers.rs`, review.
 - Never crash, never block: files, network, serial and waits run off the UI thread; link callbacks and
   panels in `catch_unwind`, `panic = "unwind"`: `mcs-ui`, `mcs-vehicle-link`, review.
 - Everything internal is SI; convert only where shown or typed (`src/units.rs`); parameters are never

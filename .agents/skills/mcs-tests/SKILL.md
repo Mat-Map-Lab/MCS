@@ -40,7 +40,7 @@ description: "Use when writing, placing or running tests in MCS: unit tests, pan
 cargo test -p mcs --lib -- params         # the app's tests with "params" in their path
 cargo test -p mcs --test params           # one file of tests/
 cargo test -p mcs-vehicle                 # one crate
-cargo clippy --all-targets --no-deps -- -D warnings
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
 ```
 Local builds are debug builds: `--release` only to measure drawing (`mcs-gpu`), it is slow to build.
 

@@ -4,23 +4,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// HTTP client crates. A new one used anywhere goes here too.
-const CLIENTS: &[&str] = &[
-    "ureq",
-    "reqwest",
-    "hyper",
-    "attohttpc",
-    "minreq",
-    "isahc",
-    "curl",
-    "surf",
-    "ehttp",
-    "http_req",
-];
+mod common;
+use common::{dependencies, workspace};
 
-fn workspace() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
-}
+/// HTTP client crates. A new one used anywhere goes here too.
+const CLIENTS: &[&str] = &["ureq", "reqwest", "hyper", "attohttpc", "minreq", "isahc", "curl", "surf", "ehttp", "http_req"];
 
 /// `.rs` and `Cargo.toml` files under `dir`, without build output.
 fn files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -35,35 +23,6 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
             out.push(p);
         }
     }
-}
-
-/// Dependency names a Cargo.toml lists, in any dependency table.
-fn dependencies(toml: &str) -> Vec<String> {
-    let mut deps = Vec::new();
-    let mut in_deps = false;
-    for line in toml.lines().map(str::trim) {
-        if line.starts_with('[') {
-            in_deps = line
-                .trim_matches(['[', ']'])
-                .split('.')
-                .next_back()
-                .is_some_and(|t| t.ends_with("dependencies"));
-            // `[dependencies.foo]`
-            if let Some(name) = line.trim_matches(['[', ']']).split_once("dependencies.").map(|(_, n)| n.to_string()) {
-                deps.push(name);
-            }
-            continue;
-        }
-        if in_deps {
-            if let Some((name, _)) = line.split_once('=') {
-                let name = name.trim().trim_matches('"');
-                if !name.is_empty() && !name.starts_with('#') {
-                    deps.push(name.to_string());
-                }
-            }
-        }
-    }
-    deps
 }
 
 #[test]

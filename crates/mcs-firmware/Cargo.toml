@@ -37,3 +37,9 @@ libc = "0.2"
 
 [features]
 net = ["dep:mcs-net"]
+
+# In the code before CI checked this crate: take one out once it is fixed, never add one.
+[lints.clippy]
+double_ended_iterator_last = "allow"
+manual_is_multiple_of = "allow"
+type_complexity = "allow"

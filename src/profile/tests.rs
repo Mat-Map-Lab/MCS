@@ -71,7 +71,10 @@ fn each_setting_has_a_place() {
         }
     }
     let mut keys = BTreeSet::new();
-    scan(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut keys);
+    // The crates too: a setting that moves into one is still checked.
+    for dir in ["src", "crates"] {
+        scan(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir), &mut keys);
+    }
     assert!(keys.len() > 60, "the scan works");
     let placed: BTreeSet<&str> = CATEGORIES
         .iter()

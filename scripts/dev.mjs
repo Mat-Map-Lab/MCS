@@ -53,8 +53,8 @@ async function build() {
   building = false;
 }
 
-for (const p of ["src", "Cargo.toml"]) {
-  watch(join(root, p), { recursive: p === "src" }, () => {
+for (const p of ["src", "crates", "Cargo.toml"]) {
+  watch(join(root, p), { recursive: p !== "Cargo.toml" }, () => {
     clearTimeout(timer);
     timer = setTimeout(build, 700); // several files are often saved together
   });

@@ -1,7 +1,9 @@
 # The MCS app (src/, this package) and its library crates (crates/): one Cargo.lock, one target/.
 # `cargo run` starts the app; `cargo test --workspace` tests everything.
+# Crates with egui code go in crates/ui/: the first one adds "crates/ui/*" here (Cargo refuses it while
+# nothing matches, and refuses "crates/*" once crates/ui/ is there).
 [workspace]
-members = ["crates/*"]
+members = ["crates/mcs-*"]
 resolver = "3"
 
 [package]
