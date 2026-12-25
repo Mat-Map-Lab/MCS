@@ -36,7 +36,8 @@ const MAX_TIP: usize = 6;
 /// The layers hidden, by id.
 const HIDDEN: Key<Vec<String>> = Key::new("omniMap.reviewHidden", Vec::new);
 
-fn shown(id: &str) -> bool {
+/// Whether the Log Map shows this layer.
+pub(crate) fn shown(id: &str) -> bool {
     !HIDDEN.get().iter().any(|h| h == id)
 }
 
@@ -93,6 +94,7 @@ impl LogLayers {
             MISSION.set(&mission);
         }
         ui.add_enabled_ui(mission, |ui| {
+            own(ui, "waypoints", "Waypoints", None, "Numbered markers at the mission's waypoints");
             let (label, how) = if self.reached {
                 ("Waypoints reached", "reached")
             } else {
@@ -100,6 +102,8 @@ impl LogLayers {
             };
             let hint = format!("A numbered flag where the vehicle was as it {how} each mission item");
             own(ui, "events", label, Some(t.accent), &hint);
+            let hint = "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why.";
+            own(ui, "groundCheck", "Terrain warnings", None, hint);
         });
         let mut messages = MESSAGES.get();
         let hint = "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it";
@@ -108,6 +112,7 @@ impl LogLayers {
         }
         let hint = "A numbered mark where the vehicle was at each of the log's bookmarks";
         own(ui, "bookmarks", "Bookmarks", Some(t.warn), hint);
+        own(ui, "kml", "Overlays", None, "The overlay files loaded on the MISSION screen (Overlay)");
     }
 }
 
@@ -229,6 +234,9 @@ struct Left {
     map_type: String,
 }
 
+/// An overlay's id, whether it shows, its color and how many shapes it has.
+type OverlayId = (u32, bool, String, usize);
+
 #[derive(Default)]
 pub struct LogMap {
     map: Option<MapView>,
@@ -237,6 +245,8 @@ pub struct LogMap {
     /// What follows from it; and the plan edited, which isn't on this map.
     analyses: Option<[Analysis; 2]>,
     none: Plan,
+    /// Whose overlays are in it: the plan's revision, and which they were.
+    overlays_of: Option<(u64, Vec<OverlayId>)>,
     /// What the lines and the mission were made of: the log, light colors, the layers.
     made: Option<(u64, bool, bool, Vec<String>)>,
     flown: Vec<Flown>,
@@ -257,6 +267,16 @@ impl LogMap {
                 map_type: m.map_type().into(),
             });
             (self.made, self.pick) = (None, None);
+        }
+    }
+
+    /// The overlay files of `plan`, the one edited, are on this map too.
+    pub fn take_overlays(&mut self, plan: &Plan) {
+        let of = |p: &Plan| -> Vec<_> { p.overlays.iter().map(|o| (o.id, o.visible, o.color.clone(), o.shapes.len())).collect() };
+        let now = (plan.revision, of(plan));
+        if self.overlays_of.as_ref() != Some(&now) {
+            self.none.overlays.clone_from(&plan.overlays);
+            self.overlays_of = Some(now);
         }
     }
 
@@ -295,6 +315,7 @@ impl LogMap {
         let analyses = self.analyses.get_or_insert_with(|| [0, 1].map(|_| Analysis::new(heights.clone(), ui.ctx())));
         // The log's vehicle isn't the one connected: no parameters.
         analyses[0].update(&self.plan, None, Rally::Vehicle { read: false }, ui.ctx());
+        analyses[1].update(&self.none, None, Rally::Plan, ui.ctx());
         let cx = &MapCx {
             shown: Shown {
                 vehicle: &self.plan,

@@ -75,11 +75,11 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | 2D and 3D, several maps, measuring, Jump to, Fly To Here, layers, wind | Done | `src/panels/map/` |
 | Map types and sources: Satellite, Hybrid, Street, Topo, FAA sectional; Google / Bing (opt-in only); users' tile servers with their editor | Done (`src/map_ui/{sources,servers,type_menu}.rs`), only with made-up tiles: no real service, Google / Bing or user's server was asked | `mapTypes.ts`, `customTiles.ts`, `src/system/TileServersEditor.tsx` |
 | Overlays with opacity: sectional, radar loops with their player and cautions, terrain colors with legend, users' servers; the "cached only" note | Done (`src/map_ui/{overlays,loops,relief,notes}.rs`), only with made-up tiles. In 3D the terrain colors end where the 3D terrain does | `overlaySetting.ts`, `loopOverlay.ts`, `terrainOverlay.ts`, `cachedOnly.ts` |
-| ADS-B traffic | Missing; `mcs_vehicle::adsb` has the logic | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
-| Plugin drawings, this station's position | Missing | `pluginOverlay.ts`, `gcsOverlay.ts` |
+| ADS-B traffic on the Flight Maps, with SETTINGS > ADS-B traffic | Done (`src/map_ui/adsb.rs`, `src/settings_ui/adsb.rs`) with a fake vehicle's six aircraft; no real receiver | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
+| Plugin drawings, ground stations | Done (`src/map_ui/plugins.rs`, `src/mission/draw.rs`) with a test plugin | `pluginOverlay.ts`, `gcsOverlay.ts` |
 | 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain. New: over terrain not loaded yet, Terrain waypoints and their legs are drawn as if the ground were at home's height | `flownPath.ts` |
 | Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Done (`src/mission/expected_path.rs`, on a thread of its own). Not tried in the app: a vehicle's own mission on the Flight Map, a Terrain waypoint's leg following the ground (only in tests), a real plane's parameters | `expectedPath.ts`, #305 |
-| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Antenna LOS, ADS-B traffic, Plugins. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
+| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Antenna LOS. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
 | 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle; the lines aren't fainter behind terrain, as they were | `models3d.ts`, `scene3d.ts` |
 | 3D: chase and cockpit cameras, the log's vehicle on the Log Map, linked views | Missing | `src/panels/map3d/` |
 | Antenna LOS in 3D (the path colored by the best line of sight, lines to the vehicle, labels, hover) and its report in MISSION > GCS | Missing. There already: the check (`crates/mcs-map/src/antenna_los.rs`), the GCS tab with the stations, radio and the report's texts (`src/mission/gcs_ui.rs`, whose `report` is always `None`). It checks the mission's own line as drawn in 3D, not the expected path, and its colored line replaces that line. A check is slow: off the UI thread (`src/mission/worker.rs`), never per frame or terrain tile | `antennaLos.ts`, `AntennaLosSection.tsx`, `Map3dPanel.tsx`, #218 |
@@ -96,7 +96,7 @@ from the opposite one.
 | "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
 | Playback Graph | Missing | `PlaybackGraph.tsx` |
 | "Download via MAVLink…" in Review | Missing; the button is written in `src/setup/logs.rs`, Review doesn't show it | `src/vehicle/VehicleLogsButton.tsx` |
-| Log Map: terrain warnings, overlay files | Missing | `src/panels/map/` |
+| Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/review/on_map.rs`) | `src/panels/map/` |
 | Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
 
 ## Vehicle

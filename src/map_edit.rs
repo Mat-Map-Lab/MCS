@@ -783,6 +783,7 @@ impl MissionLayer {
             (plan.selected(), s.vehicle.selected()),
             (view.camera.zoom.to_bits(), view.ppp.to_bits()),
             self.lists.draws[0].both,
+            self.layers[1].show.waypoints,
         );
         let of = hash(of);
         if flat && self.drawn == Some(of) {

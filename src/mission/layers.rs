@@ -37,6 +37,12 @@ const STATIONS: Layer = list(
     "The plan's ground stations for Antenna LOS (GCS); home's is home",
 );
 const OVERLAYS: Layer = list("kml", "Overlays", None, "The overlay files (Overlay)");
+const PLUGINS: Layer = list(
+    "plugins",
+    "Plugin drawings",
+    None,
+    "What plugins with the map permission draw (SETTINGS > Plugins)",
+);
 const EDITED: &str = "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one";
 
 /// The layers of the list the Mission panel shows (a survey makes mission items).
@@ -211,15 +217,16 @@ pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
 /// `hidden`: the map's own setting.
 pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
     if role == Role::Log {
+        // Its own switches, the same in 2D and 3D.
+        let on = crate::review::on_map::shown;
         return Drawn {
             lists: [[true, false], [false; 2], [false; 2]],
             surveys: false,
             runways: false,
             gcs: false,
-            overlays: false,
-            // It was flown already.
-            marks: false,
-            waypoints: true,
+            overlays: on("kml"),
+            marks: on("groundCheck"),
+            waypoints: on("waypoints"),
             expected: false,
         };
     }
@@ -230,7 +237,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         surveys: !flight && on(&SURVEYS),
         runways: !flight && on(&RUNWAYS),
         gcs: !flight && on(&STATIONS),
-        overlays: !flight && on(&OVERLAYS),
+        overlays: flight || on(&OVERLAYS),
         marks: true,
         waypoints: true,
         expected: false,
@@ -240,7 +247,12 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
 /// Whether it was switched.
 fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: Mode, hidden: &mut Vec<String>) {
     let locked = !flight && edited(mode).contains(&l.id);
-    let swatch = Swatch::of(l.color);
+    // Of "On this map" on a Mission Map none has a color.
+    let swatch = if [OVERLAYS.id, PLUGINS.id].contains(&l.id) {
+        Swatch::None
+    } else {
+        Swatch::of(l.color)
+    };
     ui.add_enabled_ui(!locked, |ui| {
         let mut on = locked || is_on(l, flight, hidden);
         if layers::switch(ui, &mut on, l.label, swatch, l.hint).on_disabled_hover_text(EDITED).changed() {
@@ -270,6 +282,16 @@ pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>) {
     section(ui, "On this map");
     if !flight {
         row(ui, &OVERLAYS, flight, mode, hidden);
+        row(ui, &PLUGINS, flight, mode, hidden);
+    }
+}
+
+/// Whether a 2D map shows what plugins draw.
+pub fn plugins(role: Role, hidden: &[String]) -> bool {
+    match role {
+        Role::Flight => true,
+        Role::Plan => is_on(&PLUGINS, false, hidden),
+        Role::Log => false,
     }
 }
 

@@ -76,8 +76,8 @@ impl Plugins {
     }
 
     /// What plugins draw on the maps, for the maps.
-    pub fn drawings(&self) -> &Drawings {
-        &self.drawings
+    pub fn drawings(&self) -> Arc<Drawings> {
+        self.drawings.clone()
     }
 
     /// Every frame, whichever screen shows.
