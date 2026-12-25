@@ -11,6 +11,12 @@
 //! - What a page can't do at all (serial ports, plugins, windows of their own…): hidden unless
 //!   [`DESKTOP`].
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
+pub mod settings;
+
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

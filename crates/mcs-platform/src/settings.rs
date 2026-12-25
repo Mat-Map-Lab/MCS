@@ -21,7 +21,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::platform::{Next, Worker};
+use crate::{Next, Worker};
 
 const VERSION: u32 = 1;
 /// Changes in a row (a slider) are written together.
@@ -226,7 +226,7 @@ pub fn file() -> Option<PathBuf> {
 }
 
 /// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
-pub(crate) fn layout_file() -> Option<PathBuf> {
+pub fn layout_file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
     own.or_else(|| {
         let dir = mcs_util::app_dir::app_dir()?;
@@ -236,7 +236,7 @@ pub(crate) fn layout_file() -> Option<PathBuf> {
 
 /// `new`, moved there from where builds before the first release kept it. If that fails the defaults
 /// are loaded.
-pub(crate) fn taken_over(new: PathBuf, old: &Path) -> PathBuf {
+pub fn taken_over(new: PathBuf, old: &Path) -> PathBuf {
     if !new.exists()
         && old.exists()
         && let Err(e) = std::fs::rename(old, &new)

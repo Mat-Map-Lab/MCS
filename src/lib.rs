@@ -7,21 +7,20 @@
 #[cfg(target_arch = "wasm32")]
 extern crate mcs_web_std as std;
 
+// Under the paths they had in the app.
+pub use mcs_platform::{self as platform, settings};
+pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
+
 mod about;
 pub mod actions;
 pub mod bench;
-pub mod button_color;
 pub mod cache;
 pub mod camera;
-pub mod confirm;
 mod confirm_editor;
-pub mod confirm_styles;
 pub mod connection;
-pub mod coords;
 pub mod data_dir;
 pub mod debug;
 pub mod dock;
-pub mod draw;
 mod edit_menu;
 pub mod gcs_id;
 pub mod gpu;
@@ -29,7 +28,6 @@ pub mod guard;
 pub mod health;
 pub mod heights;
 pub mod hud;
-pub mod job;
 pub mod keep_awake;
 pub mod line;
 pub mod link_stats;
@@ -48,7 +46,6 @@ pub mod old_app;
 pub mod on_screen;
 pub mod params;
 pub mod plan;
-pub mod platform;
 pub mod plots;
 pub mod popout;
 pub mod profile;
@@ -58,7 +55,6 @@ pub mod review;
 pub mod screens;
 pub mod script;
 pub mod services;
-pub mod settings;
 pub mod settings_ui;
 pub mod setup;
 pub mod setup_screen;
@@ -68,14 +64,11 @@ pub mod spoken;
 pub mod telemetry;
 pub mod terrain;
 pub mod terrain_gpu;
-pub mod theme;
 pub mod tile_drop;
 pub mod tiles;
 pub mod tiling;
 pub mod tlog;
-pub mod toast;
 mod top_bar;
-pub mod units;
 pub mod vehicle;
 pub mod vehicle_models;
 #[cfg_attr(target_arch = "wasm32", path = "video/none.rs")]

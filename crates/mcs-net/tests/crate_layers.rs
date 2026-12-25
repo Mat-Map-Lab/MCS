@@ -22,9 +22,11 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("mcs-map", &["mcs-geo", "mcs-net", "mcs-util"]),
     ("mcs-mission", &["mcs-util"]),
     ("mcs-net", &[]),
+    ("mcs-platform", &["mcs-util"]),
     ("mcs-plugin", &["mcs-util"]),
     ("mcs-rtk", &["mcs-net"]),
     ("mcs-serve", &[]),
+    ("mcs-ui", &["egui", "mcs-platform", "mcs-vehicle"]),
     ("mcs-ulog", &["mcs-dataflash"]),
     ("mcs-util", &[]),
     (

@@ -4,9 +4,10 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use eframe::egui::epaint::{ClippedShape, TextShape};
 use eframe::egui::text::LayoutJob;
-use eframe::egui::{Context, FullOutput, Plugin, Pos2, RawInput, Rect, Shape, ViewportId};
+use eframe::egui::{Context, FullOutput, Plugin, Pos2, RawInput, Rect, ViewportId};
+
+use crate::draw::each_text;
 
 /// In place of a character that no font has: on screen it is an empty box.
 const NO_SYMBOL: char = '\u{fffd}';
@@ -86,23 +87,6 @@ fn as_shown(ctx: &Context, job: &LayoutJob) -> String {
         }
     });
     out.trim().into()
-}
-
-/// Every text that isn't scrolled or cut away, with where it is.
-pub(crate) fn each_text(shapes: &[ClippedShape], f: &mut dyn FnMut(&TextShape, Rect)) {
-    fn look(s: &Shape, clip: Rect, f: &mut dyn FnMut(&TextShape, Rect)) {
-        match s {
-            Shape::Vec(all) => all.iter().for_each(|s| look(s, clip, f)),
-            Shape::Text(t) => {
-                let r = t.galley.rect.translate(t.pos.to_vec2());
-                if clip.intersects(r) {
-                    f(t, r);
-                }
-            }
-            _ => {}
-        }
-    }
-    shapes.iter().for_each(|s| look(&s.shape, s.clip_rect, f));
 }
 
 #[cfg(test)]

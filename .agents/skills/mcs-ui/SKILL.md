@@ -20,7 +20,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 ## State
 - `One` panels may keep state in `App`. A `Many` panel's state is keyed by `at.screen` **and**
   `at.copy`: a window popped out of one screen is drawn while another screen shows.
-- Saved settings: `settings::Key` (`src/settings.rs`), a constant beside its use; `KEY.at(&at.copy)`
+- Saved settings: `settings::Key` (`mcs_platform::settings`), a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
 - Passwords never go in a `Key` (profiles will carry them): `src/services/store.rs`.
@@ -47,7 +47,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   `ui.id()`. In a wrapped row a nested `push_id` breaks the wrapping.
 - `Slider` reports changes nobody made: act on release (`drag_stopped`).
 - `＋` (full width) and rare symbols are empty boxes: look at a picture. App icons: `src/map_ui/icons.rs`.
-- Thousands of rows are painted by hand, only those in view (`src/draw.rs`, `src/mission/table/draw.rs`).
+- Thousands of rows are painted by hand, only those in view (`mcs_ui::draw`, `src/mission/table/draw.rs`).
 - Repeated text layout costs: keep galleys, `draw::Breaker` for long lists.
 
 ## Startup and dependencies

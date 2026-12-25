@@ -11,11 +11,11 @@
 
 use std::collections::BTreeMap;
 
-use eframe::egui::{self, Key as K, Ui};
+use egui::{Key as K, Ui};
 pub use mcs_vehicle::readouts::Quantity;
 
 use crate::coords::{self, Format};
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 #[derive(Debug, PartialEq)]
 pub struct Unit {
@@ -394,7 +394,7 @@ pub fn wheeled(from: f64, step: f64, scaled: bool, up: bool, m: egui::Modifiers)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{Event, Modifiers, RawInput};
+    use egui::{Event, Modifiers, RawInput};
 
     #[test]
     fn shown_in_the_chosen_unit() {

@@ -27,6 +27,8 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-vehicle`           | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL                                                                                                                                                                 | `mcs-geo`, `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back), `mcs-firmware` (.apj files and the manifest for DroneCAN updates) |
 | `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-geo`, `mcs-util`, `mcs-net`                                                                                                                                                          |
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
+| `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
+| `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
 | `mcs-ulog`              | reading PX4 ULog files (.ulg): the index, fields' values, parameters, texts, flight paths; answers with `mcs-dataflash`'s REVIEW types                                                                                                        | `mcs-dataflash`                                                                                                                                                                |
@@ -44,7 +46,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 `crates/mcs-net/tests/crate_layers.rs` holds this table's dependencies and fails on any other.
 
 A crate with UI code (it depends on egui or wgpu) goes in `crates/ui/`, every other one in `crates/`; the
-same test checks it. There is none in `crates/ui/` yet: the app's UI moves there in steps (RFC #323).
+same test checks it. The app's UI moves there in steps (RFC #323).
 
 ```
 Cargo.toml              the `mcs` app package, the workspace (crates/) and the shipped profiles
@@ -52,9 +54,7 @@ src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   registry.rs           every panel there is
-  settings.rs, theme.rs, units.rs, coords.rs   saved settings, colors, display units, positions
-  confirm.rs, confirm_styles.rs, confirm_editor.rs   risky buttons, how each asks, the page to choose it
-  button_color.rs, toast.rs, draw.rs   parts used everywhere (and `draw::testing::Hand` for tests)
+  confirm_editor.rs     the page to choose how each risky button asks
   connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
   hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
@@ -63,14 +63,22 @@ src/                    the app
   plan.rs, mission_ui.rs, mission/   the plan, its panel, and what follows from it
   params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
-  platform/, web.rs     what differs between the desktop and a browser; the page's start
+  web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
   services/             beside flying: logic, joystick, rtk, plugins, relay; stores, sound
-  job.rs, speech.rs     one piece of work off the UI thread; the voice
+  speech.rs             the voice
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
 packaging/, scripts/    the packages (`mcs-packaging`), building and checking
 site/                   the website and user guide (`mcs-docs`)
+crates/ui/mcs-ui/  what every part of the window is made of; the app has it under its old paths (`crate::theme`)
+  src/theme.rs, units.rs, coords.rs   colors and fonts, display units, positions
+  src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
+  src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
+                        of work off the UI thread
+crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` and `crate::settings`
+  src/lib.rs, desktop.rs, browser.rs   work beside the UI, file dialogs, downloads: a thread, or a page's turns
+  src/settings.rs       saved settings: `Key`, each declared once with its default
 crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
@@ -336,5 +344,5 @@ crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them th
 - **System log** (`src/debug/syslog.rs`): `log::…!` from every crate and panics go to memory (last
   2000 lines: the System Log panel) and `%LOCALAPPDATA%\MCS\mcs.log`. `MCS_LOG=debug` for more;
   other people's crates only at warn and up.
-- **Settings:** the UI's go through `src/settings.rs`, the layout through `src/dock.rs`; the crates keep
+- **Settings:** the UI's go through `crates/mcs-platform/src/settings.rs`, the layout through `src/dock.rs`; the crates keep
   files of their own in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs, plugins, network).

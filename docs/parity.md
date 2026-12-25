@@ -36,7 +36,7 @@ CI and packages are worked on beside it, see "Release".
 | Video behind the HUD, Synthetic Vision | Done: chosen in the HUD tab's menu. Video (`src/hud/background.rs`) with Crop to fill, tried with a made-up MJPEG camera only. Synthetic Vision (`MapView::ui_synthetic`) with its Layers, NO POSITION over the HUD's own horizon, and the maps' credits behind an "i" in its corner; tried with made-up terrain, a mission, fence and rally points, in the app and in the web demo; not with real terrain, nor seen with the vehicle's own track ahead | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
 | Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. The Data Graph has the PID "Stream" check boxes too. 10 minutes of samples at 50 Hz: about 10 ms a frame in a debug build. Not tried: a telemetry radio's report, a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
 | Pre-arm, EKF and vibration panels | Done, from the panel menu or a click on the HUD | `src/panels/registry.ts`, `HudPopups.tsx` |
-| Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
+| Confirmation styles per button | Done: SETTINGS > Confirmations (`crates/ui/mcs-ui/src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
 | `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
 | Log chip in the top bar | Done | `src/shell/LogChip.tsx` |
 
@@ -139,7 +139,7 @@ from the opposite one.
 ## Browser
 
 The web planner and the demo are this app as WebAssembly, in the same PR. *In progress*. The whole app
-compiles for `wasm32-unknown-unknown`, and a check keeps it so. How it works: `src/platform/` (which
+compiles for `wasm32-unknown-unknown`, and a check keeps it so. How it works: `crates/mcs-platform/` (which
 edition it is, work beside the UI, file dialogs), `crates/mcs-web-std` (a clock, files kept in the
 browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 
@@ -184,7 +184,7 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
   its log lost; never explained, not seen again. The installer's windows, and updating while MCS runs, are
   untested. To run them without the next push cancelling them: `gh workflow run check.yml --ref <branch>
   -f packages=true`.
-- Linux symbols on tabs and buttons: from DejaVu Sans (`src/theme.rs`; the packages depend on it), and from
+- Linux symbols on tabs and buttons: from DejaVu Sans (`crates/ui/mcs-ui/src/theme.rs`; the packages depend on it), and from
   Noto Emoji (OFL) and emoji-icon-font (MIT), which egui's `monochrome_emoji_fonts` puts into the Linux program
   and the browser build only (0.7 MB). Bundling these two is a choice that can be reversed: remove the `egui` lines for Linux and
   wasm32 in `Cargo.toml`, and ⌖ ⏮ ⏸ 📁 📄 📌 🔒 🔓 need drawn icons instead.

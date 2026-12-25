@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
-use eframe::egui::Context;
+use egui::Context;
 
-use crate::platform::Ask;
+use mcs_platform::Ask;
 
 /// Work on a thread of its own, whose result is taken when it is there.
 pub struct Job<T>(Option<Receiver<Result<T, String>>>);
@@ -23,7 +23,7 @@ impl<T: Send + 'static> Job<T> {
 
     /// Replaces work still running: its result is never seen.
     pub fn start(&mut self, ctx: &Context, name: &str, work: impl FnOnce() -> Result<T, String> + Send + 'static) {
-        self.run(ctx, |done| crate::platform::spawn(name, move || done.with(work)));
+        self.run(ctx, |done| mcs_platform::spawn(name, move || done.with(work)));
     }
 
     /// The same with the file the user picks first.

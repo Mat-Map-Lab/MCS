@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32, Context, Id};
+use egui::{Color32, Context, Id};
 
 use crate::theme;
 
