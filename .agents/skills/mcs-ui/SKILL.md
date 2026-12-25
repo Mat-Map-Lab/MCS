@@ -31,6 +31,8 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   `Params::away`. The thread calls `ctx.request_repaint()` when done; UI code only looks.
 - A frame is drawn only when something happens: what changes by itself asks with
   `request_repaint_after`. Nothing may repaint all the time.
+- A frame in which the plan changed is drawn a second time (`request_discard` in `src/lib.rs`), or lines
+  lag behind a dragged waypoint. What counts frames looks at `ctx.current_pass_index()`.
 - Keep new threads, files and sockets behind such a job: the same UI is to run as WebAssembly.
 - A panel that panics is replaced by a message (`catch_unwind` in `App::panels`, pages in
   `src/setup_screen.rs`); the top bar and overlays have no such guard. No `unwrap` on outside data.

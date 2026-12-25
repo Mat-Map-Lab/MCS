@@ -21,6 +21,8 @@ User requirements that hold on every panel and page.
   `position` (`src/coords.rs`: degrees, DMS, UTM, MGRS). Never a literal "m" or "m/s" beside a value the
   user has a unit for. **Parameters and raw P1-P4 are never converted.** A negative mission speed means
   "no change": shown as such, not converted.
+- **Number cells step with the mouse wheel** while they have the focus (`units::Input::wheel`,
+  `units::wheel_ticks`; Shift ×10, Ctrl ×0.1), and the page under them doesn't scroll.
 - **Colors** come from the theme (`theme::of(ctx)`, `src/theme.rs`), not literals, unless both the
   background and the text are fixed (badges, map markers). Look at new UI in a dark and a light theme.
   A new color: the theme's macro table, both built-in themes; saved themes' keys stay (tested).
