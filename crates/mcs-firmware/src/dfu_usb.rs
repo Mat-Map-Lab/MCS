@@ -36,6 +36,7 @@ pub struct DfuDevice {
     pub problem: Option<String>,
 }
 
+#[cfg(windows)]
 fn no_winusb(driver: Option<&str>) -> String {
     let has = driver.map(|d| format!(" (it has {d})")).unwrap_or_default();
     format!(

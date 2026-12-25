@@ -16,14 +16,15 @@ reported privately ([SECURITY.md](SECURITY.md)).
 
 ## Get it running
 
-Needs Rust (rustup, with the Visual Studio C++ build tools). The scripts need Node.js LTS, but no
+Needs Rust (rustup, with the Visual Studio C++ build tools); rustup fetches the version in
+`rust-toolchain.toml`, the one CI uses. The scripts need Node.js LTS, but no
 packages. Commands run from the repository root.
 
 ```sh
 git config core.hooksPath .githooks    # once: format the Rust files you commit
 cargo run                              # run MCS (debug; --release for full speed)
 node scripts/dev.mjs                   # the same, rebuilt and reopened on every change
-cargo clippy --all-targets --no-deps -- -D warnings
+cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
 cargo test -p mcs-map                  # map tiles, overlays, terrain

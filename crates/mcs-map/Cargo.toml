@@ -21,3 +21,8 @@ mcs-web-std = { path = "../mcs-web-std" }
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.101.0", features = ["Win32_System_Registry"] }
+
+# In the code before CI checked this crate: take one out once it is fixed, never add one.
+[lints.clippy]
+chunks_exact_to_as_chunks = "allow"
+collapsible_if = "allow"

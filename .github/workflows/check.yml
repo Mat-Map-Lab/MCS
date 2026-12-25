@@ -87,19 +87,17 @@ jobs:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
       # Caches are written by main only (PRs read them): PR caches would push main's out of the
       # repository's cache quota.
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The app; the library crates aren't all formatted yet (scripts/format.mjs).
-      - run: cargo fmt -p mcs --check
-      - name: Clippy (the app)
+      # The app and every crate but the few not formatted yet (NOT_YET in scripts/format.mjs).
+      - run: node scripts/format.mjs --done --check
+      - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --locked --all-targets --no-deps -- -D warnings
+        run: cargo clippy --workspace --locked --all-targets --no-deps -- -D warnings
 
   rust:
     name: Rust (${{ matrix.name }})
@@ -117,7 +115,7 @@ jobs:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -134,9 +132,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
+      - run: rustup target add wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -160,7 +157,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install --no-self-update # rust-toolchain.toml
       # Only the crate sources (the license files are read from them), no build.
       - uses: Swatinem/rust-cache@v2
         with:

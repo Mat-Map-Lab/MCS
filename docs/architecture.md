@@ -40,9 +40,13 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-serve` | a small web server of static files, std only, for a browser build | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
+`crates/mcs-net/tests/crate_layers.rs` holds this table's dependencies and fails on any other.
+
+A crate with UI code (it depends on egui or wgpu) goes in `crates/ui/`, every other one in `crates/`; the
+same test checks it. There is none in `crates/ui/` yet: the app's UI moves there in steps (RFC #323).
 
 ```
-Cargo.toml              the `mcs` app package, the workspace (crates/*) and the shipped profiles
+Cargo.toml              the `mcs` app package, the workspace (crates/) and the shipped profiles
 src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
@@ -82,6 +86,7 @@ crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links n
   src/proxy.rs          the proxy: policy, HTTPS_PROXY / HTTP_PROXY, else Windows' (WinHTTP, PAC)
   src/metered.rs        whether Windows says the connection is metered (large downloads ask first)
   tests/one_gate.rs     fails if another crate depends on an HTTP client or names one
+  tests/crate_layers.rs  fails if a crate depends on one of ours, or on egui / wgpu, that isn't listed for it
 crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
