@@ -19,7 +19,7 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
-4. ~~Runway tool.~~ Done. The new loiters and surveys (#302). *In progress.*
+4. ~~Runway tool. The new loiters and surveys (#302).~~ Done. The Expected path (#305). *In progress.*
 5. The rest of the tables below, most used first.
 
 CI and packages are worked on beside it, see "Release".
@@ -63,8 +63,8 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
 | Mission Graph panel, several Mission panels | Done; several copies side by side and pop-outs not tried | `src/panels/graph/` |
 | Runway tool | Done (`src/plan/runways.rs`, `src/mission/runway*.rs`): RWY tool and tab, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
-| Entry tangent, Racetrack, Figure 8, loiter turns in surveys | Missing | #302 |
-| Great circle legs | Missing; `src/mission/geo.rs` has the functions, nothing draws them | `greatCircle.ts` |
+| Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`src/mission/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
+| Great circle legs | Done; not looked at on a leg long enough to see its curve | `greatCircle.ts` |
 
 ## Map
 
@@ -81,7 +81,7 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Source, Overlay and Opacity (*in progress*), Expected path, Antenna LOS, ADS-B traffic, Plugins. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
 | 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle; the lines aren't fainter behind terrain, as they were | `models3d.ts`, `scene3d.ts` |
 | 3D: chase and cockpit cameras, the log's vehicle on the Log Map, antenna line of sight, linked views | Missing | `src/panels/map3d/` |
-| 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Missing | `extraLines.ts`, `tangents.ts`, #302 |
+| 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Done | `extraLines.ts`, `tangents.ts`, #302 |
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
 from the opposite one.

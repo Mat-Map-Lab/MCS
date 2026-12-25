@@ -14,9 +14,9 @@ use mcs_mission::mission_commands::{COPTER, PLANE};
 
 use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point, home_set, wrap_lon};
 use super::jumps::JumpLine;
-use super::radii::{RadiusCircle, RadiusKind, mission_tangents};
+use super::radii::{LoiterDirection, RadiusCircle, RadiusKind, next_waypoint, tangent_exit};
 use super::spline::{SPLINE_WAYPOINT, SplineEnd, flown_through, spline_curve};
-use crate::plan::{ABSOLUTE, Item, RELATIVE, TERRAIN, has_position};
+use crate::plan::{ABSOLUTE, Item, RELATIVE, TERRAIN, get_field, has_position};
 
 /// One end of a leg, as the mission stores it.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -332,6 +332,7 @@ pub fn above_home_leg(a: &LegEnd, b: &LegEnd, samples: &[Sample], ground: &[Opti
 
 // ---------------------------------------------------------------- the mission as flown
 
+const LOITER_TURNS: u16 = 18;
 const LOITER_TO_ALT: u16 = 31;
 /// Flown to at the altitude it is at, then straight down.
 const VTOL_LAND: u16 = 85;
@@ -347,11 +348,54 @@ fn is_takeoff(command: u16) -> bool {
     matches!(command, 22 | 84)
 }
 
-/// A loiter circle flown round, and where it is left (none: where it was joined).
+/// A loiter circle flown round, and how it is left.
 #[derive(Clone, PartialEq, Debug)]
 pub struct LoiterPath {
     pub circle: RadiusCircle,
+    /// Where it is left toward the next waypoint, along a DO_JUMP with repeats; None: where it was
+    /// joined. Each visit has its own (`Visit::exit`): the jumps get used up.
     pub exit: Option<LatLon>,
+    /// A plane's LOITER_TURNS of less than one turn: its turns.
+    pub turns: Option<f64>,
+    /// Its "Exit tangent" is set: left on the tangent to the waypoint flown to next.
+    pub on_tangent: bool,
+    /// A plane's: else left where the line from its center to that waypoint crosses the circle.
+    pub crosses: bool,
+}
+
+/// A loiter's turns ending this far (degrees) past its exit still leave there.
+const EXIT_SLACK: f64 = 10.0;
+
+impl LoiterPath {
+    /// Its tangent point toward `next`, when it is left on the tangent.
+    pub fn tangent(&self, next: LatLon) -> Option<LatLon> {
+        tangent_exit(&self.circle, next).filter(|_| self.on_tangent)
+    }
+
+    /// Where it is left toward `next`; None: where it was joined.
+    fn toward(&self, next: LatLon) -> Option<LatLon> {
+        let c = &self.circle;
+        let across = || (self.crosses && distance_m(c.at, next) > c.radius).then(|| destination(c.at, bearing_deg(c.at, next), c.radius));
+        self.tangent(next).or_else(across)
+    }
+
+    /// How far (degrees, + clockwise) it is flown round from where it is joined (`entry`: bearing
+    /// from the center) to `exit`. A plane's LOITER_TURNS of less than a turn: its turns, then on
+    /// until the exit ("continue to loiter until heading points to next nav waypoint", ardupilot.org
+    /// Plane mission commands); any other once round, then on to the exit.
+    pub fn sweep(&self, exit: Option<LatLon>, entry: f64) -> f64 {
+        let c = &self.circle;
+        let way = if c.direction == Some(LoiterDirection::Ccw) { -1.0 } else { 1.0 };
+        let Some(exit) = exit else { return way * 360.0 };
+        let turns = self.turns.unwrap_or(1.0) * 360.0;
+        let mut on = (way * (bearing_deg(c.at, exit) - entry) - turns).rem_euclid(360.0);
+        // Turns ending a little past the exit still leave there, not a lap later: the plane leaves
+        // once it heads within about 10 degrees of the next waypoint.
+        if on > 360.0 - EXIT_SLACK {
+            on = (on - 360.0).max(-turns);
+        }
+        way * (turns + on)
+    }
 }
 
 pub type LoiterPaths = BTreeMap<usize, LoiterPath>;
@@ -364,22 +408,37 @@ fn flown_round(circles: &[RadiusCircle]) -> impl Iterator<Item = &RadiusCircle> 
 /// where its "Exit tangent" says: on the tangent to the next waypoint, or where the line from the
 /// center to it crosses the circle. A copter leaves on the tangent when set, else where it joined.
 pub fn loiter_paths(rows: &[Item], family: u8, circles: &[RadiusCircle]) -> LoiterPaths {
-    let tangents: HashMap<usize, LatLon> = mission_tangents(rows, family, circles).into_iter().map(|t| (t.index, t.from)).collect();
-    let toward_next = |c: &RadiusCircle| {
-        let next = rows.get(c.index + 1..)?.iter().find(|r| has_position(&r.item))?;
-        let to = (next.item.x, next.item.y);
-        (family == PLANE && distance_m(c.at, to) > c.radius).then(|| destination(c.at, bearing_deg(c.at, to), c.radius))
-    };
     let path = |c: &RadiusCircle| {
-        (
-            c.index,
-            LoiterPath {
-                circle: *c,
-                exit: tangents.get(&c.index).copied().or_else(|| toward_next(c)),
-            },
-        )
+        let it = &rows.get(c.index)?.item;
+        let field = |f: &str| get_field(it, f, family).filter(|v| !v.is_nan());
+        let mut l = LoiterPath {
+            circle: *c,
+            exit: None,
+            turns: field("turns").filter(|n| family == PLANE && it.command == LOITER_TURNS && (0.0..1.0).contains(n)),
+            on_tangent: field("exitTangent").is_some_and(|v| v != 0.0),
+            crosses: family == PLANE,
+        };
+        l.exit = next_waypoint(rows, c.index, family).and_then(|n| l.toward(n.at()));
+        Some((c.index, l))
     };
-    flown_round(circles).map(path).collect()
+    flown_round(circles).filter_map(path).collect()
+}
+
+/// The part of a loiter's circle flown, in its direction, when that is less than the whole circle
+/// (a plane's LOITER_TURNS of less than a turn): the longest of the arcs it is flown on (`visits`).
+pub fn loiter_arc(l: &LoiterPath, visits: &[Visit]) -> Option<Vec<LatLon>> {
+    l.turns?;
+    let c = &l.circle;
+    let arcs = visits
+        .iter()
+        .filter(|v| v.to == c.index)
+        .filter_map(|v| Some((v.bearing?, l.sweep(v.exit, v.bearing?))));
+    let (entry, sweep) = arcs.max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))?;
+    if sweep == 0.0 || sweep.abs() >= 360.0 {
+        return None;
+    }
+    let n = (72.0 * sweep.abs() / 360.0).ceil().max(8.0) as usize;
+    Some((0..=n).map(|k| destination(c.at, entry + sweep * k as f64 / n as f64, c.radius)).collect())
 }
 
 /// Where a leg from `from` reaches a loiter's circle (on the line from the center toward `from`),
@@ -495,6 +554,8 @@ pub struct Visit {
     pub b: LegEnd,
     /// A loiter reached: where on its circle (degrees, from the center).
     pub bearing: Option<f64>,
+    /// A loiter's exit point this time, toward the waypoint flown to next, if it has one.
+    pub exit: Option<LatLon>,
     /// Where the leg after it starts: a loiter's exit point, or where its circle was reached (once
     /// round); else the item.
     pub leave: LegEnd,
@@ -526,6 +587,19 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
         assumed: false,
     });
     let mut jump_at: HashMap<usize, usize> = jumps.iter().filter(|j| j.repeat != 0.0).map(|j| (j.index, j.target_index)).collect();
+    // The waypoint flown to after row `i`: each jump not taken yet is still ahead.
+    let next_flown = |i: usize, left: &HashMap<usize, usize>| {
+        let mut left = left.clone();
+        let mut k = i + 1;
+        while let Some(r) = rows.get(k) {
+            match left.remove(&k) {
+                Some(target) => k = target,
+                None if has_position(&r.item) => return Some(r.at()),
+                None => k += 1,
+            }
+        }
+        None
+    };
     // A DO_JUMP just taken: the next leg flown is its leg.
     let mut jumped = None;
     let mut i = 0;
@@ -552,6 +626,7 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
                     a,
                     b,
                     bearing: None,
+                    exit: None,
                     leave: b,
                     curve: None,
                 });
@@ -565,8 +640,9 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
                 let end = LegEnd::of(it);
                 let l = loiters.get(&i);
                 let entry = l.zip(prev.as_ref()).map(|(l, p)| loiter_entry(&l.circle, p.end.at));
+                let exit = l.and_then(|l| l.toward(next_flown(i, &jump_at)?));
                 let leave = LegEnd {
-                    at: l.and_then(|l| l.exit).or(entry.map(|e| e.0)).unwrap_or(end.at),
+                    at: exit.or(entry.map(|e| e.0)).unwrap_or(end.at),
                     ..end
                 };
                 let assumed = l.is_some_and(|l| l.circle.assumed);
@@ -587,6 +663,7 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
                         a: p.end,
                         b,
                         bearing: entry.map(|e| e.1),
+                        exit,
                         leave,
                         curve: None,
                     });
@@ -1083,8 +1160,16 @@ pub(super) mod fixtures {
         }
     }
 
-    pub fn paths(circles: &[RadiusCircle], exit: Option<LatLon>) -> LoiterPaths {
-        circles.iter().map(|c| (c.index, LoiterPath { circle: *c, exit })).collect()
+    /// Whole loiters, left toward the next waypoint as a plane does (`crosses`), else where joined.
+    pub fn paths(circles: &[RadiusCircle], crosses: bool) -> LoiterPaths {
+        let path = |c: &RadiusCircle| LoiterPath {
+            circle: *c,
+            exit: None,
+            turns: None,
+            on_tangent: false,
+            crosses,
+        };
+        circles.iter().map(|c| (c.index, path(c))).collect()
     }
 
     pub fn near(a: f64, b: f64, by: f64) {
@@ -1095,7 +1180,7 @@ pub(super) mod fixtures {
 #[cfg(test)]
 mod tests {
     use super::super::geo;
-    use super::super::profile::route_legs;
+    use super::super::profile::{RouteLeg, route_legs};
     use super::super::spline::jump_curve;
     use super::fixtures::*;
     use super::*;
@@ -1137,7 +1222,7 @@ mod tests {
             Some(&home()),
             rows,
             circles,
-            &flown_visits(Some(&home()), rows, jumps, &paths(circles, None), None),
+            &flown_visits(Some(&home()), rows, jumps, &paths(circles, false), None),
         )
     }
 
@@ -1361,7 +1446,7 @@ mod tests {
         ];
         let circles = [circle(&rows, 1, 500.0), circle(&rows, 2, 500.0)];
         let j = [jump(&rows, 5, 4, 1)];
-        let loiters = paths(&circles, None);
+        let loiters = paths(&circles, false);
         let legs = walk(&rows, &j, &loiters, None);
         let north: Vec<&Want> = legs.iter().filter(|w| w.to == 3).collect();
         assert!(north.len() == 2 && !north[0].extra && north[1].extra);
@@ -1374,9 +1459,9 @@ mod tests {
         near(distance_m((40.0, -86.99), inn.b.at), 500.0, 1.0);
         assert!(inn.b.at.1 < -86.99 && out.a.at == inn.b.at);
         // With an exit point both visits leave from the same place: nothing more to check.
-        let legs = walk(&rows, &j, &paths(&circles, Some((40.004, -86.99))), None);
+        let legs = walk(&rows, &j, &paths(&circles, true), None);
         assert_eq!(legs.iter().filter(|w| w.to == 3).count(), 1);
-        assert_eq!(to(&legs, 2).a.at, (40.004, -86.99));
+        assert!(to(&legs, 2).a.at.0 > 40.004);
     }
 
     #[test]
@@ -1403,6 +1488,46 @@ mod tests {
         let exit = loiter_paths(&rows, PLANE, &circles)[&0].exit.unwrap();
         assert!(exit.0 > 40.002 && (exit.1 + 86.99).abs() < 1e-6);
         assert!(loiter_paths(&rows, COPTER, &circles)[&0].exit.is_none());
+    }
+
+    /// In from the west, a 100 m loiter of `turns`, then a waypoint north of it: its route and arc.
+    fn partial(turns: f64, family: u8) -> (Vec<RouteLeg>, Option<Vec<LatLon>>) {
+        let mut rows = [wp(40.0, -87.0, 100.0), item(18, 40.0, -86.99, 100.0, RELATIVE), wp(40.01, -86.99, 100.0)];
+        rows[1].item.param1 = turns;
+        let l = loiter_paths(&rows, family, &[circle(&rows, 1, 100.0)]);
+        let visits = flown_visits(Some(&home()), &rows, &[], &l, None);
+        (route_legs(Some(&home()), &rows, &[], &l, None), loiter_arc(&l[&1], &visits))
+    }
+
+    #[test]
+    fn less_than_a_turn_is_flown_on_to_the_exit() {
+        // Joined in the west, 72 or 94 degrees round, left in the north: a quarter.
+        for turns in [0.2, 0.26] {
+            let (route, arc) = partial(turns, PLANE);
+            let arc = arc.unwrap();
+            let (first, last) = (arc[0], arc[arc.len() - 1]);
+            near(distance_m((40.0, -86.99), first), 100.0, 0.5);
+            assert!(first.1 < -86.99 && last.0 > 40.0008 && (last.1 + 86.99).abs() < 1e-6);
+            let k = route.iter().position(|l| l.lap).unwrap();
+            near(route[k].length(), std::f64::consts::FRAC_PI_2 * 100.0, 1.0);
+            near(distance_m(route[k + 1].a.at, last), 0.0, 0.01);
+        }
+        // Half a turn ends in the east: on round to the north is more than a circle.
+        assert!(partial(0.5, PLANE).1.is_none() && partial(2.0, PLANE).1.is_none() && partial(0.2, COPTER).1.is_none());
+    }
+
+    #[test]
+    fn each_time_round_a_jump_is_left_toward_what_comes_next() {
+        let rows = [
+            wp(40.0, -87.01, 100.0),
+            item(18, 40.0, -87.0, 100.0, RELATIVE),
+            cmd(177),
+            wp(40.0, -86.99, 100.0),
+        ];
+        let l = loiter_paths(&rows, PLANE, &[circle(&rows, 1, 100.0)]);
+        let visits = flown_visits(None, &rows, &[jump(&rows, 2, 1, 0)], &l, None);
+        let left: Vec<bool> = visits.iter().filter(|v| v.to == 1).map(|v| v.leave.at.1 < -87.0).collect();
+        assert_eq!(left, [true, false]);
     }
 
     #[test]
@@ -1540,10 +1665,10 @@ mod tests {
             assumed: true,
             ..circle(&rows, 1, 60.0)
         };
-        let legs = walk(&rows, &[], &paths(&[c], None), Some(&model(PLANE)));
+        let legs = walk(&rows, &[], &paths(&[c], false), Some(&model(PLANE)));
         assert_eq!(legs.iter().filter(|w| w.assumed).map(|w| w.to).collect::<Vec<_>>(), [1, 2]);
         let rows = [rows[0].clone(), rows[1].clone(), cmd(RTL)];
-        assert!(to(&walk(&rows, &[], &paths(&[c], None), Some(&model(PLANE))), 2).assumed);
+        assert!(to(&walk(&rows, &[], &paths(&[c], false), Some(&model(PLANE))), 2).assumed);
     }
 
     #[test]

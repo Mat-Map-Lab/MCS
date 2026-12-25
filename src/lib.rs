@@ -464,6 +464,7 @@ impl App {
         }
         let view = self.params.view();
         let params = v.map(|_| &view);
+        self.plan.follow_vehicle(target.own_family(), params.and_then(|v| v.get("WP_LOITER_RAD")));
         if let Some(warning) = self.of_plan.update(&self.plan, params, Rally::Plan, ctx) {
             toast::warn(ctx, warning);
         }

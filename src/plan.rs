@@ -2,6 +2,8 @@
 //! selection and undo, and what goes with them. No UI here. Rules as the app's
 //! src/mission/planStore.ts and catalog.ts.
 
+#[cfg(test)]
+mod made_tests;
 mod runways;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -13,10 +15,11 @@ use mcs_mission::{Mission, MissionItem, MissionKind};
 use serde::{Deserialize, Serialize};
 
 use crate::mission::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
+use crate::mission::fallbacks::{assumed_param, param_radius};
 use crate::mission::geo::{self, LatLon, home_set, wrap_lon};
 use crate::mission::route::{Way, shortest_stops};
-use crate::mission::survey::{NOT_KNOWN, is_known};
 use crate::mission::survey_rows::{self, RowMaker};
+use crate::mission::tangent::{normalize_entries, takes_tangent_entry, with_entries};
 use crate::settings::Key;
 
 pub use crate::mission::geo::PathPoint;
@@ -37,6 +40,7 @@ pub const RELATIVE: u8 = 3;
 pub const ABSOLUTE: u8 = 0;
 pub const TERRAIN: u8 = 10;
 const WAYPOINT: u16 = 16;
+const WP_LOITER_RAD: &str = "WP_LOITER_RAD";
 
 /// The fence's and rally points' commands.
 pub mod cmd {
@@ -175,6 +179,8 @@ struct State {
     runways: Vec<Runway>,
     /// Only in an undo step that replaced it all.
     whole: Option<Whole>,
+    /// Only in an undo step that picked another vehicle type (`FAMILY`).
+    family: Option<u8>,
 }
 
 /// One of the vehicle's lists.
@@ -229,28 +235,34 @@ impl Doc {
         self.anchor = self.anchor.filter(|u| uids.contains(u));
     }
 
-    fn step(&mut self, back: bool, whole: impl FnOnce(Whole) -> Whole) {
+    fn step(&mut self, back: bool, whole: impl FnOnce(Whole) -> Whole, family: impl FnOnce(u8) -> u8) {
         let (from, to) = if back {
             (&mut self.undo, &mut self.redo)
         } else {
             (&mut self.redo, &mut self.undo)
         };
         let Some(mut s) = from.pop() else { return };
-        let was = s.whole.take().map(whole);
+        let (was, planned) = (s.whole.take().map(whole), s.family.take().map(family));
         let mut now = std::mem::replace(&mut self.state, s);
-        now.whole = was;
+        (now.whole, now.family) = (was, planned);
         to.push(now);
         self.live = None;
         self.changed();
     }
 }
 
-/// A survey's rows are one row of the table.
+/// `uids` with every survey they touch taken whole, and each tangent-entry loiter's waypoint.
+fn whole(rows: &[Item], uids: &BTreeSet<Uid>) -> BTreeSet<Uid> {
+    with_entries(rows, &survey_rows::with_whole_blocks(rows, uids))
+}
+
+/// The rows of the table: a survey's are one, and a tangent-entry loiter's with its waypoint.
 pub fn list_rows(rows: &[Item]) -> Vec<std::ops::Range<usize>> {
     let mut out: Vec<std::ops::Range<usize>> = Vec::new();
     for (i, r) in rows.iter().enumerate() {
         match out.last_mut() {
             Some(l) if r.survey.is_some() && rows[l.start].survey == r.survey => l.end = i + 1,
+            Some(l) if r.tangent_entry && l.len() == 1 && rows[l.start].entry_point => l.end = i + 1,
             _ => out.push(i..i + 1),
         }
     }
@@ -278,6 +290,11 @@ pub struct Plan {
     pub home_needs_ground: bool,
     /// The vehicle family planned for.
     pub family: u8,
+    /// The connected plane's WP_LOITER_RAD, once read.
+    loiter_rad: Option<f64>,
+    /// The family and WP_LOITER_RAD the made rows (surveys, tangent entries) are for; None: not known
+    /// (a plan from a file, an undo step).
+    made_for: Option<(u8, Option<f64>)>,
     /// To be said in a toast (true: a refusal).
     pub said: Vec<(bool, String)>,
     /// The survey being edited, and the one clicks add corners to.
@@ -318,6 +335,8 @@ impl Default for Plan {
             path: None,
             home_needs_ground: false,
             family: catalog::PLANE,
+            loiter_rad: None,
+            made_for: None,
             said: Vec::new(),
             survey: None,
             survey_drawing: None,
@@ -490,11 +509,11 @@ fn keep_jump_targets(before: &[Uid], rows: &mut [Item], family: u8) {
 
 const LEG_LOCKS: [LockAttr; 3] = [LockAttr::Dist, LockAttr::Bearing, LockAttr::Aoc];
 
-/// The leg to this row starts or ends at a survey's waypoint: made from its settings, so nothing
-/// on it can be locked.
+/// The leg to this row starts or ends at a waypoint made from settings (a survey's, a tangent
+/// entry's), so nothing on it can be locked.
 pub fn leg_touches_survey(rows: &[Item], i: usize) -> bool {
     let Some(r) = rows.get(i) else { return false };
-    r.survey.is_some() || rows[..i].iter().rev().find(|r| has_position(&r.item)).is_some_and(|r| r.survey.is_some())
+    is_made(r) || rows[..i].iter().rev().find(|r| has_position(&r.item)).is_some_and(is_made)
 }
 
 fn numbers(rows: &[usize]) -> String {
@@ -512,7 +531,7 @@ fn drop_locks(home: Option<&MissionItem>, rows: &mut [Item], said: &mut Vec<(boo
         if rows[i].locks.is_empty() || !has_position(&rows[i].item) || !leg_touches_survey(rows, i) {
             continue;
         }
-        let (whole, had) = (rows[i].survey.is_some(), rows[i].locks.len());
+        let (whole, had) = (is_made(&rows[i]), rows[i].locks.len());
         rows[i].locks.retain(|l| !whole && !LEG_LOCKS.contains(l));
         if rows[i].locks.len() < had {
             survey.push(i);
@@ -565,7 +584,7 @@ fn solvable(s: &State) -> Solvable {
         out.keys.push(None);
     }
     for (i, r) in s.rows.iter().enumerate().filter(|(_, r)| has_position(&r.item)) {
-        // A survey's waypoints are made from its settings: never moved.
+        // Made from settings: never moved.
         let line = r.runway.and_then(|_| runways::line_of(s, i));
         out.points.push(point(&r.item, r.item.frame, &r.locks, is_made(r), line));
         out.keys.push(Some(r.uid));
@@ -774,28 +793,19 @@ impl Plan {
             next += 1;
             next - 1
         };
+        let read = self.loiter_rad;
+        let param = |n: &str| read.filter(|_| n == WP_LOITER_RAD).or_else(|| assumed_param(n));
+        self.made_for = Some((family, param(WP_LOITER_RAD)));
         let mut mk = RowMaker {
             family,
             waypoint: &|lat, lon| new_waypoint(lat, lon, family),
             new_uid: &mut new_uid,
+            loiter_radius: self.loiter_radius(),
         };
         let s = &mut self.mission.state;
-        for v in s.surveys.iter_mut().filter(|v| !is_known(v)) {
-            // Its waypoints couldn't follow: it stays as it was, but for its name.
-            if let Some(was) = before.surveys.iter().find(|w| w.id == v.id) {
-                let old = Survey {
-                    name: v.name.clone(),
-                    ..was.clone()
-                };
-                if *v != old {
-                    *v = old;
-                    self.said.push((true, format!("{}: {NOT_KNOWN}", v.name)));
-                }
-            }
-        }
         keep_jump_targets(uids, &mut s.rows, family);
         let mut added = Vec::new();
-        if !s.surveys.is_empty() || s.rows.iter().any(|r| r.survey.is_some()) {
+        if !s.surveys.is_empty() || s.rows.iter().any(|r| is_made(r) || r.tangent_entry) {
             let order = |rows: &[Item]| rows.iter().map(|r| r.uid).collect::<Vec<_>>();
             let home = s.home.as_ref().map(|h| h.item.clone());
             let was = order(&s.rows);
@@ -804,8 +814,10 @@ impl Plan {
             (s.rows, s.surveys, added) = (made.items, made.surveys, made.added);
             keep_jump_targets(&was, &mut s.rows, family);
             let was = order(&s.rows);
-            s.rows = survey_rows::normalize_survey_rows(home.as_ref(), std::mem::take(&mut s.rows), &s.surveys, &mut mk);
+            let rows = survey_rows::normalize_survey_rows(home.as_ref(), std::mem::take(&mut s.rows), &s.surveys, &mut mk);
+            s.rows = normalize_entries(home.as_ref(), rows, family, &param, mk.new_uid);
             keep_jump_targets(&was, &mut s.rows, family);
+            survey_rows::survey_jumps(&mut s.rows, family);
         }
         runways::drop_ties(&mut s.rows);
         drop_locks(s.home.as_ref().map(|h| &h.item), &mut s.rows, &mut self.said);
@@ -817,6 +829,73 @@ impl Plan {
         if let Some(first) = added.first() {
             self.mission.anchor = Some(*first);
             self.mission.selected = added.into_iter().collect();
+        }
+    }
+
+    /// The radius (m) a plane loiters at by its own WP_LOITER_RAD: ArduPlane's default until the
+    /// connected one's is read.
+    pub fn loiter_radius(&self) -> f64 {
+        let param = |n: &str| self.loiter_rad.or_else(|| assumed_param(n));
+        param_radius(18, "radius", catalog::PLANE, 0.0, &param).map_or(60.0, f64::abs)
+    }
+
+    fn makes_rows(&self) -> bool {
+        let s = &self.mission.state;
+        !s.surveys.is_empty() || s.rows.iter().any(|r| r.tangent_entry)
+    }
+
+    /// The rows made from settings (surveys, tangent entries) made again; the mission as it was.
+    fn make_again(&mut self) -> State {
+        let before = self.mission.state.clone();
+        let uids: Vec<Uid> = before.rows.iter().map(|r| r.uid).collect();
+        self.settle_mission(&before, &uids);
+        before
+    }
+
+    /// The connected vehicle's type (None: no vehicle, or not known), and its WP_LOITER_RAD once
+    /// read. When either changes, the rows made with them are made again, or the old one's places
+    /// would be written to the vehicle. Not an edit (no undo step), but the mission is no longer the
+    /// one saved or written. A lost link changes nothing. Call every frame, after `family` is set.
+    pub fn follow_vehicle(&mut self, known: Option<u8>, loiter_rad: Option<f64>) {
+        self.loiter_rad = loiter_rad.filter(|r| r.is_finite());
+        let made = self.made_for;
+        let family = known.or(made.map(|m| m.0)).unwrap_or(self.family);
+        let plane = family == catalog::PLANE;
+        if if plane {
+            self.loiter_rad.is_none() && made.is_none_or(|m| m.0 == catalog::PLANE)
+        } else {
+            known.is_none()
+        } {
+            return;
+        }
+        let radius = self.loiter_rad.or_else(|| assumed_param(WP_LOITER_RAD));
+        if made.is_some_and(|m| m.0 == family && (!plane || m.1 == radius)) {
+            return;
+        }
+        self.made_for = Some((family, radius));
+        if self.makes_rows() && self.make_again().rows != self.mission.state.rows {
+            self.mission.changed();
+            self.revision += 1;
+        }
+    }
+
+    /// Plan for another vehicle type, without a vehicle connected: the surveys and tangent entries
+    /// are made again for it (a plane's can be loiters, others' are waypoints), as one undo step.
+    pub fn set_manual_family(&mut self, family: u8) {
+        let was = FAMILY.get();
+        if family == was {
+            return;
+        }
+        FAMILY.set(&family);
+        self.family = family;
+        self.revision += 1;
+        if self.makes_rows() {
+            let before = self.make_again();
+            let d = &mut self.mission;
+            d.undo.push(State { family: Some(was), ..before });
+            d.redo.clear();
+            d.live = None;
+            d.changed();
         }
     }
 
@@ -837,7 +916,21 @@ impl Plan {
 
     fn step(&mut self, k: MissionKind, back: bool) {
         let mut now = self.whole();
-        self.doc_mut(k).step(back, |w| std::mem::replace(&mut now, w));
+        let mut planned = self.family;
+        let picked = |f| {
+            let was = FAMILY.get();
+            FAMILY.set(&f);
+            // Not while a connected vehicle says it.
+            if planned == was {
+                planned = f;
+            }
+            was
+        };
+        self.doc_mut(k).step(back, |w| std::mem::replace(&mut now, w), picked);
+        self.family = planned;
+        if k == MissionKind::Mission {
+            self.made_for = None;
+        }
         (self.overlays, self.name, self.notes) = (now.overlays, now.name, now.notes);
         self.revision += 1;
     }
@@ -940,6 +1033,7 @@ impl Plan {
                     r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
                 }
                 runways::settle_glide(&mut state);
+                self.made_for = None;
             }
             self.put(*k, state, keep, whole);
         }
@@ -986,7 +1080,7 @@ impl Plan {
     /// Select these of one list; a survey's rows go together.
     fn choose(&mut self, k: MissionKind, uids: BTreeSet<Uid>, anchor: Option<Uid>) {
         let uids = match k {
-            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), &uids),
+            MissionKind::Mission => whole(self.rows(), &uids),
             _ => uids,
         };
         self.only_leg = None;
@@ -1038,7 +1132,7 @@ impl Plan {
                 return self.choose(k, all, Some(uid));
             }
             let gone = match k {
-                MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), &BTreeSet::from([uid])),
+                MissionKind::Mission => whole(self.rows(), &BTreeSet::from([uid])),
                 _ => BTreeSet::from([uid]),
             };
             all.retain(|u| !gone.contains(u));
@@ -1084,6 +1178,19 @@ impl Plan {
                 r.item = normal(r.item.clone());
             }
         });
+    }
+
+    /// Fly these loiters into on a tangent, or not: their entry waypoints are made, or taken away,
+    /// with it. Rows that can't take one are left.
+    pub fn set_tangent_entry(&mut self, uids: &BTreeSet<Uid>, on: bool) {
+        let family = self.family;
+        self.edit(MissionKind::Mission, None, |s| {
+            for r in s.rows.iter_mut().filter(|r| uids.contains(&r.uid)) {
+                r.tangent_entry = on && (r.tangent_entry || takes_tangent_entry(r.item.command, family));
+            }
+        });
+        // The entries just made are selected with their loiters, as one row.
+        self.mission.selected = with_entries(&self.mission.state.rows, &self.mission.selected);
     }
 
     pub fn set_command(&mut self, k: MissionKind, uid: Uid, command: u16, live: Option<u64>) {
@@ -1196,7 +1303,7 @@ impl Plan {
 
     pub fn delete(&mut self, k: MissionKind, uids: &BTreeSet<Uid>) {
         let gone = match k {
-            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), uids),
+            MissionKind::Mission => whole(self.rows(), uids),
             _ => uids.clone(),
         };
         self.edit(k, None, |s| s.rows.retain(|r| !gone.contains(&r.uid)));
@@ -1219,7 +1326,7 @@ impl Plan {
     /// Put these rows, together and in their order, before the one that is at `to` now.
     pub fn move_rows(&mut self, k: MissionKind, uids: &BTreeSet<Uid>, to: usize) {
         let moving = match k {
-            MissionKind::Mission => survey_rows::with_whole_blocks(self.rows(), uids),
+            MissionKind::Mission => whole(self.rows(), uids),
             _ => uids.clone(),
         };
         self.edit(k, None, |s| {
@@ -1610,7 +1717,7 @@ impl Plan {
     pub fn can_move(&self, row: usize) -> bool {
         let next = (row + 1..self.rows().len()).find(|i| has_position(&self.rows()[*i].item));
         let locked = |i: usize, l: &[LockAttr]| self.rows()[i].locks.iter().any(|x| l.contains(x));
-        self.rows()[row].survey.is_none() && !locked(row, &[LockAttr::Pos]) && !locked(row, &LEG_LOCKS) && next.is_none_or(|n| !locked(n, &LEG_LOCKS))
+        !is_made(&self.rows()[row]) && !locked(row, &[LockAttr::Pos]) && !locked(row, &LEG_LOCKS) && next.is_none_or(|n| !locked(n, &LEG_LOCKS))
     }
 
     /// Move the selected mission rows that may move by so many degrees (one step of a drag).
@@ -1643,7 +1750,7 @@ impl Plan {
         let def = catalog::command(r.item.command);
         let location = def.is_none_or(|d| d.has_location);
         let leg = legs.get(row).copied().flatten();
-        r.survey.is_none()
+        !is_made(r)
             && match attr {
                 LockAttr::Pos => location,
                 LockAttr::Alt => location && def.is_none_or(|d| d.has_alt),
@@ -2014,47 +2121,5 @@ mod tests {
         assert!(p.overlays.len() == 1 && p.rows().len() == 2);
         p.redo(M);
         assert!(p.overlays.is_empty());
-    }
-
-    /// A plan with what this app can't work out yet goes through it unchanged, whatever else is edited.
-    #[test]
-    fn a_survey_not_known_here_is_kept() {
-        use mcs_mission::missionfile::{RunwayApproach, SurveyPattern};
-        let mut p = Plan::default();
-        p.set_home(41.0, -87.0, Some(180.0), None);
-        p.edit_surveys(None, |s| {
-            let area = vec![[41.0, -87.0], [41.01, -87.0], [41.01, -87.01]];
-            s.push(survey_rows::new_survey(&[], area, 100.0, RELATIVE));
-        });
-        let mut f = p.file();
-        assert!(f.mission.len() > 3);
-        f.surveys[0].settings.pattern = SurveyPattern::Racetrack;
-        f.mission.truncate(3);
-        f.mission[0].entry_point = true;
-        f.mission[1].tangent_entry = true;
-        let mut held = f.mission[2].clone();
-        (held.survey, held.runway, held.item.x, held.item.y) = (None, Some(3), 41.0, -86.98);
-        f.mission.push(held);
-        f.runways = vec![Runway {
-            id: 3,
-            name: "RWY 1".into(),
-            lat: 41.0,
-            lon: -87.0,
-            end_lat: 41.0,
-            end_lon: -87.01,
-            approach: RunwayApproach::default(),
-            far: None,
-        }];
-        let mut p = Plan::default();
-        p.open(f.clone(), None);
-        p.add_waypoint(41.02, -87.0, true);
-        assert_eq!((&p.file().mission[..3], &p.file().runways), (&f.mission[..3], &f.runways));
-        assert_eq!(p.rows()[3].runway, Some(3));
-        let id = f.surveys[0].id;
-        p.edit_survey(id, None, |v| v.settings.spacing = 7.0);
-        assert_eq!((&p.file().surveys, p.said.len()), (&f.surveys, 1));
-        p.edit_survey(id, None, |v| v.name = "Pipeline".into());
-        assert_eq!(p.surveys()[0].name, "Pipeline");
-        assert_eq!(p.file().mission[..3], f.mission[..3]);
     }
 }

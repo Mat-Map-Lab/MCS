@@ -16,7 +16,8 @@ use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
 use super::radii::{RadiusCircle, mission_radii};
 use super::spline::{path_curves, spline_stops};
 use super::terrain_legs::{
-    ClimbLimits, LoiterPaths, TerrainOff, VehicleModel, Visit, clearance_of, climb_limits, flown_visits, has_terrain_waypoint, loiter_paths, terrain_off_for,
+    ClimbLimits, LoiterPaths, TerrainOff, VehicleModel, Visit, clearance_of, climb_limits, flown_visits, has_terrain_waypoint, loiter_arc, loiter_paths,
+    terrain_off_for,
 };
 use crate::heights::HeightSource;
 use crate::params::View;
@@ -59,7 +60,9 @@ pub struct Analysis {
     pub curves: HashMap<usize, Vec<LatLon>>,
     /// Rows where a copter stops on its spline path (`SPLINE_STOP_NOTE`).
     pub spline_stops: BTreeSet<usize>,
-    /// Jumps, tangents and the return, as drawn.
+    /// Loiters flown less than once round: the part flown, by row.
+    pub arcs: HashMap<usize, Vec<LatLon>>,
+    /// Jumps and the return, as drawn.
     pub extra: Vec<ExtraLine>,
     pub limits: Option<ClimbLimits>,
     /// The connected vehicle won't follow the ground on this mission's Terrain waypoints.
@@ -85,6 +88,7 @@ impl Analysis {
             visits: Vec::new(),
             curves: HashMap::new(),
             spline_stops: BTreeSet::new(),
+            arcs: HashMap::new(),
             extra: Vec::new(),
             limits: None,
             terrain_off: None,
@@ -190,6 +194,7 @@ impl Analysis {
             rally: rally_points,
         };
         self.visits = flown_visits(home, rows, &self.jumps, &self.loiters, Some(&vehicle));
+        self.arcs = self.loiters.iter().filter_map(|(k, l)| Some((*k, loiter_arc(l, &self.visits)?))).collect();
         self.curves = path_curves(&self.path, rows, family == COPTER);
         self.spline_stops = spline_stops(&self.path, rows, family == COPTER);
         let flown = self.visits.iter().filter_map(|v| {
@@ -203,7 +208,7 @@ impl Analysis {
             rally: v.rally,
         });
         let read = rally != Rally::Vehicle { read: false };
-        self.extra = extra_lines(home, rows, family, &self.circles, &self.jumps, &flown.collect(), back.as_ref(), read);
+        self.extra = extra_lines(home, rows, family, &self.loiters, &self.jumps, &flown.collect(), back.as_ref(), read);
         self.limits = climb_limits(family, &param);
         let was = self.terrain_off.take().map(|t| t.text);
         if connected && matches!(family, PLANE | COPTER) && has_terrain_waypoint(rows) {

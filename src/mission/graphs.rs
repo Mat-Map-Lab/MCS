@@ -18,7 +18,7 @@ use super::jumps::mission_jumps;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::mission_radii;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
-use crate::plan::{Item, has_altitude, has_position};
+use crate::plan::{Item, has_altitude, has_position, is_made};
 use crate::units::Quantity;
 
 /// Saved in the panel's setting `plan.graph`: never rename one.
@@ -370,11 +370,11 @@ pub fn route_marks(p: &RouteProfile, marks: &Marks) -> Vec<RouteMark> {
 }
 
 /// Where a waypoint's altitude can be taken hold of on the flown line: its row, and the point where
-/// the vehicle has reached that altitude. Not a survey's (made from its settings), nor a locked one.
+/// the vehicle has reached that altitude. Not one MCS makes (a survey's, a tangent entry's), nor a locked one.
 fn handles(p: &RouteProfile, rows: &[Item]) -> Vec<(usize, usize)> {
     let free = |row: usize| {
         rows.get(row)
-            .is_some_and(|r| r.survey.is_none() && !r.locks.contains(&LockAttr::Alt) && has_position(&r.item) && has_altitude(&r.item))
+            .is_some_and(|r| !is_made(r) && !r.locks.contains(&LockAttr::Alt) && has_position(&r.item) && has_altitude(&r.item))
     };
     let reached = |l: &RouteLeg| if l.lap { l.from_arrival } else { !l.b.hold && !l.rtl };
     let legs = p.legs.iter().zip(leg_points(p));
@@ -603,7 +603,7 @@ mod tests {
     /// A 300 m circle, then a waypoint: legs in, lap, out.
     fn circled() -> RouteProfile {
         let rows = [item(18, 40.0, -86.98, 100.0, 3), wp(40.02, -86.98, 100.0)];
-        fly(&home(), &rows, &paths(&[circle(&rows, 0, 300.0)], None), 150.0, None)
+        fly(&home(), &rows, &paths(&[circle(&rows, 0, 300.0)], false), 150.0, None)
     }
 
     #[test]
@@ -716,7 +716,7 @@ mod tests {
         ];
         rows[1].locks = vec![LockAttr::Alt];
         rows[2].survey = Some(1);
-        let p = fly(&home(), &rows, &paths(&[circle(&rows, 3, 100.0)], None), 0.0, None);
+        let p = fly(&home(), &rows, &paths(&[circle(&rows, 3, 100.0)], false), 0.0, None);
         let h = handles(&p, &rows);
         assert_eq!(h.iter().map(|h| h.0).collect::<Vec<_>>(), [0, 3]);
         near(p.points[h[1].1].alt.unwrap(), 250.0, 1e-6);

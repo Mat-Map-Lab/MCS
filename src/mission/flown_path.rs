@@ -174,12 +174,12 @@ fn spiral(
     let rise = (target - to) - (start - from);
     let turns = (rise.abs() / turn_height(r, rise > 0.0, param) - 1e-9).ceil().clamp(1.0, 500.0);
     let climb = turns * TAU;
-    let total = climb + (leg.length() / r - TAU).max(0.0);
+    let total = climb + leg.length() / r - TAU;
     let n = (32.0 * turns).max(total * r / SPIRAL_STEP_M).ceil().min(50_000.0) as usize;
     let point = |k: usize| {
         let angle = total * k as f64 / n as f64;
         let along = if angle < climb { angle % TAU } else { TAU + angle - climb };
-        let up = (start - from) + rise * (angle / climb).min(1.0);
+        let up = (start - from) + rise * (angle / climb.min(total)).min(1.0);
         (on_circle(l, leg, angle), ground(along * r).map(|g| g + up))
     };
     Some((0..=n).map(point).collect())
@@ -213,8 +213,7 @@ mod tests {
             item(31, 40.03, -87.0, to, frame),
             item(16, 40.03, -86.988, to, frame),
         ];
-        let exit = destination((40.03, -87.0), 90.0, 100.0);
-        let loiters = paths(&[circle(&rows, 1, 100.0)], Some(exit));
+        let loiters = paths(&[circle(&rows, 1, 100.0)], true);
         (rows, loiters)
     }
 
@@ -274,7 +273,7 @@ mod tests {
     #[test]
     fn a_plain_loiter_is_once_round_and_legs_are_straight() {
         let rows = [item(18, 40.02, -86.97, 100.0, 3), wp(40.05, -86.97, 100.0)];
-        let line = fly(&rows, &[], &paths(&[circle(&rows, 0, 300.0)], None), &|_| None, FLAT);
+        let line = fly(&rows, &[], &paths(&[circle(&rows, 0, 300.0)], false), &|_| None, FLAT);
         near(turns(&all(&line), rows_at(&rows, 0), 300.0), 1.0, 0.02);
         let leg = &line[0].points;
         let (a, b) = (leg[0].0, leg[leg.len() - 1].0);

@@ -6,14 +6,15 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use eframe::egui::{self, Align2, Color32, ComboBox, FontId, Grid, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, vec2};
 use mcs_mission::MissionKind;
+use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
 use super::gcs_ui::{position_input, toggle};
 use super::geo::{distance_m, wrap_lon};
 use super::overlay_ui::{FONT, empty, plural, rich};
 use super::survey::{
-    MAX_RADIUS, MAX_SKIP, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, flies_pattern, is_grid, is_rings, is_search,
-    longest_edge_angle, start_corner_names,
+    MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, ends_only,
+    flies_pattern, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, start_corner_names,
 };
 use super::survey_rows::{self, AreaSource, FencePolygon};
 use crate::plan::{ABSOLUTE, DEFAULT_ALT, DEFAULT_FRAME, Plan, RELATIVE, TERRAIN, is_inclusion, is_vertex};
@@ -29,7 +30,7 @@ const ROW: f32 = 24.0;
 const WHEEL_BURST: f64 = 1.0;
 
 /// In the order offered, with their tooltips.
-const PATTERNS: [(SurveyPattern, &str, &str); 8] = [
+const PATTERNS: [(SurveyPattern, &str, &str); 10] = [
     (
         SurveyPattern::Lines,
         "Lines",
@@ -61,6 +62,18 @@ const PATTERNS: [(SurveyPattern, &str, &str); 8] = [
         SurveyPattern::Loops,
         "Loops",
         "Circles across the strip, one after the other along the line, to look at each stretch from all sides",
+    ),
+    (
+        SurveyPattern::Racetrack,
+        "Racetrack",
+        "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each \
+         loiter entered on its circle and left on its tangent, lapped with DO_JUMP",
+    ),
+    (
+        SurveyPattern::Figure8,
+        "Figure 8",
+        "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends \
+         are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP",
     ),
 ];
 
@@ -232,6 +245,17 @@ struct Facts {
     rows: Option<(usize, usize)>,
 }
 
+/// Lines, whose turns from one to the next a plane can fly as loiters.
+fn between_lines(p: SurveyPattern) -> bool {
+    matches!(p, SurveyPattern::Lines | SurveyPattern::Crosshatch)
+}
+
+/// A plane can fly its loops, its rings over a circle, or its turns between lines as loiters.
+fn can_loiter(v: &Survey, family: u8) -> bool {
+    let p = v.settings.pattern;
+    family == PLANE && (p == SurveyPattern::Loops || between_lines(p) || (is_rings(p) && v.circle.is_some()))
+}
+
 fn length_of(points: &[Point]) -> f64 {
     points.windows(2).map(|w| distance_m((w[0][0], w[0][1]), (w[1][0], w[1][1]))).sum()
 }
@@ -246,7 +270,12 @@ impl Facts {
             area: area_m2(&v.area),
             longest: longest_edge_angle(&v.area),
             corners: start_corner_names(&v.area, &v.settings),
-            waypoints: path.points.len(),
+            // Of loiters, only the waypoints between them count.
+            waypoints: if can_loiter(v, plan.family) && v.settings.loiter_turns {
+                rows.iter().filter(|r| r.survey == Some(v.id) && r.item.command == 16).count()
+            } else {
+                path.points.len()
+            },
             passes: path.passes,
             length: length_of(&path.points),
             line_length: v.line.as_ref().map(|l| length_of(&l.points)),
@@ -584,9 +613,16 @@ fn editor(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f32) {
             area_rows(ui, plan, v, facts);
             ui.weak("Pattern");
             if let Some(p) = patterns(ui, v, right) {
-                plan.edit_survey(v.id, None, |s| s.settings.pattern = p);
+                plan.edit_survey(v.id, None, |s| {
+                    s.settings.pattern = p;
+                    // Its width is two of its loiters': no wider, or tighter, than ArduPlane flies them.
+                    if is_loiter_track(p) {
+                        survey_rows::set_line(s, |l| l.width = l.width.clamp(2.0 * MIN_TURN_RADIUS, 2.0 * MAX_TURN_RADIUS));
+                    }
+                });
             }
             ui.end_row();
+            loiter_rows(ui, plan, v);
             pattern_rows(ui, plan, v, facts);
             start_rows(ui, plan, v, facts);
             height_rows(ui, plan, v);
@@ -659,7 +695,16 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
         Num::length(MIN_RADIUS, MAX_RADIUS).ui(ui, plan, v.id, ("radius", c.radius), hint, put);
         ui.end_row();
     }
-    if let Some(l) = &v.line {
+    if let Some(l) = v.line.as_ref().filter(|_| is_loiter_track(v.settings.pattern)) {
+        ui.weak(format!("Turn radius ({short})"));
+        let hint = "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, \
+                    2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)";
+        let put = |s: &mut Survey, m: f64| {
+            survey_rows::set_line(s, |l: &mut SurveyLine| l.width = 2.0 * m);
+        };
+        Num::length(MIN_TURN_RADIUS, MAX_TURN_RADIUS).ui(ui, plan, v.id, ("turn", l.width / 2.0), hint, put);
+        ui.end_row();
+    } else if let Some(l) = &v.line {
         ui.weak(format!("Width ({short})"));
         let hint = "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)";
         let put = |s: &mut Survey, m: f64| {
@@ -680,6 +725,66 @@ fn set(plan: &mut Plan, id: u32, change: impl FnOnce(&mut SurveySettings)) {
     plan.edit_survey(id, None, |s| change(&mut s.settings));
 }
 
+/// The laps of a racetrack or figure 8, and how a plane's circles and turns are flown.
+fn loiter_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
+    let units = units::of(ui.ctx());
+    let s = &v.settings;
+    let (track, lines) = (is_loiter_track(s.pattern), between_lines(s.pattern));
+    let loiters = can_loiter(v, plan.family);
+    if track {
+        ui.weak("Laps");
+        let hint = "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)";
+        let laps = Num {
+            range: (-1.0, MAX_LAPS.into()),
+            ..Num::whole(0.0)
+        };
+        laps.ui(ui, plan, v.id, ("laps", s.laps.into()), hint, |s, n| s.settings.laps = n.round() as i32);
+        ui.end_row();
+    }
+    let check = |ui: &mut Ui, plan: &mut Plan, name: &str, on: bool, hint: &str, put: fn(&mut SurveySettings, bool)| {
+        ui.weak(name);
+        let mut now = on;
+        if ui.checkbox(&mut now, "").on_hover_text(hint).changed() {
+            set(plan, v.id, |s| put(s, now));
+        }
+        ui.end_row();
+    };
+    if loiters {
+        let hint = if lines {
+            "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+        } else {
+            "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+        };
+        check(ui, plan, "Loiter turns", s.loiter_turns, hint, |s, on| s.loiter_turns = on);
+    }
+    let loiters = loiters && s.loiter_turns;
+    if loiters && s.pattern != SurveyPattern::Loops {
+        ui.weak(format!("Min turn radius ({})", units.label(Quantity::Short)));
+        ui.horizontal(|ui| {
+            let what = if lines {
+                "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight"
+            } else {
+                "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints"
+            };
+            let hint = format!("{what}. Don't go under what the plane can turn: it may circle for good");
+            Num::length(0.0, MAX_TURN_RADIUS).ui(ui, plan, v.id, ("min turn", s.turn_radius), &hint, |s, m| s.settings.turn_radius = m);
+            if s.turn_radius == 0.0 {
+                ui.weak(format!("WP_LOITER_RAD ({})", units.format(Quantity::Short, plan.loiter_radius(), 0)));
+            }
+        });
+        ui.end_row();
+    }
+    if track || (loiters && !lines) {
+        let hint = if track {
+            "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's \
+             way, and that loiter turns only as far as where it is left"
+        } else {
+            "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+        };
+        check(ui, plan, "Entry tangent", s.tangent_entry, hint, |s, on| s.tangent_entry = on);
+    }
+}
+
 fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     use SurveyPattern as P;
     const WHEEL: &str = "Mouse wheel while focused: steps it";
@@ -691,7 +796,9 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     // Lines or a zigzag along the survey's line.
     let along = v.line.is_some() && lines;
 
-    if p != P::Sector {
+    let track = is_loiter_track(p);
+
+    if p != P::Sector && !track {
         ui.weak(format!("Spacing ({short})"));
         let what = match p {
             P::Zigzag => "Distance between turns on the same side",
@@ -724,7 +831,7 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
         ui.end_row();
     }
 
-    if !is_rings(p) && p != P::Loops && !along {
+    if !is_rings(p) && !ends_only(p) && !along {
         ui.weak("Angle (°)");
         ui.horizontal(|ui| {
             let what = match p {
@@ -786,6 +893,9 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
         ui.end_row();
     }
 
+    if track {
+        return;
+    }
     ui.weak(format!("Edge margin ({short})"));
     let hint = match p {
         P::Sector => "Each leg ends this far inside the boundary (0 = on it)",
@@ -802,12 +912,12 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     use SurveyStart::{Auto, Corner};
     let s = &v.settings;
     let (lines, rings) = (is_grid(s.pattern), is_rings(s.pattern));
-    let loops = s.pattern == SurveyPattern::Loops;
+    let one_side = ends_only(s.pattern);
     let nearest = || (Auto, "Nearest the waypoint before it (or home)".to_string());
 
     if v.line.is_some() && !is_search(s.pattern) {
         ui.weak("Start");
-        let ends: &[(u8, &str)] = if loops {
+        let ends: &[(u8, &str)] = if one_side {
             &[(0, "First point"), (2, "Last point")]
         } else {
             &[
@@ -820,9 +930,9 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
         let all: Vec<_> = std::iter::once(nearest())
             .chain(ends.iter().map(|(c, name)| (Corner(*c), name.to_string())))
             .collect();
-        // Loops start at an end, on neither side.
+        // These start at an end, on neither side.
         let now = match s.start {
-            Corner(c) if loops => Corner(c & 2),
+            Corner(c) if one_side => Corner(c & 2),
             start => start,
         };
         let hint = "Which end of the line is flown first, and on which side of it (as seen from its first point)";
@@ -858,10 +968,11 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 set(plan, v.id, |s| s.rings = order);
             }
         }
-        let hint = if rings || loops {
-            "Direction around each ring, as seen on the map"
-        } else {
-            "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+        let hint = match s.pattern {
+            SurveyPattern::Figure8 => "Direction around the first loiter, as seen on the map; the second turns the other way",
+            SurveyPattern::Racetrack => "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on",
+            _ if rings || one_side => "Direction around each ring, as seen on the map",
+            _ => "Direction around the center, as seen on the map (clockwise = right turns, the standard)",
         };
         let all = [(RingTurn::Cw, "Clockwise".into()), (RingTurn::Ccw, "Counterclockwise".into())];
         if let Some(turn) = choice(ui, "turn", s.turn, &all, hint) {
@@ -931,6 +1042,13 @@ fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
             };
             if let Some(problem) = &facts.problem {
                 ui.label(egui::RichText::new(problem).color(t.warn));
+            } else if is_loiter_track(s.pattern) {
+                match s.laps {
+                    ..0 => part(ui, "Laps ", "forever", ""),
+                    // 0 (no DO_JUMP) is once round, as 1.
+                    n => count(ui, n.max(1) as usize, "lap", "laps", ""),
+                }
+                part(ui, "Lap length ", &format_total(facts.length, &units), "");
             } else {
                 let camera = if s.cam_dist > 0.0 { " + 2 camera commands" } else { "" };
                 count(ui, facts.waypoints, "waypoint", "waypoints", camera);
@@ -997,7 +1115,8 @@ mod tests {
                 select(&mut h.plan, id);
                 set(&mut h.plan, id, |s| (s.pattern, s.speed, s.drift_speed) = (p, 10.0, 0.5));
                 h.idle(draw);
-                assert!(h.shows("Edge margin (m)") && h.shows("Camera every (m)"));
+                let own = if is_loiter_track(p) { "Laps" } else { "Edge margin (m)" };
+                assert!(h.shows(own) && h.shows("Camera every (m)"), "{p:?}");
             }
         }
     }

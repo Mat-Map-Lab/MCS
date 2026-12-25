@@ -40,8 +40,8 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
 - Maps have a role (`mission::layers::Role`). A Flight Map shows the vehicle's lists and changes
   nothing, until "Edit plan" switches it to the plan; a Mission Map edits the plan; the Log Map shows
   a log's mission.
-- Racetrack and figure 8 surveys, turns as LOITER_TURNS and entries on a tangent aren't worked out
-  yet: a plan with them keeps them, with the waypoints it was saved with.
+- Rows MCS makes (a survey's, and the waypoint before a loiter with a tangent entry) are made again by
+  `Plan` after every edit (`mission/survey_rows.rs`, `mission/tangent.rs`); nothing edits them by hand.
 - `cargo run --example mission_vehicle -- 127.0.0.1:14770 plan.mission`: a fake plane that keeps lists.
 - `dock.rs`: panels tile and tab, never float. The layout, its lock and the theme are kept in
   `%LOCALAPPDATA%\MCS\native-layout.json` (`MCS_NATIVE_LAYOUT` names another file).

@@ -118,7 +118,7 @@ impl Cx<'_> {
             Line::Items(r) => plan.doc(self.kind).rows().get(r.start)?.survey.is_some(),
             Line::Home => false,
         };
-        if col.is_leg() && !matches!(of, Line::Items(r) if self.leg(r.start).is_some()) {
+        if col.is_leg() && !matches!(of, Line::Items(r) if self.leg(main_row(plan.doc(self.kind).rows(), r)).is_some()) {
             return None;
         }
         if col == Col::Actions && *of != Line::Home {
@@ -221,12 +221,14 @@ impl Table {
                         legs_at(&cx.facts.legs, Some(r.start), &mut lit);
                         legs_at(&cx.facts.legs, Some(r.end - 1), &mut lit);
                         // Those inside a survey are its own.
-                        lit.retain(|l| *l <= r.start || *l >= r.end);
+                        if plan.rows()[r.start].survey.is_some() {
+                            lit.retain(|l| *l <= r.start || *l >= r.end);
+                        }
                     }
                 },
                 (Some(Spot::Cell(l, c) | Spot::Lock(l, c, _)), _) if c.is_leg() => {
                     if let Line::Items(r) = &cx.facts.lines[l] {
-                        lit.insert(r.start);
+                        lit.insert(main_row(plan.rows(), r));
                     }
                 }
                 _ => {}
@@ -247,7 +249,10 @@ impl Table {
         let of = &cx.facts.lines[line];
         let items = match of {
             Line::Home => None,
-            Line::Items(r) => plan.doc(cx.kind).rows().get(r.start),
+            Line::Items(r) => {
+                let rows = plan.doc(cx.kind).rows();
+                rows.get(main_row(rows, r))
+            }
         };
         let key = cx.key_of(plan, of);
         let selected = items.is_some_and(|r| plan.doc(cx.kind).selected().contains(&r.uid));
@@ -302,7 +307,7 @@ impl Table {
             }
             let leg = col.is_leg();
             let own = match of {
-                Line::Items(r) => r.start,
+                Line::Items(r) => main_row(plan.doc(cx.kind).rows(), r),
                 Line::Home => usize::MAX,
             };
             let inner = if leg { cell.shrink2(vec2(3.0, 2.0)) } else { cell };
@@ -333,6 +338,15 @@ impl Table {
             }
             match body {
                 Body::Blank => {}
+                Body::Check(on) => {
+                    let b = Rect::from_center_size(cell.center(), vec2(13.0, 13.0));
+                    let edge = if pointed { t.text } else { t.text_muted };
+                    p.rect(b, 3.0, t.bg_input, Stroke::new(1.0, edge), StrokeKind::Inside);
+                    if on {
+                        let tick = [vec2(-3.5, 0.0), vec2(-1.0, 2.8), vec2(3.6, -3.0)].map(|v| b.center() + v);
+                        p.line(tick.to_vec(), Stroke::new(1.8, t.accent));
+                    }
+                }
                 Body::Na => {
                     let align = if matches!(col, Col::Frame | Col::Runway) {
                         Align2::LEFT_CENTER
@@ -486,7 +500,7 @@ impl Table {
                 }
             }
             Spot::Cell(_, col) if col.is_leg() => {
-                select_leg(plan, items.start, add || range);
+                select_leg(plan, main_row(plan.rows(), items), add || range);
                 self.multi = None;
                 if !(add || range) {
                     self.start(ui, plan, cx, key, col, None);
@@ -497,7 +511,11 @@ impl Table {
                 let editable = matches!(body, Body::Number(_) | Body::Position(_) | Body::Pick(..));
                 if add || range {
                     plan.click(cx.kind, uid, add, range);
-                    let sel = plan.doc(cx.kind).selected().clone();
+                    let sel = if cx.is_mission() {
+                        chosen(plan)
+                    } else {
+                        plan.doc(cx.kind).selected().clone()
+                    };
                     self.multi = (editable && col.is_shared() && sel.len() > 1).then_some((col, sel));
                     return;
                 }
@@ -509,6 +527,7 @@ impl Table {
                     plan.click(cx.kind, uid, false, false);
                 }
                 match body {
+                    Body::Check(on) => plan.set_tangent_entry(&BTreeSet::from([uid]), !on),
                     Body::Number(_) | Body::Position(_) => self.start(ui, plan, cx, key, col, None),
                     Body::Pick(..) => {
                         self.picking = g.cell(spot.line(), col).map(|rect| Picking::new(ui, Target::Cell(key, col), rect));
@@ -902,7 +921,7 @@ fn connectors(p: &Painter, plan: &Plan, cx: &Cx<'_>, g: &Geometry) {
     let middle = (left + right) / 2.0;
     let t = theme::of(p.ctx());
     let one = |set: &BTreeSet<Uid>| set.first().copied().filter(|_| set.len() == 1);
-    let anchor = one(plan.selected()).filter(|_| plan.only_leg.is_none()).and_then(|u| plan.row_of(u));
+    let anchor = one(&chosen(plan)).filter(|_| plan.only_leg.is_none()).and_then(|u| plan.row_of(u));
     for (lit, color, anchor) in [(&plan.lit_legs.1, t.text_muted, None), (&plan.lit_legs.0, PICKED, anchor)] {
         for to in lit {
             let (Some(leg), Some(&line)) = (cx.leg(*to), cx.facts.line_of.get(*to)) else {

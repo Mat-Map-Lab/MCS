@@ -14,14 +14,15 @@ use std::rc::Rc;
 
 use mcs_mission::MissionItem;
 use mcs_mission::kml::Shape;
+use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{MapOverlay, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
 use super::geo::{distance_m, home_set};
 use super::survey::{
-    DEFAULT_CIRCLE_SPACING, DEFAULT_RADIUS, DEFAULT_WIDTH, Point, SurveyPath, circle_area, default_settings, is_grid, is_known, line_area, path_for, radius_to,
-    survey_handles, survey_items,
+    DEFAULT_CIRCLE_SPACING, DEFAULT_RADIUS, DEFAULT_WIDTH, MIN_TURN_RADIUS, Maker, Point, SurveyPath, circle_area, default_settings, ends_only, is_grid,
+    is_loiter_track, is_rings, line_area, line_items, loiter_flies, loop_items, path_for, racetrack_items, radius_to, ring_items, survey_handles, survey_items,
 };
-use crate::plan::{Item, Uid, has_position};
+use crate::plan::{Item, Uid, get_field, has_position, set_field};
 
 /// What the rows of a survey are made with: the vehicle family, a waypoint with the plan's creation
 /// defaults, and a new uid.
@@ -29,7 +30,12 @@ pub struct RowMaker<'a> {
     pub family: u8,
     pub waypoint: &'a dyn Fn(f64, f64) -> MissionItem,
     pub new_uid: &'a mut dyn FnMut() -> Uid,
+    /// WP_LOITER_RAD (m): the tightest a plane is turned by rings, spirals and line ends, unless the
+    /// survey has its own.
+    pub loiter_radius: f64,
 }
+
+const LOITER_TURNS: u16 = 18;
 
 impl RowMaker<'_> {
     fn row(&mut self, item: MissionItem, uid: Option<Uid>, survey: u32) -> Item {
@@ -80,7 +86,31 @@ pub fn kept_path(v: &Survey, from: Option<Point>) -> Rc<SurveyPath> {
 
 /// The mission items survey `v` makes when flown from `from` (empty: no path).
 pub fn survey_row_items(v: &Survey, from: Option<Point>, mk: &RowMaker) -> Vec<MissionItem> {
-    survey_items(&kept_path(v, from).points, &v.settings, mk.family, mk.waypoint)
+    let path = kept_path(v, from);
+    let s = &v.settings;
+    let make = Maker {
+        s,
+        family: mk.family,
+        waypoint: mk.waypoint,
+    };
+    // Loops, rings and spirals over a circle, and the turns between lines can be a plane's loiters;
+    // other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
+    let by_loiter = mk.family == PLANE && s.loiter_turns;
+    // A radius of 0 or ±1 in an item is WP_LOITER_RAD's.
+    let tightest = if s.turn_radius > 0.0 {
+        s.turn_radius.max(MIN_TURN_RADIUS)
+    } else {
+        mk.loiter_radius
+    };
+    match (&v.line, &v.circle) {
+        (Some(l), _) if is_loiter_track(s.pattern) => racetrack_items(&path.loiters, l.width, &make, from),
+        (Some(l), _) if by_loiter && s.pattern == SurveyPattern::Loops && loiter_flies(l.width / 2.0 - s.margin.max(0.0), MIN_TURN_RADIUS) => {
+            loop_items(&path.loiters, &path.lead, l.width, &make, from)
+        }
+        (_, Some(c)) if by_loiter && is_rings(s.pattern) && !path.points.is_empty() => ring_items(c, &make, from, tightest),
+        _ if by_loiter && !path.lines.is_empty() => line_items(&path.lines, &make, tightest),
+        _ => survey_items(&path.points, s, mk.family, mk.waypoint),
+    }
 }
 
 fn position(it: &MissionItem) -> Option<Point> {
@@ -178,24 +208,33 @@ pub fn normalize_survey_rows(home: Option<&MissionItem>, items: Vec<Item>, surve
             Slot::Row(it) => out.push(it),
             Slot::Block(v) => {
                 let old = blocks.remove(&v.id).unwrap_or_default();
-                if !is_known(v) {
-                    from = old.iter().rev().find_map(|r| position(&r.item)).or(from);
-                    out.extend(old);
-                    continue;
-                }
                 let mut want = survey_row_items(v, from, mk);
-                if want.is_empty() {
+                // Rows with loiters stay as they are but for the altitude: they aren't waypoints to
+                // make again.
+                let loiters = is_loiter_track(v.settings.pattern) || old.iter().any(|r| r.item.command == LOITER_TURNS);
+                if want.is_empty() && !loiters {
                     // No path now: its last waypoints stay where they are, with the altitude, frame
                     // and camera it has now.
                     let kept: Vec<Point> = old.iter().filter_map(|r| position(&r.item)).collect();
                     want = survey_items(&kept, &v.settings, mk.family, mk.waypoint);
                 }
                 if want.is_empty() {
-                    out.extend(old);
+                    out.extend(old.into_iter().map(|mut r| {
+                        if has_position(&r.item) {
+                            (r.item.z, r.item.frame) = (v.settings.alt, v.settings.frame);
+                        }
+                        r
+                    }));
                 } else {
                     let mut old = old.into_iter();
-                    for w in want {
-                        out.push(match old.next() {
+                    for mut w in want {
+                        let old = old.next();
+                        // Its own DO_JUMP's target is the block's place (`survey_jumps`), not part of
+                        // what it makes.
+                        if let Some(to) = old.as_ref().and_then(|o| get_field(&o.item, "jumpTo", mk.family)) {
+                            set_field(&mut w, "jumpTo", to, mk.family);
+                        }
+                        out.push(match old {
                             Some(o) if o.item == w => o,
                             o => mk.row(w, o.map(|o| o.uid), v.id),
                         });
@@ -206,6 +245,47 @@ pub fn normalize_survey_rows(home: Option<&MissionItem>, items: Vec<Item>, surve
         from = out[first..].iter().rev().find_map(|r: &Item| position(&r.item)).or(from);
     }
     out
+}
+
+/// Each survey's own DO_JUMP (a racetrack's laps) goes back to its block's first loiter, else its
+/// first row, wherever the block is now; right after a loiter (a racetrack that starts on its first
+/// leg, its first loiter flown at the end of each lap: `racetrack_items`), to the block's second
+/// waypoint.
+pub fn survey_jumps(items: &mut [Item], family: u8) {
+    #[derive(Default)]
+    struct Block {
+        first: usize,
+        loiter: Option<usize>,
+        /// Its waypoints: how many, and the second.
+        seen: usize,
+        second: Option<usize>,
+    }
+    let mut blocks: HashMap<u32, Block> = HashMap::new();
+    for (i, it) in items.iter().enumerate() {
+        let Some(id) = it.survey else { continue };
+        let b = blocks.entry(id).or_insert(Block {
+            first: i,
+            ..Default::default()
+        });
+        if it.item.command == LOITER_TURNS {
+            b.loiter.get_or_insert(i);
+        }
+        if has_position(&it.item) {
+            b.seen += 1;
+            if b.seen == 2 {
+                b.second = Some(i);
+            }
+        }
+    }
+    for i in 0..items.len() {
+        let Some((id, b)) = items[i].survey.and_then(|id| Some((id, blocks.get(&id)?))) else {
+            continue;
+        };
+        let after_loiter = i > 0 && items[i - 1].survey == Some(id) && items[i - 1].item.command == LOITER_TURNS;
+        let to = b.second.filter(|_| after_loiter).or(b.loiter).unwrap_or(b.first);
+        // The list's first row is 1.
+        set_field(&mut items[i].item, "jumpTo", (to + 1) as f64, family);
+    }
 }
 
 /// `uids` with every survey block they touch taken whole (a survey is selected, moved and deleted
@@ -260,10 +340,10 @@ pub fn survey_ways(v: &Survey) -> Vec<SurveyWay> {
             round(&pts[..end])
         }
         SurveyPattern::Spiral => round(&v.area),
-        p if is_grid(p) || p == SurveyPattern::Loops => {
+        p if is_grid(p) || ends_only(p) => {
             let starts: &[u8] = match s.start {
                 SurveyStart::Corner(c) => &[c],
-                SurveyStart::Auto if p == SurveyPattern::Loops => &[0, 2],
+                SurveyStart::Auto if ends_only(p) => &[0, 2],
                 SurveyStart::Auto => &[0, 1, 2, 3],
             };
             let mut v = v.clone();
@@ -576,6 +656,7 @@ mod tests {
                 family: PLANE,
                 waypoint: &|lat, lon| wp([lat, lon], 0.0),
                 new_uid: &mut new_uid,
+                loiter_radius: 60.0,
             };
             let (items, surveys) = (std::mem::take(&mut self.items), std::mem::take(&mut self.surveys));
             let done = surveys_in_mission(&prev, self.home.as_ref(), items, surveys, self.selected, &mut mk);

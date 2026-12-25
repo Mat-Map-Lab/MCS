@@ -6,14 +6,20 @@
 //! area a vehicle surveys. Lines cut a concave area where it is crossed and are flown end to end
 //! across any gap.
 
+mod loiters;
+
 use std::f64::consts::{PI, TAU};
 
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
+use super::fallbacks::loiter_radius_flown;
 use super::geo::{unwrap_lon, wrap_lon};
-use crate::plan::mapping;
+use crate::plan::set_field;
+
+pub use loiters::{MAX_LAPS, MAX_TURN_RADIUS, MIN_TURN_RADIUS, Maker, Stop, line_items, loiter_flies, loop_items, racetrack_items, ring_items};
+use loiters::{figure8, hand_of, racetrack};
 
 /// [lat, lon] in degrees.
 pub type Point = [f64; 2];
@@ -43,8 +49,17 @@ pub fn is_search(p: SurveyPattern) -> bool {
 pub fn flies_pattern(v: &Survey, p: SurveyPattern) -> bool {
     match v.line {
         Some(_) => p != SurveyPattern::Crosshatch && !is_rings(p),
-        None => p != SurveyPattern::Loops,
+        None => !ends_only(p),
     }
+}
+/// A racetrack or figure 8: a loiter at each end of the line, lapped.
+pub fn is_loiter_track(p: SurveyPattern) -> bool {
+    matches!(p, SurveyPattern::Racetrack | SurveyPattern::Figure8)
+}
+/// Patterns flown only along a line, and started from either end of it (not from a side): loops, a
+/// racetrack, a figure 8.
+pub fn ends_only(p: SurveyPattern) -> bool {
+    p == SurveyPattern::Loops || is_loiter_track(p)
 }
 
 /// Most lines skipped between passes.
@@ -318,9 +333,19 @@ fn length_of(line: &[Xy]) -> f64 {
 /// Waypoints in the order flown, and how many passes, legs, rings or runs they are.
 type Flown = (Vec<Xy>, usize);
 
-/// Lines, a zigzag or loops along a line, `wide` across, from corner `start` (`SurveySettings`).
-/// None: too many waypoints.
-fn fly_line(line: &[Xy], s: &SurveySettings, wide: f64, start: u8) -> Option<Flown> {
+/// The same, and what a plane flies parts of it by instead (`SurveyPath`).
+#[derive(Default)]
+struct Along {
+    pts: Vec<Xy>,
+    passes: usize,
+    loiters: Vec<Stop>,
+    lead: Vec<Xy>,
+    lines: Vec<Vec<Xy>>,
+}
+
+/// Lines, a zigzag, loops, a racetrack or a figure 8 along a line, `wide` across, from corner
+/// `start` (`SurveySettings`). None: too many waypoints.
+fn fly_line(line: &[Xy], s: &SurveySettings, wide: f64, start: u8) -> Option<Along> {
     let from_end = start & 2 != 0;
     let way = if from_end { reversed(line) } else { line.to_vec() };
     // Side 0 is the line's own left, whichever end it is flown from.
@@ -336,16 +361,30 @@ fn fly_line(line: &[Xy], s: &SurveySettings, wide: f64, start: u8) -> Option<Flo
                 let (p, u) = along_line(&way, k as f64 * length / n);
                 add(p, mul(left(u), (if k % 2 == 1 { -side } else { side }) * wide / 2.0))
             };
-            Some(((0..=n as usize).map(turn).collect(), n as usize))
+            Some(Along {
+                pts: (0..=n as usize).map(turn).collect(),
+                passes: n as usize,
+                ..Default::default()
+            })
         }
         SurveyPattern::Loops => fly_loops(&way, s, wide / 2.0, length),
+        SurveyPattern::Racetrack | SurveyPattern::Figure8 => {
+            let fly = if s.pattern == SurveyPattern::Figure8 { figure8 } else { racetrack };
+            let (pts, loiters) = fly(&way, wide / 2.0, hand_of(s));
+            Some(Along {
+                pts,
+                passes: s.laps.max(0) as usize,
+                loiters,
+                ..Default::default()
+            })
+        }
         _ => {
             let n = (wide / s.spacing + 1e-9).floor() + 1.0;
             if n > MAX_POINTS as f64 {
                 return None;
             }
             let over = s.overshoot.max(0.0);
-            let mut pts = Vec::new();
+            let mut lines = Vec::new();
             for (i, k) in line_order(n as usize, s.skip.min(MAX_SKIP)).into_iter().enumerate() {
                 let mut pass = offset_line(&way, side * ((n - 1.0) / 2.0 - k as f64) * s.spacing);
                 let (first, last) = (along_line(&pass, 0.0).1, along_line(&pass, f64::INFINITY).1);
@@ -358,17 +397,22 @@ fn fly_line(line: &[Xy], s: &SurveySettings, wide: f64, start: u8) -> Option<Flo
                 if i % 2 == 1 {
                     pass.reverse();
                 }
-                pts.extend(pass);
+                lines.push(pass);
             }
-            Some((pts, n as usize))
+            Some(Along {
+                pts: lines.concat(),
+                passes: n as usize,
+                lines,
+                ..Default::default()
+            })
         }
     }
 }
 
 /// Along one edge of the strip (`r`: half its width); every `spacing` a full circle across to the
-/// other edge.
-fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Flown> {
-    let hand = if s.turn == RingTurn::Ccw { -1.0 } else { 1.0 };
+/// other edge. By waypoints; a plane's are loiters (`loop_items`).
+fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Along> {
+    let hand = hand_of(s);
     let n = (length / s.spacing + 1e-9).floor() + 1.0;
     let round = points_round(r, r);
     if n * round as f64 > MAX_POINTS as f64 {
@@ -383,9 +427,9 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Flow
             let (sin, cos) = (-hand * TAU * (k % round) as f64 / round as f64).sin_cos();
             add(p, [out[0] * cos - out[1] * sin, out[0] * sin + out[1] * cos])
         };
-        (m, (0..=round).map(on).collect::<Vec<Xy>>())
+        (m, (0..=round).map(on).collect::<Vec<Xy>>(), Some(p))
     };
-    let mut steps: Vec<(f64, Vec<Xy>)> = at.iter().map(|m| circle(*m)).collect();
+    let mut steps: Vec<(f64, Vec<Xy>, Option<Xy>)> = at.iter().map(|m| circle(*m)).collect();
     // The line's bends, on the same edge, except one that a loop is too close to.
     let mut m = 0.0;
     for w in way.windows(3) {
@@ -400,10 +444,29 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Flow
         if at.iter().any(|x| (x - m).abs() <= reach + 0.01) {
             continue;
         }
-        steps.push((m, vec![add(w[1], mul(left(mul(mid, 1.0 / len)), hand * (2.0 * r).min(2.0 * r / len)))]));
+        steps.push((m, vec![add(w[1], mul(left(mul(mid, 1.0 / len)), hand * (2.0 * r).min(2.0 * r / len)))], None));
     }
     steps.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Some((steps.into_iter().flat_map(|s| s.1).collect(), n as usize))
+    let mut out = Along {
+        passes: n as usize,
+        ..Default::default()
+    };
+    for (_, pts, center) in steps {
+        match (center, out.loiters.last_mut()) {
+            (Some(center), _) => out.loiters.push(Stop {
+                center,
+                entry: pts[0],
+                exit: pts[0],
+                turns: 1.0,
+                hand,
+                via: Vec::new(),
+            }),
+            (None, Some(l)) => l.via.extend(&pts),
+            (None, None) => out.lead.extend(&pts),
+        }
+        out.pts.extend(pts);
+    }
+    Some(out)
 }
 
 // ---------------------------------------------------------------- drift
@@ -1017,6 +1080,12 @@ pub struct SurveyPath {
     pub passes: usize,
     /// Why there is no path (too few corners, too many waypoints).
     pub problem: Option<String>,
+    /// A racetrack's or figure 8's two ends, or the loops, in the order flown.
+    pub loiters: Vec<Stop>,
+    /// Loops: the bends flown before the first one.
+    pub lead: Vec<Point>,
+    /// Lines and crosshatch: `points` line by line.
+    pub lines: Vec<Vec<Point>>,
 }
 
 /// The path survey `v` makes. `from`: the point flown from just before it (the waypoint before it
@@ -1024,29 +1093,13 @@ pub struct SurveyPath {
 /// rather than its outline. Along a line, a search is flown at its first point, as wide as the
 /// strip, and one that drifts again and again until its center is at the line's end.
 pub fn path_for(v: &Survey, from: Option<Point>) -> SurveyPath {
-    match fly(v, from) {
-        Ok((points, passes)) => SurveyPath { points, passes, problem: None },
-        Err(problem) => SurveyPath {
-            problem: Some(problem),
-            ..Default::default()
-        },
-    }
+    fly(v, from).unwrap_or_else(|problem| SurveyPath {
+        problem: Some(problem),
+        ..Default::default()
+    })
 }
 
-/// Why a survey that isn't [`is_known`] has no path here.
-pub const NOT_KNOWN: &str = "this kind of survey can't be changed here yet, its waypoints stay as they are";
-
-/// Whether this app can work out its waypoints: racetracks, figure 8s, turns flown as LOITER_TURNS
-/// and entries on a tangent it only keeps, with the waypoints they were saved with.
-pub fn is_known(v: &Survey) -> bool {
-    let s = &v.settings;
-    !matches!(s.pattern, SurveyPattern::Racetrack | SurveyPattern::Figure8) && !s.loiter_turns && !s.tangent_entry
-}
-
-fn fly(v: &Survey, from: Option<Point>) -> Result<(Vec<Point>, usize), String> {
-    if !is_known(v) {
-        return Err(NOT_KNOWN.into());
-    }
+fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
     let too_many = || format!("Over {MAX_POINTS} waypoints: widen the spacing");
     let no_room = "Nothing fits inside the area: lower the edge margin";
     let s = &v.settings;
@@ -1059,7 +1112,8 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<(Vec<Point>, usize), String> {
         }
         .into());
     }
-    if s.pattern != SurveyPattern::Sector && !spacing_ok(s) {
+    let track = is_loiter_track(s.pattern);
+    if s.pattern != SurveyPattern::Sector && !track && !spacing_ok(s) {
         return Err(format!("Spacing must be at least {MIN_SPACING} m"));
     }
     let f = Frame::at(&corners);
@@ -1077,13 +1131,26 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<(Vec<Point>, usize), String> {
     if drifts && s.drift_speed >= s.speed {
         return Err("The drift must be slower than the search speed".into());
     }
+    let mut by = Along::default();
     let (mut pts, mut passes) = match &along {
         Some((l, line)) if !search => {
-            let wide = l.width - 2.0 * margin;
+            // A racetrack's loiters are the strip's width across: no margin.
+            let wide = if track { l.width } else { l.width - 2.0 * margin };
+            if s.pattern == SurveyPattern::Figure8 {
+                let ends = dist(line[0], line[line.len() - 1]);
+                if ends.is_nan() || ends <= 2.0 * loiter_radius_flown(wide / 2.0) + 0.01 {
+                    return Err("For a figure 8 the line's ends must be more than the turn diameter apart".into());
+                }
+            }
             if wide < 0.0 || (wide == 0.0 && s.pattern != SurveyPattern::Lines) {
                 return Err(no_room.into());
             }
-            fly_along(line, s, wide, from).ok_or_else(too_many)?
+            let along = fly_along(line, s, wide, from).ok_or_else(too_many)?;
+            if along.pts.is_empty() && s.pattern == SurveyPattern::Racetrack {
+                return Err("The line bends too sharply for a racetrack with this turn radius".into());
+            }
+            by = Along { pts: Vec::new(), ..along };
+            (along.pts, along.passes)
         }
         _ => {
             let circle = along.as_ref().map(|(l, _)| SurveyCircle {
@@ -1122,21 +1189,35 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<(Vec<Point>, usize), String> {
         }
         passes *= runs;
     }
-    Ok((f.all_lat_lon(&pts), passes))
+    let points = f.all_lat_lon(&pts);
+    // Over an area each line is its two ends.
+    let lines = if v.line.is_none() && matches!(s.pattern, SurveyPattern::Lines | SurveyPattern::Crosshatch) {
+        points.chunks(2).map(<[Point]>::to_vec).collect()
+    } else {
+        by.lines.iter().map(|l| f.all_lat_lon(l)).collect()
+    };
+    Ok(SurveyPath {
+        points,
+        passes,
+        problem: None,
+        loiters: by.loiters.iter().map(|l| l.lat_lon(&f)).collect(),
+        lead: f.all_lat_lon(&by.lead),
+        lines,
+    })
 }
 
 /// Along a line, from the end and side set or the ones nearest `from`. None: too many waypoints.
-fn fly_along(line: &[Xy], s: &SurveySettings, wide: f64, from: Option<Xy>) -> Option<Flown> {
+fn fly_along(line: &[Xy], s: &SurveySettings, wide: f64, from: Option<Xy>) -> Option<Along> {
     let starts: &[u8] = match s.start {
         SurveyStart::Corner(c) => &[c],
-        SurveyStart::Auto if s.pattern == SurveyPattern::Loops => &[0, 2],
+        SurveyStart::Auto if ends_only(s.pattern) => &[0, 2],
         SurveyStart::Auto => &[0, 1, 2, 3],
     };
     let mut best = fly_line(line, s, wide, starts[0])?;
     for &k in &starts[1..] {
         let Some(from) = from else { break };
         let way = fly_line(line, s, wide, k)?;
-        if let (Some(a), Some(b)) = (way.0.first(), best.0.first())
+        if let (Some(a), Some(b)) = (way.pts.first(), best.pts.first())
             && dist(*a, from) < dist(*b, from) - 1e-6
         {
             best = way;
@@ -1192,48 +1273,15 @@ const CHANGE_SPEED: u16 = 178;
 /// (ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
 /// `waypoint` makes a waypoint with the plan's creation defaults (WP radius).
 pub fn survey_items(points: &[Point], s: &SurveySettings, family: u8, waypoint: &dyn Fn(f64, f64) -> MissionItem) -> Vec<MissionItem> {
-    let made = |p: &Point| MissionItem {
-        command: NAV_WAYPOINT,
-        frame: s.frame,
-        z: s.alt,
-        ..waypoint(p[0], p[1])
-    };
-    let mut items: Vec<MissionItem> = points.iter().map(made).collect();
-    if items.is_empty() {
-        return items;
-    }
-    let command = |command: u16, fields: &[(&str, f64)]| {
-        let mut slots = [0.0; 4];
-        for (field, value) in fields {
-            if let Some(slot) = mapping(command, field, family).and_then(|m| slots.get_mut(usize::from(m.slot).wrapping_sub(1))) {
-                *slot = *value;
-            }
-        }
-        let [param1, param2, param3, param4] = slots;
-        MissionItem {
-            command,
-            frame: s.frame,
-            param1,
-            param2,
-            param3,
-            param4,
-            x: 0.0,
-            y: 0.0,
-            z: 0.0,
-            autocontinue: true,
-        }
-    };
-    if is_search(s.pattern) && s.speed > 0.0 {
+    let mk = Maker { s, family, waypoint };
+    let mut items: Vec<MissionItem> = points.iter().map(|p| mk.at(*p)).collect();
+    if !items.is_empty() && is_search(s.pattern) && s.speed > 0.0 {
         // After the first waypoint: a DO command runs once the waypoint before it is reached. A
         // plane's airspeed, the others' ground speed; its throttle unchanged.
         let kind = if family == PLANE { 0.0 } else { 1.0 };
-        items.insert(1, command(CHANGE_SPEED, &[("speedType", kind), ("throttle", -1.0), ("speed", s.speed)]));
+        items.insert(1, mk.command(CHANGE_SPEED, &[("speedType", kind), ("throttle", -1.0), ("speed", s.speed)]));
     }
-    if s.cam_dist > 0.0 {
-        items.insert(1, command(CAM_TRIGG_DIST, &[("distance", s.cam_dist)]));
-        items.push(command(CAM_TRIGG_DIST, &[("distance", 0.0)]));
-    }
-    items
+    mk.camera(items)
 }
 
 #[cfg(test)]

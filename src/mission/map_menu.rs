@@ -13,7 +13,7 @@ use super::survey::survey_handles;
 use super::tools::{Tool, add_circle_survey, kind_name, start_survey};
 use super::{runway, survey_rows, survey_ui};
 use crate::map_edit::{Hit, MissionLayer, Space};
-use crate::plan::{KINDS, Mode, Plan, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_vertex, leg_touches_survey};
+use crate::plan::{KINDS, Mode, Plan, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex, leg_touches_survey};
 
 /// What was right-clicked, and where.
 #[derive(Clone, Copy)]
@@ -173,7 +173,7 @@ impl MissionLayer {
         match k {
             MissionKind::Mission => {
                 heading(ui, &format!("Waypoint {}", row + 1));
-                if it.survey.is_none() {
+                if !is_made(&it) {
                     lock(ui, plan, a, row, LockAttr::Pos, "Lock position");
                     if has_altitude(&it.item) {
                         lock(ui, plan, a, row, LockAttr::Alt, "Lock altitude");

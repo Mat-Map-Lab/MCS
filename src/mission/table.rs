@@ -24,11 +24,12 @@ use super::analysis::Analysis;
 use super::constraints::LegAttr;
 use super::fallbacks::{field_fallback, loiter_time_radius_misleads, radius_ignored};
 use super::geo;
-use super::ground_check::{GroundCheckResult, Level};
+use super::ground_check::{GroundCheckResult, GroundMark, Level};
 use super::survey_ui;
+use super::tangent::takes_tangent_entry;
 use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
 use crate::coords::{self, Format};
-use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_vertex, list_rows};
+use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_made, is_vertex, list_rows};
 use crate::settings::Key as Setting;
 use crate::theme;
 use crate::units::{self, Quantity, Units, parse_number, trimmed};
@@ -71,6 +72,8 @@ enum Col {
     Frame,
     /// The runway whose approach the waypoint is held on.
     Runway,
+    /// A loiter's: MCS's own waypoint before it, not a parameter.
+    EntryTangent,
     Actions,
     Gap,
     Leg,
@@ -94,6 +97,7 @@ impl Col {
             Self::Alt => "alt",
             Self::Frame => "frame",
             Self::Runway => "runway",
+            Self::EntryTangent => "entryTangent",
             Self::Dist => "dist",
             Self::Bearing => "bearing",
             Self::Angle => "aoc",
@@ -192,7 +196,7 @@ fn alt_wheel_step(range: Option<(f64, f64)>) -> Option<f64> {
     )
 }
 
-/// A row: home, or the one of this uid (a survey's: its first).
+/// A row: home, or the one of this uid (a survey's: its first; a tangent entry's: its loiter).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Key {
     Home,
@@ -203,7 +207,7 @@ enum Key {
 #[derive(Clone, PartialEq, Debug)]
 enum Line {
     Home,
-    /// Items of the list: more than one for a survey only.
+    /// Items of the list: more than one for a survey, or a loiter with its entry's waypoint.
     Items(Range<usize>),
 }
 
@@ -250,6 +254,7 @@ enum Body {
     Position(String),
     /// A drop-down; `true`: marked.
     Pick(String, bool),
+    Check(bool),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -365,10 +370,25 @@ pub struct Table {
     lit: bool,
 }
 
+/// The item a line of the list is about: a survey's first, else the loiter of a tangent entry.
+fn main_row(rows: &[Item], r: &Range<usize>) -> usize {
+    if rows.get(r.start).is_some_and(|i| i.survey.is_some()) {
+        r.start
+    } else {
+        r.end - 1
+    }
+}
+
+/// The selected rows, without the waypoints of tangent entries: those are their loiters' rows.
+fn chosen(plan: &Plan) -> BTreeSet<Uid> {
+    let entry = |u: &Uid| plan.row_of(*u).is_some_and(|i| plan.rows()[i].entry_point);
+    plan.selected().iter().copied().filter(|u| !entry(u)).collect()
+}
+
 /// The legs lit because of what is selected: one waypoint's two, those between several, or the one
 /// that was picked.
 pub fn selected_legs(plan: &Plan, legs: &[Option<geo::Leg>]) -> BTreeSet<usize> {
-    let picked = plan.selected();
+    let picked = &chosen(plan);
     let mut out = BTreeSet::new();
     if let Some(row) = plan.only_leg.filter(|u| picked.len() == 1 && picked.contains(u)).and_then(|u| plan.row_of(u)) {
         out.insert(row);
@@ -379,6 +399,10 @@ pub fn selected_legs(plan: &Plan, legs: &[Option<geo::Leg>]) -> BTreeSet<usize> 
         1 => {
             if let Some(row) = picked.first().and_then(|u| plan.row_of(*u)) {
                 legs_at(legs, Some(row), &mut out);
+                // The leg in goes to its tangent entry's waypoint.
+                if row > 0 && plan.rows()[row].tangent_entry && plan.rows()[row - 1].entry_point {
+                    out.insert(row - 1);
+                }
             }
         }
         _ => {
@@ -451,6 +475,10 @@ impl Facts {
             // A parameter column shows only while a row uses it.
             let used = |f: &str| rows.iter().any(|r| plan::mapping(r.item.command, f, plan.family).is_some());
             cols.extend(FIELDS.iter().filter(|f| used(f.id)).map(|f| Col::Field(f.id)));
+            if mission && rows.iter().any(|r| takes_tangent_entry(r.item.command, plan.family)) {
+                let exit = cols.iter().position(|c| *c == Col::Field("exitTangent"));
+                cols.insert(exit.map_or(cols.len(), |k| k + 1), Col::EntryTangent);
+            }
         }
         if units.format == Format::Dd {
             cols.extend([Col::Lat, Col::Lon]);
@@ -651,7 +679,7 @@ impl Cx<'_> {
             }
             Line::Items(r) => r,
         };
-        let i = r.start;
+        let i = main_row(rows, r);
         let Some(it) = rows.get(i) else { return Body::Blank };
         if col.is_leg() {
             return match self.leg_body(i, col, rows) {
@@ -672,7 +700,10 @@ impl Cx<'_> {
         }
         let m = &it.item;
         match col {
+            Col::Idx if r.len() > 1 => Body::Text(format!("{}–{}", r.start + 1, r.end)),
             Col::Idx => Body::Text((i + 1).to_string()),
+            Col::EntryTangent if takes_tangent_entry(m.command, self.family) => Body::Check(it.tangent_entry),
+            Col::EntryTangent => Body::Na,
             Col::Command => {
                 let known = catalog::command(m.command);
                 let fits = known.is_none_or(|c| c.vehicles & self.family != 0);
@@ -738,12 +769,14 @@ impl Cx<'_> {
             return None;
         }
         let rows = plan.rows();
-        let jumps = plan::mapping(rows[r.start].item.command, "jumpTo", self.family).is_some();
+        let survey = rows[r.start].survey.is_some();
+        let jumps = plan::mapping(rows[main_row(rows, r)].item.command, "jumpTo", self.family).is_some();
         if !(col == Col::Alt && !jumps || col == Col::Field("jumpTo") && jumps) {
             return None;
         }
-        if r.len() == 1 {
-            let marks = Analysis::marks(&self.ground, r.start);
+        if !survey {
+            // With those of its tangent entry's waypoint (the leg in), which has no row.
+            let marks: Vec<&GroundMark> = r.clone().flat_map(|i| Analysis::marks(&self.ground, i)).collect();
             let level = marks.iter().map(|m| m.level).max()?;
             return Some((level, marks.iter().map(|m| m.text.as_str()).collect::<Vec<_>>().join(" ")));
         }
@@ -766,7 +799,8 @@ impl Cx<'_> {
 
     /// A Terrain altitude the connected vehicle won't follow.
     fn frame_off(&self, plan: &Plan, r: &Range<usize>) -> Option<&'static str> {
-        let it = &plan.doc(self.kind).rows()[r.start];
+        let rows = plan.doc(self.kind).rows();
+        let it = &rows[main_row(rows, r)];
         let frame = match it.survey {
             Some(id) => plan.survey_of(id).map(|v| v.settings.frame),
             None => has_alt(it).then_some(it.item.frame),
@@ -782,12 +816,13 @@ impl Cx<'_> {
     fn level(&self, plan: &Plan, line: &Line, col: Col) -> Option<Level> {
         let Line::Items(r) = line else { return None };
         let rows = plan.doc(self.kind).rows();
-        let it = rows.get(r.start)?;
+        let i = main_row(rows, r);
+        let it = rows.get(i)?;
         let yellow = |on: bool| on.then_some(Level::Warn);
         match col {
-            Col::Angle => yellow(match self.leg(r.start)? {
-                l if l.terrain => self.terrain_angle(r.start, rows).3,
-                _ => self.too_steep(r.start, rows).is_some(),
+            Col::Angle => yellow(match self.leg(i)? {
+                l if l.terrain => self.terrain_angle(i, rows).3,
+                _ => self.too_steep(i, rows).is_some(),
             }),
             Col::Frame => yellow(self.frame_off(plan, r).is_some()),
             Col::Field(f) if it.survey.is_none() && self.ignored(it, f) => Some(Level::Warn),
@@ -800,7 +835,8 @@ impl Cx<'_> {
         let (Line::Items(r), Some(l), true) = (line, col.lock(), self.is_mission()) else {
             return None;
         };
-        plan.can_lock(r.start, l, &self.facts.legs).then(|| plan.rows()[r.start].locks.contains(&l))
+        let i = main_row(plan.rows(), r);
+        plan.can_lock(i, l, &self.facts.legs).then(|| plan.rows()[i].locks.contains(&l))
     }
 
     /// Why a leg's value can't be changed: a runway sets it.
@@ -808,10 +844,11 @@ impl Cx<'_> {
         let (Line::Items(r), Some(l), true) = (line, col.lock(), self.is_mission()) else {
             return None;
         };
-        if l == LockAttr::Aoc && self.leg(r.start)?.angle.is_none() {
+        let i = main_row(plan.rows(), r);
+        if l == LockAttr::Aoc && self.leg(i)?.angle.is_none() {
             return None;
         }
-        let name = &set_by(plan, r.start, l, &self.facts.legs)?.name;
+        let name = &set_by(plan, i, l, &self.facts.legs)?.name;
         Some(if l == LockAttr::Aoc {
             format!("Set by {name}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach.")
         } else {
@@ -842,17 +879,18 @@ impl Cx<'_> {
             Line::Items(r) => r,
         };
         let rows = plan.doc(self.kind).rows();
-        let Some(it) = rows.get(r.start) else { return String::new() };
+        let i = main_row(rows, r);
+        let Some(it) = rows.get(i) else { return String::new() };
         let ground = self.ground_marks(plan, r, col).map(|m| m.1);
         if let Some(why) = self.implied(plan, line, col) {
             return why;
         }
         if col.is_leg() {
-            return match (col, self.leg(r.start)) {
+            return match (col, self.leg(i)) {
                 (Col::Leg, _) | (_, None) => String::new(),
-                (Col::Angle, Some(l)) if l.terrain => self.terrain_angle(r.start, rows).1,
+                (Col::Angle, Some(l)) if l.terrain => self.terrain_angle(i, rows).1,
                 (Col::Angle, Some(l)) if l.angle.is_none() => "Can't compare these altitude frames".into(),
-                (Col::Angle, _) => self.too_steep(r.start, rows).unwrap_or_else(|| leg_hint.into()),
+                (Col::Angle, _) => self.too_steep(i, rows).unwrap_or_else(|| leg_hint.into()),
                 _ => leg_hint.into(),
             };
         }
@@ -862,12 +900,20 @@ impl Cx<'_> {
             Col::Idx if survey => format!("Items {}–{} (as sent to the vehicle). Drag to move the survey.", r.start + 1, r.end),
             Col::Idx => {
                 let hidden = self.hidden(it);
-                if hidden.is_empty() {
-                    String::new()
-                } else {
-                    format!("Values not shown in the current columns:\n{}", hidden.join("\n"))
+                let mut say = Vec::new();
+                if r.len() > 1 {
+                    say.push(format!(
+                        "Items {}–{}: the waypoint MCS keeps for the tangent entry, then the loiter",
+                        r.start + 1,
+                        r.end
+                    ));
                 }
+                if !hidden.is_empty() {
+                    say.push(format!("Values not shown in the current columns:\n{}", hidden.join("\n")));
+                }
+                say.join("\n")
             }
+            Col::EntryTangent if takes_tangent_entry(it.item.command, self.family) => ENTRY_TANGENT.into(),
             Col::Command if !survey => {
                 catalog::command(it.item.command).map_or("Command not in MCS's list; parameters shown raw".into(), |c| c.description.into())
             }
@@ -878,7 +924,7 @@ impl Cx<'_> {
             Col::Alt => ground.unwrap_or_default(),
             Col::Frame if survey => [off.unwrap_or_default(), "Altitude frame of every survey waypoint"].join(" ").trim().into(),
             Col::Frame if has_alt(it) => {
-                let stop = if self.stops(r.start) { SPLINE_STOP } else { "" };
+                let stop = if self.stops(i) { SPLINE_STOP } else { "" };
                 [off.unwrap_or_default(), stop].join(" ").trim().into()
             }
             Col::Field(f) if !survey => {
@@ -891,7 +937,7 @@ impl Cx<'_> {
                 if let Some(g) = ground {
                     return format!("{g} ({})", def.hint);
                 }
-                match self.fallback(plan, r.start, f) {
+                match self.fallback(plan, i, f) {
                     Some(b) => format!("{} (P{}). 0: shows {}", def.hint, map.slot, b.source),
                     None if is_auto(f) || !map.choices.is_empty() => def.hint.into(),
                     None => format!("{} (P{})", def.hint, map.slot),
@@ -947,6 +993,7 @@ impl Cx<'_> {
             Col::Alt => format!("Alt ({})", u.label(Quantity::Alt)),
             Col::Frame => "Frame".into(),
             Col::Runway => "Runway".into(),
+            Col::EntryTangent => "Entry tangent".into(),
             Col::Leg => "Leg".into(),
             Col::Dist => format!("Dist ({})", u.label(Quantity::Dist)),
             Col::Bearing => "Bearing (°)".into(),
@@ -970,6 +1017,7 @@ impl Cx<'_> {
                 self.units.format.short()
             ),
             Col::Runway => "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway".into(),
+            Col::EntryTangent => ENTRY_TANGENT.into(),
             Col::Leg => "The leg's two waypoints".into(),
             Col::Dist => "Distance from the previous waypoint".into(),
             Col::Bearing => "Bearing from the previous waypoint (° true)".into(),
@@ -1054,10 +1102,16 @@ impl Cx<'_> {
     fn key_of(&self, plan: &Plan, line: &Line) -> Option<Key> {
         match line {
             Line::Home => Some(Key::Home),
-            Line::Items(r) => plan.doc(self.kind).rows().get(r.start).map(|r| Key::Row(r.uid)),
+            Line::Items(r) => {
+                let rows = plan.doc(self.kind).rows();
+                rows.get(main_row(rows, r)).map(|r| Key::Row(r.uid))
+            }
         }
     }
 }
+
+const ENTRY_TANGENT: &str = "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it \
+                             going the loiter's way round, and moves it with the loiter, its radius and direction";
 
 const SPLINE_STOP: &str = "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that \
                            change. To fly through, use Terrain on both sides, or Absolute / Relative on both.";
@@ -1296,10 +1350,13 @@ impl Table {
             for line in &cx.facts.lines {
                 let more = if col.is_leg() { 12.0 } else { 0.0 };
                 let w = match cx.body(plan, line, *col) {
-                    Body::Blank | Body::Na => continue,
+                    Body::Blank | Body::Na | Body::Check(_) => continue,
                     Body::Text(t) if *col == Col::Idx => {
                         let hidden = match line {
-                            Line::Items(r) if r.len() == 1 => !cx.hidden(&plan.doc(cx.kind).rows()[r.start]).is_empty(),
+                            Line::Items(r) => {
+                                let it = &plan.doc(cx.kind).rows()[r.end - 1];
+                                it.survey.is_none() && !cx.hidden(it).is_empty()
+                            }
                             _ => false,
                         };
                         self.text_width(ui, &t) + 20.0 + if hidden { 24.0 } else { 0.0 }
@@ -1339,7 +1396,7 @@ impl Table {
         for uid in uids {
             // As it is now: an altitude solved round locks may have moved it.
             let doc = plan.doc(cx.kind);
-            let Some(i) = doc.row_of(uid).filter(|i| doc.rows()[*i].survey.is_none()) else {
+            let Some(i) = doc.row_of(uid).filter(|i| !is_made(&doc.rows()[*i])) else {
                 continue;
             };
             let value = match cx.body(plan, &Line::Items(i..i + 1), col) {

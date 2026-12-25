@@ -30,12 +30,13 @@ use crate::heights::Heights;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
 use crate::mission::flown_path::flown_path;
-use crate::mission::geo::{LatLon, along_line, distance_m, great_circle_path};
+use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
-use crate::mission::jumps::{ExtraKind, leg_points};
+use crate::mission::jumps::leg_points;
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::runway;
 use crate::mission::runway_ui::DIMS;
+use crate::mission::spline::continuous;
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{block_start, path_of};
 use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
@@ -489,7 +490,9 @@ impl PlanLayer {
         self.curved |= as_flown;
         for (k, w) in a.path.windows(2).enumerate().filter(|_| !as_flown) {
             let Some(row) = w[1].row else { continue };
-            let line = leg_points(w[0].at(), w[1].at(), a.curves.get(&row).map(Vec::as_slice));
+            // A loiter left on its tangent: the leg starts there, not at the center.
+            let exit = w[0].row.and_then(|r| a.loiters.get(&r)?.tangent(w[1].at()));
+            let line = leg_points(exit.unwrap_or(w[0].at()), w[1].at(), a.curves.get(&row).map(Vec::as_slice));
             let follows = self.three_d && item(&w[1]).is_some_and(|it| it.frame == TERRAIN);
             let leg = if follows {
                 let z = item(&w[1]).map_or(0.0, |it| it.z);
@@ -498,6 +501,9 @@ impl PlanLayer {
                 rising(&line, alts[k], alts[k + 1])
             };
             // Each leg starts where the one before it ended.
+            if exit.is_some() {
+                pen.lift();
+            }
             let joined = pen.points.last().is_some_and(finite);
             let from = pen.points.len() - usize::from(joined);
             leg.into_iter().skip(usize::from(joined)).for_each(|p| pen.to(p));
@@ -518,22 +524,20 @@ impl PlanLayer {
             let k = a.path.partition_point(|p| p.row.is_none_or(|r| r <= row));
             k.checked_sub(1).and_then(|k| alts.get(k)).copied().unwrap_or(0.0)
         };
-        // Where a loiter is left is part of the line as flown.
-        for l in a.extra.iter().filter(|l| !(as_flown && l.kind == ExtraKind::Tangent)) {
+        for l in &a.extra {
             let (Some(&first), Some(&last)) = (l.points.first(), l.points.last()) else {
                 continue;
             };
             let end = |p: LatLon| heights.get(&[p.0.to_bits(), p.1.to_bits()]).copied().unwrap_or_else(|| of_row(l.index));
             let (za, zb) = (end(first), end(last));
             self.extra.push((l.index, rising(&l.points, za, zb)));
-            let Some(label) = &l.label else { continue };
             let point = |f: f64| along_line(&l.points, f).map(|(p, _)| at(p, (za + (zb - za) * f) as f32));
             let middle = point(0.5);
             self.labels.push(Label {
                 at: middle.unwrap_or_else(|| at(first, za as f32)),
                 arrow: middle.and_then(|m| Some([m, point(0.8)?, point(0.85)?])),
-                text: label.text.clone(),
-                title: label.title.clone(),
+                text: l.label.text.clone(),
+                title: l.label.title.clone(),
             });
         }
         for c in &a.circles {
@@ -544,10 +548,15 @@ impl PlanLayer {
             }
             self.circle_alts.push(z);
             if let Some(way) = c.direction {
+                let arc = a.arcs.get(&c.index).filter(|_| c.kind == RadiusKind::Loiter);
+                let turned = |p: &[LatLon]| (bearing_deg(c.at, p[1]) - bearing_deg(c.at, p[0]) + 540.0).rem_euclid(360.0) - 180.0;
+                let whole = if way == LoiterDirection::Ccw { -360.0 } else { 360.0 };
+                let (from, sweep) = arc.map_or((0.0, whole), |p| (bearing_deg(c.at, p[0]), p.windows(2).map(turned).sum()));
                 self.loiters.push(Loiter {
                     at: at(c.at, z),
                     radius: c.radius * per_meter(c.at.0),
-                    left: way == LoiterDirection::Ccw,
+                    from: from.to_radians(),
+                    sweep: sweep.to_radians(),
                     opacity: if c.assumed {
                         0.35
                     } else if c.from_param {
@@ -626,7 +635,10 @@ impl PlanLayer {
             if r / now.px < 1.5 {
                 continue; // a dot under its marker
             }
-            if c.radius <= 5000.0 {
+            if let Some(arc) = now.a.arcs.get(&c.index).filter(|_| c.kind == RadiusKind::Loiter) {
+                let arc: Vec<At> = continuous(arc).into_iter().map(|p| at(p, *z)).collect();
+                pen.piece(dashed(&arc, d));
+            } else if c.radius <= 5000.0 {
                 let period = d.period / now.px;
                 dashed_circle(pen, at(c.at, *z), r, now.px, period, (d.to - d.from) / d.period, most);
             } else {
@@ -648,7 +660,7 @@ impl PlanLayer {
         for row in rows {
             let leg = self.legs.get(&row).map(|r| &self.path[r.clone()]);
             let lines = self.extra.iter().filter(|(r, l)| *r == row && l.len() > 1);
-            // A jump's or the return's row has no leg of its own; a loiter's tangent isn't its leg.
+            // A jump's or the return's row has no leg of its own.
             let own = leg.into_iter().chain(lines.map(|(_, l)| l.as_slice()).filter(|_| leg.is_none()));
             own.for_each(|l| pen.piece(simpler(l, now.px * 0.75)));
         }

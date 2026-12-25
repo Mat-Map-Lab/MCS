@@ -65,6 +65,12 @@ pub fn radius_ignored(command: u16, field: &str, family: u8) -> bool {
     command == LOITER_TIME && field == "radius" && family == PLANE
 }
 
+/// The radius (m) of a LOITER_TURNS as ArduPlane keeps it: whole tens of meters over 255 m, 2550 m
+/// at most.
+pub fn loiter_radius_flown(r: f64) -> f64 {
+    if r > 255.0 { ((r / 10.0).floor() * 10.0).min(2550.0) } else { r }
+}
+
 fn plane_loiter(wp_loiter_rad: f64) -> f64 {
     let r = wp_loiter_rad.abs();
     if r <= 1.0 { PLANE_LOITER_DEFAULT } else { r }

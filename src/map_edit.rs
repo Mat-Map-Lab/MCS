@@ -24,7 +24,7 @@ use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{self, LIVE_POINTS};
 use crate::mission::tools::{Area, Tool, show_list};
 use crate::mission::{layers, survey_ui};
-use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle};
+use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle, is_made};
 use crate::theme;
 
 pub use crate::mission::home_ground::HomeGround;
@@ -638,8 +638,8 @@ impl MissionLayer {
         if let Some((k, row)) = hit.row() {
             let r = plan.doc(k).rows().get(row)?;
             let uid = r.uid;
-            // Made from its survey's settings.
-            if r.survey.is_some() {
+            // Made from its survey's settings, or its loiter's.
+            if is_made(r) {
                 return None;
             }
             if !plan.doc(k).selected().contains(&uid) {

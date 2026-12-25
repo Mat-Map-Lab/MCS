@@ -51,7 +51,7 @@ const FAMILIES: [(u8, &str); 4] = [
 
 impl Target {
     /// Of the vehicle connected, when its firmware says one.
-    fn own_family(self) -> Option<u8> {
+    pub fn own_family(self) -> Option<u8> {
         self.sysid?;
         match self.firmware {
             Firmware::ArduPlane => Some(catalog::PLANE),
@@ -599,7 +599,7 @@ impl MissionPanel {
             ui.strong(format!("SYS {id} · {:?}", target.firmware));
         }
         if target.own_family().is_none() {
-            families(ui);
+            families(ui, plan);
         }
         self.transfers(ui, plan, c, target, k);
         ui.separator();
@@ -966,13 +966,13 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
 }
 
 /// The family planned for, while no vehicle says it.
-fn families(ui: &mut Ui) {
+fn families(ui: &mut Ui, plan: &mut Plan) {
     let now = plan::FAMILY.get();
     let name = FAMILIES.iter().find(|f| f.0 == now).map_or("", |f| f.1);
     let r = egui::ComboBox::from_id_salt("family").selected_text(name).width(130.0).show_ui(ui, |ui| {
         for (id, name) in FAMILIES {
             if ui.selectable_label(id == now, name).clicked() {
-                plan::FAMILY.set(&id);
+                plan.set_manual_family(id);
             }
         }
     });

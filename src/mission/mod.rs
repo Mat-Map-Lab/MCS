@@ -30,5 +30,6 @@ pub mod survey;
 pub mod survey_rows;
 pub mod survey_ui;
 pub mod table;
+pub mod tangent;
 pub mod terrain_legs;
 pub mod tools;

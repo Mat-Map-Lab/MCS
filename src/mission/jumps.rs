@@ -1,6 +1,6 @@
-//! The mission's dashed orange lines, on the 2D maps and in 3D alike: each DO_JUMP's line back to
-//! its target, each loiter's exit tangent to the next waypoint, and the leg back after a
-//! RETURN_TO_LAUNCH; the jumps and the return labeled. As the app's src/mission/jumps.ts and
+//! The mission's dashed orange lines, on the 2D maps and in 3D alike, labeled: each DO_JUMP's line
+//! back to its target and the leg back after a RETURN_TO_LAUNCH. (A loiter's exit tangent is no such
+//! line: it is always flown, so the path's own leg starts there.) As the app's src/mission/jumps.ts and
 //! extraLines.ts.
 
 use std::collections::HashMap;
@@ -9,8 +9,8 @@ use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::COPTER;
 
 use super::geo::{LatLon, great_circle_path, home_set, path};
-use super::radii::{RadiusCircle, mission_tangents};
 use super::spline::{continuous, jump_curve};
+use super::terrain_legs::LoiterPaths;
 use crate::plan::{Item, get_field, has_position};
 
 /// From the waypoint the vehicle has just reached when the jump runs (else home) to where it jumps
@@ -72,21 +72,13 @@ pub struct ReturnLeg {
     pub rally: Option<usize>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExtraKind {
-    Jump,
-    Tangent,
-    Return,
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExtraLine {
     /// The row it belongs to.
     pub index: usize,
-    pub kind: ExtraKind,
     pub points: Vec<LatLon>,
-    /// Jumps and the return: a label at the middle, an arrowhead near the end.
-    pub label: Option<LineLabel>,
+    /// At the middle, with an arrowhead near the end.
+    pub label: LineLabel,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -134,7 +126,7 @@ pub fn extra_lines(
     home: Option<&MissionItem>,
     rows: &[Item],
     family: u8,
-    circles: &[RadiusCircle],
+    loiters: &LoiterPaths,
     jumps: &[JumpLine],
     flown: &HashMap<usize, Vec<LatLon>>,
     back: Option<&ReturnLeg>,
@@ -146,25 +138,19 @@ pub fn extra_lines(
             .get(&j.index)
             .cloned()
             .or_else(|| jump_curve(&path, rows, j.from_row, j.to_row, family == COPTER));
+        // Right after a loiter it jumps from where that is left, not its center.
+        let exit = j.from_row.and_then(|r| loiters.get(&r)?.exit);
         ExtraLine {
             index: j.index,
-            kind: ExtraKind::Jump,
-            points: leg_points(j.from, j.to, curve.as_deref()),
-            label: Some(jump_label(j)),
+            points: leg_points(exit.unwrap_or(j.from), j.to, curve.as_deref()),
+            label: jump_label(j),
         }
     };
     let mut out: Vec<ExtraLine> = jumps.iter().map(jump).collect();
-    out.extend(mission_tangents(rows, family, circles).iter().map(|t| ExtraLine {
-        index: t.index,
-        kind: ExtraKind::Tangent,
-        points: leg_points(t.from, t.to, None),
-        label: None,
-    }));
     out.extend(back.map(|r| ExtraLine {
         index: r.row,
-        kind: ExtraKind::Return,
         points: leg_points(r.from, r.to, None),
-        label: Some(return_label(r, rally_read)),
+        label: return_label(r, rally_read),
     }));
     out
 }
@@ -172,7 +158,11 @@ pub fn extra_lines(
 #[cfg(test)]
 mod tests {
     use mcs_mission::DO_JUMP;
+    use mcs_mission::mission_commands::PLANE;
 
+    use super::super::geo::distance_m;
+    use super::super::radii::mission_radii;
+    use super::super::terrain_legs::loiter_paths;
     use super::*;
 
     fn row(command: u16, lat: f64, param1: f64, param2: f64) -> Item {
@@ -193,6 +183,20 @@ mod tests {
             entry_point: false,
             poly: None,
         }
+    }
+
+    #[test]
+    fn a_jump_starts_where_the_loiter_before_it_is_left() {
+        let (mut loiter, mut jump) = (row(18, 40.02, 0.5, 0.0), row(DO_JUMP, 0.0, 1.0, 1.0));
+        (loiter.item.param3, loiter.item.param4) = (100.0, 1.0);
+        jump.item.y = 0.0;
+        let rows = [row(16, 40.0, 0.0, 0.0), loiter, jump];
+        let loiters = loiter_paths(&rows, PLANE, &mission_radii(&rows, PLANE, &|_| None));
+        let jumps = mission_jumps(None, &rows, PLANE, 1);
+        let lines = extra_lines(None, &rows, PLANE, &loiters, &jumps, &HashMap::new(), None, true);
+        let from = lines[0].points[0];
+        assert!((distance_m((40.02, -87.0), from) - 100.0).abs() < 0.1);
+        assert!(from.1 > -87.0, "clockwise, southward: on the east side");
     }
 
     #[test]
@@ -219,12 +223,8 @@ mod tests {
             to: (40.0, -87.0),
             rally: None,
         };
-        let lines = extra_lines(None, &rows, COPTER, &[], &jumps, &HashMap::new(), Some(&back), false);
-        let labels: Vec<_> = lines
-            .iter()
-            .filter_map(|l| l.label.as_ref())
-            .map(|l| (l.text.as_str(), l.title.as_str()))
-            .collect();
+        let lines = extra_lines(None, &rows, COPTER, &LoiterPaths::new(), &jumps, &HashMap::new(), Some(&back), false);
+        let labels: Vec<_> = lines.iter().map(|l| (l.label.text.as_str(), l.label.title.as_str())).collect();
         assert_eq!(labels[0], ("5 ↪ 2 ×1", "DO_JUMP (item 5): back to item 2, 1 time"));
         assert_eq!(labels[1], ("6 ↪ 1 ∞", "DO_JUMP (item 6): back to item 1, forever"));
         assert_eq!(labels[2].0, "8 ↪ H");

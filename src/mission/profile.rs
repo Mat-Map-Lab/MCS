@@ -10,7 +10,6 @@ use mcs_mission::MissionItem;
 use super::geo::{LatLon, bearing_deg, distance_m, home_set};
 use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
-use super::radii::LoiterDirection;
 use super::terrain_legs::*;
 use crate::plan::{ABSOLUTE, Item, TERRAIN};
 
@@ -83,16 +82,14 @@ pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine],
         let (Some(l), Some(bearing)) = (loiters.get(&v.to), v.bearing) else {
             continue;
         };
-        // Once round, in the direction flown; on to the exit point.
+        // As far round as it is flown; on to the exit point.
         let c = &l.circle;
-        let dir = if c.direction == Some(LoiterDirection::Ccw) { -1.0 } else { 1.0 };
-        let extra = l.exit.map_or(0.0, |e| (dir * (bearing_deg(c.at, e) - bearing)).rem_euclid(360.0));
         let lap = RouteLeg {
             from: Some(v.to),
             to: v.to,
             a: v.b,
             b: v.leave,
-            samples: arc_samples(c.at, c.radius, bearing, dir * (360.0 + extra)),
+            samples: arc_samples(c.at, c.radius, bearing, l.sweep(v.exit, bearing)),
             s0,
             sloped: false,
             slope_drop: false,
@@ -486,7 +483,7 @@ mod tests {
         const R: f64 = 300.0;
         let rows = [item(18, 40.0, -86.98, 100.0, RELATIVE), wp(40.02, -86.98, 100.0)];
         let c = [circle(&rows, 0, R)];
-        let l = legs(&rows, &[], &paths(&c, None));
+        let l = legs(&rows, &[], &paths(&c, false));
         assert_eq!(
             l.iter().map(|l| (l.from, l.to, l.lap)).collect::<Vec<_>>(),
             [(None, 0, false), (Some(0), 0, true), (Some(0), 1, false)]
@@ -501,16 +498,16 @@ mod tests {
         assert_eq!(p.waypoints.iter().map(|w| w.row).collect::<Vec<_>>(), [None, Some(0), Some(1)]);
         near(lowest(&p), 20.0, 0.5);
         near(lowest(&fly(plain(&rows), hill, None)), 150.0, 0.5);
-        // From the west side clockwise to an exit in the east: half a turn more.
-        let on = legs(&rows, &[], &paths(&c, Some((40.0005, -86.9765))));
-        near(on[1].length() / l[1].length(), 1.5, 0.05);
+        // From the west side clockwise to an exit in the north: a quarter turn more.
+        let on = legs(&rows, &[], &paths(&c, true));
+        near(on[1].length() / l[1].length(), 1.25, 0.01);
     }
 
     #[test]
     fn loiter_to_alt_climbs_over_its_lap() {
         // Terrain 50 over 200 m ground (250 AMSL), then a Relative 200 LOITER_TO_ALT over 400 m.
         let rows = [item(16, 40.0, -86.99, 50.0, TERRAIN), item(31, 40.0, -86.98, 200.0, RELATIVE)];
-        let l = legs(&rows, &[], &paths(&[circle(&rows, 1, 300.0)], None));
+        let l = legs(&rows, &[], &paths(&[circle(&rows, 1, 300.0)], false));
         let p = fly(l.clone(), |p| if p.1 < -86.985 { 200.0 } else { 400.0 }, None);
         near(on(&p, 1).last().unwrap().alt.unwrap(), 250.0, 1e-6);
         let lap = on(&p, 2);

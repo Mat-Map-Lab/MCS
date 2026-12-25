@@ -46,8 +46,9 @@ pub struct Loiter {
     pub at: At,
     /// World units.
     pub radius: f64,
-    /// Counter-clockwise.
-    pub left: bool,
+    /// Where on it it is flown from (radians from north), and how far round (+ clockwise).
+    pub from: f64,
+    pub sweep: f64,
     pub opacity: f32,
 }
 
@@ -236,11 +237,10 @@ impl PlanLayer {
             if r < 13.0 || !clip.expand(r * if self.three_d { 2.0 } else { 1.0 }).contains(center) {
                 continue;
             }
-            let around = std::f64::consts::TAU;
-            let n = (around as f32 * r / SPACING).round().clamp(1.0, 2000.0) as usize;
-            let way = if l.left { -1.0 } else { 1.0 };
+            let n = (l.sweep.abs() as f32 * r / SPACING).round().clamp(1.0, 2000.0) as usize;
+            let way = l.sweep.signum();
             for k in 0..n {
-                let angle = way * around * (k as f64 + 0.5) / n as f64;
+                let angle = l.from + l.sweep * (k as f64 + 0.5) / n as f64;
                 let Some(p) = on(angle).filter(|p| clip.contains(*p)) else { continue };
                 let Some(ahead) = on(angle + way * f64::from((4.0 / r).min(0.2))) else {
                     continue;

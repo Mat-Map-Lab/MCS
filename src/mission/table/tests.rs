@@ -234,3 +234,29 @@ fn waypoints_are_held_on_a_runway() {
     let legs = h.plan.legs().to_vec();
     assert!(set_by(&h.plan, 2, LockAttr::Aoc, &legs).is_some());
 }
+
+#[test]
+fn a_tangent_entry_is_ticked_and_shown_as_one_row() {
+    let mut p = plan();
+    p.family = mcs_mission::mission_commands::PLANE;
+    let uid = p.uid(1);
+    p.set_command(Mission, uid, 18, None);
+    let (mut h, mut draw) = (Hand::new(p), shown());
+    h.idle(&mut draw);
+    assert!(h.shows("Entry tangent"));
+    let tick = |h: &Hand| Pos2::new(h.find("Entry tangent").x, h.find("LOITER_TURNS").y);
+    let at = tick(&h);
+    h.click_at(at, &mut draw);
+    h.idle(&mut draw);
+    assert_eq!(h.plan.rows().len(), 4);
+    assert!(h.shows("2–3") && !h.shows("Item 2"), "one row, both items' numbers");
+    let row = h.plan.rows()[2].clone();
+    assert!(row.tangent_entry && row.item.command == 18 && h.plan.rows()[1].entry_point);
+    // Its altitude is the loiter's.
+    h.retype("110", "150", &mut draw);
+    h.enter(&mut draw);
+    assert_eq!(h.plan.rows()[2].item.z, 150.0);
+    let at = tick(&h);
+    h.click_at(at, &mut draw);
+    assert_eq!(h.plan.rows().len(), 3);
+}
