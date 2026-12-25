@@ -2,6 +2,7 @@
 
 MCS (Mission Control System): ArduPilot / PX4 ground station; Rust with egui and wgpu; Windows first.
 Code maps: `docs/architecture.md` (crates), `docs/frontend.md` (the app, `src/`); commands: CONTRIBUTING.md.
+What is still missing against the earlier app, and who has started what: `docs/parity.md` (keep it current).
 The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts` / `.tsx` mean it.
 
 ## Hard rules (and what enforces each; "review" = nothing automatic)
