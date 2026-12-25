@@ -30,7 +30,8 @@ permissions:
 
 concurrency:
   group: planner-image-${{ github.ref }}
-  cancel-in-progress: false
+  # A new push to a PR replaces its running build; a release's always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:

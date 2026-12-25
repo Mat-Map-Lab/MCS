@@ -31,6 +31,17 @@ updates:
       day: monday
     cooldown:
       default-days: 7
+    # Their versions must be the ones eframe (and its wgpu) uses, so they are updated by hand with
+    # eframe. Security updates still come.
+    ignore:
+      - dependency-name: wgpu
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: winit
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: windows
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: windows-core
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
       egui:
         patterns: ["eframe", "egui*"]

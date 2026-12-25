@@ -35,8 +35,10 @@ cargo run --release
 
 The first build takes a few minutes. `cargo run --release -- --help` lists the options.
 
-- **Without building:** every pull request's checks keep a Windows program (`mcs-windows`, under
-  Artifacts on the run's page).
+- **Without building:** the [nightly](https://github.com/Mat-Map-Lab/MCS/releases/tag/nightly) is built
+  from `main` every night it changes. For a branch, a maintainer can run
+  `gh workflow run check.yml --ref <branch> -f packages=true`: its packages are under Artifacts on the
+  run's page.
 - **The simulator** (SIMULATE screen, Windows): `node scripts/fetch-sitl.mjs` brings ArduPilot's
   programs once, for use offline; else MCS downloads them when you start it.
 - **While changing code:** `node scripts/dev.mjs` rebuilds and reopens MCS on every change.
