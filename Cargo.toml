@@ -60,6 +60,7 @@ rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 winresource = { version = "0.1", default-features = false }
 
 # The Linux packages, made by scripts/package.mjs, which puts their files in packaging/stage/. The
+# program is /usr/lib/MCS/mcs and its command `mcs-gcs`: /usr/bin/mcs is Mono's C# compiler. The
 # window system's libraries are loaded when MCS starts, so the packagers can't see them.
 [package.metadata.deb]
 name = "mcs"
@@ -69,7 +70,8 @@ section = "science"
 depends = "libc6, libgcc-s1, libudev1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libegl1"
 recommends = "libvulkan1, mesa-vulkan-drivers, xdg-desktop-portal"
 assets = [
-    ["packaging/stage/usr/bin/mcs", "usr/bin/", "755"],
+    ["packaging/stage/usr/bin/mcs-gcs", "usr/bin/", "755"],
+    ["packaging/stage/usr/lib/MCS/mcs", "usr/lib/MCS/", "755"],
     ["packaging/stage/usr/lib/MCS/bin/*", "usr/lib/MCS/bin/", "755"],
     ["packaging/stage/usr/lib/MCS/*.txt", "usr/lib/MCS/", "644"],
     ["packaging/stage/usr/share/**/*", "usr/share/", "644"],
@@ -80,7 +82,8 @@ name = "mcs"
 license = "GPL-3.0-or-later"
 summary = "Ground control station for ArduPilot and PX4 vehicles"
 assets = [
-    { source = "packaging/stage/usr/bin/mcs", dest = "/usr/bin/mcs", mode = "755" },
+    { source = "packaging/stage/usr/bin/mcs-gcs", dest = "/usr/bin/mcs-gcs", mode = "755" },
+    { source = "packaging/stage/usr/lib/MCS/mcs", dest = "/usr/lib/MCS/mcs", mode = "755" },
     { source = "packaging/stage/usr/lib/MCS/bin/*", dest = "/usr/lib/MCS/bin/", mode = "755" },
     { source = "packaging/stage/usr/lib/MCS/*.txt", dest = "/usr/lib/MCS/", mode = "644" },
     { source = "packaging/stage/usr/share/applications/MCS.desktop", dest = "/usr/share/applications/MCS.desktop", mode = "644" },
@@ -101,6 +104,11 @@ libX11-xcb = "*"
 libXcursor = "*"
 libXi = "*"
 libglvnd-egl = "*"
+
+[package.metadata.generate-rpm.recommends]
+vulkan-loader = "*"
+mesa-vulkan-drivers = "*"
+xdg-desktop-portal = "*"
 
 # Decoding tiles and reading logs unoptimized is slow: dependencies are always optimized, and so
 # are the crates that do that work.

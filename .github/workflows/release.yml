@@ -181,7 +181,7 @@ jobs:
             fi
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
-            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\`. No simulators yet."
             echo "- **macOS**: builds are temporarily paused."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."

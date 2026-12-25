@@ -176,7 +176,8 @@ function portable() {
 /** The tree both packages install; Cargo.toml lists it under packaging/stage/. */
 function stageLinux() {
   const stage = fresh(path.join(PACKAGING, "stage"));
-  copy(built, path.join(stage, "usr/bin/mcs"));
+  copy(built, path.join(stage, "usr/lib/MCS/mcs"));
+  copy(path.join(PACKAGING, "linux/mcs-gcs"), path.join(stage, "usr/bin/mcs-gcs"));
   common(path.join(stage, "usr/lib/MCS"));
   copy(path.join(PACKAGING, "linux/MCS.desktop"), path.join(stage, "usr/share/applications/MCS.desktop"));
   for (const [size, icon] of Object.entries({ "32x32": "32x32", "128x128": "128x128", "256x256@2": "128x128@2x" }))

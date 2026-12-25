@@ -94,10 +94,28 @@ jobs:
         run: node scripts/set-version.mjs "$VERSION"
       - name: Build (.deb, .rpm)
         run: node scripts/package.mjs deb rpm
-      - name: The .deb installs, and the program finds its libraries
+      # Beside Mono, which Mission Planner's users have, and whose compiler is /usr/bin/mcs too.
+      - name: The .deb installs beside Mono, and MCS starts
         run: |
+          mkdir -p pictures
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-mcs xvfb
+          mono=$(sha256sum /usr/bin/mcs)
           sudo apt-get install -y ./target/package/deb/*.deb
-          mcs --help
+          [ "$(sha256sum /usr/bin/mcs)" = "$mono" ]
+          sh packaging/linux/test.sh "$PWD/pictures/deb.png"
+      - name: So does the .rpm, on Fedora
+        run: |
+          docker run --rm -v "$PWD:/mcs" -w /mcs fedora:43 sh -euc '
+            dnf install -y -q mono-core xorg-x11-server-Xvfb mesa-vulkan-drivers
+            dnf install -y -q ./target/package/rpm/*.rpm
+            sh packaging/linux/test.sh /mcs/pictures/rpm.png'
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-pictures
+          path: pictures
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: linux
