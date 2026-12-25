@@ -113,7 +113,7 @@ fn groups() -> Vec<Group> {
             pages: vec![
                 page("settings", "General", general, general::General::default()).find(
                     "settings colors position format coordinates utm mgrs caution distance clearance gcs id data folder terrain radius memory spoken alerts voice speech \
-                 sleep reconnect telemetry logs tlog record recording",
+                 sleep reconnect telemetry logs tlog record recording frame rate fps vsync refresh limit",
                 ),
                 page(
                     "profiles",
