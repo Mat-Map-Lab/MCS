@@ -47,6 +47,7 @@ impl Data {
 
 pub struct Reader(Infallible);
 
+#[allow(dead_code)] // no Reader ever makes one
 pub enum Read {
     Frame(f64, ()),
     Nothing,
