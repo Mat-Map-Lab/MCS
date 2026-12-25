@@ -623,7 +623,7 @@ impl MissionPanel {
             ui.strong(format!("SYS {id} · {:?}", target.firmware));
         }
         if target.own_family().is_none() {
-            families(ui, plan);
+            together(ui, "family", |ui| families(ui, plan));
         }
         if edition() != Edition::Planner {
             self.transfers(ui, plan, c, target, k);
@@ -750,7 +750,11 @@ impl MissionPanel {
             self.save(Save::Plan, plan, target, true, &ctx);
         }
         let mut export = None;
-        ui.add_enabled_ui(idle, |ui| {
+        // As one: in a nested `Ui` the button would squeeze into what the row has left, a letter per line.
+        together(ui, "export", |ui| {
+            if !idle {
+                ui.disable();
+            }
             let hint = "Save files for other programs (surveys become plain waypoints; locks and overlays aren't in them)";
             let menu = ui.menu_button("Export ▾", |ui| {
                 let items = [
@@ -1022,6 +1026,8 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
         plan.redo(k);
     }
     let hint = format!("Remove every item from the {} (Undo brings it back)", noun(k));
+    let size = vec2(62.0, ui.spacing().interact_size.y);
+    room_for(ui, size.x);
     ui.add_enabled_ui(!plan.doc(k).rows().is_empty(), |ui| {
         let ask = Confirm {
             id: ui.scope_id().with(("clear", index(k))),
@@ -1030,7 +1036,7 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
             how: How::As("missionClear"),
             fill: t.danger_dim,
             border: t.danger,
-            size: vec2(62.0, ui.spacing().interact_size.y),
+            size,
         };
         if ask.ui(ui, &hint) {
             plan.clear(k);
