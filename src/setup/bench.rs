@@ -28,7 +28,7 @@ pub struct Bench {
     snapshot: Snapshot,
     world: Arc<Mutex<World>>,
     page: Option<Page>,
-    texts: Vec<(String, Rect)>,
+    pub texts: Vec<(String, Rect)>,
 }
 
 impl Bench {

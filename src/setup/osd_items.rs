@@ -1,21 +1,26 @@
 //! VEHICLE > OSD, the logic (src/vehicle/osd.ts): ArduPilot's on-screen display, the overlay on the
 //! FPV video. Which screens and items the vehicle has comes from its parameters (OSDn_<ITEM>_EN /
 //! _X / _Y), so an item MCS doesn't know works too; what an item looks like in the preview is only
-//! a rough sample. Screens, positions and grids:
-//! https://ardupilot.org/plane/docs/common-osd-overview.html; resolutions: OSDn_TXT_RES in
-//! https://ardupilot.org/plane/docs/parameters.html.
+//! a rough sample. The rules are from ArduPilot's documentation: "wiki" below is
+//! https://ardupilot.org/plane/docs/common-osd-overview.html, "MSP wiki"
+//! https://ardupilot.org/plane/docs/common-msp-osd-overview-4.2.html, and "parameters"
+//! https://ardupilot.org/plane/docs/parameters.html. They don't say how wide an item is.
 
 use std::collections::BTreeMap;
 
 pub use crate::vehicle::status::Get;
 
-/// The layout screens. OSD5 / OSD6 are ArduPilot's parameter menus (other parameters).
+/// The layout screens (wiki, "Screens and screen switching"). OSD5 / OSD6 are the parameter menus:
+/// https://ardupilot.org/plane/docs/common-paramosd.html.
 pub const SCREENS: std::ops::RangeInclusive<u8> = 1..=4;
 
-/// OSD_TYPE / OSD_TYPE2: MSP, where the goggles or the air unit draw the items themselves.
+/// OSD_TYPE / OSD_TYPE2 (parameters): MSP, where the goggles draw the items themselves.
 const MSP: f64 = 3.0;
-/// OSD_TYPE / OSD_TYPE2: MSP DisplayPort, the only one with HD text resolutions.
+/// OSD_TYPE / OSD_TYPE2 (parameters): MSP DisplayPort, the only one with HD text resolutions.
 const MSP_DISPLAYPORT: f64 = 5.0;
+/// SERIALn_PROTOCOL (parameters) of an OSD fed by MSP telemetry: MSP, and DJI FPV.
+const PORT_MSP: f64 = 32.0;
+const PORT_DJI: f64 = 33.0;
 
 /// Columns and rows of characters.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -24,14 +29,14 @@ pub struct Grid {
     pub rows: i32,
 }
 
-/// OSDn_TXT_RES, by value.
+/// OSDn_TXT_RES, by value (parameters).
 const RESOLUTIONS: [Grid; 4] = [
     Grid { cols: 30, rows: 16 },
     Grid { cols: 50, rows: 18 },
     Grid { cols: 60, rows: 22 },
     Grid { cols: 53, rows: 20 },
 ];
-/// Rows an analog NTSC picture shows of the 16 (PAL shows all).
+/// Rows an analog NTSC picture shows of the 16; PAL shows all (wiki, "Panel items").
 pub const NTSC_ROWS: i32 = 13;
 
 fn is_type(get: Get<'_>, kind: f64) -> bool {
@@ -88,7 +93,7 @@ pub fn items<'a>(screen: u8, names: impl IntoIterator<Item = &'a str>, get: Get<
 }
 
 /// Roughly what an item draws: its lines, and where its position is in them (most items start at
-/// their position; the horizon and the compass are centered on it).
+/// their position). That the horizon and the compass are centered on it isn't documented.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sample {
     pub lines: Vec<String>,
@@ -96,7 +101,8 @@ pub struct Sample {
     pub dy: i32,
 }
 
-/// One line starting at the item's position.
+/// One line starting at the item's position. What each shows is from the wiki's "List of OSD Panels"
+/// and the parameters; how it is written, and so how wide it is, is MCS's own guess.
 fn sample_text(id: &str) -> Option<&'static str> {
     Some(match id {
         "ALTITUDE" => " 120m",
@@ -162,7 +168,8 @@ fn sample_text(id: &str) -> Option<&'static str> {
     })
 }
 
-/// Rows of the sidebars without OSD_SB_V_EXT, and the columns between them without OSD_SB_H_OFS.
+/// Rows of the sidebars without OSD_SB_V_EXT, and the columns between them without OSD_SB_H_OFS: a
+/// guess, no document gives them. What the two parameters add is documented (parameters).
 const SIDEBAR_ROWS: usize = 7;
 const SIDEBAR_GAP: usize = 16;
 
@@ -179,6 +186,7 @@ pub fn sample(id: &str, get: Get<'_>) -> Sample {
         "SIDEBARS" => {
             // A wrong value read from the vehicle must not ask for a huge preview.
             let more = |name: &str| get(name).unwrap_or(0.0).clamp(0.0, 60.0) as usize;
+            // Longer "equally both above and below".
             let rows = SIDEBAR_ROWS + 2 * more("OSD_SB_V_EXT");
             let at = SIDEBAR_GAP + more("OSD_SB_H_OFS");
             let line = |i| match i == rows / 2 {
@@ -203,14 +211,43 @@ impl Sample {
     }
 }
 
-/// Items documented "(MSP OSD only)" (OSDn_POWER_EN… in
-/// https://ardupilot.org/plane/docs/parameters.html): the other OSD types never draw them, though
-/// most are on by default, all at the same position as RSSI.
+/// Items documented "(MSP OSD only)" (parameters, OSDn_POWER_EN…; "MSPOSD only" in the wiki).
 const MSP_ONLY: [&str; 7] = ["CRSSHAIR", "HOMEDIST", "HOMEDIR", "POWER", "CELLVOLT", "BATTBAR", "ARMING"];
 
-/// The vehicle's OSD type can draw this item.
+/// Items an OSD drawing from plain MSP telemetry shows (MSP wiki, "OSD Panels Available with MSP
+/// telemetry OSDs"), and STATS, which changes what the others show there.
+const MSP_TELEMETRY: [&str; 29] = [
+    "ALTITUDE", "ARMING", "ASPEED", "BAT_VOLT", "BATTBAR", "BATUSED", "CELLVOLT", "CLK", "CRSSHAIR", "CURRENT", "ESCTEMP", "FLTMODE", "GPSLAT", "GPSLONG",
+    "GSPEED", "HEADING", "HOMEDIR", "HOMEDIST", "HORIZON", "MESSAGE", "PITCH", "POWER", "ROLL", "RSSI", "SATS", "SIDEBARS", "STATS", "VSPEED", "WIND",
+];
+
+fn has_port(get: Get<'_>, protocol: f64) -> bool {
+    (0..=9).any(|n| get(&format!("SERIAL{n}_PROTOCOL")) == Some(protocol))
+}
+
+/// One of the vehicle's OSDs can draw this item. MSP telemetry also runs beside another OSD type,
+/// for a serial port set to it (wiki, "Second OSD").
 pub fn drawable(id: &str, get: Get<'_>) -> bool {
-    !MSP_ONLY.contains(&id) || is_type(get, MSP)
+    !MSP_ONLY.contains(&id) || is_type(get, MSP) || has_port(get, PORT_MSP) || has_port(get, PORT_DJI)
+}
+
+/// What to know about an item where the only OSD is one drawing from plain MSP telemetry. DJI's own
+/// protocol can show every item, each at its position (MSP wiki).
+pub fn telemetry_note(id: &str, get: Get<'_>) -> Option<&'static str> {
+    let others = ["OSD_TYPE", "OSD_TYPE2"].iter().any(|n| get(n).is_some_and(|v| v != 0.0 && v != MSP));
+    if others || !has_port(get, PORT_MSP) || has_port(get, PORT_DJI) {
+        return None;
+    }
+    match id {
+        "ASPEED" => Some("MSP OSD: airspeed is shown at GSPEED's position, in its place"),
+        "WIND" => Some("MSP OSD: wind is shown within MESSAGE"),
+        _ => (!MSP_TELEMETRY.contains(&id)).then_some("Not shown by an OSD on a port set to MSP (32)"),
+    }
+}
+
+/// Two OSDs of one type: the vehicle's pre-arm check refuses that (wiki, "Second OSD").
+pub fn same_type_twice(get: Get<'_>) -> bool {
+    get("OSD_TYPE").is_some_and(|v| v != 0.0 && get("OSD_TYPE2") == Some(v))
 }
 
 /// Items meant to have others drawn over them.
@@ -282,7 +319,7 @@ pub fn reset_writes(screen: u8, names: &[&str], get: Get<'_>, default: Get<'_>) 
     all.iter().flat_map(one).collect()
 }
 
-/// The settings every screen shares, by section: the parameter and its label.
+/// The settings every screen shares, by section: the parameter and its label (parameters).
 pub const SHARED: [(&str, &[(&str, &str)]); 3] = [
     (
         "Display",
@@ -316,8 +353,8 @@ pub const SHARED: [(&str, &[(&str, &str)]); 3] = [
             ("OSD_W_AVGCELLV", "Cell voltage"),
             ("OSD_W_ACRVOLT", "Resting cell voltage"),
             ("OSD_W_RSSI", "RSSI"),
-            ("OSD_W_LQ", "Link quality"),
-            ("OSD_W_SNR", "Link SNR"),
+            ("OSD_W_LQ", "Link quality (RC_LQ)"),
+            ("OSD_W_SNR", "Link SNR (RC_SNR)"),
             ("OSD_W_NSAT", "Satellites"),
             ("OSD_W_TERR", "Height above terrain"),
         ],
@@ -390,6 +427,25 @@ mod tests {
         let can = |id, p: Values<'_>| drawable(id, &of(p));
         assert!(!can("BATTBAR", &[("OSD_TYPE", 1.0)]) && !can("BATTBAR", &[("OSD_TYPE", 5.0)]));
         assert!(can("BATTBAR", &[("OSD_TYPE", 1.0), ("OSD_TYPE2", 3.0)]) && can("RSSI", &[("OSD_TYPE", 1.0)]));
+        // MSP telemetry beside the built-in OSD.
+        assert!(can("BATTBAR", &[("OSD_TYPE", 1.0), ("SERIAL2_PROTOCOL", 32.0)]));
+        assert!(!can("BATTBAR", &[("OSD_TYPE", 5.0), ("SERIAL2_PROTOCOL", 42.0)]));
+    }
+
+    #[test]
+    fn plain_msp_telemetry_shows_fewer_items() {
+        let note = |id, p: Values<'_>| telemetry_note(id, &of(p)).is_some();
+        let plain: Values<'_> = &[("OSD_TYPE", 3.0), ("SERIAL2_PROTOCOL", 32.0)];
+        assert!(note("RNGF", plain) && note("WIND", plain) && !note("RSSI", plain) && !note("STATS", plain));
+        assert!(!note("RNGF", &[("OSD_TYPE", 3.0), ("SERIAL2_PROTOCOL", 33.0)]));
+        assert!(!note("RNGF", &[("OSD_TYPE", 1.0), ("SERIAL2_PROTOCOL", 32.0)]));
+        assert!(!note("RNGF", &[("OSD_TYPE", 3.0)]));
+    }
+
+    #[test]
+    fn two_osds_of_one_type() {
+        let twice = |a, b| same_type_twice(&of(&[("OSD_TYPE", a), ("OSD_TYPE2", b)]));
+        assert!(twice(1.0, 1.0) && !twice(1.0, 5.0) && !twice(0.0, 0.0));
     }
 
     #[test]

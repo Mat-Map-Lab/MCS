@@ -14,7 +14,9 @@ use eframe::egui::{
 };
 
 use super::kit::{Look, ask_as, param_check};
-use super::osd_items::{Grid, Item, NTSC_ROWS, SCREENS, SHARED, copy_writes, drawable, grid_of, items, overlaps, param, reset_writes, sample};
+use super::osd_items::{
+    Grid, Item, NTSC_ROWS, SCREENS, SHARED, copy_writes, drawable, grid_of, items, overlaps, param, reset_writes, same_type_twice, sample, telemetry_note,
+};
 use super::write_all;
 use crate::params::Params;
 use crate::setup_screen::Cx;
@@ -65,6 +67,8 @@ enum How {
     Keys,
     /// Dropped; over when nobody holds this any more.
     Written(Weak<()>),
+    /// That over: this frame's values may be from just before, the next one's have it.
+    Settled,
 }
 
 /// Drops are written one after another, and a newer one takes over from an older.
@@ -87,12 +91,20 @@ fn is_over(w: &Weak<()>) -> bool {
 
 impl Osd {
     /// Every frame, whether or not the page shows.
-    pub fn poll(&mut self, _ctx: &egui::Context, cx: &Cx<'_>) {
+    pub fn poll(&mut self, ctx: &egui::Context, cx: &Cx<'_>) {
         if self.layout.as_ref().is_some_and(|l| is_over(&l.running)) {
             self.layout = None;
         }
+        if let Some(m) = &mut self.moving
+            && let How::Written(w) = &m.how
+            && is_over(w)
+        {
+            m.how = How::Settled;
+            ctx.request_repaint();
+        } else if self.moving.as_ref().is_some_and(|m| matches!(m.how, How::Settled)) {
+            self.moving = None;
+        }
         match self.moving.as_ref().map(|m| &m.how) {
-            Some(How::Written(w)) if is_over(w) => self.moving = None,
             // The page closed: what the keys did stands, a drag was never let go.
             Some(How::Keys) if !self.drawn => self.drop_it(cx),
             Some(How::Drag { .. }) if !self.drawn => self.moving = None,
@@ -125,12 +137,15 @@ impl Osd {
                 fields(ui, cx, &all);
                 let warn = theme::of(ui.ctx()).warn;
                 if kind == 0.0 {
-                    ui.colored_label(warn, "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port (MSP, DisplayPort) also needs that port's SERIALn_PROTOCOL set.");
+                    ui.colored_label(warn, "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42).");
                 } else if screens.is_empty() {
                     ui.colored_label(
                         warn,
                         "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.",
                     );
+                }
+                if same_type_twice(&|n| p.value(n)) {
+                    ui.colored_label(warn, "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that.");
                 }
             });
             if kind == 0.0 {
@@ -303,7 +318,8 @@ impl Osd {
             let at = stage.min + vec2(x as f32 * cell.x, y as f32 * cell.y);
             let rect = Rect::from_min_size(at, vec2(w as f32 * cell.x, h as f32 * cell.y));
             let hit = ui.interact(rect.intersect(stage), r.id.with(&i.id), Sense::click_and_drag());
-            if hit.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed()) {
+            // Pressed; or pressed and let go within one slow frame, which is only a click.
+            if hit.clicked() || (hit.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed())) {
                 picked = Some(*i);
             }
             // A click on an item is one beside the stage to egui, which takes the focus away.
@@ -367,7 +383,15 @@ impl Osd {
                 escape: true,
                 ..Default::default()
             };
-            ui.memory_mut(|m| m.set_focus_lock_filter(r.id, filter));
+            let arrow = ui.input(|i| ARROWS.iter().any(|a| i.key_pressed(a.0)));
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(r.id, filter);
+                // The filter only counts from the next frame: an arrow pressed right after the click
+                // would take the focus to a widget beside.
+                if arrow {
+                    m.move_focus(egui::FocusDirection::None);
+                }
+            });
             self.keys(ui, cx, grid, all);
         }
     }
@@ -483,9 +507,11 @@ impl Osd {
             if !i.on {
                 None
             } else if !drawable(&i.id, &get) {
-                Some("Not drawn: needs OSD type MSP (not MSP_DISPLAYPORT)".to_string())
+                Some("Not drawn: only an MSP OSD shows it (not DisplayPort)".to_string())
             } else if grid.is_off(i) {
                 Some("Outside the screen: not drawn".into())
+            } else if let Some(note) = telemetry_note(&i.id, &get) {
+                Some(note.into())
             } else {
                 over.get(&i.id).map(|o| format!("Overlaps {}", o.join(", ")))
             }
@@ -817,6 +843,25 @@ mod tests {
     }
 
     #[test]
+    fn an_arrow_right_after_the_click_moves_the_item_not_the_focus() {
+        let mut b = bench(LIST);
+        let from = item(&b);
+        let button = |pressed| Event::PointerButton {
+            pos: from,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        b.frame(vec![Event::PointerMoved(from)]);
+        // A slow frame: the whole click in one, the keys in the next ones.
+        b.frame(vec![button(true), button(false)]);
+        b.frame(vec![key(Key::ArrowRight, true), key(Key::ArrowRight, false)]);
+        b.frame(vec![key(Key::ArrowRight, true), key(Key::ArrowRight, false)]);
+        b.until(|b| b.setup.osd.moving.is_none() && !writes(b).is_empty());
+        assert_eq!(at(&b, "OSD1_ALTITUDE_X"), Some(22.0));
+    }
+
+    #[test]
     fn keys_let_go_with_the_page_closed_are_written() {
         let mut b = bench(LIST);
         let from = item(&b);
@@ -859,7 +904,7 @@ mod tests {
     fn says_what_is_not_seen() {
         let stacked = "\nOSD1_RSSI_EN 1\nOSD1_RSSI_X 1\nOSD1_RSSI_Y 1\nOSD1_ARMING_EN 1\nOSD1_ARMING_X 1\nOSD1_ARMING_Y 1";
         let b = bench(&format!("{LIST}{stacked}"));
-        assert!(b.shows("Not drawn: needs OSD type MSP") && !b.shows("Overlaps"));
+        assert!(b.shows("Not drawn: only an MSP OSD shows it") && !b.shows("Overlaps"));
         let b = bench(&format!("{LIST}{stacked}").replace("OSD_TYPE 1", "OSD_TYPE 3"));
         assert!(b.shows("Overlaps RSSI") && b.shows("Overlaps ARMING"));
     }

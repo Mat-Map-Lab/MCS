@@ -543,6 +543,8 @@ impl Logs {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Page;
+    use super::super::bench::Bench;
     use super::super::files_fake::{Rig, bytes, wait};
     use super::super::kit::NoParams;
     use super::*;
@@ -567,6 +569,32 @@ mod tests {
         (t.count, t.total) = (1, 0);
         assert_eq!(progress_text(&t), "Log 12: 0% of 0 B");
         assert!(can_open(Path::new("a.BIN")) && can_open(Path::new("a.ulg")) && !can_open(Path::new("a.txt")));
+    }
+
+    #[test]
+    fn a_downloaded_log_opens_on_review() {
+        let mut b = Bench::new(false, "SYSID_THISMAV 1");
+        b.open(Page::Osd);
+        let log = |id| VehicleLog { id, size: 900, time_utc: None };
+        // Never read: only the names count here.
+        let saved = [(1, PathBuf::from("log 1.bin")), (2, PathBuf::from("log 2.txt"))];
+        let of = (b.vehicle().unwrap().sysid, b.hub.link_id());
+        let l = &mut b.setup.files.logs;
+        lock(&l.shared).saved = saved.into();
+        (l.logs, l.of, l.window) = (Some(vec![log(2), log(1)]), Some(of), true);
+        b.wait(50);
+        let count = |b: &Bench, what: &str| b.texts.iter().filter(|(t, _)| t == what).count();
+        assert_eq!(
+            (count(&b, "Show file"), count(&b, "Review")),
+            (2, 1),
+            "only a log Review can read: {:#?}",
+            b.texts
+        );
+        assert_eq!(b.setup.take_log(), None);
+        b.click("Review");
+        assert_eq!(b.setup.take_log(), Some("log 1.bin".into()));
+        assert_eq!(b.setup.take_log(), None, "once");
+        assert!(!b.setup.files.logs.window, "the window made way for it");
     }
 
     #[test]

@@ -95,7 +95,7 @@ from the opposite one.
 | Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
 | Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
 | Tuning page, PID Tuning and PID Graph panels | Done against a fake Plane and Copter; Rover, Sub and QuadPlane layouts not looked at | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
-| OSD | Done (`src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle; the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
+| OSD | Done (`src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle. Which OSD shows which item, screens, grids and warnings follow ArduPilot's wiki and parameter documentation. No document gives how wide an item is, that the horizon and compass are centered on their position, nor the sidebars' size: these are guesses, and the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
 | Serial passthrough | Done (`src/setup/passthrough.rs`, `passthrough_host.rs`), only with a fake over 127.0.0.1: never over USB, nor with a device behind it. What it changed is kept in the same `passthrough.json`, so either app puts it back | `Passthrough.tsx` |
 
 ## Settings and the rest
