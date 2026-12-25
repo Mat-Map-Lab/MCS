@@ -1,0 +1,150 @@
+# Parity with the React app
+
+Where the Rust app (this branch, `experimental/egui`, PR #309) stands against the earlier React / Tauri
+app, so that anyone can take the work over. Remove this file once everything here is done.
+
+- **Goal:** someone who updates from 0.10.0 doesn't notice the switch: same features, defaults, wording,
+  places, shortcuts, file formats and folders, and what they had saved is still there.
+- **Reference:** the tag `react-reference`. `git worktree add ../mcs-react react-reference` gives its files;
+  paths below ending in `.ts` / `.tsx` are there. Its tests and the merged PRs say what is intended.
+- **Rules:** `AGENTS.md` and the skills it lists. Code maps: `docs/architecture.md`, `docs/frontend.md`.
+- **Keeping it current:** whoever finishes, starts or drops something changes its line here in the same
+  commit. "Done" means in this branch, with tests, and looked at on screen.
+
+Last gone through: 2026-12-24, at `e226ccac`.
+
+## Next, in this order
+
+1. Curved lines (spirals, loiters, splines) drawn cleanly at every zoom. *In progress.*
+2. Telemetry recording (`.tlog`), on by default, same folder and file names. *In progress.*
+3. The plan kept between runs, then Mission Graph. *Started: `parity/mission-kept`.*
+4. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
+   notices. See "Saved data".
+5. Runway tool, then the new loiters and surveys (#302).
+6. The rest of the tables below, most used first.
+
+CI and packages are worked on beside it, see "Release".
+
+## Unfinished work
+
+Each branch is one unfinished commit on an older state of this branch. None was reviewed, and none was
+checked to compile: treat it as a draft. Merge this branch into it first. They are local to the PC the
+work was done on until someone pushes them.
+
+| Branch | Holds |
+|---|---|
+| `parity/mission-kept` | Plan kept between runs, Mission Graph as a panel, several Mission panels |
+| `parity/hud` | HUD layout, styles, tapes, smoothing (`src/hud/`) |
+| `parity/map` | Map sources, users' tile servers, overlays (`src/map_ui/{sources,servers,overlays}.rs`) |
+| `parity/setup` | OSD page (`src/setup/osd*.rs`) |
+| `parity/profiles` | `.mcsprofile` export and import, reading the old app's layouts (`src/profile/`) |
+| `parity/wasm` | Crates and a `platform` layer for the browser build; no page has run yet |
+
+## Flight
+
+| Feature | State | Reference |
+|---|---|---|
+| HUD, Quick, Status, Messages | Done, basic; not compared detail by detail | `src/panels/{hud,quick,status,messages}/` |
+| Actions panel | First version. Missing: the full grid, presets, its editor, users' own buttons, the joystick tile | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
+| HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
+| Video panel and video behind the HUD, Synthetic Vision | Missing | `src/panels/video/`, #296 |
+| Data graphs, Gyro / Accel, Link Stats | Missing | `src/panels/{tuning,linkStats}/` |
+| Pre-arm, EKF and vibration panels | Missing as panels; `src/health.rs` has the parts | `src/panels/registry.ts` |
+| Confirmation styles per button | Missing: styles are fixed | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
+| `.tlog` recording, its setting, the log chip in the top bar | In progress | `src/system/TlogSetting.tsx`, `src/shell/LogChip.tsx` |
+
+## Mission
+
+| Feature | State | Reference |
+|---|---|---|
+| Waypoints with legs, fence, rally, overlays, surveys, ground stations; Read, Write, files | Done | `src/panels/plan/`, `src/mission/` |
+| Number cells: wheel steps, whole value selected on entering | Done | `NumCell` |
+| Curved lines | In progress | `src/mission/` |
+| Plan kept between runs, last home | Missing (`parity/mission-kept`) | `planAutosave.ts`, `lastHome.ts` |
+| Mission Graph panel | Missing (`parity/mission-kept`; drawing in `src/mission/graph_ui.rs`) | `src/panels/graph/` |
+| Runway tool | Missing; plans keep their runways | #306 |
+| Entry tangent, Racetrack, Figure 8, loiter turns in surveys | Missing | #302 |
+| Great circle legs | Missing; `src/mission/geo.rs` has the functions, nothing draws them | `greatCircle.ts` |
+
+## Map
+
+| Feature | State | Reference |
+|---|---|---|
+| 2D and 3D, several maps, measuring, Jump to, Fly To Here, layers, wind | Done | `src/panels/map/` |
+| Satellite, Street, Topo | Done | `mapTypes.ts` |
+| FAA sectional, Hybrid, Google / Bing (opt-in only), users' tile servers | Missing (`parity/map`) | `mapTypes.ts`, `customTiles.ts`, `src/system/TileServersEditor.tsx` |
+| Overlays: radar loops, terrain colors, sectional, opacity | Missing (`parity/map`) | `loopOverlay.ts`, `terrainOverlay.ts` |
+| ADS-B traffic | Missing; `mcs_vehicle::adsb` has the logic | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
+| Plugin drawings, this station's position | Missing | `pluginOverlay.ts`, `gcsOverlay.ts` |
+| 3D: chase and cockpit cameras, vehicle models, antenna line of sight, linked views | Missing | `src/panels/map3d/` |
+
+New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
+from the opposite one.
+
+## Review and Simulate
+
+| Feature | State | Reference |
+|---|---|---|
+| Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
+| Playback Graph, "Pause logic functions" in playback | Missing | `PlaybackGraph.tsx` |
+| "Download via MAVLink…" in Review | Missing; the button is written in `src/setup/logs.rs`, Review doesn't show it | `src/vehicle/VehicleLogsButton.tsx` |
+| Log Map: terrain warnings, overlay files | Missing | `src/panels/map/` |
+| Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
+
+## Vehicle
+
+| Feature | State | Reference |
+|---|---|---|
+| Parameters, groups, failsafes, battery, servo output, preflight, hardware ID | Done | `src/vehicle/` |
+| Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
+| Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
+| Tuning page, PID Tuning and PID Graph panels | Missing; need the graphs of "Flight" first | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
+| OSD | Missing (`parity/setup`; `src/setup/osd.rs` is an empty stub) | `OsdSetup.tsx`, `osd.ts` |
+| Serial passthrough | Missing (`src/setup/passthrough.rs` is an empty stub); `mcs_vehicle::serial_passthrough` has the logic | `Passthrough.tsx` |
+
+## Settings and the rest
+
+| Feature | State | Reference |
+|---|---|---|
+| Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
+| Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
+| Plugins' own pages | Missing | `src/panels/plugin/` |
+| Profiles | Missing (`parity/profiles`) | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
+| Report an issue | Missing | `src/shell/SettingsMenu.tsx` |
+| Recovery after a crash | To decide: a panic in a panel is caught, one in the top bar or the GPU ends MCS | #293 |
+| Translations | Left for a later release, on purpose | - |
+
+## Saved data
+
+- The Rust app keeps its files in the app's data folder (`mcs_util::app_dir::app_dir()`), with the React
+  app's setting keys.
+- The React app kept most settings, layouts and screens in its web view's local storage, under keys
+  `mcs.<key>`. Nothing reads that yet. On Windows it should be a LevelDB folder under
+  `%LOCALAPPDATA%\com.mcs.app\EBWebView`; the exact path and encoding are unchecked. Try it on copies only.
+- Turning the old layouts and screens into the new ones is started in `parity/profiles`
+  (`src/profile/dockview.rs`).
+
+## Browser
+
+The web planner and the demo are to be this app as WebAssembly, in the same PR. `parity/wasm` is the
+start. Still needed: files, threads, clocks and dialogs through `platform`; a WebGL2 run; the website
+build. Shaders already avoid compute and storage buffers. #184 is the related "Web browser" relay endpoint.
+
+## Release
+
+- Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The PR's checks
+  build them. The Windows ones were also built locally, but the installer was never run.
+- Tests that update an installed 0.10.0 are in the checks but have never run to the end: each run so far
+  was cancelled by the next push. Let one finish.
+- On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
+- `CONTRIBUTING.md`'s environment variables still describe the React app.
+- CodeQL shows about 60 alerts that look like false positives; nobody has decided on them.
+
+## Never tried
+
+These have only met fakes or scripted input. Try them before a release; on hardware, propellers off.
+
+- A real vehicle: any link, commands, calibrations, motor test, firmware install, DroneCAN adapters.
+- A real gamepad, RTK base, NTRIP caster, and the spoken alerts out loud.
+- Real logs, real SITL, RealFlight.
+- Quick clicks and edge dragging with a real mouse, several monitors with different scaling, Wayland.
