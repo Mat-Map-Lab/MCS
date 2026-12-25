@@ -1,48 +1,49 @@
 ---
 name: mcs-ui-shell
-description: "Use when changing the screen buttons, adding or renaming a panel module, panel copies, tabs, the layout lock or the resets."
+description: "Use when changing screens and their buttons, tiling (tabs, splits), panel copies, pop-out windows, the layout lock, resets, default or saved layouts; also when upgrading egui_tiles."
 ---
 
-# Screens, panels and tabs
+# Screens, tiling and windows
 
-The top menu, the dockable panels (modules) and their copies. Windows and pop-outs: `mcs-windows`.
+`src/screens.rs` (the list of screens), `src/dock.rs` (`Dock`: a layout per screen, saving),
+`src/tiling.rs` (tabs, splits, menus, resizing), `src/popout.rs` (OS windows), `src/top_bar.rs`.
+Adding a panel: `mcs-ui`.
 
-- **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
-  workspace screens (FLIGHT, MISSION, SIMULATE, REVIEW and screens the user adds with "+": a copy of a screen, or a
-  template) and built-in pages (VEHICLE, SETTINGS: drawn with 🔒,
-  special-cased in App). Screen buttons scroll sideways when they don't fit (wheel, ‹ › arrows, ▾ lists all); +, ▾,
-  RESET SCREENS stay outside, always visible. Drag screen buttons to reorder. Right-click a screen:
-  rename, icon, duplicate, delete (user screens), hide (built-ins; + menu shows them again), reset
-  layout (built-in screens only: user screens have no default, they only start from a template:
-  `WorkspaceDef.resettable`). A screen's layout is saved under
-  its workspace id (`workspaceIdOf`: FLIGHT is "flightData", MISSION "plan"). User screens mount on
-  first visit. The Logic "Switch screen" action lists the screens live (`SCREEN_CHOICES()`).
-  Resets name what they reset: "⟲ RESET SCREENS" at the end of the screen buttons (built-in
-  screens and their layouts to default; user screens are never touched); "Reset <SCREEN> layout" in the window menu,
-  ⚙ menu and screen right-click menu; "Reset HUD" on its editor; ⚙ > "Reset all UI…" (`resetAllUi`).
-- **Setup pages** (`shell/SetupScreen.tsx`): VEHICLE (`VehicleView.tsx`) is the aircraft, SETTINGS (not
-  "SETUP": Mission Planner's is the vehicle's)
-  (`SystemView.tsx`) this program: never mixed (user requirement). A page is an entry in a group named for
-  the user's task, with `keywords` for Find.
-- **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
-  `panels/registry.ts` with its `home` (data / plan / vehicle / system / sim / debug / log: its add-panel menu column).
-  Every workspace screen offers every module, REVIEW too (its log panels: home `log`). Ids are
-  global and saved in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()`: titles come from the
-  registry. `resizePriority`: high (maps) / low (HUD) on window resizes.
-- **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
-  *adds* a module as a tab in that group. `multi: true` modules (Quick, Status, Messages, Flight
-  Map, Mission) get another copy; others are one per screen and are moved there instead. A panel's
-  dockview id is its instance id: the first copy's is the module id (plain settings keys, shared
-  across screens as before), extra copies are `<module>~<unique>` with settings under
-  `<key>@<instance id>` (starting from the first copy's). Always use `moduleOf(panel.id)` /
-  `moduleDef(id)` (accepts instance ids), never compare panel ids to module ids for multi modules.
-  In a panel use `usePanelSetting` / `usePanelKey` for settings that should differ per copy. Titles
-  are renumbered ("Quick 2"). Unknown modules in a saved layout are dropped, not the layout.
-- **Layout lock** (🔒 button under the ⚙ in the top bar, `shell/uiLock.tsx`, setting `ui.locked`):
-  dockview `disableDnd` (no dragging, pop-outs included; resizing panels still works by user choice), no tab-bar ⇱ ▾,
-  tab ✕, tab / window menus, middle-click close or "Add panel…"; screen buttons can't be dragged,
-  right-clicked, added (+) or reset; ⚙ hides the resets. Screens, tabs and panel contents still
-  work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI must check `useUiLocked()` / `isUiLocked()`.
-- **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy, its
-  `tabSettings` (registry: the Map's type, the HUD's background);
-  middle-click closes. `hideTabClose` (DATA template) only hides the ✕.
+## Rules (user requirements)
+- **No floating windows inside MCS.** Panels are tiled, or popped out into real OS windows (another
+  egui viewport). Dialogs are `egui::Modal`.
+- Every panel can be opened on every tiled screen. `Many` panels get another copy, `One` panels move.
+- VEHICLE is the aircraft, SETTINGS this program: fixed pages, never mixed.
+- User screens are never touched by a reset. Resets name what they reset; "Reset layout" is for
+  built-in screens only.
+- **Layout lock** (`Dock::locked`): no dragging, closing, adding, popping out or changing screens;
+  menus that change a layout are hidden; resizing, tabs and panel contents still work. New UI that
+  changes a layout checks it.
+- When the window grows, `First` panels (maps, graphs) take the room and `Last` (the HUD) keep their
+  size: `Room` in `src/registry.rs`, `tiling::resized`.
+
+## How it works
+- A `Pane` is a panel and its copy (`""` the first, which has the plain settings keys). A screen made
+  as a copy gets copies with settings started from the originals.
+- `Place` tells a panel where it is drawn: `screen`, and `kind`, the built-in screen a user's one was
+  made from.
+- A popped-out group stays in its screen's layout, hidden, so its place is kept; a saved layout has
+  it there. Windows of all screens are drawn whichever screen shows.
+- What a tab bar is asked for is an `Act`, carried out after it is drawn: never change a tree while
+  egui_tiles draws it.
+- A map opened in any way is pushed to `Dock::opened` with the one beside it, to start at its view.
+- Planning keys (`mission_ui::shortcuts`) work only where the plan is seen, and in windows that show
+  it: Delete must not reach it from another screen.
+
+## Saved layouts
+- One file, `%LOCALAPPDATA%\MCS\native-layout.json`, written whole (`dock::write_whole`). A panel this
+  version doesn't know is dropped, not the layout.
+- `VERSION` in `src/dock.rs` goes up only when old layouts no longer fit: users then get the
+  defaults (allowed before 1.0). A new field needs a serde default, or it loses everything in
+  `Kept`.
+- Default layouts: `Screen::default_tree`. A new panel in one appears only after a reset.
+- Benchmarks use `Dock::map_only`; trial runs their own file (`drive-mcs`).
+
+## Tests
+`cargo test -p mcs --lib -- tiling dock screens popout registry`: they loop over the registry, so a new
+panel is covered for adding, copying and closing.

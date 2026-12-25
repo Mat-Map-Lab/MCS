@@ -1,49 +1,29 @@
 ---
 name: mcs-hud-layout
-description: "Use when adding or changing a HUD element, the AOA gauge, an editor of how MCS looks, UI profiles."
+description: "Use when adding or changing a HUD element (tapes, horizon, AOA gauge, status texts), its look or motion, or the texts logic functions put on it."
 ---
 
-# HUD, the layout editors, UI profiles
+# The HUD
 
-The HUD is a canvas of movable widgets; SETTINGS edits it and other arrangements.
+`src/hud.rs`: drawn with egui's painter, each element in its own place and box, sized from the HUD's
+size, so it looks the same at any size. Port looks and places from the earlier app
+(`git show react-reference:src/panels/hud/hudWidgets.ts`), not from memory.
 
-- **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
-  (default placement = center as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
-  The editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
-  Clickable widgets open a popup in `HudPanel`. The AOA gauge (Mission Planner's, from ArduPilot
-  AOA_SSA) takes its zone angles from its editor (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
-  defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
-  Tapes' bands, targets, sources (airspeed; alt rel / MSL / AGL): `tapeStyle.ts`; band
-  params, as older ArduPlane and PX4 name them: `speedParams.ts`. `ownWidth` = separate width and height.
-- **User items** (own text + a live value, `userItems.ts`, setting `hud.userItems.v1`) are widgets too:
-  list them with `hudWidgets()` / `widgetById()`, not `HUD_WIDGETS`. Their sources: the readouts, and
-  Rust's `sources.rs` (a row in `build()`; only the watched ones are sent).
-- **Adding an editor:** an entry in `shell/SystemView.tsx` (SETTINGS).
-  There are: AHRS / HUD, Actions tab (the tile grid editor), Confirmations, ADS-B traffic
-  (`layout/AdsbEditor.tsx`, `panels/map/adsb.ts`), Profiles (these two loaded with `lazy()`: not
-  needed at startup). The HUD editor's styles: `layout/layout.css`, not `styles.css`.
-- **UI profiles (SETTINGS > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
-  the user's setup as one JSON document (`{ format: "mcs-ui-profile" }`, file `.mcsprofile`), made of
-  *parts* with stable ids and the label the writer gave them: one per workspace screen
-  (`screen:<id>`: its `layout.<ws>.*` keys + the settings of the panels in its layout:
-  `PANEL_SETTING_KEYS` for first copies, `…@<copy id>` for copies), the setting `CATEGORIES` (screen
-  list, HUD, Actions tab, confirmations, theme, units, maps, param groups, simulator, other;
-  planning defaults (altitude, frame, radii, vehicle type) are left out by user choice, the Google /
-  Bing opt-in too (accepted per PC); "This
-  computer" ones (connection fields, data folder) unticked by default) and logic functions (from /
-  to Rust, replacing; `cleanLogic` in logic/engine.ts). Up to 10 presets in setting
-  `profiles.presets.v1` (a save that doesn't fit fails with a message). A dialog picks the parts for
-  export / save / load. **Compatibility both ways (user requirement):** `planImport` names, before
-  anything changes, every part / setting / panel / HUD element / Actions tile / confirmation / unit /
-  logic input-operator-action this version doesn't have, and leaves it out; a key in another format
-  version (`x.v1` vs `x.v2`, layouts too) isn't read and the current value stays (leftover old-format
-  layouts are never exported); a logic function that loses anything comes in switched OFF.
-  **Merging (user requirement):** each part lists what its writer knew (`knows`: setting keys;
-  `knowsItems`: HUD element / confirmation / unit-quantity ids, `ITEM_SETTINGS`, merged item by item).
-  Known but absent = at its default there → default here; not known (newer than that MCS, or a
-  profile without `knows`) → this computer's value stays. Applying: pop-outs close, logic goes to
-  Rust, settings are written (`writeSettings`), `freezeSettings()` stops later writes, the main
-  window reloads and SETTINGS > Profiles shows what came in (`profiles/appliedNote.ts`). Import never
-  deletes a screen. **A new setting must be placed:** in a category, `PANEL_SETTING_KEYS` or
-  `NOT_IN_PROFILES` (`profile.test.ts` scans the code and fails otherwise). A new HUD widget / tile /
-  confirmation is picked up automatically.
+- **It must stay readable and true.** Unknown is not 0: a value not received shows as such (dashes,
+  or not at all); a disconnected vehicle's instruments are grayed. NO POSITION belongs only to views
+  that need a position.
+- Fixed colors here are on purpose: sky, ground and warnings look alike in every theme.
+- **Motion:** the attitude is carried on between messages (`src/motion.rs`), the same way as on the
+  maps; in log playback at the log's speed (`motion::follow`).
+- Values are in the user's units (`mcs-ui-controls`), altitudes named (above home, MSL, ground).
+- **AOA gauge:** Mission Planner's, from ArduPilot's AOA_SSA, zones at 0 / 15.6 / 25° (`ZONES`); there
+  is no AOA_CRIT parameter in ArduPilot.
+- **Messages** shown on it: the latest severe one, a few seconds (`hud::MESSAGE`).
+- **Logic functions' texts** are drawn over it by `logic::hud_overlay`
+  (`src/services/logic/link.rs`).
+- The HUD keeps its size when the window grows (`Last` in `src/registry.rs`); it is a `Many` panel: a
+  setting of one copy is a `Key::at(&at.copy)`.
+
+## Tests
+`cargo test -p mcs --lib -- hud motion`. How it looks is seen only in a picture: beside a fake vehicle,
+armed and not, with a small and a large panel (`drive-mcs`).

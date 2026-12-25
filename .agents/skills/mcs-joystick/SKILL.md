@@ -1,6 +1,6 @@
 ---
 name: mcs-joystick
-description: "Use when changing joystick / gamepad control: the mcs-joystick crate (reading XInput gamepads and HID joysticks, mapping, the sender and its safety rules), RC_CHANNELS_OVERRIDE / MANUAL_CONTROL, the Joystick panel, the Joystick On / Off tile, or device buttons bound to Actions tab buttons."
+description: "Use when changing joystick / gamepad control: the mcs-joystick crate (reading XInput gamepads and HID joysticks, mapping, the sender and its safety rules), RC_CHANNELS_OVERRIDE / MANUAL_CONTROL, the Joystick panel, or device buttons."
 ---
 
 # Joystick / gamepad control
@@ -10,42 +10,32 @@ A game controller drives the vehicle as a radio would. Behavior is from ardupilo
 the code.
 
 ## Where it is
-- `crates/mcs-joystick/`: `pad.rs` (the device model: numbered axes -1..1 and buttons;
-  XInput; `SystemPads`; a fake for tests), `hid.rs` (every other game controller through raw HID:
-  VKB, Thrustmaster, pedals...), `mapping.rs` (setup types, each binding on its own device; presets from the devices plugged in; axis → PWM /
-  MANUAL_CONTROL arithmetic, validation), `runner.rs` (the thread, `Core` with a passed-in clock
-  for tests). No MAVLink: the Hub builds the messages (`Hub::rc_override`,
-  `Hub::manual_control`), the app wires them (`src-tauri/src/joystick.rs`).
+- `crates/mcs-joystick/src/`: `pad.rs` (devices as numbered axes and buttons; XInput; a fake for tests),
+  `hid.rs` (all other controllers, raw HID), `mapping.rs` (setups, presets, axis → PWM or
+  MANUAL_CONTROL), `runner.rs` (the thread; `Core` with a passed-in clock). No MAVLink: the Hub builds
+  the messages (`Hub::rc_override`, `Hub::manual_control`).
   `cargo run -p mcs-joystick --example pads` lists what MCS sees on this PC.
-- UI: `src/joystick/` (`joystick.ts` engine on the startup path, `padActions.ts` lazy, `checks.ts`),
-  the panel `src/panels/joystick/` (home System), the `joystick` tile (`actionTiles.tsx`),
-  `joystickOn` in `CONFIRMABLE`, the Sub pilot-input lane (`failsafeFlow.ts`), spoken alert
-  `joystick`, setting `joystick.setups.v3`: one setup per kind of vehicle, each axis and button
-  naming its own device (a stick, pedals and a throttle together; profile category "Joystick").
-  Until edited or turned on, the setup is MCS's default for the devices plugged in (`preset`:
-  yaw on pedals, throttle on a throttle unit when there are some); turning on saves it.
+- `src/services/joystick/`: `engine.rs` (owns it, beside the window), `setups.rs` (one setup per kind of
+  vehicle, setting `joystick.setups.v3`), `checks.rs` (what the vehicle's parameters say against it),
+  `buttons.rs` (device buttons), `panel.rs`.
 
 ## Safety rules (user requirement)
-- Rust reads and sends, never the UI: a busy WebView must not freeze the sticks.
-- XInput and raw HID reads, not Windows.Gaming.Input: WGI stops reporting while MCS isn't
-  focused, freezing the sticks at their last place.
-- Off at start. On only for one vehicle on one link: setup valid and fitting its devices, every
-  device it uses plugged in and heard, RC ranges known, sticks centered and levers at idle.
-- Off by itself when any device it uses, the link or the vehicle goes, the setup changes, a "Joystick off"
-  button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub:
-  neutral) a few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME.
-  Closing the link releases first: `Hub::on_link_closing`, `Hub::take_over_link` (SLCAN);
-  exit: `release_on_exit` (bounded). A release needs the same link, not a heartbeat.
-- `joystick_start` carries the setup the UI checked, under `Hub::with_steady_link`; an edit made
-  meanwhile is pushed after it (turning it off). Unread mode channel: refused.
-- Turning off never asks; turning on asks (`joystickOn`). The UI refuses on `checks.ts` errors
-  (overrides off, another GCS id, the mode channel on a stick).
-- RC ranges come from RCn_MIN / TRIM / MAX read by name (never the full list: `mcs-params`);
-  saved setups never keep them.
-- Device buttons work only while it is on. Actions tab buttons keep their confirmation:
-  "Click twice" = press twice, "Click, then hold" = hold; "Allow while armed" checked again.
+- Its own thread reads and sends, never the UI: a busy window must not freeze the sticks.
+- XInput and raw HID, not Windows.Gaming.Input: that stops reporting while MCS isn't focused,
+  freezing the sticks at their last place.
+- Off at every start. On only for one vehicle on one link: setup valid and fitting its devices,
+  every device plugged in and heard, RC ranges known, sticks centered and levers at idle.
+- Off by itself when a device, the link or the vehicle goes, the setup changes, a "Joystick off"
+  button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub: neutral) a
+  few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME. Closing the
+  link or the window releases first, within a bounded time.
+- Turning off never asks; turning on asks, and is refused on an error from `checks.rs`.
+- RC ranges come from RCn_MIN / TRIM / MAX read by name (never the full list: `mcs-params`); saved
+  setups never keep them.
+- Device buttons work only while it is on, and keep the confirmation of what they press: "Click
+  twice" = press twice, "Click, then hold" = hold. "Allow while armed" is checked again.
 
 ## Tests
-`mcs-joystick` unit tests (rules on fake devices and clock; HID value, hat and naming rules),
-`joystick_sticks_reach_the_vehicle_and_turning_off_releases_them` in `src-tauri/src/ipc_tests.rs`,
-`src/joystick/joystick.test.tsx`.
+`cargo test -p mcs-joystick` (rules on fake devices and clock); `tests/joystick.rs` (a fake vehicle:
+releases on unplugging, closing the link and the window). A real gamepad was never tried with the
+Rust UI: say so when a change depends on one.

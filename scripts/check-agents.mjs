@@ -15,8 +15,6 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const DIR = ".agents/skills";
 const ROUTER_MAX = 5600;
 const SKILL_MAX = 4000;
-/** Skills written before the size cap. */
-const LONG_SKILLS = new Set(["drive-mcs"]);
 const problems = [];
 const notes = [];
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -28,7 +26,8 @@ const skills = fs
   .map((e) => e.name)
   .sort();
 const docs = ["AGENTS.md", `${DIR}/README.md`, ...skills.map((s) => `${DIR}/${s}/SKILL.md`)];
-const roots = new Set(fs.readdirSync(ROOT));
+// `target` holds what a build made: there or not, it says nothing about the docs.
+const roots = new Set(fs.readdirSync(ROOT).filter((name) => name !== "target"));
 
 for (const doc of docs) {
   const text = read(doc);
@@ -76,14 +75,14 @@ for (const s of skills) {
   const name = fm.match(/^name:\s*(.+)$/m)?.[1].trim();
   if (name !== s) problems.push(`${rel}: front matter name is \`${name}\`, must be the folder name \`${s}\``);
   if (!/^description:\s*\S/m.test(fm)) problems.push(`${rel}: front matter has no description`);
-  if (!LONG_SKILLS.has(s) && text.length > SKILL_MAX)
+  if (text.length > SKILL_MAX)
     problems.push(`${rel}: ${text.length} chars, over ${SKILL_MAX}: keep skills short (move detail to code comments or docs)`);
 }
 const router = read("AGENTS.md");
 // `-- --sizes`: each file's size against its limit, to see the room left before editing.
 if (process.argv.includes("--sizes")) {
   const rows = [["AGENTS.md", router.length, ROUTER_MAX]];
-  for (const s of skills) if (!LONG_SKILLS.has(s)) rows.push([s, read(`${DIR}/${s}/SKILL.md`).length, SKILL_MAX]);
+  for (const s of skills) rows.push([s, read(`${DIR}/${s}/SKILL.md`).length, SKILL_MAX]);
   for (const [name, len, max] of rows.sort((a, b) => b[1] / b[2] - a[1] / a[2]))
     console.log(`agents: ${String(max - len).padStart(5)} chars left  ${name} (${len} / ${max})`);
 }
