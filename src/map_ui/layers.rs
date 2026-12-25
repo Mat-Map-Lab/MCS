@@ -22,7 +22,7 @@ pub const FOG: Key<bool> = Key::new("map3d.fog", || false);
 /// What covers the terrain: "elevation" (colors by height) or "map".
 pub const GROUND: Key<String> = Key::new("map3d.ground", || "elevation".into());
 pub const EXPECTED: Key<bool> = Key::new("map3d.expectedPath", || false);
-/// Of the 3D view alone.
+/// In 2D too, as the expected path.
 pub const ANTENNA_LOS: Key<bool> = Key::new("map3d.antennaLos", || false);
 pub const WAYPOINTS: Key<bool> = Key::new("map3d.waypoints", || true);
 

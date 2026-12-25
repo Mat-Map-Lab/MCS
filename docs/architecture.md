@@ -238,7 +238,7 @@ crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs
                         11-16, `TerrainContours/<lat>,<lon>/<interval>/z/x/y`) from the same ground
                         as their Terrain3d tiles; per-pixel distance to a level over the slope, so
                         lines keep one width; crowded lines and the terrain's edge fade out
-  src/antenna_los.rs    a Map tab's 3D Antenna LOS (from the Antenna LOS plugin): terrain between the
+  src/antenna_los.rs    a map's Antenna LOS, 2D and 3D (from the Antenna LOS plugin): terrain between the
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k). The ground stations and radio are the
                         plan's

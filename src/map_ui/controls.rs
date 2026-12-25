@@ -411,6 +411,7 @@ impl MapView {
                 }
                 self.start_switch(ui, Swatch::Blank);
                 self.expected_switch(ui, notes.no_path);
+                self.sight_switch(ui, notes);
             }
         }
         if hidden != was {

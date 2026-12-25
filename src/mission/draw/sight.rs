@@ -1,6 +1,7 @@
-//! Antenna LOS on a map in 3D: the path in its colors, a line from each ground station to the
+//! Antenna LOS on a map: the path in its colors, a line from each ground station to the
 //! vehicle and to the point of the path under the mouse, the stations' tags and how long each
-//! obstructed stretch and handover window is.
+//! obstructed stretch and handover window is. In 2D the turns of a loiter to an altitude lie on each
+//! other: what is blocked is on top of everything else there.
 
 use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind, vec2};
 use mcs_map::antenna_los::LosStatus;
@@ -30,6 +31,8 @@ pub struct Sight {
     /// Lines from the stations: from, to (world points, m AMSL).
     pub rays: Vec<(Top, Top, Color32)>,
     spot: Option<Spot>,
+    /// In 2D.
+    flat: bool,
     pointer: Option<Pos2>,
 }
 
@@ -40,7 +43,8 @@ fn color(k: Kind, t: &Theme) -> Color32 {
     }
 }
 
-pub(super) fn tracks(f: &Found, now: &Now) -> Vec<Track> {
+/// The path in its colors, and what of it is blocked: that is drawn over all other lines.
+pub(super) fn tracks(f: &Found, now: &Now) -> (Vec<Track>, Vec<Track>) {
     let points = |line: &[Point]| -> Vec<At> {
         let places: Vec<_> = line.iter().map(|p| p.0).collect();
         continuous(&places).into_iter().zip(line).map(|(p, (_, z))| at(p, *z as f32)).collect()
@@ -53,7 +57,11 @@ pub(super) fn tracks(f: &Found, now: &Now) -> Vec<Track> {
         track(now.gpu, color(k, &now.theme).gamma_multiply(0.95), WIDTH, &pen.points)
     };
     let outline = track(now.gpu, casing(1.0), WIDTH + CASING, &all.points);
-    outline.into_iter().chain(KINDS.into_iter().filter_map(of)).collect()
+    let (blocked, others): (Vec<Kind>, Vec<Kind>) = KINDS.into_iter().partition(|k| *k == Kind::Of(LosStatus::Blocked));
+    (
+        outline.into_iter().chain(others.into_iter().filter_map(of)).collect(),
+        blocked.into_iter().filter_map(of).collect(),
+    )
 }
 
 fn place(project: Project, (at, alt): &Point) -> Option<Pos2> {
@@ -61,11 +69,18 @@ fn place(project: Project, (at, alt): &Point) -> Option<Pos2> {
 }
 
 impl Sight {
-    /// `vehicle`: where it is drawn; `pointer`: on nothing else of the map.
-    pub fn new(los: &Los, project: Project, vehicle: Option<Top>, pointer: Option<Pos2>) -> Self {
+    /// `flat`: in 2D; `vehicle`: where it is drawn; `pointer`: on nothing else of the map.
+    pub fn new(los: &Los, project: Project, flat: bool, vehicle: Option<Top>, pointer: Option<Pos2>) -> Self {
         let mut rays = Vec::new();
-        let Some(f) = los.found() else { return Self { rays, spot: None, pointer } };
-        let spot = pointer.and_then(|p| f.spot(p, NEAR, |p| place(project, p)));
+        let Some(f) = los.found() else {
+            return Self {
+                rays,
+                spot: None,
+                flat,
+                pointer,
+            };
+        };
+        let spot = pointer.and_then(|p| f.spot(p, NEAR, flat, |p| place(project, p)));
         let live = los.report().map_or(&[][..], |r| &r.live);
         let on_map = |p: &Point| (world(p.0.0, p.0.1), p.1);
         for (i, top) in f.checked.tops.iter().enumerate() {
@@ -79,7 +94,17 @@ impl Sight {
                 rays.push((top, on_map(&spot.at), los::color(*s)));
             }
         }
-        Self { rays, spot, pointer }
+        Self { rays, spot, flat, pointer }
+    }
+
+    /// The lines from the stations, in 2D (in 3D the terrain can hide them: the GPU draws them).
+    pub fn paint_rays(&self, painter: &Painter, project: Project) {
+        for (from, to, color) in &self.rays {
+            if let (Some(a), Some(b)) = (project(from.0, from.1), project(to.0, to.1)) {
+                painter.line_segment([a, b], Stroke::new(4.0, casing(0.6)));
+                painter.line_segment([a, b], Stroke::new(2.0, *color));
+            }
+        }
     }
 
     /// `tags`: the stations have none of their own there.
@@ -110,12 +135,17 @@ impl Sight {
                 }
             }
         }
-        for s in f.obstructed.iter().chain(&f.overlapped) {
-            let Some(mut p) = place(project, &s.mid).filter(|p| clip.contains(*p)) else {
-                continue;
-            };
-            p.y -= 15.0; // over a marker
-            let (text, title) = said(s, f.cruise, los.sites().len() > 1, &units);
+        let several = los.sites().len() > 1;
+        let on_screen = f.obstructed.iter().chain(&f.overlapped).filter_map(|s| {
+            let p = place(project, &s.mid).filter(|p| clip.contains(*p))?;
+            Some((*s, p - vec2(0.0, 15.0))) // over a marker
+        });
+        let mut said_at: Vec<(Stretch, Pos2, usize)> = on_screen.map(|(s, p)| (s, p, 1)).collect();
+        if self.flat {
+            said_at = together(said_at, |s, p, n| tag(p, &said(s, n, f.cruise, several, &units).0, Color32::WHITE, false));
+        }
+        for (s, mut p, n) in said_at {
+            let (text, title) = said(&s, n, f.cruise, several, &units);
             // Over a station's tag it would cover.
             for r in &stations {
                 if tag(p, &text, Color32::WHITE, false).intersects(*r) {
@@ -133,8 +163,28 @@ impl Sight {
     }
 }
 
-/// A stretch's label, and its hover text.
-fn said(s: &Stretch, cruise: Option<f64>, several: bool, units: &Units) -> (String, String) {
+/// In 2D: labels that would cover each other (of a loiter's turns) are one, of all their stretches.
+/// One that would cover a worse one's is left out.
+fn together(mut all: Vec<(Stretch, Pos2, usize)>, rect: impl Fn(&Stretch, Pos2, usize) -> Rect) -> Vec<(Stretch, Pos2, usize)> {
+    let worst = |k: Kind| std::cmp::Reverse(KINDS.iter().position(|x| *x == k));
+    all.sort_by_key(|l| worst(l.0.kind));
+    let mut out: Vec<(Stretch, Pos2, usize)> = Vec::new();
+    for (s, p, n) in all {
+        let r = rect(&s, p, n);
+        match out.iter_mut().find(|(o, at, n)| rect(o, *at, *n).intersects(r)) {
+            Some((o, _, n)) if o.kind == s.kind => {
+                o.length += s.length;
+                *n += 1;
+            }
+            Some(_) => {}
+            None => out.push((s, p, n)),
+        }
+    }
+    out
+}
+
+/// A stretch's label, and its hover text; `n`: of so many, `s.length` in all.
+fn said(s: &Stretch, n: usize, cruise: Option<f64>, several: bool, units: &Units) -> (String, String) {
     let length = units.format(Quantity::Dist, s.length, 0);
     let time = cruise.map(|v| (short_time(s.length / v), units.format(Quantity::Speed, v, 0)));
     let amount = time.as_ref().map_or_else(|| length.clone(), |(t, _)| format!("~{t}"));
@@ -155,7 +205,15 @@ fn said(s: &Stretch, cruise: Option<f64>, several: bool, units: &Units) -> (Stri
         }
         None => " (no cruise speed known for a time)".into(),
     };
-    (format!("{name} {amount}"), format!("{none}{what} for {length} of the path{time}"))
+    let (times, places) = if n > 1 {
+        (format!(" ({n}×)"), format!(" in {n} stretches"))
+    } else {
+        Default::default()
+    };
+    (
+        format!("{name} {amount}{times}"),
+        format!("{none}{what} for {length} of the path{places}{time}"),
+    )
 }
 
 /// Each station's line of sight at a point of the path.
@@ -211,14 +269,30 @@ mod tests {
             length: 472.0,
             mid: ((0.0, 0.0), 0.0),
         };
-        let (text, title) = said(&s(Kind::Of(LosStatus::Blocked)), Some(2.0), true, &units::METRIC);
+        let (text, title) = said(&s(Kind::Of(LosStatus::Blocked)), 1, Some(2.0), true, &units::METRIC);
         assert_eq!(text, "Blocked ~3m56s");
         assert!(title.starts_with("No ground station sees the vehicle clearly: Terrain blocks the line of sight for 472 m of the path: about 3m56s at"));
-        let (text, title) = said(&s(Kind::Overlap), None, true, &units::METRIC);
+        let (text, title) = said(&s(Kind::Overlap), 1, None, true, &units::METRIC);
         assert_eq!(text, "Overlap 472 m");
         assert_eq!(
             title,
             "Two or more ground stations see the vehicle clearly for 472 m of the path (no cruise speed known for a time)"
         );
+        let (text, title) = said(&s(Kind::Of(LosStatus::Blocked)), 3, None, false, &units::METRIC);
+        assert_eq!(text, "Blocked 472 m (3×)");
+        assert!(title.starts_with("Terrain blocks the line of sight for 472 m of the path in 3 stretches"));
+    }
+
+    #[test]
+    fn a_loiters_turns_have_one_label_and_blocked_wins() {
+        let s = |kind, x| {
+            let mid = ((0.0, 0.0), 0.0);
+            (Stretch { kind, length: 100.0, mid }, Pos2::new(x, 0.0), 1)
+        };
+        let blocked = Kind::Of(LosStatus::Blocked);
+        let all = vec![s(Kind::Of(LosStatus::Fresnel), 0.0), s(blocked, 5.0), s(blocked, 8.0), s(Kind::Overlap, 300.0)];
+        let one = together(all, |_, p, _| Rect::from_center_size(p, vec2(80.0, 20.0)));
+        let got: Vec<_> = one.iter().map(|(s, _, n)| (s.kind, s.length, *n)).collect();
+        assert_eq!(got, [(blocked, 200.0, 2), (Kind::Overlap, 100.0, 1)]);
     }
 }

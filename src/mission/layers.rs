@@ -123,7 +123,7 @@ pub struct Drawn {
     pub waypoints: bool,
     /// The expected path: a setting of its own.
     pub expected: bool,
-    /// Antenna LOS: as well, in 3D only.
+    /// Antenna LOS: as well.
     pub los: bool,
 }
 
@@ -218,7 +218,7 @@ pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
 
 /// `note`: what is to be said of it while it is on; true: an error.
 pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) -> bool {
-    const HELP: &str = "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Hover the path to see each ground station's line there.";
+    const HELP: &str = "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there.";
     let t = theme::of(ui.ctx());
     let scale = [
         t.los_overlap,

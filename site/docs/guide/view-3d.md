@@ -86,7 +86,7 @@ check doesn't mean a clear path.
 **Antenna LOS** shows where hills or buildings in the terrain data come between your ground station and the
 route. Radio links often fail there.
 
-1. On **MISSION**, turn on **3D**.
+1. On **MISSION**, turn on **3D**, or stay on the flat map: it works on both.
 2. Press **Layers** and tick **Antenna LOS**.
 3. Open the **GCS** tab. **Home** is the first ground station. Set its **Height** to the height of your
    antenna above the ground; it starts at 1.5 m.
@@ -102,6 +102,9 @@ route. Radio links often fail there.
 | Red    | The ground blocks the line                                                     |
 | Purple | Two or more ground stations see it                                             |
 | Gray   | Not known: the terrain or altitude is missing                                  |
+
+On the flat map, the turns of a climbing or descending loiter lie on top of each other. Red is always drawn
+on top, so a circle can look red when only some of its turns are blocked. Turn on **3D** to see which ones.
 
 A radio signal needs some room around the straight line, called the Fresnel zone. **Criterion** sets how
 much of it must be clear:
