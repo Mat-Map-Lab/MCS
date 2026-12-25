@@ -1,6 +1,11 @@
 // Positions are physical pixels from the view's center, y down.
 
-struct TileView { half_size: vec2f }
+struct TileView {
+    half_size: vec2f,
+    // the Terrain overlay's lowest and highest ground (m), and how much it covers
+    relief: vec2f,
+    relief_opacity: f32,
+}
 @group(0) @binding(0) var<uniform> view: TileView;
 @group(0) @binding(1) var tiles: texture_2d_array<f32>;
 @group(0) @binding(2) var tile_sampler: sampler;
@@ -9,18 +14,62 @@ struct TileOut {
     @builtin(position) pos: vec4f,
     @location(0) uv: vec2f,
     @location(1) @interpolate(flat) slot: u32,
+    @location(2) @interpolate(flat) opacity: f32,
 }
 
 @vertex
-fn tile_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(1) uv: vec4f, @location(2) slot: u32) -> TileOut {
+fn tile_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(1) uv: vec4f, @location(2) slot: u32, @location(3) opacity: f32) -> TileOut {
     let c = vec2f(f32(i & 1u), f32(i >> 1u));
     let p = mix(rect.xy, rect.zw, c) / view.half_size;
-    return TileOut(vec4f(p.x, -p.y, 0.0, 1.0), mix(uv.xy, uv.zw, c), slot);
+    return TileOut(vec4f(p.x, -p.y, 0.0, 1.0), mix(uv.xy, uv.zw, c), slot, opacity);
 }
 
 @fragment
 fn tile_fs(in: TileOut) -> @location(0) vec4f {
-    return textureSampleLevel(tiles, tile_sampler, in.uv, in.slot, 0.0);
+    return textureSampleLevel(tiles, tile_sampler, in.uv, in.slot, 0.0) * in.opacity;
+}
+
+// The Terrain overlay (terrainOverlay.ts): tiles of heights, colored and shaded here, so another
+// scale costs nothing. Their `opacity` is how many meters a texel is wide.
+const NO_GROUND = -11000.0;
+
+fn height(p: vec2i, slot: u32) -> f32 {
+    let c = textureLoad(tiles, clamp(p, vec2i(0), vec2i(255)), slot, 0).rgb;
+    return dot(c, vec3f(65280.0, 255.0, 255.0 / 256.0)) - 32768.0;
+}
+
+// How the ground rises to the east and north at a texel, m per 2 texels; level beside a gap.
+fn rise(p: vec2i, slot: u32) -> vec2f {
+    let e = height(p + vec2i(1, 0), slot);
+    let w = height(p - vec2i(1, 0), slot);
+    let n = height(p - vec2i(0, 1), slot);
+    let s = height(p + vec2i(0, 1), slot);
+    return select(vec2f(e - w, n - s), vec2f(0.0), min(min(e, w), min(n, s)) < NO_GROUND);
+}
+
+@fragment
+fn relief_fs(in: TileOut) -> @location(0) vec4f {
+    let p = in.uv * 256.0 - 0.5;
+    let i = vec2i(floor(p));
+    let f = p - floor(p);
+    let h = vec4f(height(i, in.slot), height(i + vec2i(1, 0), in.slot), height(i + vec2i(0, 1), in.slot), height(i + vec2i(1, 1), in.slot));
+    if min(min(h.x, h.y), min(h.z, h.w)) < NO_GROUND {
+        discard;
+    }
+    let ground = mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+    // A texel in from the edge, where both neighbors are in this tile.
+    let g = clamp(i, vec2i(1), vec2i(253));
+    let slope = mix(mix(rise(g, in.slot), rise(g + vec2i(1, 0), in.slot), f.x), mix(rise(g + vec2i(0, 1), in.slot), rise(g + vec2i(1, 1), in.slot), f.x), f.y);
+    // Light from the north-northwest; further out slopes are flattened by the coarse heights, so
+    // they count for more (the texel's width, in `opacity`, has that in it).
+    let sun = vec3f(-0.4226, 0.9063, 1.0);
+    let normal = normalize(vec3f(-slope / (2.0 * in.opacity), 1.0));
+    let light = dot(normal, sun) - 1.0;
+    let shadow = clamp(-light, 0.0, 1.0) * 0.7 * view.relief_opacity;
+    let bright = clamp(light * 2.0, 0.0, 1.0) * 0.4 * view.relief_opacity;
+    var c = vec4f(relief_color(ground, view.relief.x, view.relief.y), 1.0) * view.relief_opacity;
+    c = vec4f(0.0, 0.0, 0.0, shadow) + c * (1.0 - shadow);
+    return vec4f(bright) + c * (1.0 - bright);
 }
 
 // A line: one instance per segment (line.wgsl), its points read from the line's buffer and widened

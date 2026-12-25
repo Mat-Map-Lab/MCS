@@ -30,7 +30,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
   pages in one change: `mcs-features`, review.
 - Every outside request goes through `mcs-net`: `crates/mcs-net/tests/one_gate.rs`, `mcs-network`.
 - Maps: open sources by default, Google / Bing only on opt-in; every layer shows its attribution;
-  never bundle tiles or terrain: tests in `src/tiles.rs`, `crates/mcs-map/src/tiles.rs`; `mcs-maps`.
+  never bundle tiles or terrain: tests in `src/map_ui/sources.rs`, `crates/mcs-map/src/tiles.rs`; `mcs-maps`.
 - Tests and trial runs: 127.0.0.1 only, fake vehicles, never UDP 14550, never the user's own files:
   `mcs-tests`, `drive-mcs`.
 - Startup stays fast (window ~0.5 s): nothing slow before the first frame; nothing measures it now: `mcs-ui`.

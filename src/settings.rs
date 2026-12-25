@@ -54,7 +54,9 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned + Send + Sync + 'static
     }
 
     pub fn get(&self) -> T {
-        lock().get(&self.name).unwrap_or_else(self.default)
+        // (A default may read another setting: not while this holds the lock.)
+        let saved = lock().get(&self.name);
+        saved.unwrap_or_else(self.default)
     }
 
     pub fn set(&self, v: &T) {

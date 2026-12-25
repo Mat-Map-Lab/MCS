@@ -9,6 +9,7 @@ use eframe::egui::{self, Align, Button, ComboBox, Frame, Layout, Margin, RichTex
 use mcs_net::{GroupRow, GroupSetting, NetOverview, ProxySource, Service, ServiceGroup, ServiceRow};
 
 use super::param_docs::ParamDocs;
+use super::tile_servers::TileServers;
 use crate::net_ui::{self, Polled, tag};
 use crate::setup_screen::{Body, Cx, Level, note, section, status};
 use crate::theme;
@@ -23,6 +24,7 @@ pub struct Online {
     /// A setting waiting for its terms to be accepted.
     notice: Option<(ServiceGroup, GroupSetting)>,
     docs: ParamDocs,
+    servers: TileServers,
 }
 
 fn setting_name(s: GroupSetting) -> &'static str {
@@ -128,6 +130,10 @@ impl Online {
                 }
                 for s in &g.services {
                     ui.push_id(s.label, |ui| self.service(ui, s));
+                }
+                if g.group == ServiceGroup::UserServers {
+                    ui.add_space(4.0);
+                    self.servers.ui(ui);
                 }
             });
         });

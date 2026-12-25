@@ -24,7 +24,6 @@ use crate::plan::Plan;
 use crate::settings::Key;
 use crate::terrain::Orbit;
 use crate::theme::{self, Theme};
-use crate::tiles::MapType;
 
 /// How near the pointer must be to a track to pick its moment (points).
 const PICK: f32 = 12.0;
@@ -227,7 +226,7 @@ impl Pointed {
 struct Left {
     camera: Camera,
     three_d: Option<Orbit>,
-    map_type: MapType,
+    map_type: String,
 }
 
 #[derive(Default)]
@@ -255,7 +254,7 @@ impl LogMap {
             self.left = Some(Left {
                 camera: m.camera,
                 three_d: m.three_d.as_ref().map(|t| t.orbit),
-                map_type: m.map_type(),
+                map_type: m.map_type().into(),
             });
             (self.made, self.pick) = (None, None);
         }

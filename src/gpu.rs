@@ -25,6 +25,7 @@ pub struct TileInstance {
     pub rect: [f32; 4],
     pub uv: [f32; 4],
     pub slot: u32,
+    pub opacity: f32,
 }
 
 #[repr(C)]
@@ -78,6 +79,27 @@ pub fn stencil_number(i: usize) -> u32 {
     (i % 255) as u32 + 1
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct TileView {
+    half_size: [f32; 2],
+    relief: [f32; 2],
+    relief_opacity: f32,
+    _pad: [f32; 3],
+}
+
+/// A map's tiles, bottom first.
+#[derive(Clone, Default)]
+pub struct Tiles<'a> {
+    pub all: &'a [TileInstance],
+    /// Those of them that are heights, drawn as the Terrain overlay ...
+    pub relief: std::ops::Range<usize>,
+    /// ... between this lowest and highest ground (m), and covering this much. In these instances
+    /// `opacity` is a texel's width, m.
+    pub scale: [f32; 2],
+    pub opacity: f32,
+}
+
 /// The array layers the device must allow for [`MAX_SLOTS`] tiles (what the adapter has at most).
 pub fn device_limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
     let has = adapter.limits();
@@ -113,6 +135,7 @@ pub struct MapGpu {
     pub(crate) device: wgpu::Device,
     pub(crate) queue: wgpu::Queue,
     tile_pipeline: wgpu::RenderPipeline,
+    relief_pipeline: wgpu::RenderPipeline,
     lines: LinePipelines,
     tile_layout: wgpu::BindGroupLayout,
     line_layout: wgpu::BindGroupLayout,
@@ -209,7 +232,7 @@ impl MapGpu {
         let tile_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("map tiles"),
             entries: &[
-                uniform(false, 8),
+                uniform(false, size_of::<TileView>()),
                 wgpu::BindGroupLayoutEntry {
                     binding: 1,
                     visibility: wgpu::ShaderStages::FRAGMENT,
@@ -234,7 +257,7 @@ impl MapGpu {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("map"),
-            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("map.wgsl")).into()),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("relief.wgsl"), include_str!("map.wgsl")).into()),
         });
         let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], stencil| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -278,15 +301,10 @@ impl MapGpu {
                 attributes,
             })
         };
-        let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32];
-        let tile_pipeline = pipeline(
-            "map tiles",
-            &tile_layout,
-            "tile_vs",
-            "tile_fs",
-            &[per_instance(size_of::<TileInstance>() as u64, &tile_attrs)],
-            Default::default(),
-        );
+        let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32, 3 => Float32];
+        let tile_buffers = [per_instance(size_of::<TileInstance>() as u64, &tile_attrs)];
+        let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, Default::default());
+        let (tile_pipeline, relief_pipeline) = (of_tiles("tile_fs"), of_tiles("relief_fs"));
         let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
         let ends = [0, 1, 2, 3].map(|i| [wgpu::VertexAttribute { offset: 0, ..ends[i] }]);
         let ends = [0, 1, 2, 3].map(|i| per_instance(8, &ends[i]));
@@ -300,6 +318,7 @@ impl MapGpu {
             device,
             queue,
             tile_pipeline,
+            relief_pipeline,
             lines,
             tile_layout,
             line_layout,
@@ -321,7 +340,7 @@ impl ViewGpu {
                 mapped_at_creation: false,
             })
         };
-        let tile_view = buffer("map view", 16, wgpu::BufferUsages::UNIFORM);
+        let tile_view = buffer("map view", size_of::<TileView>() as u64, wgpu::BufferUsages::UNIFORM);
         // Every slot can be drawn four times over (a parent standing in for several tiles).
         let instance_bytes = u64::from(gpu.slots) * 4 * size_of::<TileInstance>() as u64;
         let instances = buffer("map tile instances", instance_bytes, wgpu::BufferUsages::VERTEX);
@@ -373,14 +392,30 @@ impl ViewGpu {
         rect: egui::Rect,
         pixels_per_point: f32,
         camera: &crate::camera::Camera,
-        tiles: &[TileInstance],
+        tiles: Tiles<'_>,
         lines: impl Iterator<Item = &'a GpuLine>,
     ) -> egui::Shape {
         let half = rect.size() * pixels_per_point / 2.0;
-        gpu.queue.write_buffer(&self.tile_view, 0, bytemuck::bytes_of(&[half.x, half.y, 0.0, 0.0]));
         let max = (self.instances.size() / size_of::<TileInstance>() as u64) as usize;
-        let tiles = &tiles[..tiles.len().min(max)];
-        gpu.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(tiles));
+        let all = &tiles.all[..tiles.all.len().min(max)];
+        // The second shape of a frame has lines only: it leaves the first one's as they are.
+        if !all.is_empty() {
+            let view = TileView {
+                half_size: [half.x, half.y],
+                relief: tiles.scale,
+                relief_opacity: tiles.opacity,
+                _pad: [0.0; 3],
+            };
+            gpu.queue.write_buffer(&self.tile_view, 0, bytemuck::bytes_of(&view));
+            gpu.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(all));
+        }
+        let [a, b] = [tiles.relief.start, tiles.relief.end].map(|i| i.min(all.len()));
+        let part = |r: std::ops::Range<usize>, pipeline: &wgpu::RenderPipeline| (!r.is_empty()).then(|| (pipeline.clone(), r));
+        let parts = [
+            part(0..a, &gpu.tile_pipeline),
+            part(a..b, &gpu.relief_pipeline),
+            part(b..all.len(), &gpu.tile_pipeline),
+        ];
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
@@ -405,10 +440,9 @@ impl ViewGpu {
         egui_wgpu::Callback::new_paint_callback(
             rect,
             Paint {
-                tile_pipeline: gpu.tile_pipeline.clone(),
+                parts,
                 tile_bind: self.tile_bind.clone(),
                 instances: self.instances.clone(),
-                tile_count: tiles.len() as u32,
                 pipelines: gpu.lines.clone(),
                 line_bind: self.line_bind.clone(),
                 lines: draws,
@@ -419,10 +453,10 @@ impl ViewGpu {
 }
 
 struct Paint {
-    tile_pipeline: wgpu::RenderPipeline,
+    /// The tiles, bottom first: heights are drawn otherwise.
+    parts: [Option<(wgpu::RenderPipeline, std::ops::Range<usize>)>; 3],
     tile_bind: wgpu::BindGroup,
     instances: wgpu::Buffer,
-    tile_count: u32,
     pipelines: LinePipelines,
     line_bind: wgpu::BindGroup,
     /// Points, segments, see-through.
@@ -431,11 +465,12 @@ struct Paint {
 
 impl CallbackTrait for Paint {
     fn paint(&self, _info: egui::PaintCallbackInfo, pass: &mut wgpu::RenderPass<'static>, _resources: &CallbackResources) {
-        if self.tile_count > 0 {
-            pass.set_pipeline(&self.tile_pipeline);
+        for (pipeline, r) in self.parts.iter().flatten() {
+            pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &self.tile_bind, &[]);
-            pass.set_vertex_buffer(0, self.instances.slice(..));
-            pass.draw(0..4, 0..self.tile_count);
+            // From where they start, not with a first instance: WebGL2 has none.
+            pass.set_vertex_buffer(0, self.instances.slice((r.start * size_of::<TileInstance>()) as u64..));
+            pass.draw(0..4, 0..r.len() as u32);
         }
         for (i, (points, segments, see_through)) in self.lines.iter().enumerate() {
             pass.set_bind_group(0, &self.line_bind, &[i as u32 * LINE_STRIDE as u32]);

@@ -108,7 +108,7 @@ use services::transfer::Transfer;
 use services::{Env, Services};
 use setup_screen::{Cx, SetupScreen};
 use telemetry::Telemetry;
-use tiles::{MapType, TileSource};
+use tiles::TileSource;
 
 /// Where the map's pictures and heights come from.
 #[derive(Clone)]
@@ -120,7 +120,8 @@ pub struct Sources {
 pub struct Options {
     /// Where the map looks at first (else where it was left).
     pub camera: Option<Camera>,
-    pub map_type: Option<MapType>,
+    /// A map type's id (`map_ui::sources`).
+    pub map_type: Option<String>,
     /// Connected at start (else from the top bar).
     pub connect: Option<LinkConfig>,
     /// UDP also from other computers.
@@ -271,6 +272,7 @@ impl App {
         let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
         let mut connection = Connection::new(o.lan);
         data_dir::start();
+        map_ui::servers::start(&data_dir::stores().0);
         settings_ui::link::start(&hub);
         tlog::start(&hub, o.bench.is_some() || o.screenshot.is_some());
         if let Some(c) = o.connect {

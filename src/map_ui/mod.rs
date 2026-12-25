@@ -10,8 +10,15 @@ pub mod guided;
 pub mod icons;
 pub mod jump;
 pub mod layers;
+pub mod loops;
 pub mod measure;
+pub mod notes;
+pub mod overlays;
 pub mod quick_click;
+pub mod relief;
+pub mod servers;
+pub mod sources;
+pub mod type_menu;
 pub mod vehicles;
 pub mod wind;
 

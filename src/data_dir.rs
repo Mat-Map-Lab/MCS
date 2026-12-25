@@ -2,6 +2,7 @@
 //! the data folder, which terrain answers ground heights, and how much memory it may take. Edited
 //! on SETTINGS > General only.
 
+use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -9,7 +10,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use eframe::egui::Context;
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::{MAX_RADIUS_3D_M, MIN_RADIUS_3D_M, RADIUS_3D_M};
-use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
+use mcs_map::terrain_source::{TerrainDataset, TerrainSettings, TerrainSources, TerrainUse};
 use mcs_map::tiles::{self, TileStore};
 use mcs_map::{srtm, terrain_tiles};
 use mcs_vehicle::hub::Hub;
@@ -18,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::connection::away;
 use crate::settings::Key;
+use crate::tiles::Part;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,6 +85,7 @@ pub struct Info {
 }
 
 static INFO: Mutex<Option<Info>> = Mutex::new(None);
+static LOOKED: AtomicU64 = AtomicU64::new(0);
 static MOVED: AtomicU64 = AtomicU64::new(0);
 
 /// Goes up when tiles and heights are to be read again from another folder.
@@ -98,6 +101,28 @@ pub fn terrain_changes() -> u64 {
 /// None until the folder was looked at ([`look`]).
 pub fn info() -> Option<Info> {
     INFO.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Goes up with every [`look`]: [`info`] may be another.
+pub fn looked() -> u64 {
+    LOOKED.load(Ordering::Relaxed)
+}
+
+/// Whose the maps' heights are: the terrain chosen, then the one that fills its gaps.
+pub fn terrain_credit() -> impl Iterator<Item = &'static [Part]> {
+    const SRTM: &[Part] = &[(Cow::Borrowed("Terrain: NASA SRTM"), "")];
+    const TILES: &[Part] = &[
+        (Cow::Borrowed("Terrain: "), ""),
+        (Cow::Borrowed("Terrain Tiles"), "https://registry.opendata.aws/terrain-tiles/"),
+        (Cow::Borrowed(" (Mapzen; "), ""),
+        (Cow::Borrowed("sources"), "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"),
+        (Cow::Borrowed(")"), ""),
+    ];
+    let (first, second) = TERRAIN.get().order(TerrainUse::Maps);
+    std::iter::once(first).chain(second).map(|d| match d {
+        TerrainDataset::Srtm => SRTM,
+        TerrainDataset::TerrainTiles => TILES,
+    })
 }
 
 /// The saved choices, before the first map is drawn.
@@ -165,6 +190,7 @@ pub fn look(ctx: &Context) {
             default_dir,
         };
         *INFO.lock().unwrap_or_else(|e| e.into_inner()) = Some(info);
+        LOOKED.fetch_add(1, Ordering::Relaxed);
     });
 }
 

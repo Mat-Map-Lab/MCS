@@ -307,7 +307,7 @@ mod tests {
     #[test]
     fn the_shaders_are_valid_for_webgl2() {
         for own in [include_str!("map.wgsl"), include_str!("terrain.wgsl")] {
-            let text = format!("{}{own}", include_str!("line.wgsl"));
+            let text = format!("{}{}{own}", include_str!("line.wgsl"), include_str!("relief.wgsl"));
             let module = wgpu::naga::front::wgsl::parse_str(&text).unwrap_or_else(|e| panic!("{}", e.emit_to_string(&text)));
             let mut v = wgpu::naga::valid::Validator::new(Default::default(), wgpu::naga::valid::Capabilities::empty());
             v.validate(&module).unwrap();

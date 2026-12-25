@@ -11,16 +11,15 @@ use crate::map_view::MapView;
 use crate::map_world::MapWorld;
 use crate::mission::geo::LatLon;
 use crate::mission::layers::Role;
-use crate::tiles::MapType;
 
 /// A screen's copy of a map: the first copies on two screens are two maps.
 pub type MapId = (Screen, Pane);
 
 /// What the command line says of the maps.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct Start {
     pub camera: Option<Camera>,
-    pub map_type: Option<MapType>,
+    pub map_type: Option<String>,
     /// Bearing, tilt.
     pub three_d: Option<(f64, f64)>,
 }
@@ -71,9 +70,9 @@ impl Maps {
     pub fn get(&mut self, screen: Screen, pane: &Pane, ctx: &egui::Context) -> (&mut MapWorld, &mut MapView) {
         let id = (screen, pane.clone());
         self.drawn.insert(id.clone());
-        let (world, s) = (&mut self.world, self.start);
+        let (world, s) = (&mut self.world, &self.start);
         let map = self.views.entry(id).or_insert_with(|| {
-            let mut map = MapView::new(world, (screen, pane), s.camera, s.map_type);
+            let mut map = MapView::new(world, (screen, pane), s.camera, s.map_type.clone());
             if let Some((bearing, tilt)) = s.three_d {
                 map.size_px = [1600.0, 850.0];
                 map.set_three_d(true, world, ctx);
@@ -136,9 +135,9 @@ impl Maps {
     }
 
     /// Where the map used last looks, and its map type.
-    pub fn look(&self) -> Option<(Camera, MapType)> {
+    pub fn look(&self) -> Option<(Camera, String)> {
         let last = self.last.as_ref().and_then(|l| self.views.get(l));
-        last.or_else(|| self.views.values().next()).map(|m| (m.shown_view(), m.map_type()))
+        last.or_else(|| self.views.values().next()).map(|m| (m.shown_view(), m.map_type().into()))
     }
 
     pub fn tiles_pending(&self) -> usize {

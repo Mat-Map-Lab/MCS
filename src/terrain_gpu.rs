@@ -25,14 +25,19 @@ const MAX_VEHICLES: usize = 256;
 const MAX_LINES: usize = 256;
 const LINE_STRIDE: u64 = 256;
 
+/// Pictures over each other: the FAA chart's map has three, and one overlay.
+pub const IMAGES: usize = 4;
+
 /// A piece of ground: where it lies (west, north, east, south, m) and its images and heights
 /// (u, v, size, slot; slot -1: none).
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Chunk {
     pub rect: [f32; 4],
-    pub image0: [f32; 4],
-    pub image1: [f32; 4],
+    /// Bottom first.
+    pub images: [[f32; 4]; IMAGES],
+    /// How much each covers.
+    pub cover: [f32; IMAGES],
     pub height: [f32; 4],
 }
 
@@ -59,6 +64,7 @@ struct Scene {
     look: [f32; 4],
     relief: [f32; 4],
     grid: [f32; 4],
+    overlay: [f32; 4],
 }
 
 #[repr(C)]
@@ -244,7 +250,7 @@ impl TerrainGpu {
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("3D"),
-            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("terrain.wgsl")).into()),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("relief.wgsl"), include_str!("terrain.wgsl")).into()),
         });
         let copy_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("3D picture"),
@@ -328,6 +334,7 @@ impl TerrainGpu {
                 attributes,
             })
         };
+        let seven = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4];
         let four = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
         let ends = wgpu::vertex_attr_array![
             0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2, 4 => Float32, 5 => Float32, 6 => Float32, 7 => Float32
@@ -340,7 +347,7 @@ impl TerrainGpu {
             shader: &shader,
             entry: ["ground_vs", "ground_fs"],
             layouts: scene_only,
-            buffers: &[per_instance(size_of::<Chunk>() as u64, &four)],
+            buffers: &[per_instance(size_of::<Chunk>() as u64, &seven)],
             topology: list,
             depth: Some(true),
             behind: false,
@@ -499,6 +506,8 @@ impl TerrainGpu {
         frame: &Frame,
         edge: [f32; 4],
         [look, mut relief, grid]: [[f32; 4]; 3],
+        // The Terrain overlay: lowest and highest ground, how much it covers.
+        overlay: [f32; 3],
         chunks: &[Chunk],
         vehicles: &mut [(VehicleClass, VehicleInstance)],
         lines: impl Iterator<Item = (&'a GpuLine, &'a GpuAltitudes)>,
@@ -523,6 +532,7 @@ impl TerrainGpu {
             look,
             relief,
             grid,
+            overlay: [overlay[0], overlay[1], overlay[2], 0.0],
         };
         let chunks = &chunks[..chunks.len().min(MAX_CHUNKS)];
         // Those of one class are drawn at once.

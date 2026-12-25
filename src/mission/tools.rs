@@ -351,8 +351,9 @@ impl MissionLayer {
         }
     }
 
-    /// The column, from `at` down; in more columns where the map isn't high enough.
-    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan) {
+    /// The column, from `at` down; in more columns where the map isn't high enough. Where there is
+    /// room for the map's notes beside it.
+    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan) -> egui::Pos2 {
         const GAP: f32 = 2.0;
         const PAD: f32 = 3.0;
         let picked = Tool::picked().filter(|_| self.area.is_none());
@@ -437,14 +438,14 @@ impl MissionLayer {
         {
             self.drawing = None;
         }
-        self.below(ui, pos2(back.right() + 6.0, at.top()), plan);
+        self.below(ui, pos2(back.right() + 6.0, at.top()), plan)
     }
 
     /// Beside the column's top: what is selected of each list, and which line is which.
-    fn below(&mut self, ui: &mut Ui, at: egui::Pos2, plan: &mut Plan) {
+    fn below(&mut self, ui: &mut Ui, at: egui::Pos2, plan: &mut Plan) -> egui::Pos2 {
         let n = plan.selected_counts();
         let b = egui::UiBuilder::new().max_rect(Rect::from_min_size(at, vec2(260.0, 200.0)));
-        ui.scope_builder(b, |ui| {
+        let r = ui.scope_builder(b, |ui| {
             if n.iter().filter(|n| **n > 0).count() >= 2 {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
@@ -465,6 +466,8 @@ impl MissionLayer {
                 self.lists.legend.ui(ui);
             }
         });
+        let used = r.response.rect.height();
+        at + vec2(0.0, if used > 1.0 { used + 4.0 } else { 0.0 })
     }
 }
 

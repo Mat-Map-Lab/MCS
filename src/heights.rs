@@ -1,6 +1,7 @@
 //! Ground heights for the 3D view: Terrarium tiles from `mcs-map` (its 3D layer), loaded like map
 //! tiles, with a copy kept on the CPU to place the camera and pick the level of detail.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -18,9 +19,10 @@ pub const MIN_Z: u8 = MIN_LEVEL_3D as u8;
 pub const MAX_Z: u8 = MAX_LEVEL as u8;
 /// The one layer height tiles are loaded as; its number is 0.
 pub const LAYERS: &[MapLayer] = &[MapLayer {
-    name: mcs_map::terrain_heatmap::LAYER_3D,
+    name: Cow::Borrowed(mcs_map::terrain_heatmap::LAYER_3D),
+    min_zoom: MIN_Z,
     max_zoom: MAX_Z,
-    attribution: "Terrain: NASA SRTM",
+    attribution: Cow::Borrowed(&[]),
 }];
 /// Below this a pixel means "not known" (`terrain_heatmap::NO_DATA`).
 const KNOWN_ABOVE: f32 = -11_000.0;

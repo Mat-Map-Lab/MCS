@@ -7,12 +7,11 @@ use super::MapCx;
 use super::icons::{self, Icon};
 use super::layers::{self, Swatch, section};
 use crate::map_view::MapView;
-use crate::map_world::MapWorld;
+use crate::map_world::{MapWorld, Offer};
 use crate::mission::layers::Role;
 use crate::plan::{Mode, Plan};
 use crate::terrain::{MAX_DIST, MIN_DIST};
 use crate::theme;
-use crate::tiles::MapType;
 use crate::units::{self, Quantity};
 
 pub const TOOL: egui::Vec2 = vec2(58.0, 42.0);
@@ -116,14 +115,15 @@ impl MapView {
     pub(crate) fn controls(&mut self, w: &mut MapWorld, ui: &mut Ui, rect: Rect, plan: &mut Plan, cx: &MapCx<'_>) {
         let (flight, editing) = (self.flight, self.role() == Role::Plan);
         let left = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(TOOL.x, rect.height()));
+        let mut beside = None;
         if editing {
             let room = Rect::from_min_max(left.min, rect.max - vec2(EDGE, EDGE));
-            self.mission.toolbar(ui, room, plan);
+            beside = Some(self.mission.toolbar(ui, room, plan));
         }
-        column(ui, left, |ui| {
+        let under = column(ui, left, |ui| {
             if let Some(log) = &mut self.log {
                 log.tools(ui);
-                return;
+                return ui.min_rect().bottom();
             }
             if flight {
                 let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
@@ -134,7 +134,9 @@ impl MapView {
                     w.clear_tracks();
                 }
             }
+            ui.min_rect().bottom()
         });
+        self.notes(w, ui, rect, beside.unwrap_or(pos2(left.left(), under + 4.0)));
 
         let right = Rect::from_min_size(rect.right_top() + vec2(-EDGE - VIEW, EDGE), vec2(VIEW, rect.height()));
         column(ui, right, |ui| self.view_buttons(w, ui, rect, plan, cx));
@@ -212,11 +214,11 @@ impl MapView {
         }
         if self.over.layers_open {
             let top = ui.min_rect().bottom() - VIEW;
-            self.layers_panel(ui, rect, top, plan.mode());
+            self.layers_panel(ui, rect, top, plan.mode(), &w.offer);
         }
     }
 
-    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode) {
+    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer) {
         const WIDTH: f32 = 250.0;
         // Beside its button; higher when there is no room below.
         let right = rect.right() - EDGE - VIEW - 6.0;
@@ -243,7 +245,7 @@ impl MapView {
                 .show(ui, |ui| {
                     ui.set_width(area.width() - 22.0);
                     let content = egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
-                        self.layers_content(ui, mode);
+                        self.layers_content(ui, mode, offer);
                     });
                     // Its whole height, scrolled or not.
                     content.content_size.y + 18.0
@@ -257,7 +259,7 @@ impl MapView {
         }
     }
 
-    fn layers_content(&mut self, ui: &mut Ui, mode: Mode) {
+    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer) {
         let three_d = self.three_d.is_some();
         let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
         let was = hidden.clone();
@@ -266,12 +268,7 @@ impl MapView {
         }
         if !three_d || !self.keys.three_d.elevation() {
             section(ui, "Base map");
-            layers::field(ui, "Map", |ui| {
-                let mut now = self.map_type();
-                if layers::choose(ui, "base map", &mut now, &MapType::ALL, |m| m.name().into(), "") {
-                    self.set_map_type(now);
-                }
-            });
+            self.type_menu(ui, offer, |ui, name, control| layers::field(ui, name, |ui| control(ui)));
         }
         match &self.log {
             Some(log) => log.layers(ui),

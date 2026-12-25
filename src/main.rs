@@ -14,11 +14,11 @@ use mcs::dock::{Panel, Screen};
 use mcs::heights::{FakeHeights, MapHeights};
 use mcs::messages::Inbox;
 use mcs::script::Script;
-use mcs::tiles::{FakeTiles, MapType};
+use mcs::tiles::{FakeTiles, MapTiles};
 use mcs::{Options, Sources, parse_link, run};
 use mcs_vehicle::hub::Hub;
 
-const USAGE: &str = "mcs [plan or log file] [--connect udp:14550] [--lan] [--view lat,lon,zoom] [--map satellite|street|topo]
+const USAGE: &str = "mcs [plan or log file] [--connect udp:14550] [--lan] [--view lat,lon,zoom] [--map satellite|street|topo|sectional]
            [--screen flight|mission|review|vehicle|simulate|settings] [--page id] [--panel title,title] [--3d bearing,tilt] [--fake-tiles] [--log file] [--plan file] [--fake-mission waypoints] [--bench | --bench-3d] [--vsync] [--scale times] [--do steps] [--screenshot file.png] [--thread]";
 
 /// Write to the console that started a program built without one of its own.
@@ -58,12 +58,13 @@ fn main() -> ExitCode {
     let camera = camera.or_else(|| bench.map(|_| Camera::at(41.85943, -87.608687, 15.0)));
     let options = Options {
         camera,
-        map_type: match value("--map").map(String::as_str) {
-            Some("street") => Some(MapType::Street),
-            Some("topo") => Some(MapType::Topo),
-            Some("satellite") => Some(MapType::Satellite),
-            _ => None,
-        },
+        map_type: value("--map").map(|m| match m.as_str() {
+            "street" => "osm".into(),
+            "topo" => "usgs-topo".into(),
+            "satellite" => "open-sat".into(),
+            "sectional" => "faa-sectional".into(),
+            id => id.into(),
+        }),
         connect: value("--connect").and_then(|s| parse_link(s, has("--lan"))),
         lan: has("--lan"),
         screen: match value("--screen").map(String::as_str) {
@@ -105,7 +106,7 @@ fn main() -> ExitCode {
             h.set_online(online);
         });
         Sources {
-            tiles,
+            tiles: Arc::new(MapTiles::new(tiles, terrain.clone())),
             heights: MapHeights::new(terrain),
         }
     };

@@ -8,6 +8,7 @@ mod online;
 mod param_docs;
 mod spoken;
 mod theme_page;
+mod tile_servers;
 
 use crate::confirm_editor::Confirmations;
 use crate::services::Page;

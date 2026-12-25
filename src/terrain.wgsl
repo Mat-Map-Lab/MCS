@@ -16,6 +16,8 @@ struct Scene {
     relief: vec4f,
     // the pivot past a major grid line (east, north), major lines per meter east, tan(latitude)
     grid: vec4f,
+    // the Terrain overlay: its lowest and highest ground (m), and how much it covers
+    overlay: vec4f,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var images: texture_2d_array<f32>;
@@ -43,19 +45,25 @@ fn ground(uv: vec2f, slot: i32) -> f32 {
 
 struct GroundOut {
     @builtin(position) pos: vec4f,
-    @location(0) uv0: vec2f,
-    @location(1) uv1: vec2f,
+    @location(0) uv01: vec4f,
+    @location(1) uv23: vec4f,
     @location(2) world: vec3f,
     @location(3) normal: vec3f,
-    @location(4) @interpolate(flat) slots: vec2i,
+    @location(4) @interpolate(flat) slots: vec4i,
     // height (m), whether it is known
     @location(5) ground: vec2f,
+    @location(6) @interpolate(flat) cover: vec4f,
 }
 
 // A grid of 64 x 64 cells with a skirt around it, which hides the cracks between pieces of
-// different detail. `rect`: west, north, east, south; the parts: u, v, size, slot (-1 none).
+// different detail. `rect`: west, north, east, south; the parts: u, v, size, slot (-1 none);
+// `cover`: how much each image covers.
 @vertex
-fn ground_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(1) image0: vec4f, @location(2) image1: vec4f, @location(3) height: vec4f) -> GroundOut {
+fn ground_vs(
+    @builtin(vertex_index) i: u32, @location(0) rect: vec4f,
+    @location(1) image0: vec4f, @location(2) image1: vec4f, @location(3) image2: vec4f, @location(4) image3: vec4f,
+    @location(5) cover: vec4f, @location(6) height: vec4f,
+) -> GroundOut {
     let g = vec2i(i32(i) % (CELLS + 3), i32(i) / (CELLS + 3)) - 1;
     let c = clamp(g, vec2i(0), vec2i(CELLS));
     let t = vec2f(c) / f32(CELLS);
@@ -82,10 +90,11 @@ fn ground_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(
     var out: GroundOut;
     out.world = vec3f(xy, z);
     out.pos = scene.view_proj * vec4f(out.world, 1.0);
-    out.uv0 = image0.xy + t * image0.z;
-    out.uv1 = image1.xy + t * image1.z;
+    out.uv01 = vec4f(image0.xy + t * image0.z, image1.xy + t * image1.z);
+    out.uv23 = vec4f(image2.xy + t * image2.z, image3.xy + t * image3.z);
     out.normal = normal;
-    out.slots = vec2i(i32(image0.w), i32(image1.w));
+    out.slots = vec4i(vec4f(image0.w, image1.w, image2.w, image3.w));
+    out.cover = cover;
     out.ground = vec2f(h, known);
     return out;
 }
@@ -99,6 +108,11 @@ fn image(uv: vec2f, dx: vec2f, dy: vec2f, slot: i32) -> vec4f {
         sum += textureSampleLevel(images, image_sampler, uv + along * ((f32(k) - 1.5) * 0.25), slot, 0.0);
     }
     return sum * 0.25;
+}
+
+// A premultiplied picture over a solid one.
+fn over(top: vec4f, under: vec3f) -> vec3f {
+    return top.rgb + under * (1.0 - top.a);
 }
 
 fn sky(up: f32) -> vec3f {
@@ -139,10 +153,10 @@ fn grid_lines(u: vec2f, w: vec2f, half_width: f32) -> f32 {
 @fragment
 fn ground_fs(in: GroundOut) -> @location(0) vec4f {
     // Outside the branches: derivatives need every pixel to take the same way.
-    let dx0 = dpdx(in.uv0);
-    let dy0 = dpdy(in.uv0);
-    let dx1 = dpdx(in.uv1);
-    let dy1 = dpdy(in.uv1);
+    let dx01 = dpdx(in.uv01);
+    let dy01 = dpdy(in.uv01);
+    let dx23 = dpdx(in.uv23);
+    let dy23 = dpdy(in.uv23);
     let y = in.world.y / 6378137.0;
     let north = (y - 0.5 * scene.grid.w * y * y) * 6378.166;
     let cell = scene.grid.xy + vec2f(in.world.x * scene.grid.z, north);
@@ -154,12 +168,19 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
         color = mix(relief(in.ground.x), color, smoothstep(scene.edge.y * 0.98, scene.edge.y, length(in.world.xy)));
     }
     if in.slots.x >= 0 {
-        let c = image(in.uv0, dx0, dy0, in.slots.x);
-        color = c.rgb + color * (1.0 - c.a);
+        color = over(image(in.uv01.xy, dx01.xy, dy01.xy, in.slots.x) * in.cover.x, color);
     }
     if in.slots.y >= 0 {
-        let c = image(in.uv1, dx1, dy1, in.slots.y);
-        color = c.rgb + color * (1.0 - c.a);
+        color = over(image(in.uv01.zw, dx01.zw, dy01.zw, in.slots.y) * in.cover.y, color);
+    }
+    if in.slots.z >= 0 {
+        color = over(image(in.uv23.xy, dx23.xy, dy23.xy, in.slots.z) * in.cover.z, color);
+    }
+    if in.slots.w >= 0 {
+        color = over(image(in.uv23.zw, dx23.zw, dy23.zw, in.slots.w) * in.cover.w, color);
+    }
+    if scene.overlay.z > 0.0 && in.ground.y > 0.5 && length(in.world.xy) < scene.edge.y - scene.edge.z {
+        color = mix(color, relief_color(in.ground.x, scene.overlay.x, scene.overlay.y), scene.overlay.z);
     }
     // Light from the north-west, as on hill-shaded maps; flat ground keeps its colors.
     let sun = normalize(vec3f(-1.0, 1.0, 1.4));

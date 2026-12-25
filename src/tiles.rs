@@ -1,13 +1,20 @@
 //! Loading map tiles off the UI thread: read (or downloaded, by `mcs-map`), decoded, handed over
 //! as RGBA. Each frame replaces the list of wanted tiles, so what was panned past is never loaded.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 
-use mcs_map::tiles::TileStore;
+use mcs_map::frame_loop::{LoopSource, LoopSpec, LoopStatus, TimeFormat, split_frame};
+use mcs_map::radar;
+use mcs_map::terrain_heatmap::{self, TerrainHeatmap, TerrainRange};
+use mcs_map::terrain_source::TerrainSources;
+use mcs_map::tiles::{ChartStatus, TileStore};
+
+use crate::heights::FakeHeights;
 
 pub const TILE: u32 = 256;
 
@@ -20,13 +27,56 @@ pub struct TileKey {
     pub y: u32,
 }
 
-/// One tile layer of a map type.
-#[derive(Debug, Clone, Copy)]
+/// A piece of a credit line, and the page it links to ("" for none).
+pub type Part = (Cow<'static, str>, &'static str);
+
+/// One layer of tiles.
+#[derive(Debug, Clone, PartialEq)]
 pub struct MapLayer {
-    /// Its name in `mcs_map::tiles::LAYERS`.
-    pub name: &'static str,
+    /// Its name in `mcs_map::tiles::LAYERS`, a user's server's, or a loop frame's.
+    pub name: Cow<'static, str>,
+    /// Nothing is there further out.
+    pub min_zoom: u8,
     pub max_zoom: u8,
-    pub attribution: &'static str,
+    pub attribution: Cow<'static, [Part]>,
+}
+
+/// A layer as a map shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shown {
+    pub number: u16,
+    pub layer: MapLayer,
+    /// 0: not shown, only loaded.
+    pub opacity: f32,
+    /// How many layers like it are loaded at once (a loop's frames).
+    pub of: usize,
+}
+
+impl Shown {
+    pub fn new(layer: MapLayer, opacity: f32) -> Self {
+        Self {
+            number: layer.number(),
+            layer,
+            opacity,
+            of: 1,
+        }
+    }
+
+    /// The level that shows best at `z`; None: nothing is there this far out.
+    pub fn level(&self, z: u8) -> Option<u8> {
+        (z >= self.layer.min_zoom).then(|| z.min(self.layer.max_zoom))
+    }
+
+    /// As [`Self::level`], where `tiles` of level `z` cover the view: coarser when all the layers
+    /// like this one would not fit on the GPU beside the rest.
+    pub fn level_for(&self, z: u8, tiles: f64) -> Option<u8> {
+        const MOST: f64 = 450.0;
+        let mut level = self.level(z)?;
+        while level > self.layer.min_zoom && self.of > 1 && self.of as f64 * tiles * f64::exp2(2.0 * (f64::from(level) - f64::from(z))) > MOST {
+            level -= 1;
+        }
+        Some(level)
+    }
 }
 
 /// Every layer used so far, by its number: maps of several types share one tile store. The
@@ -41,88 +91,103 @@ impl MapLayer {
         }
         let mut all = NUMBERED.write().unwrap_or_else(PoisonError::into_inner);
         if all.is_empty() {
-            all.extend(crate::heights::LAYERS);
+            all.extend_from_slice(crate::heights::LAYERS);
         }
         of(&all).unwrap_or_else(|| {
-            all.push(*self);
+            all.push(self.clone());
             (all.len() - 1) as u16
         })
     }
 
     fn numbered(n: u16) -> Option<Self> {
-        NUMBERED.read().unwrap_or_else(PoisonError::into_inner).get(usize::from(n)).copied()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MapType {
-    Satellite,
-    Street,
-    Topo,
-}
-
-impl MapType {
-    pub const ALL: [MapType; 3] = [Self::Satellite, Self::Street, Self::Topo];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Satellite => "Satellite",
-            Self::Street => "Street",
-            Self::Topo => "Topo",
-        }
-    }
-
-    /// As settings name it (the app's, src/panels/map/mapTypes.ts).
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Satellite => "open-sat",
-            Self::Street => "osm",
-            Self::Topo => "usgs-topo",
-        }
-    }
-
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|t| t.id() == id)
-    }
-
-    /// Bottom first. Attributions as in src/panels/map/mapTypes.ts.
-    pub fn layers(self) -> &'static [MapLayer] {
-        const EOX: MapLayer = MapLayer {
-            name: "EoxS2Cloudless",
-            max_zoom: 15,
-            attribution: "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0",
-        };
-        const USGS: MapLayer = MapLayer {
-            name: "UsgsImagery",
-            max_zoom: 16,
-            attribution: "USDA, USGS The National Map: Orthoimagery",
-        };
-        const OSM: MapLayer = MapLayer {
-            name: "OpenStreetMap",
-            max_zoom: 19,
-            attribution: "© OpenStreetMap contributors",
-        };
-        const TOPO: MapLayer = MapLayer {
-            name: "UsgsTopo",
-            max_zoom: 16,
-            attribution: "USGS The National Map",
-        };
-        match self {
-            Self::Satellite => &[EOX, USGS],
-            Self::Street => &[OSM],
-            Self::Topo => &[TOPO],
-        }
+        NUMBERED.read().unwrap_or_else(PoisonError::into_inner).get(usize::from(n)).cloned()
     }
 }
 
 /// Where tiles come from: an encoded image, or None when there is none.
 pub trait TileSource: Send + Sync + 'static {
     fn load(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>>;
+
+    /// The same, decoded: premultiplied RGBA of [`TILE`] px.
+    fn picture(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+        decode(&self.load(layer, z, x, y)?)
+    }
+
+    /// The frames of a loop there are now. Like the rest here it may wait for a server: not for
+    /// the UI thread.
+    fn loop_status(&self, _of: &LoopSource) -> LoopStatus {
+        LoopStatus {
+            latest_ms: None,
+            frames_ms: Vec::new(),
+            refused_until_ms: None,
+        }
+    }
+
+    /// How old the FAA chart's tiles are.
+    fn chart_status(&self) -> Option<ChartStatus> {
+        None
+    }
+
+    /// The lowest and highest ground in an area (west, south, east, north) as the Terrain overlay
+    /// shows it at a level.
+    fn terrain_range(&self, _area: [f64; 4], _level: u32) -> Option<TerrainRange> {
+        None
+    }
 }
 
-impl TileSource for TileStore {
+/// The app's tiles: the pictures, and the heights the Terrain overlay is colored from.
+pub struct MapTiles {
+    store: Arc<TileStore>,
+    heights: TerrainHeatmap,
+    /// Taken while one of NOAA's pictures loads: four tiles are cut from it, which are asked for
+    /// at the same time.
+    loading: [Mutex<()>; 16],
+}
+
+impl MapTiles {
+    pub fn new(store: Arc<TileStore>, terrain: Arc<TerrainSources>) -> Self {
+        Self {
+            store,
+            heights: TerrainHeatmap::new(terrain),
+            loading: Default::default(),
+        }
+    }
+}
+
+impl TileSource for MapTiles {
     fn load(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
-        self.get(layer, z, x, y).map(|t| t.bytes)
+        if layer == terrain_heatmap::LAYER {
+            return self.heights.tile(z, x, y);
+        }
+        self.store.get(layer, z, x, y).map(|t| t.bytes)
+    }
+
+    fn picture(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+        if split_frame(layer).is_none_or(|(base, _)| base != radar::NOAA_BASE) {
+            return decode(&self.load(layer, z, x, y)?);
+        }
+        // Drawn by the service at 512 px: the tile above in twice the detail.
+        let (up, px, py) = (z.checked_sub(1)?, x / 2, y / 2);
+        let bytes = {
+            let of = (px as usize * 5 + py as usize) % self.loading.len();
+            let _one = self.loading[of].lock().unwrap_or_else(PoisonError::into_inner);
+            self.load(layer, up, px, py)?
+        };
+        let img = image::load_from_memory(&bytes).ok()?;
+        let half = img.width() / 2;
+        rgba(img.crop_imm(x % 2 * half, y % 2 * half, half, half))
+    }
+
+    fn loop_status(&self, of: &LoopSource) -> LoopStatus {
+        self.store.loop_status(of)
+    }
+
+    fn chart_status(&self) -> Option<ChartStatus> {
+        Some(self.store.chart_status())
+    }
+
+    fn terrain_range(&self, [west, south, east, north]: [f64; 4], level: u32) -> Option<TerrainRange> {
+        Some(self.heights.range(west, south, east, north, level))
     }
 }
 
@@ -158,10 +223,80 @@ impl FakeTiles {
 }
 
 impl TileSource for FakeTiles {
-    fn load(&self, _layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+    fn load(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
         std::thread::sleep(self.delay);
+        if layer == terrain_heatmap::LAYER {
+            return FakeHeights.load(layer, z, x, y);
+        }
+        if layer == "FaaVfrSectional" || layer.contains('@') {
+            return fake_overlay(layer, z, x, y);
+        }
         Some(self.jpegs[((x * 7 + y * 13 + z * 3) as usize) % self.jpegs.len()].clone())
     }
+
+    fn loop_status(&self, of: &LoopSource) -> LoopStatus {
+        let spec = LoopSpec {
+            time_format: TimeFormat::Iso,
+            step_minutes: 5,
+            frames: 13,
+            // One an old radar, to see its caution.
+            delay_minutes: if *of == LoopSource::Noaa { 20 } else { 0 },
+        };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let frames = spec.frames_at(now.map_or(0, |d| d.as_millis() as i64));
+        LoopStatus {
+            latest_ms: frames.last().copied(),
+            frames_ms: frames,
+            refused_until_ms: None,
+        }
+    }
+
+    fn chart_status(&self) -> Option<ChartStatus> {
+        let today = mcs_map::tiles::unix_day(std::time::SystemTime::now());
+        let edition = mcs_map::tiles::chart_edition_start(today);
+        Some(ChartStatus {
+            oldest_tile_day: Some(edition),
+            service_edition_day: Some(edition),
+            current_edition_day: edition,
+            cycle_days: mcs_map::tiles::CHART_CYCLE_DAYS,
+            today,
+        })
+    }
+
+    fn terrain_range(&self, _area: [f64; 4], _level: u32) -> Option<TerrainRange> {
+        Some(TerrainRange {
+            min: Some(0.0),
+            max: Some(1800.0),
+            known: 1.0,
+            downloading: false,
+            generation: 0,
+        })
+    }
+}
+
+/// A chart (lines on pale yellow), or a shower that moves with the frame's time.
+fn fake_overlay(layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+    let n = f64::from(1u32 << z) * f64::from(TILE);
+    let frame = split_frame(layer).map(|(_, t)| (t / 300 % 13) as f64);
+    let img = image::RgbaImage::from_fn(TILE, TILE, |px, py| {
+        // ~km
+        let at = |t: u32, p: u32| f64::from(t * TILE + p) / n * 40_000.0;
+        let (wx, wy) = (at(x, px), at(y, py));
+        let Some(t) = frame else {
+            let line = (wx * 0.4).fract() < 0.04 || (wy * 0.4).fract() < 0.04;
+            return image::Rgba(if line { [40, 60, 140, 255] } else { [246, 240, 200, 255] });
+        };
+        let d = ((wx / 60.0 - t / 13.0).fract() - 0.5).hypot((wy / 60.0).fract() - 0.5);
+        match d {
+            ..0.12 => image::Rgba([220, 40, 30, 255]),
+            ..0.2 => image::Rgba([240, 210, 40, 255]),
+            ..0.32 => image::Rgba([40, 180, 60, 255]),
+            _ => image::Rgba([0; 4]),
+        }
+    });
+    let mut out = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut out, image::ImageFormat::Png).ok()?;
+    Some(out.into_inner())
 }
 
 /// A finished tile: its pixels (premultiplied RGBA), or None when there is no such tile.
@@ -273,13 +408,13 @@ fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_lo
                     if !q.busy.insert(k) {
                         continue;
                     }
-                    break (k, MapLayer::numbered(k.layer).map_or("", |l| l.name), q.generation);
+                    break (k, MapLayer::numbered(k.layer).map_or(Cow::Borrowed(""), |l| l.name), q.generation);
                 }
                 q = shared.work.wait(q).unwrap();
             }
         };
         // A broken tile must not take a worker down.
-        let rgba = catch_unwind(AssertUnwindSafe(|| source.load(layer, u32::from(key.z), key.x, key.y).and_then(|b| decode(&b)))).unwrap_or(None);
+        let rgba = catch_unwind(AssertUnwindSafe(|| source.picture(&layer, u32::from(key.z), key.x, key.y))).unwrap_or(None);
         if tx.send(LoadedTile { generation, key, rgba }).is_err() {
             return;
         }
@@ -288,7 +423,10 @@ fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_lo
 }
 
 fn decode(bytes: &[u8]) -> Option<Vec<u8>> {
-    let img = image::load_from_memory(bytes).ok()?;
+    rgba(image::load_from_memory(bytes).ok()?)
+}
+
+fn rgba(img: image::DynamicImage) -> Option<Vec<u8>> {
     let img = if img.width() == TILE && img.height() == TILE {
         img
     } else {
@@ -312,18 +450,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn layers_are_mcs_maps_and_open() {
-        for l in MapType::ALL.iter().flat_map(|t| t.layers()) {
-            let known = mcs_map::tiles::layer(l.name).unwrap_or_else(|| panic!("{} is not a layer of mcs-map", l.name));
-            assert!(!known.commercial && !l.attribution.is_empty());
-        }
-    }
-
-    #[test]
     fn loads_what_is_wanted() {
         let loader = Loader::new(Arc::new(FakeTiles::new(Duration::ZERO)), 2, || {});
         let generation = loader.start_over();
-        let layer = MapType::Street.layers()[0].number();
+        let layer = crate::map_ui::sources::CHART.number();
         let key = TileKey { layer, z: 3, x: 1, y: 2 };
         loader.want(&mut vec![key]);
         let t = loader.done.recv_timeout(Duration::from_secs(20)).expect("a tile");

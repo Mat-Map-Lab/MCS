@@ -1,6 +1,7 @@
 //! The map: vehicles and their tracks over tiles, in 2D or (on request) 3D. The 3D view exists only
 //! while it is open.
 
+use std::borrow::Cow;
 use std::time::Instant;
 
 use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, Stroke, Vec2};
@@ -8,11 +9,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::cache::TileCache;
 use crate::camera::{Camera, MAX_ZOOM, MIN_ZOOM, lat_lon, world};
+use crate::data_dir;
 use crate::dock::{Pane, Panel, Screen};
-use crate::gpu::{TileInstance, ViewGpu};
+use crate::gpu::{TileInstance, Tiles, ViewGpu};
 use crate::map_edit::{MissionLayer, Space, View};
-use crate::map_ui::{self, MapCx, MapUi, cursor, guided, jump, layers, vehicles};
-use crate::map_world::{MapWorld, Track};
+use crate::map_ui::loops::Feed;
+use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
+use crate::map_ui::relief::{self, Relief};
+use crate::map_ui::sources::{self, MapType};
+use crate::map_ui::{self, MapCx, MapUi, cursor, guided, jump, layers, notes, vehicles};
+use crate::map_world::{MapWorld, Offer, Track};
 use crate::mission::geo::LatLon;
 use crate::mission::kept::last_home;
 use crate::mission::layers::{self as lists, Role};
@@ -23,7 +29,7 @@ use crate::settings::Key;
 use crate::sim::flag::StartFlag;
 use crate::terrain::{Frame, Look, MAX_DIST, MIN_DIST, Orbit, Terrain3d};
 use crate::terrain_gpu::{GpuAltitudes, VehicleInstance};
-use crate::tiles::{MapLayer, MapType, TileKey};
+use crate::tiles::{Part, Shown, TileKey};
 use crate::units::{self, Quantity, Units};
 
 /// Levels above the shown one that are loaded first, to stand in for it.
@@ -34,9 +40,13 @@ pub struct MapView {
     pub camera: Camera,
     /// FLIGHT: keep the selected vehicle in the center.
     pub follow: bool,
-    map_type: MapType,
-    /// Of the map type, with their numbers.
-    layers: Vec<(u16, MapLayer)>,
+    /// The map type chosen: kept while it isn't offered.
+    map_type: String,
+    pub(crate) look: Pictures,
+    /// While the Terrain overlay shows.
+    relief: Option<Relief>,
+    /// Its tiles among `instances`.
+    relief_tiles: std::ops::Range<usize>,
     gpu: ViewGpu,
     pub mission: MissionLayer,
     pub sim_start: StartFlag,
@@ -67,6 +77,73 @@ pub struct MapView {
     frame: Option<Frame>,
 }
 
+/// The pictures a map shows: its type and what is laid over that, as far as they are offered.
+#[derive(Default)]
+pub(crate) struct Pictures {
+    pub map_type: Option<MapType>,
+    pub overlay: Option<Overlay>,
+    /// Bottom first.
+    pub(crate) layers: Vec<Shown>,
+    /// Where the overlay goes among them, and how much it covers.
+    at: usize,
+    opacity: f32,
+    /// The loop's frames among them: which there are, the one shown, and whether all load.
+    frames: (Vec<i64>, usize, bool),
+    /// The offer, the type and the overlay chosen.
+    of: Option<(u64, String, Choice)>,
+}
+
+impl Pictures {
+    fn new(offer: &Offer, of: (u64, String, Choice)) -> Self {
+        let map_type = sources::of(&of.1, &offer.types).cloned();
+        let on_chart = map_type.as_ref().is_some_and(|t| t.id == sources::SECTIONAL);
+        let overlay = overlays::of(&of.2, &offer.overlays, on_chart).cloned();
+        let of_type = map_type.iter().flat_map(|t| &t.layers);
+        let mut layers: Vec<_> = of_type.map(|l| Shown::new(l.clone(), 1.0)).collect();
+        // Under Google's labels.
+        let at = layers.iter().position(|l| l.layer.name == sources::LABELS).unwrap_or(layers.len());
+        let opacity = overlay.as_ref().map_or(1.0, |o| of.2.opacity_of(o));
+        let tiles = match overlay.as_ref().map(|o| &o.what) {
+            Some(What::Tiles(l)) => Some(l.clone()),
+            Some(What::Terrain) => Some(relief::TILES),
+            _ => None,
+        };
+        if let Some(l) = tiles {
+            layers.insert(at, Shown::new(l, opacity));
+        }
+        Self {
+            at,
+            opacity,
+            frames: Default::default(),
+            map_type,
+            overlay,
+            layers,
+            of: Some(of),
+        }
+    }
+
+    /// A loop's frames as they are now, in place of the ones before.
+    fn renew_frames(&mut self, feed: &Feed, l: &Loop) {
+        let now = (&feed.frames, feed.shown(), feed.playing);
+        if (&self.frames.0, self.frames.1, self.frames.2) == now {
+            return;
+        }
+        self.frames = (feed.frames.clone(), now.1, now.2);
+        self.layers.retain(|s| !s.layer.name.contains('@'));
+        let frames: Vec<_> = feed.layers(l).collect();
+        let of = frames.len();
+        let shown = frames.into_iter().map(|(layer, on)| Shown {
+            of,
+            ..Shown::new(layer, if on { self.opacity } else { 0.0 })
+        });
+        self.layers.splice(self.at..self.at, shown);
+    }
+
+    pub(crate) fn terrain(&self) -> bool {
+        self.overlay.as_ref().is_some_and(|o| o.what == What::Terrain)
+    }
+}
+
 /// Where one map keeps what it is, as the app saves it. A Mission Map's first copy has keys apart
 /// from the Flight Map's, and so has a first copy on another screen than its own: a window popped
 /// out of one screen shows along with the next.
@@ -75,6 +152,7 @@ pub(crate) struct Keys {
     view: Key<Option<SavedView>>,
     orbit: Key<Option<SavedOrbit>>,
     map_type: Key<String>,
+    overlay_3d: Key<Choice>,
     /// While it shows a flight, and while the plan is edited on it.
     pub hidden: [Key<Vec<String>>; 2],
     pub three_d: Keys3d,
@@ -151,12 +229,14 @@ impl Keys {
         const VIEWS: [Key<Option<SavedView>>; 2] = [Key::new("omniMap.view", || None), Key::new("omniMap.planView", || None)];
         const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
         const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
+        const OVERLAYS: [Key<Choice>; 2] = [Key::new("map3d.overlay", Choice::default), Key::new("map3d.planOverlay", Choice::default)];
         let i = usize::from(pane.panel != Panel::Map);
         Self {
             follow: FOLLOW.at(copy),
             view: VIEWS[i].at(copy),
             orbit: ORBITS[i].at(copy),
             map_type: TYPES[i].at(copy),
+            overlay_3d: OVERLAYS[i].at(copy),
             hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
             three_d: Keys3d::at(copy),
         }
@@ -236,19 +316,22 @@ struct Ease {
 
 impl MapView {
     /// `camera`: look there, and remember nothing (benchmarks, trials); else as it was left.
-    pub fn new(w: &MapWorld, (screen, pane): (Screen, &Pane), camera: Option<Camera>, map_type: Option<MapType>) -> Self {
+    pub fn new(w: &MapWorld, (screen, pane): (Screen, &Pane), camera: Option<Camera>, map_type: Option<String>) -> Self {
         let (keys, flight) = (Keys::new(screen, pane), pane.panel == Panel::Map);
         let keep = camera.is_none();
-        let map_type = map_type.or_else(|| MapType::from_id(&keys.map_type.get())).unwrap_or(MapType::Satellite);
+        let saved = || Some(keys.map_type.get()).filter(|t| !t.is_empty());
+        let map_type = map_type.or_else(saved).unwrap_or_else(|| sources::SAVED.get());
         let left = || keys.view.get().and_then(|v| v.camera());
         // Never moved: at the last home, else Meigs Field, MCS's default location.
         let (lat, lon) = last_home().unwrap_or((41.859_374_7, -87.608_471_8));
         let camera = camera.or_else(left).unwrap_or_else(|| Camera::at(lat, lon, 15.0));
-        let mut map = Self {
+        Self {
             camera,
             follow: keep && keys.follow.get(),
             map_type,
-            layers: Vec::new(),
+            look: Pictures::default(),
+            relief: None,
+            relief_tiles: 0..0,
             gpu: ViewGpu::new(&w.gpu),
             mission: MissionLayer::default(),
             sim_start: StartFlag::default(),
@@ -267,9 +350,7 @@ impl MapView {
             log: None,
             lines: Vec::new(),
             frame: None,
-        };
-        map.set_map_type(map_type);
-        map
+        }
     }
 
     /// A map opened beside another starts with what that one shows.
@@ -277,10 +358,11 @@ impl MapView {
         self.camera = other.camera;
         self.closed_3d = other.three_d.as_ref().map(|t| t.orbit).or(other.closed_3d);
         self.fixed = other.fixed;
-        self.set_map_type(other.map_type);
+        self.set_map_type(other.map_type.clone());
         self.set_follow((other.flight || other.planning) && other.follow);
         (0..2).for_each(|i| self.keys.hidden[i].set(&other.keys.hidden[i].get()));
         self.keys.three_d.start_as(&other.keys.three_d);
+        self.keys.overlay_3d.set(&other.keys.overlay_3d.get());
         self.save();
     }
 
@@ -292,7 +374,7 @@ impl MapView {
         let orbit = self.three_d.as_ref().map(|t| t.orbit).or(self.closed_3d);
         self.keys.view.set(&Some(SavedView::of(&self.shown_view())));
         self.keys.orbit.set(&orbit.as_ref().map(SavedOrbit::of));
-        self.keys.map_type.set(&self.map_type.id().into());
+        self.keys.map_type.set(&self.map_type);
     }
 
     /// Not seen now: it keeps no 3D view, only where that looked.
@@ -337,6 +419,22 @@ impl MapView {
     /// The vehicle kept in the center.
     fn following(&self, w: &MapWorld) -> Option<u8> {
         w.selected.filter(|_| self.flight && self.follow)
+    }
+
+    /// What it must say of its pictures: under its tools (`left`), and bottom right.
+    pub(crate) fn notes(&self, w: &mut MapWorld, ui: &mut egui::Ui, rect: egui::Rect, left: Pos2) {
+        let (map, over) = (self.look.map_type.as_ref(), self.look.overlay.as_ref());
+        let at = egui::Rect::from_min_max(left, rect.max);
+        let b = egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min));
+        ui.scope_builder(b, |ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            notes::ui(ui, &w.source, &mut w.facts, &mut w.loops, map, over);
+        });
+        let mut corner = rect.right_bottom() - egui::vec2(8.0, 8.0);
+        if let Some(r) = &self.relief {
+            corner.y = r.legend(ui, corner).top() - 4.0;
+        }
+        notes::cached_only(ui, &mut w.facts, map, over, corner, self.over.cursor.credit);
     }
 
     /// What it shows, in 2D.
@@ -386,7 +484,7 @@ impl MapView {
 
     /// The Log Map (REVIEW): the log's tracks and mission, no vehicles, and nothing remembered.
     /// `look`: where it starts.
-    pub fn for_log(w: &MapWorld, look: Option<(Camera, MapType)>) -> Self {
+    pub fn for_log(w: &MapWorld, look: Option<(Camera, String)>) -> Self {
         let pane = Pane {
             panel: Panel::LogMap,
             copy: Default::default(),
@@ -436,13 +534,54 @@ impl MapView {
         Some(rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32))
     }
 
-    pub fn map_type(&self) -> MapType {
-        self.map_type
+    pub fn map_type(&self) -> &str {
+        &self.map_type
     }
 
-    pub fn set_map_type(&mut self, t: MapType) {
-        self.map_type = t;
-        self.layers = t.layers().iter().map(|l| (l.number(), *l)).collect();
+    pub fn set_map_type(&mut self, id: String) {
+        self.map_type = id;
+    }
+
+    /// The setting of what is laid over it: all 2D maps share one, a 3D view has its own.
+    pub(crate) fn overlay_key(&self) -> Key<Choice> {
+        let flat = self.three_d.is_none();
+        if flat { overlays::FLAT } else { self.keys.overlay_3d.at("") }
+    }
+
+    /// Before a frame: what the choices come to now.
+    fn renew_look(&mut self, w: &mut MapWorld, ctx: &egui::Context) {
+        if self.three_d.is_some() && self.keys.three_d.elevation() {
+            // Colored by height instead: no map, nor what lies over it, is loaded.
+            self.look = Pictures::default();
+            return;
+        }
+        let choice = self.overlay_key().get();
+        let of = (w.offer.changes, &self.map_type, &choice);
+        if self.look.of.as_ref().is_none_or(|o| (o.0, &o.1, &o.2) != of) {
+            let of = (w.offer.changes, self.map_type.clone(), choice);
+            self.look = Pictures::new(&w.offer, of);
+        }
+        if let Some(o) = &self.look.overlay
+            && let What::Loop(l) = &o.what
+        {
+            let l = l.clone();
+            let feed = w.loops.show(ctx, &w.source, o, &l);
+            self.look.renew_frames(feed, &l);
+        }
+    }
+
+    /// The Terrain overlay's colors follow what is in view.
+    fn renew_relief(&mut self, w: &mut MapWorld, ui: &egui::Ui) {
+        if !self.look.terrain() {
+            self.relief = None;
+            return;
+        }
+        let c = self.shown_view();
+        let half = self.size_px.map(|s| s / 2.0 / c.scale());
+        let (north, west) = lat_lon([c.x - half[0], (c.y - half[1]).max(0.0)]);
+        let (south, east) = lat_lon([c.x + half[0], (c.y + half[1]).min(1.0)]);
+        let area = ([west, south, east, north], c.zoom.floor() as u8);
+        self.relief.get_or_insert_default().update(ui, &w.source, &mut w.cache, area);
     }
 
     /// Heights still to be loaded for it.
@@ -707,6 +846,8 @@ impl MapView {
             [self.camera.x, self.camera.y] = world(p.lat, p.lon);
         }
 
+        self.renew_look(w, ui.ctx());
+        self.renew_relief(w, ui);
         self.lay_out(&mut w.cache);
         let view = View {
             camera: self.camera,
@@ -742,9 +883,15 @@ impl MapView {
         let shared = w.lines.iter().filter(|_| live);
         let lines = shared.chain(&self.lines).chain(self.mission.tracks()).chain(of_vehicles).map(|t| &t.line);
         // The areas of the plan lie between the tiles and the lines.
-        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, &self.instances, std::iter::empty()));
+        let tiles = Tiles {
+            all: &self.instances,
+            relief: self.relief_tiles.clone(),
+            scale: self.relief.as_ref().map_or([0.0, 1.0], |r| r.scale),
+            opacity: self.look.opacity,
+        };
+        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, tiles, std::iter::empty()));
         self.mission.under(&painter, &space);
-        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, &[], lines));
+        painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, Tiles::default(), lines));
         let place = |lat, lon| Some(view.screen(world(lat, lon)));
         if self.flight && on(&layers::GUIDED) {
             for (id, t) in w.targets.list() {
@@ -801,6 +948,8 @@ impl MapView {
 
     /// Drag: move over the ground. Right-drag: turn and tilt. Wheel: nearer, further.
     fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
+        self.renew_look(w, ui.ctx());
+        self.renew_relief(w, ui);
         let now = Instant::now();
         let rect = response.rect;
         let followed = self.followed(w, now);
@@ -850,7 +999,7 @@ impl MapView {
         }
 
         let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
-        let (frame, mut more) = t.lay_out(&mut w.cache, &self.layers, self.size_px, followed.map(|p| p.alt), dt);
+        let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, followed.map(|p| p.alt), dt);
         self.frame = Some(frame);
 
         let screen = project_3d(frame, rect, ppp);
@@ -929,8 +1078,9 @@ impl MapView {
             .chain(self.mission.tracks())
             .map(|t| (&t.line, &t.gpu_alts));
         let edge = t.edge();
+        let relief = self.relief.as_ref().map_or([0.0; 3], |r| [r.scale[0], r.scale[1], self.look.opacity]);
         let painter = ui.painter_at(rect);
-        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, t.looks(), &t.chunks, &mut instances, lines));
+        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, t.looks(), relief, &t.chunks, &mut instances, lines));
         let view = View {
             camera: self.camera,
             rect,
@@ -972,26 +1122,48 @@ impl MapView {
     }
 
     /// Whose pictures and heights are shown.
-    fn credits(&self) -> String {
-        let terrain = self.three_d.as_ref().map(|_| crate::heights::LAYERS).unwrap_or_default();
-        let elevation = self.three_d.is_some() && self.keys.three_d.elevation();
-        let map = if elevation { &[] } else { self.map_type.layers() };
-        let all = map.iter().chain(terrain).map(|l| l.attribution);
-        all.collect::<Vec<_>>().join(" | ")
+    fn credits(&self) -> Vec<Part> {
+        let mut all: Vec<&[Part]> = self.look.layers.iter().map(|l| &*l.layer.attribution).collect();
+        if self.three_d.is_some() || self.look.terrain() {
+            for c in data_dir::terrain_credit() {
+                all.push(c);
+            }
+        }
+        let mut each: Vec<&[Part]> = Vec::new();
+        for c in all {
+            if !c.is_empty() && !each.contains(&c) {
+                each.push(c);
+            }
+        }
+        each.join(&[(Cow::Borrowed(" | "), "")][..])
     }
 
     /// This frame's tiles: what to draw (`instances`) and what to load.
     fn lay_out(&mut self, cache: &mut TileCache) {
         self.instances.clear();
+        self.relief_tiles = 0..0;
         self.wanted.clear();
         let (cam, scale) = (self.camera, self.camera.scale());
         let half = [self.size_px[0] / 2.0, self.size_px[1] / 2.0];
         let mut ring = Vec::new();
         let mut shown = Vec::new();
         let mut coarse = Vec::new();
+        let mut ahead = Vec::new();
 
-        for (li, &(number, layer)) in self.layers.iter().enumerate() {
-            let z = (cam.zoom.round() as u8).min(layer.max_zoom);
+        for (li, l) in self.look.layers.iter().enumerate() {
+            let (number, mut opacity) = (l.number, l.opacity);
+            let level = cam.zoom.round() as u8;
+            let tile_px = scale / f64::from(1u32 << level);
+            let Some(z) = l.level_for(level, (self.size_px[0] / tile_px + 1.0) * (self.size_px[1] / tile_px + 1.0)) else {
+                continue;
+            };
+            let from = self.instances.len();
+            let relief = l.layer.name == relief::TILES.name;
+            if relief {
+                // How wide a texel counts (map.wgsl): slopes drawn from coarse heights come out flat.
+                let m = crate::terrain::meters_per_world([cam.x, cam.y]) / f64::from(1u32 << z) / 256.0;
+                opacity = (m / f64::exp2(0.3 * (15.0 - f64::from(z)))) as f32;
+            }
             let n = f64::from(1u32 << z);
             let range = |c: f64, half: f64| (((c - half / scale) * n).floor() as i64, ((c + half / scale) * n).floor() as i64);
             let ((x0, x1), (y0, y1)) = (range(cam.x, half[0]), range(cam.y, half[1]));
@@ -1006,6 +1178,14 @@ impl MapView {
                 for x in x0 - 1..=x1 + 1 {
                     let k = key(x, y);
                     let load = cache.should_load(&k);
+                    if opacity == 0.0 {
+                        // Kept for the loop, and loaded after all that shows.
+                        if load && x >= x0 && x <= x1 && y >= y0 && y <= y1 {
+                            ahead.push(k);
+                        }
+                        cache.show(k);
+                        continue;
+                    }
                     if x < x0 || x > x1 || y < y0 || y > y1 {
                         if load {
                             ring.push((0.0, k));
@@ -1014,7 +1194,7 @@ impl MapView {
                     }
                     if load {
                         shown.push(((x as f64 - center[0]).hypot(y as f64 - center[1]), k));
-                        if z >= COARSE_BY {
+                        if z >= l.layer.min_zoom + COARSE_BY {
                             let up = k.parent(COARSE_BY);
                             if cache.should_load(&up) && !coarse.contains(&up) {
                                 coarse.push(up);
@@ -1033,17 +1213,22 @@ impl MapView {
                             rect,
                             uv: [0.0, 0.0, 1.0, 1.0],
                             slot,
+                            opacity,
                         });
                     } else if li == 0 || !cache.is_missing(&k) {
                         // An upper layer has no tile where its service covers nothing: the one
                         // below shows there, not a blurred parent.
-                        stand_in(&mut self.instances, cache, k, rect);
+                        stand_in(&mut self.instances, cache, k, rect, opacity, relief);
                     }
                 }
+            }
+            if relief {
+                self.relief_tiles = from..self.instances.len();
             }
         }
         // Most wanted last: around the view, then the view from its edges in, then the coarse ones.
         shown.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.wanted.extend(ahead.into_iter().rev());
         self.wanted.extend(ring.into_iter().chain(shown).map(|(_, k)| k));
         self.wanted.extend(coarse);
         cache.want(&mut self.wanted);
@@ -1051,13 +1236,19 @@ impl MapView {
 }
 
 /// Until a tile is there: the nearest parent held, and the children held over it.
-fn stand_in(instances: &mut Vec<TileInstance>, cache: &mut TileCache, k: TileKey, rect: [f32; 4]) {
+fn stand_in(instances: &mut Vec<TileInstance>, cache: &mut TileCache, k: TileKey, rect: [f32; 4], opacity: f32, relief: bool) {
     if let Some(p) = cache.nearest(k, k.z.saturating_sub(8)) {
         instances.push(TileInstance {
             rect,
             uv: [p.u, p.v, p.u + p.size, p.v + p.size],
             slot: p.slot,
+            // Of heights: a texel is wider, too.
+            opacity: if relief { opacity / p.size } else { opacity },
         });
+        // Two see-through ones would show darker.
+        if relief || opacity < 1.0 {
+            return;
+        }
     }
     let mid = [(rect[0] + rect[2]) / 2.0, (rect[1] + rect[3]) / 2.0];
     for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
@@ -1074,6 +1265,7 @@ fn stand_in(instances: &mut Vec<TileInstance>, cache: &mut TileCache, k: TileKey
                 rect: [l, t, r, b],
                 uv: [0.0, 0.0, 1.0, 1.0],
                 slot,
+                opacity,
             });
         }
     }

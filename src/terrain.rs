@@ -12,8 +12,9 @@ use crate::cache::{Part, TileCache};
 use crate::camera::{Camera, lat_lon};
 use crate::gpu::TileAtlas;
 use crate::heights::{self, HeightSource, Heights};
-use crate::terrain_gpu::{Chunk, TerrainGpu};
-use crate::tiles::{MapLayer, TileKey};
+use crate::map_ui::relief;
+use crate::terrain_gpu::{Chunk, IMAGES, TerrainGpu};
+use crate::tiles::{Shown, TileKey};
 
 const EARTH_M: f64 = 40_075_016.686;
 /// Vertical field of view, degrees.
@@ -366,7 +367,7 @@ impl Terrain3d {
 
     /// Lay out one frame. `followed`: the altitude to orbit (a vehicle's), else the ground's.
     /// Returns the frame and whether another is needed soon.
-    pub fn lay_out(&mut self, images: &mut TileCache, layers: &[(u16, MapLayer)], size_px: [f64; 2], followed: Option<f64>, dt: f64) -> (Frame, bool) {
+    pub fn lay_out(&mut self, images: &mut TileCache, layers: &[Shown], size_px: [f64; 2], followed: Option<f64>, dt: f64) -> (Frame, bool) {
         let (lat, lon) = lat_lon(self.orbit.pivot);
         self.radius_m = crate::data_dir::radius_3d();
         self.source.look_at(lat, lon, self.radius_m);
@@ -460,7 +461,7 @@ impl Terrain3d {
         [self.plane.unwrap_or(0.0) as f32, self.radius_m as f32, fade as f32, FAR_M as f32]
     }
 
-    fn split_from_roots(&mut self, f: &Frame, images: &mut TileCache, layers: &[(u16, MapLayer)], wanted: &mut Wanted) {
+    fn split_from_roots(&mut self, f: &Frame, images: &mut TileCache, layers: &[Shown], wanted: &mut Wanted) {
         // Tiles about as large as the view reaches: at most 3 x 3 of them.
         let z = ((f.meters / FAR_M).log2().floor() as u8).clamp(1, 7);
         let n = i64::from(1u32 << z);
@@ -480,7 +481,7 @@ impl Terrain3d {
         }
     }
 
-    fn split(&mut self, f: &Frame, key: TileKey, images: &mut TileCache, layers: &[(u16, MapLayer)], wanted: &mut Wanted) {
+    fn split(&mut self, f: &Frame, key: TileKey, images: &mut TileCache, layers: &[Shown], wanted: &mut Wanted) {
         let n = f64::from(1u32 << key.z);
         let [cx, cy, _] = f.local([(f64::from(key.x) + 0.5) / n, (f64::from(key.y) + 0.5) / n], 0.0);
         let half = f.meters / n / 2.0;
@@ -517,19 +518,37 @@ impl Terrain3d {
             return;
         }
 
-        let mut image = [None; 2];
-        for (i, (number, layer)) in layers.iter().enumerate().take(2) {
+        let mut image = [None; IMAGES];
+        let mut cover = [0.0; IMAGES];
+        let mut i = 0;
+        // (The Terrain overlay colors the ground there is.)
+        for l in layers.iter().filter(|l| l.layer.name != relief::TILES.name) {
+            let Some(z) = l.level(key.z) else { continue };
             let k = TileKey {
-                layer: *number,
-                ..key.parent(key.z - key.z.min(layer.max_zoom))
+                layer: l.number,
+                ..key.parent(key.z - z)
             };
-            if images.should_load(&k) {
+            let load = images.should_load(&k);
+            if l.opacity == 0.0 {
+                // Kept for the loop, and loaded after all that shows.
+                images.show(k);
+                if load {
+                    wanted.images.push((dist + 1e9, k));
+                }
+                continue;
+            }
+            if i == IMAGES {
+                break;
+            }
+            if load {
                 wanted.images.push((dist, k));
             }
+            cover[i] = l.opacity;
             // As in 2D: an upper layer without a tile shows the one below, not a blurred parent.
             if i == 0 || !images.is_missing(&k) {
                 image[i] = images.nearest(k, 0).map(|p| within(p, key, k));
             }
+            i += 1;
         }
         let mut height = None;
         if from_pivot < self.radius_m {
@@ -545,8 +564,8 @@ impl Terrain3d {
         let part = |p: Option<Part>| p.map_or([0.0, 0.0, 0.0, -1.0], |p| [p.u, p.v, p.size, p.slot as f32]);
         self.chunks.push(Chunk {
             rect: [cx - half, cy + half, cx + half, cy - half].map(|v| v as f32),
-            image0: part(image[0]),
-            image1: part(image[1]),
+            images: image.map(part),
+            cover,
             height: part(height),
         });
     }

@@ -5,8 +5,9 @@ description: "Use when changing the maps: map types and sources, Google / Bing d
 
 # Maps: sources and terms
 
-Map types are in `src/tiles.rs` (`MapType`, its layers and attributions); the layers' addresses and rules
-in `crates/mcs-map/src/tiles.rs`. Cache, chart, overlays, terrain: `mcs-map-data`. Drawing: `mcs-gpu`.
+Map types are in `src/map_ui/sources.rs` (their layers and attributions), overlays in `overlays.rs`, users'
+servers in `servers.rs`, the menu in `type_menu.rs`; the layers' addresses and rules in
+`crates/mcs-map/src/tiles.rs`. Cache, chart, overlays, terrain: `mcs-map-data`. Drawing: `mcs-gpu`.
 What lies over the pictures: `src/map_ui/`.
 
 ## Sources (release requirement: no terms-of-service violations by default)
@@ -23,7 +24,7 @@ What lies over the pictures: `src/map_ui/`.
 - **User tile servers** are checked in Rust (`CustomTileServer::check`: `{z}/{x}/{y}`, `{quadkey}`,
   `{bbox}`, `{time}`) and cached in `Custom-<id>`; added or removed, never edited. Their attribution is
   plain text.
-- Tested: `layers_are_mcs_maps_and_open` in `src/tiles.rs`; in the crate
+- Tested: `layers_are_mcs_maps`, `google_and_bing_only_when_cached_or_allowed` in `src/map_ui/sources.rs`; in the crate
   `commercial_downloads_are_off_until_allowed_and_can_be_locked`,
   `cached_commercial_tiles_are_shown_with_downloads_off`.
 

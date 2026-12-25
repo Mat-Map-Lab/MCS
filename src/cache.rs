@@ -112,6 +112,23 @@ impl TileCache {
         });
     }
 
+    /// Ask again for what could not be had: it may be there now.
+    pub fn retry_missing(&mut self) {
+        self.entries.retain(|_, e| matches!(e, Entry::Here { .. }));
+    }
+
+    /// Load a layer's tiles again as they are next shown; the ones held show until then.
+    pub fn refresh_layer(&mut self, layer: u16) {
+        self.entries.retain(|k, e| k.layer != layer || matches!(e, Entry::Here { .. }));
+        for (k, e) in &mut self.entries {
+            if let Entry::Here { stale, .. } = e
+                && k.layer == layer
+            {
+                *stale = true;
+            }
+        }
+    }
+
     /// Drop every tile: they are from another data folder.
     pub fn forget(&mut self) {
         self.generation = self.loader.start_over();

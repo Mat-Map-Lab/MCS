@@ -27,6 +27,13 @@ pub fn changes() -> u64 {
     CHANGES.load(Ordering::Relaxed)
 }
 
+static BACK: AtomicU64 = AtomicU64::new(0);
+
+/// Goes up when outside services can be reached again: what was missing may be had now.
+pub fn back_online() -> u64 {
+    BACK.load(Ordering::Relaxed)
+}
+
 /// `f(online)`: called when the state changes, off the UI thread.
 pub fn follow(f: impl Fn(bool) + Send + Sync + 'static) {
     f(mcs_net::config::state() != NetworkState::Off);
@@ -53,6 +60,10 @@ fn refresh(ctx: &Context) {
     let now = mcs_net::status();
     let mut last = STATUS.lock().unwrap_or_else(|e| e.into_inner());
     if last.as_ref() != Some(&now) {
+        let reached = |s: &NetStatus| s.state != NetworkState::Off && !s.no_connection;
+        if last.as_ref().is_some_and(|l| !reached(l)) && reached(&now) {
+            BACK.fetch_add(1, Ordering::Relaxed);
+        }
         *last = Some(now);
         ctx.request_repaint();
     }

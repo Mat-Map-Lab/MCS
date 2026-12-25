@@ -16,11 +16,17 @@ use crate::heights::HeightSource;
 use crate::line::{GpuLine, short_steps};
 use crate::map_ui::guided::Targets;
 use crate::map_ui::layers;
+use crate::map_ui::loops::Loops;
+use crate::map_ui::notes::Facts;
+use crate::map_ui::overlays::{self, Overlay};
+use crate::map_ui::servers;
+use crate::map_ui::sources::{self, MapType};
 use crate::map_ui::vehicles::{self, Nav, TargetBearing};
 use crate::markers::MarkerGpu;
 use crate::motion::{Attitude, Fix, Motion};
 use crate::terrain_gpu::GpuAltitudes;
 use crate::tiles::{TileSource, WORKERS};
+use crate::{data_dir, net_ui};
 
 /// A position this far from the last one starts the track again (another place, or a log's jump).
 const TRACK_JUMP_M: f64 = 5000.0;
@@ -88,6 +94,32 @@ pub struct VehicleUpdate {
     pub nav: Option<Nav>,
 }
 
+/// What the maps may show now, as their menus list it.
+#[derive(Default)]
+pub struct Offer {
+    pub types: Vec<MapType>,
+    pub overlays: Vec<Overlay>,
+    /// What it was made from: the users' servers, the network's settings, the tiles there are.
+    of: Option<[u64; 3]>,
+    /// Goes up when it is another.
+    pub changes: u64,
+}
+
+impl Offer {
+    fn renew(&mut self) {
+        let of = [servers::changes(), net_ui::changes(), data_dir::looked()];
+        if self.of.replace(of) == Some(of) {
+            return;
+        }
+        let mine = servers::in_use();
+        let downloads = data_dir::stores().0.tile_policy().commercial_downloads;
+        let cached = data_dir::info().and_then(|i| i.layers).unwrap_or_default();
+        self.types = sources::offered(&mine, downloads, &cached);
+        self.overlays = overlays::offered(&mine);
+        self.changes += 1;
+    }
+}
+
 pub struct MapWorld {
     pub(crate) cache: TileCache,
     pub(crate) gpu: MapGpu,
@@ -102,6 +134,12 @@ pub struct MapWorld {
     pub epoch: u64,
     pub(crate) render: RenderState,
     pub(crate) height_source: Arc<dyn HeightSource>,
+    pub(crate) offer: Offer,
+    pub(crate) source: Arc<dyn TileSource>,
+    pub(crate) loops: Loops,
+    pub(crate) facts: Facts,
+    /// `net_ui::changes` and `net_ui::back_online` when missing tiles were last asked for again.
+    net: [u64; 2],
     /// The data folder the tiles are from (`data_dir::moved`).
     folder: u64,
 }
@@ -112,7 +150,7 @@ impl MapWorld {
         let atlas = TileAtlas::new(rs, MAX_SLOTS);
         Self {
             gpu: MapGpu::new(rs, &atlas),
-            cache: TileCache::new(atlas, source, WORKERS, move || wake.request_repaint()),
+            cache: TileCache::new(atlas, source.clone(), WORKERS, move || wake.request_repaint()),
             marker_gpu: None,
             vehicles: BTreeMap::new(),
             lines: Vec::new(),
@@ -121,15 +159,32 @@ impl MapWorld {
             epoch: 0,
             render: rs.clone(),
             height_source,
-            folder: crate::data_dir::moved(),
+            offer: Offer::default(),
+            source,
+            loops: Loops::default(),
+            facts: Facts::default(),
+            net: [net_ui::changes(), net_ui::back_online()],
+            folder: data_dir::moved(),
         }
     }
 
     /// Before the maps of a frame are drawn.
     pub fn begin(&mut self, ctx: &egui::Context) {
-        let folder = crate::data_dir::moved();
+        self.offer.renew();
+        self.loops.begin(ctx);
+        let folder = data_dir::moved();
         if std::mem::replace(&mut self.folder, folder) != folder {
             self.cache.forget();
+            data_dir::look(ctx);
+        }
+        let net = [net_ui::changes(), net_ui::back_online()];
+        let was = std::mem::replace(&mut self.net, net);
+        if was != net {
+            self.cache.retry_missing();
+        }
+        if was[1] != net[1] {
+            // An edition gone out of date is fetched again.
+            self.cache.refresh_layer(sources::CHART.number());
         }
         if self.cache.take_loaded(|_, _| ()) {
             ctx.request_repaint();

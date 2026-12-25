@@ -5,12 +5,14 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use mcs_map::srtm::Terrain;
 use mcs_vehicle::readouts::Quantity;
 
 use crate::camera::Camera;
 use crate::heights::HeightSource;
+use crate::tiles::Part;
 use crate::{coords, units};
 
 /// Missing terrain is downloaded only from this zoom on: further out the mouse crosses a square of
@@ -28,6 +30,8 @@ pub struct Cursor {
     /// To the thread that looks up the ground, started with the first question.
     ask: Option<Sender<Place>>,
     ground: Arc<Mutex<Option<Terrain>>>,
+    /// Where the pictures' credit was drawn last.
+    pub credit: Option<Rect>,
 }
 
 impl Cursor {
@@ -55,7 +59,7 @@ impl Cursor {
     }
 
     /// `meters_per_point`: None in 3D, where no one scale holds.
-    pub fn ui(&mut self, ui: &mut Ui, rect: Rect, heights: &Arc<dyn HeightSource>, credit: &str, meters_per_point: Option<f64>) {
+    pub fn ui(&mut self, ui: &mut Ui, rect: Rect, heights: &Arc<dyn HeightSource>, credit: &[Part], meters_per_point: Option<f64>) {
         let ground = self.look_up(ui.ctx(), heights);
         let u = units::of(ui.ctx());
         let text = Color32::from_gray(230);
@@ -63,10 +67,39 @@ impl Cursor {
         let mut bottom = rect.bottom();
         let p = ui.painter();
 
-        let g = p.layout(credit.into(), FontId::proportional(10.0), text, rect.width() - 8.0);
+        // Short of what is bottom right (the Terrain overlay's colors).
+        let mut job = LayoutJob::default();
+        job.wrap.max_width = rect.width() - (rect.width() * 0.4).min(170.0);
+        for (s, link) in credit {
+            let mut format = TextFormat::simple(FontId::proportional(10.0), text);
+            if !link.is_empty() {
+                format.underline = Stroke::new(1.0, text.gamma_multiply(0.6));
+            }
+            job.append(s, 0.0, format);
+        }
+        let g = p.layout_job(job);
         let r = Rect::from_min_size(pos2(rect.left(), bottom - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
         p.rect_filled(r, 0.0, back);
-        p.galley(r.min + vec2(4.0, 2.0), g, text);
+        self.credit = Some(r);
+        let at = r.min + vec2(4.0, 2.0);
+        let links = ui.interact(r, ui.scope_id().with("credit"), egui::Sense::click());
+        let link = links.hover_pos().and_then(|m| {
+            let mut i: usize = g.cursor_from_pos(m - at).index.into();
+            let part = credit.iter().find(|(s, _)| {
+                let n = s.chars().count();
+                let here = i < n;
+                i = i.saturating_sub(n);
+                here
+            });
+            part.map(|p| p.1).filter(|l| !l.is_empty())
+        });
+        p.galley(at, g, text);
+        if let Some(url) = link {
+            let r = links.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(url);
+            if r.clicked() {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+        }
         bottom = r.top() - 3.0;
 
         let meters = |m: f64| u.format(Quantity::Alt, m, 0);
