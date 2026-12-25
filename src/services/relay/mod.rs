@@ -16,9 +16,10 @@ use super::job::Job;
 use super::{Env, widgets};
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
+use crate::services::store;
 use crate::theme::{self, Theme};
 use config::Kind;
-use runner::{Runner, Saved};
+use runner::{Keep, Runner, Saved};
 
 /// How often the page asks who is connected.
 const POLL: Duration = Duration::from_secs(1);
@@ -70,6 +71,13 @@ impl GcsRelay {
         }
         if let Some(p) = Job::take(&mut self.listing) {
             self.ports = p;
+        }
+    }
+
+    /// Its saved settings changed.
+    pub fn reload(&mut self) {
+        if store::is_saved(runner::KEY) {
+            self.set(Saved.load());
         }
     }
 

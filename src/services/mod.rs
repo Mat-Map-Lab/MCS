@@ -165,6 +165,15 @@ impl Services {
         self.rtk.reload();
     }
 
+    /// The earlier app's settings came in; `rtk`: these, which have their own file.
+    pub fn take_over(&mut self, rtk: Option<serde_json::Value>) {
+        self.reload();
+        self.relay.reload();
+        if let Some(v) = rtk {
+            self.rtk.take_over(v);
+        }
+    }
+
     /// The window closes: let go of the vehicle.
     pub fn stop(&mut self) {
         self.joystick.stop();

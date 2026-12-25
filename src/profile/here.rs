@@ -51,8 +51,17 @@ fn read_entry(v: &Value) -> Option<Entry> {
     let screen = screen_of(&text("id")?)?;
     let is = screens::built_in(screen);
     let kind = text("template");
+    // Their names in earlier versions, which nobody chose.
+    let former = match screen {
+        Screen::Flight => "DATA",
+        Screen::Mission => "PLAN",
+        Screen::Simulate => "SIMULATION",
+        _ => "",
+    };
     Some(Entry {
-        label: text("label").map_or(is.label, |l| l.chars().take(screens::NAME).collect()),
+        label: text("label")
+            .filter(|l| l != former)
+            .map_or(is.label, |l| l.chars().take(screens::NAME).collect()),
         icon: text("icon").unwrap_or(is.icon),
         hidden: v.get("hidden") == Some(&true.into()),
         template: TEMPLATES
@@ -157,6 +166,10 @@ pub fn write(writes: &BTreeMap<String, Option<Value>>, dock: &mut Dock) {
     if dock.entry(dock.screen).is_none_or(|e| e.hidden) {
         dock.screen = dock.screens.iter().find(|e| !e.hidden).map_or(Screen::Flight, |e| e.screen);
     }
+}
+
+pub fn is_docks(key: &str) -> bool {
+    key == LOCKED || LINK.contains(&key) || screen_of_layout(key).is_some()
 }
 
 fn screen_of_layout(key: &str) -> Option<Screen> {

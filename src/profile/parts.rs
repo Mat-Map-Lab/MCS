@@ -433,7 +433,8 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 24] = [
+pub const NOT_IN_PROFILES: [&str; 25] = [
+    "oldApp.broughtOver",
     "system.page",
     "vehicle.page",
     "logReview.mission",

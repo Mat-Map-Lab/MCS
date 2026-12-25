@@ -66,7 +66,8 @@ pub fn titles(t: &Tree<Pane>) -> BTreeMap<Pane, String> {
     all.sort();
     let mut out = BTreeMap::new();
     for of in all.chunk_by(|a, b| a.panel == b.panel) {
-        let first = usize::from(!of[0].copy.is_empty());
+        // Maps of the earlier app are all copies.
+        let first = usize::from(!of[0].copy.is_empty() && !is_map(of[0].panel));
         for (i, p) in of.iter().enumerate() {
             let title = p.panel.title();
             let n = i + first + 1;

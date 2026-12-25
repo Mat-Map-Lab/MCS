@@ -402,6 +402,11 @@ impl Dock {
         dock
     }
 
+    /// Nothing was saved yet.
+    pub(crate) fn is_new(&self) -> bool {
+        self.saved.is_empty()
+    }
+
     /// Only the map, filling the window (benchmarks and pictures).
     pub fn map_only() -> Self {
         let mut tiles = Tiles::default();

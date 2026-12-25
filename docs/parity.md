@@ -18,7 +18,7 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 1. The rest of "Flight": the HUD, with video and Synthetic Vision behind it. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings brought over at first start, where it makes sense for this app** (decided: not
-   everything has to be). Layouts and screens only if it is simple; else the new default. *In progress.* See "Saved data".
+   everything has to be). Done on Windows. See "Saved data".
 4. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
 5. The web planner and the demo, see "Browser". *In progress.*
 6. The rest of the tables below, most used first.
@@ -127,9 +127,24 @@ from the opposite one.
 - The Rust app keeps its files in the app's data folder (`mcs_util::app_dir::app_dir()`), with the React
   app's setting keys.
 - The React app kept most settings, layouts and screens in its web view's local storage, under keys
-  `mcs.<key>`. Nothing reads that yet. On Windows it should be a LevelDB folder under
-  `%LOCALAPPDATA%\com.mcs.app\EBWebView`; the exact path and encoding are unchecked. Try it on copies only.
-- Old layouts and screens can be turned into the new ones: `src/profile/dockview.rs`, used by profiles.
+  `mcs.<key>`: LevelDB in `%LOCALAPPDATA%\com.mcs.app\EBWebView\Default\Local Storage\leveldb`, page
+  `http://tauri.localhost`. On a first start (no settings file here yet) `src/old_app/` reads it once and applies
+  it like a profile. It never changes the old files, nor what is set here. If they can't be
+  opened, it tries again next time, then without the layouts.
+- Comes over: everything a profile holds (units, theme, connection, map types and tile servers, parameter
+  groups, confirmations, Actions grid and presets, joystick, RTK bases, simulator, folders…), screens and
+  layouts, profile presets, RTK and caster login, GCS relay, video streams, recent logs, new waypoints'
+  defaults. Logic functions, users' buttons, plugins, Online services and the plan are files both apps share.
+- Deliberately not carried over:
+  - Panels there are none for here (a plugin's own): left out of their layout, noted in the log.
+  - Layouts in a format older than 0.10.0's: the new default, as 0.10.0 itself did.
+  - The 3D choice, camera and antenna view of a map, and Synthetic Vision's options where nothing reads them yet: their keys
+    are kept, for when it does.
+  - The page, tab or function last selected, the language, the name of the plan's file: trifles.
+  - Windows a layout had popped out: their panels are back in the main window.
+  - Linux and macOS: their web views keep the storage in other formats, each needing a reader of its own.
+- Tried with storage a real WebView2 made from made-up settings (it is the tests' `src/old_app/fixture/`), never
+  with a real user's.
 
 ## Browser
 

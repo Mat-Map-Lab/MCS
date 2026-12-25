@@ -107,6 +107,21 @@ impl RtkInject {
         self.positions = store::load(settings::POSITIONS_KEY);
     }
 
+    /// The earlier app's settings, unless there are some already.
+    pub fn take_over(&mut self, v: serde_json::Value) {
+        if store::is_saved(settings::KEY) {
+            return;
+        }
+        // No more of the error: it could quote a password.
+        match serde_json::from_value(v) {
+            Ok(s) => {
+                self.settings = s;
+                store::save(settings::KEY, &self.settings);
+            }
+            Err(_) => log::warn!("the earlier app's RTK settings aren't readable"),
+        }
+    }
+
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
         self.was_drawn = std::mem::take(&mut self.drawn);

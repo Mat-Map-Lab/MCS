@@ -30,6 +30,10 @@ fn file(key: &str) -> Option<PathBuf> {
     Some(dir()?.join(format!("{key}.json")))
 }
 
+pub fn is_saved(key: &'static str) -> bool {
+    shared(key).map_or_else(|| file(key).is_some_and(|f| f.exists()), |k| k.is_saved())
+}
+
 /// As saved, else the default (also when the file can't be read; it is kept as `.unreadable`).
 pub fn load<T: DeserializeOwned + Default>(key: &'static str) -> T {
     if let Some(k) = shared(key) {

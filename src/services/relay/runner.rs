@@ -16,7 +16,7 @@ pub trait Keep: Send + 'static {
 /// In the services' settings, under the app's own key and shape.
 pub struct Saved;
 
-const KEY: &str = "relay.config.v1";
+pub const KEY: &str = "relay.config.v1";
 
 impl Keep for Saved {
     fn load(&self) -> RelayConfig {

@@ -41,6 +41,7 @@ pub mod mission;
 pub mod mission_ui;
 pub mod motion;
 pub mod net_ui;
+pub mod old_app;
 pub mod params;
 pub mod plan;
 pub mod platform;
@@ -272,6 +273,8 @@ struct App {
     frames: (u32, Duration),
     last_frame: std::time::Instant,
     draw_always: bool,
+    /// The earlier app's settings, being read.
+    old_app: Option<old_app::Pending>,
     window_title: String,
 }
 
@@ -285,11 +288,10 @@ impl App {
         let info = rs.adapter.get_info();
         map_ui::edge_wrap::OFF.store(o.script.is_some(), std::sync::atomic::Ordering::Relaxed);
         let wake = cc.egui_ctx.clone();
-        if let Some(f) = settings::file().filter(|_| o.bench.is_none()) {
-            settings::open(&f);
-        }
+        let first = settings::file().filter(|_| o.bench.is_none()).is_some_and(|f| settings::open(&f));
         // Benchmarks and made-up missions keep nothing.
         let real = o.bench.is_none() && o.fake_mission.is_none();
+        let old_app = real.then(|| old_app::look(first, &dock, &cc.egui_ctx)).flatten();
         let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
         // Runs by script stay on this PC.
         let by_script = o.bench.is_some() || o.screenshot.is_some() || o.script.is_some();
@@ -405,6 +407,7 @@ impl App {
             frames: (0, Duration::ZERO),
             last_frame: std::time::Instant::now(),
             draw_always: false,
+            old_app,
             window_title: String::new(),
         })
     }
@@ -910,6 +913,7 @@ impl eframe::App for App {
         theme::apply_saved(&ctx);
         units::apply(&ctx);
         self.load_profile(&ctx);
+        self.bring_over(&ctx);
         self.take_telemetry();
         // Not again for a frame drawn a second time.
         if ctx.current_pass_index() == 0 {

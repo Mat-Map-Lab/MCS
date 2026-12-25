@@ -50,6 +50,10 @@ impl App {
         let Some((name, plan)) = asked.lock().unwrap_or_else(|e| e.into_inner()).take() else {
             return;
         };
+        self.apply_profile(ctx, name, plan);
+    }
+
+    pub(crate) fn apply_profile(&mut self, ctx: &Context, name: String, plan: Plan) {
         let logic = services::logic::of(ctx);
         let mut note = Note {
             name,

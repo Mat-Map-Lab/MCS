@@ -188,9 +188,18 @@ fn workspace(id: &str) -> &str {
     if id == "data" { "flightData" } else { id }
 }
 
-fn app_layout(id: &str) -> String {
+pub fn app_layout(id: &str) -> String {
     let version = BUILT_IN.iter().find(|b| b.0 == id).map_or(USER_LAYOUT, |b| b.2);
     format!("layout.{}.v{version}", workspace(id))
+}
+
+/// Whether the dock keeps it: the screens, their layouts, the link.
+pub fn is_docks(key: &str) -> bool {
+    key == SCREENS || here::is_docks(key)
+}
+
+pub fn built_in_screens() -> Vec<Value> {
+    Screen::ALL.into_iter().map(here::built_in).collect()
 }
 
 pub fn layout_key(id: &str) -> String {
@@ -279,7 +288,7 @@ fn choice(c: &Category) -> Choice {
     }
 }
 
-fn is_tiled(e: &Value) -> bool {
+pub fn is_tiled(e: &Value) -> bool {
     e.get("kind").and_then(Value::as_str) == Some("workspace")
 }
 
@@ -370,7 +379,7 @@ fn owned(keys: &[&str]) -> Vec<String> {
 /// saved by name stay.
 pub fn defaults() -> Profile {
     let mut parts = Vec::new();
-    let list: Vec<Value> = Screen::ALL.into_iter().map(here::built_in).collect();
+    let list = built_in_screens();
     for e in list.iter().filter(|e| is_tiled(e)) {
         let id = text(e, "id").unwrap_or_default();
         parts.push(Part {

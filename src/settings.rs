@@ -185,7 +185,9 @@ pub fn flush() {
 }
 
 /// Read the settings, and keep them saved from now on. Without it they last until the end.
-pub fn open(file: &Path) {
+/// Returns whether there were none: a first start.
+pub fn open(file: &Path) -> bool {
+    let first = !file.exists();
     *lock() = Store::load(file.into());
     let write = || {
         loop {
@@ -201,6 +203,7 @@ pub fn open(file: &Path) {
     if let Err(e) = std::thread::Builder::new().name("settings".into()).spawn(write) {
         log::error!("settings are saved only on closing: {e}");
     }
+    first
 }
 
 /// `MCS_NATIVE_SETTINGS` names another file. A trial run with a layout file of its own has its
