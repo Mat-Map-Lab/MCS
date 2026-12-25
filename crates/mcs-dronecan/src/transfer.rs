@@ -57,18 +57,50 @@ impl CanId {
                 discriminator: 0,
             }
         } else if source == 0 {
-            CanId { priority, type_id: ((id >> 8) & 0x3) as u16, service, request: false, source, dest: 0, discriminator: ((id >> 10) & 0x3FFF) as u16 }
+            CanId {
+                priority,
+                type_id: ((id >> 8) & 0x3) as u16,
+                service,
+                request: false,
+                source,
+                dest: 0,
+                discriminator: ((id >> 10) & 0x3FFF) as u16,
+            }
         } else {
-            CanId { priority, type_id: ((id >> 8) & 0xFFFF) as u16, service, request: false, source, dest: 0, discriminator: 0 }
+            CanId {
+                priority,
+                type_id: ((id >> 8) & 0xFFFF) as u16,
+                service,
+                request: false,
+                source,
+                dest: 0,
+                discriminator: 0,
+            }
         }
     }
 
     pub fn message(priority: u8, type_id: u16, source: u8) -> CanId {
-        CanId { priority, type_id, service: false, request: false, source, dest: 0, discriminator: 0 }
+        CanId {
+            priority,
+            type_id,
+            service: false,
+            request: false,
+            source,
+            dest: 0,
+            discriminator: 0,
+        }
     }
 
     pub fn service(priority: u8, type_id: u8, request: bool, source: u8, dest: u8) -> CanId {
-        CanId { priority, type_id: type_id as u16, service: true, request, source, dest, discriminator: 0 }
+        CanId {
+            priority,
+            type_id: type_id as u16,
+            service: true,
+            request,
+            source,
+            dest,
+            discriminator: 0,
+        }
     }
 
     pub fn raw(&self) -> u32 {
@@ -192,13 +224,28 @@ impl Reassembler {
         let key = (id & 0x00FF_FFFF, tid);
         if start && end {
             self.partial.remove(&key);
-            return Some(Received { id: CanId::parse(id), transfer_id: tid, payload: body.to_vec(), multi: false, fd: f.fd });
+            return Some(Received {
+                id: CanId::parse(id),
+                transfer_id: tid,
+                payload: body.to_vec(),
+                multi: false,
+                fd: f.fd,
+            });
         }
         if start {
             if toggle {
                 return None;
             }
-            self.partial.insert(key, Partial { data: body.to_vec(), toggle: false, frames: 1, fd: f.fd, last: now });
+            self.partial.insert(
+                key,
+                Partial {
+                    data: body.to_vec(),
+                    toggle: false,
+                    frames: 1,
+                    fd: f.fd,
+                    last: now,
+                },
+            );
             return None;
         }
         let p = self.partial.get_mut(&key)?;
@@ -217,7 +264,13 @@ impl Reassembler {
         }
         if end {
             let p = self.partial.remove(&key).unwrap();
-            return Some(Received { id: CanId::parse(id), transfer_id: tid, payload: p.data, multi: true, fd: p.fd });
+            return Some(Received {
+                id: CanId::parse(id),
+                transfer_id: tid,
+                payload: p.data,
+                multi: true,
+                fd: p.fd,
+            });
         }
         None
     }
@@ -276,7 +329,14 @@ mod tests {
     #[test]
     fn single_frame() {
         let frames = split(0x100, 31, &[1, 2, 3], 0);
-        assert_eq!(frames, vec![CanFrame { id: 0x100, data: vec![1, 2, 3, 0xDF], fd: false }]);
+        assert_eq!(
+            frames,
+            vec![CanFrame {
+                id: 0x100,
+                data: vec![1, 2, 3, 0xDF],
+                fd: false
+            }]
+        );
         let t = Reassembler::default().push(&frames[0]).unwrap();
         assert!(!t.multi);
         assert_eq!(t.payload, vec![1, 2, 3]);

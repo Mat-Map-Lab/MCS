@@ -31,8 +31,8 @@ cargo test -p mcs-map                  # map tiles, overlays, terrain
 cargo test -p mcs-logic                # logic functions
 cargo test -p mcs-setup                # one part of the window: the VEHICLE pages
 cargo test -p mcs                      # the app
-cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
-cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
+cargo test -p mcs-sitl --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
+cargo run -p mcs-dronecan --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
 ```
 
 In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if they aren't found.
@@ -64,7 +64,8 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 [docs/architecture.md](docs/architecture.md) has the full map. The short version:
 
 - `crates/mcs-vehicle`: everything about vehicles, with no UI: the link (serial / UDP /
-  TCP), the `Hub` (vehicle state and commands), missions, parameters, SITL.
+  TCP), the `Hub` (vehicle state and commands), missions, parameters. Beside it: `mcs-sitl` (the
+  simulator), `mcs-dronecan`, `mcs-param-docs` (ArduPilot's parameter descriptions).
 - `crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
   terrain. Nothing vehicle-side.
 - `crates/mcs-logic`: logic functions, running beside the link.

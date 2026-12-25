@@ -3,10 +3,11 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use mcs_param_docs::param_meta;
+use mcs_vehicle::demo;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
-use mcs_vehicle::{demo, param_meta};
 use wasm_bindgen::prelude::*;
 
 use crate::debug::syslog::Level;

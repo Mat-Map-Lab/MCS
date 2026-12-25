@@ -103,7 +103,11 @@ impl Packet {
     }
 
     fn nak_code(&self) -> Option<u8> {
-        if self.opcode == NAK { Some(self.data.first().copied().unwrap_or(ERR_FAIL)) } else { None }
+        if self.opcode == NAK {
+            Some(self.data.first().copied().unwrap_or(ERR_FAIL))
+        } else {
+            None
+        }
     }
 }
 
@@ -203,7 +207,15 @@ impl<'a> Ftp<'a> {
         let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
             h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::FILE_TRANSFER_PROTOCOL(_))
         });
-        Ftp { hub, link, sub, sysid, compid, cancel: None, _lock: lock }
+        Ftp {
+            hub,
+            link,
+            sub,
+            sysid,
+            compid,
+            cancel: None,
+            _lock: lock,
+        }
     }
 
     /// Stop a read, write or listing when `flag` becomes true (checked between packets).
@@ -222,13 +234,24 @@ impl<'a> Ftp<'a> {
 
     /// Send a request with sequence number `seq`.
     fn send_seq(&self, seq: u16, opcode: u8, session: u8, offset: u32, size: u8, data: &[u8]) -> Result<(), String> {
-        let req = Packet { seq, session, opcode, size, offset, data: data.to_vec(), ..Default::default() };
-        self.hub.send_on(self.link, &MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
-            target_network: 0,
-            target_system: self.sysid,
-            target_component: self.compid,
-            payload: req.encode(),
-        }))
+        let req = Packet {
+            seq,
+            session,
+            opcode,
+            size,
+            offset,
+            data: data.to_vec(),
+            ..Default::default()
+        };
+        self.hub.send_on(
+            self.link,
+            &MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
+                target_network: 0,
+                target_system: self.sysid,
+                target_component: self.compid,
+                payload: req.encode(),
+            }),
+        )
     }
 
     fn next_seq(&mut self) -> u16 {
@@ -262,7 +285,9 @@ impl<'a> Ftp<'a> {
             self.send_seq(seq, opcode, session, offset, size, data)?;
             let deadline = Instant::now() + timeout;
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-                let Some((_, MavMessage::FILE_TRANSFER_PROTOCOL(f))) = self.sub.recv_timeout(left) else { break };
+                let Some((_, MavMessage::FILE_TRANSFER_PROTOCOL(f))) = self.sub.recv_timeout(left) else {
+                    break;
+                };
                 let reply = Packet::decode(&f.payload);
                 if reply.seq != seq.wrapping_add(1) || !(reply.opcode == ACK || reply.opcode == NAK) {
                     continue;
@@ -321,9 +346,17 @@ impl<'a> Ftp<'a> {
                 match raw[0] {
                     b'F' => {
                         let (name, size) = text.split_once('\t').unwrap_or((&text, "0"));
-                        out.push(FtpEntry { name: name.into(), kind: FtpEntryKind::File, size: size.trim().parse().unwrap_or(0) });
+                        out.push(FtpEntry {
+                            name: name.into(),
+                            kind: FtpEntryKind::File,
+                            size: size.trim().parse().unwrap_or(0),
+                        });
                     }
-                    b'D' if text != "." && text != ".." => out.push(FtpEntry { name: text.into(), kind: FtpEntryKind::Dir, size: 0 }),
+                    b'D' if text != "." && text != ".." => out.push(FtpEntry {
+                        name: text.into(),
+                        kind: FtpEntryKind::Dir,
+                        size: 0,
+                    }),
                     _ => {} // 'S' (skipped: neither file nor folder), "." and ".."
                 }
             }
@@ -351,7 +384,11 @@ impl<'a> Ftp<'a> {
             Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
             None => 0,
         };
-        let result = if size > max { Ok(None) } else { self.read_session(path, session, size, max, progress) };
+        let result = if size > max {
+            Ok(None)
+        } else {
+            self.read_session(path, session, size, max, progress)
+        };
         self.terminate(session);
         result
     }
@@ -427,7 +464,16 @@ impl<'a> Ftp<'a> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn burst_from(&mut self, seq: u16, start: u32, session: u8, file: &mut Assembly, max: u32, progress: FtpProgress, replies: &mut u32) -> Result<BurstEnd, String> {
+    fn burst_from(
+        &mut self,
+        seq: u16,
+        start: u32,
+        session: u8,
+        file: &mut Assembly,
+        max: u32,
+        progress: FtpProgress,
+        replies: &mut u32,
+    ) -> Result<BurstEnd, String> {
         let mut heard = false;
         let mut attempts = 0;
         let mut deadline = Instant::now();
@@ -484,7 +530,10 @@ impl<'a> Ftp<'a> {
     pub fn write(&mut self, path: &str, data: &[u8], progress: FtpProgress) -> Result<(), String> {
         // The renames at the end name two paths in one packet: refuse before touching anything.
         if 2 * path.len() + STAGING_EXTRA + 1 > MAX_DATA {
-            return Err(format!("{path}: path too long to replace over MAVLink FTP (at most {} bytes)", (MAX_DATA - STAGING_EXTRA - 1) / 2));
+            return Err(format!(
+                "{path}: path too long to replace over MAVLink FTP (at most {} bytes)",
+                (MAX_DATA - STAGING_EXTRA - 1) / 2
+            ));
         }
         self.reset_sessions();
         // Names of this upload's own, beside `path` (CreateFile can truncate a file that exists,
@@ -494,7 +543,9 @@ impl<'a> Ftp<'a> {
         let mut written = Ok(());
         for (i, chunk) in data.chunks(MAX_DATA).enumerate() {
             let offset = (i * MAX_DATA) as u32;
-            written = self.cancelled().and_then(|_| self.expect_ack(&format!("write {path}"), WRITE_FILE, session, offset, chunk).map(|_| ()));
+            written = self
+                .cancelled()
+                .and_then(|_| self.expect_ack(&format!("write {path}"), WRITE_FILE, session, offset, chunk).map(|_| ()));
             if written.is_err() {
                 break;
             }
@@ -545,7 +596,10 @@ impl<'a> Ftp<'a> {
                     Err(format!("{path} was left as it was: the vehicle can't replace it ({e})"))
                 }
                 Moved::No(back) => Err(format!("{e}; {back}: the old file is in {old}, the upload in {part}")),
-                Moved::Unknown(back) => Err(lost(&format!("{e}; {back}"), format!("the old file is in {old} or {path}, the upload in {part}"))),
+                Moved::Unknown(back) => Err(lost(
+                    &format!("{e}; {back}"),
+                    format!("the old file is in {old} or {path}, the upload in {part}"),
+                )),
             },
             Moved::Unknown(e) => Err(lost(&e, format!("the old file is in {old}, the upload in {part} or {path}"))),
         }
@@ -593,7 +647,10 @@ impl<'a> Ftp<'a> {
     /// Two free names beside `path` for an upload (`<path>.<tag>.part`, `<path>.<tag>.old`),
     /// the first created and open for writing: (part, old, session).
     fn staging(&mut self, path: &str) -> Result<(String, String, u8), String> {
-        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_nanos())
+            .unwrap_or(0);
         for i in 0..8u32 {
             let tag = format!("{:04x}", (seed >> 8).wrapping_add(i.wrapping_mul(0x9E37)) & 0xffff);
             let (part, old) = (format!("{path}.{tag}.part"), format!("{path}.{tag}.old"));
@@ -628,12 +685,14 @@ impl<'a> Ftp<'a> {
     }
 
     pub fn create_dir(&mut self, path: &str) -> Result<(), String> {
-        self.expect_ack(&format!("create folder {path}"), CREATE_DIRECTORY, 0, 0, path.as_bytes()).map(|_| ())
+        self.expect_ack(&format!("create folder {path}"), CREATE_DIRECTORY, 0, 0, path.as_bytes())
+            .map(|_| ())
     }
 
     /// Remove an empty folder.
     pub fn remove_dir(&mut self, path: &str) -> Result<(), String> {
-        self.expect_ack(&format!("delete folder {path}"), REMOVE_DIRECTORY, 0, 0, path.as_bytes()).map(|_| ())
+        self.expect_ack(&format!("delete folder {path}"), REMOVE_DIRECTORY, 0, 0, path.as_bytes())
+            .map(|_| ())
     }
 
     /// Rename or move a file or folder.
@@ -680,7 +739,13 @@ struct Assembly {
 
 impl Assembly {
     fn new(size: u32) -> Self {
-        Assembly { size, head: Vec::with_capacity(size.min(64 << 20) as usize), ahead: BTreeMap::new(), ahead_bytes: 0, eof: None }
+        Assembly {
+            size,
+            head: Vec::with_capacity(size.min(64 << 20) as usize),
+            ahead: BTreeMap::new(),
+            ahead_bytes: 0,
+            eof: None,
+        }
     }
 
     fn end(&self) -> Option<u32> {
@@ -763,7 +828,11 @@ pub fn read_file(hub: &Hub, sysid: u8, compid: u8, path: &str, progress: &dyn Fn
 
 /// Join a folder and a name with one `/`.
 pub fn join(dir: &str, name: &str) -> String {
-    if dir.ends_with('/') { format!("{dir}{name}") } else { format!("{dir}/{name}") }
+    if dir.ends_with('/') {
+        format!("{dir}{name}")
+    } else {
+        format!("{dir}/{name}")
+    }
 }
 
 #[cfg(test)]
@@ -772,12 +841,34 @@ mod tests {
 
     #[test]
     fn packet_round_trips() {
-        let p = Packet { seq: 513, session: 3, opcode: OPEN_FILE_RO, size: 16, offset: 70_000, data: b"@PARAM/param.pck".to_vec(), ..Default::default() };
-        assert_eq!(Packet { size: 239, data: Vec::new(), ..p.clone() }.encode()[4], 239, "read request asks for 239 bytes");
+        let p = Packet {
+            seq: 513,
+            session: 3,
+            opcode: OPEN_FILE_RO,
+            size: 16,
+            offset: 70_000,
+            data: b"@PARAM/param.pck".to_vec(),
+            ..Default::default()
+        };
+        assert_eq!(
+            Packet {
+                size: 239,
+                data: Vec::new(),
+                ..p.clone()
+            }
+            .encode()[4],
+            239,
+            "read request asks for 239 bytes"
+        );
         let enc = p.encode();
         assert_eq!(enc[4] as usize, 16, "size byte");
         assert_eq!(Packet::decode(&enc), p);
-        let b = Packet { burst_complete: true, opcode: ACK, req_opcode: BURST_READ_FILE, ..p };
+        let b = Packet {
+            burst_complete: true,
+            opcode: ACK,
+            req_opcode: BURST_READ_FILE,
+            ..p
+        };
         assert_eq!(b.encode()[6], 1, "burst_complete byte");
         assert_eq!(Packet::decode(&b.encode()), b);
     }
@@ -785,7 +876,7 @@ mod tests {
     #[test]
     fn crc32_is_the_vehicles() {
         // Started at 0, no final inversion (standard CRC-32 of "123456789" is 0xCBF43926);
-        // checked against ArduPilot SITL in tests/sitl_ftp_live.rs.
+        // checked against ArduPilot SITL in mcs-sitl's tests/sitl_ftp_live.rs.
         assert_eq!(crc32(0, b"123456789"), 0x2DFD_2D88);
         assert_eq!(crc32(crc32(0, b"1234"), b"56789"), crc32(0, b"123456789"), "continues across pieces");
     }

@@ -5,8 +5,8 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
+use mcs_sitl::{SitlEvent, SitlOptions, check_ports};
 use mcs_vehicle::link::LinkConfig;
-use mcs_vehicle::sitl::{SitlEvent, SitlOptions, check_ports};
 
 use super::runner::Shared;
 

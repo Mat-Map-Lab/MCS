@@ -215,7 +215,12 @@ fn parse_type(text: &str, cast: Option<&str>) -> Result<RawTy, String> {
         let elem = parse_type(&text[..open], cast)?;
         let num = |s: &str| -> Result<u16, String> {
             let s = s.trim();
-            if let Some(h) = s.strip_prefix("0x") { u16::from_str_radix(h, 16) } else { s.parse() }.map_err(|_| format!("bad array size {text}"))
+            if let Some(h) = s.strip_prefix("0x") {
+                u16::from_str_radix(h, 16)
+            } else {
+                s.parse()
+            }
+            .map_err(|_| format!("bad array size {text}"))
         };
         let (max, dynamic) = if let Some(n) = inner.strip_prefix("<=") {
             (num(n)?, true)
@@ -224,10 +229,18 @@ fn parse_type(text: &str, cast: Option<&str>) -> Result<RawTy, String> {
         } else {
             (num(inner)?, false)
         };
-        return Ok(RawTy::Array { elem: Box::new(elem), max, dynamic });
+        return Ok(RawTy::Array {
+            elem: Box::new(elem),
+            max,
+            dynamic,
+        });
     }
     if text == "bool" {
-        return Ok(RawTy::Prim(Prim { kind: PrimKind::Bool, bits: 1, saturated }));
+        return Ok(RawTy::Prim(Prim {
+            kind: PrimKind::Bool,
+            bits: 1,
+            saturated,
+        }));
     }
     let digits = text.find(|c: char| c.is_ascii_digit());
     if let Some(d) = digits
@@ -312,7 +325,11 @@ fn parse_file(path: &str, text: &str) -> Result<RawType, String> {
             t.override_signature = Some(u64::from_str_radix(h, 16).map_err(|_| err("bad signature".into()))?);
             continue;
         }
-        let cast = if tokens[0] == "saturated" || tokens[0] == "truncated" { Some(tokens.remove(0)) } else { None };
+        let cast = if tokens[0] == "saturated" || tokens[0] == "truncated" {
+            Some(tokens.remove(0))
+        } else {
+            None
+        };
         if tokens.is_empty() {
             return Err(err("empty attribute".into()));
         }
@@ -326,10 +343,16 @@ fn parse_file(path: &str, text: &str) -> Result<RawType, String> {
             // A constant: value kept when it is a plain literal (all in the official set are).
             let expr = tokens[3..].join(" ");
             if let Some(value) = eval_constant(&expr) {
-                sec.constants.push(Constant { name: tokens[1].to_string(), value });
+                sec.constants.push(Constant {
+                    name: tokens[1].to_string(),
+                    value,
+                });
             }
         } else if tokens.len() == 2 {
-            sec.fields.push(RawField { name: Some(tokens[1].to_string()), ty });
+            sec.fields.push(RawField {
+                name: Some(tokens[1].to_string()),
+                ty,
+            });
         } else {
             return Err(err(format!("can't read {line:?}")));
         }
@@ -351,7 +374,10 @@ impl Registry {
 
     /// Parse a set of (path below the root folder, text) files.
     pub fn from_files<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Registry, String> {
-        let raws: Vec<RawType> = files.into_iter().map(|(p, t)| parse_file(p, t).map_err(|e| format!("{p}: {e}"))).collect::<Result<_, _>>()?;
+        let raws: Vec<RawType> = files
+            .into_iter()
+            .map(|(p, t)| parse_file(p, t).map_err(|e| format!("{p}: {e}")))
+            .collect::<Result<_, _>>()?;
         let mut reg = Registry::default();
         for (i, r) in raws.iter().enumerate() {
             reg.by_name.insert(r.full_name.clone(), i);
@@ -361,7 +387,11 @@ impl Registry {
                 Ok(match t {
                     RawTy::Prim(p) => Ty::Prim(*p),
                     RawTy::Void(n) => Ty::Void(*n),
-                    RawTy::Array { elem, max, dynamic } => Ty::Array { elem: Box::new(ty(reg, ns, elem)?), max: *max, dynamic: *dynamic },
+                    RawTy::Array { elem, max, dynamic } => Ty::Array {
+                        elem: Box::new(ty(reg, ns, elem)?),
+                        max: *max,
+                        dynamic: *dynamic,
+                    },
                     RawTy::Named(n) => {
                         let full = if n.contains('.') { n.clone() } else { format!("{ns}.{n}") };
                         Ty::Compound(*reg.by_name.get(&full).ok_or_else(|| format!("unknown type {full}"))?)
@@ -369,7 +399,16 @@ impl Registry {
                 })
             }
             Ok(Section {
-                fields: s.fields.iter().map(|f| Ok(Field { name: f.name.clone(), ty: ty(reg, &r.namespace, &f.ty)? })).collect::<Result<_, String>>()?,
+                fields: s
+                    .fields
+                    .iter()
+                    .map(|f| {
+                        Ok(Field {
+                            name: f.name.clone(),
+                            ty: ty(reg, &r.namespace, &f.ty)?,
+                        })
+                    })
+                    .collect::<Result<_, String>>()?,
                 constants: s.constants.clone(),
                 union: s.union,
             })
@@ -506,7 +545,11 @@ impl Registry {
             Ty::Prim(p) => p.bits as usize,
             Ty::Void(n) => *n as usize,
             Ty::Array { elem, max, dynamic } => {
-                if *dynamic { 0 } else { self.min_bits(elem) * *max as usize }
+                if *dynamic {
+                    0
+                } else {
+                    self.min_bits(elem) * *max as usize
+                }
             }
             Ty::Compound(c) => self.section_min_bits(&self.types[*c].request),
         }
@@ -517,7 +560,11 @@ impl Registry {
             return 0;
         }
         let lens = s.fields.iter().map(|f| self.min_bits(&f.ty));
-        if s.union { lens.min().unwrap() + union_tag_bits(s.fields.len()) } else { lens.sum() }
+        if s.union {
+            lens.min().unwrap() + union_tag_bits(s.fields.len())
+        } else {
+            lens.sum()
+        }
     }
 }
 

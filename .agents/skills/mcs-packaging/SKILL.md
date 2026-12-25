@@ -38,7 +38,7 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
 ## Bundled SITL (Windows)
 - Stable ArduPlane / ArduCopter / ArduRover, fetched by `scripts/fetch-sitl.mjs` into
   `packaging/sitl-bundle/` (git-ignored), installed as `sitl\`. Only the five 64-bit Cygwin DLLs they load
-  (`DLLS` in the script and in `crates/mcs-vehicle/src/sitl.rs`).
+  (`DLLS` in the script and in `crates/mcs-sitl/src/lib.rs`).
 - The script writes `VERSION.txt` and `NOTICE.txt` (each file's license, and where its source is).
   **No source code goes in the installer:** `scripts/fetch-cygwin-sources.mjs` finds the matching Cygwin
   source packages, attached to the release and never deleted; ArduPilot's source is its commit.

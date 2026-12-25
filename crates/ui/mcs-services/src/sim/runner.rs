@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use mcs_map::srtm::Terrain;
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlEvent, SitlOptions};
 use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlEvent, SitlOptions};
 
 use super::start::start_and_connect;
 use mcs_pages::messages::Inbox;

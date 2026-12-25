@@ -24,18 +24,21 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-geo` | distances, bearings and great circles on the Earth; arithmetic only | nothing of ours |
 | `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                                                                |
 | `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-util`                                                                                                                                                                     |
-| `mcs-vehicle`           | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL                                                                                                                                                                 | `mcs-geo`, `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back), `mcs-firmware` (.apj files and the manifest for DroneCAN updates) |
+| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params | `mcs-geo`, `mcs-util`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back) |
+| `mcs-dronecan` | DroneCAN: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast; the fake vehicle for development | `mcs-firmware` (.apj files and the manifest), `mcs-net`, `mcs-vehicle` |
+| `mcs-param-docs` | ArduPilot's documentation of parameters and logged messages, downloaded for the vehicle's firmware and kept | `mcs-net`, `mcs-util`, `mcs-vehicle` (which firmware) |
+| `mcs-sitl` | ArduPilot's simulator: downloading, starting and stopping it, the relay to RealFlight | `mcs-net`, `mcs-util`; `mcs-vehicle` only for its tests |
 | `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-geo`, `mcs-util`, `mcs-net`                                                                                                                                                          |
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
 | `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
-| `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
+| `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-param-docs`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
 | `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
-| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
-| `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
-| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-dronecan`, `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-param-docs`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
@@ -180,15 +183,6 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/modes.rs          flight-mode tables per firmware
   src/mission.rs        MAVLink mission protocol download/upload (retries; Write Fast sends ahead), for the three lists
                         (mcs-mission's MissionKind: mission / fence / rally, by mission_type)
-  src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
-                        stable binaries copied from the installer's bundle (`with_bundled`) first;
-                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\),
-                        `params_file` (user's .parm, last in --defaults so it wins: `defaults_arg`)
-                        and `extra_args` (appended, `split_args`) from the SIMULATE page
-  src/flightaxis_relay.rs  between SITL and RealFlight Link (127.0.0.2:18083): RealFlight's world
-                        turned so the aircraft starts facing SitlOptions.heading (true north)
-                        and a log of which side stood still (RealFlight slow or not answering,
-                        SITL quiet), throttled, with a summary when it stops
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked
@@ -202,14 +196,6 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/demo/             the web demo's vehicle: a pretend plane that speaks MAVLink (pages and tests only)
   src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs and
                         sim_vehicle's SD card
-  src/dronecan/         DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,
-                        MIT, built in by build.rs), codec (bit-exact encode / decode), transfer (CAN
-                        ids, multi-frame split / reassembly, CRC), iface (SLCAN serial, MAVLink CAN
-                        through the Hub, multicast, in-memory loopback), session (node table, GetNodeInfo,
-                        LogMessage, DNA server, file server, param get/set/opcode, restart, inspector,
-                        stats, .can log), update (firmware images, ArduPilot manifest, CubePilot),
-                        passthrough (RTCM / u-center tunnel on 127.0.0.1), fake (a node for
-                        tests/dronecan_loopback.rs)
   src/serial_passthrough.rs  ArduPilot's serial passthrough (SERIAL_PASS1 / PASS2 / PASSTIMO): checks, start,
                         restore, the autopilot's USB port and its board's second one
   src/passthrough_fake.rs  an autopilot's side of it (no I/O) for tests/passthrough_loopback.rs
@@ -254,18 +240,42 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/tlog_review.rs    a .tlog for REVIEW (from playback's index): the vehicle's messages as
                         fields, values, texts with severity, modes, parameters, GPS / EKF paths, the
                         mission sent and items reached
-  src/log_meta.rs       onboard log docs: what each logged message and field is (ArduPilot's LogMessages.xml for
-                        the vehicle, downloaded weekly at most, kept in the parameter docs' folder for offline)
+  src/firmware_version.rs  the vehicle's firmware version (AUTOPILOT_VERSION, asked for by the hub
+                        on connect; else the "ArduPlane V4.5.7" banner)
+  tests/                hub_loopback, mission_loopback and the like (fake vehicles, loopback only)
+
+crates/mcs-sitl/   ArduPilot's simulator
+  src/lib.rs            SITL download/start/stop (MP's Windows builds), kill-on-close job object;
+                        stable binaries copied from the installer's bundle (`with_bundled`) first;
+                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\),
+                        `params_file` (user's .parm, last in --defaults so it wins: `defaults_arg`)
+                        and `extra_args` (appended, `split_args`) from the SIMULATE page
+  src/flightaxis_relay.rs  between SITL and RealFlight Link (127.0.0.2:18083): RealFlight's world
+                        turned so the aircraft starts facing SitlOptions.heading (true north)
+                        and a log of which side stood still (RealFlight slow or not answering,
+                        SITL quiet), throttled, with a summary when it stops
+  tests/                sitl_live (mission + fence/rally), sitl_params_live and others (real ArduPlane;
+                        #[ignore], internet first time)
+
+crates/mcs-param-docs/   ArduPilot's documentation of parameters and logged messages
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
                         downloads and the UI profile part (export / import)
-  src/firmware_version.rs  the vehicle's firmware version (AUTOPILOT_VERSION, asked for by the hub
-                        on connect; else the "ArduPlane V4.5.7" banner)
+  src/log_meta.rs       onboard log docs: what each logged message and field is (ArduPilot's LogMessages.xml for
+                        the vehicle, downloaded weekly at most, kept in the parameter docs' folder for offline)
+
+crates/mcs-dronecan/   DroneCAN, on mcs-vehicle's public API
+  src/                  DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,
+                        MIT, built in by build.rs), codec (bit-exact encode / decode), transfer (CAN
+                        ids, multi-frame split / reassembly, CRC), iface (SLCAN serial, MAVLink CAN
+                        through the Hub, multicast, in-memory loopback), session (node table, GetNodeInfo,
+                        LogMessage, DNA server, file server, param get/set/opcode, restart, inspector,
+                        stats, .can log), update (firmware images, ArduPilot manifest, CubePilot),
+                        passthrough (RTCM / u-center tunnel on 127.0.0.1), fake (a node for
+                        tests/dronecan_loopback.rs)
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
-  tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
-                        sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
-                        #[ignore], internet first time)
+
 crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs-net only; mcs-vehicle
                         never depends on it: SITL gets terrain as a function)
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);

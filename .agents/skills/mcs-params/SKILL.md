@@ -28,7 +28,7 @@ description: "Use when changing how parameters are read, written, compared or sa
   components (list protocol, no docs) only the tree and groups.
 
 ## Documentation ("parameter dictionary")
-Downloaded from ArduPilot (`crates/mcs-vehicle/src/param_meta.rs`), never bundled (GPL), matched to the
+Downloaded from ArduPilot (`crates/mcs-param-docs/src/param_meta.rs`), never bundled (GPL), matched to the
 vehicle's firmware version: that release, else the nearest of its series, else the latest, else
 Mission Planner's copy. The UI says which is shown and how well it fits (its `docs.rs`).
 Offline copies: SETTINGS > Online services (`src/settings_ui/param_docs.rs`).

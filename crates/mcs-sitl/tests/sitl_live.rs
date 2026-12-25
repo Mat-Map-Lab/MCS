@@ -1,13 +1,13 @@
 //! Live test against real ArduPilot SITL (downloads it on first run, needs internet).
-//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-sitl --test sitl_live -- --ignored --nocapture
 
 use std::time::{Duration, Instant};
 
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::mission::{self, Mission, MissionItem};
 use mcs_vehicle::modes::Firmware;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 fn item(command: u16, frame: u8, p: [f64; 4], x: f64, y: f64, z: f64) -> MissionItem {
     MissionItem {

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use mcs_vehicle::dronecan::session::{CanHealth, CanMode, CanNode, CanParam, CanParamValue, CanUpdatePhase, CanUpdateState};
+use mcs_dronecan::session::{CanHealth, CanMode, CanNode, CanParam, CanParamValue, CanUpdatePhase, CanUpdateState};
 
 pub type Edits = BTreeMap<String, CanParamValue>;
 

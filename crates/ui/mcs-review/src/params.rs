@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use egui::{self, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::ReviewParam;
-use mcs_vehicle::param_meta::MetaSet;
+use mcs_param_docs::param_meta::MetaSet;
 
 use super::Review;
 use super::state::fmt_value;

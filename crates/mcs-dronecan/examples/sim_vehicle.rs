@@ -8,8 +8,8 @@
 //! CAN bus 1 has two fake DroneCAN nodes (`dronecan::fake`), forwarded over MAVLink as
 //! ArduPilot does (MAV_CMD_CAN_FORWARD, CAN_FRAME): VEHICLE > DroneCAN, MAVLink CAN1.
 //!
-//!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
-//!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
+//!   cargo run -p mcs-dronecan --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
+//!   cargo run -p mcs-dronecan --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
 //!
 //! Set MCS_SIM_ARMED=1 to start armed and flying. In MCS connect with "UDP" port 14550. For real flight-dynamics testing use ArduPilot SITL.
 //! MCS_SIM_RECORD=<file> writes every message it receives (but heartbeats) to the file, one line
@@ -19,9 +19,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mcs_vehicle::dronecan::fake::FakeNode;
-use mcs_vehicle::dronecan::iface::{CanPort, Loopback, loopback_pair};
-use mcs_vehicle::dronecan::transfer::CanFrame;
+use mcs_dronecan::fake::FakeNode;
+use mcs_dronecan::iface::{CanPort, Loopback, loopback_pair};
+use mcs_dronecan::transfer::CanFrame;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
 

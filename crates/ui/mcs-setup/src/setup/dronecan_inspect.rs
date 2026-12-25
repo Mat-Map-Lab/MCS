@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align, Color32, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
-use mcs_vehicle::dronecan::session::{CanInspect, CanMessageEntry, CanNode, CanTransferKind, InspectField, Session};
+use mcs_dronecan::session::{CanInspect, CanMessageEntry, CanNode, CanTransferKind, InspectField, Session};
 
 use super::dronecan_look::{self as look, SMALL};
 use super::dronecan_text::{node_label, significant};

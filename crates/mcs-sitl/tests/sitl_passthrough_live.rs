@@ -2,19 +2,19 @@
 //! (a TCP server of this test). SITL's SERIAL0 (TCP 5760) stands in for the autopilot's USB port,
 //! behind a [`cable`] that stays plugged in while MCS and the other program take turns on it (SITL
 //! ends when that connection closes during passthrough; a USB port has no such thing).
-//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_passthrough_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-sitl --test sitl_passthrough_live -- --ignored --nocapture
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::params;
 use mcs_vehicle::serial_passthrough::{PassthroughOptions, restore, start};
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 fn wait(what: &str, secs: u64, mut f: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(secs);

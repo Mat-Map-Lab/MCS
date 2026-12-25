@@ -11,11 +11,11 @@ use std::time::{Duration, Instant};
 
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewText};
 use mcs_dataflash::series::{self as crate_series, ReviewFit};
+use mcs_param_docs::log_meta::{self, LogDocs};
+use mcs_param_docs::param_meta::{self, MetaSet};
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::log_meta::{self, LogDocs};
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::open_log::{self, LogSource, OpenLog};
-use mcs_vehicle::param_meta::{self, MetaSet};
 use mcs_vehicle::playback::{PlaybackStatus, Player};
 use serde::{Deserialize, Serialize};
 

@@ -15,7 +15,7 @@ description: "Use when writing, placing or running tests in MCS: unit tests, pan
   (mcs-logic has a copy).
 - **Stress:** `cargo test -p mcs-logic --test engine_stress -- --nocapture` prints numbers and has limits
   loose enough for any PC.
-- **Live SITL:** `#[ignore]`d (`crates/mcs-vehicle/tests/sitl_live.rs` and the like); only when asked: SITL
+- **Live SITL:** `#[ignore]`d (`crates/mcs-sitl/tests/sitl_live.rs` and the like); only when asked: SITL
   listens on all interfaces.
 - **Map speed:** `mcs-gpu`. **What it looks like:** pictures (`drive-mcs`); no test compares them.
 - A regression test goes into its area's existing test file, not one named after the bug.

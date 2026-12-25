@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 
 use egui::{self, Color32, Context, DragValue, Popup, PopupCloseBehavior, RichText, Stroke, TextEdit, Ui};
 use egui_extras::Column;
-use mcs_vehicle::dronecan::passthrough::CanPassthroughKind;
-use mcs_vehicle::dronecan::session::{CanHealth, CanMode, CanNode, CanUpdatePhase, CanUpdateState};
-use mcs_vehicle::dronecan::update::CanFirmwareOffer;
+use mcs_dronecan::passthrough::CanPassthroughKind;
+use mcs_dronecan::session::{CanHealth, CanMode, CanNode, CanUpdatePhase, CanUpdateState};
+use mcs_dronecan::update::CanFirmwareOffer;
 use mcs_vehicle::link::{PortInfo, list_serial_ports};
 
 use super::dronecan_host::{Host, Image, Kind, Options, Request, View, away};
@@ -780,8 +780,8 @@ fn any_armed(cx: &Cx) -> bool {
 #[cfg(test)]
 pub(super) mod tests {
     use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, vec2};
-    use mcs_vehicle::dronecan::fake::FakeNode;
-    use mcs_vehicle::dronecan::session::CanParamValue;
+    use mcs_dronecan::fake::FakeNode;
+    use mcs_dronecan::session::CanParamValue;
     use mcs_vehicle::hub::Hub;
 
     use super::super::dronecan_host::tests::{plug, until};

@@ -1,6 +1,6 @@
 //! MAVLink FTP against real ArduPlane SITL (downloads SITL on first run): listing, burst reads
 //! of real and virtual files, writes checked by the vehicle's CRC32, folders, rename, delete.
-//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_ftp_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-sitl --test sitl_ftp_live -- --ignored --nocapture
 //!
 //! Runs SITL as instance 3 (TCP 5790), so MCS can keep its own SITL on 5760, in a folder of its
 //! own (removed afterwards): MCS's SITL files are never touched. The simulator and default
@@ -10,11 +10,11 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 use mcs_vehicle::ftp::{self, Ftp, FtpEntryKind};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 const INSTANCE: u16 = 3;
 

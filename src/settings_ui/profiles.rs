@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use eframe::egui::{self, Align, Button, Context, Id, Layout, RichText, TextEdit, Ui, vec2};
+use mcs_param_docs::param_meta;
 use mcs_util::local_time::from_unix_local;
-use mcs_vehicle::param_meta;
 
 use crate::confirm::{Confirm, How};
 use crate::connection::away_asking;

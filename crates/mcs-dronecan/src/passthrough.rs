@@ -94,7 +94,15 @@ impl Passthrough {
         let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).map_err(|e| format!("TCP port {port}: {e}"))?;
         listener.set_nonblocking(true).map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
-        let state = Arc::new(Mutex::new(CanPassthroughState { kind, node, port, client: false, to_bus: 0, from_bus: 0, error: None }));
+        let state = Arc::new(Mutex::new(CanPassthroughState {
+            kind,
+            node,
+            port,
+            client: false,
+            to_bus: 0,
+            from_bus: 0,
+            error: None,
+        }));
         let (to_bus, from_bus) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
         let thread = {
             let (stop, state, to_bus, from_bus) = (stop.clone(), state.clone(), to_bus.clone(), from_bus.clone());
@@ -129,7 +137,13 @@ impl Passthrough {
                 })
                 .map_err(|e| e.to_string())?
         };
-        Ok(Passthrough { stop, state, to_bus, from_bus, thread: Some(thread) })
+        Ok(Passthrough {
+            stop,
+            state,
+            to_bus,
+            from_bus,
+            thread: Some(thread),
+        })
     }
 
     pub fn state(&self) -> CanPassthroughState {
@@ -150,7 +164,16 @@ impl Drop for Passthrough {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn bridge(session: &Session, kind: CanPassthroughKind, node: Option<u8>, baud: u32, mut client: TcpStream, stop: &AtomicBool, to_bus: &AtomicU64, from_bus: &AtomicU64) -> Result<(), String> {
+fn bridge(
+    session: &Session,
+    kind: CanPassthroughKind,
+    node: Option<u8>,
+    baud: u32,
+    mut client: TcpStream,
+    stop: &AtomicBool,
+    to_bus: &AtomicU64,
+    from_bus: &AtomicU64,
+) -> Result<(), String> {
     client.set_nodelay(true).ok();
     client.set_read_timeout(Some(Duration::from_millis(10))).map_err(|e| e.to_string())?;
     let tap = session.tap();
@@ -181,7 +204,10 @@ fn bridge(session: &Session, kind: CanPassthroughKind, node: Option<u8>, baud: u
             Ok(n) => {
                 let data = &buf[..n];
                 match kind {
-                    CanPassthroughKind::Rtcm => session.broadcast("uavcan.equipment.gnss.RTCMStream", &Value::record([("protocol_id", Value::UInt(3)), ("data", Value::bytes(data))]))?,
+                    CanPassthroughKind::Rtcm => session.broadcast(
+                        "uavcan.equipment.gnss.RTCMStream",
+                        &Value::record([("protocol_id", Value::UInt(3)), ("data", Value::bytes(data))]),
+                    )?,
                     CanPassthroughKind::GpsTunnel => session.broadcast("uavcan.tunnel.Targetted", &targetted(node.unwrap(), baud, data))?,
                 }
                 to_bus.fetch_add(n as u64, Ordering::Relaxed);

@@ -44,7 +44,7 @@ Planner's).
 - `examples/param_vehicle.rs`: parameters, health, batteries, PID_TUNING.
 - `examples/setup_vehicle.rs`: calibrations, motor test, RC input.
 - `examples/mission_vehicle.rs`: keeps a mission, fence and rally points.
-- `crates/mcs-vehicle/examples/sim_vehicle.rs`: a flying plane or copter with files, logs, DroneCAN
+- `crates/mcs-dronecan/examples/sim_vehicle.rs`: a flying plane or copter with files, logs, DroneCAN
   nodes and ADS-B, but no parameters. Its target is the variable `MCS_SIM_TARGET=127.0.0.1:14760`;
   without it, it would send to 14550, so `run.mjs` refuses.
 

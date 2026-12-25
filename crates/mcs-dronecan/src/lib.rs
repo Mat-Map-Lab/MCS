@@ -12,6 +12,9 @@
 //! - [`passthrough`]: GPS passthroughs to a TCP port (Here3 RTCM, Here3+/4 tunnel).
 //! - [`fake`]: a fake node for tests.
 
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod codec;
 pub mod dsdl;
 pub mod fake;

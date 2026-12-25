@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlChannel, SitlFrame, SitlOptions, SitlVehicle};
+use mcs_sitl::{SITL_TCP_PORT, SitlChannel, SitlFrame, SitlOptions, SitlVehicle};
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::settings::Key;

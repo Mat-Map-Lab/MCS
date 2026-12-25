@@ -50,11 +50,31 @@ impl Drop for FakeNode {
 
 pub fn default_params() -> Vec<FakeParam> {
     vec![
-        FakeParam { name: "CAN_NODE".into(), value: CanParamValue::Integer(0), default: CanParamValue::Integer(0) },
-        FakeParam { name: "GPS_TYPE".into(), value: CanParamValue::Integer(1), default: CanParamValue::Integer(1) },
-        FakeParam { name: "MAG_SCALE".into(), value: CanParamValue::Real(1.5), default: CanParamValue::Real(1.0) },
-        FakeParam { name: "LED_ON".into(), value: CanParamValue::Boolean(true), default: CanParamValue::Boolean(true) },
-        FakeParam { name: "SERIAL_NAME".into(), value: CanParamValue::String("gps".into()), default: CanParamValue::String("gps".into()) },
+        FakeParam {
+            name: "CAN_NODE".into(),
+            value: CanParamValue::Integer(0),
+            default: CanParamValue::Integer(0),
+        },
+        FakeParam {
+            name: "GPS_TYPE".into(),
+            value: CanParamValue::Integer(1),
+            default: CanParamValue::Integer(1),
+        },
+        FakeParam {
+            name: "MAG_SCALE".into(),
+            value: CanParamValue::Real(1.5),
+            default: CanParamValue::Real(1.0),
+        },
+        FakeParam {
+            name: "LED_ON".into(),
+            value: CanParamValue::Boolean(true),
+            default: CanParamValue::Boolean(true),
+        },
+        FakeParam {
+            name: "SERIAL_NAME".into(),
+            value: CanParamValue::String("gps".into()),
+            default: CanParamValue::String("gps".into()),
+        },
     ]
 }
 
@@ -82,7 +102,10 @@ impl Node {
         let id = CanId::message(16, t.dtid.unwrap(), self.id);
         let id = if self.id == 0 {
             // Anonymous: discriminator from the payload's CRC, type id low 2 bits.
-            CanId { discriminator: super::dsdl::crc16(0xFFFF, &payload) & 0x3FFF, ..id }
+            CanId {
+                discriminator: super::dsdl::crc16(0xFFFF, &payload) & 0x3FFF,
+                ..id
+            }
         } else {
             id
         };
@@ -103,7 +126,11 @@ impl Node {
     }
 
     fn status(&mut self) {
-        let v = Value::record([("uptime_sec", Value::UInt(self.started.elapsed().as_secs())), ("health", Value::UInt(0)), ("mode", Value::UInt(self.mode))]);
+        let v = Value::record([
+            ("uptime_sec", Value::UInt(self.started.elapsed().as_secs())),
+            ("health", Value::UInt(0)),
+            ("mode", Value::UInt(self.mode)),
+        ]);
         self.send_msg("uavcan.protocol.NodeStatus", &v);
     }
 
@@ -111,8 +138,22 @@ impl Node {
         Value::record([
             ("value", value_of(&p.value)),
             ("default_value", value_of(&p.default)),
-            ("max_value", if matches!(p.value, CanParamValue::Integer(_)) { Value::union("integer_value", Value::Int(100)) } else { Value::union("empty", Value::empty()) }),
-            ("min_value", if matches!(p.value, CanParamValue::Integer(_)) { Value::union("integer_value", Value::Int(0)) } else { Value::union("empty", Value::empty()) }),
+            (
+                "max_value",
+                if matches!(p.value, CanParamValue::Integer(_)) {
+                    Value::union("integer_value", Value::Int(100))
+                } else {
+                    Value::union("empty", Value::empty())
+                },
+            ),
+            (
+                "min_value",
+                if matches!(p.value, CanParamValue::Integer(_)) {
+                    Value::union("integer_value", Value::Int(0))
+                } else {
+                    Value::union("empty", Value::empty())
+                },
+            ),
             ("name", Value::bytes(p.name.as_bytes())),
         ])
     }
@@ -121,12 +162,24 @@ impl Node {
         match name {
             "uavcan.protocol.GetNodeInfo" => {
                 let r = Value::record([
-                    ("status", Value::record([("uptime_sec", Value::UInt(self.started.elapsed().as_secs())), ("mode", Value::UInt(self.mode))])),
+                    (
+                        "status",
+                        Value::record([("uptime_sec", Value::UInt(self.started.elapsed().as_secs())), ("mode", Value::UInt(self.mode))]),
+                    ),
                     (
                         "software_version",
-                        Value::record([("major", Value::UInt(1)), ("minor", Value::UInt(6)), ("optional_field_flags", Value::UInt(3)), ("vcs_commit", Value::UInt(0xabcdef01)), ("image_crc", Value::UInt(self.crc))]),
+                        Value::record([
+                            ("major", Value::UInt(1)),
+                            ("minor", Value::UInt(6)),
+                            ("optional_field_flags", Value::UInt(3)),
+                            ("vcs_commit", Value::UInt(0xabcdef01)),
+                            ("image_crc", Value::UInt(self.crc)),
+                        ]),
                     ),
-                    ("hardware_version", Value::record([("major", Value::UInt(2)), ("minor", Value::UInt(1)), ("unique_id", Value::bytes(&[0x42; 16]))])),
+                    (
+                        "hardware_version",
+                        Value::record([("major", Value::UInt(2)), ("minor", Value::UInt(1)), ("unique_id", Value::bytes(&[0x42; 16]))]),
+                    ),
                     ("name", Value::bytes(self.name.as_bytes())),
                 ]);
                 self.send_svc(name, false, src, tid, &r);
@@ -134,7 +187,11 @@ impl Node {
             "uavcan.protocol.param.GetSet" => {
                 let pname = v.get("name").and_then(Value::as_text).unwrap_or_default();
                 let mut params = self.params.lock().unwrap();
-                let idx = if pname.is_empty() { v.get("index").and_then(Value::as_u64).map(|i| i as usize) } else { params.iter().position(|p| p.name == pname) };
+                let idx = if pname.is_empty() {
+                    v.get("index").and_then(Value::as_u64).map(|i| i as usize)
+                } else {
+                    params.iter().position(|p| p.name == pname)
+                };
                 let set = super::session::CanParamValue::from_value(v.get("value"));
                 let r = match idx.and_then(|i| params.get_mut(i)) {
                     Some(p) => {
@@ -192,7 +249,10 @@ impl Node {
             && Instant::now() >= *at
         {
             *at = Instant::now() + Duration::from_millis(500); // re-ask if the answer is lost
-            let req = Value::record([("offset", Value::UInt(got.len() as u64)), ("path", Value::record([("path", Value::bytes(path))]))]);
+            let req = Value::record([
+                ("offset", Value::UInt(got.len() as u64)),
+                ("path", Value::record([("path", Value::bytes(path))])),
+            ]);
             let (from, tid) = (*from, self.tid);
             self.tid = (self.tid + 1) & 31;
             self.reads_pending = Some(tid);
@@ -233,7 +293,10 @@ impl FakeNode {
     /// Start a node with id `id` (0: ask for one by dynamic allocation, wanting `wanted`).
     pub fn start(port: Loopback, id: u8, wanted: u8, name: &str) -> FakeNode {
         let stop = Arc::new(AtomicBool::new(false));
-        let log = Arc::new(Mutex::new(FakeLog { node_id: id, ..Default::default() }));
+        let log = Arc::new(Mutex::new(FakeLog {
+            node_id: id,
+            ..Default::default()
+        }));
         let params = Arc::new(Mutex::new(default_params()));
         let mut n = Node {
             port,
@@ -262,12 +325,20 @@ impl FakeNode {
                         if n.id != 0 {
                             n.status();
                             if n.started.elapsed() < Duration::from_millis(250) {
-                                let lm = Value::record([("level", Value::record([("value", Value::UInt(2))])), ("source", Value::bytes(b"fake")), ("text", Value::bytes(b"hello"))]);
+                                let lm = Value::record([
+                                    ("level", Value::record([("value", Value::UInt(2))])),
+                                    ("source", Value::bytes(b"fake")),
+                                    ("text", Value::bytes(b"hello")),
+                                ]);
                                 n.send_msg("uavcan.protocol.debug.LogMessage", &lm);
                             }
                         } else if dna_stage == 0 {
                             // First stage of the allocation: the first 6 bytes of the unique id.
-                            let v = Value::record([("node_id", Value::UInt(wanted as u64)), ("first_part_of_unique_id", Value::Bool(true)), ("unique_id", Value::bytes(&uid[..6]))]);
+                            let v = Value::record([
+                                ("node_id", Value::UInt(wanted as u64)),
+                                ("first_part_of_unique_id", Value::Bool(true)),
+                                ("unique_id", Value::bytes(&uid[..6])),
+                            ]);
                             n.send_msg("uavcan.protocol.dynamic_node_id.Allocation", &v);
                         }
                     }
@@ -279,7 +350,9 @@ impl FakeNode {
                     let Some(c) = c else { continue };
                     let ti = reg.index_of(&c.full_name).unwrap();
                     let Ok(p) = t.checked_payload(c.crc_base) else { continue };
-                    let Ok(v) = codec::decode(reg, ti, t.id.service && !t.id.request, p, false) else { continue };
+                    let Ok(v) = codec::decode(reg, ti, t.id.service && !t.id.request, p, false) else {
+                        continue;
+                    };
                     if n.id == 0 && c.full_name == "uavcan.protocol.dynamic_node_id.Allocation" {
                         let got = v.get("unique_id").and_then(Value::as_bytes).unwrap_or_default();
                         if !uid.starts_with(&got) {
@@ -292,7 +365,11 @@ impl FakeNode {
                         } else {
                             dna_stage = got.len();
                             let part = &uid[got.len()..(got.len() + 6).min(16)];
-                            let v = Value::record([("node_id", Value::UInt(wanted as u64)), ("first_part_of_unique_id", Value::Bool(false)), ("unique_id", Value::bytes(part))]);
+                            let v = Value::record([
+                                ("node_id", Value::UInt(wanted as u64)),
+                                ("first_part_of_unique_id", Value::Bool(false)),
+                                ("unique_id", Value::bytes(part)),
+                            ]);
                             n.send_msg("uavcan.protocol.dynamic_node_id.Allocation", &v);
                         }
                         continue;
@@ -308,6 +385,11 @@ impl FakeNode {
                 }
             })
         };
-        FakeNode { stop, thread: Some(thread), log, params }
+        FakeNode {
+            stop,
+            thread: Some(thread),
+            log,
+            params,
+        }
     }
 }

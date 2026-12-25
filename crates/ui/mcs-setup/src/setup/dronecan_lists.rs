@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use egui::{self, Align2, Context, Rect, RichText, Sense, TextEdit, Ui, UiBuilder, vec2};
 use egui_extras::Column;
-use mcs_vehicle::dronecan::session::{CanLogEntry, CanLogLevel, CanNode, CanStatsRow, Session};
+use mcs_dronecan::session::{CanLogEntry, CanLogLevel, CanNode, CanStatsRow, Session};
 
 use super::dronecan_host::{Host, MessageType, message_types};
 use super::dronecan_inspect::due;

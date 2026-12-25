@@ -19,7 +19,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mcs_map::frame_loop::{TimeFormat, format_time};
-use mcs_vehicle::param_meta::DocsFile;
+use mcs_param_docs::param_meta::DocsFile;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 

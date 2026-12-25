@@ -21,6 +21,11 @@
 //! `scripts/fetch-sitl.mjs`). A missing stable binary or parameter file is copied from there
 //! instead of downloaded, so SITL works on a PC without internet.
 
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
+pub mod flightaxis_relay;
+
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -444,7 +449,7 @@ pub struct Sitl {
     bundled: Option<PathBuf>,
     child: Mutex<Option<Child>>,
     /// Between SITL and RealFlight while SITL flies RealFlight's physics.
-    relay: Mutex<Option<crate::flightaxis_relay::Relay>>,
+    relay: Mutex<Option<flightaxis_relay::Relay>>,
     #[cfg(windows)]
     job: Option<mcs_util::job::KillOnClose>,
 }
@@ -634,7 +639,7 @@ impl Sitl {
             // start at `heading` (flightaxis_relay.rs); RealFlight's address was checked above.
             Some(host) => {
                 let ip: std::net::IpAddr = host.parse().map_err(|_| format!("RealFlight's address \"{host}\" must be an IP address"))?;
-                let relay = crate::flightaxis_relay::Relay::start(std::net::SocketAddr::new(ip, FLIGHTAXIS_PORT), opts.heading)?;
+                let relay = flightaxis_relay::Relay::start(std::net::SocketAddr::new(ip, FLIGHTAXIS_PORT), opts.heading)?;
                 args.extend(with_model(&extra, &format!("flightaxis:{}", relay.addr().ip())));
                 *self.relay.lock().unwrap_or_else(|e| e.into_inner()) = Some(relay);
             }

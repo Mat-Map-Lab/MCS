@@ -1,0 +1,33 @@
+[package]
+name = "mcs-dronecan"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "DroneCAN for MCS: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast"
+
+[dependencies]
+mcs-firmware = { path = "../mcs-firmware", features = ["net"] }
+mcs-net = { path = "../mcs-net" }
+mcs-vehicle = { path = "../mcs-vehicle" }
+flate2 = "1"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serialport = "4.10.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+socket2 = "0.6"
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }
+
+# In the code before CI checked this crate: take one out once it is fixed, never add one.
+[lints.clippy]
+collapsible_if = "allow"
+doc_lazy_continuation = "allow"
+manual_is_multiple_of = "allow"
+should_implement_trait = "allow"
+type_complexity = "allow"
+unnecessary_lazy_evaluations = "allow"
+useless_conversion = "allow"

@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::modes::Firmware;
 use crate::param_meta::{get_text, write_atomic};
+use mcs_vehicle::modes::Firmware;
 
 /// One logged message's documentation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -56,7 +56,10 @@ pub fn load(fw: Firmware, cache_dir: &Path, online: bool) -> Result<LogDocs, Str
     let family = family(fw).ok_or("No log documentation for this vehicle type")?;
     let file = cache_file(cache_dir, family);
     let age = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
-    let kept = std::fs::read_to_string(&file).ok().and_then(|t| parse(&t).ok()).filter(|d| !d.messages.is_empty());
+    let kept = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|t| parse(&t).ok())
+        .filter(|d| !d.messages.is_empty());
     if let Some(docs) = &kept
         && age.is_some_and(|a| a <= MAX_AGE)
     {
@@ -98,7 +101,13 @@ fn tried(family: &'static str) {
 /// <fields><field name="Roll"><description>…
 pub fn parse(text: &str) -> Result<LogDocs, String> {
     let doc = roxmltree::Document::parse(text).map_err(|e| e.to_string())?;
-    let child_text = |n: roxmltree::Node, tag: &str| n.children().find(|c| c.has_tag_name(tag)).and_then(|c| c.text()).map(|t| t.trim().to_string()).unwrap_or_default();
+    let child_text = |n: roxmltree::Node, tag: &str| {
+        n.children()
+            .find(|c| c.has_tag_name(tag))
+            .and_then(|c| c.text())
+            .map(|t| t.trim().to_string())
+            .unwrap_or_default()
+    };
     let mut out = LogDocs::default();
     for f in doc.descendants().filter(|n| n.has_tag_name("logformat")) {
         let Some(name) = f.attribute("name") else { continue };
@@ -108,7 +117,13 @@ pub fn parse(text: &str) -> Result<LogDocs, String> {
             .flat_map(|c| c.children().filter(|x| x.has_tag_name("field")))
             .filter_map(|x| Some((x.attribute("name")?.to_string(), child_text(x, "description"))))
             .collect();
-        out.messages.insert(name.to_string(), LogMessageDoc { description: child_text(f, "description"), fields });
+        out.messages.insert(
+            name.to_string(),
+            LogMessageDoc {
+                description: child_text(f, "description"),
+                fields,
+            },
+        );
     }
     Ok(out)
 }

@@ -1,13 +1,13 @@
 //! Live parameter test against real ArduPlane SITL (downloads SITL on first run).
-//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_params_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-sitl --test sitl_params_live -- --ignored --nocapture
 
 use std::time::{Duration, Instant};
 
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::params;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 #[test]
 #[ignore]

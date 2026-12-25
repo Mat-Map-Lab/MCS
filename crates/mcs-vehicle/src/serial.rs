@@ -20,7 +20,7 @@ use serialport::SerialPort;
 const POLL_EVERY: Duration = Duration::from_millis(1);
 
 /// A source that knows how many bytes it holds, without blocking.
-pub(crate) trait Waiting: Read {
+pub trait Waiting: Read {
     fn waiting(&self) -> io::Result<usize>;
 }
 
@@ -31,7 +31,7 @@ impl Waiting for Box<dyn SerialPort> {
 }
 
 /// Reads that never hold the port while waiting: `TimedOut` when nothing came for `timeout`.
-pub(crate) struct ReadWhenReady<P> {
+pub struct ReadWhenReady<P> {
     port: P,
     timeout: Duration,
     /// Windows only: elsewhere a blocked read doesn't hold up writes, and ends when the port goes.

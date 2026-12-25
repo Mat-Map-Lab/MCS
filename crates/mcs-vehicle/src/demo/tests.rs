@@ -99,8 +99,8 @@ fn its_parameters_are_read_as_arduplanes() {
     assert_eq!(set.params.len(), params.len());
     let cruise = set.params.iter().find(|p| p.name == "AIRSPEED_CRUISE").unwrap();
     assert_eq!((cruise.value, cruise.default), (18.0, Some(22.0)));
-    let docs = crate::param_meta::parse_pdef(DOCS, "ArduPlane").unwrap();
-    assert!(docs.keys().all(|n| params.index(n).is_some()));
+    let mut described = DOCS.split("name=\"ArduPlane:").skip(1).filter_map(|rest| rest.split('"').next()).peekable();
+    assert!(described.peek().is_some() && described.all(|n| params.index(n).is_some()));
 }
 
 /// Over a link, with the hub at the other end.

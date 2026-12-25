@@ -21,8 +21,8 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::firmware_version::{FirmwareVersion, ReleaseType};
-use crate::modes::Firmware;
+use mcs_vehicle::firmware_version::{FirmwareVersion, ReleaseType};
+use mcs_vehicle::modes::Firmware;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -168,7 +168,9 @@ fn mission_planner_files() -> Vec<PathBuf> {
 }
 
 fn modified_date(path: &Path) -> String {
-    let Ok(t) = std::fs::metadata(path).and_then(|m| m.modified()) else { return String::new() };
+    let Ok(t) = std::fs::metadata(path).and_then(|m| m.modified()) else {
+        return String::new();
+    };
     let secs = t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
     let z = secs / 86_400 + 719_468;
@@ -207,7 +209,9 @@ fn release_path(cache_dir: &Path, family: &str, r: Release) -> PathBuf {
 
 /// Releases this PC has documentation for.
 fn cached_releases(cache_dir: &Path, family: &str) -> Vec<Release> {
-    let Ok(entries) = std::fs::read_dir(cache_dir.join(family)) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(cache_dir.join(family)) else {
+        return Vec::new();
+    };
     let mut v: Vec<Release> = entries
         .filter_map(|e| e.ok())
         .filter_map(|e| parse_release(e.file_name().to_str()?.strip_suffix(".apm.pdef.xml")?))
@@ -371,7 +375,13 @@ pub fn catalog(cache_dir: &Path, online: bool) -> Vec<DocsCatalog> {
             DocsCatalog {
                 firmware: fw,
                 latest_date: latest.is_file().then(|| modified_date(&latest)),
-                releases: all.into_iter().map(|r| DocsRelease { version: release_text(r), cached: cached.contains(&r) }).collect(),
+                releases: all
+                    .into_iter()
+                    .map(|r| DocsRelease {
+                        version: release_text(r),
+                        cached: cached.contains(&r),
+                    })
+                    .collect(),
                 listed,
             }
         })
@@ -421,10 +431,19 @@ pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
     for fw in DOCUMENTED {
         let (vehicle, family) = (pdef_vehicle(fw).unwrap(), release_family(fw).unwrap());
         let mut files: Vec<(Option<String>, PathBuf)> = vec![(None, latest_path(cache_dir, vehicle))];
-        files.extend(cached_releases(cache_dir, family).into_iter().map(|r| (Some(release_text(r)), release_path(cache_dir, family, r))));
+        files.extend(
+            cached_releases(cache_dir, family)
+                .into_iter()
+                .map(|r| (Some(release_text(r)), release_path(cache_dir, family, r))),
+        );
         for (version, path) in files {
             let Ok(bytes) = std::fs::read(&path) else { continue };
-            out.push(DocsFile { firmware: fw, version, date: modified_date(&path), data: base64_encode(&gzip(&bytes)) });
+            out.push(DocsFile {
+                firmware: fw,
+                version,
+                date: modified_date(&path),
+                data: base64_encode(&gzip(&bytes)),
+            });
         }
     }
     out
@@ -435,7 +454,9 @@ pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
 pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
     let mut stored = 0;
     for f in files {
-        let (Some(vehicle), Some(family)) = (pdef_vehicle(f.firmware), release_family(f.firmware)) else { continue };
+        let (Some(vehicle), Some(family)) = (pdef_vehicle(f.firmware), release_family(f.firmware)) else {
+            continue;
+        };
         let path = match &f.version {
             None => latest_path(cache_dir, vehicle),
             Some(v) => match parse_release(v) {
@@ -447,7 +468,9 @@ pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
         if have && (f.version.is_some() || modified_date(&path) >= f.date) {
             continue;
         }
-        let xml = base64_decode(&f.data).and_then(|z| gunzip(&z)).ok_or_else(|| format!("a {vehicle} documentation file in the profile is damaged"))?;
+        let xml = base64_decode(&f.data)
+            .and_then(|z| gunzip(&z))
+            .ok_or_else(|| format!("a {vehicle} documentation file in the profile is damaged"))?;
         let text = String::from_utf8_lossy(&xml);
         if parse_pdef(&text, vehicle).map(|p| p.is_empty()).unwrap_or(true) {
             return Err(format!("a {vehicle} documentation file in the profile has no parameters"));
@@ -690,7 +713,10 @@ mod tests {
         assert_eq!(m["LOG_BITMASK"].user, "Advanced");
         assert_eq!(m["STALL_PREVENTION"].values, vec![(0.0, "Disabled".into()), (1.0, "Enabled".into())]);
         let a = &m["ARSPD_FBW_MAX"];
-        assert_eq!((a.range, a.units.as_str(), a.increment, a.reboot_required), (Some((5.0, 100.0)), "m/s", Some(1.0), true));
+        assert_eq!(
+            (a.range, a.units.as_str(), a.increment, a.reboot_required),
+            (Some((5.0, 100.0)), "m/s", Some(1.0), true)
+        );
     }
 
     #[test]
@@ -702,7 +728,10 @@ mod tests {
         let m = parse_mission_planner(xml, mp_sections(Firmware::ArduCopter)).unwrap();
         assert_eq!(m.len(), 1);
         let r = &m["RTL_ALT"];
-        assert_eq!((r.display_name.as_str(), r.range, r.units.as_str(), r.read_only), ("RTL Altitude", Some((200.0, 300000.0)), "cm", true));
+        assert_eq!(
+            (r.display_name.as_str(), r.range, r.units.as_str(), r.read_only),
+            ("RTL Altitude", Some((200.0, 300000.0)), "cm", true)
+        );
         assert_eq!(r.values, vec![(0.0, "Keep".into()), (1.0, "Climb".into())]);
     }
 
@@ -757,9 +786,15 @@ mod tests {
         let desc = |m: &MetaSet| m.params["LOG_BITMASK"].description.clone();
 
         let m = load_for(Some("4.5.7"));
-        assert_eq!((m.docs_match, m.docs_version.as_deref(), desc(&m)), (DocsMatch::Exact, Some("4.5.7"), "docs 4.5.7".into()));
+        assert_eq!(
+            (m.docs_match, m.docs_version.as_deref(), desc(&m)),
+            (DocsMatch::Exact, Some("4.5.7"), "docs 4.5.7".into())
+        );
         let m = load_for(Some("4.7.3"));
-        assert_eq!((m.docs_match, m.docs_version.as_deref(), m.vehicle_version.as_deref()), (DocsMatch::Closest, Some("4.7.1"), Some("4.7.3")));
+        assert_eq!(
+            (m.docs_match, m.docs_version.as_deref(), m.vehicle_version.as_deref()),
+            (DocsMatch::Closest, Some("4.7.1"), Some("4.7.3"))
+        );
         for v in [Some("4.6.1"), Some("4.8.0-dev"), None] {
             let m = load_for(v);
             assert_eq!((m.docs_match, desc(&m)), (DocsMatch::Latest, "docs latest".into()), "{v:?}");
@@ -771,7 +806,10 @@ mod tests {
         let cat = catalog(&dir, false);
         let p = cat.iter().find(|c| c.firmware == Firmware::ArduPlane).unwrap();
         assert!(!p.listed && p.latest_date.is_some());
-        assert_eq!(p.releases.iter().map(|r| (r.version.as_str(), r.cached)).collect::<Vec<_>>(), [("4.7.1", true), ("4.5.7", true)]);
+        assert_eq!(
+            p.releases.iter().map(|r| (r.version.as_str(), r.cached)).collect::<Vec<_>>(),
+            [("4.7.1", true), ("4.5.7", true)]
+        );
 
         // A profile carries every file to another PC, byte for byte.
         let files = export(&dir);
@@ -846,13 +884,24 @@ mod real_files {
         if let Ok(p) = std::env::var("MCS_PDEF") {
             let m = parse_pdef(&std::fs::read_to_string(p).unwrap(), "ArduPlane").unwrap();
             let lb = &m["LOG_BITMASK"];
-            println!("pdef: {} params; LOG_BITMASK bits {}; SERVO1_FUNCTION values {}; ARSPD_FBW_MAX {:?} {}",
-                m.len(), lb.bitmask.len(), m["SERVO1_FUNCTION"].values.len(), m["AIRSPEED_MAX"].range, m["AIRSPEED_MAX"].units);
+            println!(
+                "pdef: {} params; LOG_BITMASK bits {}; SERVO1_FUNCTION values {}; ARSPD_FBW_MAX {:?} {}",
+                m.len(),
+                lb.bitmask.len(),
+                m["SERVO1_FUNCTION"].values.len(),
+                m["AIRSPEED_MAX"].range,
+                m["AIRSPEED_MAX"].units
+            );
         }
         for f in mission_planner_files() {
             if let Ok(t) = std::fs::read_to_string(&f) {
                 let m = parse_mission_planner(&t, mp_sections(Firmware::ArduPlane)).unwrap();
-                println!("{}: {} plane params; LOG_BITMASK bits {}", f.display(), m.len(), m.get("LOG_BITMASK").map(|x| x.bitmask.len()).unwrap_or(0));
+                println!(
+                    "{}: {} plane params; LOG_BITMASK bits {}",
+                    f.display(),
+                    m.len(),
+                    m.get("LOG_BITMASK").map(|x| x.bitmask.len()).unwrap_or(0)
+                );
             }
         }
     }

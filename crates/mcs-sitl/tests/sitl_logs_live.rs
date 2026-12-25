@@ -1,7 +1,7 @@
 //! Onboard log downloads against real ArduPlane SITL: records a log on the ground, downloads it with
 //! MAVLink's log messages and over MAVLink FTP, compares the copies and prints both speeds.
 //! Ignored by default:
-//!   cargo test --release -p mcs-vehicle --test sitl_logs_live -- --ignored --nocapture
+//!   cargo test --release -p mcs-sitl --test sitl_logs_live -- --ignored --nocapture
 //!
 //! Runs SITL as instance 3 (TCP 5790) in a folder of its own, removed afterwards; the simulator
 //! comes from MCS's SITL folder (`MCS_SITL_ROOT`, default %LOCALAPPDATA%\MCS\sitl), else downloaded.
@@ -11,13 +11,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
+use mcs_sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 use mcs_vehicle::ftp::{self, Ftp};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::log_download::{LogDownload, VehicleLog};
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::params;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 const INSTANCE: u16 = 3;
 /// Log enough to time.

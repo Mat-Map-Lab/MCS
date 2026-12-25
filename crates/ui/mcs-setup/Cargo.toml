@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 description = "MCS's VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN"
 
 [dependencies]
+mcs-dronecan = { path = "../../mcs-dronecan" }
 mcs-firmware = { path = "../../mcs-firmware", features = ["net"] }
 mcs-net = { path = "../../mcs-net" }
 mcs-pages = { path = "../mcs-pages" }

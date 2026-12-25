@@ -57,7 +57,7 @@ Then pick a port at the top right and press **CONNECT**:
 No vehicle handy? Run the built-in simulator in a second terminal:
 
 ```
-cargo run -p mcs-vehicle --example sim_vehicle
+cargo run -p mcs-dronecan --example sim_vehicle
 ```
 
 ## Planning missions (MISSION)
