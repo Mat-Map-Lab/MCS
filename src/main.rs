@@ -118,10 +118,10 @@ fn main() -> ExitCode {
         });
         Sources {
             tiles: Arc::new(MapTiles::new(tiles, terrain.clone())),
-            heights: MapHeights::new(terrain),
+            heights: MapHeights::new(terrain, mcs::data_dir::terrain_changes),
         }
     };
-    let inbox = Inbox::default();
+    let inbox = Inbox::default().heard_by(mcs::spoken::heard);
     let events = inbox.clone();
     let hub = Arc::new(Hub::new(move |e| events.take(e)));
     if !fake {

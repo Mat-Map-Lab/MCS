@@ -6,6 +6,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 use std::time::Duration;
 
+use mcs_map::terrain_source::GroundSource;
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_mission::missionfile::GroundStations;
@@ -14,7 +15,7 @@ use super::Wake;
 use super::expected_path::{Follower, Mission};
 use super::fallbacks::fallback_params;
 use super::geo::{self, LatLon, PathPoint};
-use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, GroundSource, Length, Options, Request};
+use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Length, Options, Request};
 use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
 use super::los::{self, Aircraft, Ask, Los};
 use super::radii::{RadiusCircle, mission_radii};

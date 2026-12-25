@@ -97,12 +97,6 @@ With **ArduPilot check** ticked, the line at the top says **Gyros consistent** o
 same for **Accels**. The limits are 5 °/s for gyros, and the parameter `ARMING_ACCTHRESH` for accelerometers
 (three times that for IMU 3). After a disagreement, the sensors must agree for 10 seconds before the check passes.
 
-::: tip A line at exactly 0.00
-On a board with two IMUs and three compasses, IMU 3 can show 0.00 on every axis, and **Accels inconsistent** with
-it. That is a sensor that isn't there, not a fault. Compare 1 and 2, and trust the vehicle's own
-[pre-arm messages](/guide/safety).
-:::
-
 If the vehicle itself reports inconsistent sensors, let the autopilot warm up, then reboot it and keep it still.
 For accelerometers, also calibrate again: see [Preflight and calibration](/guide/calibration). ArduPilot's page on
 [pre-arm checks](https://ardupilot.org/copter/docs/common-prearm-safety-checks.html) says what to do if the message

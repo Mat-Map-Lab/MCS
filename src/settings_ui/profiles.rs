@@ -18,7 +18,8 @@ use crate::profile::apply::{self, Note};
 use crate::profile::parts::{DOCS, Group};
 use crate::profile::{self, Choice, EXTENSION, Here, MAX_NAME, MAX_PRESETS, Plan, Preset, Profile};
 use crate::services::logic;
-use crate::setup_screen::{Body, Cx};
+use crate::settings_ui::{Cx, Lent};
+use crate::setup_screen::Body;
 use crate::theme::{self, Theme};
 use crate::toast;
 
@@ -483,7 +484,7 @@ fn banner(ui: &mut Ui, t: Theme, n: &Note) {
     ui.add_space(8.0);
 }
 
-impl Body for Profiles {
+impl Body<Lent> for Profiles {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let t = theme::of(ui.ctx());
         let ctx = ui.ctx().clone();

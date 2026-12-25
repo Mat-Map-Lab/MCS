@@ -1,5 +1,5 @@
-//! MCS video: receives the streams of the Video panel. Nothing is decoded here: the app does it
-//! with the system's decoders (`src/video/`), so MCS bundles no codecs.
+//! MCS video: receives the streams of the Video panel. Nothing is decoded here: `mcs-video-ui`
+//! does it with the system's decoders, so MCS bundles no codecs.
 //!
 //! - RTSP cameras ([`rtsp`]): H.264, H.265 or JPEG frames.
 //! - Video sent to a UDP port of this PC ([`rtp`]): H.264 or H.265 frames.
@@ -13,7 +13,9 @@
 //! connects to goes through the gate (`mcs-net`, service `VideoStreams`). Addresses are never logged or put in an
 //! error: they can carry a password.
 
+pub mod hls;
 pub mod mjpeg;
+pub mod nal;
 mod rtp;
 mod rtsp;
 mod session;

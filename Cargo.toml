@@ -23,9 +23,11 @@ mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-mission = { path = "crates/mcs-mission" }
 mcs-net = { path = "crates/mcs-net" }
+mcs-pages = { path = "crates/ui/mcs-pages" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
 mcs-plugin = { path = "crates/mcs-plugin" }
+mcs-render = { path = "crates/ui/mcs-render" }
 mcs-rtk = { path = "crates/mcs-rtk" }
 mcs-ui = { path = "crates/ui/mcs-ui" }
 mcs-util = { path = "crates/mcs-util" }
@@ -42,10 +44,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target."cfg(not(target_arch = \"wasm32\"))".dependencies]
-mcs-video = { path = "crates/mcs-video" }
-# Only to wait for what mcs-video receives.
-tokio = { version = "1", default-features = false, features = ["rt", "time"] }
-url = "2"
+mcs-video-ui = { path = "crates/ui/mcs-video-ui" }
 # Only for its Windows "any thread" switch; the version eframe uses.
 winit = { version = "0.30", default-features = false }
 
@@ -70,20 +69,15 @@ web-sys = { version = "0.3", features = [
 ] }
 wgpu = { version = "30", default-features = false, features = ["webgl"] }
 
-# Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
-# version the GPU library already brings.
+# Speech, sounds, keeping the PC awake. The version the GPU library already brings.
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
-    "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
-    "Win32_Media_MediaFoundation",
     "Win32_Media_Speech",
     "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage",
     "Win32_System_Console",
-    "Win32_System_LibraryLoader",
     "Win32_System_Power",
     "Win32_System_SystemServices",
     "Win32_System_Threading",
@@ -92,18 +86,12 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-# For the `implement` macro.
-windows-core = "0.62"
 
 # The window systems.
 [target."cfg(target_os = \"linux\")".dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["wayland", "x11"] }
 # Only for its two symbol fonts: they have what DejaVu Sans lacks (crates/ui/mcs-ui/src/theme.rs). Windows has its own.
 egui = { version = "0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
-
-# Encrypted video for the tests of src/video/.
-[target."cfg(windows)".dev-dependencies]
-aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
 
 [target."cfg(windows)".build-dependencies]
 winresource = { version = "0.1", default-features = false }

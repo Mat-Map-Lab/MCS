@@ -337,6 +337,12 @@ fn visuals(t: Theme) -> Visuals {
     v
 }
 
+/// The button for what a form is for.
+pub fn primary(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    let t = of(ui.ctx());
+    ui.add(colored(text, t.accent_dim, t.accent))
+}
+
 /// A button as the app's `button.primary` or `button.danger`.
 pub fn colored(text: &str, fill: Color32, border: Color32) -> egui::Button<'_> {
     let text = egui::RichText::new(text).family(FontFamily::Name("bold".into()));

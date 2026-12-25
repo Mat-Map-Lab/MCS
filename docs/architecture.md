@@ -29,6 +29,9 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
 | `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
+| `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
+| `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
@@ -56,13 +59,11 @@ src/                    the app
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   registry.rs           every panel there is
   confirm_editor.rs     the page to choose how each risky button asks
-  connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
+  connection.rs, telemetry.rs, actions/   connecting, watching the Hub, the Actions tab
   hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
-  video/               the Video panel, the user's streams, the players; Windows (Media Foundation) decodes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
-  gpu.rs, markers.rs, cache.rs, tiles.rs, terrain.rs, terrain_gpu.rs, heights.rs   drawing maps
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
-  params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
+  vehicle/, setup/      the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
   web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
@@ -77,6 +78,19 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-pages/   what pages and panels share; the app has it under its old paths (`crate::params`)
+  src/params/           `Params`: the list read from the vehicle, edits, docs, reading and writing
+  src/setup_screen.rs   the frame of SETTINGS and VEHICLE, and `Cx`: what a page may use
+  src/commands.rs, transfer.rs, messages.rs   sending commands, one mission transfer at a time; Messages
+  src/graph.rs, tlog.rs   what draws a live graph; the folder telemetry logs are recorded in
+crates/ui/mcs-video-ui/   the Video panel; the app has it as `crate::video` (a browser has `src/no_video.rs`)
+  src/lib.rs, form.rs, source.rs   the panel, the form of a stream, the user's streams
+  src/player.rs, play.rs, mf.rs   the players, once for all that show a stream; Windows (Media Foundation) decodes
+crates/ui/mcs-render/   drawing maps on the graphics card; the app has it under its old paths (`crate::gpu`)
+  src/gpu.rs, map.wgsl, line.rs, line.wgsl, markers.rs, markers.wgsl   the 2D map, its lines and markers
+  src/tiles.rs, cache.rs   loading tiles, and which are on the graphics card
+  src/terrain.rs, terrain_gpu.rs, terrain.wgsl, heights.rs, vehicle_models.rs   the 3D view
+  src/camera.rs         where a 2D map looks
 crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` and `crate::settings`
   src/lib.rs, desktop.rs, browser.rs   work beside the UI, file dialogs, downloads: a thread, or a page's turns
   src/settings.rs       saved settings: `Key`, each declared once with its default
@@ -186,6 +200,8 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
   src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
                         SI, forgotten after 60 s (at most 500)
+  src/texts.rs          long texts (STATUSTEXT in pieces) put back together, for the Hub's events,
+                        the readouts and the banner alike
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept
@@ -301,7 +317,8 @@ crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
   src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
-crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`src/video/` does)
+crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`mcs-video-ui` does)
+  src/hls.rs, nal.rs    HLS: which pieces to fetch when; H.264 / H.265 setup data as decoders want it
   src/lib.rs            `Videos`: the open streams, each received on its own thread, once for all that show it
   src/session.rs        a stream, each viewer's queue and the records `video_take` hands over; late frames are dropped
   src/rtsp.rs           RTSP cameras (the retina crate): H.264, H.265, JPEG

@@ -1,0 +1,39 @@
+[package]
+name = "mcs-video-ui"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS video on screen: the Video panel, the user's streams, and what decodes and plays them (Windows' own decoders)"
+
+[dependencies]
+mcs-net = { path = "../../mcs-net" }
+mcs-platform = { path = "../../mcs-platform" }
+mcs-ui = { path = "../mcs-ui" }
+mcs-video = { path = "../../mcs-video" }
+egui = { version = "0.38.1", default-features = false }
+egui-wgpu = { version = "0.38.1", default-features = false }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Only to wait for what mcs-video receives.
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+url = "2"
+
+# Media Foundation: no decoder is bundled. The version the GPU library already brings.
+[target."cfg(windows)".dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Variant",
+] }
+# For the `implement` macro.
+windows-core = "0.62"
+
+# Encrypted video for the tests.
+[target."cfg(windows)".dev-dependencies]
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }

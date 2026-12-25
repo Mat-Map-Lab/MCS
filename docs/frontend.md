@@ -19,7 +19,8 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
 
 ## How it draws
 
-- **Tiles** (`tiles.rs`, `map_view.rs`): loaded and decoded on 16 threads. The wanted list is
+- The drawing itself is in `crates/ui/mcs-render/src/` (`gpu.rs`, `line.rs`, `terrain.rs`, …), what is drawn in `src/`.
+- **Tiles** (`tiles.rs` there, `map_view.rs`): loaded and decoded on 16 threads. The wanted list is
   replaced every frame, so tiles panned past are not loaded. They sit in one texture array (up to
   1024 tiles, 256 MB) and are drawn in one instanced call.
 - **Lines** (`line.rs`, `line.wgsl`): points are uploaded once, in whole numbers that stay exact at

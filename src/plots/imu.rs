@@ -72,6 +72,32 @@ impl Sensor {
         let sensor = if self == Gyro { "Gyro" } else { "Acc" };
         format!("imu{}{sensor}{}", imu + 1, AXES[axis])
     }
+
+    /// The parameter that names the sensor: ArduPilot sets it to 0 at start when there is none.
+    fn id_param(self, imu: usize) -> String {
+        let sensor = if self == Gyro { "GYR" } else { "ACC" };
+        let n = if imu == 0 { String::new() } else { (imu + 1).to_string() };
+        format!("INS_{sensor}{n}_ID")
+    }
+}
+
+/// Which IMUs there are, gyros then accelerometers.
+type Fitted = [[bool; IMUS]; 2];
+
+/// ArduPilot sends SCALED_IMU3 for a third compass alone too, with zeros for the IMU that isn't
+/// there. Only zeros, then: the vehicle's sensor ids tell. Not read: a still gyro can read zero,
+/// but an accelerometer measures gravity.
+fn fitted(feed: &Feed, param: &dyn Fn(&str) -> Option<f64>) -> Fitted {
+    let measures = |s: Sensor, imu| (0..3).any(|a| feed.get(&s.id(imu, a)).is_some_and(|b| b.v.iter().any(|v| *v != 0.0)));
+    Sensor::ALL.map(|s| {
+        std::array::from_fn(|imu| {
+            measures(s, imu)
+                || match param(&s.id_param(imu)) {
+                    Some(id) => id != 0.0,
+                    None => s == Gyro && measures(Acc, imu),
+                }
+        })
+    })
 }
 
 /// One axis' samples, by IMU.
@@ -316,6 +342,8 @@ pub struct Imu {
     differences: [[Differences; 3]; 2],
     /// As of this moment and with this ARMING_ACCTHRESH, gyros then accelerometers.
     checked: Option<(Moment, [Check; 2])>,
+    /// The others are neither drawn nor compared.
+    fitted: Fitted,
 }
 
 fn signed(v: f64, decimals: usize) -> String {
@@ -331,8 +359,8 @@ fn signed(v: f64, decimals: usize) -> String {
     format!("{sign}{size}")
 }
 
-fn axis_of(feed: &Feed, sensor: Sensor, axis: usize) -> Three<'_> {
-    std::array::from_fn(|imu| feed.get(&sensor.id(imu, axis)))
+fn axis_of(feed: &Feed, fitted: Fitted, sensor: Sensor, axis: usize) -> Three<'_> {
+    std::array::from_fn(|imu| feed.get(&sensor.id(imu, axis)).filter(|_| fitted[sensor as usize][imu]))
 }
 
 impl Imu {
@@ -340,22 +368,22 @@ impl Imu {
         self.feed.close();
     }
 
-    /// `acc`: the vehicle's ARMING_ACCTHRESH, when its parameters were read.
-    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, acc: Option<f64>) {
+    /// `param`: the vehicle's parameters, when they were read.
+    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>) {
         let mut kept = Kept {
             seconds: WINDOW.get(),
             rate: RATE.get(),
             differences: VIEW.get() == "differences",
             check: CHECK.get(),
         };
-        self.draw(ui, hub, sysid, acc, &mut kept);
+        self.draw(ui, hub, sysid, param, &mut kept);
         WINDOW.set(&kept.seconds);
         RATE.set(&kept.rate);
         VIEW.set(&if kept.differences { "differences" } else { "readings" }.into());
         CHECK.set(&kept.check);
     }
 
-    fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, acc: Option<f64>, kept: &mut Kept) {
+    fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>, kept: &mut Kept) {
         ui.horizontal_wrapped(|ui| {
             let hint = if kept.check {
                 "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
@@ -378,15 +406,25 @@ impl Imu {
             .flat_map(|n| Sensor::ALL.into_iter().flat_map(move |s| (0..3).map(move |a| s.id(n, a))))
             .collect();
         self.feed.read(ui.ctx(), hub, sysid, &ids, kept.rate);
+        self.look(param);
         self.view.begin(&self.feed, kept.seconds);
         if kept.check {
-            self.check_line(ui, acc);
+            self.check_line(ui, param("ARMING_ACCTHRESH"));
         }
         let rest = ui.available_rect_before_wrap();
         let (body, foot) = rest.split_top_bottom_at_y(rest.bottom() - 20.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| self.grid(ui, kept));
         note(ui, foot, &self.note(kept.check, hub.is_connected()));
         self.view.end(ui.ctx());
+    }
+
+    /// Which IMUs there are now. When that changes, what was worked out for the others goes.
+    fn look(&mut self, param: &dyn Fn(&str) -> Option<f64>) {
+        let fitted = fitted(&self.feed, param);
+        if self.fitted != fitted {
+            (self.fitted, self.checked) = (fitted, None);
+            self.differences = Default::default();
+        }
     }
 
     fn grid(&mut self, ui: &mut Ui, kept: &Kept) {
@@ -406,7 +444,7 @@ impl Imu {
     /// One axis of the gyros, or of the accelerometers.
     fn graph(&mut self, ui: &mut Ui, kept: &Kept, sensor: Sensor, axis: usize, rect: Rect) {
         let t = theme::of(ui.ctx());
-        let samples = axis_of(&self.feed, sensor, axis);
+        let samples = axis_of(&self.feed, self.fitted, sensor, axis);
         let differences = &mut self.differences[sensor as usize][axis];
         if kept.differences {
             differences.update(samples, kept.check, &self.feed);
@@ -490,7 +528,7 @@ impl Imu {
         let of = (at, acc, self.feed.epoch);
         if self.checked.as_ref().is_none_or(|(was, _)| *was != of) {
             let results = Sensor::ALL.map(|s| {
-                let axes = std::array::from_fn(|a| axis_of(&self.feed, s, a));
+                let axes = std::array::from_fn(|a| axis_of(&self.feed, self.fitted, s, a));
                 check_at(&check_differences(axes, s, at - CONSISTENT), s, acc, at)
             });
             self.checked = Some((of, results));
@@ -505,7 +543,7 @@ impl Imu {
                     ui.weak(format!("{name}s: nothing to compare"));
                     continue;
                 }
-                let first = primary(axis_of(&self.feed, sensor, 0)).map_or("?".into(), |p| (p + 1).to_string());
+                let first = primary(axis_of(&self.feed, self.fitted, sensor, 0)).map_or("?".into(), |p| (p + 1).to_string());
                 let mut hint = format!(
                     "Each IMU's largest difference from the primary (IMU {first}) in the last 10 s, against ArduPilot's limit, {}.",
                     sensor.unit()
@@ -565,7 +603,7 @@ impl Imu {
         if !connected {
             return "Not connected.".into();
         }
-        let heard: Vec<usize> = (0..IMUS).filter(|i| self.feed.get(&Gyro.id(*i, 0)).is_some()).collect();
+        let heard: Vec<usize> = (0..IMUS).filter(|i| axis_of(&self.feed, self.fitted, Gyro, 0)[*i].is_some()).collect();
         match heard[..] {
             [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
             [only] => format!("The vehicle reports only IMU {}: nothing to compare it with.", only + 1),
@@ -578,8 +616,13 @@ impl Imu {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::steady;
     use super::*;
+
+    fn steady(v: f64, from: i32, to: i32, every: usize) -> Buffer {
+        let mut b = Buffer::default();
+        (from..=to).step_by(every).for_each(|t| b.push(t.into(), v));
+        b
+    }
 
     fn all(v: f64) -> Buffer {
         steady(v, 0, 20_000, 100)
@@ -614,6 +657,51 @@ mod tests {
         assert_eq!(Acc.check_limit(2, ACC_THRESH), 2.25);
     }
 
+    /// Two IMUs at rest and, for a third compass, a message with zeros for the third.
+    fn two_imus() -> Imu {
+        let mut imu = Imu::default();
+        for n in 0..IMUS {
+            for (axis, g) in [0.0, 0.0, -9.8].into_iter().enumerate() {
+                imu.feed.buffers.insert(Gyro.id(n, axis), all(0.0));
+                imu.feed.buffers.insert(Acc.id(n, axis), all(if n < 2 { g } else { 0.0 }));
+            }
+        }
+        imu
+    }
+
+    #[test]
+    fn an_imu_that_isnt_there_is_neither_drawn_nor_checked() {
+        let mut imu = two_imus();
+        let ids = |third: f64| {
+            move |name: &str| match name {
+                "INS_GYR_ID" | "INS_GYR2_ID" | "INS_ACC_ID" | "INS_ACC2_ID" => Some(2_753_028.0),
+                "INS_GYR3_ID" | "INS_ACC3_ID" => Some(third),
+                _ => None,
+            }
+        };
+        let accels = |imu: &Imu| {
+            let axes = std::array::from_fn(|a| axis_of(&imu.feed, imu.fitted, Acc, a));
+            check_at(&check_differences(axes, Acc, 10_000.0), Acc, ACC_THRESH, 20_000.0)
+        };
+        // Its id says so, and without the parameters its accelerometer does. The gyros of the
+        // other two read zero too: they are at rest.
+        for param in [&ids(0.0) as &dyn Fn(&str) -> Option<f64>, &|_: &str| None] {
+            imu.look(param);
+            assert_eq!(imu.fitted, [[true, true, false]; 2]);
+            let r = accels(&imu);
+            assert!(r.peak == [None, Some(0.0), None] && r.passes_in.is_none());
+            assert!(imu.note(false, true).contains("With two"));
+        }
+        // One that is there and reads only zeros is broken: that must show.
+        imu.look(&ids(2_753_028.0));
+        assert_eq!(imu.fitted, [[true; IMUS]; 2]);
+        assert!(accels(&imu).passes_in.is_some());
+        // What it measures counts for more than an id of 0.
+        imu.feed.buffers.insert(Acc.id(2, 2), all(-9.8));
+        imu.look(&ids(0.0));
+        assert_eq!(imu.fitted, [[true, true, false], [true; IMUS]]);
+    }
+
     /// Worked out a little at a time, they are what they are when worked out at once.
     #[test]
     fn differences_grow_as_if_made_at_once() {
@@ -633,11 +721,8 @@ mod tests {
             for step in 1..=60 {
                 let now = f64::from(step) * 1000.0;
                 let part = until(now);
-                let feed = Feed {
-                    now,
-                    epoch: Some(1),
-                    ..Default::default()
-                };
+                let mut feed = Feed::default();
+                (feed.now, feed.epoch) = (now, Some(1));
                 grown.update(part.each_ref().map(Some), check, &feed);
             }
             let axis = whole.each_ref().map(Some);

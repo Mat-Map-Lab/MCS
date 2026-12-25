@@ -16,9 +16,10 @@ use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::param_meta::{self, DocsCatalog, DocsFile};
 use serde_json::{Value, json};
 
+use super::Cx;
 use crate::net_ui::{self, Polled};
 use crate::params::docs_folder;
-use crate::setup_screen::{Cx, Level, note, section, status};
+use crate::setup_screen::{Level, note, section, status};
 use crate::theme;
 use crate::toast::{self, Severity};
 

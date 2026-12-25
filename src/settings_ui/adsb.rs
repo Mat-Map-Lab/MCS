@@ -7,8 +7,9 @@ use eframe::egui::{self, Color32, ComboBox, RichText, Slider, Ui, vec2};
 use mcs_vehicle::adsb::AdsbCategory as C;
 use mcs_vehicle::readouts::Quantity;
 
+use super::Cx;
 use crate::map_ui::adsb::{self, AltFilter, DISPLAY, Display, GROUPS, Icon, Label, SIZES};
-use crate::setup_screen::{Cx, check, note, section};
+use crate::setup_screen::{check, note, section};
 use crate::theme;
 use crate::units::{self, Input};
 

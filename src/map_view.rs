@@ -1286,7 +1286,7 @@ impl MapView {
         };
         let vehicle = followed.map(|p| (world(p.lat, p.lon), p.alt));
         let (alt, moving) = self.mover.step(&mut t.orbit, vehicle, dt);
-        let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, alt, dt);
+        let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, alt, data_dir::radius_3d(), dt);
         more |= moving;
         self.frame = Some(frame);
 

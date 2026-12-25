@@ -2216,7 +2216,6 @@ dependencies = [
 name = "mcs"
 version = "0.10.0"
 dependencies = [
- "aws-lc-rs",
  "base64 0.23.1",
  "bytemuck",
  "eframe",
@@ -2233,26 +2232,25 @@ dependencies = [
  "mcs-map",
  "mcs-mission",
  "mcs-net",
+ "mcs-pages",
  "mcs-planner",
  "mcs-platform",
  "mcs-plugin",
+ "mcs-render",
  "mcs-rtk",
  "mcs-ui",
  "mcs-ulog",
  "mcs-util",
  "mcs-vehicle",
- "mcs-video",
+ "mcs-video-ui",
  "mcs-web-std",
  "serde",
  "serde_json",
- "tokio",
- "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
  "wgpu",
  "windows",
- "windows-core",
  "winit",
  "winresource",
 ]
@@ -2370,6 +2368,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-pages"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "log",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "windows",
+]
+
+[[package]]
 name = "mcs-planner"
 version = "0.1.0"
 dependencies = [
@@ -2410,6 +2424,23 @@ dependencies = [
  "mcs-web-std",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mcs-render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "egui",
+ "egui-wgpu",
+ "image",
+ "log",
+ "mcs-map",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-vehicle",
+ "mcs-web-std",
 ]
 
 [[package]]
@@ -2497,6 +2528,27 @@ dependencies = [
  "str0m",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "mcs-video-ui"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "egui",
+ "egui-wgpu",
+ "image",
+ "log",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-video",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+ "windows",
+ "windows-core",
 ]
 
 [[package]]

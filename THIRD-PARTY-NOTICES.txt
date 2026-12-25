@@ -966,6 +966,11 @@ mcs-geo 0.1.0 (Rust crate)
   Source: https://github.com/Mat-Map-Lab/MCS
   License files: none in the package
 
+mcs-pages 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
 mcs-planner 0.1.0 (Rust crate)
   License: GPL-3.0-or-later
   Source: https://github.com/Mat-Map-Lab/MCS
@@ -976,7 +981,17 @@ mcs-platform 0.1.0 (Rust crate)
   Source: https://github.com/Mat-Map-Lab/MCS
   License files: none in the package
 
+mcs-render 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
 mcs-ui 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
+mcs-video-ui 0.1.0 (Rust crate)
   License: GPL-3.0-or-later
   Source: https://github.com/Mat-Map-Lab/MCS
   License files: none in the package

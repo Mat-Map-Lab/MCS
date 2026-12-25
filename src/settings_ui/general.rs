@@ -8,12 +8,13 @@ use super::logs::Logs;
 use super::map_data::MapData;
 use super::spoken;
 use super::theme_page::ThemeSection;
+use super::{Cx, Lent};
 use crate::coords::{self, Format};
 use crate::mission::analysis::CLEARANCE;
 use crate::mission::terrain_legs::{CLEARANCE_M, CLEARANCE_MAX_M, clearance_of};
 use crate::motion;
 use crate::platform;
-use crate::setup_screen::{Body, Cx, check, note, rule, section, section_with};
+use crate::setup_screen::{Body, check, note, rule, section, section_with};
 use crate::units::Input;
 use crate::{theme, units};
 
@@ -51,7 +52,7 @@ pub struct General {
     theme: ThemeSection,
 }
 
-impl Body for General {
+impl Body<Lent> for General {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         units_section(ui);
         planning(ui);

@@ -7,10 +7,11 @@ use eframe::egui::Ui;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::reconnect::{self, Timing};
 
+use super::Cx;
 use crate::keep_awake::{self, KEEP_AWAKE};
 use crate::platform;
 use crate::settings::Key;
-use crate::setup_screen::{Cx, Level, check, note, section, status};
+use crate::setup_screen::{Level, check, note, section, status};
 use crate::{gcs_id, spoken};
 
 pub const AUTO_RECONNECT: Key<bool> = Key::new("conn.autoReconnect", || true);

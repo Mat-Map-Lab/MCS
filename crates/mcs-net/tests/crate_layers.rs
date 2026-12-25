@@ -22,9 +22,14 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("mcs-map", &["mcs-geo", "mcs-net", "mcs-util"]),
     ("mcs-mission", &["mcs-util"]),
     ("mcs-net", &[]),
+    ("mcs-pages", &["egui", "mcs-net", "mcs-platform", "mcs-ui", "mcs-util", "mcs-vehicle"]),
     ("mcs-planner", &["mcs-geo", "mcs-map", "mcs-mission", "mcs-platform", "mcs-util"]),
     ("mcs-platform", &["mcs-util"]),
     ("mcs-plugin", &["mcs-util"]),
+    (
+        "mcs-render",
+        &["egui", "egui-wgpu", "mcs-map", "mcs-net", "mcs-platform", "mcs-ui", "mcs-vehicle"],
+    ),
     ("mcs-rtk", &["mcs-net"]),
     ("mcs-serve", &[]),
     ("mcs-ui", &["egui", "mcs-platform", "mcs-vehicle"]),
@@ -35,6 +40,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
         &["mcs-dataflash", "mcs-firmware", "mcs-geo", "mcs-mission", "mcs-net", "mcs-ulog", "mcs-util"],
     ),
     ("mcs-video", &["mcs-net"]),
+    ("mcs-video-ui", &["egui", "egui-wgpu", "mcs-net", "mcs-platform", "mcs-ui", "mcs-video"]),
     ("mcs-web-std", &[]),
 ];
 
