@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::dock::{Dock, Panel, Screen};
+use crate::dock::{Arranged, Dock, Panel, Screen};
 use crate::tiling;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

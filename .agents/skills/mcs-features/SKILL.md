@@ -30,8 +30,8 @@ List every place the thing appears, then every setting it has, as a table in the
 PR description (surfaces × settings, each cell: edits / shows / links / n/a):
 - **Edited:** its VEHICLE or SETTINGS page, a panel's own settings, a map's right-click menu.
 - **Used:** panels (Actions, Logic Controls, HUD), map menus, pop-out windows, joystick buttons.
-- **Referenced:** logic functions (`crates/mcs-logic/src/catalog.rs`, `src/services/logic/model.rs`),
-  joystick setups (`src/services/joystick/setups.rs`), confirmations.
+- **Referenced:** logic functions (`crates/mcs-logic/src/catalog.rs`, `crates/ui/mcs-services/src/logic/model.rs`),
+  joystick setups (`crates/ui/mcs-services/src/joystick/setups.rs`), confirmations.
 - **Carried:** settings keys, the layout file, logic functions' export, plan files.
 - **Lifecycle:** create, rename, duplicate, delete (and what refers to it), reset to default,
   layout lock, armed state.

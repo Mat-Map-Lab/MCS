@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use eframe::egui::{self, Button, Color32, RichText, Stroke, Ui, Vec2, Visuals, vec2};
 use egui_tiles::{Container, EditAction, LinearDir, SimplificationOptions, TabState, Tabs, Tile, TileId, Tiles, Tree, UiResponse};
 
-use crate::dock::{Dock, Pane, Panel, Place, Screen};
+use crate::dock::{Arranged, Dock, Pane, Panel, Place, Screen};
 use crate::guard::Part;
 use crate::maps::is_map;
 use crate::platform;

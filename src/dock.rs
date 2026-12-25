@@ -12,12 +12,13 @@ use serde_json::Value;
 
 use crate::connection::Chosen;
 use crate::maps::MapId;
-use crate::platform::{self, Edition};
+use crate::platform;
 use crate::popout::Popout;
 pub use crate::registry::Panel;
 use crate::screens::Entry;
 use crate::tiling;
 use crate::window::Window;
+pub use mcs_pages::screen::Screen;
 
 /// Goes up when saved layouts no longer fit; an older one is replaced by the default.
 const VERSION: u32 = 2;
@@ -66,92 +67,14 @@ pub struct Place {
     pub screen: Screen,
 }
 
-/// The screens (src/shell/screens.ts), each with a layout of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(into = "String", try_from = "String")]
-pub enum Screen {
-    Flight,
-    Mission,
-    Review,
-    /// A fixed page, not panels.
-    Vehicle,
-    Simulate,
-    /// A fixed page.
-    Settings,
-    /// One the user made; what it is for is its template's.
-    User(u64),
+/// Its panels, as they are until the user moves them.
+pub(crate) trait Arranged {
+    fn default_tree(self) -> Tree<Pane>;
+    fn tree_id(self) -> egui::Id;
 }
 
-impl From<Screen> for String {
-    fn from(s: Screen) -> Self {
-        match s {
-            Screen::User(n) => format!("user-{n}"),
-            s => format!("{s:?}"),
-        }
-    }
-}
-
-impl TryFrom<String> for Screen {
-    type Error = String;
-    fn try_from(s: String) -> Result<Self, String> {
-        let user = s.strip_prefix("user-").and_then(|n| n.parse().ok()).map(Self::User);
-        let known = Self::ALL.into_iter().find(|b| s == format!("{b:?}"));
-        user.or(known).ok_or_else(|| format!("no screen {s}"))
-    }
-}
-
-impl Screen {
-    /// The built-in ones, in the app's order.
-    pub const ALL: [Screen; 6] = [Self::Flight, Self::Mission, Self::Review, Self::Simulate, Self::Vehicle, Self::Settings];
-
-    /// Those this MCS has.
-    pub fn all() -> impl Iterator<Item = Screen> + Clone {
-        Self::ALL.into_iter().filter(|s| s.is_in(platform::edition()))
-    }
-
-    fn is_in(self, e: Edition) -> bool {
-        match e {
-            Edition::Desktop => true,
-            Edition::Planner => matches!(self, Self::Mission | Self::Settings),
-            Edition::Demo => self != Self::Review,
-        }
-    }
-
-    /// The one shown until another is chosen.
-    pub fn first() -> Screen {
-        Self::all().next().unwrap_or(Self::Mission)
-    }
-
-    /// Panels the user arranges; else a fixed page.
-    pub fn is_tiled(self) -> bool {
-        !matches!(self, Self::Vehicle | Self::Settings)
-    }
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Flight => "FLIGHT",
-            Self::Mission => "MISSION",
-            Self::Review => "REVIEW",
-            Self::Vehicle => "VEHICLE",
-            Self::Simulate => "SIMULATE",
-            Self::Settings => "SETTINGS",
-            Self::User(_) => "SCREEN",
-        }
-    }
-
-    pub fn icon(self) -> &'static str {
-        match self {
-            Self::Flight => "✈",
-            Self::Mission => "⌖",
-            Self::Review => "∿",
-            Self::Vehicle => "⚒",
-            Self::Simulate => "◈",
-            Self::Settings => "☰",
-            Self::User(_) => "◫",
-        }
-    }
-
-    pub(crate) fn default_tree(self) -> Tree<Pane> {
+impl Arranged for Screen {
+    fn default_tree(self) -> Tree<Pane> {
         let mut tiles = Tiles::default();
         let tabs = |tiles: &mut Tiles<Pane>, panels: &[Panel]| {
             let panes = {
@@ -202,7 +125,7 @@ impl Screen {
         Tree::new(self.tree_id(), root, tiles)
     }
 
-    pub(crate) fn tree_id(self) -> egui::Id {
+    fn tree_id(self) -> egui::Id {
         egui::Id::unique(String::from(self))
     }
 }

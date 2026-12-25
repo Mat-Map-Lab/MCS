@@ -1,0 +1,1145 @@
+//! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells. Text
+//! is as large as fits its place, to be read in sunlight.
+
+use std::collections::HashMap;
+
+use egui::{self, Align2, Button, Color32, FontId, Layout, Rect, RichText, Stroke, StrokeKind, TextStyle, Ui, UiBuilder, pos2, vec2};
+use mcs_logic::model::LogicControl;
+use mcs_mission::{MissionItem, mission_commands as catalog};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::modes::{self, Firmware, ModeInfo};
+use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
+
+use super::grid::{Grid, GridTile, Info, Kind};
+use super::{Commands, current_row, first_item};
+use crate::joystick::Handle;
+use crate::logic;
+use crate::logic::common::{AUX_FUNCTION, COMMON, Common};
+use mcs_pages::params::{Params, is_integer};
+use mcs_ui::button_color::{self, Look, REBOOT_COLOR};
+use mcs_ui::confirm::{DISARMED_ONLY, Risky};
+use mcs_ui::confirm_styles;
+use mcs_ui::draw;
+use mcs_ui::theme::{self, Theme};
+use mcs_ui::units::{self, Quantity, trimmed};
+
+pub struct TileDef {
+    pub kind: Kind,
+    pub label: &'static str,
+    pub hint: &'static str,
+    pub group: &'static str,
+    /// Its usual size.
+    pub w: usize,
+    pub h: usize,
+    /// Its button can be given a color: not Arm and the safety switch, whose color is the
+    /// vehicle's state.
+    pub color: bool,
+}
+
+const fn def(kind: Kind, label: &'static str, hint: &'static str, group: &'static str, w: usize, color: bool) -> TileDef {
+    TileDef {
+        kind,
+        label,
+        hint,
+        group,
+        w,
+        h: 1,
+        color,
+    }
+}
+
+const ARMING: &str = "Arming";
+const MODES: &str = "Flight mode";
+const MISSION: &str = "Mission";
+const CHANGE: &str = "Speed, altitude & loiter";
+
+/// In the button bank's order.
+pub const TILE_DEFS: [TileDef; 19] = [
+    def(
+        Kind::Heading,
+        "Heading",
+        "A section heading (its text, optionally the current mode / mission item)",
+        "Layout",
+        4,
+        false,
+    ),
+    def(Kind::Arm, "Arm / Disarm", "Arm, or Disarm when armed", ARMING, 1, false),
+    def(
+        Kind::Force,
+        "Force",
+        "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)",
+        ARMING,
+        1,
+        false,
+    ),
+    def(Kind::ArmedState, "Armed indicator", "ARMED / DISARMED", ARMING, 1, false),
+    def(Kind::Safety, "Safety switch", "Servos Safed / Servos Active", ARMING, 1, false),
+    def(
+        Kind::Reboot,
+        "Reboot Vehicle",
+        "Restart the autopilot (it refuses while armed)",
+        ARMING,
+        1,
+        true,
+    ),
+    def(
+        Kind::DoAction,
+        "Do Action",
+        "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it",
+        ARMING,
+        4,
+        true,
+    ),
+    def(
+        Kind::Mode,
+        "Mode button",
+        "One flight mode (a quick mode of the vehicle's type, or a fixed mode)",
+        MODES,
+        1,
+        true,
+    ),
+    def(Kind::ModeSelect, "Mode list + Set Mode", "Every mode of the vehicle", MODES, 2, true),
+    def(Kind::CurrentMode, "Current mode", "Shows the flight mode", MODES, 2, false),
+    def(
+        Kind::WpPick,
+        "Mission item + Execute",
+        "Pick a mission item and make it the current one",
+        MISSION,
+        2,
+        true,
+    ),
+    def(Kind::WpPrev, "Execute Previous WP", "Back to the previous mission item", MISSION, 2, true),
+    def(Kind::WpNext, "Execute Next WP", "Skip ahead to the next mission item", MISSION, 2, true),
+    def(Kind::RestartMission, "Restart Mission", "Back to mission item 1 (asks first)", MISSION, 1, true),
+    def(Kind::Speed, "Change Speed", "Target airspeed / ground speed", CHANGE, 4, true),
+    def(Kind::Altitude, "Change Altitude", "Target altitude, with its frame", CHANGE, 4, true),
+    def(Kind::Loiter, "Loiter Radius", "WP_LOITER_RAD / LOIT_RADIUS", CHANGE, 4, true),
+    def(
+        Kind::Joystick,
+        "Joystick On / Off",
+        "Turn joystick / gamepad control on or off (set up in the Joystick panel)",
+        "Joystick",
+        1,
+        false,
+    ),
+    def(
+        Kind::Control,
+        "Your button / switch",
+        "A button or switch made on SETTINGS > Buttons & Switches",
+        "Your buttons & switches",
+        1,
+        false,
+    ),
+];
+
+pub fn def_of(kind: Kind) -> &'static TileDef {
+    TILE_DEFS.iter().find(|d| d.kind == kind).unwrap_or(&TILE_DEFS[0])
+}
+
+/// Its button's color until the user picks one; None: an ordinary button's.
+pub fn default_color(kind: Kind) -> Option<&'static str> {
+    (kind == Kind::Reboot).then_some(REBOOT_COLOR)
+}
+
+/// A tile's name in the editor.
+pub fn tile_name(t: &GridTile, controls: &[LogicControl]) -> String {
+    match t.kind {
+        Kind::Heading => format!("Heading: {}", t.text.as_deref().unwrap_or("Heading")),
+        Kind::Mode => match t.quick() {
+            Some(n) => format!("Quick mode {}", n + 1),
+            None => t.mode.clone().unwrap_or_default(),
+        },
+        Kind::Control => match control_of(t, controls) {
+            Some(c) if !c.name.is_empty() => c.name.clone(),
+            _ => "Deleted button".into(),
+        },
+        kind => def_of(kind).label.into(),
+    }
+}
+
+/// The user's button or switch in a tile, unless it was deleted.
+pub fn control_of<'a>(t: &GridTile, controls: &'a [LogicControl]) -> Option<&'a LogicControl> {
+    controls.iter().find(|c| Some(&c.id) == t.control.as_ref())
+}
+
+pub const QUICK_SLOTS: usize = 7;
+
+pub fn quick_modes(fw: Firmware) -> &'static [&'static str] {
+    match fw {
+        Firmware::ArduPlane => &["Auto", "Loiter", "RTL", "FBWA", "Manual", "QLoiter", "QLand"],
+        Firmware::ArduCopter => &["Auto", "Loiter", "RTL", "AltHold", "Stabilize", "Land", "Brake"],
+        Firmware::ArduRover => &["Auto", "Hold", "RTL", "Manual", "Loiter"],
+        Firmware::ArduSub => &["Manual", "Stabilize", "AltHold", "Surface"],
+        Firmware::Px4 => &["Auto", "Loiter", "RTL", "Position Control", "Auto: Landing"],
+        Firmware::Unknown => &[],
+    }
+}
+
+/// The mode a mode button stands for on this firmware, if it has it.
+fn mode_of(t: &GridTile, fw: Firmware) -> Option<&'static ModeInfo> {
+    let name = match t.quick() {
+        Some(n) => quick_modes(fw).get(n).copied()?,
+        None => t.mode.as_deref()?,
+    };
+    modes::modes(fw).iter().find(|m| m.name.eq_ignore_ascii_case(name))
+}
+
+const Z: f32 = 0.0;
+
+/// What Do Action offers: the ready-made commands of buttons and logic functions, but the
+/// auxiliary function, which needs a number of its own.
+fn do_actions() -> impl Iterator<Item = &'static Common> {
+    COMMON.iter().filter(|c| c.command != AUX_FUNCTION)
+}
+
+/// Short names for compact lists (src/mission/abbrev.ts), else the catalog's in title case.
+fn short_name(command: u16) -> String {
+    let short = match command {
+        16 => "WP",
+        82 => "Spline WP",
+        17 => "Loit. Unlim.",
+        18 => "Loit. Turns",
+        19 => "Loit. Time",
+        31 => "Loit. to Alt.",
+        20 => "RTL",
+        21 => "LAND",
+        22 => "TKOFF",
+        84 => "VTOL TKOFF",
+        85 => "VTOL LAND",
+        30 => "Cont. & Chg. Alt.",
+        93 => "Delay",
+        112 => "Cond. Delay",
+        114 => "Cond. Dist.",
+        115 => "Cond. Yaw",
+        177 => "Do Jump",
+        178 => "Chg. Speed",
+        179 => "Set Home",
+        189 => "Land Start",
+        181 => "Set Relay",
+        182 => "Rpt. Relay",
+        183 => "Set Servo",
+        184 => "Rpt. Servo",
+        206 => "Cam Trig. Dist.",
+        195 => "ROI",
+        197 => "ROI None",
+        207 => "Fence En.",
+        208 => "Parachute",
+        211 => "Gripper",
+        210 => "Inverted",
+        212 => "Autotune",
+        3000 => "VTOL Trans.",
+        _ => "",
+    };
+    if !short.is_empty() {
+        return short.into();
+    }
+    let name = catalog::command(command).map_or_else(|| format!("CMD {command}"), |c| c.name.to_string());
+    let words = name.split('_').map(|w| {
+        let mut c = w.chars();
+        c.next()
+            .map_or_else(String::new, |f| f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect())
+    });
+    words.collect::<Vec<String>>().join(" ")
+}
+
+pub const FRAMES: [(u8, &str, &str); 3] = [
+    (3, "Relative", "Above the home position"),
+    (0, "MSL", "Above mean sea level"),
+    (10, "Terrain", "Above the ground below (needs terrain data on the vehicle)"),
+];
+
+/// A normal button's height: rows never grow past it.
+pub const ROW: f32 = 30.0;
+pub const GAP: f32 = 4.0;
+const FONT: f32 = 13.0;
+const LEAST_FONT: f32 = 8.0;
+/// The most of its tile that a button beside a list or a field takes to have larger text.
+const END_SHARE: f32 = 0.4;
+/// The most of what is left that a field's list, its label and its unit take, in that order.
+const LIST_SHARE: f32 = 0.35;
+const LABEL_SHARE: f32 = 0.4;
+const UNIT_SHARE: f32 = 0.2;
+/// What a field has room for, whatever is typed: its text keeps one size.
+const WIDEST_NUMBER: &str = "-00000.0";
+
+/// The height of a row and of its text: smaller only where not every row has room.
+fn row_and_font(height: f32, rows: usize) -> (f32, f32) {
+    let room = (height - GAP * (rows.max(1) - 1) as f32) / rows.max(1) as f32;
+    let row = ((room * 2.0).floor() / 2.0).clamp(1.0, ROW);
+    (row, ((FONT * row / ROW * 2.0).round() / 2.0).max(LEAST_FONT))
+}
+
+/// Where a tile is in `area`.
+pub fn place(area: Rect, grid: &Grid, row: f32, at: super::grid::Cells) -> Rect {
+    let column = column(area, grid);
+    let span = |n: usize, one: f32| n as f32 * one + (n as f32 - 1.0) * GAP;
+    let min = area.min + vec2(at.x as f32 * (column + GAP), at.y as f32 * (row + GAP));
+    Rect::from_min_size(min, vec2(span(at.w, column), span(at.h, row)))
+}
+
+pub fn column(area: Rect, grid: &Grid) -> f32 {
+    ((area.width() - GAP * (grid.cols as f32 - 1.0)) / grid.cols as f32).max(1.0)
+}
+
+/// What the tiles are about, and where their commands go.
+pub struct View<'a> {
+    pub v: &'a VehicleState,
+    /// The mission on it, as last read.
+    pub items: &'a [MissionItem],
+    pub commands: &'a Commands,
+    pub params: Option<&'a Params>,
+    pub joystick: Option<&'a Handle>,
+    /// The link it is on.
+    pub link: u64,
+    /// Not live: a picture of the tab, which sends nothing.
+    pub live: bool,
+}
+
+impl View<'_> {
+    fn run(&self, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
+        if self.live {
+            self.commands.run(what, send);
+        }
+    }
+
+    /// For a button that asks: "only while disarmed" is looked at again just before it is sent.
+    fn run_asked(&self, key: &str, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
+        let (sysid, anyway) = (self.v.sysid, confirm_styles::of(key).allow_armed);
+        self.run(what, move |hub| {
+            if !anyway && hub.is_armed(sysid) {
+                return Err(DISARMED_ONLY.into());
+            }
+            send(hub)
+        });
+    }
+
+    fn current(&self) -> Option<usize> {
+        current_row(self.v, self.items.len())
+    }
+
+    fn item(&self, i: usize) -> String {
+        format!("{} - {}", i + 1, short_name(self.items[i].command))
+    }
+
+    fn current_item(&self) -> String {
+        match self.current() {
+            Some(i) => self.item(i),
+            None if self.items.is_empty() => "no mission read".into(),
+            None => "–".into(),
+        }
+    }
+
+    /// Make this item the current one, if the vehicle has it.
+    fn go(&self, i: usize) -> Option<(String, impl FnOnce(&Hub) -> Result<(), String> + Send + 'static)> {
+        let (sysid, seq) = (self.v.sysid, u16::try_from(i + first_item(self.v.firmware)).ok()?);
+        Some((format!("Set current to {}", self.item(i)), move |hub: &Hub| hub.set_mission_current(sysid, seq)))
+    }
+
+    fn is_plane(&self) -> bool {
+        matches!(self.v.vehicle_class, VehicleClass::Plane | VehicleClass::Vtol)
+    }
+}
+
+/// What was picked and typed in one tile.
+#[derive(Default)]
+struct Inputs {
+    action: Option<usize>,
+    item: Option<usize>,
+    mode: Option<PickedMode>,
+    text: Option<String>,
+    /// The radius on its way to the vehicle: what was typed stays until it is there.
+    sent: Option<f64>,
+}
+
+/// A mode picked in the list. It ends when the vehicle's mode changes, also to the one picked; until
+/// then it stays, sent or not, so Set Mode clicked again never sends the mode being left.
+#[derive(Clone, Copy)]
+struct PickedMode {
+    number: u32,
+    /// The vehicle's mode when it was picked.
+    over: u32,
+}
+
+/// The vehicle's own loiter radius.
+const RADIUS_PARAMS: [&str; 2] = ["WP_LOITER_RAD", "LOIT_RADIUS"];
+
+/// What to write for a radius typed in: the direction stays, whole meters where it holds only those.
+fn signed_radius(typed: f64, now: f64, whole: bool) -> f64 {
+    let r = if whole { typed.round() } else { typed };
+    if now < 0.0 { -r } else { r }
+}
+
+/// The tiles and what was typed in them, for one vehicle: another one starts afresh.
+#[derive(Default)]
+pub struct Tiles {
+    of: Option<(u64, u8, Firmware)>,
+    /// For the next Arm or Disarm only.
+    force: bool,
+    inputs: HashMap<String, Inputs>,
+}
+
+/// One tile being drawn.
+struct Cell<'a> {
+    rect: Rect,
+    font: f32,
+    t: Theme,
+    tile: &'a GridTile,
+}
+
+impl Cell<'_> {
+    /// Take a piece off the left or right.
+    fn left(&mut self, width: f32) -> Rect {
+        let (a, b) = self.rect.split_left_right_at_x((self.rect.left() + width).min(self.rect.right()));
+        self.rect = b.with_min_x((b.left() + 0.3 * self.font).min(b.right()));
+        a
+    }
+
+    fn right(&mut self, width: f32) -> Rect {
+        let (a, b) = self.rect.split_left_right_at_x((self.rect.right() - width).max(self.rect.left()));
+        self.rect = a.with_max_x((a.right() - 0.3 * self.font).max(a.left()));
+        b
+    }
+
+    fn width(&self, ui: &Ui, text: &str, font: FontId) -> f32 {
+        ui.painter().layout_no_wrap(text.into(), font, Color32::WHITE).size().x.ceil()
+    }
+
+    /// What a button's edges take of its width.
+    fn edge(&self) -> f32 {
+        0.8 * self.font + 2.0
+    }
+
+    /// The font in which `text` fills a button of this size.
+    fn fitted(&self, ui: &Ui, text: &str, font: fn(f32) -> FontId, r: Rect) -> FontId {
+        let room = vec2(r.width() - self.edge(), r.height() - 2.0);
+        font(draw::fitted_size(ui, text, font, room, LEAST_FONT))
+    }
+
+    /// Its user's color, else `usual`.
+    fn look(&self, usual: Look) -> Look {
+        let own = def_of(self.tile.kind).color;
+        let color = self.tile.color.as_deref().or(default_color(self.tile.kind)).filter(|_| own);
+        match color.and_then(button_color::parse) {
+            Some(c) => Look::colored(c, usual.fill == Look::active(self.t).fill && !usual.strong),
+            None => usual,
+        }
+    }
+
+    fn button(&self, ui: &mut Ui, r: Rect, text: &str, usual: Look, on: bool, hint: &str) -> bool {
+        let look = self.look(usual);
+        ui.scope(|ui| {
+            enable(ui, on);
+            look.apply(ui);
+            let b = ui.put(r, Button::new(RichText::new(text).font(self.fitted(ui, text, theme::semibold, r))).truncate());
+            look.draw_ring(ui, b.rect);
+            let clicked = b.clicked();
+            if !hint.is_empty() {
+                b.on_hover_text(hint).on_disabled_hover_text(hint);
+            }
+            clicked
+        })
+        .inner
+    }
+
+    /// A button at the right, as wide as its text: larger than the rest where the tile has room.
+    fn end_button(&mut self, ui: &mut Ui, text: &str, usual: Look, on: bool, hint: &str) -> bool {
+        let r = self.end(ui, text);
+        self.button(ui, r, text, usual, on, hint)
+    }
+
+    /// The size of `text` in this share of what is left of the tile, at least the rows' own.
+    fn shared(&self, ui: &Ui, text: &str, font: fn(f32) -> FontId, share: f32) -> f32 {
+        let most = self.rect.with_max_x(self.rect.left() + share * self.rect.width());
+        self.fitted(ui, text, font, most).size.max(self.font)
+    }
+
+    fn end(&mut self, ui: &Ui, text: &str) -> Rect {
+        let size = self.shared(ui, text, theme::semibold, END_SHARE);
+        let w = self.width(ui, text, theme::semibold(size)) + self.edge();
+        self.right(w)
+    }
+
+    /// What a list's arrow takes of its width.
+    fn arrow(&self) -> f32 {
+        1.3 * self.font + 2.0
+    }
+
+    fn list(&self, ui: &mut Ui, r: Rect, shown: &str, hint: &str, on: bool, list: impl FnOnce(&mut Ui)) {
+        ui.scope_builder(UiBuilder::new().max_rect(r).layout(Layout::left_to_right(egui::Align::Center)), |ui| {
+            enable(ui, on);
+            let v = ui.visuals_mut();
+            v.widgets.inactive.weak_bg_fill = self.t.bg_raised;
+            // Beside its arrow.
+            let beside = r.with_max_x(r.right() - self.arrow());
+            let size = self.fitted(ui, shown, FontId::proportional, beside).size.max(self.font);
+            // Above or below it, where there is more room, never over it.
+            let window = ui.ctx().content_rect();
+            let room = (window.bottom() - r.bottom()).max(r.top() - window.top()) - 24.0;
+            let combo = egui::ComboBox::from_id_salt("list")
+                .selected_text(RichText::new(shown).size(size))
+                .width(r.width())
+                .truncate()
+                .height(room.max(100.0));
+            // Open, it has room: its lines are as large as the row lets them be.
+            let line = self.fitted(ui, "A", FontId::proportional, r).size.clamp(FONT, 18.0);
+            let list = |ui: &mut Ui| {
+                for style in [TextStyle::Body, TextStyle::Button] {
+                    ui.style_mut().text_styles.insert(style, FontId::proportional(line));
+                }
+                // Larger lines, closer together: as many in sight.
+                let s = ui.spacing_mut();
+                (s.button_padding.y, s.item_spacing.y, s.interact_size.y) = (1.0, 2.0, 0.0);
+                list(ui);
+            };
+            combo.show_ui(ui, list).response.on_hover_text(hint);
+        });
+    }
+
+    fn input(&self, ui: &mut Ui, r: Rect, text: &mut String, hint: String, on: bool) -> bool {
+        ui.scope(|ui| {
+            enable(ui, on);
+            let font = FontId::proportional(self.shared(ui, WIDEST_NUMBER, FontId::proportional, 1.0));
+            let pad = ((r.height() - font.size * 1.35) / 2.0).max(0.0);
+            let edit = egui::TextEdit::singleline(text)
+                .font(font.clone())
+                .hint_text(RichText::new(hint).font(font))
+                .align(Align2::RIGHT_CENTER)
+                .margin(egui::Margin::symmetric(4, pad as i8))
+                .desired_width(r.width() - 8.0);
+            let r = ui.put(r, edit);
+            if r.gained_focus() {
+                mcs_ui::units::select_all(ui.ctx(), r.id);
+            }
+            r.changed()
+        })
+        .inner
+    }
+
+    fn text(&self, ui: &Ui, r: Rect, align: Align2, text: &str, font: FontId, color: Color32) -> Rect {
+        ui.painter()
+            .with_clip_rect(r.intersect(ui.clip_rect()))
+            .text(align.pos_in_rect(&r), align, text, font, color)
+    }
+
+    fn label(&mut self, ui: &mut Ui, text: &str, color: Color32, hint: &str) {
+        let font = FontId::proportional(self.shared(ui, text, FontId::proportional, LABEL_SHARE));
+        let r = self.left(self.width(ui, text, font.clone()));
+        self.text(ui, r, Align2::LEFT_CENTER, text, font, color);
+        ui.interact(r, ui.scope_id().with("label"), egui::Sense::hover()).on_hover_text(hint);
+    }
+
+    /// A tile that can do nothing here.
+    fn empty(&self, ui: &mut Ui, text: &str, hint: &str) {
+        self.text(
+            ui,
+            self.rect,
+            Align2::CENTER_CENTER,
+            text,
+            self.fitted(ui, text, FontId::proportional, self.rect),
+            self.t.text_muted,
+        );
+        ui.interact(self.rect, ui.scope_id().with("empty"), egui::Sense::hover()).on_hover_text(hint);
+    }
+
+    fn unit(&mut self, ui: &Ui, name: &str) {
+        let font = FontId::proportional(self.shared(ui, name, FontId::proportional, UNIT_SHARE));
+        let r = self.right(self.width(ui, name, font.clone()));
+        self.text(ui, r, Align2::LEFT_CENTER, name, font, self.t.text_muted);
+    }
+
+    fn risky<'a>(&self, ui: &Ui, key: &'a str, of: impl egui::AsIdSalt, label: &'a str, usual: Look, r: Rect) -> Risky<'a> {
+        Risky::new(key, (of, &self.tile.key), label)
+            .look(self.look(usual))
+            .font(self.fitted(ui, label, theme::semibold, r))
+            .size(r.size())
+    }
+}
+
+/// Off: grayed out, also in the picture of the tab, where nothing works and only this is gray.
+fn enable(ui: &mut Ui, on: bool) {
+    if !on {
+        ui.visuals_mut().disabled_alpha = 0.55;
+        ui.disable();
+    }
+}
+
+fn at(ui: &mut Ui, r: Rect, add: impl FnOnce(&mut Ui) -> bool) -> bool {
+    ui.scope_builder(UiBuilder::new().max_rect(r).layout(Layout::left_to_right(egui::Align::Center)), add)
+        .inner
+}
+
+impl Tiles {
+    /// The grid in `area`, which it never overflows. `frame`: the altitude's, kept.
+    pub fn ui(&mut self, ui: &mut Ui, area: Rect, grid: &Grid, view: &View, frame: &mut u8) {
+        let of = Some((view.link, view.v.sysid, view.v.firmware));
+        if self.of != of {
+            *self = Self { of, ..Self::default() };
+        }
+        let (row, font) = row_and_font(area.height(), grid.rows);
+        let t = theme::of(ui.ctx());
+        ui.scope_builder(UiBuilder::new().max_rect(area), |ui| {
+            ui.set_clip_rect(area.expand(1.0).intersect(ui.clip_rect()));
+            if !view.live {
+                ui.visuals_mut().disabled_alpha = 1.0;
+                ui.disable();
+            }
+            let s = ui.style_mut();
+            for size in [TextStyle::Body, TextStyle::Button] {
+                s.text_styles.insert(size, FontId::proportional(font));
+            }
+            s.spacing.button_padding = vec2(0.4 * font, 0.0);
+            s.spacing.icon_width = font;
+            s.spacing.icon_width_inner = 0.6 * font;
+            s.spacing.item_spacing = vec2(0.3 * font, 0.0);
+            for tile in &grid.tiles {
+                let rect = place(area, grid, row, tile.cells());
+                ui.scope_builder(UiBuilder::new().id_salt(&tile.key).max_rect(rect), |ui| {
+                    ui.spacing_mut().interact_size.y = rect.height();
+                    self.tile(ui, Cell { rect, font, t, tile }, view, frame);
+                });
+            }
+        });
+    }
+
+    fn tile(&mut self, ui: &mut Ui, mut c: Cell, view: &View, frame: &mut u8) {
+        let (t, v, sysid) = (c.t, view.v, view.v.sysid);
+        let who = (view.link, sysid);
+        let (r, plain) = (c.rect, Look::plain(t));
+        let u = units::of(ui.ctx());
+        let input = self.inputs.entry(c.tile.key.clone()).or_default();
+        match c.tile.kind {
+            Kind::Heading => heading(ui, &c, view),
+            Kind::Arm => {
+                // The color is the vehicle's state, not the action: armed is green.
+                let (key, label, look) = if v.armed {
+                    ("disarm", "Disarm", Look::primary(t))
+                } else {
+                    ("arm", "Arm", Look::danger(t))
+                };
+                if at(ui, r, |ui| c.risky(ui, key, who, label, look, r).armed(v.armed).ui(ui, "")) {
+                    let (on, force) = (!v.armed, std::mem::take(&mut self.force));
+                    let what = if force { format!("Force {label}") } else { label.into() };
+                    view.run(what, move |hub| hub.arm(sysid, on, force));
+                }
+            }
+            Kind::Force => {
+                ui.painter().rect_stroke(r, 3.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
+                // The box is as large as the text.
+                let font = c.fitted(ui, "Force", FontId::proportional, r.with_max_x(r.right() - r.height()));
+                let size = font.size;
+                let w = c.width(ui, "Force", font.clone()) + 1.3 * size;
+                let inner = Rect::from_center_size(r.center(), vec2(w.min(r.width()), r.height()));
+                let hint = "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.";
+                at(ui, inner, |ui| {
+                    let s = ui.spacing_mut();
+                    (s.icon_width, s.icon_width_inner, s.icon_spacing) = (size, 0.6 * size, 0.3 * size);
+                    ui.checkbox(&mut self.force, RichText::new("Force").font(font)).on_hover_text(hint).changed()
+                });
+            }
+            Kind::ArmedState => {
+                let (text, fill, color) = if v.armed {
+                    ("ARMED", Color32::from_rgb(0x20, 0x50, 0x2a), Color32::from_rgb(0xb0, 0xff, 0xb8))
+                } else {
+                    ("DISARMED", Color32::from_rgb(0x5a, 0x20, 0x20), Color32::from_rgb(0xff, 0xb0, 0xb0))
+                };
+                ui.painter().rect_filled(r, 6.0, fill);
+                c.text(ui, r, Align2::CENTER_CENTER, text, c.fitted(ui, text, theme::bold, r), color);
+            }
+            Kind::Reboot => {
+                let b = c
+                    .risky(ui, "rebootVehicle", who, "Reboot Vehicle", plain, r)
+                    .question("Reboot now?")
+                    .armed(v.armed);
+                let hint = "Restart the autopilot (the link drops for a few seconds). It refuses while armed.";
+                if at(ui, r, |ui| b.ui(ui, hint)) {
+                    view.run_asked("rebootVehicle", "Reboot Vehicle", move |hub| {
+                        hub.command_by_number(sysid, 246, [1.0, Z, Z, Z, Z, Z, Z])
+                    });
+                }
+            }
+            Kind::Safety => safety(ui, &c, view),
+            Kind::DoAction => {
+                let end = c.end(ui, "Do Action");
+                let picked = input.action.and_then(|i| do_actions().nth(i));
+                let shown = picked.map_or("Choose an action…", |a| a.label);
+                let hint = picked.map_or("Pick an action to send to the vehicle", |a| a.hint);
+                c.list(ui, c.rect, shown, hint, true, |ui| {
+                    for (n, a) in do_actions().enumerate() {
+                        ui.selectable_value(&mut input.action, Some(n), a.label).on_hover_text(a.hint);
+                    }
+                });
+                // Another action is another button: an answer is never for one picked after the
+                // question.
+                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label)), "Do Action", plain, end);
+                let b = b.question("Confirm?").armed(v.armed);
+                let sent = at(ui, end, |ui| {
+                    enable(ui, picked.is_some());
+                    b.ui(ui, "")
+                });
+                if let Some(a) = picked.filter(|_| sent) {
+                    let (command, p) = (a.command, a.params.map(|n| n as f32));
+                    view.run_asked("doAction", a.label, move |hub| hub.command_by_number(sysid, command, p));
+                }
+            }
+            Kind::Mode => {
+                // Nothing where this vehicle has no such mode.
+                let Some(m) = mode_of(c.tile, v.firmware) else { return };
+                let look = if v.mode_num == m.number { Look::active(t) } else { plain };
+                if m.name == "RTL" {
+                    if at(ui, r, |ui| c.risky(ui, "rtl", who, "RTL", look, r).armed(v.armed).ui(ui, "")) {
+                        view.run_asked("rtl", "RTL", move |hub| hub.rtl(sysid));
+                    }
+                } else if c.button(ui, r, m.name, look, true, "") {
+                    let number = m.number;
+                    view.run(format!("Set mode {}", m.name), move |hub| hub.set_mode(sysid, number));
+                }
+            }
+            Kind::ModeSelect => {
+                let all = modes::modes(v.firmware);
+                input.mode = input.mode.filter(|p| p.over == v.mode_num);
+                let number = input.mode.map_or(v.mode_num, |p| p.number);
+                let name = all.iter().find(|m| m.number == number).map(|m| m.name);
+                let clicked = c.end_button(ui, "Set Mode", plain, name.is_some(), "");
+                let hint = format!("Current mode: {}", v.mode_name);
+                c.list(ui, c.rect, name.unwrap_or(&v.mode_name), &hint, !all.is_empty(), |ui| {
+                    for m in all {
+                        if ui.selectable_label(number == m.number, m.name).clicked() {
+                            input.mode = Some(PickedMode {
+                                number: m.number,
+                                over: v.mode_num,
+                            });
+                        }
+                    }
+                });
+                if let Some(name) = name.filter(|_| clicked) {
+                    view.run(format!("Set mode {name}"), move |hub| hub.set_mode(sysid, number));
+                }
+            }
+            Kind::CurrentMode => {
+                let name = if v.mode_name.is_empty() { "–" } else { &v.mode_name };
+                let size = c.fitted(ui, &format!("Mode  {name}"), theme::bold, r).size;
+                let (small, bold) = (FontId::proportional(size), theme::bold(size));
+                let (a, b) = (c.width(ui, "Mode", small.clone()), c.width(ui, name, bold.clone()));
+                let gap = 0.5 * size;
+                let line = Rect::from_center_size(r.center(), vec2((a + gap + b).min(r.width()), r.height()));
+                c.text(ui, line, Align2::LEFT_CENTER, "Mode", small, t.text_muted);
+                c.text(ui, line.with_min_x(line.left() + a + gap), Align2::LEFT_CENTER, name, bold, t.text);
+                ui.interact(r, ui.scope_id().with("mode"), egui::Sense::hover())
+                    .on_hover_text("Current flight mode");
+            }
+            Kind::WpPick => {
+                let (some, current) = (!view.items.is_empty(), view.current());
+                input.item = input.item.filter(|i| *i < view.items.len());
+                let shown = input.item.or(current).unwrap_or(0);
+                let hint = "Make the selected item the current one (the vehicle goes to it in AUTO)";
+                let clicked = c.end_button(ui, "Execute", Look::primary(t), some, hint);
+                let text = if some { view.item(shown) } else { "No mission on the vehicle".into() };
+                c.list(ui, c.rect, &text, &format!("Current: {}", view.current_item()), some, |ui| {
+                    for i in 0..view.items.len() {
+                        let now = if current == Some(i) { "  (current)" } else { "" };
+                        if ui.selectable_label(i == shown, view.item(i) + now).clicked() {
+                            input.item = Some(i);
+                        }
+                    }
+                });
+                if some && clicked {
+                    input.item = None;
+                    if let Some((what, send)) = view.go(shown) {
+                        view.run(what, send);
+                    }
+                }
+            }
+            Kind::WpPrev | Kind::WpNext => {
+                let back = c.tile.kind == Kind::WpPrev;
+                let current = view.current();
+                let to = if back {
+                    current.and_then(|i| i.checked_sub(1))
+                } else {
+                    Some(current.map_or(0, |i| i + 1))
+                };
+                let to = to.filter(|i| *i < view.items.len());
+                let hint = match to {
+                    Some(i) => format!("Go to {}", view.item(i)),
+                    None => format!("Already at the {} item", if back { "first" } else { "last" }),
+                };
+                let text = if back { "◀ Execute Previous WP" } else { "Execute Next WP ▶" };
+                let clicked = c.button(ui, r, text, plain, to.is_some(), &hint);
+                if let Some((what, send)) = to.filter(|_| clicked).and_then(|i| view.go(i)) {
+                    view.run(what, send);
+                }
+            }
+            Kind::RestartMission => {
+                let some = !view.items.is_empty();
+                let hint = if some {
+                    format!("Make {} the current item (the vehicle goes there in AUTO)", view.item(0))
+                } else {
+                    "No mission read from the vehicle".into()
+                };
+                let b = c
+                    .risky(ui, "restartMission", who, "Restart Mission", plain, r)
+                    .question("Restart from 1?")
+                    .armed(v.armed);
+                let sent = at(ui, r, |ui| {
+                    enable(ui, some);
+                    b.ui(ui, &hint)
+                });
+                if let Some((what, send)) = (sent && some).then(|| view.go(0)).flatten() {
+                    view.run_asked("restartMission", what, send);
+                }
+            }
+            Kind::Speed => {
+                let plane = view.is_plane();
+                let refused = plane && v.firmware == Firmware::ArduPlane && !["auto", "guided"].contains(&v.mode_name.to_lowercase().as_str());
+                let text = input.text.get_or_insert_default();
+                let speed = u.parse(Quantity::Speed, text).filter(|s| *s > 0.0);
+                let clicked = c.end_button(ui, "Change Speed", plain, speed.is_some(), "");
+                let label = if plane { "Airspeed" } else { "Speed" };
+                if refused {
+                    let hint = "ArduPlane only changes speed in Auto or Guided; in other modes it refuses";
+                    c.label(ui, &format!("{label} ⚠"), t.warn, hint);
+                } else {
+                    c.label(ui, label, t.text_muted, if plane { "Target airspeed" } else { "Target ground speed" });
+                }
+                c.unit(ui, u.label(Quantity::Speed));
+                let now = if plane { v.airspeed } else { v.groundspeed };
+                c.input(ui, c.rect, text, u.number(Quantity::Speed, now, 1), true);
+                if let Some(s) = speed.filter(|_| clicked) {
+                    let (kind, name) = if plane { (0.0, "airspeed") } else { (1.0, "ground speed") };
+                    view.run(format!("Change {name} to {}", u.format(Quantity::Speed, s, 1)), move |hub| {
+                        hub.command_by_number(sysid, 178, [kind, s as f32, -1.0, Z, Z, Z, Z])
+                    });
+                }
+            }
+            Kind::Altitude => {
+                let text = input.text.get_or_insert_default();
+                let alt = u.parse(Quantity::Alt, text);
+                let clicked = c.end_button(ui, "Change Altitude", plain, alt.is_some(), "");
+                let (number, name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
+                let size = c.shared(ui, "Relative", FontId::proportional, LIST_SHARE);
+                let width = c.width(ui, "Relative", FontId::proportional(size)) + c.edge() + c.arrow();
+                let list = c.right(width.min(0.4 * c.rect.width()));
+                c.list(ui, list, name, hint, true, |ui| {
+                    for (n, name, hint) in FRAMES {
+                        if ui.selectable_label(n == number, name).on_hover_text(hint).clicked() {
+                            *frame = n;
+                        }
+                    }
+                });
+                c.label(ui, "Altitude", t.text_muted, "New target altitude; where the vehicle is going stays the same");
+                c.unit(ui, u.label(Quantity::Alt));
+                c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), true);
+                if let Some(alt) = alt.filter(|_| clicked) {
+                    let transfer = view.commands.transfer.clone();
+                    view.run(format!("Change altitude to {} ({name})", u.format(Quantity::Alt, alt, 1)), move |hub| {
+                        // Now or not at all: an altitude sent minutes later would be a surprise.
+                        let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
+                        mcs_vehicle::mission::change_altitude(hub, sysid, alt as f32, number)
+                    });
+                }
+            }
+            Kind::Loiter => {
+                // From the parameters read: the tile reads none itself.
+                let known = view.params.map(Params::view).and_then(|p| p.first(&RADIUS_PARAMS).cloned());
+                if input
+                    .sent
+                    .is_some_and(|s| known.as_ref().is_some_and(|p| (p.value - s).abs() <= 1e-4 * s.abs()))
+                {
+                    (input.text, input.sent) = (None, None);
+                }
+                let typed = input.text.as_deref().and_then(|s| u.parse(Quantity::Short, s)).filter(|r| *r > 0.0);
+                let clicked = c.end_button(ui, "Set Loiter Radius", plain, known.is_some() && typed.is_some(), "");
+                let hint = match &known {
+                    Some(p) => {
+                        let whole = if is_integer(p) { " (whole meters)" } else { "" };
+                        let way = if p.value < 0.0 { "; anticlockwise kept" } else { "" };
+                        format!("Sets {}{whole}{way}", p.name)
+                    }
+                    None => "Needs the vehicle's parameters (WP_LOITER_RAD on planes)".into(),
+                };
+                c.label(ui, "Loiter radius", t.text_muted, &hint);
+                c.unit(ui, u.label(Quantity::Short));
+                let now = || known.as_ref().map_or_else(String::new, |p| u.number(Quantity::Short, p.value.abs(), 0));
+                let mut text = input.text.clone().unwrap_or_else(now);
+                if c.input(ui, c.rect, &mut text, String::new(), known.is_some()) {
+                    (input.text, input.sent) = (Some(text), None);
+                }
+                if let (true, Some(p), Some(typed), Some(params)) = (clicked, known, typed, view.params) {
+                    let value = signed_radius(typed, p.value, is_integer(&p));
+                    input.sent = Some(value);
+                    let params = params.clone();
+                    view.run(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| {
+                        params.write_now(&p.name, value).map(drop)
+                    });
+                }
+            }
+            Kind::Joystick => match view.joystick {
+                Some(js) => {
+                    let font = c.fitted(ui, "Joystick Off", theme::bold, r);
+                    at(ui, r, |ui| {
+                        ui.style_mut().text_styles.insert(TextStyle::Button, font);
+                        js.tile(ui, v, r.size());
+                        false
+                    });
+                }
+                None => {
+                    c.button(ui, r, "Joystick On", plain, false, "");
+                }
+            },
+            Kind::Control => {
+                let link = logic::of(ui.ctx());
+                let controls = link.as_ref().map(logic::Link::controls).unwrap_or_default();
+                match (link, control_of(c.tile, &controls)) {
+                    (Some(link), Some(control)) => {
+                        at(ui, r, |ui| {
+                            logic::button::tile(ui, &link, control, r.size(), v);
+                            false
+                        });
+                    }
+                    _ => c.empty(ui, "Deleted button", "Its button / switch was deleted (SETTINGS > Buttons & Switches)"),
+                }
+            }
+        }
+    }
+}
+
+fn heading(ui: &Ui, c: &Cell, view: &View) {
+    // At the bottom of its row, in capitals.
+    let r = c.rect.with_max_y(c.rect.bottom() - 0.15 * c.font);
+    let text = c.tile.text.as_deref().unwrap_or("Heading").to_uppercase();
+    let now = match c.tile.info {
+        Some(Info::Mission) => view.current_item(),
+        Some(Info::Mode) if view.v.mode_name.is_empty() => "–".into(),
+        Some(Info::Mode) => view.v.mode_name.clone(),
+        None => String::new(),
+    };
+    let now = if now.is_empty() { now } else { format!("— current: {now}").to_uppercase() };
+    // Both in one line; a little smaller than the buttons under it.
+    let size = c.fitted(ui, &format!("{text}  {now}"), theme::semibold, r.with_min_y(r.top() + 0.15 * r.height()));
+    let size = size.size.max(0.92 * c.font);
+    let head = c.text(ui, r, Align2::LEFT_BOTTOM, &text, theme::semibold(size), c.t.text_muted);
+    let rest = r.with_min_x((head.right() + 0.4 * size).min(r.right()));
+    c.text(ui, rest, Align2::LEFT_BOTTOM, &now, FontId::proportional(size), c.t.text_muted);
+}
+
+/// The hardware safety switch: DO_SET_MODE with base mode 128, custom mode 1 = safed, 0 = live.
+fn safety(ui: &mut Ui, c: &Cell, view: &View) {
+    let (r, sysid) = (c.rect, view.v.sysid);
+    let Some(live) = view.v.outputs_active else {
+        return c.empty(ui, "No safety switch", "The vehicle doesn't report a safety switch");
+    };
+    let (key, label, question, hint, what) = if live {
+        (
+            "servosSafe",
+            "Servos Active",
+            "Safe the servos?",
+            "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on).",
+            "Servos safed (safety on)",
+        )
+    } else {
+        (
+            "servosLive",
+            "Servos Safed",
+            "Make servos live?",
+            "Servos and motors are safed (safety switch on). Confirm to make them live (safety off).",
+            "Servos active (safety off)",
+        )
+    };
+    let font = c.fitted(ui, label, theme::bold, r);
+    let b = c
+        .risky(ui, key, (view.link, sysid), label, Look::servos(c.t, live), r)
+        .question(question)
+        .armed(view.v.armed);
+    if at(ui, r, |ui| b.font(font).ui(ui, hint)) {
+        let safe = if live { 1.0 } else { 0.0 };
+        view.run_asked(key, what, move |hub| hub.command_by_number(sysid, 176, [128.0, safe, Z, Z, Z, Z, Z]));
+    }
+}
+
+/// A made-up vehicle for the picture of a preset that isn't the connected one's.
+pub fn sample(class: VehicleClass) -> VehicleState {
+    let mut v = VehicleState::new(0, 1);
+    v.vehicle_class = class;
+    v.firmware = match class {
+        VehicleClass::Copter | VehicleClass::Heli => Firmware::ArduCopter,
+        VehicleClass::Rover | VehicleClass::Boat => Firmware::ArduRover,
+        VehicleClass::Sub => Firmware::ArduSub,
+        _ => Firmware::ArduPlane,
+    };
+    (v.mode_num, v.mode_name) = (10, "AUTO".into());
+    (v.airspeed, v.groundspeed, v.alt_rel) = (22.8, 21.4, 120.0);
+    (v.current_wp, v.outputs_active, v.connected) = (3, Some(false), true);
+    v
+}
+
+/// The cell under a point, or the nearest one.
+pub fn cell_at(area: Rect, grid: &Grid, p: egui::Pos2) -> (usize, usize) {
+    let step = pos2(column(area, grid) + GAP, ROW + GAP);
+    let count = |along: f32, step: f32, n: usize| (((along + GAP / 2.0) / step).max(0.0) as usize).min(n - 1);
+    (count(p.x - area.left(), step.x, grid.cols), count(p.y - area.top(), step.y, grid.rows))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_quick_mode_exists() {
+        for fw in [Firmware::ArduPlane, Firmware::ArduCopter, Firmware::ArduRover, Firmware::ArduSub, Firmware::Px4] {
+            for name in quick_modes(fw) {
+                assert!(modes::modes(fw).iter().any(|m| m.name.eq_ignore_ascii_case(name)), "{fw:?} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn short_names() {
+        let names = [16, 31, 206, 3000, 5100, 9].map(short_name);
+        assert_eq!(names, ["WP", "Loit. to Alt.", "Cam Trig. Dist.", "VTOL Trans.", "Rally Point", "Cmd 9"]);
+    }
+
+    #[test]
+    fn rows_shrink_only_when_they_must() {
+        assert_eq!(row_and_font(2000.0, 14), (30.0, 13.0));
+        let (row, font) = row_and_font(300.0, 14);
+        assert!((17.0..18.0).contains(&row) && (row * 14.0 + GAP * 13.0) <= 300.0 && font < 13.0, "{row} {font}");
+        assert_eq!(row_and_font(10.0, 24), (1.0, 8.0));
+    }
+
+    #[test]
+    fn a_radius_keeps_its_direction() {
+        assert_eq!(signed_radius(80.4, -60.0, true), -80.0);
+        assert_eq!(signed_radius(80.4, 60.0, false), 80.4);
+        assert_eq!(signed_radius(80.4, 0.0, true), 80.0);
+    }
+
+    #[test]
+    fn a_mode_button_is_a_mode_of_the_vehicle() {
+        let tile = |mode: &str| GridTile {
+            mode: Some(mode.into()),
+            ..Grid::default().tiles[0].clone()
+        };
+        assert_eq!(mode_of(&tile("quick:3"), Firmware::ArduPlane).unwrap().name, "FBWA");
+        assert_eq!(mode_of(&tile("quick:3"), Firmware::ArduCopter).unwrap().name, "AltHold");
+        assert_eq!(mode_of(&tile("loiter"), Firmware::ArduPlane).unwrap().name, "Loiter");
+        for (mode, fw) in [
+            ("quick:6", Firmware::ArduRover),
+            ("quick:x", Firmware::ArduPlane),
+            ("QLand", Firmware::ArduCopter),
+        ] {
+            assert!(mode_of(&tile(mode), fw).is_none(), "{mode}");
+        }
+    }
+
+    /// A pick is for the mode it was made in: the list then follows the vehicle again.
+    #[test]
+    fn a_picked_mode_ends_when_the_vehicle_changes_mode() {
+        let commands = Commands {
+            hub: std::sync::Arc::new(Hub::new(|_| {})),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let mut grid = Grid::default();
+        grid.tiles.retain(|t| t.kind == Kind::ModeSelect);
+        let (mut tiles, mode) = (Tiles::default(), std::cell::Cell::new(10));
+        let mut panel = |ui: &mut Ui| {
+            let mut v = sample(VehicleClass::Plane);
+            v.mode_num = mode.get();
+            let view = View {
+                v: &v,
+                items: &[],
+                commands: &commands,
+                params: None,
+                joystick: None,
+                link: 1,
+                live: true,
+            };
+            tiles.ui(ui, Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 500.0)), &grid, &view, &mut 3);
+        };
+        let mut hand = mcs_ui::draw::testing::Hand::new(600.0, 700.0);
+        let click = egui::PointerButton::Primary;
+        hand.frame(Vec::new(), &mut panel);
+        assert!(hand.shows("Auto"));
+        hand.click("Auto", click, &mut panel);
+        hand.click("Takeoff", click, &mut panel);
+        assert!(hand.shows("Takeoff") && !hand.shows("Auto"));
+        hand.click("Set Mode", click, &mut panel);
+        assert!(hand.shows("Takeoff"), "sent, not taken yet: a second click sends the same");
+
+        let number = |name: &str| modes::modes(Firmware::ArduPlane).iter().find(|m| m.name == name).unwrap().number;
+        for name in ["Takeoff", "Auto", "RTL"] {
+            mode.set(number(name));
+            hand.frame(Vec::new(), &mut panel);
+            assert!(hand.shows(name), "the vehicle's mode: {name}");
+        }
+        hand.click("RTL", click, &mut panel);
+        hand.click("Takeoff", click, &mut panel);
+        mode.set(number("Auto"));
+        hand.frame(Vec::new(), &mut panel);
+        assert!(hand.shows("Auto"), "picked, never sent");
+    }
+
+    /// Arm asks, about this vehicle; Force is for that one command; the picture does nothing.
+    #[test]
+    fn force_is_for_one_command() {
+        let ctx = egui::Context::default();
+        theme::set_fonts(&ctx);
+        let commands = Commands {
+            hub: std::sync::Arc::new(Hub::new(|_| {})),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let (mut tiles, grid) = (Tiles::default(), Grid::default());
+        let area = Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 500.0));
+        let arm = place(area, &grid, ROW, grid.tiles[2].cells()).center();
+        let mut time = 0.0;
+        let mut click = |tiles: &mut Tiles, sysid: u8, live: bool| {
+            for down in [None, Some(true), Some(false)] {
+                let mut events = vec![egui::Event::PointerMoved(arm)];
+                events.extend(down.map(|pressed| egui::Event::PointerButton {
+                    pos: arm,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                }));
+                time += 0.05;
+                let input = egui::RawInput {
+                    events,
+                    time: Some(time),
+                    ..Default::default()
+                };
+                let mut v = sample(VehicleClass::Plane);
+                v.sysid = sysid;
+                let view = View {
+                    v: &v,
+                    items: &[],
+                    commands: &commands,
+                    params: None,
+                    joystick: None,
+                    link: 1,
+                    live,
+                };
+                let mut out = ctx.run_ui(input, |ui| tiles.ui(ui, area, &grid, &view, &mut 3));
+                out.textures_delta.clear();
+            }
+        };
+        click(&mut tiles, 1, false);
+        tiles.force = true;
+        click(&mut tiles, 1, false);
+        click(&mut tiles, 1, false);
+        assert!(tiles.force, "a picture");
+        click(&mut tiles, 1, true);
+        assert!(tiles.force, "asked");
+        click(&mut tiles, 1, true);
+        assert!(!tiles.force, "armed");
+
+        click(&mut tiles, 1, true);
+        tiles.force = true;
+        click(&mut tiles, 2, true);
+        assert!(!tiles.force, "not for another vehicle");
+        tiles.force = true;
+        click(&mut tiles, 1, true);
+        tiles.force = true;
+        click(&mut tiles, 1, true);
+        assert!(!tiles.force, "asked anew when it came back, then armed");
+    }
+}

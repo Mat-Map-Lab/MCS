@@ -217,7 +217,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::dock::{Panel, Screen};
+    use crate::dock::{Arranged, Panel, Screen};
     use crate::theme;
 
     /// The middle of a tab bar, from its top.

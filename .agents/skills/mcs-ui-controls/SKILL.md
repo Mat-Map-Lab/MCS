@@ -17,7 +17,7 @@ User requirements that hold on every panel and page.
   something else than was asked. The conditions (same vehicle and link, disarmed) are checked again
   just before the command is sent. Setup pages: `kit::ask` (`crates/ui/mcs-setup/src/setup/kit.rs`).
 - **Questions from work on a thread:** `Params::ask`; logic functions and plugins ask through
-  `src/services/logic/asks.rs`. Arm / disarm always ask.
+  `crates/ui/mcs-services/src/logic/asks.rs`. Arm / disarm always ask.
 - **Force** (arm / disarm) is for one command: sending it clears the box.
 - **Units:** everything internal is SI (telemetry, plans, files, what is sent). Convert only where a
   value is shown or typed, with `units::of(ctx)` and `units::Input` (`units.rs`), positions with

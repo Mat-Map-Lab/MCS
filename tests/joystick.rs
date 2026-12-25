@@ -15,7 +15,7 @@ use mcs::actions::Commands;
 use mcs::messages::Inbox;
 use mcs::services::Env;
 use mcs::services::joystick::{Joystick, Parts, Setups};
-use mcs::services::transfer::Transfer;
+use mcs::transfer::Transfer;
 use mcs_joystick::mapping::{ButtonAction, ButtonBinding, JoystickConfig, JoystickPreset};
 use mcs_joystick::pad::{FakePads, PadState, gamepad_info};
 use mcs_logic::runner::{Logic, LogicOptions};

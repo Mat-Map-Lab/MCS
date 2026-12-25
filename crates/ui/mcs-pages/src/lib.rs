@@ -8,6 +8,7 @@ mod commands;
 pub mod graph;
 pub mod messages;
 pub mod params;
+pub mod screen;
 pub mod setup_screen;
 pub mod tlog;
 pub mod transfer;

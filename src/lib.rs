@@ -8,19 +8,19 @@
 extern crate mcs_web_std as std;
 
 // Under the paths they had in the app.
-pub use mcs_pages::{messages, params, setup_screen, tlog};
+pub use mcs_pages::{messages, params, setup_screen, tlog, transfer};
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
+use mcs_services::confirm_editor;
+pub use mcs_services::{self as services, actions, sim, speech, spoken};
 pub use mcs_setup::{gcs_id, health, setup, vehicle};
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
 #[cfg(not(target_arch = "wasm32"))]
 pub use mcs_video_ui as video;
 
 mod about;
-pub mod actions;
 pub mod bench;
-mod confirm_editor;
 pub mod connection;
 pub mod data_dir;
 pub mod debug;
@@ -49,11 +49,7 @@ pub mod registry;
 pub mod review;
 pub mod screens;
 pub mod script;
-pub mod services;
 pub mod settings_ui;
-pub mod sim;
-pub mod speech;
-pub mod spoken;
 pub mod telemetry;
 pub mod tile_drop;
 pub mod tiling;
@@ -108,11 +104,11 @@ use mission_ui::{MissionPanel, Target};
 use motion::{Attitude, Fix};
 use params::Params;
 use plan::{KINDS, Plan};
-use services::transfer::Transfer;
 use services::{Env, Services};
 use setup_screen::{Cx, SetupScreen};
 use telemetry::Telemetry;
 use tiles::TileSource;
+use transfer::Transfer;
 
 /// Where the map's pictures and heights come from.
 #[derive(Clone)]
@@ -370,7 +366,9 @@ impl App {
                 settings.open(&page);
             }
         }
-        let mut sim = sim::Sim::new(hub.clone(), inbox.clone(), sources.heights.clone(), &cc.egui_ctx);
+        let heights = sources.heights.clone();
+        let ground = Arc::new(move |lat, lon| heights.at_home(lat, lon));
+        let mut sim = sim::Sim::new(hub.clone(), inbox.clone(), ground, &cc.egui_ctx);
         let mut review = review::LogPanels::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
         if let Some(log) = o.log {
             review.review.open_for_both(&log);
@@ -658,7 +656,8 @@ impl App {
                 s.dock.screen = Screen::Settings;
                 s.settings.open("video");
             }
-            s.services.poll(env, &mut s.plan, &mut s.mission, &mut s.dock.screen, ctx);
+            let read = &mut |vehicle, kind, m| s.mission.keep(vehicle, kind, m);
+            s.services.poll(env, &mut s.plan, read, &mut s.dock.screen, ctx);
         });
         self.part(ctx, Part::Keys, |s| {
             // Only where the plan is seen: Delete must not reach it from another screen.

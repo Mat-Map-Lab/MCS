@@ -42,7 +42,7 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
 - The script writes `VERSION.txt` and `NOTICE.txt` (each file's license, and where its source is).
   **No source code goes in the installer:** `scripts/fetch-cygwin-sources.mjs` finds the matching Cygwin
   source packages, attached to the release and never deleted; ArduPilot's source is its commit.
-- The app copies the bundled programs first (`src/sim/runner.rs`), or takes the user's own build.
+- The app copies the bundled programs first (`crates/ui/mcs-services/src/sim/runner.rs`), or takes the user's own build.
   **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases

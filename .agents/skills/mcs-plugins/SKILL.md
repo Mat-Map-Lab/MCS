@@ -15,7 +15,7 @@ can't stall the window or the link. Authors' guide `docs/plugins.md`, examples `
   priority, kill-on-close job, time limit, cancel, output capped), `manifest.rs`, `registry.rs`
   (`plugins.json`), `service.rs` (protocol 2, documented there; bounded outbox), `view.rs` (a panel's
   widgets and limits), `pages.rs` (the server of browser pages).
-- `src/services/plugins/`: `run.rs` (inputs of one run), `service.rs` (feeding and hearing services, 10 Hz),
+- `crates/ui/mcs-services/src/plugins/`: `run.rs` (inputs of one run), `service.rs` (feeding and hearing services, 10 Hz),
   `command.rs` (vehicle commands), `drawings.rs` (what they draw on maps), `host.rs` (their threads),
   `panel.rs` (the Plugin panel), `view_ui.rs` (drawing a view), `pages.rs` (opening browser pages),
   `mod.rs` (the page). The app connects plugins to the Hub, the plan and terrain: the crate knows
@@ -49,6 +49,6 @@ can't stall the window or the link. Authors' guide `docs/plugins.md`, examples `
 - Start, Stop, Run and Open are one set of functions for the panel and SETTINGS > Plugins.
 
 ## Tests
-`cargo test -p mcs-plugin` (`fake_plugin` can fail, hang, flood, go deaf); `cargo test -p mcs --lib -- services::plugins`
+`cargo test -p mcs-plugin` (`fake_plugin` can fail, hang, flood, go deaf); `cargo test -p mcs-services -- plugins`
 (the test program starts itself again as the plugin). Trial runs set
 `MCS_PLUGIN_HOME` (`drive-mcs`): with the user's folder, their services would start.

@@ -29,6 +29,7 @@ cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
 cargo test -p mcs-map                  # map tiles, overlays, terrain
 cargo test -p mcs-logic                # logic functions
+cargo test -p mcs-setup                # one part of the window: the VEHICLE pages
 cargo test -p mcs                      # the app
 cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
 cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550

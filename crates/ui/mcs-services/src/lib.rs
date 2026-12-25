@@ -1,0 +1,166 @@
+//! What runs beside flying, each with its page or panel: logic functions, the joystick, RTK
+//! corrections, the relay to other ground stations, plugins. They work on threads of their own;
+//! the window only shows and sets them.
+
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
+pub mod actions;
+pub mod confirm_editor;
+pub mod joystick;
+pub mod logic;
+pub mod plugins;
+pub mod relay;
+pub mod rtk;
+pub mod sim;
+pub mod sound;
+pub mod speech;
+pub mod spoken;
+pub mod store;
+pub mod widgets;
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use mcs_mission::{Mission, MissionKind};
+use mcs_vehicle::hub::Snapshot;
+use mcs_vehicle::vehicle::VehicleState;
+
+use mcs_pages::Commands;
+use mcs_pages::params::Params;
+use mcs_pages::screen::Screen;
+use mcs_planner::plan::Plan;
+
+/// What the services see of the app in one frame.
+#[derive(Clone, Copy)]
+pub struct Env<'a> {
+    pub commands: &'a Commands,
+    pub snapshot: Option<&'a Snapshot>,
+    /// The vehicle selected.
+    pub v: Option<&'a VehicleState>,
+}
+
+/// Their pages (src/shell/SystemView.tsx has the same ids).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Controls,
+    Logic,
+    Relay,
+    Rtk,
+    Plugins,
+}
+
+impl Page {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Controls => "controls",
+            Self::Logic => "logic",
+            Self::Relay => "relay",
+            Self::Rtk => "rtk",
+            Self::Plugins => "plugins",
+        }
+    }
+}
+
+/// Ask for a page to be shown, from anywhere in the window.
+pub fn open_page(ctx: &egui::Context, page: Page) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("open service page"), Some(page)));
+}
+
+/// The page asked for, once.
+pub fn take_open_page(ctx: &egui::Context) -> Option<Page> {
+    ctx.data_mut(|d| d.remove_temp::<Option<Page>>(egui::Id::unique("open service page"))).flatten()
+}
+
+/// PLAN's mission as services on other threads may ask for it.
+#[derive(Clone, Default)]
+pub struct Planned(Arc<Mutex<Mission>>);
+
+impl Planned {
+    pub fn get(&self) -> Mission {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    fn set(&self, m: Mission) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = m;
+    }
+}
+
+/// Told of a mission just read from this vehicle, or written to it.
+pub type Read<'a> = &'a mut dyn FnMut(u8, MissionKind, Mission);
+
+pub struct Services {
+    pub logic: logic::LogicFunctions,
+    pub joystick: joystick::Joystick,
+    pub rtk: rtk::RtkInject,
+    pub relay: relay::GcsRelay,
+    pub plugins: plugins::Plugins,
+    planned: Planned,
+    planned_revision: Option<u64>,
+}
+
+impl Services {
+    pub fn start(c: &Commands, params: &Params, ctx: &egui::Context) -> Self {
+        let planned = Planned::default();
+        let logic = logic::LogicFunctions::start(c, params, planned.clone(), ctx);
+        Self {
+            joystick: joystick::Joystick::start(c, &logic.handle(), ctx),
+            rtk: rtk::RtkInject::start(c, ctx),
+            relay: relay::GcsRelay::start(c, ctx),
+            plugins: plugins::Plugins::start(c, logic.handle(), planned.clone(), ctx),
+            logic,
+            planned,
+            planned_revision: None,
+        }
+    }
+
+    /// Every frame, whichever screen shows.
+    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, read: Read<'_>, screen: &mut Screen, ctx: &egui::Context) {
+        if self.planned_revision != Some(plan.revision) {
+            self.planned_revision = Some(plan.revision);
+            self.planned.set(plan.to_mission(MissionKind::Mission));
+        }
+        self.logic.poll(env, plan, read, screen);
+        self.joystick.poll(env, ctx);
+        self.rtk.poll(env, ctx);
+        self.relay.poll(env, ctx);
+        self.plugins.poll(env, ctx);
+    }
+
+    /// Over everything: questions waiting for an answer, and what was just said.
+    pub fn overlay(&mut self, ctx: &egui::Context) {
+        self.logic.asks(ctx);
+    }
+
+    pub fn page(&mut self, ui: &mut egui::Ui, page: Page, env: Env<'_>) {
+        match page {
+            Page::Controls => self.logic.controls_page(ui, env),
+            Page::Logic => self.logic.functions_page(ui, env),
+            Page::Relay => self.relay.ui(ui, env),
+            Page::Rtk => self.rtk.ui(ui, env),
+            Page::Plugins => self.plugins.ui(ui, env),
+        }
+    }
+
+    /// Their saved settings changed (a profile).
+    pub fn reload(&mut self) {
+        self.joystick.reload();
+        self.rtk.reload();
+    }
+
+    /// The earlier app's settings came in; `rtk`: these, which have their own file.
+    pub fn take_over(&mut self, rtk: Option<serde_json::Value>) {
+        self.reload();
+        self.relay.reload();
+        if let Some(v) = rtk {
+            self.rtk.take_over(v);
+        }
+    }
+
+    /// The window closes: let go of the vehicle.
+    pub fn stop(&mut self) {
+        self.joystick.stop();
+        self.logic.stop();
+        self.rtk.stop();
+        self.plugins.stop();
+    }
+}
