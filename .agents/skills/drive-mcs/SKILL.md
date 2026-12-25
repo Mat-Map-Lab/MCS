@@ -31,7 +31,7 @@ user's own setup. A file MCS learns to keep gets its environment variable there 
   `--3d bearing,tilt`.
 - `--plan file`, `--log file` (`cargo run --example fake_log -- out.bin 6 50` makes one; `.tlog` and
   `.ulg` too), `--fake-mission 200`.
-- `--do "click:X,Y right:X,Y drag:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS"`:
+- `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS"`:
   steps a third of a second apart, in points (a pixel of the picture at 100 % scaling). Take a picture
   first and read the positions off it. `_` types a space; a `wait` counts only before another step.
   The picture comes 1.5 s after the last step, or 8 s after the start without `--do`.

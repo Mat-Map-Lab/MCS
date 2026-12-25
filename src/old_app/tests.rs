@@ -18,7 +18,10 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str, files: &[(&str, &[u8])]) -> Self {
-        let dir = std::env::temp_dir().join(format!("mcs-old-app-{name}-{}", std::process::id()));
+        // Several tests make one of the same name at the same time.
+        static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("mcs-old-app-{name}-{}-{n}", std::process::id()));
         let to = dir.join("EBWebView/Default/Local Storage/leveldb");
         std::fs::create_dir_all(&to).unwrap();
         for (name, data) in files {

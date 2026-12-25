@@ -31,8 +31,10 @@ fn plate(ui: &mut Ui, size: egui::Vec2, on: bool, hint: &str) -> (Rect, Response
         t.bg_panel.gamma_multiply(0.92)
     };
     let edge = if on { t.accent } else { t.border };
-    ui.painter()
-        .rect(rect, CornerRadius::same(4), back, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    // Not faded when it is off: what is on the map there (a tag, the HUD) would show through.
+    let mut p = ui.painter().clone();
+    p.set_opacity(1.0);
+    p.rect(rect, CornerRadius::same(4), back, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
     let color = if !ui.is_enabled() { t.text_muted.gamma_multiply(0.5) } else { t.text };
     (rect, r.on_hover_text(hint).on_disabled_hover_text(hint), color)
 }

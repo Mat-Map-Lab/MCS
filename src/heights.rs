@@ -235,12 +235,15 @@ fn height(p: &[u8]) -> Option<f32> {
 pub struct Heights {
     grids: HashMap<TileKey, Grid>,
     revision: u64,
+    /// The finest zoom ever held, not to look for finer ones each time.
+    finest: u8,
 }
 
 impl Heights {
     pub fn insert(&mut self, key: TileKey, rgba: Vec<u8>) {
         let known = rgba.as_chunks::<4>().0.iter().filter_map(|p| height(p));
         let (min, max) = known.fold((f32::MAX, f32::MIN), |(lo, hi), h| (lo.min(h), hi.max(h)));
+        self.finest = self.finest.max(key.z);
         self.grids.insert(key, Grid { rgba, min, max });
         self.revision += 1;
     }
@@ -257,6 +260,11 @@ impl Heights {
         }
     }
 
+    /// No ground held is higher; None: none is known.
+    pub fn highest(&self) -> Option<f32> {
+        self.grids.values().filter(|g| g.min <= g.max).map(|g| g.max).reduce(f32::max)
+    }
+
     /// Lowest and highest ground on `key`, from the nearest tile held at or above it.
     pub fn range(&self, key: TileKey) -> Option<(f32, f32)> {
         (0..=key.z.saturating_sub(MIN_Z))
@@ -267,7 +275,7 @@ impl Heights {
 
     /// Ground at a world point from the finest tile held (its nearest pixel).
     pub fn ground(&self, [wx, wy]: [f64; 2]) -> Option<f32> {
-        (MIN_Z..=MAX_Z).rev().find_map(|z| {
+        (MIN_Z..=self.finest).rev().find_map(|z| {
             let n = f64::from(1u32 << z);
             let (tx, ty) = (wx.rem_euclid(1.0) * n, wy.clamp(0.0, 1.0 - 1e-12) * n);
             let g = self.grids.get(&TileKey {
@@ -284,7 +292,7 @@ impl Heights {
 
     /// As it is drawn: between the four pixels around the point.
     pub fn ground_between(&self, [wx, wy]: [f64; 2]) -> Option<f64> {
-        let z = (MIN_Z..=MAX_Z).rev().find(|z| {
+        let z = (MIN_Z..=self.finest).rev().find(|z| {
             let n = f64::from(1u32 << z);
             let (x, y) = ((wx.rem_euclid(1.0) * n) as u32, (wy.clamp(0.0, 1.0 - 1e-12) * n) as u32);
             self.grids.contains_key(&TileKey { layer: 0, z: *z, x, y })
@@ -333,6 +341,7 @@ mod tests {
         let inside = [(5.0 + 10.7 / 256.0) / 1024.0, (6.0 + 10.2 / 256.0) / 1024.0];
         assert_eq!(h.ground_between(inside), Some(1234.5));
         assert_eq!(h.ground_between(at(0.7)), None);
+        assert_eq!(h.highest(), Some(1234.5));
         assert_eq!(h.range(TileKey { layer: 0, z: 12, x: 21, y: 26 }), Some((1234.5, 1234.5)));
     }
 }

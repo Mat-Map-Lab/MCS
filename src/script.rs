@@ -1,6 +1,7 @@
 //! `--do STEPS`: clicks and typing given on the command line, to try the window and take pictures
 //! of it without touching this PC's mouse. Steps, a third of a second apart, separated by spaces:
-//! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `drag:X,Y,X2,Y2`, `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
+//! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
+//! `drag:X,Y,X2,Y2`, `pan:X,Y,X2,Y2` (with the right button), `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
 //! `key:Enter`, `wait:MS`. X and Y in points.
 
 use std::collections::VecDeque;
@@ -36,15 +37,21 @@ impl Script {
                     let p = at(0)?;
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (60, button(p, b, false))]);
                 }
+                "double" => {
+                    let (p, b) = (at(0)?, PointerButton::Primary);
+                    steps.push_back((first, Event::PointerMoved(p)));
+                    steps.extend([true, false, true, false].map(|down| (40, button(p, b, down))));
+                }
                 "hold" => {
                     let (p, b, ms) = (at(0)?, PointerButton::Primary, *n.get(2)? as u64);
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (ms, button(p, b, false))]);
                 }
-                "drag" => {
+                "drag" | "pan" => {
+                    let which = if what == "pan" { PointerButton::Secondary } else { PointerButton::Primary };
                     let (a, b) = (at(0)?, at(2)?);
-                    steps.extend([(first, Event::PointerMoved(a)), (60, button(a, PointerButton::Primary, true))]);
+                    steps.extend([(first, Event::PointerMoved(a)), (60, button(a, which, true))]);
                     steps.extend((1..=8).map(|i| (40, Event::PointerMoved(a.lerp(b, i as f32 / 8.0)))));
-                    steps.push_back((60, button(b, PointerButton::Primary, false)));
+                    steps.push_back((60, button(b, which, false)));
                 }
                 "move" => steps.push_back((first, Event::PointerMoved(at(0)?))),
                 "scroll" => {

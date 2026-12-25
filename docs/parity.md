@@ -89,7 +89,7 @@ from the opposite one.
 
 | Feature | State | Reference |
 |---|---|---|
-| Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`), only in tests | `track.ts` |
+| Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`); seen with a made-up `.tlog` | `track.ts` |
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
 | "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
 | Playback Graph | Missing | `PlaybackGraph.tsx` |

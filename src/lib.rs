@@ -937,7 +937,7 @@ impl eframe::App for App {
         }
         if let Some(b) = &mut self.bench {
             ctx.request_repaint();
-            let (world, map) = self.maps.get(Screen::Mission, &Panel::PlanMap.into(), &ctx);
+            let (world, map) = self.maps.get(Screen::Flight, &Panel::Map.into(), &ctx);
             if !b.frame(world, map, &ctx, frame.info().cpu_usage.map(|s| s * 1000.0)) {
                 b.print(map.size_px, &self.adapter, self.vsync);
                 self.bench = None;

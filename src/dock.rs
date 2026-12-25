@@ -432,11 +432,11 @@ impl Dock {
     /// Only the map, filling the window (benchmarks and pictures).
     pub fn map_only() -> Self {
         let mut tiles = Tiles::default();
-        let map = tiles.insert_pane(Panel::PlanMap.into());
+        let map = tiles.insert_pane(Panel::Map.into());
         let tree = Tree::new(egui::Id::unique("dock"), map, tiles);
         Self {
-            trees: BTreeMap::from([(Screen::Mission, tree)]),
-            screen: Screen::Mission,
+            trees: BTreeMap::from([(Screen::Flight, tree)]),
+            screen: Screen::Flight,
             locked: true,
             tabs: false,
             ..Self::new(None)

@@ -1340,16 +1340,16 @@ impl MapView {
                 vehicles::home(&painter, h);
             }
         }
+        let highest = f64::from(t.heights.highest().unwrap_or(f32::MIN));
         for (from, to, width, color) in rays {
             let point = |p: [f64; 2]| rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32);
-            // In pieces: fainter where the terrain is before it, as the GPU's lines are.
-            const PIECES: u32 = 12;
-            let part = |i: u32| std::array::from_fn(|k| from[k] + (to[k] - from[k]) * f64::from(i) / f64::from(PIECES));
-            for i in 0..PIECES {
-                let (a, b): ([f64; 3], [f64; 3]) = (part(i), part(i + 1));
-                let Some((p, q)) = frame.project(a).zip(frame.project(b)) else { continue };
-                let middle = std::array::from_fn(|k| f64::midpoint(a[k], b[k]));
-                let seen = frame.sees(middle, |w| t.heights.ground(w).map(f64::from));
+            // Fainter where the terrain is before it, as the GPU's lines are.
+            let at = |k: f64| -> [f64; 3] { std::array::from_fn(|i| from[i] + (to[i] - from[i]) * k) };
+            let seen = |k: f64| frame.sees(at(k), highest, |w| t.heights.ground(w).map(f64::from));
+            for (a, b, seen) in view_3d::stretches(seen) {
+                let Some((p, q)) = frame.project(at(a)).zip(frame.project(at(b))) else {
+                    continue;
+                };
                 let color = if seen { color } else { color.gamma_multiply(BEHIND) };
                 painter.line_segment([point(p.0), point(q.0)], Stroke::new(width, color));
             }

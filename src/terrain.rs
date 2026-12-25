@@ -189,13 +189,16 @@ impl Frame {
 }
 
 impl Frame {
-    /// Whether no ground is before a point (drawing coordinates).
-    pub fn sees(&self, p: [f64; 3], height: impl Fn([f64; 2]) -> Option<f64>) -> bool {
+    /// Whether no ground is before a point (drawing coordinates). `highest`: no ground is higher.
+    pub fn sees(&self, p: [f64; 3], highest: f64, height: impl Fn([f64; 2]) -> Option<f64>) -> bool {
         const STEPS: u32 = 32;
         // Not the last bit: a line down to the ground ends in it.
         (1..STEPS).all(|i| {
             let k = f64::from(i) / f64::from(STEPS);
             let [x, y, z] = std::array::from_fn(|j| self.eye[j] + (p[j] - self.eye[j]) * k);
+            if z >= highest * self.exaggeration - self.z0 {
+                return true;
+            }
             let at = [self.origin[0] + x / self.meters, self.origin[1] - y / self.meters];
             height(at).is_none_or(|h| z >= h * self.exaggeration - self.z0)
         })
@@ -741,9 +744,9 @@ mod tests {
         });
         // A wall south of the pivot, where the camera is.
         let wall = |high: f64| move |w: [f64; 2]| Some(if (w[1] - f.origin[1]) * f.meters > 100.0 { high } else { -1.0 });
-        assert!(f.sees([0.0; 3], wall(-1.0)));
-        assert!(!f.sees([0.0; 3], wall(1e4)));
-        assert!(f.sees([0.0; 3], |_| None));
+        assert!(f.sees([0.0; 3], f64::MAX, wall(-1.0)));
+        assert!(!f.sees([0.0; 3], f64::MAX, wall(1e4)));
+        assert!(f.sees([0.0; 3], f64::MAX, |_| None));
     }
 
     #[test]
