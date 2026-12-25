@@ -104,7 +104,7 @@ from the opposite one.
 | Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
 | UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done. A joystick button asks the way SETTINGS › Confirmations says for that button; not tried with a real joystick | `src/system/`, `src/panels/joystick/` |
-| Plugins' own pages | Missing | `src/panels/plugin/` |
+| Plugins' own panels | Done another way (#322): a plugin chooses a panel MCS draws from what it describes, a window of its own, or pages in the user's browser (`src/services/plugins/`). Protocol 2; protocol 1's pages in a web view are gone and such plugins are refused. Not tried on Linux | `src/panels/plugin/` |
 | Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
 | The window, its menus and keys | Done (`src/window.rs`, `src/edit_menu.rs`, `src/top_bar.rs`): starts maximized, the taskbar id of the installer's shortcuts, the shortcuts, a `mcs file` opens the plan or log, Cut / Copy / Paste on a right-click in every text field, arrows at the screen strip. New: the window opens where it was left (Windows; elsewhere only its size), and by the system's choice if that monitor is gone; closing asks only if the plan can't be kept. As before, a second `mcs` is a second window, and pop-outs aren't reopened at start. Not tried: several monitors, mixed scaling, grouping in the taskbar | `src/shell/editMenu.ts`, `src/shell/Workspace.tsx`, `src-tauri/tauri.conf.json` |
 | Report an issue | Done (`src/debug/report.rs`). New: file paths, user and computer names, addresses and logins are left out of what MCS adds, and what plugins wrote. In place of crash.log: the end of the last run's log, if it crashed. Not tried: opening the browser | `src/debug/ReportIssueDialog.tsx`, #16 |
@@ -126,7 +126,7 @@ from the opposite one.
   layouts, profile presets, RTK and caster login, GCS relay, video streams, recent logs, new waypoints'
   defaults. Logic functions, users' buttons, plugins, Online services and the plan are files both apps share.
 - Deliberately not carried over:
-  - Panels there are none for here (a plugin's own): left out of their layout, noted in the log.
+  - Panels there are none for here: left out of their layout, noted in the log.
   - Layouts in a format older than 0.10.0's: the new default, as 0.10.0 itself did.
   - The 3D choice, camera and antenna view of a map, and Synthetic Vision's options where nothing reads them yet: their keys
     are kept, for when it does.

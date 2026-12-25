@@ -60,7 +60,7 @@ fn exit_code(rx: &Receiver<Got>, within: Duration) -> Option<i32> {
 fn a_service_talks_json_and_stops_when_asked() {
     let sup = Supervisor::new();
     let (svc, rx) = start(&sup, "service");
-    svc.send(&json!({ "type": "hello", "protocol": 1, "plugin": "fake", "granted": ["telemetry"], "params": {} }));
+    svc.send(&json!({ "type": "hello", "protocol": 2, "plugin": "fake", "granted": ["telemetry"], "params": {} }));
 
     // subscribe, status, overlay, marker, then a line that isn't JSON
     let mut lines = Vec::new();

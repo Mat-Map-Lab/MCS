@@ -848,6 +848,7 @@ impl App {
                             let snapshot = snapshot.as_ref();
                             services.logic.panel(ui, Env { commands, snapshot, v });
                         }
+                        Panel::Plugin => services.plugins.panel(ui, &at.copy),
                         Panel::SimSetup => {
                             let mut o = sim::options::OPTIONS.get();
                             sim.setup(ui, &mut o);

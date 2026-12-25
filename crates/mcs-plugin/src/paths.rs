@@ -1,5 +1,5 @@
-//! Where plugins live and where their runs write, and turning a `mcsplugin://` URL path into a
-//! file inside a run folder (never outside it).
+//! Where plugins live and where their runs write, and turning the path of a page's address into a
+//! file inside its folder (never outside it).
 
 use std::path::{Path, PathBuf};
 
@@ -22,22 +22,19 @@ pub fn runs_dir() -> PathBuf {
     home().join("plugin-runs")
 }
 
-/// The file a `mcsplugin://localhost/<id>/<file…>` request asks for, inside `root` (the runs
-/// folder). `None` for anything that could leave it: `..`, `.`, empty parts, drive letters or
-/// backslashes, percent-escapes (plugin file names are plain).
-pub fn resolve(root: &Path, url_path: &str) -> Option<PathBuf> {
+/// The file `within` (`page.html`, `vendor/plot.js`) in `root`. `None` for anything that could
+/// leave it: `..`, `.`, empty parts, drive letters or backslashes, percent-escapes (plugin file
+/// names are plain).
+pub fn resolve(root: &Path, within: &str) -> Option<PathBuf> {
     let mut path = root.to_path_buf();
-    let mut parts = 0;
-    for part in url_path.trim_start_matches('/').split('/') {
+    for part in within.split('/') {
         let bad = part.is_empty() || part == "." || part == ".." || part.contains(['\\', ':', '%', '\0']);
         if bad {
             return None;
         }
         path.push(part);
-        parts += 1;
     }
-    // At least the plugin's folder and a file in it.
-    (parts >= 2).then_some(path)
+    Some(path)
 }
 
 /// The Content-Type for a plugin file, by extension.
@@ -63,21 +60,18 @@ mod tests {
     #[test]
     fn resolves_files_inside_the_root_only() {
         let root = Path::new(r"C:\runs");
-        assert_eq!(resolve(root, "/antenna-los/out.html"), Some(root.join("antenna-los").join("out.html")));
-        assert_eq!(
-            resolve(root, "/antenna-los/vendor/plotly.js"),
-            Some(root.join("antenna-los").join("vendor").join("plotly.js"))
-        );
+        assert_eq!(resolve(root, "out.html"), Some(root.join("out.html")));
+        assert_eq!(resolve(root, "vendor/plotly.js"), Some(root.join("vendor").join("plotly.js")));
         for bad in [
-            "/antenna-los/../secret.txt",
-            "/../x/y",
-            "/antenna-los/./out.html",
-            "/antenna-los//out.html",
-            "/antenna-los/..%2Fsecret",
-            r"/antenna-los/..\secret",
-            "/C:/Windows/win.ini",
-            "/antenna-los",
-            "/",
+            "../secret.txt",
+            "a/../../secret.txt",
+            "./out.html",
+            "a//out.html",
+            "/out.html",
+            "..%2Fsecret",
+            r"..\secret",
+            "C:/Windows/win.ini",
+            "a/",
             "",
         ] {
             assert_eq!(resolve(root, bad), None, "{bad}");

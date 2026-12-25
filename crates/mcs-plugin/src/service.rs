@@ -8,7 +8,7 @@
 //!   rest (oldest dropped when full). A service that stops reading blocks only that thread.
 //! * Its output is read on its own threads; a message line is capped at [`MAX_MESSAGE`] bytes.
 //!
-//! # Protocol 1
+//! # Protocol 2
 //!
 //! MCS → service (stdin):
 //!
@@ -17,7 +17,10 @@
 //! | `hello` | first: `protocol`, `plugin` (id), `granted` (permissions), `params` (SI) |
 //! | `telemetry` | `vehicles`: every vehicle's state, at the rate it subscribed (≤ [`MAX_HZ`]), newest only |
 //! | `mission` | `mission`: the PLAN mission when it changes (`null`: none) |
-//! | `page` | `data`: what its page posted (`{ mcs: 1, type: "service", data }`) |
+//! | `uiAction` | `id`, `revision`, `value`: what the user did in its panel (`crate::view`); no `value`: a button |
+//! | `show` | the user asked for its own window: open it, or bring it to the front |
+//! | `pageOpened` | a page of its connected and knows nothing yet |
+//! | `page` | `data`: what a page of its sent (`crate::pages`) |
 //! | `markerMoved` | `id`, `lat`, `lon`: the user dragged one of its markers |
 //! | `refused` | `what`, `why`: a message it sent was refused (e.g. a permission not granted) |
 //! | `commandResult` | `id` (its own), `what`, `ok`, `detail`, `mission` (`readMission`): what became of a `command` |
@@ -76,7 +79,7 @@ pub enum LogLevel {
     Warn,
 }
 
-/// A message from a service (its stdout) or a plugin page (`{ mcs: 1, … }`, same shapes).
+/// A message from a service (its stdout).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum FromPlugin {
@@ -96,7 +99,11 @@ pub enum FromPlugin {
         level: LogLevel,
         text: String,
     },
-    /// To its page(s), as `{ mcs: 1, type: "service", data }`.
+    /// Its panel from now on (`crate::view`; `null` empties it), checked by the app.
+    View {
+        view: serde_json::Value,
+    },
+    /// To its pages in the browser, as `{ type: "service", data }`.
     Page {
         data: serde_json::Value,
     },

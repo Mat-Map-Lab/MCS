@@ -1,0 +1,11 @@
+{
+  "protocol": 2,
+  "id": "browser-page-node",
+  "name": "Browser page (Node example)",
+  "version": "1.0.0",
+  "description": "Shows the vehicle's altitude on a page in your browser, which can send RTL.",
+  "exe": "node",
+  "ui": { "type": "browser", "page": "web/page.html" },
+  "service": { "args": ["{plugin}/main.mjs"] },
+  "permissions": ["telemetry", "command"]
+}

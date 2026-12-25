@@ -26,7 +26,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-vehicle`           | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL                                                                                                                                                                 | `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back), `mcs-firmware` (.apj files and the manifest for DroneCAN updates) |
 | `mcs-map`               | what the map draws and the data folder keeps: tiles, overlays, terrain                                                                                                                                                                        | `mcs-util`, `mcs-net`                                                                                                                                                          |
 | `mcs-logic`             | logic functions, beside the link                                                                                                                                                                                                              | `mcs-vehicle`                                                                                                                                                                  |
-| `mcs-plugin`            | plugins: programs outside MCS that it starts, supervises and serves pages for                                                                                                                                                                 | `mcs-util`                                                                                                                                                                     |
+| `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
 | `mcs-ulog`              | reading PX4 ULog files (.ulg): the index, fields' values, parameters, texts, flight paths; answers with `mcs-dataflash`'s REVIEW types                                                                                                        | `mcs-dataflash`                                                                                                                                                                |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                                                                |
@@ -302,12 +302,16 @@ crates/mcs-firmware/  flashing flight controllers through their USB bootloader, 
 crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
-  src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
+  src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), a page's path → its file
   src/manifest.rs       mcs-plugin.json: what a plugin is, its program and args (placeholders), inputs,
-                        page, settings (number / text / choice / flag); checked, args filled in
+                        how it is seen (panel, window, browser), settings (number / text / choice /
+                        flag); checked, args filled in
+  src/view.rs           the panel a plugin describes: its widgets, with limits; what the user did in it
+  src/pages.rs          a plugin's pages for the user's browser: a server on 127.0.0.1 per plugin, a
+                        secret in its addresses; src/mcs.js is what a page connects with
   src/registry.rs       plugins.json: the plugins MCS knows (folders the user added + plugins), on / off,
                         the user's setting values, permissions granted, autostart; manifests read fresh
-  src/service.rs        a service: JSON lines on stdin / stdout (protocol 1), an outbox thread that
+  src/service.rs        a service: JSON lines on stdin / stdout (protocol 2), an outbox thread that
                         never blocks MCS (newest per topic + a bounded queue), stop with a grace period
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
   tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)

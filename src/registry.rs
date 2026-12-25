@@ -47,6 +47,7 @@ panels! {
     PlanMap, "Mission Map", Mission, Many, First;
     Waypoints, "Mission", Mission, Many, Rest;
     MissionGraph, "Mission Graph", Mission, Many, First;
+    Plugin, "Plugin", Mission, Many, Rest;
     LogMap, "Log Map", Review, One, First;
     LogGraph, "Log Graph", Review, One, First;
     LogParams, "Log Parameters", Review, One, Rest;
@@ -198,6 +199,7 @@ impl Panel {
                     | Self::LogPlayback
                     | Self::LogicControls
                     | Self::Joystick
+                    | Self::Plugin
                     | Self::Inspector
             ),
         }
