@@ -5,6 +5,7 @@ mod general;
 pub mod link;
 mod logs;
 mod map_data;
+mod of_services;
 mod online;
 mod param_docs;
 mod profiles;
@@ -15,13 +16,13 @@ mod tile_servers;
 use eframe::egui::Ui;
 
 use crate::actions::editor::Editor;
-use crate::confirm_editor::Confirmations;
 use crate::dock::Dock;
 use crate::platform::{DESKTOP, Edition, edition};
 use crate::services::Page;
 use crate::services::Services;
 use crate::settings::Key;
 use crate::setup_screen::{self, Group, Lends, SetupScreen, page};
+use of_services::Confirmations;
 
 /// What SETTINGS' pages get beside what every page has ([`setup_screen::Cx`]).
 pub struct Lent;

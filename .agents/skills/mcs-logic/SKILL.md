@@ -6,7 +6,7 @@ description: "Use when changing logic functions (SETTINGS > Logic Functions, But
 # Logic functions
 
 "When all / any conditions, do actions": `crates/mcs-logic` runs them on a thread beside the link,
-drawn or not. The app's side is `src/services/logic/`: the editors (`functions.rs`, `controls.rs`), a
+drawn or not. The app's side is `crates/ui/mcs-services/src/logic/`: the editors (`functions.rs`, `controls.rs`), a
 user's button (`button.rs`), the questions (`asks.rs`), and `Link` between window and engine.
 
 ## The engine
@@ -34,7 +34,7 @@ ids; a function that uses something unknown here loses that part and comes in sw
 
 ## Adding
 - **An action:** `ActionKind` (`model.rs`), its entry in `catalog.rs`, a case in `runner.rs`, its words in
-  `catalog::describe`; in the app what the editor fills in (`src/services/logic/model.rs`). Does it send
+  `catalog::describe`; in the app what the editor fills in (`crates/ui/mcs-services/src/logic/model.rs`). Does it send
   something to the vehicle? Then it must ask.
 - **A readout:** a line in `READOUTS` and a case in `value` (`crates/mcs-vehicle/src/readouts.rs`), with its
   `Quantity`. Quick, Status and the logic inputs pick it up.
@@ -42,4 +42,4 @@ ids; a function that uses something unknown here loses that part and comes in sw
 ## Tests
 `cargo test -p mcs-logic` (`crates/mcs-logic/tests/logic_loopback.rs`: a fake vehicle;
 `crates/mcs-logic/tests/engine_stress.rs`: simulated time, its numbers with `-- --nocapture`);
-`cargo test -p mcs --lib -- services::logic`.
+`cargo test -p mcs-services -- logic`.

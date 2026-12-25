@@ -46,5 +46,5 @@ equal the manifest's.
 Exit codes are in `--help` and tested.
 
 ## Tests
-`cargo test -p mcs-firmware -p mcs-flash`; the page: `cargo test -p mcs --lib -- setup::flash setup::firmware`.
+`cargo test -p mcs-firmware -p mcs-flash`; the page: `cargo test -p mcs-setup -- flash firmware`.
 **Never a real board.** The page's flashing has not been tried on hardware yet.

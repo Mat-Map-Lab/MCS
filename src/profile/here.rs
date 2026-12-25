@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::parts::SCREENS;
 use super::{Here, layout_key, screen_id, screen_of};
 use crate::connection::{Chosen, Kind};
-use crate::dock::{Dock, Screen, read_tree};
+use crate::dock::{Arranged, Dock, Screen, read_tree};
 use crate::screens::{self, Entry};
 use crate::services::logic::Link;
 use crate::settings;

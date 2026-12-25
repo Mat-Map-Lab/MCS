@@ -2217,7 +2217,6 @@ name = "mcs"
 version = "0.10.0"
 dependencies = [
  "base64 0.23.1",
- "bytemuck",
  "eframe",
  "egui",
  "egui_extras",
@@ -2225,7 +2224,6 @@ dependencies = [
  "image",
  "log",
  "mcs-dataflash",
- "mcs-firmware",
  "mcs-geo",
  "mcs-joystick",
  "mcs-logic",
@@ -2235,9 +2233,9 @@ dependencies = [
  "mcs-pages",
  "mcs-planner",
  "mcs-platform",
- "mcs-plugin",
  "mcs-render",
  "mcs-rtk",
+ "mcs-services",
  "mcs-setup",
  "mcs-ui",
  "mcs-ulog",
@@ -2459,6 +2457,32 @@ dependencies = [
 [[package]]
 name = "mcs-serve"
 version = "0.1.0"
+
+[[package]]
+name = "mcs-services"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_extras",
+ "log",
+ "mcs-geo",
+ "mcs-joystick",
+ "mcs-logic",
+ "mcs-map",
+ "mcs-mission",
+ "mcs-pages",
+ "mcs-planner",
+ "mcs-platform",
+ "mcs-plugin",
+ "mcs-rtk",
+ "mcs-ui",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+ "windows",
+]
 
 [[package]]
 name = "mcs-setup"

@@ -16,9 +16,7 @@ publish = false
 
 [dependencies]
 mcs-dataflash = { path = "crates/mcs-dataflash" }
-mcs-firmware = { path = "crates/mcs-firmware", features = ["net"] }
 mcs-geo = { path = "crates/mcs-geo" }
-mcs-joystick = { path = "crates/mcs-joystick" }
 mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-mission = { path = "crates/mcs-mission" }
@@ -26,15 +24,13 @@ mcs-net = { path = "crates/mcs-net" }
 mcs-pages = { path = "crates/ui/mcs-pages" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
-mcs-plugin = { path = "crates/mcs-plugin" }
 mcs-render = { path = "crates/ui/mcs-render" }
-mcs-rtk = { path = "crates/mcs-rtk" }
+mcs-services = { path = "crates/ui/mcs-services" }
 mcs-setup = { path = "crates/ui/mcs-setup" }
 mcs-ui = { path = "crates/ui/mcs-ui" }
 mcs-util = { path = "crates/mcs-util" }
 mcs-ulog = { path = "crates/mcs-ulog" }
 mcs-vehicle = { path = "crates/mcs-vehicle" }
-bytemuck = { version = "1", features = ["derive"] }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
 egui_tiles = "0.19"
@@ -43,6 +39,11 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# For tests/.
+[dev-dependencies]
+mcs-joystick = { path = "crates/mcs-joystick" }
+mcs-rtk = { path = "crates/mcs-rtk" }
 
 [target."cfg(not(target_arch = \"wasm32\"))".dependencies]
 mcs-video-ui = { path = "crates/ui/mcs-video-ui" }
@@ -70,19 +71,15 @@ web-sys = { version = "0.3", features = [
 ] }
 wgpu = { version = "30", default-features = false, features = ["webgl"] }
 
-# Speech, sounds, keeping the PC awake. The version the GPU library already brings.
+# Keeping the PC awake, the window. The version the GPU library already brings.
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
-    "Win32_Media_Audio",
-    "Win32_Media_Speech",
-    "Win32_System_Com",
     "Win32_System_Console",
     "Win32_System_Power",
     "Win32_System_SystemServices",
     "Win32_System_Threading",
-    "Win32_System_Variant",
     "Win32_UI_HiDpi",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",

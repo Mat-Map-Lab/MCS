@@ -8,7 +8,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 `crates/mcs-vehicle/src/`: `link.rs` (transports, reader and GCS heartbeat threads, `LinkConfig`),
 `hub.rs` (owns the link, per-vehicle state, commands, events), `vehicle.rs` (`VehicleState`: telemetry
 in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (watches the Hub),
-`src/connection.rs` (the top bar), `src/actions/` (`Commands`).
+`src/connection.rs` (the top bar), `mcs-pages` (`Commands`).
 
 ## Rules
 - **Data flows one way:** link thread → `Hub` → `telemetry.rs` → a repaint. The window never waits on the
@@ -36,7 +36,7 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
 - Answers come from a sender thread, paced; a block not available yet is skipped (the vehicle asks
   again) and its area shown (`VehicleState.terrain_supply`).
 
-## GCS relay (`relay.rs`; page `src/services/relay/`)
+## GCS relay (`relay.rs`; page `relay/` (`mcs-services`))
 - Endpoints get all vehicle messages of a live link. Monitor: nothing reaches the vehicle; control:
   `Link::send_as` (the other station's ids). Reads are answered from what MCS overheard: the relay
   never sends the vehicle messages of its own.

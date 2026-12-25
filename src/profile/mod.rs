@@ -25,7 +25,7 @@ use serde_json::{Map, Value, json};
 
 use crate::actions::grid::Kind;
 use crate::confirm_styles::CONFIRMABLE;
-use crate::dock::{Pane, Screen};
+use crate::dock::{Arranged, Pane, Screen};
 use crate::services::logic::import::{self, Imported};
 use crate::settings::Key;
 use crate::{tiling, units};

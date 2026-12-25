@@ -103,7 +103,7 @@ fn a_mission_is_written_and_read_back() {
     let commands = Commands {
         hub: hub.clone(),
         inbox: Inbox::default(),
-        transfer: mcs::services::transfer::Transfer::default(),
+        transfer: mcs::transfer::Transfer::default(),
     };
     let port = listen(&hub);
     run_fake_vehicle(port);

@@ -23,7 +23,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 - Saved settings: `settings::Key` (`mcs_platform::settings`), a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
-- Passwords never go in a `Key` (profiles will carry them): `src/services/store.rs`.
+- Passwords never go in a `Key` (profiles will carry them): `mcs-services`' `store.rs`.
 
 ## Never block a frame
 - Files, dialogs, network, serial and anything waiting for the vehicle run in a

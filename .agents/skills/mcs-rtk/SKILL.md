@@ -12,7 +12,7 @@ position saved and used again; an NTRIP caster; TCP or UDP.
 - `crates/mcs-rtk/src/` (no MAVLink): `lib.rs` (`Rtk`: one source at a time on its own thread; open, read,
   send on, open again after `RETRY_AFTER`), `packets.rs` (RTCM 3, UBX), `ubx.rs`, `ntrip.rs`, `nmea.rs`,
   `geo.rs`, `rtcm.rs`. Each module cites its source.
-- `src/services/rtk/`: `page.rs`, `plot.rs` (the GPS plots), `settings.rs`, `track.rs`. The sink is
+- `crates/ui/mcs-services/src/rtk/`: `page.rs`, `plot.rs` (the GPS plots), `settings.rs`, `track.rs`. The sink is
   `Hub::send_rtcm`; it works whether or not the window draws.
 
 ## Rules
@@ -33,11 +33,11 @@ position saved and used again; an NTRIP caster; TCP or UDP.
   mountpoint that needs it (STR `nmea` 1) turns it on when picked.
 - Never connected at start. "Send corrections to the vehicle" off: frames are shown and counted,
   nothing is sent.
-- `rtk.settings.v1` holds the NTRIP password: a file of its own (`src/services/store.rs`), never among the
+- `rtk.settings.v1` holds the NTRIP password: a file of its own (`crates/ui/mcs-services/src/store.rs`), never among the
   settings that can be shared, never in a log line.
 
 ## Tests
 `cargo test -p mcs-rtk` (`crates/mcs-rtk/tests/loopback.rs`: fake casters and a fake base on 127.0.0.1),
-`tests/rtk.rs` (to the vehicle, only while sending is on), `cargo test -p mcs --lib -- services::rtk`.
+`tests/rtk.rs` (to the vehicle, only while sending is on), `cargo test -p mcs-services -- rtk`.
 No hardware: `cargo run -p mcs-rtk --example fake_base` streams RTCM on 127.0.0.1:2101, as TCP or as a
 caster (`MCS_FAKE_BASE_PORT` moves it). A real serial base was not tried with the Rust UI.

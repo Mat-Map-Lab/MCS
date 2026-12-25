@@ -1,0 +1,40 @@
+[package]
+name = "mcs-services"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "What runs beside flying in MCS, with its pages: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice"
+
+[dependencies]
+mcs-geo = { path = "../../mcs-geo" }
+mcs-joystick = { path = "../../mcs-joystick" }
+mcs-logic = { path = "../../mcs-logic" }
+mcs-map = { path = "../../mcs-map" }
+mcs-mission = { path = "../../mcs-mission" }
+mcs-pages = { path = "../mcs-pages" }
+mcs-planner = { path = "../../mcs-planner" }
+mcs-platform = { path = "../../mcs-platform" }
+mcs-plugin = { path = "../../mcs-plugin" }
+mcs-rtk = { path = "../../mcs-rtk" }
+mcs-ui = { path = "../mcs-ui" }
+mcs-util = { path = "../../mcs-util" }
+mcs-vehicle = { path = "../../mcs-vehicle" }
+egui = { version = "0.38.1", default-features = false }
+egui_extras = { version = "0.38.1", default-features = false }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../../mcs-web-std" }
+
+# Speech and sounds. The version the GPU library already brings.
+[target."cfg(windows)".dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Speech",
+    "Win32_System_Com",
+    "Win32_System_Variant",
+] }

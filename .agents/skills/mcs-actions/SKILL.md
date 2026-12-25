@@ -5,7 +5,7 @@ description: "Use when changing the Actions panel: arm / mode / waypoint / speed
 
 # The Actions panel and Fly To Here
 
-`src/actions/`: `Commands` (sending, for the whole app; `mod.rs`), the grid and its presets (`grid.rs`), the
+`crates/ui/mcs-services/src/actions/`: `Commands` (sending, for the whole app; `mod.rs`), the grid and its presets (`grid.rs`), the
 tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions tab).
 `src/map_ui/fly_to.rs`, `src/map_ui/guided.rs`: Fly To Here and its pin.
 
@@ -23,7 +23,7 @@ tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions
 - **Risky buttons ask** (`mcs-ui-controls`). **Force is for one command:** sending Arm / Disarm clears
   it, accepted or not.
 - **Restart mission** goes to the first item: 1 on ArduPilot, 0 on PX4 (`first_item`).
-- **Do Action's list** is the logic functions': `COMMON` (`src/services/logic/common.rs`).
+- **Do Action's list** is the logic functions': `COMMON` (`crates/ui/mcs-services/src/logic/common.rs`).
 - **Change Altitude** is MISSION_ITEM_INT with `current = 3` (ArduPilot's "altitude change only"),
   answered by MISSION_ACK, so it takes the mission transfer lock (`Commands.transfer`).
 - **Change Speed** is DO_CHANGE_SPEED; ArduPlane takes it only in Auto / Guided (FAILED otherwise).
@@ -43,6 +43,6 @@ tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions
 - ArduPilot only: PX4 would need DO_REPOSITION (`blocked` says so).
 
 ## Tests
-`crates/mcs-vehicle/tests/fly_to_loopback.rs` (order and refusals), `cargo test -p mcs --lib -- actions map_ui`.
+`crates/mcs-vehicle/tests/fly_to_loopback.rs` (order and refusals), `cargo test -p mcs-services actions`, `cargo test -p mcs --lib -- map_ui`.
 The tiles are only tried by hand: `sim_vehicle` with `MCS_SIM_RECORD=<file>` writes every message it
 gets (`drive-mcs`).

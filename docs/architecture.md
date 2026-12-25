@@ -31,6 +31,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
@@ -59,16 +60,13 @@ src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   registry.rs           every panel there is
-  confirm_editor.rs     the page to choose how each risky button asks
-  connection.rs, telemetry.rs, actions/   connecting, watching the Hub, the Actions tab
+  connection.rs, telemetry.rs   connecting, watching the Hub
   hud/, readouts.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
-  review/, sim/, debug/   flight logs; the simulator; the system log and link panels
+  review/, debug/       flight logs; the system log and link panels
   web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
-  services/             beside flying: logic, joystick, rtk, plugins, relay; stores, sound
-  speech.rs             the voice
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
 packaging/, scripts/    the packages (`mcs-packaging`), building and checking
@@ -78,6 +76,12 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-services/   what runs beside flying; the app has it as `crate::services`, `crate::actions` and `crate::sim`
+  src/lib.rs            `Services`: all of them, started, polled and stopped together
+  src/logic/, joystick/, rtk/, relay/, plugins/   each with its page or panel
+  src/actions/, confirm_editor.rs   the Actions tab and its editor; how each risky button asks
+  src/sim/              the simulator's panels, and starting it
+  src/speech.rs, spoken.rs, sound.rs, store.rs   the voice, what it says, chimes; saving their files
 crates/ui/mcs-setup/   the VEHICLE screen; the app has it under its old paths (`crate::vehicle`, `crate::setup`)
   src/vehicle/          the screen, and the pages that change parameters
   src/setup/            the pages that act on hardware, each with its work beside it

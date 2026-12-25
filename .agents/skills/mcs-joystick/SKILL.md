@@ -15,7 +15,7 @@ the code.
   MANUAL_CONTROL), `runner.rs` (the thread; `Core` with a passed-in clock). No MAVLink: the Hub builds
   the messages (`Hub::rc_override`, `Hub::manual_control`).
   `cargo run -p mcs-joystick --example pads` lists what MCS sees on this PC.
-- `src/services/joystick/`: `engine.rs` (owns it, beside the window), `setups.rs` (one setup per kind of
+- `crates/ui/mcs-services/src/joystick/`: `engine.rs` (owns it, beside the window), `setups.rs` (one setup per kind of
   vehicle, setting `joystick.setups.v3`), `checks.rs` (what the vehicle's parameters say against it),
   `buttons.rs` (device buttons), `panel.rs`.
 

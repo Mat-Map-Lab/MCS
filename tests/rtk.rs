@@ -16,7 +16,7 @@ use mcs::actions::Commands;
 use mcs::messages::Inbox;
 use mcs::services::Env;
 use mcs::services::rtk::RtkInject;
-use mcs::services::transfer::Transfer;
+use mcs::transfer::Transfer;
 use mcs_rtk::packets::rtcm_frame;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
