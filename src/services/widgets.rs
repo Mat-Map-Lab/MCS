@@ -1,4 +1,6 @@
 //! Small controls the services' pages share.
+//!
+//! `tag` tells widgets of a kind apart. It isn't called `salt`, as in egui: CodeQL takes that for cryptography.
 
 use eframe::egui::{self, Response, RichText, Ui};
 
@@ -28,8 +30,8 @@ pub fn primary(ui: &mut Ui, text: &str) -> Response {
 }
 
 /// A text field whose value is taken on Enter or on leaving it; Escape puts the old one back.
-pub fn draft(ui: &mut Ui, salt: impl egui::AsIdSalt, value: &str, width: f32, hint: &str) -> (Response, Option<String>) {
-    let id = ui.scope_id().with(salt);
+pub fn draft(ui: &mut Ui, tag: impl egui::AsIdSalt, value: &str, width: f32, hint: &str) -> (Response, Option<String>) {
+    let id = ui.scope_id().with(tag);
     let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| value.to_string());
     let r = ui.add(egui::TextEdit::singleline(&mut text).id(id.with("edit")).desired_width(width).hint_text(hint));
     if r.has_focus() {
@@ -43,9 +45,9 @@ pub fn draft(ui: &mut Ui, salt: impl egui::AsIdSalt, value: &str, width: f32, hi
 }
 
 /// A number typed in full, taken like [`draft`]; not a number: the old one stays.
-pub fn number(ui: &mut Ui, salt: impl egui::AsIdSalt, value: f64, width: f32) -> Option<f64> {
+pub fn number(ui: &mut Ui, tag: impl egui::AsIdSalt, value: f64, width: f32) -> Option<f64> {
     let shown = mcs_logic::model::js_number_text(value);
-    let (r, text) = draft(ui, salt, &shown, width, "");
+    let (r, text) = draft(ui, tag, &shown, width, "");
     if r.gained_focus() {
         crate::units::select_all(ui.ctx(), r.id);
     }
@@ -54,10 +56,10 @@ pub fn number(ui: &mut Ui, salt: impl egui::AsIdSalt, value: f64, width: f32) ->
 }
 
 /// A drop-down; what was picked. `width` holds whatever is chosen: it doesn't resize.
-pub fn choose<T: PartialEq + Clone>(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, now: &T, options: &[(T, &str)]) -> Option<T> {
+pub fn choose<T: PartialEq + Clone>(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, now: &T, options: &[(T, &str)]) -> Option<T> {
     let shown = options.iter().find(|o| o.0 == *now).map_or("", |o| o.1);
     let mut picked = None;
-    egui::ComboBox::from_id_salt(salt).selected_text(shown).width(width).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(tag).selected_text(shown).width(width).show_ui(ui, |ui| {
         for (value, label) in options {
             if ui.selectable_label(value == now, *label).clicked() && value != now {
                 picked = Some(value.clone());

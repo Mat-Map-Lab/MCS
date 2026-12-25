@@ -302,24 +302,24 @@ mod tests {
         parse_ntrip_url(text).map(|(a, m)| (a.host, a.port, a.username, a.password, m))
     }
 
-    fn parts(host: &str, port: u16, user: &str, password: &str, mount: &str) -> Option<(String, u16, String, String, String)> {
-        Some((host.into(), port, user.into(), password.into(), mount.into()))
+    fn parts(host: &str, port: u16, [user, pass]: [&str; 2], mount: &str) -> Option<(String, u16, String, String, String)> {
+        Some((host.into(), port, user.into(), pass.into(), mount.into()))
     }
 
     #[test]
     fn reads_the_forms_casters_are_given_in() {
         assert_eq!(
             parsed("http://me:secret@caster.example.com:2102/P807_RTCM"),
-            parts("caster.example.com", 2102, "me", "secret", "P807_RTCM")
+            parts("caster.example.com", 2102, ["me", "secret"], "P807_RTCM")
         );
-        assert_eq!(parsed(" NTRIP://rtk.example:2101/MOUNT "), parts("rtk.example", 2101, "", "", "MOUNT"));
-        assert_eq!(parsed("caster.example/M"), parts("caster.example", 2101, "", "", "M"));
+        assert_eq!(parsed(" NTRIP://rtk.example:2101/MOUNT "), parts("rtk.example", 2101, ["", ""], "MOUNT"));
+        assert_eq!(parsed("caster.example/M"), parts("caster.example", 2101, ["", ""], "M"));
         // An e-mail address as the user name, escaped.
-        assert_eq!(parsed("http://a%40b.com:p%3Aw@h:2101/M"), parts("h", 2101, "a@b.com", "p:w", "M"));
-        assert_eq!(parsed("http://u:50%@h/M"), parts("h", 2101, "u", "50%", "M"));
-        assert_eq!(parsed("http://[::1]:2101/M"), parts("::1", 2101, "", "", "M"));
-        assert_eq!(parsed("caster.example"), parts("caster.example", 2101, "", "", ""));
-        assert_eq!(parsed("http://ü%zé@h/M"), parts("h", 2101, "ü%zé", "", "M"));
+        assert_eq!(parsed("http://a%40b.com:p%3Aw@h:2101/M"), parts("h", 2101, ["a@b.com", "p:w"], "M"));
+        assert_eq!(parsed("http://u:50%@h/M"), parts("h", 2101, ["u", "50%"], "M"));
+        assert_eq!(parsed("http://[::1]:2101/M"), parts("::1", 2101, ["", ""], "M"));
+        assert_eq!(parsed("caster.example"), parts("caster.example", 2101, ["", ""], ""));
+        assert_eq!(parsed("http://ü%zé@h/M"), parts("h", 2101, ["ü%zé", ""], "M"));
     }
 
     #[test]

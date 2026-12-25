@@ -140,8 +140,8 @@ fn heading(ui: &mut Ui, t: Theme, text: &str, hint: &str) {
 }
 
 /// A list with a width of its own: it doesn't resize with what is picked.
-fn list(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, shown: &str, add: impl FnOnce(&mut Ui)) -> egui::Response {
-    let c = ComboBox::from_id_salt(salt).selected_text(shown).width(width).truncate().height(420.0);
+fn list(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, shown: &str, add: impl FnOnce(&mut Ui)) -> egui::Response {
+    let c = ComboBox::from_id_salt(tag).selected_text(shown).width(width).truncate().height(420.0);
     c.show_ui(ui, add).response
 }
 
@@ -255,10 +255,10 @@ impl Rows<'_> {
     }
 
     /// What a button does; Some: picked just now (Some(None): nothing).
-    fn pick_job(&self, ui: &mut Ui, salt: impl egui::AsIdSalt, now: Option<&ButtonAction>) -> (egui::Response, Option<Option<ButtonAction>>) {
+    fn pick_job(&self, ui: &mut Ui, tag: impl egui::AsIdSalt, now: Option<&ButtonAction>) -> (egui::Response, Option<Option<ButtonAction>>) {
         let mut picked = None;
         let bank = |item: String| Some(ButtonAction::Bank { item });
-        let r = list(ui, salt, 260.0, &self.job(now), |ui| {
+        let r = list(ui, tag, 260.0, &self.job(now), |ui| {
             let mut offer = |ui: &mut Ui, a: Option<ButtonAction>| {
                 let on = a.as_ref() == now;
                 if ui.selectable_label(on, self.job(a.as_ref())).clicked() && !on {

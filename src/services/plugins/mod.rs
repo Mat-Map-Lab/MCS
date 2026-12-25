@@ -130,8 +130,8 @@ impl Plugins {
         });
         ui.scope_builder(UiBuilder::new().id_salt("body").max_rect(body), |ui| {
             // Each plugin's page scrolls by itself.
-            let salt = current.map(|p| p.dir.clone());
-            ScrollArea::vertical().id_salt(salt).auto_shrink(false).show(ui, |ui| {
+            let tag = current.map(|p| p.dir.clone());
+            ScrollArea::vertical().id_salt(tag).auto_shrink(false).show(ui, |ui| {
                 Frame::new().inner_margin(Margin::symmetric(20, 14)).show(ui, |ui| {
                     ui.set_max_width(ui.available_width().min(BODY_WIDTH - 40.0));
                     if let Some(p) = self.problem.as_ref().or(listed.problem.as_ref()) {

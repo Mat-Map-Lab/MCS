@@ -75,9 +75,9 @@ pub fn remove(ui: &mut Ui, hint: &str) -> bool {
 pub const REMOVE: f32 = 22.0;
 
 /// A drop-down of one width, whatever is chosen.
-pub fn menu<R>(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, shown: &str, add: impl FnOnce(&mut Ui) -> Option<R>) -> (Response, Option<R>) {
+pub fn menu<R>(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, shown: &str, add: impl FnOnce(&mut Ui) -> Option<R>) -> (Response, Option<R>) {
     room(ui, width);
-    let r = egui::ComboBox::from_id_salt(salt)
+    let r = egui::ComboBox::from_id_salt(tag)
         .selected_text(shown)
         .width(width)
         .truncate()
@@ -96,11 +96,11 @@ pub fn group(ui: &mut Ui, label: &str) {
 }
 
 /// One of `options`, in a drop-down as wide as the widest.
-pub fn select<T: PartialEq + Clone>(ui: &mut Ui, salt: impl egui::AsIdSalt, now: &mut T, options: &[(T, &str)]) -> bool {
+pub fn select<T: PartialEq + Clone>(ui: &mut Ui, tag: impl egui::AsIdSalt, now: &mut T, options: &[(T, &str)]) -> bool {
     let font = body(ui);
     let widest = options.iter().map(|o| text_width(ui, o.1, font.clone())).fold(0.0, f32::max);
     let shown = options.iter().find(|o| o.0 == *now).map_or("", |o| o.1);
-    let (_, picked) = menu(ui, salt, widest + 34.0, shown, |ui| {
+    let (_, picked) = menu(ui, tag, widest + 34.0, shown, |ui| {
         let mut picked = None;
         for (value, label) in options {
             if ui.selectable_label(value == now, *label).clicked() {
@@ -117,9 +117,9 @@ pub fn select<T: PartialEq + Clone>(ui: &mut Ui, salt: impl egui::AsIdSalt, now:
 }
 
 /// One of a list with headings; a value not in it still shows.
-pub fn choose(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, now: &mut Scalar, choices: &[Choice]) {
+pub fn choose(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, now: &mut Scalar, choices: &[Choice]) {
     let shown = model::label_of(now, choices);
-    let (_, picked) = menu(ui, salt, width, &shown, |ui| {
+    let (_, picked) = menu(ui, tag, width, &shown, |ui| {
         let (mut picked, mut last) = (None, "");
         for c in choices {
             if c.group != last {
@@ -137,9 +137,9 @@ pub fn choose(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, now: &mut Scal
     }
 }
 
-pub fn number(ui: &mut Ui, salt: impl egui::AsIdSalt, width: f32, v: &mut f64) -> bool {
+pub fn number(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, v: &mut f64) -> bool {
     room(ui, width + 8.0);
-    units::Input::plain().decimals(6).width(width).ui(ui, salt, v).changed()
+    units::Input::plain().decimals(6).width(width).ui(ui, tag, v).changed()
 }
 
 pub fn small(ui: &mut Ui, text: &str) -> Response {

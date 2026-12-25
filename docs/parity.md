@@ -187,9 +187,6 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 - On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
 - Linux prereleases have `~` in the version (`0.11.0~nightly…`), so that the release sorts after them.
 - Every bundled package has its license text (`THIRD-PARTY-NOTICES.txt`).
-- CodeQL shows about 60 "hard-coded cryptographic value" alerts, all false: widget ids passed to a parameter
-  named `salt`, and made-up NTRIP passwords in a test. Undecided: dismiss them, rename the parameter, or
-  switch to a CodeQL workflow that leaves the rule out.
 
 ## Never tried
 

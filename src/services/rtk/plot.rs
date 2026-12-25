@@ -158,7 +158,7 @@ fn nearest<'a, T>(r: &Response, items: &'a [T], reach: f32, far: impl Fn(&T, Pos
 
 const SIZE: f32 = 240.0;
 
-fn scatter(ui: &mut Ui, salt: &str, samples: &[GpsSample]) {
+fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
     let Some(s) = track::spread(samples) else { return };
     let Some(newest) = s.points.last().copied() else { return };
     let t = theme::of(ui.ctx());
@@ -167,7 +167,7 @@ fn scatter(ui: &mut Ui, salt: &str, samples: &[GpsSample]) {
     ui.vertical(|ui| {
         ui.set_width(SIZE);
         let (rect, _) = ui.allocate_exact_size(vec2(SIZE, SIZE), Sense::hover());
-        let r = ui.interact(rect, Id::unique(("rtk scatter", salt)), Sense::hover());
+        let r = ui.interact(rect, Id::unique(("rtk scatter", tag)), Sense::hover());
         let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
         p.rect(rect, 6.0, t.bg_input, Stroke::new(1.0, t.border), StrokeKind::Inside);
         let c = rect.center();

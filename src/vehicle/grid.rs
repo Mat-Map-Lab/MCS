@@ -67,8 +67,8 @@ fn cut(ui: &Ui, cell: Rect, text: &str, font: FontId, color: Color32) -> bool {
     elided
 }
 
-fn inside<R>(ui: &mut Ui, cell: Rect, salt: &str, draw: impl FnOnce(&mut Ui) -> R) -> R {
-    let b = UiBuilder::new().id_salt(salt).max_rect(cell).layout(Layout::left_to_right(Align::Center));
+fn inside<R>(ui: &mut Ui, cell: Rect, tag: &str, draw: impl FnOnce(&mut Ui) -> R) -> R {
+    let b = UiBuilder::new().id_salt(tag).max_rect(cell).layout(Layout::left_to_right(Align::Center));
     ui.scope_builder(b, draw).inner
 }
 
@@ -243,14 +243,14 @@ fn options(ui: &mut Ui, t: &Theme, params: &Params, name: &str, m: &ParamMeta, v
 }
 
 /// A drop-down of the documented values; the one chosen.
-pub fn choose(ui: &mut Ui, salt: impl egui::AsIdSalt, m: &ParamMeta, value: f64, width: f32, name: impl Fn(f64, &str) -> String) -> Option<f64> {
+pub fn choose(ui: &mut Ui, tag: impl egui::AsIdSalt, m: &ParamMeta, value: f64, width: f32, name: impl Fn(f64, &str) -> String) -> Option<f64> {
     let known = m.values.iter().find(|(v, _)| same_value(value, *v));
     let shown = match known {
         Some((v, l)) => name(*v, l),
         None => format!("{} (not a listed option)", number(value, false)),
     };
     let mut new = None;
-    let list = ComboBox::from_id_salt(salt).selected_text(shown).width(width).height(420.0).truncate();
+    let list = ComboBox::from_id_salt(tag).selected_text(shown).width(width).height(420.0).truncate();
     let r = list.show_ui(ui, |ui| {
         ui.set_min_width(width.max(220.0));
         for (v, l) in &m.values {

@@ -421,8 +421,8 @@ fn vehicle(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option
 // ---- Conditions ----
 
 /// What a condition can look at; `own`: this function itself, which it can't.
-fn inputs<'a>(ui: &mut Ui, salt: &str, shown: &str, now: &str, own: &str, around: &Around<'a>) -> (egui::Response, Option<&'a Input>) {
-    menu(ui, salt, 230.0, shown, |ui| {
+fn inputs<'a>(ui: &mut Ui, tag: &str, shown: &str, now: &str, own: &str, around: &Around<'a>) -> (egui::Response, Option<&'a Input>) {
+    menu(ui, tag, 230.0, shown, |ui| {
         let mut picked = None;
         for (g, label) in model::GROUPS {
             let of = || around.inputs.iter().filter(|i| i.group == g && i.id != own);

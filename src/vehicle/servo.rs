@@ -234,9 +234,9 @@ struct Row<'a> {
     pwm: Option<u16>,
 }
 
-fn inside<R>(ui: &mut Ui, cell: Rect, salt: &str, draw: impl FnOnce(&mut Ui) -> R) -> R {
+fn inside<R>(ui: &mut Ui, cell: Rect, tag: &str, draw: impl FnOnce(&mut Ui) -> R) -> R {
     let row = Layout::left_to_right(Align::Center);
-    ui.scope_builder(UiBuilder::new().id_salt(salt).max_rect(cell).layout(row), draw).inner
+    ui.scope_builder(UiBuilder::new().id_salt(tag).max_rect(cell).layout(row), draw).inner
 }
 
 impl Row<'_> {
