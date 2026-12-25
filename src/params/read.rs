@@ -67,6 +67,8 @@ impl Params {
     /// `component`: its name, when it isn't an autopilot.
     pub(super) fn refresh(&self, of: Component, component: Option<String>) {
         let link = self.0.hub.link_id();
+        // Before the read: a change the log passes meanwhile is read after it (`follow`).
+        let playback = self.playback_generation();
         let read = {
             let mut s = self.state();
             if s.view.loading.is_some() {
@@ -82,6 +84,7 @@ impl Params {
             self.0.cancel.store(false, Ordering::Relaxed);
             s.read += 1;
             s.read_on = link;
+            s.read_playback = playback;
             s.read
         };
         self.away("param-read", move |me| {
@@ -124,6 +127,10 @@ impl Params {
                 }
             }
         });
+    }
+
+    fn playback_generation(&self) -> Option<u32> {
+        self.0.hub.playback().map(|p| p.status().generation)
     }
 
     /// The read numbered `read`. None: cancelled.
@@ -204,7 +211,7 @@ impl Params {
 
     /// Every frame, before the panels: who is shown, the docs for it, and the read on connect.
     pub fn follow(&self, snapshot: &Snapshot, selected: Option<u8>, pull_on_connect: bool) {
-        let playback = self.0.hub.playback().map(|p| p.status().generation);
+        let playback = self.playback_generation();
         let mut s = self.look();
         if s.view.link != snapshot.link {
             new_link(&mut s, snapshot.link);
@@ -279,7 +286,7 @@ impl Params {
                         s.handled.remove(&sysid);
                     }
                     Some(v) if Some(sysid) == selected => {
-                        read = Some(Component { sysid, compid: v.compid });
+                        read = Some((Component { sysid, compid: v.compid }, None));
                     }
                     _ => {}
                 }
@@ -288,9 +295,12 @@ impl Params {
                 self.0.ctx.request_repaint_after(left);
             }
         }
-        // The log went past another reading of them, or jumped.
-        if std::mem::replace(&mut s.playback, playback) != playback && playback.is_some() && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
-            read = read.or(s.view.list.of);
+        // The log went past another reading of them, or jumped, since the last read began; while one
+        // runs, this waits for its end.
+        let passed = playback.is_some() && s.read_playback != playback && s.view.loading.is_none();
+        if passed && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
+            let list = &s.view.list;
+            read = read.or(list.of.map(|c| (c, list.component.clone())));
         }
         drop(s);
         for text in say {
@@ -299,8 +309,8 @@ impl Params {
         if let Some(v) = docs_for {
             self.load_docs(v.firmware, v.firmware_version.as_ref());
         }
-        if let Some(c) = read {
-            self.refresh(c, None);
+        if let Some((c, component)) = read {
+            self.refresh(c, component);
         }
     }
 }
@@ -327,7 +337,10 @@ mod tests {
     use super::*;
     use crate::messages::Inbox;
     use mcs_vehicle::hub::Hub;
+    use mcs_vehicle::link::LinkConfig;
     use mcs_vehicle::vehicle::VehicleState;
+
+    use super::super::View;
 
     /// Vehicle 8 (disarmed) is shown, and its time to be read has come while another is read.
     fn due_during_a_read() -> (Params, Snapshot) {
@@ -390,5 +403,119 @@ mod tests {
         p.look().view.loading = None;
         p.refresh(Component { sysid: 8, compid: 1 }, None);
         assert!(p.look().due.is_empty());
+    }
+
+    /// A log in which RTL_ALT goes from 1500 to 3000 after 5 s, paused at 2 s, and its parameters read.
+    fn log_read(name: &str) -> (Params, std::path::PathBuf) {
+        use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+        use mcs_vehicle::mavlink::{MavHeader, MavlinkVersion, write_versioned_msg};
+        // Docs only from an empty folder and never from the network.
+        // SAFETY: set to the same value by every test that uses it.
+        unsafe { std::env::set_var("MCS_PARAM_DOCS_DIR", std::env::temp_dir().join("mcs-native-no-docs")) };
+        let _ = mcs_net::config::set_state(mcs_net::config::NetworkState::Off);
+        let beat = || {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                mavlink_version: 3,
+                ..Default::default()
+            })
+        };
+        let alt = |value, index| {
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: "RTL_ALT".into(),
+                param_value: value,
+                param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32,
+                param_count: 1,
+                param_index: index,
+            })
+        };
+        let mut all: Vec<_> = (0..=20_u64).map(|n| (n * 500, beat())).collect();
+        all.extend([(100, alt(1500.0, 0)), (5100, alt(3000.0, u16::MAX))]);
+        all.sort_by_key(|m| m.0);
+        let mut bytes = Vec::new();
+        for (ms, m) in all {
+            bytes.extend((1_700_000_000_000_000 + ms * 1000).to_be_bytes());
+            let of = MavHeader {
+                system_id: 1,
+                component_id: 1,
+                sequence: 0,
+            };
+            write_versioned_msg(&mut bytes, MavlinkVersion::V2, of, &m).unwrap();
+        }
+        let path = std::env::temp_dir().join(format!("mcs-{name}-{}.tlog", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let hub = Arc::new(Hub::new(|_| {}));
+        hub.connect(LinkConfig::Tlog {
+            path: path.display().to_string(),
+        })
+        .unwrap();
+        hub.playback().unwrap().set_playing(false);
+        let p = Params::new(hub, Inbox::default(), &Default::default());
+        jump(&p, 2.0);
+        p.refresh(Component { sysid: 1, compid: 1 }, None);
+        frames(&p, |v| v.loading.is_none() && v.get("RTL_ALT") == Some(1500.0));
+        (p, path)
+    }
+
+    fn frame(p: &Params) {
+        p.follow(&p.hub().snapshot(), Some(1), true);
+    }
+
+    fn frames(p: &Params, done: impl Fn(&View) -> bool) {
+        let start = Instant::now();
+        loop {
+            frame(p);
+            let v = p.view();
+            if done(&v) {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "{:?} {:?} {:?}", v.list.params, v.loading, v.error);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// To `at` s, and until the log is there.
+    fn jump(p: &Params, at: f64) {
+        let log = p.hub().playback().unwrap();
+        let before = log.status().generation;
+        log.seek(at);
+        let start = Instant::now();
+        while log.status().generation == before {
+            assert!(start.elapsed() < Duration::from_secs(10), "the log never got there");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn what_a_log_passes_during_a_read_is_read_after_it() {
+        // `first`: no list is there yet while the read runs.
+        for first in [false, true] {
+            let (p, path) = log_read(if first { "first-read" } else { "later-read" });
+            // Another read has begun here, and has these values.
+            let mut read = {
+                let mut s = p.look();
+                s.view.loading = Some((0, 0));
+                if first { std::mem::take(&mut s.view.list) } else { s.view.list.clone() }
+            };
+            jump(&p, 7.0);
+            frame(&p);
+            assert!(p.view().loading.is_some(), "one read at a time");
+            // A part of the vehicle keeps its name.
+            Arc::make_mut(&mut read).component = first.then(|| "1-ADSB".into());
+            {
+                let mut s = p.look();
+                s.view.list = read;
+                s.view.loading = None;
+            }
+            frames(&p, |v| v.loading.is_none() && v.list.param("RTL_ALT").is_some_and(|x| x.value == 3000.0));
+            let v = p.view();
+            assert_eq!(v.list.component.is_some(), first);
+            // Once is enough.
+            (0..5).for_each(|_| frame(&p));
+            assert_eq!((p.view().list.generation, p.view().loading), (v.list.generation, None));
+            p.hub().disconnect();
+            let _ = std::fs::remove_file(path);
+        }
     }
 }
