@@ -1,5 +1,5 @@
 //! The services' settings: with all others (`crate::settings`), but for what must never get into a
-//! profile (an NTRIP password), a JSON file each in `%LOCALAPPDATA%\MCS\native`
+//! profile (an NTRIP password), a JSON file each in `%LOCALAPPDATA%\MCS`
 //! (`MCS_SERVICES_DIR` names another folder: tests, trial runs).
 
 use std::collections::BTreeMap;
@@ -16,7 +16,7 @@ use crate::settings::Key;
 
 pub fn dir() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_SERVICES_DIR").map(PathBuf::from);
-    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("native")))
+    own.or_else(mcs_util::app_dir::app_dir)
 }
 
 /// In files of their own.
@@ -33,9 +33,21 @@ fn file(key: &str) -> Option<PathBuf> {
 /// As saved, else the default (also when the file can't be read; it is kept as `.unreadable`).
 pub fn load<T: DeserializeOwned + Default>(key: &'static str) -> T {
     if let Some(k) = shared(key) {
-        return serde_json::from_value(k.get()).unwrap_or_default();
+        let saved = k.get();
+        if saved.is_null() {
+            return T::default();
+        }
+        return serde_json::from_value(saved).unwrap_or_else(|e| {
+            log::warn!("{key} settings not understood, the default used: {e}");
+            T::default()
+        });
     }
     let Some(path) = file(key) else { return T::default() };
+    // (Where builds before the first release kept it.)
+    let old = path.with_file_name("native");
+    let path = crate::settings::taken_over(path, &old.join(format!("{key}.json")));
+    // (Only when it is empty.)
+    let _ = std::fs::remove_dir(old);
     let Ok(text) = std::fs::read_to_string(&path) else { return T::default() };
     serde_json::from_str(&text).unwrap_or_else(|e| {
         log::warn!("{key} settings not understood, the default used: {e}");

@@ -1,7 +1,6 @@
 //! The system log: what the `log` macros write, for the System Log panel, as src-tauri/src/syslog.rs
 //! does it for the app. The last [`KEEP`] lines stay in memory; a thread appends them to
-//! `%LOCALAPPDATA%\MCS\mcs-native.log` (not the app's own file, which the app may be writing), so
-//! logging never waits for the disk. `MCS_LOG` sets the level, `MCS_NATIVE_LOG` another file.
+//! `%LOCALAPPDATA%\MCS\mcs.log`, so logging never waits for the disk. `MCS_LOG` sets the level, `MCS_NATIVE_LOG` another file.
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
@@ -16,7 +15,7 @@ use mcs_util::log_throttle::{LogThrottle, skipped_note};
 use serde::{Deserialize, Serialize};
 
 pub const KEEP: usize = 2000;
-/// The file is moved aside (to `mcs-native.previous.log`) past this size.
+/// The file is moved aside (to `mcs.previous.log`) past this size.
 const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
 /// Lines waiting for the disk; past this they are only kept in memory.
 const WAITING: usize = 4096;
@@ -229,7 +228,7 @@ impl log::Log for Logger {
 
 fn default_file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_LOG").map(PathBuf::from);
-    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("mcs-native.log")))
+    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("mcs.log")))
 }
 
 /// Start logging: once, first thing in `main`. No file is touched here.

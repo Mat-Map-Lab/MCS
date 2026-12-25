@@ -136,9 +136,17 @@ impl Store {
         if let Some(v) = self.typed.get(key).and_then(|v| v.downcast_ref::<T>()) {
             return Some(v.clone());
         }
-        let v = T::deserialize(self.values.get(key)?).ok()?;
-        self.typed.insert(key.into(), Box::new(v.clone()));
-        Some(v)
+        match T::deserialize(self.values.get(key)?) {
+            Ok(v) => {
+                self.typed.insert(key.into(), Box::new(v.clone()));
+                Some(v)
+            }
+            Err(e) => {
+                log::warn!("setting {key} not understood, the default used: {e}");
+                self.values.remove(key);
+                None
+            }
+        }
     }
 
     fn put(&mut self, key: &str, value: Option<Value>) {
@@ -199,7 +207,25 @@ pub fn open(file: &Path) {
 /// settings beside that, never the user's.
 pub fn file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_SETTINGS").map(PathBuf::from);
-    own.or_else(|| Some(crate::layout_file()?.with_file_name("native-settings.json")))
+    own.or_else(|| {
+        let layout = crate::layout_file()?;
+        Some(taken_over(
+            layout.with_file_name("settings.json"),
+            &layout.with_file_name("native-settings.json"),
+        ))
+    })
+}
+
+/// `new`, moved there from where builds before the first release kept it. If that fails the defaults
+/// are loaded.
+pub(crate) fn taken_over(new: PathBuf, old: &Path) -> PathBuf {
+    if !new.exists()
+        && old.exists()
+        && let Err(e) = std::fs::rename(old, &new)
+    {
+        log::warn!("{} not taken over, the defaults used: {e}", old.display());
+    }
+    new
 }
 
 /// Every saved setting (profiles).
@@ -243,6 +269,7 @@ mod tests {
         assert!(s.take().is_none(), "nothing new to write");
         let mut again = Store::load(file.clone());
         assert_eq!(again.get::<u32>("a"), Some(3));
+        again.typed.clear();
         assert_eq!(again.get::<String>("a"), None, "another type: the default");
         std::fs::write(&file, "{\"version\":9,\"values\":{\"b\":1}}").unwrap();
         assert!(Store::load(file.clone()).values.is_empty());
@@ -250,6 +277,23 @@ mod tests {
         assert!(std::fs::read_to_string(&kept).unwrap().contains("\"b\""), "a newer version's file is kept");
         std::fs::remove_file(file).unwrap();
         std::fs::remove_file(kept).unwrap();
+    }
+
+    #[test]
+    fn an_older_builds_file_is_taken_over_once() {
+        let dir = std::env::temp_dir().join(format!("mcs-taken-over-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (new, old) = (dir.join("settings.json"), dir.join("native-settings.json"));
+        let read = || std::fs::read_to_string(&new).ok();
+        assert_eq!(taken_over(new.clone(), &old), new);
+        assert_eq!(read(), None, "neither is there");
+        std::fs::write(&old, "1").unwrap();
+        taken_over(new.clone(), &old);
+        assert!(read().as_deref() == Some("1") && !old.exists());
+        std::fs::write(&old, "2").unwrap();
+        taken_over(new.clone(), &old);
+        assert_eq!(read().as_deref(), Some("1"), "the new one is never replaced");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

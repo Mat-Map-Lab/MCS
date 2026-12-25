@@ -1,4 +1,4 @@
-//! Experiment: a native frontend for MCS (egui + wgpu), map first.
+//! The MCS app (egui + wgpu).
 //!
 //! It is handed the Hub and the tile store, so it can run on its own (main.rs) or, later, inside
 //! the current app's process on the same vehicle link.
@@ -844,7 +844,10 @@ const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", 
 /// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
 fn layout_file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
-    own.or_else(|| Some(mcs_util::app_dir::app_dir()?.join("native-layout.json")))
+    own.or_else(|| {
+        let dir = mcs_util::app_dir::app_dir()?;
+        Some(settings::taken_over(dir.join("layout.json"), &dir.join("native-layout.json")))
+    })
 }
 
 fn selected(s: Option<&Snapshot>, sysid: Option<u8>) -> Option<&VehicleState> {

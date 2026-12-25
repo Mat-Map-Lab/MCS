@@ -6,7 +6,7 @@ description: "Use when adding or changing a log line (log::error! … log::debug
 # Logging
 
 The system log (`src/debug/syslog.rs`) keeps the last 2000 lines in memory (the System Log panel) and in
-`%LOCALAPPDATA%\MCS\mcs-native.log` (`MCS_NATIVE_LOG` for trial runs). A thread writes the file, so logging
+`%LOCALAPPDATA%\MCS\mcs.log` (`MCS_NATIVE_LOG` for trial runs). A thread writes the file, so logging
 never waits for the disk. Its readers are a user who hit a problem and the developer reading their
 public bug report.
 

@@ -44,7 +44,7 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
   `Plan` after every edit (`mission/survey_rows.rs`, `mission/tangent.rs`); nothing edits them by hand.
 - `cargo run --example mission_vehicle -- 127.0.0.1:14770 plan.mission`: a fake plane that keeps lists.
 - `dock.rs`: panels tile and tab, never float. The layout, its lock and the theme are kept in
-  `%LOCALAPPDATA%\MCS\native-layout.json` (`MCS_NATIVE_LAYOUT` names another file).
+  `%LOCALAPPDATA%\MCS\layout.json` (`MCS_NATIVE_LAYOUT` names another file).
 - `theme.rs` has the app's two built-in themes; a test compares them with `src/core/theme.ts`.
 
 ## Results

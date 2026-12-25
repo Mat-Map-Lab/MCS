@@ -427,6 +427,9 @@ Section Uninstall
     RMDir /r "$APPDATA\${APP_ID}"
     RMDir /r "$LOCALAPPDATA\MCS\native"
     Delete "$LOCALAPPDATA\MCS\native-*.json"
+    Delete "$LOCALAPPDATA\MCS\settings*.json"
+    Delete "$LOCALAPPDATA\MCS\layout*.json"
+    Delete "$LOCALAPPDATA\MCS\rtk.*.json*"
   ${EndIf}
   ${If} $Passive = 1
     SetAutoClose true

@@ -320,7 +320,7 @@ crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them th
 - **Fault isolation:** link callbacks and panels run inside `catch_unwind`; the shipped profiles use
   `panic = "unwind"` (Cargo.toml): don't switch to abort.
 - **System log** (`src/debug/syslog.rs`): `log::…!` from every crate and panics go to memory (last
-  2000 lines: the System Log panel) and `%LOCALAPPDATA%\MCS\mcs-native.log`. `MCS_LOG=debug` for more;
+  2000 lines: the System Log panel) and `%LOCALAPPDATA%\MCS\mcs.log`. `MCS_LOG=debug` for more;
   other people's crates only at warn and up.
 - **Settings:** the UI's go through `src/settings.rs`, the layout through `src/dock.rs`; the crates keep
   files of their own in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs, plugins, network).

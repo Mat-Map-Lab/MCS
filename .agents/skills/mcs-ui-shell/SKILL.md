@@ -36,7 +36,7 @@ Adding a panel: `mcs-ui`.
   it: Delete must not reach it from another screen.
 
 ## Saved layouts
-- One file, `%LOCALAPPDATA%\MCS\native-layout.json`, written whole (`dock::write_whole`). A panel this
+- One file, `%LOCALAPPDATA%\MCS\layout.json`, written whole (`dock::write_whole`). A panel this
   version doesn't know is dropped, not the layout.
 - `VERSION` in `src/dock.rs` goes up only when old layouts no longer fit: users then get the
   defaults (allowed before 1.0). A new field needs a serde default, or it loses everything in
