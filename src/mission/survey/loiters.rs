@@ -298,8 +298,8 @@ fn racetrack_start(end: &Stop, r: f64, from: Option<Point>) -> Start {
 /// DO_JUMP back to the first loiter (its target set where the block is: `survey_rows::survey_jumps`),
 /// "-1 will cause the command to repeat indefinitely", else laps - 1 repeats. A tangent entry changes
 /// only how the first lap comes in (`racetrack_start`): straight onto the first leg, the first loiter
-/// is flown at the end of each lap but the last, before the DO_JUMP, which then goes back to the
-/// first leg.
+/// is flown at the end of each lap, before the DO_JUMP, which then goes back to the first leg.
+/// The last lap is flown whole, back to where the first was entered (`track_end`).
 pub fn racetrack_items(stops: &[Stop], width: f64, mk: &Maker, from: Option<Point>) -> Vec<MissionItem> {
     let [a, b] = stops else { return Vec::new() };
     let s = mk.s;
@@ -315,14 +315,56 @@ pub fn racetrack_items(stops: &[Stop], width: f64, mk: &Maker, from: Option<Poin
     items.extend([mk.enter(b.entry, r), loiter(b, b.turns)]);
     items.extend(b.via.iter().map(|p| mk.at(*p)));
     items.push(mk.enter(a.entry, r));
+    let end = track_end(a, &first, r);
+    if let Some(end) = end.as_ref().filter(|_| first.straight.is_some()) {
+        items.push(loiter(a, end.turns));
+    }
     if laps_jump(s.laps) {
-        if first.straight.is_some() {
-            items.push(loiter(a, a.turns));
-        }
         let repeat = if s.laps < 0 { -1.0 } else { f64::from(s.laps - 1) };
         items.push(mk.command(DO_JUMP, &[("jumpTo", 1.0), ("repeat", repeat)]));
     }
+    // Laps without end never get there.
+    if let Some(end) = end.filter(|_| s.laps >= 0) {
+        if first.straight.is_none() {
+            items.push(loiter(a, end.turns));
+        }
+        items.push(mk.enter(end.at, end.reach));
+    }
     mk.camera(items)
+}
+
+/// How a racetrack or figure 8 joined on a tangent ends: the first loiter again, from the loop's own entry round
+/// to where it was joined.
+struct End {
+    turns: f64,
+    /// The waypoint it is left toward, and the radius that one is entered with.
+    at: Point,
+    reach: f64,
+}
+
+/// None: joined at the loop's own entry or before it, where the last leg ends the lap already.
+fn track_end(a: &Stop, first: &Start, r: f64) -> Option<End> {
+    let round = arc_between(a.center, a.entry, first.entry, a.hand);
+    if let Some(at) = first.straight {
+        // On both the line in and the first leg's: left along whichever the circle comes to first.
+        let turns = ((round * 100.0 + 1e-6).floor() / 100.0).min(a.turns);
+        return Some(End { turns, at, reach: r });
+    }
+    // Joined between the loop's entry and its exit, far enough round for a loiter's turns.
+    if arc_between(a.center, first.entry, a.exit, a.hand) >= a.turns || round < 2.0 * LOOP_MARGIN {
+        return None;
+    }
+    // Straight on from there, off the circle for the heading to point at, and reached at once, as
+    // a ring's (`ring_items`).
+    let f = Frame::at(&[a.center]);
+    let on = f.xy(first.entry);
+    let ahead = MOST_AHEAD.min(r / 3.0);
+    let along = mul(unit([on[1], -on[0]]), a.hand * ahead);
+    Some(End {
+        turns: ((round - LOOP_MARGIN) * 100.0).round() / 100.0,
+        at: f.lat_lon(add(on, along)),
+        reach: 2.5 * ahead,
+    })
 }
 
 /// A loop's turns are done this much of a circle before it is where it leaves, so the heading alone

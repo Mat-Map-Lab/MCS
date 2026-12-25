@@ -5,9 +5,11 @@ use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_mission::missionfile::{RingOrder, RingTurn, SurveyPattern, SurveySettings};
 
 use super::*;
+use crate::mission::radii::mission_radii;
 use crate::mission::survey::{SurveyPath, circle_area, default_settings, path_for};
 use crate::mission::survey_rows::{new_circle_survey, new_line_survey, new_survey, set_circle, set_line};
 use crate::mission::tangent::entry_waypoint;
+use crate::mission::terrain_legs::{flown_visits, loiter_arc, loiter_paths};
 
 const M: MissionKind = MissionKind::Mission;
 // Meigs Field.
@@ -339,7 +341,7 @@ fn a_racetracks_laps_jump_back_to_its_first_loiter() {
 fn a_racetrack_entered_on_a_tangent() {
     let mut p = racetrack(2, RingTurn::Cw);
     set(&mut p, |s| s.tangent_entry = true);
-    assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 177]);
+    assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 177, 18, 16]);
     // From the south-west: on the circle's west side, the leg in square to its radius.
     let [x, y] = p.en(1);
     near(x.hypot(y), 110., 0.5);
@@ -348,13 +350,18 @@ fn a_racetrack_entered_on_a_tangent() {
     // Round to the north point: 54° of the circle. Every lap after comes in at the loop's own entry.
     assert_eq!((p.get(2, "turns"), p.get(4, "turns"), p.get(6, "jumpTo")), (0.15, 0.5, 3.0));
     near(p.en(5)[1], -110., 0.5);
+    // After the last, the rest of the half turn, left straight on from where it was joined.
+    near(p.get(7, "turns"), 0.3, 0.011);
+    let [ex, ey] = p.en(8);
+    near((ex - x).hypot(ey - y), 110. / 3., 0.5);
     set(&mut p, |s| s.tangent_entry = false);
+    assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 177]);
     near(p.en(1)[1], -110., 0.5);
     assert_eq!(p.get(2, "turns"), 0.5);
 }
 
 #[test]
-fn a_racetrack_joined_near_its_exit_skips_the_first_loiter() {
+fn a_racetrack_joined_near_its_exit_flies_the_first_loiter_last() {
     let go = |from: MissionItem, points: &[En], width: f64, laps| {
         surveyed(from, along(points, width), |s| {
             (s.pattern, s.laps, s.tangent_entry) = (SurveyPattern::Racetrack, laps, true);
@@ -363,19 +370,25 @@ fn a_racetrack_joined_near_its_exit_skips_the_first_loiter() {
     let line = [[0., 0.], [1000., 0.]];
     // From due west: joined about 6° before its north point, in along the tangent to the north leg.
     let p = go(wp(-1000., 0.), &line, 220., 1);
-    assert_eq!(p.commands(), [16, 16, 16, 18, 16]);
+    assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 16]);
+    // Its half turn at the end, back to where it was joined.
+    assert_eq!(p.en(6), p.en(1));
     let [x, y] = p.en(1);
     near(y, 110., 0.5);
     assert!((-15.0..0.0).contains(&x));
     near((y * 1000.).abs() / (x + 1000.).hypot(y), 110., 0.5);
     assert_eq!(p.get(1, "acceptRadius"), 55.0);
-    // Two laps: its half turn after the closing waypoint, then back to the leg after the start.
+    // Two laps: that half turn (on to where it was joined), then back to the leg after the start.
     let p = go(wp(-1000., 0.), &line, 220., 2);
-    assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 177]);
-    assert_eq!((p.get(5, "turns"), p.get(6, "jumpTo"), p.get(6, "repeat")), (0.5, 3.0, 1.0));
+    assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 177, 16]);
+    assert_eq!((p.get(6, "jumpTo"), p.get(6, "repeat")), (3.0, 1.0));
+    near(p.get(5, "turns"), 0.48, 0.011);
+    assert_eq!(p.en(7), p.en(1));
+    assert_eq!(go(wp(-1000., 0.), &line, 220., -1).commands(), [16, 16, 16, 18, 16, 18, 177]);
     // Just past its exit: the same, not nearly all the way round.
     let p = go(wp(-600., 200.), &line, 220., 1);
-    assert_eq!(p.commands(), [16, 16, 16, 18, 16]);
+    assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 16]);
+    assert_eq!((p.get(5, "turns"), p.en(6)), (0.5, p.en(1)));
     assert!(p.en(1)[0] > 0.0);
     near(p.en(1)[1], 110., 0.5);
     // From close by: round the first loiter, not back to a point behind.
@@ -384,7 +397,7 @@ fn a_racetrack_joined_near_its_exit_skips_the_first_loiter() {
     assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16]);
     near(p.en(1)[0], 600., 3.);
     near(p.en(1)[1], 800., 3.);
-    assert_eq!(go(wp(-200., 1400.), &far, 2000., 1).commands(), [16, 16, 16, 18, 16]);
+    assert_eq!(go(wp(-200., 1400.), &far, 2000., 1).commands(), [16, 16, 16, 18, 16, 18, 16]);
 }
 
 fn problem(v: &Survey) -> String {
@@ -434,6 +447,65 @@ fn a_figure_8_turns_opposite_ways() {
     set(&mut p, |s| s.tangent_entry = true);
     assert!((0.01..=0.57).contains(&p.get(2, "turns")));
     near(p.en(1)[0].hypot(p.en(1)[1]), 110., 0.5);
+}
+
+#[test]
+fn a_figure_8_ends_where_it_was_entered() {
+    let go = |from: En, laps, turn| {
+        surveyed(wp(from[0], from[1]), along(&[[0., 0.], [1000., 0.]], 220.), |s| {
+            (s.pattern, s.laps, s.turn, s.tangent_entry) = (SurveyPattern::Figure8, laps, turn, true);
+        })
+    };
+    let same = |p: &Plan, a: usize, b: usize| (0..2).for_each(|k| near(p.en(a)[k], p.en(b)[k], 0.5));
+    for (turn, side) in [(RingTurn::Cw, 1.), (RingTurn::Ccw, -1.)] {
+        // Joined near the first loiter's exit, just before it and just past it: straight onto the
+        // leg, and that loiter flown at the end.
+        for from in [[-1000., 0.], [-600., 200. * side]] {
+            let p = go(from, 1, turn);
+            assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 16]);
+            assert_eq!(p.radii(), [-110. * side, 110. * side]);
+            assert!((0.45..=0.57).contains(&p.get(5, "turns")));
+            same(&p, 6, 1);
+            let p = go(from, 3, turn);
+            assert_eq!(p.commands(), [16, 16, 16, 18, 16, 18, 177, 16]);
+            assert_eq!((p.get(6, "jumpTo"), p.get(6, "repeat")), (3.0, 2.0));
+            same(&p, 7, 1);
+            assert_eq!(go(from, -1, turn).commands(), [16, 16, 16, 18, 16, 18, 177]);
+        }
+        // Joined partway round it: the rest of it at the end, left straight on from there.
+        let p = go([-500., -500. * side], 1, turn);
+        assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 18, 16]);
+        near(p.get(2, "turns") + p.get(6, "turns"), 0.52, 0.02);
+        let ([x, y], [ex, ey]) = (p.en(1), p.en(7));
+        near((ex - x).hypot(ey - y), 110. / 3., 0.5);
+        near((ex - x) * x + (ey - y) * y, 0., 20.);
+        let p = go([-500., -500. * side], 3, turn);
+        assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 177, 18, 16]);
+        assert_eq!(p.get(6, "jumpTo"), 3.0);
+    }
+}
+
+#[test]
+fn a_closing_turn_is_drawn_only_where_it_is_flown() {
+    // Joined at, or a few degrees from, the first loiter's exit: the last waypoint is on its circle.
+    for (pattern, turn, side) in [
+        (SurveyPattern::Racetrack, RingTurn::Cw, 1.),
+        (SurveyPattern::Racetrack, RingTurn::Ccw, -1.),
+        (SurveyPattern::Figure8, RingTurn::Cw, 1.),
+        (SurveyPattern::Figure8, RingTurn::Ccw, -1.),
+    ] {
+        for n in [0., 60., 110., 130., 200.] {
+            let p = surveyed(wp(-1000., n * side), along(&[[0., 0.], [1000., 0.]], 220.), |s| {
+                (s.pattern, s.turn, s.tangent_entry) = (pattern, turn, true);
+            });
+            let paths = loiter_paths(p.rows(), PLANE, &mission_radii(p.rows(), PLANE, &|_| None));
+            let visits = flown_visits(None, p.rows(), &[], &paths, None);
+            assert_eq!(paths.len(), 2);
+            for (row, l) in &paths {
+                assert!(loiter_arc(l, &visits).is_some(), "{pattern:?} {turn:?} from {n}: row {row} is a whole circle");
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------- loops
