@@ -29,7 +29,7 @@ use crate::mission::holds::{self, HomeMatch};
 use crate::mission::overlay_ui::{self, plural};
 use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
-use crate::mission::{draw, gcs_ui, runway_ui};
+use crate::mission::{gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
 use crate::platform::{self, Ask, Edition, FileDialog, edition};
 use crate::units::{self, Quantity};
@@ -931,7 +931,8 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let response = ui.interact(r, ui.scope_id().with(("tab", i)), Sense::click());
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, text));
             let color = match mode {
-                Mode::Mission => draw::PLAN,
+                // Not the plan's cyan on the map: too near Overlay's.
+                Mode::Mission => Color32::from_rgb(0xff, 0xe1, 0x4d),
                 Mode::Fence => Color32::from_rgb(0x3d, 0xdc, 0x84),
                 Mode::Rally => Color32::from_rgb(0xc0, 0x84, 0xfc),
                 Mode::Overlay => Color32::from_rgb(0, 0xe5, 0xff),

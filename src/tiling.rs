@@ -294,13 +294,8 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         self.title(p).into()
     }
 
-    /// FLIGHT's tabs have no ✕: easy to hit by accident (they close from their menu).
+    /// No ✕ on any tab: easy to hit by accident (they close from their menu, or a middle click).
     fn is_tab_closable(&self, _tiles: &Tiles<Pane>, _id: TileId) -> bool {
-        !self.locked && self.kind.0 != Screen::Flight
-    }
-
-    fn on_tab_close(&mut self, _tiles: &mut Tiles<Pane>, id: TileId) -> bool {
-        self.acts.push(Act::Close(id));
         false
     }
 
@@ -308,7 +303,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         if self.locked {
             return r;
         }
-        if r.clicked_by(egui::PointerButton::Middle) && !self.is_tab_closable(tiles, id) {
+        if r.clicked_by(egui::PointerButton::Middle) {
             self.acts.push(Act::Close(id));
         }
         let pane = tiles.get_pane(&id).cloned();
@@ -379,6 +374,11 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
 
     fn is_tile_draggable(&self, _tiles: &Tiles<Pane>, _id: TileId) -> bool {
         !self.locked
+    }
+
+    /// The usual arrow: Windows shows egui_tiles' own choice, `Grab`, as the four-way move arrow.
+    fn tab_hover_cursor_icon(&self) -> egui::CursorIcon {
+        egui::CursorIcon::Default
     }
 
     fn tab_bar_height(&self, _style: &egui::Style) -> f32 {

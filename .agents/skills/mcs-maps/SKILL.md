@@ -19,7 +19,8 @@ What lies over the pictures: `src/map_ui/`.
   or downloads are on; missing tiles download only when the user turned their `mcs-net` group on
   after the notice, and never when the policy locks it off.
 - **Every layer shows its attribution**, in the provider's own words, at the map's edge
-  (`src/map_ui/cursor.rs`); nothing may cover or hide it.
+  (`src/map_ui/cursor.rs`); nothing may cover or hide it. Only Synthetic Vision
+  folds it, behind an "i" in its corner.
 - Requests go through `mcs-net`, each layer naming its `Service`, with MCS's honest User-Agent.
 - **User tile servers** are checked in Rust (`CustomTileServer::check`: `{z}/{x}/{y}`, `{quadkey}`,
   `{bbox}`, `{time}`) and cached in `Custom-<id>`; added or removed, never edited. Their attribution is
