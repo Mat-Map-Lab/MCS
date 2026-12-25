@@ -164,7 +164,7 @@ impl Screen {
                 let hud = tabs(&mut tiles, &[Panel::Hud]);
                 let below = tabs(&mut tiles, &BELOW_HUD);
                 let left = split(&mut tiles, LinearDir::Vertical, (hud, 0.5), (below, 0.5));
-                let map = tabs(&mut tiles, &[Panel::Map, Panel::Parameters, Panel::ParamGroups]);
+                let map = tabs(&mut tiles, &[Panel::Map, Panel::Parameters]);
                 split(&mut tiles, LinearDir::Horizontal, (left, 0.33), (map, 0.67))
             }
             Self::Mission => {
@@ -187,7 +187,7 @@ impl Screen {
             // src/shell/SimView.tsx: the simulator's panels 360 wide, the log 220 high.
             Self::Simulate => {
                 let hud = tabs(&mut tiles, &[Panel::Hud]);
-                let below = tabs(&mut tiles, &[Panel::Actions, Panel::Waypoints, Panel::Messages]);
+                let below = tabs(&mut tiles, &[Panel::Actions, Panel::Waypoints, Panel::Joystick, Panel::Messages]);
                 let left = split(&mut tiles, LinearDir::Vertical, (hud, 0.5), (below, 0.5));
                 let map = tabs(&mut tiles, &[Panel::Map]);
                 let setup = tabs(&mut tiles, &[Panel::SimSetup]);

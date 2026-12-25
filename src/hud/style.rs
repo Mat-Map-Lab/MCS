@@ -262,7 +262,11 @@ mod tests {
             shown.resolution()[0] == 2048 && (120..=136).contains(&shown.pixels()[0].a()),
             "it keeps its transparency"
         );
-        assert!(Picture::from_file(b"GIF89a").is_err());
+        assert_eq!(Picture::from_file(b"GIF89a"), Err("Please choose a .png or .jpg image".into()));
+        assert!(Picture::from_file(&png.get_ref()[..200]).is_err(), "cut short");
+        let mut jpg = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(40, 30).write_to(&mut jpg, ImageFormat::Jpeg).unwrap();
+        assert!(Picture::from_file(jpg.get_ref()).unwrap().0.starts_with("data:image/jpeg;base64,"));
         assert!(Picture("data:image/png;base64,AAAA".into()).pixels().is_err());
         assert_eq!(
             h.plain(),

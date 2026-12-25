@@ -3,7 +3,6 @@
 
 use eframe::egui::{self, Button, Id, RichText, Ui};
 
-use crate::dock::Place;
 use crate::platform;
 use crate::settings::Key;
 use crate::theme;
@@ -25,7 +24,8 @@ mod picture {
     use eframe::egui::{self, Align2, Color32, Frame, Margin, Rect, RichText, Sense, Ui, UiBuilder, vec2};
     use mcs_vehicle::vehicle::VehicleState;
 
-    use super::{BACKGROUND, Place};
+    use super::BACKGROUND;
+    use crate::dock::Place;
     use crate::hud::Hud;
     use crate::map_ui::{controls, icons};
     use crate::messages::Message;

@@ -22,7 +22,7 @@ pub struct ItemEditor {
 
 fn row(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
-        ui.add_sized([NAME, 22.0], egui::Label::new(name).halign(egui::Align::Min));
+        super::fields::named(ui, NAME, name);
         add(ui);
     });
 }

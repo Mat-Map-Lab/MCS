@@ -2,7 +2,7 @@
 //! of it without touching this PC's mouse. Steps, a third of a second apart, separated by spaces:
 //! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
 //! `drag:X,Y,X2,Y2`, `pan:X,Y,X2,Y2` (with the right button), `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
-//! `key:Enter`, `wait:MS`. X and Y in points.
+//! `key:Enter`, `wait:MS`; `grab:X,Y,X2,Y2` is a drag that never lets go. X and Y in points.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -46,12 +46,14 @@ impl Script {
                     let (p, b, ms) = (at(0)?, PointerButton::Primary, *n.get(2)? as u64);
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (ms, button(p, b, false))]);
                 }
-                "drag" | "pan" => {
+                "drag" | "pan" | "grab" => {
                     let which = if what == "pan" { PointerButton::Secondary } else { PointerButton::Primary };
                     let (a, b) = (at(0)?, at(2)?);
                     steps.extend([(first, Event::PointerMoved(a)), (60, button(a, which, true))]);
                     steps.extend((1..=8).map(|i| (40, Event::PointerMoved(a.lerp(b, i as f32 / 8.0)))));
-                    steps.push_back((60, button(b, which, false)));
+                    if what != "grab" {
+                        steps.push_back((60, button(b, which, false)));
+                    }
                 }
                 "move" => steps.push_back((first, Event::PointerMoved(at(0)?))),
                 "scroll" => {
@@ -90,6 +92,8 @@ impl Script {
 
     /// What is due now, in place of the real pointer.
     pub fn feed(&mut self, input: &mut RawInput) {
+        // Keys count too while the user works in another window.
+        input.focused = true;
         input
             .events
             .retain(|e| !matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. }));

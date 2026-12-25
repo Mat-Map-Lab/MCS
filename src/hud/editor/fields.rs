@@ -24,10 +24,25 @@ fn part(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
     ui.add_space(6.0);
 }
 
+/// A field's name, before it.
+pub fn named(ui: &mut Ui, width: f32, name: &str) -> egui::Response {
+    let left = egui::Layout::left_to_right(egui::Align::Center);
+    let row = |ui: &mut Ui| {
+        ui.set_min_width(width);
+        ui.label(name)
+    };
+    ui.allocate_ui_with_layout(egui::vec2(width, 22.0), left, row).inner
+}
+
+/// A button as wide as the column.
+fn wide(ui: &Ui, text: impl Into<egui::WidgetText>) -> egui::Button<'static> {
+    egui::Button::new(text.into()).min_size(egui::vec2(ui.available_width(), 0.0))
+}
+
 fn px(ui: &mut Ui, name: &str, on: bool, value: &mut f64, (least, most): (f64, f64)) {
     ui.add_enabled_ui(on, |ui| {
         ui.horizontal(|ui| {
-            ui.add_sized([70.0, 20.0], egui::Label::new(name).halign(egui::Align::Min));
+            named(ui, 70.0, name);
             ui.spacing_mut().slider_width = 110.0;
             let r = ui.add(Slider::new(value, least..=most).step_by(1.0).show_value(false));
             r.on_hover_text("In px at the default HUD size; it grows and shrinks with the tape");
@@ -196,11 +211,7 @@ fn bands(ui: &mut Ui, p: &View) {
     px(ui, "Width", true, &mut b.width, WIDTHS);
     let usual = SpeedBands::default();
     let hint = "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width";
-    if ui
-        .add_enabled(b != usual, egui::Button::new("Default airspeed colors"))
-        .on_hover_text(hint)
-        .clicked()
-    {
+    if ui.add_enabled(b != usual, wide(ui, "Default airspeed colors")).on_hover_text(hint).clicked() {
         b = usual;
     }
     if b != saved {
@@ -213,7 +224,7 @@ fn limit(ui: &mut Ui, p: &View, name: &str, hint: &str, speed: Option<f64>, l: &
     let name_here = |n: &str| tapes::speed_param(n, p).map_or_else(|| n.to_string(), |s| s.0.to_string());
     let own = l.from == From::Value;
     ui.horizontal(|ui| {
-        let r = ui.add_sized([NAME, 22.0], egui::Label::new(name).halign(egui::Align::Min));
+        let r = named(ui, NAME, name);
         r.on_hover_text(hint);
         let text = if own { "Enter a speed".into() } else { name_here(&l.param) };
         let list = ComboBox::from_id_salt(name).selected_text(text).width(COLUMN - NAME - 40.0).truncate();
@@ -267,7 +278,7 @@ fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
         "What the autopilot is flying to: a green bar from the current value, and a marker at the target.",
     ));
     ui.horizontal(|ui| {
-        ui.add_sized([70.0, 22.0], egui::Label::new("Marker").halign(egui::Align::Min));
+        named(ui, 70.0, "Marker");
         ui.add_enabled_ui(t.show_marker, |ui| {
             let name = |s| if s == Shape::Tick { "Tick" } else { "Chevron" };
             ComboBox::from_id_salt("shape").selected_text(name(t.shape)).width(100.0).show_ui(ui, |ui| {
@@ -282,7 +293,7 @@ fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
     ui.checkbox(&mut t.show_bar, "Show bar");
     px(ui, "Bar width", t.show_bar, &mut t.width, WIDTHS);
     let usual = *pick(&mut Targets::default());
-    if ui.add_enabled(*t != usual, egui::Button::new(format!("Default {of} target marker"))).clicked() {
+    if ui.add_enabled(*t != usual, wide(ui, format!("Default {of} target marker"))).clicked() {
         *t = usual;
     }
     if all != saved {
@@ -351,7 +362,7 @@ impl Angles {
         for (i, (name, color, uses, hint)) in rows.into_iter().enumerate() {
             ui.horizontal(|ui| {
                 swatch(ui, super::super::pen::hex(color));
-                ui.add_sized([82.0, 22.0], egui::Label::new(name).halign(egui::Align::Min)).on_hover_text(hint);
+                named(ui, 82.0, name).on_hover_text(hint);
                 let mut text = self.typed[i].clone().unwrap_or_else(|| uses.to_string());
                 let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(48.0)).on_hover_text(hint);
                 if r.changed() {
@@ -371,7 +382,7 @@ impl Angles {
         }
         ui.horizontal(|ui| {
             swatch(ui, super::super::pen::hex(0x0000ff));
-            ui.add_sized([82.0, 22.0], egui::Label::new("Blue below").halign(egui::Align::Min));
+            named(ui, 82.0, "Blue below");
             ui.label(format!("{}°", saved.green));
         });
         if done {
@@ -389,7 +400,7 @@ impl Angles {
             wrong(ui, e);
         }
         let hint = "Back to Mission Planner's angles (0°, 15.6°, 25°)";
-        let r = ui.add_enabled(saved != Zones::default(), egui::Button::new("Default angles"));
+        let r = ui.add_enabled(saved != Zones::default(), wide(ui, "Default angles"));
         if r.on_hover_text(hint).clicked() {
             ZONES.reset();
             *self = Self::default();
@@ -431,7 +442,7 @@ impl Horizons {
             ui.checkbox(&mut h.show_horizon_line, "Horizon line");
         });
         let plain = h.plain();
-        let default = ui.add_enabled(h != plain, egui::Button::new("Default colors"));
+        let default = ui.add_enabled(h != plain, wide(ui, "Default colors"));
         if default.on_hover_text("Back to the default colors").clicked() {
             h = plain;
         }

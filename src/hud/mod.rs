@@ -65,6 +65,8 @@ pub struct Hud {
 #[derive(Clone, Copy, PartialEq)]
 enum Behind {
     Horizon,
+    /// Video: not in a browser.
+    #[cfg(not(target_arch = "wasm32"))]
     Picture,
     /// Its own, for want of the scene that belongs there.
     NoScene,
@@ -125,6 +127,7 @@ impl Hud {
     }
 
     /// Over a picture (`there`: while there is one), which doesn't turn with it.
+    #[cfg(not(target_arch = "wasm32"))]
     fn over_picture(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, there: bool) -> Option<Panel> {
         self.show(ui, rect, v, message, if there { Behind::Picture } else { Behind::Horizon })
     }
@@ -177,8 +180,8 @@ impl Hud {
         let now = Instant::now();
         let smooth = motion::hud_smoothing();
         let (angles, attitude_only) = match behind {
-            Behind::Horizon | Behind::Picture | Behind::NoScene => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
             Behind::View(angles) => (angles, v.is_none()),
+            _ => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
         };
         let angles = angles.map(|a| a as f32);
         let mut heading = v.map_or(if attitude_only { angles[2].rem_euclid(360.0) } else { 0.0 }, |v| v.heading);

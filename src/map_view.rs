@@ -426,48 +426,33 @@ impl MapView {
     /// then the HUD has its own horizon. What was clicked on the HUD.
     pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
         self.mission.show(false);
-        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
-        let ppp = f64::from(ui.ctx().pixels_per_point());
-        self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
         self.set_three_d(true, w, ui.ctx());
         let known = cx.vehicle.is_some_and(|v| !crate::hud::draw::no_position(v));
         let pose = self.pose_3d(w, Instant::now()).filter(|_| known);
+        // Whose pictures these are has a line of its own under the HUD, which is full.
+        let credit = if pose.is_some() { self.credits(&w.plugins) } else { Vec::new() };
+        let strip = if credit.is_empty() { 0.0 } else { map_ui::cursor::STRIP };
+        let size = ui.available_size();
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let (rect, response) = ui.allocate_exact_size(egui::vec2(size.x, (size.y - strip).max(1.0)), Sense::hover());
+        let ppp = f64::from(ui.ctx().pixels_per_point());
+        self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
         if pose.is_some() {
             self.ui_3d(w, ui, &response, ppp, plan, cx);
         }
         let clicked = cx.hud.0.over_scene(ui, rect, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
         ui.scope(|ui| {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-            if pose.is_some() {
-                self.folded_credits(w, ui, rect);
-            }
             self.layers_button(ui, rect, plan.mode(), &w.offer);
         });
+        if !credit.is_empty() {
+            let (line, _) = ui.allocate_exact_size(egui::vec2(size.x, strip), Sense::hover());
+            map_ui::cursor::credit_strip(ui, line, &credit);
+        }
         if self.map_type != self.keys.map_type.get() && self.map_type != sources::SAVED.get() {
             self.keys.map_type.set(&self.map_type);
         }
         clicked
-    }
-
-    /// Whose pictures these are, behind a button under Layers: the HUD is full.
-    fn folded_credits(&self, w: &MapWorld, ui: &mut egui::Ui, rect: egui::Rect) {
-        let credit = self.credits(&w.plugins);
-        if credit.is_empty() {
-            return;
-        }
-        let id = ui.scope_id().with("credits open");
-        let open = ui.data(|d| d.get_temp(id)).unwrap_or(false);
-        let at = egui::Rect::from_min_size(rect.min + egui::vec2(15.0, 44.0), Vec2::splat(18.0));
-        let r = ui.interact(at, id, Sense::click()).on_hover_text("Whose maps and terrain these are");
-        let color = Color32::from_gray(if r.hovered() || open { 255 } else { 210 });
-        ui.painter().circle(at.center(), 8.0, Color32::from_black_alpha(130), Stroke::new(1.0, color));
-        ui.painter().text(at.center(), Align2::CENTER_CENTER, "i", FontId::proportional(12.0), color);
-        if r.clicked() {
-            ui.data_mut(|d| d.insert_temp(id, !open));
-        }
-        if open {
-            map_ui::cursor::credit_line(ui, rect, &credit);
-        }
     }
 
     /// A map opened beside another starts with what that one shows.

@@ -39,25 +39,63 @@ pub struct Cursor {
 
 /// Whose pictures these are, along the bottom of `rect`; where it was drawn.
 pub fn credit_line(ui: &Ui, rect: Rect, credit: &[Part]) -> Rect {
-    let text = Color32::from_gray(230);
     let back = Color32::from_rgba_unmultiplied(20, 22, 24, 179);
-    let p = ui.painter();
     // Short of what is bottom right (the Terrain overlay's colors).
+    let g = ui.painter().layout_job(credit_job(credit, rect.width() - (rect.width() * 0.4).min(170.0)));
+    let r = Rect::from_min_size(pos2(rect.left(), rect.bottom() - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
+    ui.painter().rect_filled(r, 0.0, back);
+    let (links, link) = credit_links(ui, r, &g, credit);
+    if let Some(url) = link {
+        links.on_hover_text(url);
+    }
+    r
+}
+
+/// How high `credit_strip` is.
+pub const STRIP: f32 = 16.0;
+
+/// Whose pictures these are, on one line that fills `rect`: what doesn't fit is in its tooltip, with
+/// the links.
+pub fn credit_strip(ui: &Ui, rect: Rect, credit: &[Part]) {
+    ui.painter().rect_filled(rect, 0.0, Color32::from_rgb(20, 22, 24));
+    let mut job = credit_job(credit, rect.width() - 8.0);
+    (job.wrap.max_rows, job.wrap.break_anywhere) = (1, true);
+    let g = ui.painter().layout_job(job);
+    credit_links(ui, rect, &g, credit).0.on_hover_ui(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (s, link) in credit {
+                if link.is_empty() {
+                    ui.label(&**s);
+                } else {
+                    ui.hyperlink_to(&**s, *link);
+                }
+            }
+        });
+    });
+}
+
+const CREDIT_TEXT: Color32 = Color32::from_gray(230);
+
+fn credit_job(credit: &[Part], width: f32) -> LayoutJob {
     let mut job = LayoutJob::default();
-    job.wrap.max_width = rect.width() - (rect.width() * 0.4).min(170.0);
+    job.wrap.max_width = width;
     for (s, link) in credit {
-        let mut format = TextFormat::simple(FontId::proportional(10.0), text);
+        let mut format = TextFormat::simple(FontId::proportional(10.0), CREDIT_TEXT);
         if !link.is_empty() {
-            format.underline = Stroke::new(1.0, text.gamma_multiply(0.6));
+            format.underline = Stroke::new(1.0, CREDIT_TEXT.gamma_multiply(0.6));
         }
         job.append(s, 0.0, format);
     }
-    let g = p.layout_job(job);
-    let r = Rect::from_min_size(pos2(rect.left(), rect.bottom() - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
-    p.rect_filled(r, 0.0, back);
+    job
+}
+
+/// Draws the credit in `r`, its links clickable; the link under the mouse.
+fn credit_links(ui: &Ui, r: Rect, g: &Arc<egui::Galley>, credit: &[Part]) -> (egui::Response, Option<&'static str>) {
     let at = r.min + vec2(4.0, 2.0);
     let links = ui.interact(r, ui.scope_id().with("credit"), egui::Sense::click());
-    let link = links.hover_pos().and_then(|m| {
+    let on = links.hover_pos().filter(|m| m.x <= at.x + g.size().x);
+    let link = on.and_then(|m| {
         let mut i: usize = g.cursor_from_pos(m - at).index.into();
         let part = credit.iter().find(|(s, _)| {
             let n = s.chars().count();
@@ -67,14 +105,12 @@ pub fn credit_line(ui: &Ui, rect: Rect, credit: &[Part]) -> Rect {
         });
         part.map(|p| p.1).filter(|l| !l.is_empty())
     });
-    p.galley(at, g, text);
-    if let Some(url) = link {
-        let r = links.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(url);
-        if r.clicked() {
-            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-        }
+    ui.painter().galley(at, g.clone(), CREDIT_TEXT);
+    let Some(url) = link else { return (links, None) };
+    if links.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
     }
-    r
+    (links.on_hover_cursor(egui::CursorIcon::PointingHand), link)
 }
 
 impl Cursor {

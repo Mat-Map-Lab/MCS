@@ -163,7 +163,7 @@ fn row(ui: &mut Ui, w: &Widget, p: &Placement, chosen: bool) -> (Response, bool)
 fn scale_row(ui: &mut Ui, name: &str, value: f64, most: f64) -> Option<f64> {
     let mut v = value;
     ui.horizontal(|ui| {
-        ui.add_sized([52.0, 20.0], egui::Label::new(name).halign(Align::Min));
+        fields::named(ui, 52.0, name);
         ui.spacing_mut().slider_width = 130.0;
         let slider = Slider::new(&mut v, MIN_SCALE..=most).step_by(0.05).show_value(false);
         let r = ui.add(slider.clamping(egui::SliderClamping::Never));
@@ -283,7 +283,7 @@ impl Editor {
             ] {
                 ui.label(name);
                 let mut n = share * 100.0;
-                let r = units::Input::plain().width(38.0).range(0.0, 100.0).ui(ui, (id, name), &mut n);
+                let r = units::Input::plain().width(44.0).range(0.0, 100.0).ui(ui, (id, name), &mut n);
                 if r.on_hover_text(hint).changed() {
                     layout::change(id, |p| *(if across { &mut p.x } else { &mut p.y }) = n / 100.0);
                 }
