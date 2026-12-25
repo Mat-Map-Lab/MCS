@@ -71,7 +71,7 @@ web-sys = { version = "0.3", features = [
     "Url",
     "Window",
 ] }
-wgpu = { version = "30", default-features = false, features = ["webgl"] }
+wgpu = { version = "31", default-features = false, features = ["webgl"] }
 
 # Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
 # version the GPU library already brings.
