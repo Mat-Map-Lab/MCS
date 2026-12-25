@@ -142,12 +142,14 @@ enum P {
     Extra,
     Expected,
     Runways,
+    /// What Antenna LOS finds blocked of the path: over all other lines (`PlanLayer::blocked`).
+    Blocked,
     /// No lines of their own: the path's points; tags and marks.
     Geometry,
     Pins,
     Marks,
 }
-const PARTS: usize = 13;
+const PARTS: usize = 14;
 
 #[derive(Default)]
 struct Part {
@@ -393,9 +395,11 @@ impl PlanLayer {
         if self.los_of.as_ref().map(Arc::as_ptr) != found.map(Arc::as_ptr) {
             self.los_of = found.cloned();
             self.parts[P::Path as usize].of = None;
+            self.parts[P::Blocked as usize].of = None;
         }
         let path = key((g, self.emphasis[0], of(quiet[0], zoomed), theme.los_overlap));
         self.part(P::Path, path, &now, Self::path);
+        self.part(P::Blocked, key(g), &now, Self::blocked_path);
         self.part(P::Extra, key((g, of(!a.extra.is_empty(), zoomed))), &now, Self::extra);
 
         // Not worked out before a map asks for it.
@@ -466,9 +470,15 @@ impl PlanLayer {
         }
     }
 
-    /// The lines, in the order to draw them.
+    /// The lines, in the order to draw them; all but `blocked`.
     pub fn tracks(&self) -> impl Iterator<Item = &Track> {
-        self.parts.iter().flat_map(|p| &p.tracks)
+        let parts = self.parts.iter().enumerate().filter(|(i, _)| *i != P::Blocked as usize);
+        parts.flat_map(|(_, p)| &p.tracks)
+    }
+
+    /// What Antenna LOS finds blocked: to be drawn after every other line of the map.
+    pub fn blocked(&self) -> impl Iterator<Item = &Track> {
+        self.parts[P::Blocked as usize].tracks.iter()
     }
 
     pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
@@ -627,9 +637,13 @@ impl PlanLayer {
         let sight = self.los_of.as_ref().filter(|f| !f.lines.is_empty());
         if let Some(f) = sight {
             let under = if f.checked.gaps { self.plain_path(now) } else { Vec::new() };
-            return under.into_iter().chain(sight::tracks(f, now)).collect();
+            return under.into_iter().chain(sight::tracks(f, now).0).collect();
         }
         self.plain_path(now)
+    }
+
+    fn blocked_path(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        self.los_of.as_ref().map_or_else(Vec::new, |f| sight::tracks(f, now).1)
     }
 
     fn plain_path(&self, now: &Now) -> Vec<Track> {
