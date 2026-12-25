@@ -10,6 +10,7 @@ pub mod icons;
 pub mod jump;
 pub mod layers;
 pub mod measure;
+pub mod quick_click;
 pub mod vehicles;
 pub mod wind;
 
