@@ -20,9 +20,12 @@ const AUTO: Key<bool> = Key::new("setup.accel.autoContinue", || false);
 /// How far from the ideal attitude (degrees) still counts as "in position". The autopilot only
 /// needs the vehicle roughly there and still.
 const TOLERANCE: f32 = 30.0;
-/// Held still: roll and pitch moved less than this (degrees) for [`HOLD`].
+/// Held still: tilted less than this (degrees) for [`HOLD`].
 const STILL: f32 = 3.0;
 const HOLD: Duration = Duration::from_millis(2000);
+/// Without a new attitude for longer than this, nobody knows whether it is still. A slow link
+/// (one a second) may lose a message.
+const SILENT: Duration = Duration::from_millis(2500);
 
 fn label(p: AccelPosition) -> &'static str {
     match p {
@@ -60,24 +63,55 @@ fn in_position(p: AccelPosition, roll: f32, pitch: f32) -> bool {
     }
 }
 
-/// The attitude lately: when, roll, pitch.
+/// Which way is down, seen from the vehicle, for a roll and pitch in degrees. Unlike the two
+/// angles it doesn't jump: not where roll goes from 180 to -180 (upside down), nor where roll
+/// means nothing (nose up / down).
+fn down(roll: f32, pitch: f32) -> [f32; 3] {
+    let ((sr, cr), (sp, cp)) = (roll.to_radians().sin_cos(), pitch.to_radians().sin_cos());
+    [-sp, sr * cp, cr * cp]
+}
+
+/// The attitude lately, as the messages brought it: the vehicle, and for each when it arrived
+/// and [`down`].
 #[derive(Default)]
-struct Held(Vec<(Instant, f32, f32)>);
+struct Held {
+    sysid: u8,
+    samples: Vec<(Instant, [f32; 3])>,
+}
 
 impl Held {
-    fn add(&mut self, now: Instant, roll: f32, pitch: f32) {
-        self.0.retain(|s| now - s.0 <= HOLD);
-        self.0.push((now, roll, pitch));
+    /// The attitude that arrived at `at`; the same one again changes nothing.
+    fn add(&mut self, sysid: u8, at: Instant, roll: f32, pitch: f32) {
+        let last = self.samples.last().map(|s| s.0);
+        if self.sysid == sysid && last == Some(at) {
+            return;
+        }
+        // Another vehicle, or nothing known of the time between: from the start.
+        if self.sysid != sysid || last.is_some_and(|last| at - last > SILENT) {
+            self.samples.clear();
+        }
+        self.sysid = sysid;
+        self.samples.push((at, down(roll, pitch)));
+        // One at least [`HOLD`] old stays, however far apart they arrive.
+        while self.samples.get(1).is_some_and(|s| at - s.0 >= HOLD) {
+            self.samples.remove(0);
+        }
     }
 
-    /// Still for the whole time: the samples cover it and stay together.
+    /// Still from the first message to the last, at least [`HOLD`] apart, and the last is recent.
     fn still(&self, now: Instant) -> bool {
-        let last: Vec<_> = self.0.iter().filter(|s| now - s.0 <= HOLD).collect();
-        let span = |of: fn(&(Instant, f32, f32)) -> f32| {
-            let (lo, hi) = last.iter().fold((f32::MAX, f32::MIN), |(lo, hi), s| (lo.min(of(s)), hi.max(of(s))));
-            hi - lo
+        let (Some(first), Some(last)) = (self.samples.first(), self.samples.last()) else {
+            return false;
         };
-        last.first().is_some_and(|s| now - s.0 >= HOLD.mul_f32(0.8)) && span(|s| s.1) < STILL && span(|s| s.2) < STILL
+        let near = STILL.to_radians().cos();
+        let together = |a: &[f32; 3], b: &[f32; 3]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>() > near;
+        now - last.0 <= SILENT
+            && last.0 - first.0 >= HOLD
+            && self
+                .samples
+                .iter()
+                .enumerate()
+                .all(|(i, a)| self.samples[i + 1..].iter().all(|b| together(&a.1, &b.1)))
     }
 }
 
@@ -87,8 +121,6 @@ pub struct Accel {
     /// The first command: the messages from then on are shown.
     since: Option<Instant>,
     held: Held,
-    /// The telemetry `held` last took.
-    version: u64,
     /// "Done" was sent by itself for this position: once each time it is asked for.
     sent: Option<AccelPosition>,
     /// Vehicles whose success was noted as needing a restart: their state still says so after it.
@@ -208,10 +240,8 @@ impl Accel {
             _ => None,
         };
         let now = Instant::now();
-        let version = cx.snapshot.map_or(0, |s| s.version);
-        if version != self.version {
-            self.version = version;
-            self.held.add(now, v.roll, v.pitch);
+        if let Some(at) = v.attitude_at() {
+            self.held.add(v.sysid, at, v.roll, v.pitch);
         }
         let matched = current.is_some_and(|p| in_position(p, v.roll, v.pitch));
         let still = self.held.still(now);
@@ -396,15 +426,65 @@ mod tests {
         }
     }
 
+    /// Attitudes (ms, roll, pitch) from one vehicle; still at `now` ms?
+    fn still(samples: &[(u64, f32, f32)], now: u64) -> bool {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut held = Held::default();
+        samples.iter().for_each(|(ms, roll, pitch)| held.add(1, at(*ms), *roll, *pitch));
+        held.still(at(now))
+    }
+
     #[test]
     fn still_needs_the_whole_time() {
-        let now = Instant::now() + Duration::from_secs(60);
-        let ago = |ms| now - Duration::from_millis(ms);
-        let of = |s: &[(u64, f32)]| Held(s.iter().map(|(ms, roll)| (ago(*ms), *roll, 0.0)).collect()).still(now);
-        assert!(of(&[(1900, 0.0), (900, 2.0), (0, 1.0)]));
-        assert!(!of(&[(900, 0.0), (0, 0.0)]), "too short");
-        assert!(!of(&[(1900, 0.0), (900, 4.0), (0, 0.0)]), "moved");
-        assert!(!of(&[]));
+        assert!(still(&[(0, 0.0, 0.0), (1000, 2.0, 0.0), (2000, 1.0, 0.0)], 2000));
+        assert!(!still(&[(0, 0.0, 0.0), (1900, 0.0, 0.0)], 2100), "too short, and waiting adds nothing");
+        assert!(!still(&[(0, 0.0, 0.0), (1000, 4.0, 0.0), (2000, 0.0, 0.0)], 2000), "rolled");
+        assert!(!still(&[(0, 0.0, 0.0), (1000, 0.0, 4.0), (2000, 0.0, 0.0)], 2000), "pitched");
+        assert!(
+            still(&[(0, 9.0, 0.0), (1000, 0.0, 0.0), (2000, 0.0, 0.0), (3000, 0.0, 0.0)], 3000),
+            "moved before"
+        );
+        assert!(!still(&[], 0));
+    }
+
+    #[test]
+    fn slow_attitude_is_enough_and_none_is_not() {
+        // One a second, a little late, one lost: still all along.
+        let slow = [(0, 0.0, 0.0), (1100, 0.0, 0.0), (2050, 0.0, 0.0), (4200, 0.0, 0.0), (5100, 0.0, 0.0)];
+        for now in (2050..7600).step_by(50) {
+            let heard: Vec<_> = slow.into_iter().filter(|s| s.0 <= now).collect();
+            assert!(still(&heard, now), "at {now} ms");
+        }
+        assert!(!still(&slow, 7700), "none for too long");
+        assert!(!still(&[(0, 0.0, 0.0), (2000, 0.0, 0.0), (6000, 0.0, 0.0)], 6000), "unknown between");
+        // The same message seen in many frames counts once; another vehicle's don't count.
+        let now = Instant::now();
+        let mut held = Held::default();
+        (0..100).for_each(|_| held.add(1, now, 0.0, 0.0));
+        assert_eq!(held.samples.len(), 1);
+        held.add(2, now + HOLD, 0.0, 0.0);
+        assert!(!held.still(now + HOLD));
+    }
+
+    #[test]
+    fn still_where_roll_jumps() {
+        assert!(still(&[(0, 179.8, 0.0), (1000, -179.9, 0.0), (2000, 179.9, 0.0)], 2000), "upside down");
+        assert!(still(&[(0, 10.0, 89.5), (1000, -120.0, 89.6), (2000, 90.0, 89.5)], 2000), "nose up");
+        assert!(!still(&[(0, 178.0, 0.0), (1000, -178.0, 0.0), (2000, 178.0, 0.0)], 2000), "4 degrees");
+    }
+
+    #[test]
+    fn without_new_attitude_it_isnt_still() {
+        let mut b = Bench::new(true, "AHRS_TRIM_X 0.0");
+        b.open(Page::Accel);
+        b.click("Calibrate Accel");
+        b.until(|b| b.shows("✓ In position and still"));
+        // Everything else goes on arriving.
+        b.world(|w: &mut World| w.no_attitude = true);
+        b.until(|b| b.shows("✓ In position: hold it still"));
+        b.world(|w: &mut World| w.no_attitude = false);
+        b.until(|b| b.shows("✓ In position and still"));
     }
 
     #[test]
