@@ -5,8 +5,8 @@
 #
 # In phases, each a step of the job, so that one that never ends is named even without its log: old,
 # update, start, remove, portable. MCS 0.10.0, the last with the old installer, then this one over it: one MCS stays, where it was,
-# with the user's files untouched; it starts; it opens .mission files; it uninstalls and leaves
-# those files. Then the portable zip starts too, offline.
+# with the user's files untouched; its screens are as they should be (scripts/try-screens.mjs); it opens .mission files; it uninstalls and leaves
+# those files. Then the portable zip's screens too, offline.
 param(
   [Parameter(Mandatory)][ValidateSet('old', 'update', 'start', 'remove', 'portable')][string]$Phase,
   [Parameter(Mandatory)][string]$Package,
@@ -46,23 +46,14 @@ function Shortcuts {
   'Programs', 'CommonPrograms', 'DesktopDirectory', 'CommonDesktopDirectory' |
     ForEach-Object { Get-ChildItem ([Environment]::GetFolderPath($_)) -Recurse -Filter 'MCS*.lnk' }
 }
-# Draws the window with Windows' software GPU and saves a picture of it.
-function Start-Mcs([string]$exe, [string]$picture) {
-  $dir = (New-Item -ItemType Directory -Force (Join-Path $work ([guid]::NewGuid()))).FullName
-  Set-Content -Path "$dir\network.json" -Value '{"state":"off"}' -Encoding ascii
-  $env:MCS_NETWORK_FILE = "$dir\network.json"
-  $env:MCS_NATIVE_LAYOUT = "$dir\layout.json"
-  $env:MCS_NATIVE_SETTINGS = "$dir\settings.json"
-  $env:MCS_NATIVE_LOG = "$dir\app.log"
-  $env:MCS_LOGIC_FILE = "$dir\logic.json"
-  $env:MCS_SERVICES_DIR = "$dir\services"
-  $env:MCS_DATA_DIR = "$dir\data"
-  $clock = [Diagnostics.Stopwatch]::StartNew()
-  try { Run $exe "--fake-tiles --screen flight --screenshot `"$picture`"" }
-  catch { Get-Content "$dir\app.log" -ErrorAction SilentlyContinue; throw }
-  $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
-  # A window that stayed empty makes a picture of a few kB.
-  Check "it draws its window ($seconds s from start to end)" ((Test-Path $picture) -and (Get-Item $picture).Length -gt 20000)
+# Every screen by its texts, a vehicle, a plan, a log and the bundled simulator, drawn with Windows'
+# software GPU; a picture of each in the folder.
+function Test-Screens([string]$exe, [string]$pictures) {
+  # GitHub's desktop is 1024 x 768; MCS's whole window is 1600 x 900, and in a smaller one some tabs are
+  # only in a menu.
+  Set-DisplayResolution -Width 1920 -Height 1080 -Force
+  & node "$PSScriptRoot\..\..\scripts\try-screens.mjs" $exe $pictures --simulator
+  Check 'its screens are as they should be' ($LASTEXITCODE -eq 0)
 }
 
 $setup = (Get-Item "$Package\nsis\MCS_*_x64-setup.exe").FullName
@@ -128,7 +119,7 @@ switch ($Phase) {
     Run "$folder\bin\mcs-convert.exe" '--help'
     Run "$folder\bin\mcs-flash.exe" '--help'
   }
-  'start' { Start-Mcs "$($was.folder)\mcs.exe" "$Out\installed.png" }
+  'start' { Test-Screens "$($was.folder)\mcs.exe" "$Out\installed" }
   'remove' {
     $folder = $was.folder; $classes = "$($was.hive)\Software\Classes"
     # ---- removed
@@ -145,7 +136,7 @@ switch ($Phase) {
     Expand-Archive "$Package\portable\MCS_${Version}_x64-portable.zip" "$work\portable"
     $portable = "$work\portable\MCS_${Version}_x64-portable"
     Check 'the portable MCS starts offline' ((Get-Content "$portable\mcs-policy.json" -Raw | ConvertFrom-Json).network.value -eq 'off')
-    Start-Mcs "$portable\mcs.exe" "$Out\portable.png"
+    Test-Screens "$portable\mcs.exe" "$Out\portable"
   }
 }
 Write-Host "Passed: $Phase"
