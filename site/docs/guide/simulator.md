@@ -53,6 +53,7 @@ The simulator also ends when you close MCS.
 | **Ground altitude**          | Height of the ground there, above mean sea level. Leave it empty to use MCS's terrain data.                                                  |
 | **Heading (°)**              | The direction the vehicle faces at the start.                                                                                                |
 | **Speed-up**                 | Runs the simulation at 1×, 2×, 3×, 5× or 10×.                                                                                                |
+| **TCP port**                 | The port the simulator listens on for MCS, normally 5760. Change it when another program uses that port.                                     |
 | **Reset parameters**         | Starts with default parameters again.                                                                                                        |
 | **Re-download simulator**    | Downloads the simulator again at the next start, even if it is already on this PC.                                                           |
 
@@ -119,7 +120,9 @@ These two options are for people who build ArduPilot themselves.
 Read the **Simulator Log** panel. It lists each step, the exact command MCS ran, and the
 simulator's last lines if it stopped.
 
-- **It could not open TCP 5760.** MCS always reaches its simulator on that port. Close any other
-  simulator, such as one started from Mission Planner, and try again.
+- **TCP port 5760 is already used by another program.** Often this is another simulator, such as one
+  started from Mission Planner. Close it, or set the **TCP port** the message suggests and press
+  **Start** again. A simulator also uses the ports 2 and 3 after its own (5762 and 5763 for 5760), so
+  leave 10 between two simulators: 5760 and 5770, for example.
 - **A download failed.** Check that MCS is online, or use a stable vehicle that comes with MCS.
 - **Windows Firewall asks about the simulator.** MCS talks to it inside your PC, so you can cancel.

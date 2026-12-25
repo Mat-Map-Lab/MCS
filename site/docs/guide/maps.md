@@ -257,6 +257,8 @@ map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, 
 **Synthetic Vision** puts the terrain, as seen from the vehicle, behind the HUD. Right-click the **HUD** tab and pick it
 under **Tab settings › Background**. To keep the plain HUD too, add another HUD first: each has its own background.
 
+Click the **i** in the bottom left corner to see whose maps and terrain are shown; click it again to fold them away.
+
 ![Synthetic Vision: the HUD over 3D terrain, with the mission path ahead](./images/maps/synthetic-vision.webp)
 
 ::: warning

@@ -290,15 +290,7 @@ fn split_off(tree: &mut Tree<Pane>, host: TileId, pane: TileId, dir: LinearDir, 
     let parent = tree.tiles.parent_of(host);
     let tabs = tree.tiles.insert_tab_tile(vec![pane]);
     let both = split(&mut tree.tiles, dir, (host, share), (tabs, 1.0 - share));
-    match parent.and_then(|id| tree.tiles.get_mut(id)) {
-        Some(Tile::Container(c)) => {
-            let _ = c.replace_child(host, both);
-            if let Container::Linear(l) = c {
-                l.shares.replace_with(host, both);
-            }
-        }
-        _ => tree.root = Some(both),
-    }
+    crate::tile_drop::swap(tree, parent, host, both);
 }
 
 pub struct Dock {
@@ -354,6 +346,7 @@ pub(crate) fn read_tree(id: egui::Id, v: Value, mission: bool) -> Option<Tree<Pa
             tree.remove_recursively(*tile);
         }
     }
+    crate::tile_drop::no_split_tabs(&mut tree);
     Some(tree)
 }
 

@@ -486,6 +486,8 @@ impl InstallFirmware {
                 ui.selectable_value(&mut self.release, FirmwareRelease::Version(v.clone()), v);
             }
         });
+        // The label goes with it.
+        kit::wrap(ui, 440.0);
         ui.label("Board");
         self.board_select(ui, "firmware board", 386.0, "Firmware list not available", true);
     }
@@ -503,6 +505,8 @@ impl InstallFirmware {
         };
         let chosen = self.platform.as_ref().and_then(|p| list?.iter().find(|b| b.platform == *p));
         let shown = chosen.map_or_else(|| none.to_owned(), name);
+        // A row of its own can still be too short for it.
+        let width = width.min(ui.available_size_before_wrap().x.max(120.0));
         ui.add_enabled_ui(list.is_some(), |ui| {
             combo(id, &shown, width).show_ui(ui, |ui| {
                 ui.selectable_value(&mut self.platform, None, none);

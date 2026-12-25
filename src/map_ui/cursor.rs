@@ -51,28 +51,38 @@ pub fn credit_line(ui: &Ui, rect: Rect, credit: &[Part]) -> Rect {
     r
 }
 
-/// How high `credit_strip` is.
-pub const STRIP: f32 = 16.0;
+/// The side of `credit_fold`'s button; the HUD over the pictures leaves it free.
+pub const FOLD: f32 = 20.0;
 
-/// Whose pictures these are, on one line that fills `rect`: what doesn't fit is in its tooltip, with
-/// the links.
-pub fn credit_strip(ui: &Ui, rect: Rect, credit: &[Part]) {
-    ui.painter().rect_filled(rect, 0.0, Color32::from_rgb(20, 22, 24));
-    let mut job = credit_job(credit, rect.width() - 8.0);
-    (job.wrap.max_rows, job.wrap.break_anywhere) = (1, true);
-    let g = ui.painter().layout_job(job);
-    credit_links(ui, rect, &g, credit).0.on_hover_ui(|ui| {
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for (s, link) in credit {
-                if link.is_empty() {
-                    ui.label(&**s);
-                } else {
-                    ui.hyperlink_to(&**s, *link);
-                }
-            }
-        });
-    });
+/// Whose pictures these are, behind an "i" in the bottom left corner of `rect`: a click shows them
+/// beside it, another folds them again.
+pub fn credit_fold(ui: &Ui, rect: Rect, credit: &[Part]) {
+    let id = ui.scope_id().with("credit open");
+    let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+    let button = Rect::from_min_size(rect.left_bottom() - vec2(0.0, FOLD), egui::Vec2::splat(FOLD));
+    let r = ui.interact(button, id, egui::Sense::click()).on_hover_text("Whose maps and terrain these are");
+    if r.clicked() {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+    }
+    // Open, it lies over the HUD's elements: one text at a time.
+    let back = Color32::from_rgba_unmultiplied(20, 22, 24, if open { 240 } else { 179 });
+    let p = ui.painter();
+    if open {
+        let g = p.layout_job(credit_job(credit, (rect.width() - FOLD - 8.0).max(40.0)));
+        let size = vec2(g.size().x + 8.0, (g.size().y + 4.0).max(FOLD));
+        let line = Rect::from_min_size(pos2(button.right(), rect.bottom() - size.y), size);
+        p.rect_filled(line.with_min_x(rect.left()), 0.0, back);
+        let (links, link) = credit_links(ui, line, &g, credit);
+        if let Some(url) = link {
+            links.on_hover_text(url);
+        }
+    } else {
+        p.rect_filled(button, 0.0, back);
+    }
+    let color = if r.hovered() || open { Color32::WHITE } else { CREDIT_TEXT };
+    p.circle_stroke(button.center(), 7.0, Stroke::new(1.0, color));
+    p.text(button.center(), egui::Align2::CENTER_CENTER, "i", FontId::proportional(11.0), color);
 }
 
 const CREDIT_TEXT: Color32 = Color32::from_gray(230);
@@ -244,6 +254,19 @@ fn scale(p: &egui::Painter, at: Pos2, m: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folded_credits_open_and_fold_again() {
+        let mut hand = crate::draw::testing::Hand::new(300.0, 200.0);
+        let credit: Vec<Part> = vec![("Terrain: NASA SRTM".into(), "")];
+        let panel = &mut |ui: &mut Ui| credit_fold(ui, ui.max_rect(), &credit);
+        hand.frame(Vec::new(), panel);
+        assert!(hand.shows("i") && !hand.shows("Terrain: NASA SRTM"));
+        hand.click("i", egui::PointerButton::Primary, panel);
+        assert!(hand.shows("Terrain: NASA SRTM"));
+        hand.click("i", egui::PointerButton::Primary, panel);
+        assert!(!hand.shows("Terrain: NASA SRTM"));
+    }
 
     #[test]
     fn round_scales() {

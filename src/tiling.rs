@@ -99,15 +99,7 @@ pub fn split_off(t: &mut Tree<Pane>, tile: TileId, group: TileId) -> TileId {
     let own = t.tiles.insert_tab_tile(vec![tile]);
     let parent = t.tiles.parent_of(group);
     let both = t.tiles.insert_horizontal_tile(vec![group, own]);
-    match parent.and_then(|p| t.tiles.get_mut(p)) {
-        Some(Tile::Container(c)) => {
-            let _ = c.replace_child(group, both);
-            if let Container::Linear(l) = c {
-                l.shares.replace_with(group, both);
-            }
-        }
-        _ => t.root = Some(both),
-    }
+    crate::tile_drop::swap(t, parent, group, both);
     own
 }
 
@@ -147,6 +139,8 @@ pub struct Behavior<'a, F> {
     pub acts: Vec<Act>,
     /// A divider or a tab was moved.
     pub moved: bool,
+    /// Where the bar being drawn keeps its [`Scrolled`].
+    bar: Option<egui::Id>,
     theme: Theme,
 }
 
@@ -164,6 +158,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             reset: None,
             acts: Vec::new(),
             moved: false,
+            bar: None,
             theme: theme::of(ctx),
         }
     }
@@ -271,60 +266,9 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             item(ui, true, &format!("Add another {title}"), "", Act::Copy(tile));
         }
     }
-}
 
-impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
-    fn pane_ui(&mut self, ui: &mut Ui, _id: TileId, p: &mut Pane) -> UiResponse {
-        if self.elsewhere.contains(&p.panel) {
-            ui.painter().rect_filled(ui.max_rect(), 0.0, self.theme.bg_panel);
-            ui.centered_and_justified(|ui| ui.weak(format!("{} is shown in its own window.", p.panel.title())));
-            return UiResponse::None;
-        }
-        let at = Place {
-            panel: p.panel,
-            copy: p.copy.clone(),
-            kind: self.kind.0,
-            screen: self.kind.1,
-        };
-        (self.draw)(ui, &at);
-        UiResponse::None
-    }
-
-    fn tab_title_for_pane(&mut self, p: &Pane) -> egui::WidgetText {
-        self.title(p).into()
-    }
-
-    /// FLIGHT's tabs have no ✕: easy to hit by accident (they close from their menu).
-    fn is_tab_closable(&self, _tiles: &Tiles<Pane>, _id: TileId) -> bool {
-        !self.locked && self.kind.0 != Screen::Flight
-    }
-
-    fn on_tab_close(&mut self, _tiles: &mut Tiles<Pane>, id: TileId) -> bool {
-        self.acts.push(Act::Close(id));
-        false
-    }
-
-    fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, id: TileId, r: egui::Response) -> egui::Response {
-        if self.locked {
-            return r;
-        }
-        if r.clicked_by(egui::PointerButton::Middle) && !self.is_tab_closable(tiles, id) {
-            self.acts.push(Act::Close(id));
-        }
-        let pane = tiles.get_pane(&id).cloned();
-        let siblings = self.groups.values().find(|g| g.iter().any(|t| t.0 == id)).map_or(1, Vec::len);
-        r.context_menu(|ui| {
-            let (title, multi) = pane.as_ref().map_or(("", false), |p| (p.panel.title(), p.panel.is_multi()));
-            self.tab_menu(ui, id, title, multi, siblings < 2);
-            if let Some(p) = pane.as_ref().filter(|p| p.panel == Panel::Hud) {
-                ui.separator();
-                crate::hud::background::menu(ui, &p.copy);
-            }
-        });
-        r
-    }
-
-    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs, _scroll: &mut f32) {
+    /// ▾, and the pop-out's buttons, right of the tabs.
+    fn window_buttons(&mut self, ui: &mut Ui, id: TileId) {
         if self.locked {
             return;
         }
@@ -365,8 +309,108 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
             self.acts.push(Act::PopOut(id));
         }
     }
+}
+
+/// egui_tiles' own, in points per second.
+const SCROLL_SPEED: f32 = 500.0;
+const TAB_BAR: f32 = 34.0;
+
+/// How far a tab bar was scrolled when last drawn.
+#[derive(Clone, Copy, Default)]
+struct Scrolled {
+    /// The width of all its tabs.
+    content: f32,
+    /// How far the tabs have moved, whether or not the left arrow takes room.
+    moved: f32,
+    left_arrow: bool,
+}
+
+impl Scrolled {
+    /// egui_tiles scrolls in steps, past either end and back again: its last step ends there instead.
+    /// `room` is for the tabs and arrows, `arrow` the width of one.
+    fn arrive(self, scroll: &mut f32, room: f32, arrow: f32, step: f32) -> Self {
+        // It shows the left arrow from here on, and counts its width as scrolled.
+        let has_left = |scroll: f32| scroll > TAB_BAR;
+        let moved = *scroll - if self.left_arrow { arrow } else { 0.0 };
+        let end = self.content - room;
+        if end > 0.0 && moved > self.moved + 0.1 && moved + step >= end {
+            *scroll = if self.left_arrow || has_left(end) { end + arrow } else { end };
+        } else if self.left_arrow && moved < self.moved - 0.1 && moved <= step {
+            *scroll = 0.0;
+        }
+        Self {
+            moved,
+            left_arrow: has_left(*scroll),
+            ..self
+        }
+    }
+}
+
+impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
+    fn pane_ui(&mut self, ui: &mut Ui, _id: TileId, p: &mut Pane) -> UiResponse {
+        if self.elsewhere.contains(&p.panel) {
+            ui.painter().rect_filled(ui.max_rect(), 0.0, self.theme.bg_panel);
+            ui.centered_and_justified(|ui| ui.weak(format!("{} is shown in its own window.", p.panel.title())));
+            return UiResponse::None;
+        }
+        let at = Place {
+            panel: p.panel,
+            copy: p.copy.clone(),
+            kind: self.kind.0,
+            screen: self.kind.1,
+        };
+        (self.draw)(ui, &at);
+        UiResponse::None
+    }
+
+    fn tab_title_for_pane(&mut self, p: &Pane) -> egui::WidgetText {
+        self.title(p).into()
+    }
+
+    /// No ✕ on any tab: easy to hit by accident (they close from their menu, or a middle click).
+    fn is_tab_closable(&self, _tiles: &Tiles<Pane>, _id: TileId) -> bool {
+        false
+    }
+
+    fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, id: TileId, r: egui::Response) -> egui::Response {
+        if self.locked {
+            return r;
+        }
+        if r.clicked_by(egui::PointerButton::Middle) {
+            self.acts.push(Act::Close(id));
+        }
+        let pane = tiles.get_pane(&id).cloned();
+        let siblings = self.groups.values().find(|g| g.iter().any(|t| t.0 == id)).map_or(1, Vec::len);
+        r.context_menu(|ui| {
+            let (title, multi) = pane.as_ref().map_or(("", false), |p| (p.panel.title(), p.panel.is_multi()));
+            self.tab_menu(ui, id, title, multi, siblings < 2);
+            if let Some(p) = pane.as_ref().filter(|p| p.panel == Panel::Hud) {
+                ui.separator();
+                crate::hud::background::menu(ui, &p.copy);
+            }
+        });
+        r
+    }
+
+    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs, scroll: &mut f32) {
+        // The tabs scroll in this `ui`. egui_tiles moves them along as an arrow comes or goes; egui would
+        // take that for a pull past the end, spring back, and leave the last tab under the arrow.
+        ui.spacing_mut().scroll.kinetic.rubber_band = false;
+        self.window_buttons(ui, id);
+        let bar = ui.make_persistent_id((id, "scrolled"));
+        self.bar = Some(bar);
+        let before = ui.data(|d| d.get_temp::<Scrolled>(bar)).unwrap_or_default();
+        let step = ui.input(|i| i.stable_dt).min(0.1) * SCROLL_SPEED;
+        let arrow = TAB_BAR + ui.spacing().item_spacing.x;
+        let now = before.arrive(scroll, ui.available_width(), arrow, step);
+        ui.data_mut(|d| d.insert_temp(bar, now));
+    }
 
     fn tab_bar_trailing_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs) {
+        let width = ui.min_size().x;
+        if let Some(bar) = self.bar {
+            ui.data_mut(|d| d.get_temp_mut_or_default::<Scrolled>(bar).content = width);
+        }
         // The bar behind the tabs (egui_tiles makes it, to drag the group by).
         if let Some(bar) = ui.ctx().read_response(ui.scope_id().with("background")).filter(|_| !self.locked) {
             bar.context_menu(|ui| self.window_menu(ui, Some(id)));
@@ -381,8 +425,13 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         !self.locked
     }
 
+    /// The usual arrow: Windows shows egui_tiles' own choice, `Grab`, as the four-way move arrow.
+    fn tab_hover_cursor_icon(&self) -> egui::CursorIcon {
+        egui::CursorIcon::Default
+    }
+
     fn tab_bar_height(&self, _style: &egui::Style) -> f32 {
-        34.0
+        TAB_BAR
     }
 
     fn tab_title_spacing(&self, _visuals: &Visuals) -> f32 {
@@ -409,6 +458,9 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         if s.active { self.theme.text } else { self.theme.text_muted }
     }
 
+    /// [`crate::tile_drop`] draws where it will land.
+    fn paint_drag_preview(&self, _: &Visuals, _: &egui::Painter, _: Option<egui::Rect>, _: egui::Rect) {}
+
     fn drag_preview_stroke(&self, _visuals: &Visuals) -> Stroke {
         Stroke::new(1.0, self.theme.accent)
     }
@@ -421,6 +473,8 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         SimplificationOptions {
             // Every panel keeps its tab: what it is dragged by.
             all_panes_must_have_tabs: self.tabs,
+            // A group dropped on another joins its tabs.
+            flatten_tabs_in_tabs: true,
             ..Default::default()
         }
     }
@@ -429,7 +483,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
 const GAP: f32 = 1.0;
 
 /// How much a tile wants the room of a growing window: its panels' most.
-fn stretch(tiles: &Tiles<Pane>, id: TileId) -> Room {
+pub(crate) fn stretch(tiles: &Tiles<Pane>, id: TileId) -> Room {
     match tiles.get(id) {
         Some(Tile::Pane(p)) => p.panel.room(),
         Some(Tile::Container(c)) => c.children().map(|c| stretch(tiles, *c)).max().unwrap_or(Room::Rest),
@@ -596,7 +650,7 @@ impl Dock {
         let shown = tree.root().is_some_and(|r| tree.tiles.is_visible_in_layout(r));
         let drawn = catch_unwind(AssertUnwindSafe(|| {
             if shown {
-                tree.ui(&mut b, ui);
+                crate::tile_drop::show(&mut tree, &mut b, ui);
             } else {
                 empty(ui, &mut b, &label, tree.root().is_some());
             }
@@ -875,5 +929,88 @@ mod tests {
         );
         resized(&mut d.tree().tiles, root, vec2(2001.0, 800.0), old);
         assert!((sizes(&mut d, old.x)[0] - before[0]).abs() < 0.5);
+    }
+
+    /// The arrows of a tab bar too narrow for its tabs: a click moves them one way only, and the last
+    /// one can be brought out from under the arrow.
+    #[test]
+    fn the_arrow_reaches_the_last_tab() {
+        use egui::{Event, Modifiers, PointerButton, Shape, pos2};
+        let all = [Panel::Quick, Panel::Actions, Panel::DataGraph, Panel::Imu];
+        let last = Panel::Imu.title();
+        let mut bad = Vec::new();
+        // Wide enough for some of a tab between the arrows.
+        for (width, locked) in (185..420).step_by(7).flat_map(|w| [(w, false), (w, true)]) {
+            let mut tiles = Tiles::default();
+            let tabs = all.iter().map(|p| tiles.insert_pane(Pane::from(*p))).collect();
+            let root = tiles.insert_tab_tile(tabs);
+            let mut tree = Tree::new(egui::Id::unique("arrow"), root, tiles);
+            let names = titles(&tree);
+            let ctx = egui::Context::default();
+            theme::set_fonts(&ctx);
+            theme::apply(&ctx, theme::DEFAULT);
+            let (mut frame, mut seen) = (0, Vec::new());
+            let mut go = |events: Vec<Event>, seen: &mut Vec<(f32, f32)>| {
+                frame += 1;
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(width as f32, 200.0))),
+                    time: Some(f64::from(frame) / 60.0),
+                    events,
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut draw = |_: &mut Ui, _: &Place| {};
+                    let mut b = Behavior::new(ui.ctx(), &mut draw, (Screen::Flight, Screen::Flight), &names, locked);
+                    tree.ui(&mut b, ui);
+                });
+                out.textures_delta.clear();
+                for s in &out.shapes {
+                    if let Shape::Text(t) = &s.shape
+                        && t.galley.text() == last
+                    {
+                        let r = t.galley.rect.translate(t.pos.to_vec2());
+                        seen.push((r.left(), s.clip_rect.right() - r.right()));
+                    }
+                }
+            };
+            (0..5).for_each(|_| go(Vec::new(), &mut seen));
+            // Left of the bar's own two buttons, which a locked one doesn't have.
+            let right = width as f32 - if locked { 17.0 } else { 80.0 };
+            let mut turned = 0;
+            for (x, clicks) in [(right, 8), (17.0, 8)] {
+                let pos = pos2(x, 17.0);
+                for _ in 0..clicks {
+                    go(vec![Event::PointerMoved(pos)], &mut seen);
+                    for pressed in [true, false] {
+                        let (button, modifiers) = (PointerButton::Primary, Modifiers::NONE);
+                        let e = Event::PointerButton {
+                            pos,
+                            button,
+                            pressed,
+                            modifiers,
+                        };
+                        go(vec![e], &mut seen);
+                    }
+                    (0..30).for_each(|_| go(Vec::new(), &mut seen));
+                }
+                if x == right {
+                    turned = seen.len();
+                }
+            }
+            let (there, back) = seen.split_at(turned);
+            let most = |s: &[(f32, f32)], way: f32| s.windows(2).map(|w| (w[1].0 - w[0].0) * way).fold(0.0, f32::max);
+            let wrong_way = (most(there, 1.0), most(back, -1.0));
+            let room = there.last().map(|s| s.1);
+            // Tabs that nearly fit are past the end with the first step, before it can be told.
+            let nearly_fit = there.first().is_some_and(|s| s.1 > -1.0);
+            let limit = if nearly_fit { SCROLL_SPEED / 60.0 } else { 1.0 };
+            if wrong_way.0 > limit || wrong_way.1 > 1.0 || room.is_none_or(|r| r < 0.0) {
+                bad.push((width, locked, wrong_way, room));
+            }
+        }
+        assert!(
+            bad.is_empty(),
+            "(width, locked, moved the wrong way going right and left, room right of the last tab): {bad:?}"
+        );
     }
 }

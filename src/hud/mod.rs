@@ -209,6 +209,11 @@ impl Hud {
             over: !own,
             attitude_only,
             position_needed: behind == Behind::NoScene,
+            corner: if matches!(behind, Behind::View(_) | Behind::NoScene) {
+                crate::map_ui::cursor::FOLD
+            } else {
+                0.0
+            },
             editing: false,
             sample: false,
         };

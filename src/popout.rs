@@ -247,7 +247,7 @@ impl Dock {
                     let mut b = Behavior::new(ui.ctx(), &mut draw, (kind, screen), &titles, locked);
                     b.window = Some(p.on_top);
                     b.groups = tiling::groups(&p.tree);
-                    p.tree.ui(&mut b, ui);
+                    crate::tile_drop::show(&mut p.tree, &mut b, ui);
                     if ui.input(|i| i.viewport().close_requested()) {
                         b.acts.push(Act::Return);
                     }

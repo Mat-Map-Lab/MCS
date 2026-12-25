@@ -29,7 +29,7 @@ use crate::mission::holds::{self, HomeMatch};
 use crate::mission::overlay_ui::{self, plural};
 use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
-use crate::mission::{draw, gcs_ui, runway_ui};
+use crate::mission::{gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
 use crate::platform::{self, Ask, Edition, FileDialog, edition};
 use crate::units::{self, Quantity};
@@ -623,7 +623,7 @@ impl MissionPanel {
             ui.strong(format!("SYS {id} · {:?}", target.firmware));
         }
         if target.own_family().is_none() {
-            families(ui, plan);
+            together(ui, "family", |ui| families(ui, plan));
         }
         if edition() != Edition::Planner {
             self.transfers(ui, plan, c, target, k);
@@ -750,7 +750,11 @@ impl MissionPanel {
             self.save(Save::Plan, plan, target, true, &ctx);
         }
         let mut export = None;
-        ui.add_enabled_ui(idle, |ui| {
+        // As one: in a nested `Ui` the button would squeeze into what the row has left, a letter per line.
+        together(ui, "export", |ui| {
+            if !idle {
+                ui.disable();
+            }
             let hint = "Save files for other programs (surveys become plain waypoints; locks and overlays aren't in them)";
             let menu = ui.menu_button("Export ▾", |ui| {
                 let items = [
@@ -931,7 +935,8 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let response = ui.interact(r, ui.scope_id().with(("tab", i)), Sense::click());
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, text));
             let color = match mode {
-                Mode::Mission => draw::PLAN,
+                // Not the plan's cyan on the map: too near Overlay's.
+                Mode::Mission => Color32::from_rgb(0xff, 0xe1, 0x4d),
                 Mode::Fence => Color32::from_rgb(0x3d, 0xdc, 0x84),
                 Mode::Rally => Color32::from_rgb(0xc0, 0x84, 0xfc),
                 Mode::Overlay => Color32::from_rgb(0, 0xe5, 0xff),
@@ -1021,6 +1026,8 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
         plan.redo(k);
     }
     let hint = format!("Remove every item from the {} (Undo brings it back)", noun(k));
+    let size = vec2(62.0, ui.spacing().interact_size.y);
+    room_for(ui, size.x);
     ui.add_enabled_ui(!plan.doc(k).rows().is_empty(), |ui| {
         let ask = Confirm {
             id: ui.scope_id().with(("clear", index(k))),
@@ -1029,7 +1036,7 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
             how: How::As("missionClear"),
             fill: t.danger_dim,
             border: t.danger,
-            size: vec2(62.0, ui.spacing().interact_size.y),
+            size,
         };
         if ask.ui(ui, &hint) {
             plan.clear(k);

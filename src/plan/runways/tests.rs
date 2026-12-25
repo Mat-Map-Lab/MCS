@@ -221,6 +221,22 @@ fn high(p: &Plan, uid: Uid, elev: f64) -> f64 {
     z(p, uid) + 100.0 - elev - tan(3.0) * (-far(p, uid)).max(0.0)
 }
 
+/// The path the 3D map draws is the one held waypoints are on, whatever frame its height is in.
+#[test]
+fn the_glide_path_above_sea_level() {
+    let (mut p, id, a, _) = glide();
+    let on_path = |p: &Plan| {
+        let g = p.glide_path(&p.runways()[0], 0).unwrap();
+        near(g.alt + g.tan * (g.at - far(p, a)), z(p, a) + 100.0, 0.02);
+        g.alt
+    };
+    near(on_path(&p), 120.0, 1e-9);
+    assert!(p.set_runway_height_frame(id, 0, RELATIVE));
+    assert!(p.set_runway_height(id, 0, 15.0, None));
+    near(on_path(&p), 115.0, 1e-9);
+    assert!(p.glide_path(&p.runways()[0], 1).is_none(), "no angle set for the far end");
+}
+
 #[test]
 fn on_the_glide_path() {
     let (mut p, id, a, b) = glide();

@@ -429,12 +429,7 @@ impl MapView {
         self.set_three_d(true, w, ui.ctx());
         let known = cx.vehicle.is_some_and(|v| !crate::hud::draw::no_position(v));
         let pose = self.pose_3d(w, Instant::now()).filter(|_| known);
-        // Whose pictures these are has a line of its own under the HUD, which is full.
-        let credit = if pose.is_some() { self.credits(&w.plugins) } else { Vec::new() };
-        let strip = if credit.is_empty() { 0.0 } else { map_ui::cursor::STRIP };
-        let size = ui.available_size();
-        ui.spacing_mut().item_spacing.y = 0.0;
-        let (rect, response) = ui.allocate_exact_size(egui::vec2(size.x, (size.y - strip).max(1.0)), Sense::hover());
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
         let ppp = f64::from(ui.ctx().pixels_per_point());
         self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
         if pose.is_some() {
@@ -445,9 +440,10 @@ impl MapView {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
             self.layers_button(ui, rect, plan.mode(), &w.offer);
         });
+        // Folded: the HUD is full.
+        let credit = if pose.is_some() { self.credits(&w.plugins) } else { Vec::new() };
         if !credit.is_empty() {
-            let (line, _) = ui.allocate_exact_size(egui::vec2(size.x, strip), Sense::hover());
-            map_ui::cursor::credit_strip(ui, line, &credit);
+            map_ui::cursor::credit_fold(ui, rect, &credit);
         }
         if self.map_type != self.keys.map_type.get() && self.map_type != sources::SAVED.get() {
             self.keys.map_type.set(&self.map_type);

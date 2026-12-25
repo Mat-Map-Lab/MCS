@@ -77,6 +77,8 @@ pub struct Scene<'a> {
     pub attitude_only: bool,
     /// The view needs the vehicle's position.
     pub position_needed: bool,
+    /// The side of a square kept free in the bottom left corner: the "i" of the pictures' credits.
+    pub corner: f32,
     /// Every element shows, with an example where there is nothing to show.
     pub editing: bool,
     /// `v` is the editor's made-up vehicle.
@@ -100,7 +102,7 @@ pub fn draw(p: &Painter, hud: Rect, u: f32, look: &Look, s: &Scene<'_>) -> Vec<(
         if !place.visible {
             continue;
         }
-        let r = w.rect(hud, u, &place);
+        let r = clear_of_corner(w.rect(hud, u, &place), hud, s.corner);
         let b = Spot {
             pen: Pen {
                 p,
@@ -126,6 +128,19 @@ pub fn draw(p: &Painter, hud: Rect, u: f32, look: &Look, s: &Scene<'_>) -> Vec<(
         notice(p, hud, u, armed.map(|a| a.1), s);
     }
     drawn
+}
+
+/// `r` right of the square of this size in the bottom left corner, if it would be over it.
+fn clear_of_corner(r: Rect, hud: Rect, corner: f32) -> Rect {
+    let taken = Rect::from_min_max(hud.left_bottom() - vec2(0.0, corner), hud.left_bottom() + vec2(corner, 0.0));
+    let over = r.left() < taken.right() && r.bottom() > taken.top();
+    // What is as wide as the HUD has nowhere to go.
+    let room = hud.right() - r.right();
+    if over {
+        r.translate(vec2((taken.right() - r.left()).min(room.max(0.0)), 0.0))
+    } else {
+        r
+    }
 }
 
 /// Connected but its position is lost: none reported yet, or the estimator says its absolute
@@ -716,6 +731,17 @@ mod tests {
     use mcs_vehicle::vehicle::EkfStatus;
 
     use super::*;
+
+    #[test]
+    fn the_corner_is_kept_free() {
+        let hud = Rect::from_min_size(pos2(10.0, 20.0), vec2(500.0, 400.0));
+        let at = |x: f32, y: f32, w: f32| Rect::from_min_size(pos2(x, y), vec2(w, 30.0));
+        assert_eq!(clear_of_corner(at(15.0, 385.0, 180.0), hud, 20.0), at(30.0, 385.0, 180.0));
+        for r in [at(15.0, 300.0, 180.0), at(200.0, 385.0, 60.0), at(10.0, 385.0, 500.0)] {
+            assert_eq!(clear_of_corner(r, hud, 20.0), r);
+        }
+        assert_eq!(clear_of_corner(at(10.0, 390.0, 180.0), hud, 0.0), at(10.0, 390.0, 180.0));
+    }
 
     #[test]
     fn a_scale_has_its_ticks_at_any_value() {
