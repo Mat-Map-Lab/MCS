@@ -335,10 +335,19 @@ impl View<'_> {
 struct Inputs {
     action: Option<usize>,
     item: Option<usize>,
-    mode: Option<u32>,
+    mode: Option<PickedMode>,
     text: Option<String>,
     /// The radius on its way to the vehicle: what was typed stays until it is there.
     sent: Option<f64>,
+}
+
+/// A mode picked in the list. It ends when the vehicle's mode changes, also to the one picked; until
+/// then it stays, sent or not, so Set Mode clicked again never sends the mode being left.
+#[derive(Clone, Copy)]
+struct PickedMode {
+    number: u32,
+    /// The vehicle's mode when it was picked.
+    over: u32,
 }
 
 /// The vehicle's own loiter radius.
@@ -632,14 +641,18 @@ impl Tiles {
             }
             Kind::ModeSelect => {
                 let all = modes::modes(v.firmware);
-                let number = input.mode.unwrap_or(v.mode_num);
+                input.mode = input.mode.filter(|p| p.over == v.mode_num);
+                let number = input.mode.map_or(v.mode_num, |p| p.number);
                 let name = all.iter().find(|m| m.number == number).map(|m| m.name);
                 let clicked = c.end_button(ui, "Set Mode", plain, name.is_some(), "");
                 let hint = format!("Current mode: {}", v.mode_name);
                 c.list(ui, c.rect, name.unwrap_or(&v.mode_name), &hint, !all.is_empty(), |ui| {
                     for m in all {
                         if ui.selectable_label(number == m.number, m.name).clicked() {
-                            input.mode = Some(m.number);
+                            input.mode = Some(PickedMode {
+                                number: m.number,
+                                over: v.mode_num,
+                            });
                         }
                     }
                 });
@@ -958,6 +971,54 @@ mod tests {
         ] {
             assert!(mode_of(&tile(mode), fw).is_none(), "{mode}");
         }
+    }
+
+    /// A pick is for the mode it was made in: the list then follows the vehicle again.
+    #[test]
+    fn a_picked_mode_ends_when_the_vehicle_changes_mode() {
+        let commands = Commands {
+            hub: std::sync::Arc::new(Hub::new(|_| {})),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let mut grid = Grid::default();
+        grid.tiles.retain(|t| t.kind == Kind::ModeSelect);
+        let (mut tiles, mode) = (Tiles::default(), std::cell::Cell::new(10));
+        let mut panel = |ui: &mut Ui| {
+            let mut v = sample(VehicleClass::Plane);
+            v.mode_num = mode.get();
+            let view = View {
+                v: &v,
+                items: &[],
+                commands: &commands,
+                params: None,
+                joystick: None,
+                link: 1,
+                live: true,
+            };
+            tiles.ui(ui, Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 500.0)), &grid, &view, &mut 3);
+        };
+        let mut hand = crate::draw::testing::Hand::new(600.0, 700.0);
+        let click = egui::PointerButton::Primary;
+        hand.frame(Vec::new(), &mut panel);
+        assert!(hand.shows("Auto"));
+        hand.click("Auto", click, &mut panel);
+        hand.click("Takeoff", click, &mut panel);
+        assert!(hand.shows("Takeoff") && !hand.shows("Auto"));
+        hand.click("Set Mode", click, &mut panel);
+        assert!(hand.shows("Takeoff"), "sent, not taken yet: a second click sends the same");
+
+        let number = |name: &str| modes::modes(Firmware::ArduPlane).iter().find(|m| m.name == name).unwrap().number;
+        for name in ["Takeoff", "Auto", "RTL"] {
+            mode.set(number(name));
+            hand.frame(Vec::new(), &mut panel);
+            assert!(hand.shows(name), "the vehicle's mode: {name}");
+        }
+        hand.click("RTL", click, &mut panel);
+        hand.click("Takeoff", click, &mut panel);
+        mode.set(number("Auto"));
+        hand.frame(Vec::new(), &mut panel);
+        assert!(hand.shows("Auto"), "picked, never sent");
     }
 
     /// Arm asks, about this vehicle; Force is for that one command; the picture does nothing.
