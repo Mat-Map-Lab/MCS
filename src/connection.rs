@@ -1,6 +1,7 @@
 //! The connection controls (src/shell/ConnectionControls.tsx): which link, and connecting. Opening
 //! and closing a link can wait for a network or a driver, so both happen off the UI thread.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::confirm::{Confirm, How};
 use crate::params::PULL_ON_CONNECT;
+use crate::platform::Ask;
 use crate::theme;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,10 +89,15 @@ pub struct Connection {
 
 /// Run `work` off the UI thread and wake the UI for its result.
 pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+    away_asking(Ask::Nothing, ctx, |_| work())
+}
+
+/// The same with the file the user picks first.
+pub fn away_asking<T: Send + 'static>(ask: Ask, ctx: &egui::Context, work: impl FnOnce(Option<PathBuf>) -> T + Send + 'static) -> Receiver<T> {
     let (tx, rx) = channel();
     let ctx = ctx.clone();
-    let spawned = std::thread::Builder::new().name("link".into()).spawn(move || {
-        let _ = tx.send(work());
+    let spawned = ask.then("link", move |path| {
+        let _ = tx.send(work(path));
         ctx.request_repaint();
     });
     if let Err(e) = spawned {

@@ -1884,7 +1884,6 @@ dependencies = [
  "crc-any",
  "memchr",
  "serde",
- "serialport",
 ]
 
 [[package]]
@@ -1897,6 +1896,7 @@ dependencies = [
  "egui_extras",
  "egui_tiles",
  "image",
+ "js-sys",
  "log",
  "mcs-dataflash",
  "mcs-firmware",
@@ -1911,11 +1911,16 @@ dependencies = [
  "mcs-util",
  "mcs-vehicle",
  "mcs-video",
+ "mcs-web-std",
  "rfd",
  "serde",
  "serde_json",
  "tokio",
  "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
  "windows",
  "windows-core",
  "winit",
@@ -1936,6 +1941,7 @@ name = "mcs-dataflash"
 version = "0.1.0"
 dependencies = [
  "mcs-mission",
+ "mcs-web-std",
  "serde",
 ]
 
@@ -1948,6 +1954,7 @@ dependencies = [
  "libc",
  "log",
  "mcs-net",
+ "mcs-web-std",
  "nusb",
  "serde",
  "serde_json",
@@ -1968,6 +1975,7 @@ name = "mcs-joystick"
 version = "0.1.0"
 dependencies = [
  "log",
+ "mcs-web-std",
  "serde",
  "serde_json",
  "windows-sys 0.101.0",
@@ -1978,6 +1986,7 @@ name = "mcs-logic"
 version = "0.1.0"
 dependencies = [
  "mcs-vehicle",
+ "mcs-web-std",
  "serde",
  "serde_json",
 ]
@@ -1990,6 +1999,7 @@ dependencies = [
  "log",
  "mcs-net",
  "mcs-util",
+ "mcs-web-std",
  "png",
  "serde",
  "serde_json",
@@ -2012,6 +2022,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "log",
+ "mcs-web-std",
  "rustls",
  "serde",
  "serde_json",
@@ -2025,6 +2036,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "mcs-util",
+ "mcs-web-std",
  "serde",
  "serde_json",
 ]
@@ -2035,6 +2047,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "mcs-net",
+ "mcs-web-std",
  "serde",
  "serde_json",
  "serialport",
@@ -2049,6 +2062,7 @@ name = "mcs-ulog"
 version = "0.1.0"
 dependencies = [
  "mcs-dataflash",
+ "mcs-web-std",
 ]
 
 [[package]]
@@ -2056,6 +2070,7 @@ name = "mcs-util"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "mcs-web-std",
  "windows-sys 0.101.0",
 ]
 
@@ -2072,6 +2087,7 @@ dependencies = [
  "mcs-net",
  "mcs-ulog",
  "mcs-util",
+ "mcs-web-std",
  "num-traits",
  "roxmltree",
  "serde",
@@ -2094,6 +2110,15 @@ dependencies = [
  "socket2 0.6.7",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "mcs-web-std"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]

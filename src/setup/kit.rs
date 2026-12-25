@@ -116,7 +116,7 @@ impl<T: Send + 'static> Job<T> {
     pub fn start(&mut self, ctx: &Context, name: &str, work: impl FnOnce() -> Result<T, String> + Send + 'static) {
         let (tx, rx) = channel();
         let (ctx, failed) = (ctx.clone(), tx.clone());
-        let spawned = std::thread::Builder::new().name(name.into()).spawn(move || {
+        let spawned = crate::platform::spawn(name, move || {
             let _ = tx.send(work());
             // Gone before the UI looks: a thread that panicked is then told from one at work.
             drop(tx);

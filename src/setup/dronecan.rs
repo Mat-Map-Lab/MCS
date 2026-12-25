@@ -265,7 +265,7 @@ impl DroneCan {
                 Ok(Done::Restarting(node))
             }),
             Act::File(node) => self.run(ctx, "Firmware file", move |_| {
-                let dialog = rfd::FileDialog::new().add_filter("Firmware", &["bin", "apj"]);
+                let dialog = crate::platform::FileDialog::new().add_filter("Firmware", &["bin", "apj"]);
                 let Some(path) = dialog.pick_file() else {
                     return Ok(Done::Quiet);
                 };

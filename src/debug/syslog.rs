@@ -124,6 +124,8 @@ pub fn file() -> Option<&'static Path> {
 }
 
 fn record(level: Level, target: &str, text: String) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::console(level, target, &text);
     let time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     let line = BUFFER.lock().unwrap_or_else(PoisonError::into_inner).push(time, level, target, text);
     if let Some((_, tx)) = WRITER.get() {

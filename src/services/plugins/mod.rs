@@ -155,7 +155,9 @@ impl Plugins {
         let add = ui.add_enabled(self.picking.is_none(), Button::new("Add plugin folder…").min_size(wide));
         if add.on_hover_text(hint).clicked() {
             self.picking = Some(Job::start(ui.ctx(), || {
-                rfd::FileDialog::new().set_title("The plugin's folder (with its mcs-plugin.json)").pick_folder()
+                crate::platform::FileDialog::new()
+                    .set_title("The plugin's folder (with its mcs-plugin.json)")
+                    .pick_folder()
             }));
         }
         ui.add_space(4.0);

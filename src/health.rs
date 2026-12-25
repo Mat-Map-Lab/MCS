@@ -173,7 +173,7 @@ impl Prearm {
                 let (hub, id) = (hub.clone(), v.sysid);
                 let ask = move || hub.run_prearm_checks(id).unwrap_or_else(|e| log::debug!("pre-arm checks: {e}"));
                 // A link that writes slowly doesn't hold up the window.
-                if let Err(e) = std::thread::Builder::new().name("prearm".into()).spawn(ask) {
+                if let Err(e) = crate::platform::spawn("prearm", ask) {
                     log::error!("prearm thread could not start: {e}");
                 }
             }

@@ -85,7 +85,7 @@ impl Mono {
                 ctx.set_fonts(all);
                 ctx.request_repaint();
             };
-            if let Err(e) = std::thread::Builder::new().name("mono-font".into()).spawn(read) {
+            if let Err(e) = crate::platform::spawn("mono-font", read) {
                 log::warn!("monospace font not read: {e}");
             }
         });

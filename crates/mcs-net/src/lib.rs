@@ -15,10 +15,15 @@
 //! group, and servers that refuse requests are logged; [`stats`] counts the rest (the settings
 //! page, Report an issue). Addresses are never logged: they can carry a key or a position.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod backoff;
 pub mod config;
 mod metered;
 pub mod policy;
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))] // a page has the browser's proxy
 pub mod proxy;
 mod services;
 
@@ -104,13 +109,10 @@ fn outside_agent() -> &'static ureq::Agent {
 }
 
 fn agent_config() -> ureq::config::Config {
-    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-    ureq::Agent::config_builder()
-        .http_status_as_error(false)
-        .max_redirects(0)
-        .proxy(None)
-        .tls_config(tls)
-        .build()
+    let config = ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).proxy(None);
+    #[cfg(not(target_arch = "wasm32"))]
+    let config = config.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
+    config.build()
 }
 
 /// Why the gate didn't send a request. Its text is for the user (errors reach the UI).
@@ -214,6 +216,12 @@ impl From<ureq::Error> for NetError {
 
 /// A server certificate this computer didn't accept, in words the user can act on (the system's
 /// certificate store decides: `agent`). `None` for any other error.
+#[cfg(target_arch = "wasm32")]
+fn rejected_server_text(_: &ureq::Error) -> Option<String> {
+    None
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn rejected_server_text(e: &ureq::Error) -> Option<String> {
     // rustls's own error, or the same wrapped in an I/O error by the TLS stream.
     let tls = match e {

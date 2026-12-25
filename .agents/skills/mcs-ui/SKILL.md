@@ -33,7 +33,11 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   `request_repaint_after`. Nothing may repaint all the time.
 - A frame in which the plan changed is drawn a second time (`request_discard` in `src/lib.rs`), or lines
   lag behind a dragged waypoint. What counts frames looks at `ctx.current_pass_index()`.
-- Keep new threads, files and sockets behind such a job: the same UI is to run as WebAssembly.
+- The same UI runs in a browser, where nothing may wait and there are no threads (CI's "Compiles for the
+  browser"): one piece of work is `platform::spawn` or a job, work that goes on a `platform::Worker` of
+  short steps, files the user picks `platform::FileDialog::open` / `save` `.then(..)`. What a page can't do
+  is hidden unless `platform::DESKTOP`; a dependency that can't compile there goes in Cargo.toml's
+  "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it once).
 - A panel that panics is replaced by a message (`catch_unwind` in `App::panels`, pages in
   `src/setup_screen.rs`); the top bar and overlays have no such guard. No `unwrap` on outside data.
 

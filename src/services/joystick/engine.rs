@@ -398,7 +398,7 @@ impl Handle {
         m.reading = true;
         drop(m);
         let me = self.clone();
-        let spawned = std::thread::Builder::new().name("joystick-params".into()).spawn(move || {
+        let spawned = crate::platform::spawn("joystick-params", move || {
             me.read(s, &names);
             let mut m = me.lock();
             m.reading = false;
@@ -521,7 +521,7 @@ impl Handle {
         m.starting = Some(id);
         drop(m);
         let me = self.clone();
-        let spawned = std::thread::Builder::new().name("joystick-start".into()).spawn(move || {
+        let spawned = crate::platform::spawn("joystick-start", move || {
             // Whatever happens, the start is answered.
             let _ = catch_unwind(AssertUnwindSafe(|| me.read(s, &names)));
             me.order(Order::Start { id, sysid, preset, setup });
@@ -855,7 +855,7 @@ impl Handle {
             }
         };
         let n = self.0.commands.fetch_add(1, Ordering::Relaxed);
-        if let Err(e) = std::thread::Builder::new().name(format!("joystick-command-{n}")).spawn(work) {
+        if let Err(e) = crate::platform::spawn(&format!("joystick-command-{n}"), work) {
             self.refuse(format!("Not sent: {e}"));
         }
     }

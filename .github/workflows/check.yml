@@ -121,6 +121,24 @@ jobs:
       # Every test binary runs even after one fails, so the PR shows all failures at once.
       - run: cargo test --workspace --locked --no-fail-fast
 
+  # The web planner and the web demo (src/web.rs): everything the app uses must compile there too.
+  # What a browser can't do goes through src/platform/, not around it.
+  browser:
+    name: Compiles for the browser
+    needs: changes
+    if: ${{ needs.changes.outputs.app != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo check --locked -p mcs --target wasm32-unknown-unknown
+
   # A PR that changes the packaging, or a run that asks for it: every package, built and installed. Releases and nightlies call
   # build.yml themselves.
   packages:
@@ -173,7 +191,7 @@ jobs:
   check:
     name: check
     if: ${{ always() }}
-    needs: [changes, agents, lint, rust, packages, try-it, notices]
+    needs: [changes, agents, lint, rust, browser, packages, try-it, notices]
     runs-on: ubuntu-latest
     steps:
       - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}

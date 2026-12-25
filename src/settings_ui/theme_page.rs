@@ -63,8 +63,8 @@ fn read(path: &PathBuf) -> Result<Named, String> {
     Ok(Named::new(name, f.theme.theme()))
 }
 
-fn dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("MCS theme", &["mcstheme", "json"])
+fn dialog() -> crate::platform::FileDialog {
+    crate::platform::FileDialog::new().add_filter("MCS theme", &["mcstheme", "json"])
 }
 
 impl ThemeSection {
@@ -172,8 +172,8 @@ impl ThemeSection {
             .on_hover_text(hint)
             .clicked()
         {
-            let work = || dialog().pick_file().map(|p| read(&p));
-            self.import = Some(crate::connection::away(&ctx, work));
+            let work = |picked: Option<PathBuf>| picked.map(|p| read(&p));
+            self.import = Some(crate::connection::away_asking(dialog().open(), &ctx, work));
         }
         let hint = "Save these colors to an .mcstheme file, e.g. to use on another PC";
         if ui.button("Export…").on_hover_text(hint).clicked() {
@@ -184,10 +184,9 @@ impl ThemeSection {
             };
             let clean: String = now.name.chars().filter(|c| !"\\/:*?\"<>|".contains(*c)).collect();
             let to = ctx.clone();
-            crate::connection::away(&ctx, move || {
-                let Some(path) = dialog().set_file_name(format!("{clean}.mcstheme")).save_file() else {
-                    return;
-                };
+            let ask = dialog().set_file_name(format!("{clean}.mcstheme")).save();
+            crate::connection::away_asking(ask, &ctx, move |picked| {
+                let Some(path) = picked else { return };
                 let text = serde_json::to_string_pretty(&file).unwrap_or_default();
                 match crate::dock::write_whole(&path, text.as_bytes()) {
                     Ok(()) => toast::info(&to, format!("Saved to {}.", path.file_name().unwrap_or_default().to_string_lossy())),

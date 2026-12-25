@@ -148,8 +148,8 @@ fn write(host: &Host, epoch: u64, node: u8, edits: &Edits, wrote: &AtomicUsize) 
     w
 }
 
-fn dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
+fn dialog() -> crate::platform::FileDialog {
+    crate::platform::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
 }
 
 fn load() -> Result<Option<Vec<(String, f64)>>, String> {

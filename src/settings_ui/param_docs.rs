@@ -163,8 +163,8 @@ fn plural(n: usize) -> String {
     format!("{n} {}", if n == 1 { "dictionary" } else { "dictionaries" })
 }
 
-fn file_dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("MCS parameter dictionary", &[EXT])
+fn file_dialog() -> crate::platform::FileDialog {
+    crate::platform::FileDialog::new().add_filter("MCS parameter dictionary", &[EXT])
 }
 
 impl ParamDocs {
@@ -176,7 +176,7 @@ impl ParamDocs {
         }
         s.busy = Some(busy);
         let (shared, ctx2) = (self.shared.clone(), ctx.clone());
-        let spawned = std::thread::Builder::new().name("param-dictionaries".into()).spawn(move || {
+        let spawned = crate::platform::spawn("param-dictionaries", move || {
             if let Err(e) = work(&ctx2, &shared) {
                 toast::say(&ctx2, Severity::Bad, e);
             }

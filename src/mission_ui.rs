@@ -30,6 +30,7 @@ use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
 use crate::mission::{draw, gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
+use crate::platform::{self, Ask, FileDialog};
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
 
@@ -183,80 +184,77 @@ struct View {
     survey: SurveyPanel,
 }
 
-/// A thread for one piece of work.
-fn start(name: &'static str, ctx: &egui::Context, work: impl FnOnce(&(dyn Fn(usize, usize) + Sync)) -> Done + Send + 'static) -> Result<Job, String> {
+type Progress<'a> = &'a (dyn Fn(usize, usize) + Sync);
+
+/// One piece of work beside the UI.
+fn start(name: &'static str, ctx: &egui::Context, work: impl FnOnce(Progress) -> Done + Send + 'static) -> Result<Job, String> {
+    start_asking(Ask::Nothing, name, ctx, |_, progress| work(progress))
+}
+
+/// The same with the file the user picks first.
+fn start_asking(
+    ask: Ask,
+    name: &'static str,
+    ctx: &egui::Context,
+    work: impl FnOnce(Option<PathBuf>, Progress) -> Done + Send + 'static,
+) -> Result<Job, String> {
     let (tx, done) = channel();
     let progress = Arc::new([AtomicUsize::new(0), AtomicUsize::new(0)]);
     let (at, ctx) = (progress.clone(), ctx.clone());
-    std::thread::Builder::new()
-        .name(format!("mission-{name}"))
-        .spawn(move || {
-            // Woken also when the work panics, so its button works again.
-            struct Wake(egui::Context);
-            impl Drop for Wake {
-                fn drop(&mut self) {
-                    self.0.request_repaint();
-                }
+    ask.then(&format!("mission-{name}"), move |path| {
+        // Woken also when the work panics, so its button works again.
+        struct Wake(egui::Context);
+        impl Drop for Wake {
+            fn drop(&mut self) {
+                self.0.request_repaint();
             }
-            let wake = Wake(ctx);
-            let result = work(&|n, of| {
-                at[0].store(n, Ordering::Relaxed);
-                at[1].store(of, Ordering::Relaxed);
-                wake.0.request_repaint();
-            });
-            let _ = tx.send(result);
-            drop(tx);
-        })
-        .map_err(|e| e.to_string())?;
+        }
+        let wake = Wake(ctx);
+        let result = work(path, &|n, of| {
+            at[0].store(n, Ordering::Relaxed);
+            at[1].store(of, Ordering::Relaxed);
+            wake.0.request_repaint();
+        });
+        let _ = tx.send(result);
+        drop(tx);
+    })
+    .map_err(|e| e.to_string())?;
     Ok(Job { name, done, progress })
 }
 
 const PLAN_FILES: [&str; 6] = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
 const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
-fn open_dialog() -> Option<PathBuf> {
-    rfd::FileDialog::new()
+fn open_dialog() -> Ask {
+    crate::platform::FileDialog::new()
         .set_title("Load")
         .add_filter("Plans and waypoint files", &[&PLAN_FILES[..], &LOG_FILES].concat())
         .add_filter("MCS plan", &["mission"])
         .add_filter("QGroundControl plan", &["plan"])
         .add_filter("Waypoint files (Mission Planner)", &PLAN_FILES[2..])
         .add_filter("Flight logs (the mission in them)", &LOG_FILES)
-        .pick_file()
+        .open()
 }
 
-fn save_dialog(what: Save, plan: Option<&Path>) -> Option<PathBuf> {
+fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
     let filter = match what {
         Save::Plan => "MCS plan",
         Save::Qgc => "QGroundControl plan",
         Save::Kml => "Google Earth",
         Save::List(_) | Save::Set => "Waypoint files",
     };
-    let path = rfd::FileDialog::new()
+    FileDialog::new()
         .set_title("Save")
         .add_filter(filter, &[what.extension()])
         .set_file_name(what.name(plan))
-        .save_file()?;
-    // The dialog asked about the file picked; a set's other files are written too.
-    let there: Vec<String> = what
-        .paths(&path)
-        .into_iter()
-        .filter(|p| *p != path && p.exists())
-        .map(|p| name_of(&p))
-        .collect();
-    if !there.is_empty() {
-        let (exist, them) = if there.len() == 1 { ("exists", "it") } else { ("exist", "them") };
-        let answer = rfd::MessageDialog::new()
-            .set_title("Export")
-            .set_level(rfd::MessageLevel::Warning)
-            .set_description(format!("{} already {exist}. Replace {them}?", there.join(" and ")))
-            .set_buttons(rfd::MessageButtons::YesNo)
-            .show();
-        if answer != rfd::MessageDialogResult::Yes {
-            return None;
-        }
-    }
-    Some(path)
+        .save()
+}
+
+/// The dialog asked about the file picked; a set's other files are written too.
+fn may_replace(what: Save, path: &Path) -> bool {
+    let there: Vec<String> = what.paths(path).into_iter().filter(|p| p != path && p.exists()).map(|p| name_of(&p)).collect();
+    let (exist, them) = if there.len() == 1 { ("exists", "it") } else { ("exist", "them") };
+    there.is_empty() || platform::confirm("Export", format!("{} already {exist}. Replace {them}?", there.join(" and ")))
 }
 
 fn name_of(p: &Path) -> String {
@@ -485,12 +483,11 @@ impl MissionPanel {
     /// `ask`: where to; else the plan's own file, when it has one.
     fn save(&mut self, what: Save, plan: &Plan, target: Target, ask: bool, ctx: &egui::Context) {
         let (file, revisions, path) = (plan.file(), plan.revisions(), plan.path.clone());
-        let job = start("Save", ctx, move |_| {
-            let to = match path {
-                Some(p) if !ask => Some(p),
-                p => save_dialog(what, p.as_deref()),
-            };
-            let Some(to) = to else { return Done::Canceled };
+        let own = path.clone().filter(|_| !ask);
+        let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, path.as_deref()) };
+        let job = start_asking(dialog, "Save", ctx, move |picked, _| {
+            let picked = picked.filter(|p| may_replace(what, p));
+            let Some(to) = own.or(picked) else { return Done::Canceled };
             let r = what.write(&to, &file, target.qgc());
             Done::Saved(what, to, revisions, r)
         });
@@ -498,15 +495,14 @@ impl MissionPanel {
     }
 
     fn load_kml(&mut self, ctx: &egui::Context) {
-        let job = start("Load KML", ctx, |_| {
-            let dialog = rfd::FileDialog::new().set_title("Load KML");
-            match dialog.add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"]).pick_file() {
-                Some(p) => {
-                    let r = files::read_kml(&p);
-                    Done::Kml(p, r)
-                }
-                None => Done::Canceled,
+        let dialog = FileDialog::new().set_title("Load KML");
+        let dialog = dialog.add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"]).open();
+        let job = start_asking(dialog, "Load KML", ctx, |picked, _| match picked {
+            Some(p) => {
+                let r = files::read_kml(&p);
+                Done::Kml(p, r)
             }
+            None => Done::Canceled,
         });
         self.begin(job, false);
     }
@@ -702,7 +698,7 @@ impl MissionPanel {
         let button = |ui: &mut Ui, text: &str, hint: &str| ui.add_enabled(idle, egui::Button::new(text)).on_hover_text(hint).clicked();
         let hint = "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)";
         if button(ui, "Load", hint) {
-            let job = start("Load", &ctx, |_| match open_dialog() {
+            let job = start_asking(open_dialog(), "Load", &ctx, |picked, _| match picked {
                 Some(p) => {
                     let r = files::read(&p);
                     Done::Opened(p, r.map(Box::new))

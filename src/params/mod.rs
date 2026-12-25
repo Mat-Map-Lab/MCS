@@ -30,6 +30,7 @@ mod read;
 mod write;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -42,6 +43,7 @@ pub use mcs_vehicle::param_meta::ParamMeta;
 pub use mcs_vehicle::params::Param;
 
 use crate::messages::Inbox;
+use crate::platform::Ask;
 use crate::settings::Key;
 pub use docs::Docs;
 pub use docs::folder as docs_folder;
@@ -336,9 +338,14 @@ impl Params {
 
     /// Do `work` on a thread of its own.
     pub fn away(&self, name: &str, work: impl FnOnce(&Params) + Send + 'static) {
+        self.away_asking(Ask::Nothing, name, |me, _| work(me));
+    }
+
+    /// The same with the file the user picks first.
+    pub fn away_asking(&self, ask: Ask, name: &str, work: impl FnOnce(&Params, Option<PathBuf>) + Send + 'static) {
         let me = self.clone();
-        let spawned = std::thread::Builder::new().name(name.into()).spawn(move || {
-            work(&me);
+        let spawned = ask.then(name, move |path| {
+            work(&me, path);
             me.0.ctx.request_repaint();
         });
         if let Err(e) = spawned {

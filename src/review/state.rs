@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use super::series::Series;
 use super::summary::{self, LogFormat, Summary, TlogMatch, file_name};
 use crate::messages::Inbox;
+use crate::platform::{Ask, FileDialog};
 use crate::settings::Key;
 use crate::{tlog, toast};
 
@@ -243,9 +244,17 @@ impl Review {
     where
         D: FnOnce(&mut Self) + Send + 'static,
     {
+        self.away_asking(Ask::Nothing, name, |_| work());
+    }
+
+    /// The same with the file the user picks first.
+    fn away_asking<D>(&self, ask: Ask, name: &str, work: impl FnOnce(Option<PathBuf>) -> D + Send + 'static)
+    where
+        D: FnOnce(&mut Self) + Send + 'static,
+    {
         let (tx, ctx) = (self.done.0.clone(), self.ctx.clone());
-        let spawned = std::thread::Builder::new().name(name.into()).spawn(move || {
-            let done = work();
+        let spawned = ask.then(name, move |path| {
+            let done = work(path);
             let _ = tx.send(Box::new(done));
             ctx.request_repaint();
         });
@@ -447,17 +456,15 @@ impl Review {
     pub fn pick(&mut self, play: bool) {
         let dir = Some(LAST_DIR.get()).filter(|d| !d.is_empty()).map(PathBuf::from);
         let dir = dir.unwrap_or_else(tlog::folder);
-        self.away("pick-log", move || {
-            let all: &[&str] = &["bin", "ulg", "tlog"];
-            let picked = rfd::FileDialog::new()
-                .set_title("Open a flight log")
-                .set_directory(dir)
-                .add_filter("Flight logs (.bin, .ulg, .tlog)", all)
-                .add_filter("DataFlash logs (.bin)", &["bin"])
-                .add_filter("PX4 logs (.ulg)", &["ulg"])
-                .add_filter("Telemetry logs (.tlog)", &["tlog"])
-                .add_filter("All files", &["*"])
-                .pick_file();
+        let dialog = FileDialog::new()
+            .set_title("Open a flight log")
+            .set_directory(dir)
+            .add_filter("Flight logs (.bin, .ulg, .tlog)", &["bin", "ulg", "tlog"])
+            .add_filter("DataFlash logs (.bin)", &["bin"])
+            .add_filter("PX4 logs (.ulg)", &["ulg"])
+            .add_filter("Telemetry logs (.tlog)", &["tlog"])
+            .add_filter("All files", &["*"]);
+        self.away_asking(dialog.open(), "pick-log", move |picked| {
             move |r: &mut Self| {
                 let Some(path) = picked else { return };
                 if let Some(dir) = path.parent() {
@@ -498,12 +505,11 @@ impl Review {
             .and_then(|f| Path::new(&f.first()?.path).parent().map(Path::to_path_buf));
         let dir = found.unwrap_or_else(tlog::folder);
         let id = self.doc_id;
-        self.away("pick-tlog", move || {
-            let picked = rfd::FileDialog::new()
-                .set_title("Link the telemetry log (.tlog) of the same flight")
-                .set_directory(dir)
-                .add_filter("Telemetry logs (.tlog)", &["tlog"])
-                .pick_file();
+        let dialog = FileDialog::new()
+            .set_title("Link the telemetry log (.tlog) of the same flight")
+            .set_directory(dir)
+            .add_filter("Telemetry logs (.tlog)", &["tlog"]);
+        self.away_asking(dialog.open(), "pick-tlog", move |picked| {
             move |r: &mut Self| {
                 if let Some(path) = picked.filter(|_| r.doc_id == id) {
                     r.link_tlog(&path);

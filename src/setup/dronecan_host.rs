@@ -167,7 +167,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// Work nobody waits for.
 pub fn away(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
+    if let Err(e) = crate::platform::spawn(name, work) {
         log::error!("{name}: {e}");
     }
 }
@@ -392,8 +392,8 @@ impl Host {
                 }
             }
         };
-        let spawned = std::thread::Builder::new().name("dronecan update".into()).spawn(work);
-        spawned.map(|_| ()).map_err(|e| {
+        let spawned = crate::platform::spawn("dronecan update", work);
+        spawned.map_err(|e| {
             self.updating.store(false, Ordering::SeqCst);
             e.to_string()
         })

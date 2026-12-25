@@ -36,6 +36,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
 | `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools and `mcs-serve` |
 | `mcs-convert`           | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog                                                                                | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle`                                                                                                                                  |
+| `mcs-web-std` | what Rust's `std` lacks in a browser: a clock, files (kept in the browser's storage), waits that never block; every other crate takes it for `std` there, and only there | nothing |
 | `mcs-serve` | a small web server of static files, std only, for a browser build | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
@@ -57,6 +58,7 @@ src/                    the app
   plan.rs, mission_ui.rs, mission/   the plan, its panel, and what follows from it
   params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
+  platform/, web.rs     what differs between the desktop and a browser; the page's start
   settings_ui/          the SETTINGS pages
   services/             beside flying: logic, joystick, rtk, plugins, relay; jobs, stores, sound
 examples/               fake vehicles and logs for trying the app; examples/plugins/

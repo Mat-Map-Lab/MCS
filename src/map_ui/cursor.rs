@@ -142,7 +142,7 @@ impl Cursor {
 
 fn start(ctx: egui::Context, heights: Arc<dyn HeightSource>, ground: Arc<Mutex<Option<Terrain>>>) -> Sender<Place> {
     let (tx, rx) = channel::<Place>();
-    let spawned = std::thread::Builder::new().name("cursor-ground".into()).spawn(move || {
+    let spawned = crate::platform::spawn("cursor-ground", move || {
         while let Ok(mut place) = rx.recv() {
             // Only where the mouse is by now.
             while let Ok(newer) = rx.try_recv() {

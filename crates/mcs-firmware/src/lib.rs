@@ -19,10 +19,15 @@
 //! This crate's job is to never start an update the file does not fit: right board, right size,
 //! a bootloader whose protocol it knows. It also never sends BOOT unless the CRCs agree.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod apj;
 pub mod bootloader;
 pub mod crc;
 pub mod dfu;
+#[cfg_attr(target_arch = "wasm32", path = "dfu_no_usb.rs")]
 pub mod dfu_usb;
 pub mod fake;
 pub mod fake_dfu;

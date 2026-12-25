@@ -9,3 +9,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 # What REVIEW shows of a log (ReviewMessage, ReviewPath…, Values): the same types for both kinds of
 # onboard log.
 mcs-dataflash = { path = "../mcs-dataflash" }
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }

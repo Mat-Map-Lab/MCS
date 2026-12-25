@@ -31,6 +31,7 @@ const OWN = new Set([
   "mcs-video",
   "mcs-firmware",
   "mcs-flash",
+  "mcs-web-std",
 ]);
 
 const opts = (cwd) => ({ cwd, encoding: "utf8", maxBuffer: 1 << 28 });
@@ -57,12 +58,13 @@ const nested = (name, dir) =>
         .map((n) => ({ name: `${NESTED[name]}/${n}`, text: fs.readFileSync(path.join(dir, NESTED[name], n), "utf8").replace(/\r\n/g, "\n").trimEnd() }));
 
 // Rust: the crates `cargo tree` builds for the released targets (normal dependencies only): the
-// Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml.
-const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"];
+// Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml, and
+// the app for the browser (scripts/build-web.mjs).
+const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin", "wasm32-unknown-unknown"];
 const cargoDir = ROOT;
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
 const built = new Set(
-  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", "--workspace"], cargoDir).split("\n"))
+  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", ...(t.startsWith("wasm32") ? ["-p", "mcs"] : ["--workspace"])], cargoDir).split("\n"))
     .map((l) =>
       l
         .replace(/ \(\*\)$/, "")

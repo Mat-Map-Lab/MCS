@@ -90,7 +90,7 @@ impl Logs {
             }
             if ui.add_enabled(self.picking.is_none(), Button::new("Browse…")).clicked() {
                 let at = tlog::folder();
-                self.picking = Some(away(ui.ctx(), move || rfd::FileDialog::new().set_directory(at).pick_folder()));
+                self.picking = Some(away(ui.ctx(), move || crate::platform::FileDialog::new().set_directory(at).pick_folder()));
             }
             let default = ui.add_enabled(!saved.is_empty(), Button::new("Default"));
             if default.on_hover_text("Back to Documents\\MCS\\logs").clicked() {

@@ -124,7 +124,7 @@ impl Link {
     pub(super) fn start(logic: Arc<Logic>, shared: Arc<Shared>, inbox: Inbox, ctx: &egui::Context) -> Self {
         let (tx, rx) = channel();
         let (to, wake) = (shared.clone(), ctx.clone());
-        let spawned = std::thread::Builder::new().name("logic edits".into()).spawn(move || {
+        let spawned = crate::platform::spawn("logic edits", move || {
             let now = logic.snapshot();
             {
                 let mut d = to.lock();
@@ -278,7 +278,7 @@ fn work(rx: &Receiver<Edit>, logic: &Arc<Logic>, shared: &Arc<Shared>, inbox: &I
 fn operate(c: LogicControl, logic: Arc<Logic>, shared: Arc<Shared>, ctx: egui::Context) {
     let failed = shared.clone();
     let control = c.id.clone();
-    let spawned = std::thread::Builder::new().name("logic button".into()).spawn(move || {
+    let spawned = crate::platform::spawn("logic button", move || {
         let answers = match c.kind {
             ControlType::Button => logic.press(&c.id),
             ControlType::Switch => logic.set_switch(&c.id, SwitchState::Toggle),
