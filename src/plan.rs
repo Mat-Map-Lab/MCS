@@ -1773,6 +1773,16 @@ impl Plan {
             }
         }
     }
+
+    /// Where to draw a row: as `alt_msl`, but one over terrain not known (yet) as if the ground were
+    /// as high as home. Only to draw: never say from it how far something is from the ground.
+    pub fn alt_drawn(&self, it: &MissionItem, ground: impl Fn(f64, f64) -> Option<f64>) -> Option<f64> {
+        self.alt_msl(it, &ground).or_else(|| {
+            let h = self.home()?;
+            let home = if h.z == 0.0 { ground(h.x, h.y).unwrap_or(0.0) } else { h.z };
+            Some(home + it.z)
+        })
+    }
 }
 
 /// Every point of these shapes.
@@ -1982,6 +1992,16 @@ mod tests {
         p.undo(M);
         assert_eq!(p.rows().len(), 2);
         assert_eq!(p.alt_msl(&p.rows()[0].item, |_, _| None), Some(280.0));
+    }
+
+    #[test]
+    fn over_unknown_terrain_a_waypoint_is_drawn_as_above_home() {
+        let p = plan(1);
+        let mut it = p.rows()[0].item.clone();
+        (it.frame, it.z) = (TERRAIN, 107.0);
+        assert_eq!(p.alt_msl(&it, |_, _| None), None);
+        assert_eq!(p.alt_drawn(&it, |_, _| None), Some(287.0));
+        assert_eq!(p.alt_drawn(&it, |_, _| Some(500.0)), Some(607.0));
     }
 
     #[test]

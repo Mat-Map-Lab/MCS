@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use mcs_map::srtm::Terrain;
-use mcs_map::terrain_heatmap::{MAX_LEVEL, MAX_RADIUS_3D_M, MIN_LEVEL_3D, Radius3d, TerrainHeatmap};
+use mcs_map::terrain_heatmap::{FADE_3D_M, MAX_LEVEL, MAX_RADIUS_3D_M, MIN_LEVEL_3D, Radius3d, TerrainHeatmap};
 use mcs_map::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 
 use crate::camera::world;
@@ -81,6 +81,15 @@ impl MapHeights {
     }
 }
 
+/// Whether tiles cut around `cut` no longer do for a view of `radius_m` around `at`: they start over
+/// then. A view as wide as they reach still has to move first, by as much as it blurs at its edge:
+/// else they would start over in every frame and none would ever be shown.
+fn outgrown(cut: (f64, f64), at: (f64, f64), radius_m: f64) -> bool {
+    let east = (at.1 - cut.1 + 540.0).rem_euclid(360.0) - 180.0;
+    let moved = (at.0 - cut.0).hypot(east * at.0.to_radians().cos()) * 111_320.0;
+    moved > (MAX_RADIUS_3D_M * 0.9 - radius_m).max(FADE_3D_M)
+}
+
 /// Ask for the missing squares around the view, and notice when one has arrived.
 fn watch(heights: &Weak<MapHeights>) {
     let mut generation = None;
@@ -107,11 +116,7 @@ impl TileSource for MapHeights {
 impl HeightSource for MapHeights {
     fn look_at(&self, lat: f64, lon: f64, radius_m: f64) {
         let mut g = self.looking.lock().unwrap();
-        let far = g.as_ref().is_none_or(|l| {
-            let east = (lon - l.cut.1 + 540.0).rem_euclid(360.0) - 180.0;
-            let m = (lat - l.cut.0).hypot(east * lat.to_radians().cos()) * 111_320.0;
-            m + radius_m > MAX_RADIUS_3D_M * 0.9
-        });
+        let far = g.as_ref().is_none_or(|l| outgrown(l.cut, (lat, lon), radius_m));
         let cut = match (&*g, far) {
             (Some(l), false) => l.cut,
             _ => {
@@ -279,6 +284,18 @@ impl Heights {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// At the widest radius tiles started over in every frame, and no terrain was ever shown.
+    #[test]
+    fn a_view_at_rest_keeps_its_tiles_at_any_radius() {
+        let at = (36.0, -112.0);
+        for radius in [5_000.0, 30_000.0, 85_000.0, 90_000.0, MAX_RADIUS_3D_M] {
+            assert!(!outgrown(at, at, radius), "{radius}");
+            assert!(!outgrown(at, (36.02, -112.02), radius), "{radius}");
+            assert!(outgrown(at, (37.0, -112.0), radius), "{radius}");
+        }
+        assert!(!outgrown((0.0, 179.99), (0.0, -179.99), MAX_RADIUS_3D_M), "over the date line");
+    }
 
     #[test]
     fn reads_heights_back() {

@@ -53,7 +53,8 @@ fn turn_height(radius: f64, up: bool, param: Lookup) -> f64 {
     rate.zip(speed).map_or(TURN_HEIGHT_DEFAULT_M, |(rate, speed)| rate * TAU * radius / speed)
 }
 
-/// The mission's line; None without home. `ground` (m AMSL) is only asked when a waypoint follows it.
+/// The mission's line; None without home. `ground` (m AMSL) is only asked when a waypoint follows it;
+/// where it isn't known (yet) the line is drawn as if it were as high as home.
 pub fn flown_path(
     home: Option<&MissionItem>,
     rows: &[Item],
@@ -69,7 +70,7 @@ pub fn flown_path(
     let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(ALT_SLOPE_MIN_DEFAULT));
     let follows = legs.iter().any(|l| l.a.frame == TERRAIN || l.b.frame == TERRAIN);
     let look = |p: LatLon| match follows {
-        true => ground(p).map_or(GroundAt::Loading, GroundAt::Height),
+        true => GroundAt::Height(ground(p).unwrap_or(home_alt)),
         false => GroundAt::Missing,
     };
     let profile = route_profile(legs, Some(home_alt), &look, slope_min, &|_| None);
@@ -256,6 +257,18 @@ mod tests {
         let over: Vec<f64> = on.iter().map(|p| p.1 - slope(p.0)).collect();
         assert!(over.iter().all(|h| (40.0..410.0).contains(h)));
         near(*over.last().unwrap(), 400.0, 10.0);
+    }
+
+    /// Legs over terrain not loaded yet are drawn above home's height, without a gap.
+    #[test]
+    fn over_unknown_ground_the_line_goes_on() {
+        let rows = [wp(40.01, -87.0, 100.0), item(16, 40.02, -87.0, 107.0, TERRAIN), wp(40.03, -87.0, 100.0)];
+        let a = Analysis::new(std::sync::Arc::new(crate::heights::FakeHeights), &Default::default());
+        let home = home();
+        let line = |ground: Option<f64>| flown_path(Some(&home), &rows, &[], PLANE, &a, &|_| ground).unwrap();
+        let line = all(&line(None));
+        near(line.iter().map(|p| p.1).fold(f64::MIN, f64::max), home.z + 107.0, 1e-6);
+        near(distance_m(line[0].0, line.last().unwrap().0), distance_m((home.x, home.y), (40.03, -87.0)), 1.0);
     }
 
     #[test]

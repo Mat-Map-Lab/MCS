@@ -460,7 +460,7 @@ impl PlanLayer {
                 return 0.0;
             }
             let own = match p.row {
-                Some(_) => item(p).and_then(|it| plan.alt_msl(it, ground)),
+                Some(_) => item(p).and_then(|it| plan.alt_drawn(it, ground)),
                 None => plan.home().map(|h| h.z).filter(|z| *z != 0.0),
             };
             own.or_else(|| ground(p.lat, p.lon)).unwrap_or(0.0)
@@ -511,7 +511,7 @@ impl PlanLayer {
         if self.three_d {
             let bits = |p: LatLon| [p.0.to_bits(), p.1.to_bits()];
             let rally = plan.doc(MissionKind::Rally).rows().iter();
-            heights.extend(rally.filter_map(|r| Some((bits(r.at()), plan.alt_msl(&r.item, ground)?))));
+            heights.extend(rally.filter_map(|r| Some((bits(r.at()), plan.alt_drawn(&r.item, ground)?))));
             heights.extend(a.path.iter().zip(&alts).map(|(p, z)| (bits(p.at()), *z)));
         }
         let of_row = |row: usize| {
@@ -800,7 +800,7 @@ impl PlanLayer {
         let doc = now.plan.doc(MissionKind::Rally);
         if self.show.rally && self.handles {
             for (i, r) in doc.rows().iter().enumerate().filter(|(_, r)| placed(r.at())) {
-                let z = now.plan.alt_msl(&r.item, |lat, lon| floor.at(lat, lon));
+                let z = now.plan.alt_drawn(&r.item, |lat, lon| floor.at(lat, lon));
                 self.pins.push(Pin {
                     at: at(r.at(), z.map_or_else(|| floor.over(r.at()), |z| z as f32)),
                     kind: PinKind::Rally,

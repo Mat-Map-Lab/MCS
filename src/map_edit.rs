@@ -324,7 +324,7 @@ impl MissionLayer {
         }
         if show.rally {
             for (i, r) in plan.doc(MissionKind::Rally).rows().iter().enumerate() {
-                let alt = plan.alt_msl(&r.item, ground).unwrap_or_else(|| on_ground(r.at()));
+                let alt = plan.alt_drawn(&r.item, ground).unwrap_or_else(|| on_ground(r.at()));
                 grip(Hit::Rally(i), r.at(), alt);
             }
         }
@@ -844,7 +844,7 @@ fn waypoints(plan: &Plan, three_d: bool, ground: &dyn Fn(f64, f64) -> Option<f64
             return 0.0;
         }
         let own = match row {
-            Some(r) => plan.alt_msl(&plan.rows()[r].item, ground),
+            Some(r) => plan.alt_drawn(&plan.rows()[r].item, ground),
             None => plan.home().map(|h| h.z).filter(|z| *z != 0.0),
         };
         own.or_else(|| ground(at.0, at.1)).unwrap_or(0.0)

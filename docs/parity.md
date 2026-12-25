@@ -11,7 +11,7 @@ app, so that anyone can take the work over. Remove this file once everything her
 - **Keeping it current:** whoever finishes, starts or drops something changes its line here in the same
   commit. "Done" means in this branch, with tests, and looked at on screen.
 
-Last gone through: 2026-12-24, at `9aa1447f`.
+Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 ## Next, in this order
 
@@ -72,13 +72,15 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 |---|---|---|
 | 2D and 3D, several maps, measuring, Jump to, Fly To Here, layers, wind | Done | `src/panels/map/` |
 | Satellite, Street, Topo | Done | `mapTypes.ts` |
-| FAA sectional, Hybrid, Google / Bing (opt-in only), users' tile servers | Missing (`parity/map`) | `mapTypes.ts`, `customTiles.ts`, `src/system/TileServersEditor.tsx` |
-| Overlays: radar loops, terrain colors, sectional, opacity | Missing (`parity/map`) | `loopOverlay.ts`, `terrainOverlay.ts` |
+| FAA sectional, Hybrid, Google / Bing (opt-in only), users' tile servers | *In progress* (`parity/map`) | `mapTypes.ts`, `customTiles.ts`, `src/system/TileServersEditor.tsx` |
+| Overlays: radar loops, terrain colors, sectional, opacity | *In progress* (`parity/map`) | `loopOverlay.ts`, `terrainOverlay.ts` |
 | ADS-B traffic | Missing; `mcs_vehicle::adsb` has the logic | `adsb.ts`, `adsbOverlay.ts`, `src/layout/AdsbEditor.tsx` |
 | Plugin drawings, this station's position | Missing | `pluginOverlay.ts`, `gcsOverlay.ts` |
-| 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain | `flownPath.ts` |
+| 3D: the mission's line as flown: loiters at their altitude, a loiter to altitude as the turns it takes, lines down to the ground | Done (`src/mission/flown_path.rs`); not seen with a real plane's climb rates, nor with real terrain. New: over terrain not loaded yet, Terrain waypoints and their legs are drawn as if the ground were at home's height | `flownPath.ts` |
 | Expected path: an estimate of what the plane really flies, a switch in Layers, 2D and 3D | Missing | `expectedPath.ts`, #305 |
-| 3D: vehicle models, the heading and target lines, chase and cockpit cameras, antenna line of sight, linked views | Missing: the vehicle is an arrow | `src/panels/map3d/` |
+| Layers panel, 2D and 3D; in 3D also elevation colors, exaggeration (3× at first, as before), fog, ground grid, contours, waypoints and terrain warnings off and on | Done (`src/map_ui/layers.rs`, `src/mission/layers.rs`, `src/terrain.wgsl`). Missing in it: Source, Overlay and Opacity (*in progress*), Expected path, Antenna LOS, ADS-B traffic, Plugins. New: Rally points and Fly To Here in 3D | `MapControls.tsx`, `Map3dPanel.tsx`, `terrainGrid.ts` |
+| 3D: vehicle models by class, the line down to the ground, the heading and target lines | Done (`src/vehicle_models.rs`) against a fake vehicle; the lines aren't fainter behind terrain, as they were | `models3d.ts`, `scene3d.ts` |
+| 3D: chase and cockpit cameras, the log's vehicle on the Log Map, antenna line of sight, linked views | Missing | `src/panels/map3d/` |
 | 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Missing | `extraLines.ts`, `tangents.ts`, #302 |
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on

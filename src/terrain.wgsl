@@ -150,7 +150,8 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
     let slope = length(vec2f(dpdx(in.ground.x), dpdy(in.ground.x)));
     var color = vec3f(0.29, 0.29, 0.28);
     if scene.look.w > 0.0 && in.ground.y > 0.5 {
-        color = relief(in.ground.x);
+        // Beyond the terrain there is only the plane.
+        color = mix(relief(in.ground.x), color, smoothstep(scene.edge.y * 0.98, scene.edge.y, length(in.world.xy)));
     }
     if in.slots.x >= 0 {
         let c = image(in.uv0, dx0, dy0, in.slots.x);
