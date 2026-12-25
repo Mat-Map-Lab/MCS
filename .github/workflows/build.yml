@@ -1,4 +1,5 @@
-# Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md) with
+# Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md), and of
+# a PR that changes the packaging (check.yml calls it), with
 # scripts/package.mjs: the Windows installer and portable zip with the bundled SITL simulators, the
 # Cygwin source packages the GPL / LGPL requires beside them, and the Linux .deb and .rpm. macOS builds
 # are temporarily paused.
@@ -13,22 +14,18 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "Version to build as (scripts/set-version.mjs); empty: the one in Cargo.toml"
+        description: "Version to build as (scripts/set-version.mjs); empty: the one in Cargo.toml, in a PR the next patch's prerelease"
         type: string
         default: ""
-  # A change to the packaging builds them, unpublished.
-  pull_request:
-    paths: ["packaging/**", "scripts/package.mjs", "scripts/build-tools.mjs", "scripts/fetch-*.mjs", "build.rs", ".github/workflows/build.yml"]
 
 permissions:
   contents: read
 
-concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 env:
   CARGO_TERM_COLOR: always
+  # A PR tries the packaging, not the last bit of speed: the final optimization takes most of the time.
+  CARGO_PROFILE_DIST_LTO: ${{ github.event_name == 'pull_request' && 'off' || 'fat' }}
+  CARGO_PROFILE_DIST_CODEGEN_UNITS: ${{ github.event_name == 'pull_request' && '16' || '1' }}
 
 jobs:
   windows:
@@ -41,12 +38,12 @@ jobs:
         with:
           node-version: lts/*
       - uses: dtolnay/rust-toolchain@stable
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      - name: Version
+        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
         env:
           VERSION: ${{ inputs.version }}
         shell: bash
-        run: node scripts/set-version.mjs "$VERSION"
+        run: node scripts/set-version.mjs "${VERSION:-next}"
       - name: Simulators (ArduPilot's current stable SITL)
         run: node scripts/fetch-sitl.mjs
       - name: Cygwin source packages of the bundled DLLs
@@ -72,6 +69,17 @@ jobs:
         with:
           name: sitl-version
           path: packaging/sitl-bundle/VERSION.txt
+      - name: Install over 0.10.0, start, uninstall; start the portable one
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          packaging/windows/test.ps1 -Package target/package -Version $version -Out pictures
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-pictures
+          path: pictures
+          if-no-files-found: ignore
 
   linux:
     name: Linux packages
@@ -85,13 +93,22 @@ jobs:
         with:
           node-version: lts/*
       - uses: dtolnay/rust-toolchain@stable
+      # A few MB: kept from any run, they take two minutes to build.
+      - uses: actions/cache@v6
+        id: packagers
+        with:
+          path: |
+            ~/.cargo/bin/cargo-deb
+            ~/.cargo/bin/cargo-generate-rpm
+          key: packagers-ubuntu-22.04-deb-3.8.0-rpm-0.21.1
       - name: Packagers
+        if: ${{ steps.packagers.outputs.cache-hit != 'true' }}
         run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      - name: Version
+        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
         env:
           VERSION: ${{ inputs.version }}
-        run: node scripts/set-version.mjs "$VERSION"
+        run: node scripts/set-version.mjs "${VERSION:-next}"
       - name: Build (.deb, .rpm)
         run: node scripts/package.mjs deb rpm
       # Beside Mono, which Mission Planner's users have, and whose compiler is /usr/bin/mcs too.
@@ -104,12 +121,11 @@ jobs:
           sudo apt-get install -y ./target/package/deb/*.deb
           [ "$(sha256sum /usr/bin/mcs)" = "$mono" ]
           sh packaging/linux/test.sh "$PWD/pictures/deb.png"
-      - name: So does the .rpm, on Fedora
+      - name: Each package updates MCS 0.10.0, and starts (Ubuntu, Fedora)
         run: |
-          docker run --rm -v "$PWD:/mcs" -w /mcs fedora:43 sh -euc '
-            dnf install -y -q mono-core xorg-x11-server-Xvfb mesa-vulkan-drivers
-            dnf install -y -q ./target/package/rpm/*.rpm
-            sh packaging/linux/test.sh /mcs/pictures/rpm.png'
+          try() { docker run --rm -v "$PWD:/mcs" -w /mcs "$1" sh packaging/linux/test-upgrade.sh "./$2" "/mcs/pictures/$3.png"; }
+          try ubuntu:22.04 target/package/deb/*.deb deb-update
+          try fedora:43 target/package/rpm/*.rpm rpm-update
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -145,11 +161,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - name: Version ${{ inputs.version }}
-        if: ${{ inputs.version != '' }}
+      - name: Version
+        if: ${{ inputs.version != '' || github.event_name == 'pull_request' }}
         env:
           VERSION: ${{ inputs.version }}
-        run: node scripts/set-version.mjs "$VERSION"
+        run: node scripts/set-version.mjs "${VERSION:-next}"
       # Signed ad hoc only, not with an Apple Developer ID nor notarized: macOS asks the user to
       # allow it once (RELEASING.md).
       - name: Build (.dmg)

@@ -258,6 +258,9 @@ Section "Install" SecInstall
     Abort "MCS's files could not be written to $INSTDIR."
   ${EndIf}
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ; What 0.10.0 installed and this version doesn't: nothing would ever remove it.
+  Delete "$INSTDIR\bin\README.md"
+  Delete "$INSTDIR\sitl\README.md"
 
   ; .mission files open in MCS; what opened them before is kept, to put back.
   ReadRegStr $R0 SHCTX "Software\Classes\.mission" ""

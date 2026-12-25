@@ -1,15 +1,14 @@
 # Cuts a release in one step (RELEASING.md): Actions, "release", Run workflow, on main. It works out
-# the version, makes sure main's head passed `check`, builds every package with build.yml (the
-# Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the web planner and
-# demo, and the Cygwin source packages the GPL / LGPL requires beside the installer), tests them
-# and, only when all of them built: commits
-# the version on top of the commit it built, tags it v<version>, merges it into main and publishes
-# the GitHub Release. A failure before that
-# leaves nothing to clean up: fix main and run it again.
+# the version, makes sure main's head passed `check`, builds and tests every package with build.yml
+# (the Windows installer and portable zip with the bundled SITL simulators, the Linux .deb and .rpm,
+# and the Cygwin source packages the GPL / LGPL requires beside them) and, only when all of them
+# built and passed: commits the version on top of the commit it built, tags it v<version>, merges it
+# into main and publishes the GitHub Release. A failure before that leaves nothing to clean up: fix
+# main and run it again.
 #
 # Pushing to main and publishing use the release GitHub App's token (RELEASING.md, "One-time
 # setup"): the app may bypass main's protection, and a release it publishes fires `release`, which
-# pages.yml and planner-image.yml need (one published with the workflow's own token would not).
+# pages.yml needs (one published with the workflow's own token would not).
 # (Nightly builds: nightly.yml, the `nightly` tag and prerelease, which this never touches.)
 name: release
 run-name: "Release ${{ inputs.version || inputs.bump }}${{ inputs.dry_run && ' (dry run)' || '' }}"
@@ -181,7 +180,7 @@ jobs:
             fi
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
-            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\`. No simulators yet."
+            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\` (\`mcs\` up to 0.10.0, which Mono also has). No simulators yet."
             echo "- **macOS**: builds are temporarily paused."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
@@ -302,7 +301,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, portable/, deb/, rpm/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           if [ "$PRERELEASE" = "true" ]; then

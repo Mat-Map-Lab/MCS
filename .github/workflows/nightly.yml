@@ -1,11 +1,11 @@
 # Nightly build of main (RELEASING.md, "Nightly builds"): every night that main has new commits,
-# runs every check of check.yml, builds the packages with build.yml as version
+# runs every check of check.yml, builds and tests the packages with build.yml as version
 # <next patch>-nightly.<YYYYMMDD> (e.g. 0.1.2-nightly.20261207: after 0.1.1, before 0.1.2), moves
 # the `nightly` tag to that commit, and replaces the files of the one rolling `nightly`
 # prerelease. Run it by hand from the Actions tab ("nightly", Run workflow) to build now.
 #
 # Source of the GPL / LGPL binaries: a nightly's sitl\NOTICE.txt and About dialog link to
-# releases/tag/nightly (fetch-sitl.mjs, AboutDialog.tsx), so the Cygwin source packages are
+# releases/tag/nightly (scripts/fetch-sitl.mjs, src/about.rs), so the Cygwin source packages are
 # uploaded there too. Only the current nightly is offered, so only its source is kept: the
 # previous night's binaries and source packages are removed together (user decision,
 # 2026-12-07). release.yml never touches the `nightly` tag or prerelease.
@@ -99,7 +99,7 @@ jobs:
             echo
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
-            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\`. No simulators yet."
+            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\` (\`mcs\` up to 0.10.0, which Mono also has). No simulators yet."
             echo "- **macOS**: builds are temporarily paused."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
