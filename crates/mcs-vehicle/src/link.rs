@@ -9,8 +9,8 @@
 
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -55,6 +55,10 @@ pub fn set_gcs_sysid(id: u8) -> Result<(), String> {
 }
 
 const READ_TIMEOUT: Duration = Duration::from_millis(100);
+
+/// How long closing a link waits for its threads: they end within a fraction of it, unless the
+/// driver holds one (a USB port whose board restarts can hold a write for many seconds).
+pub(crate) const CLOSE_WAIT: Duration = Duration::from_secs(1);
 
 /// How to reach the vehicle. Serialized as `{"kind":"serial","port":"COM3","baud":57600}` etc.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -140,6 +144,11 @@ impl LinkConfig {
         }
     }
 
+    /// Open the transport alone, for [`Link::open`]: it can take seconds.
+    pub(crate) fn open_transport(&self) -> io::Result<Opened> {
+        self.open().map(Opened)
+    }
+
     fn open(&self) -> io::Result<Conn> {
         let mut conn = match self {
             Self::Serial { port, baud } => return Ok(Conn::Serial(SerialConnection::open(port, *baud, READ_TIMEOUT)?)),
@@ -158,6 +167,9 @@ impl LinkConfig {
         Ok(Conn::Net(conn))
     }
 }
+
+/// A transport opened ahead of its [`Link`].
+pub(crate) struct Opened(Conn);
 
 /// The open transport.
 enum Conn {
@@ -271,7 +283,7 @@ enum Transport {
         conn: Arc<Conn>,
         on_sent: SentHook,
         stop: Arc<AtomicBool>,
-        threads: Vec<JoinHandle<()>>,
+        threads: Mutex<Vec<JoinHandle<()>>>,
     },
     /// A telemetry log played back.
     Playback(Arc<Player>),
@@ -282,8 +294,8 @@ impl Link {
     /// reader thread, so it must be quick (update state, don't do I/O). `on_sent` sees every
     /// message sent (the MAVLink Inspector's GCS traffic). A [`LinkConfig::Tlog`] reads the log
     /// and plays it instead (`on_event` on the player's thread; nothing is sent): `log` if it was
-    /// read already.
-    pub fn open<F>(config: LinkConfig, log: Option<Arc<OpenLog>>, on_event: F, on_sent: SentHook) -> io::Result<Link>
+    /// read already. `opened`: the transport, if it is open already.
+    pub(crate) fn open<F>(config: LinkConfig, log: Option<Arc<OpenLog>>, opened: Option<Opened>, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
@@ -298,11 +310,14 @@ impl Link {
                 config,
             });
         }
-        let conn = Arc::new(config.open()?);
+        let conn = Arc::new(match opened {
+            Some(Opened(conn)) => conn,
+            None => config.open()?,
+        });
         let stop = Arc::new(AtomicBool::new(false));
 
         let udp = matches!(config, LinkConfig::UdpIn { .. } | LinkConfig::UdpOut { .. });
-        let threads = run(&conn, &stop, udp, on_event, &on_sent)?;
+        let threads = Mutex::new(run(&conn, &stop, udp, on_event, &on_sent)?);
         Ok(Link {
             transport: Transport::Live { conn, on_sent, stop, threads },
             config,
@@ -312,12 +327,10 @@ impl Link {
     /// Send one message from the GCS identity (refused while a log plays).
     pub fn send(&self, msg: &MavMessage) -> io::Result<()> {
         match &self.transport {
-            Transport::Live { conn, on_sent, .. } => {
+            Transport::Live { conn, on_sent, stop, .. } => {
                 let header = gcs_header();
                 // 0 bytes: nothing went out (a UDP listener with no peer yet), so not noted as sent.
-                if conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))? > 0 {
-                    notify_sent(on_sent, &header, msg);
-                }
+                send_open(conn, stop, on_sent, &header, msg)?;
                 Ok(())
             }
             Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
@@ -334,15 +347,12 @@ impl Link {
     /// while a log plays). The inspector and the telemetry log see it with those ids.
     pub fn send_as(&self, header: &MavHeader, msg: &MavMessage) -> io::Result<()> {
         match &self.transport {
-            Transport::Live { conn, on_sent, .. } => {
+            Transport::Live { conn, on_sent, stop, .. } => {
                 // 0 bytes: nothing went out (a UDP listener that has not heard the vehicle yet);
                 // not recorded as sent, so the relay can tell the secondary.
-                match conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))? {
+                match send_open(conn, stop, on_sent, header, msg)? {
                     0 => Err(io::Error::new(io::ErrorKind::NotConnected, "the vehicle link has no peer yet")),
-                    _ => {
-                        notify_sent(on_sent, header, msg);
-                        Ok(())
-                    }
+                    _ => Ok(()),
                 }
             }
             Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
@@ -357,16 +367,25 @@ impl Link {
         }
     }
 
-    pub fn close(mut self) {
-        self.shutdown();
-    }
-
-    fn shutdown(&mut self) {
-        match &mut self.transport {
+    /// Nothing is sent or reported from now on. Waits for the threads to end, at most `wait`: one
+    /// the driver holds longer is left to end by itself, and the port is free only then.
+    pub fn close(&self, wait: Duration) {
+        match &self.transport {
             Transport::Live { stop, threads, .. } => {
-                stop.store(true, Ordering::Relaxed);
-                for t in threads.drain(..) {
-                    let _ = t.join();
+                stop.store(true, Ordering::SeqCst);
+                let deadline = Instant::now() + wait;
+                let threads = std::mem::take(&mut *threads.lock().unwrap_or_else(PoisonError::into_inner));
+                // Not the thread this runs on (the reader held the link last).
+                for t in threads.into_iter().filter(|t| t.thread().id() != std::thread::current().id()) {
+                    while !t.is_finished() && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    if t.is_finished() {
+                        let _ = t.join();
+                    } else {
+                        let name = t.thread().name().unwrap_or_default();
+                        log::warn!("{}: closed, but its driver still holds {name}", self.config.describe());
+                    }
                 }
             }
             Transport::Playback(p) => p.stop(),
@@ -376,8 +395,21 @@ impl Link {
 
 impl Drop for Link {
     fn drop(&mut self) {
-        self.shutdown();
+        self.close(CLOSE_WAIT);
     }
+}
+
+/// Send unless the link is closed. One that closes while the driver holds the message isn't told
+/// about it: its log and counters are done, or already the next link's.
+fn send_open(conn: &Conn, stop: &AtomicBool, on_sent: &SentHook, header: &MavHeader, msg: &MavMessage) -> io::Result<usize> {
+    if stop.load(Ordering::SeqCst) {
+        return Err(io::Error::new(io::ErrorKind::NotConnected, "the link is closed"));
+    }
+    let n = conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))?;
+    if n > 0 && !stop.load(Ordering::SeqCst) {
+        notify_sent(on_sent, header, msg);
+    }
+    Ok(n)
 }
 
 /// The reader and the heartbeat, each on its thread.
@@ -398,7 +430,7 @@ where
         let mut next = Instant::now();
         std::thread::Builder::new().name("mav-heartbeat".into()).spawn(move || {
             while !stop.load(Ordering::Relaxed) {
-                beat(&conn, &mut next, &on_sent);
+                beat(&conn, &stop, &mut next, &on_sent);
                 std::thread::sleep(Duration::from_millis(100));
             }
         })?
@@ -416,7 +448,7 @@ where
     let (mut errors, mut next) = (0, Instant::now());
     demo::drive(move || {
         let Some(conn) = conn.upgrade() else { return false };
-        beat(&conn, &mut next, &on_sent);
+        beat(&conn, &stop, &mut next, &on_sent);
         let mut heard = false;
         while !stop.load(Ordering::Relaxed) && read_one(&conn, &stop, udp, &mut errors, &mut on_event) == Read::Heard {
             heard = true;
@@ -435,7 +467,12 @@ enum Read {
 
 /// `io_errors_since_ok`: counts on from call to call.
 fn read_one(conn: &Conn, stop: &AtomicBool, udp: bool, io_errors_since_ok: &mut u32, on_event: &mut impl FnMut(LinkEvent)) -> Read {
-    match conn.recv() {
+    let read = conn.recv();
+    // Closed meanwhile: the next link may be open by now.
+    if stop.load(Ordering::SeqCst) {
+        return Read::Over;
+    }
+    match read {
         Ok((header, msg)) => {
             *io_errors_since_ok = 0;
             let outcome = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
@@ -495,7 +532,7 @@ fn notify_sent(on_sent: &SentHook, header: &MavHeader, msg: &MavMessage) {
 }
 
 /// The heartbeat, when it is time for one.
-fn beat(conn: &Conn, next: &mut Instant, on_sent: &SentHook) {
+fn beat(conn: &Conn, stop: &AtomicBool, next: &mut Instant, on_sent: &SentHook) {
     if Instant::now() < *next {
         return;
     }
@@ -509,9 +546,7 @@ fn beat(conn: &Conn, next: &mut Instant, on_sent: &SentHook) {
         mavlink_version: 3,
     });
     let header = gcs_header(); // each beat: the system id may have changed
-    if conn.send(&header, &msg).is_ok_and(|n| n > 0) {
-        notify_sent(on_sent, &header, &msg);
-    }
+    let _ = send_open(conn, stop, on_sent, &header, &msg);
 }
 
 /// Serial ports present on this machine, for the connect dropdown.

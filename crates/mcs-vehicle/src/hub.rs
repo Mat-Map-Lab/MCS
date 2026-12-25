@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, RwLock, mpsc};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, TryLockError, Weak, mpsc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use mavlink::MavHeader;
@@ -21,7 +21,7 @@ use crate::adsb::{AdsbAircraft, Traffic};
 use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
-use crate::link::{Link, LinkConfig, LinkEvent};
+use crate::link::{CLOSE_WAIT, Link, LinkConfig, LinkEvent, Opened};
 use crate::link_stats::{LinkStats, LinkStatsSnapshot};
 use crate::modes::{self, Firmware};
 use crate::open_log::{self, OpenLog};
@@ -135,7 +135,41 @@ fn component_name(compid: u8, mav_type: Option<apm::MavType>) -> String {
     }
 }
 
-type LinkSlot = Arc<Mutex<Option<Link>>>;
+/// The open link. Locked only to look or change it, never while something is sent: the window looks
+/// every frame, and a driver can hold a write for seconds.
+type LinkSlot = Arc<Mutex<Option<Arc<Link>>>>;
+
+fn current(slot: &LinkSlot) -> Option<Arc<Link>> {
+    slot.lock().unwrap().clone()
+}
+
+/// A link as its own threads reach it: empty until it is installed, and never the next one, which
+/// may be open before a thread the driver held goes on.
+type OwnLink = Arc<OnceLock<Weak<Link>>>;
+
+fn own(link: &OwnLink) -> Option<Arc<Link>> {
+    link.get()?.upgrade()
+}
+
+/// Run `f`, but go on without it after `wait`: it sends, which a driver can hold for long.
+fn at_most(wait: Duration, f: impl FnOnce() + Send + 'static) {
+    if cfg!(target_arch = "wasm32") {
+        return f(); // no threads there, and nothing that blocks
+    }
+    let (done, ended) = mpsc::channel::<()>();
+    let spawned = std::thread::Builder::new().name("link-closing".into()).spawn(move || {
+        let _done = done;
+        f()
+    });
+    match spawned {
+        Ok(_) => {
+            if ended.recv_timeout(wait) == Err(mpsc::RecvTimeoutError::Timeout) {
+                log::warn!("closing the link without its last messages: its driver doesn't take them");
+            }
+        }
+        Err(e) => log::error!("the link's last messages were not sent: {e}"),
+    }
+}
 
 /// How often to re-send stream requests while a vehicle seems to send no telemetry.
 const STREAM_RETRY: Duration = Duration::from_secs(5);
@@ -299,6 +333,9 @@ pub struct Hub {
     /// Held through a connect or disconnect: one at a time, so the targets a link reports are
     /// only ever seen with that link installed (or none, where `send_on` fails).
     switching: Mutex<()>,
+    /// Held while the reconnect thread opens a port, without `switching`, so a disconnect never
+    /// waits for it. Taken before `switching`, or only tried with it held.
+    reopening: Mutex<()>,
     /// Counts link changes (opened, closed, or a disconnect with none open): a log read before
     /// `switching` is taken opens only if the link didn't change meanwhile.
     switches: AtomicU64,
@@ -310,7 +347,7 @@ pub struct Hub {
     log_dir: Mutex<Option<PathBuf>>,
     /// The telemetry log of the open link, while one is recorded.
     recorder: Mutex<Option<Arc<Recorder>>>,
-    reconnect: Arc<Reconnect>,
+    pub(crate) reconnect: Arc<Reconnect>,
     /// Run just before MCS closes the open link, while it still works (`switching` held): the
     /// joystick sends its release here (once the link is gone, nothing reaches the vehicle).
     closing: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
@@ -323,7 +360,7 @@ impl Hub {
         let relay = {
             let (slot, sink) = (link.clone(), sink.clone());
             Arc::new(Relay::new(
-                Arc::new(move |h, m| match slot.lock().unwrap().as_ref() {
+                Arc::new(move |h, m| match current(&slot) {
                     Some(l) => l.send_as(h, m).map_err(|e| e.to_string()),
                     None => Err("not connected".into()),
                 }),
@@ -369,6 +406,7 @@ impl Hub {
             }),
             link,
             switching: Mutex::new(()),
+            reopening: Mutex::new(()),
             switches: AtomicU64::new(0),
             inspector: Arc::new(Inspector::new()),
             link_stats: Arc::new(LinkStats::new()),
@@ -397,7 +435,7 @@ impl Hub {
 
     /// The log being played back, when the link is one.
     pub fn playback(&self) -> Option<Arc<Player>> {
-        self.link.lock().unwrap().as_ref().and_then(|l| l.player().cloned())
+        current(&self.link).and_then(|l| l.player().cloned())
     }
 
     /// Start a telemetry log for a link that is opening, if logs are recorded.
@@ -537,7 +575,9 @@ impl Hub {
             })?),
             _ => None,
         };
-        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        // The reconnect thread may be opening this very port, and lets it go once it is done.
+        let _port = reconnect::comes_back(&config).then(|| self.reopening.lock().unwrap_or_else(PoisonError::into_inner));
+        let _one = self.lock_switching();
         if log.is_some() && self.switches.load(Ordering::SeqCst) != seen {
             // Another connect or disconnect changed the link while the log was read: it stands.
             log::info!("{}: not opened, the link changed while it was read", config.describe());
@@ -545,16 +585,22 @@ impl Hub {
         }
         check(self)?;
         self.disconnect_now();
-        self.open(config, log)?;
+        self.open(config, log, None)?;
         opened(self);
         Ok(())
     }
 
+    fn lock_switching(&self) -> MutexGuard<'_, ()> {
+        self.switching.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Open a link (`switching` held, no link open); a log to play already read, or read here.
-    fn open(&self, config: LinkConfig, log: Option<Arc<OpenLog>>) -> Result<(), String> {
+    /// `opened`: its transport, if open already.
+    fn open(&self, config: LinkConfig, log: Option<Arc<OpenLog>>, opened: Option<Opened>) -> Result<(), String> {
         let description = config.describe();
         let shared = self.shared.clone();
-        let slot = self.link.clone();
+        let own_link = OwnLink::default();
+        let mine = own_link.clone();
         let lost = {
             let (shared, description, reconnect, config) = (self.shared.clone(), description.clone(), self.reconnect.clone(), config.clone());
             let playback = config.is_playback();
@@ -592,6 +638,7 @@ impl Hub {
         let link = Link::open(
             config,
             log,
+            opened,
             move |ev| match ev {
                 LinkEvent::Message(h, m) => {
                     if let Some(r) = &rec_in {
@@ -600,7 +647,7 @@ impl Hub {
                     inspector.record(&h, &m);
                     stats_in.received(&h, &m, shared.live_ms());
                     relay_in.from_vehicle(&h, &m);
-                    handle_message(&shared, &slot, playback, &h, &m)
+                    handle_message(&shared, &mine, playback, &h, &m)
                 }
                 // A played log's message: neither recorded nor shared with other ground stations.
                 LinkEvent::Played(h, m, played) => {
@@ -614,7 +661,7 @@ impl Hub {
                             stats_in.received(&h, &m, played.at_ms);
                         }
                     }
-                    handle_message(&shared, &slot, playback, &h, &m)
+                    handle_message(&shared, &mine, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
                     let mut opening = opening_for_cb.lock().unwrap();
@@ -654,7 +701,9 @@ impl Hub {
         })?;
 
         {
+            let link = Arc::new(link);
             let mut slot = self.link.lock().unwrap();
+            let _ = own_link.set(Arc::downgrade(&link));
             *slot = Some(link);
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
             self.switches.fetch_add(1, Ordering::SeqCst);
@@ -688,8 +737,10 @@ impl Hub {
         self.link.lock().unwrap().as_ref().map(|l| l.config.clone())
     }
 
+    /// Close the link, or stop waiting for one that dropped. Takes about [`CLOSE_WAIT`] at most,
+    /// also when the driver holds a message (a board on USB that restarts).
     pub fn disconnect(&self) {
-        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.lock_switching();
         self.disconnect_now();
     }
 
@@ -712,23 +763,19 @@ impl Hub {
     /// link change possible, before the closing hook (which stops what sends on the link, such as
     /// the joystick), so a refused takeover leaves the link as it was.
     pub fn take_over_link_if<T>(&self, check: impl FnOnce(&Hub) -> Result<(), String>, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
-        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.lock_switching();
         check(self)?;
-        self.run_closing_hook();
+        if let Some(hook) = self.closing_hook() {
+            hook();
+        }
         let out = f(self)?;
         self.disconnect_now();
         Ok(out)
     }
 
     /// The closing hook, if a link is open.
-    fn run_closing_hook(&self) {
-        let open = self.link.lock().unwrap().is_some(); // the slot lock is let go here: the hook sends
-        if open {
-            let hook = self.closing.lock().unwrap().clone();
-            if let Some(hook) = hook {
-                hook();
-            }
-        }
+    fn closing_hook(&self) -> Option<Arc<dyn Fn() + Send + Sync>> {
+        current(&self.link).and_then(|_| self.closing.lock().unwrap().clone())
     }
 
     /// Run `f` with the open link's id, with no connect or disconnect in between (they wait):
@@ -737,18 +784,21 @@ impl Hub {
     pub fn with_steady_link<T>(&self, f: impl FnOnce(u64) -> Result<T, String>) -> Result<T, String> {
         let _one = match self.switching.try_lock() {
             Ok(g) => g,
-            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
-            Err(std::sync::TryLockError::WouldBlock) => return Err("the link is opening or closing: try again".into()),
+            Err(TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(TryLockError::WouldBlock) => return Err("the link is opening or closing: try again".into()),
         };
         f(self.link_id())
     }
 
     fn disconnect_now(&self) {
         self.switches.fetch_add(1, Ordering::SeqCst);
-        self.run_closing_hook();
+        // What is sent last gets half of the wait, the threads the rest.
+        let started = Instant::now();
+        let to_send = || (CLOSE_WAIT / 2).saturating_sub(started.elapsed());
+        if let Some(hook) = self.closing_hook() {
+            at_most(to_send(), move || hook());
+        }
         let waited_for = self.reconnect.take();
-        // Take the link out first and release the slot lock *before* joining its threads, so a
-        // reader callback that is waiting on the slot can finish.
         let old = {
             let mut slot = self.link.lock().unwrap();
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
@@ -756,17 +806,23 @@ impl Hub {
         };
         if let Some(link) = old {
             // The vehicle's own message rates again: it may go on sending to a radio.
-            for (sysid, msg) in self.shared.graphs.take_raised() {
-                let (cmd, p) = graphs::rate_command(msg, 0);
-                if let Ok((compid, _)) = self.vehicle_target(sysid) {
-                    let _ = link.send(&command_long_msg(sysid, compid, cmd, p));
-                }
+            let raised = self.shared.graphs.take_raised().into_iter();
+            let usual: Vec<_> = raised
+                .filter_map(|(sysid, msg)| {
+                    let (cmd, p) = graphs::rate_command(msg, 0);
+                    let (compid, _) = self.vehicle_target(sysid).ok()?;
+                    Some(command_long_msg(sysid, compid, cmd, p))
+                })
+                .collect();
+            if !usual.is_empty() {
+                let link = link.clone();
+                at_most(to_send(), move || usual.iter().for_each(|m| _ = link.send(m)));
             }
             let description = link.config.describe();
             let playback = link.config.is_playback();
             // Link Stats' clock stops with the link (a played log's with its time shown).
             let closed_at = link.player().map(|p| p.now_ms());
-            link.close();
+            link.close(CLOSE_WAIT.saturating_sub(started.elapsed()));
             self.link_stats.close(closed_at.unwrap_or_else(|| self.shared.live_ms()));
             self.reconnect.take(); // it may have dropped while it closed
             self.emit_closed(description, None, playback);
@@ -800,76 +856,117 @@ impl Hub {
 
     /// Stop waiting for a link that dropped. One that is open again by now stays open.
     pub fn stop_reconnecting(&self) {
-        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.lock_switching();
         if self.reconnect.waiting().is_some() {
             self.disconnect_now();
         }
     }
 
-    /// One look of the reconnect thread. `seen`: the telemetry version at its last look.
+    /// One look of the reconnect thread. `seen`: the telemetry version at its last look. Ports are
+    /// listed and opened without `switching`: either can take seconds, and a disconnect mustn't wait.
     pub(crate) fn reconnect_tick(&self, give_up: Duration, seen: &mut u64) {
-        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
-        self.notice_missing_port(seen);
-        let Some(lost) = self.reconnect.waiting() else { return };
-        // Close the link that dropped: its port can't come back while a handle to it is open.
-        let dead = self.link.lock().unwrap().take();
-        if let Some(link) = dead {
-            link.close();
-            self.finish_recording();
-        }
-        let description = lost.config.describe();
-        if !self.reconnect.enabled() {
-            self.reconnect.take();
-            self.emit_closed(description, None, false);
-            return;
-        }
-        if lost.since.elapsed() >= give_up {
-            self.reconnect.take();
-            let error = format!("not back after {} s: press CONNECT to try again", give_up.as_secs());
-            self.emit_closed(description, Some(error), false);
-            return;
-        }
-        let due = lost.tried.is_none_or(|t| t.elapsed() >= reconnect::RETRY);
-        if due && reconnect::port_present(&lost.config) {
-            // Before opening: it may drop again at once.
-            self.reconnect.reopening();
-            clear_state(&self.shared);
-            log::info!("{description} is back: reconnecting");
-            if self.open(lost.config.clone(), None).is_ok() {
+        let gone = self.missing_port(seen);
+        let (lost, switches, _port) = {
+            let _one = self.lock_switching();
+            if let Some((link, config)) = gone {
+                self.port_gone(link, &config);
+            }
+            let Some(lost) = self.reconnect.waiting() else { return };
+            // Close the link that dropped: its port can't come back while a handle to it is open.
+            let dead = self.link.lock().unwrap().take();
+            if let Some(link) = dead {
+                link.close(CLOSE_WAIT);
+                self.finish_recording();
+            }
+            let description = lost.config.describe();
+            if !self.reconnect.enabled() {
+                self.reconnect.take();
+                self.emit_closed(description, None, false);
                 return;
             }
-            // Not ready yet, or another program took it.
-            self.reconnect.take();
-            self.reconnect.put_back(Lost {
-                tried: Some(Instant::now()),
-                ..lost
-            });
+            if lost.since.elapsed() >= give_up {
+                self.reconnect.take();
+                let error = format!("not back after {} s: press CONNECT to try again", give_up.as_secs());
+                self.emit_closed(description, Some(error), false);
+                return;
+            }
+            if lost.tried.is_some_and(|t| t.elapsed() < reconnect::RETRY) {
+                return;
+            }
+            let port = match self.reopening.try_lock() {
+                Ok(g) => g,
+                Err(TryLockError::Poisoned(p)) => p.into_inner(),
+                Err(TryLockError::WouldBlock) => return, // a connect is about to
+            };
+            (lost, self.switches.load(Ordering::SeqCst), port)
+        };
+        if !reconnect::port_present(&lost.config) {
+            return;
         }
+        let description = lost.config.describe();
+        log::info!("{description} is back: reconnecting");
+        #[cfg(test)]
+        self.reconnect.before_open();
+        let opened = lost.config.open_transport();
+
+        let one = self.lock_switching();
+        if self.switches.load(Ordering::SeqCst) != switches || !self.reconnect.enabled() {
+            // The user stopped it or connected meanwhile. Closing the port can take long, too.
+            drop(one);
+            log::info!("{description}: not reconnected, no longer wanted");
+            return;
+        }
+        match opened {
+            Ok(opened) => {
+                // Before its threads start: it may drop again at once.
+                self.reconnect.reopening();
+                clear_state(&self.shared);
+                if self.open(lost.config.clone(), None, Some(opened)).is_ok() {
+                    return;
+                }
+            }
+            Err(e) => log::warn!("could not open {description}: {e}"),
+        }
+        // Not ready yet, or another program took it.
+        self.reconnect.take();
+        self.reconnect.put_back(Lost {
+            tried: Some(Instant::now()),
+            ..lost
+        });
     }
 
     /// A driver may go on reporting silence, not an error, on a port that was unplugged: a serial
-    /// link with no telemetry since the last look whose port is gone has dropped.
-    fn notice_missing_port(&self, seen: &mut u64) {
+    /// link with no telemetry since the last look whose port is gone has dropped. That link.
+    fn missing_port(&self, seen: &mut u64) -> Option<(u64, LinkConfig)> {
         let version = self.shared.version.load(Ordering::Relaxed);
         if std::mem::replace(seen, version) != version || !self.reconnect.enabled() || self.reconnect.waiting().is_some() {
+            return None;
+        }
+        let (id, config) = {
+            let slot = self.link.lock().unwrap();
+            (self.link_id(), slot.as_ref()?.config.clone())
+        };
+        let gone = matches!(config, LinkConfig::Serial { .. }) && self.link_status().connected && !reconnect::port_present(&config);
+        gone.then_some((id, config))
+    }
+
+    /// Link `id`'s port is gone (`switching` held): the link dropped, if it is still the open one.
+    fn port_gone(&self, id: u64, config: &LinkConfig) {
+        if self.link_id() != id || !self.link_status().connected {
             return;
         }
-        let config = self.link.lock().unwrap().as_ref().map(|l| l.config.clone());
-        let Some(config @ LinkConfig::Serial { .. }) = config else { return };
-        if self.link_status().connected && !reconnect::port_present(&config) {
-            let reconnecting = self.reconnect.link_lost(&config, heard_any(&self.shared));
-            emit_link(
-                &self.shared,
-                LinkStatus {
-                    link: 0,
-                    connected: false,
-                    description: config.describe(),
-                    error: Some("the port is gone".into()),
-                    playback: false,
-                    reconnecting,
-                },
-            );
-        }
+        let reconnecting = self.reconnect.link_lost(config, heard_any(&self.shared));
+        emit_link(
+            &self.shared,
+            LinkStatus {
+                link: 0,
+                connected: false,
+                description: config.describe(),
+                error: Some("the port is gone".into()),
+                playback: false,
+                reconnecting,
+            },
+        );
     }
 
     pub fn is_connected(&self) -> bool {
@@ -1303,7 +1400,7 @@ impl Hub {
     }
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
-        match self.link.lock().unwrap().as_ref() {
+        match current(&self.link) {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),
             None => Err("not connected".into()),
         }
@@ -1314,8 +1411,9 @@ impl Hub {
     pub fn send_rtcm(&self, frame: &[u8]) -> Result<(), String> {
         let msgs = crate::rtcm_inject::messages(frame, crate::rtcm_inject::next_seq())
             .ok_or_else(|| format!("{} bytes is longer than GPS_RTCM_DATA can carry", frame.len()))?;
-        let slot = self.link.lock().unwrap();
-        let Some(link) = slot.as_ref() else { return Err("no vehicle link".into()) };
+        let Some(link) = current(&self.link) else {
+            return Err("no vehicle link".into());
+        };
         for m in &msgs {
             link.send_checked(m).map_err(|e| e.to_string())?;
         }
@@ -1330,11 +1428,15 @@ impl Hub {
     /// Send only if the link `link_id` named is still the open one (a conversation that started
     /// on one link never goes on with whatever vehicle a reconnect brought).
     pub fn send_on(&self, link_id: u64, msg: &MavMessage) -> Result<(), String> {
-        let slot = self.link.lock().unwrap();
-        if self.shared.link_id.load(Ordering::SeqCst) != link_id {
-            return Err("the link changed".into());
-        }
-        match slot.as_ref() {
+        let link = {
+            // The id changes under the slot's lock, so this is the link it names.
+            let slot = self.link.lock().unwrap();
+            if self.link_id() != link_id {
+                return Err("the link changed".into());
+            }
+            slot.clone()
+        };
+        match link {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),
             None => Err("not connected".into()),
         }
@@ -1457,17 +1559,12 @@ fn now_ms() -> u64 {
 
 /// Answer the queued terrain requests on a thread of their own (lookups can read large files,
 /// and the answers are paced): never on the link's reader thread. It sends only on the link that
-/// asked: once that one closes, a block it looked up is never sent on the next one (the slot is
-/// reused), and the sender stops.
-fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
-    let (shared, slot) = (owner.clone(), slot.clone());
-    let link_id = owner.link_id.load(Ordering::SeqCst);
+/// asked: once that one closes, a block it looked up is never sent on the next one, and the sender
+/// stops.
+fn start_terrain_sender(owner: &Arc<Shared>, link: &OwnLink) {
+    let (shared, link) = (owner.clone(), link.clone());
     let spawned = std::thread::Builder::new().name("terrain-sender".into()).spawn(move || {
-        let send = |m: &MavMessage| {
-            // The id changes under the slot's lock, so it can't change between check and send.
-            let slot = slot.lock().unwrap();
-            shared.link_id.load(Ordering::SeqCst) == link_id && slot.as_ref().is_some_and(|l| l.send(m).is_ok())
-        };
+        let send = |m: &MavMessage| own(&link).is_some_and(|l| l.send(m).is_ok());
         let changed = || {
             shared.version.fetch_add(1, Ordering::Relaxed);
         };
@@ -1506,7 +1603,7 @@ fn in_log_time(v: &mut VehicleState, p: &Player, at: LogClock) {
 }
 
 /// Runs on the link's reader thread for every incoming message.
-fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &MavHeader, m: &MavMessage) {
+fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
 
@@ -1565,11 +1662,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     }
 
     // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
-    let player = if playback {
-        slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned())
-    } else {
-        None
-    };
+    let player = if playback { own(link).and_then(|l| l.player().cloned()) } else { None };
     let at = if playback {
         player.as_ref().map(|p| p.message_ms())
     } else {
@@ -1667,7 +1760,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
 
     if let Some((compid, (msg, hz))) = next_rate {
         let (cmd, p) = graphs::rate_command(msg, hz);
-        if let Some(link) = slot.lock().unwrap().as_ref() {
+        if let Some(link) = own(link) {
             let _ = link.send(&command_long_msg(sysid, compid, cmd, p));
         }
     }
@@ -1679,18 +1772,18 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     {
         let autopilot = shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.compid == h.component_id);
         if autopilot && shared.terrain.request(sysid, r) {
-            start_terrain_sender(shared, slot);
+            start_terrain_sender(shared, link);
         }
     }
 
     if let Some((compid, fw)) = need_streams {
-        maybe_request_streams(shared, slot, sysid, compid, fw);
+        maybe_request_streams(shared, link, sysid, compid, fw);
     }
     if let Some((compid, fw)) = need_version {
-        maybe_request_version(shared, slot, sysid, compid, fw);
+        maybe_request_version(shared, link, sysid, compid, fw);
     }
     if let Some(compid) = need_param {
-        maybe_request_synthetic_airspeed(shared, slot, sysid, compid);
+        maybe_request_synthetic_airspeed(shared, link, sysid, compid);
     }
 }
 
@@ -1699,8 +1792,8 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
 /// PARAM_VALUE arrives ([`VehicleState::update`]), a few times at most. A played log answers
 /// from the parameters it holds at the moment shown instead, on every heartbeat (a later
 /// MAVFTP read in the log can change it).
-fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8) {
-    let player = slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned());
+fn maybe_request_synthetic_airspeed(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8) {
+    let player = own(link).and_then(|l| l.player().cloned());
     if let Some(player) = player {
         if let Some(value) = player.param(sysid, compid, vehicle::TECS_SYNAIRSPEED) {
             let changed = shared
@@ -1723,8 +1816,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8,
         }
         *entry = (Instant::now(), entry.1 + 1);
     }
-    let guard = slot.lock().unwrap();
-    let Some(link) = guard.as_ref() else {
+    let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect): don't count this try.
         if let Some(e) = shared.param_requested.lock().unwrap().get_mut(&sysid) {
             e.1 -= 1;
@@ -1745,7 +1837,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8,
 /// an ArduPilot vehicle is also asked for its banner (version and board lines, shown in the top
 /// bar), once: it lands in the messages list, so it isn't repeated.
 #[allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES: still the only way for firmware before 2019
-fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8, fw: Firmware) {
+fn maybe_request_version(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8, fw: Firmware) {
     let first_try = {
         let mut req = shared.version_requested.lock().unwrap();
         let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
@@ -1755,8 +1847,7 @@ fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
         *entry = (Instant::now(), entry.1 + 1);
         entry.1 == 1
     };
-    let guard = slot.lock().unwrap();
-    let Some(link) = guard.as_ref() else {
+    let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect): don't count this try.
         if let Some(e) = shared.version_requested.lock().unwrap().get_mut(&sysid) {
             e.1 -= 1;
@@ -1784,7 +1875,7 @@ fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
 /// ArduPilot only streams telemetry on a link after a GCS asks for it (Mission Planner does the
 /// same on connect). PX4 streams by default. Re-asks every few seconds until attitude arrives.
 #[allow(deprecated)] // REQUEST_DATA_STREAM: still what ArduPilot (and Mission Planner) use
-fn maybe_request_streams(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8, fw: Firmware) {
+fn maybe_request_streams(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8, fw: Firmware) {
     if fw == Firmware::Px4 || fw == Firmware::Unknown {
         return;
     }
@@ -1807,8 +1898,7 @@ fn maybe_request_streams(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
         (MavDataStream::MAV_DATA_STREAM_EXTRA2, 10),
         (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
     ];
-    let guard = slot.lock().unwrap();
-    let Some(link) = guard.as_ref() else {
+    let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect); try again on the next heartbeat.
         shared.streams_requested.lock().unwrap().remove(&sysid);
         return;
