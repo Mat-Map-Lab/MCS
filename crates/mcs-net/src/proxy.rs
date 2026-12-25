@@ -53,7 +53,10 @@ fn proxy_without_policy(url: &str, resolve: bool) -> (Option<ureq::Proxy>, Proxy
         let guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((at, p)) = guard.as_ref().and_then(|m| m.get(&key)) {
             if at.elapsed() < FRESH {
-                return (p.as_deref().and_then(|p| ureq::Proxy::new(p).ok()), if p.is_some() { ProxySource::System } else { ProxySource::None });
+                return (
+                    p.as_deref().and_then(|p| ureq::Proxy::new(p).ok()),
+                    if p.is_some() { ProxySource::System } else { ProxySource::None },
+                );
             }
         }
     }
@@ -61,7 +64,11 @@ fn proxy_without_policy(url: &str, resolve: bool) -> (Option<ureq::Proxy>, Proxy
         return (None, ProxySource::None);
     }
     let p = system_proxy(url, &host, https);
-    CACHE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(key, (Instant::now(), p.clone()));
+    CACHE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_with(HashMap::new)
+        .insert(key, (Instant::now(), p.clone()));
     match p.and_then(|p| ureq::Proxy::new(&p).ok()) {
         Some(p) => (Some(p), ProxySource::System),
         None => (None, ProxySource::None),
@@ -78,18 +85,27 @@ pub(crate) fn pick_proxy(list: &str, https: bool) -> Option<String> {
         .find_map(|e| e.to_ascii_lowercase().starts_with(want).then(|| &e[want.len()..]))
         .or_else(|| entries.iter().find(|e| !e.contains('=')).copied())?;
     let chosen = chosen.trim();
-    (!chosen.is_empty()).then(|| if chosen.contains("://") { chosen.to_string() } else { format!("http://{chosen}") })
+    (!chosen.is_empty()).then(|| {
+        if chosen.contains("://") {
+            chosen.to_string()
+        } else {
+            format!("http://{chosen}")
+        }
+    })
 }
 
 /// Does the system proxy's exception list (`*.corp.com;10.*;<local>`) cover `host`?
 pub(crate) fn bypassed(list: &str, host: &str) -> bool {
     let host = host.to_ascii_lowercase();
-    list.split([';', ' ', ',', '\t']).map(|e| e.trim().to_ascii_lowercase()).filter(|e| !e.is_empty()).any(|e| {
-        if e == "<local>" {
-            return !host.contains('.') || host == "localhost";
-        }
-        glob(&e, &host)
-    })
+    list.split([';', ' ', ',', '\t'])
+        .map(|e| e.trim().to_ascii_lowercase())
+        .filter(|e| !e.is_empty())
+        .any(|e| {
+            if e == "<local>" {
+                return !host.contains('.') || host == "localhost";
+            }
+            glob(&e, &host)
+        })
 }
 
 fn glob(pattern: &str, text: &str) -> bool {
