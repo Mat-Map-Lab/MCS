@@ -64,7 +64,8 @@ fn main() {
     fly(&*conn, h, home, has("--armed"));
 }
 
-/// The mission protocol's vehicle side.
+/// The mission protocol's vehicle side; other commands are shown.
+#[allow(deprecated)] // MCS sends some of these messages: older vehicles know no others.
 fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMap<u8, Items>, delay: Duration) {
     let (target_system, target_component) = (255, 190);
     let mut coming: (u8, usize, Items) = (0, 0, Vec::new());
@@ -87,6 +88,7 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMa
                 ..Default::default()
             })
         };
+        let accepted = |command| MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command, ..Default::default() });
         let answer = match msg {
             MavMessage::MISSION_REQUEST_LIST(r) => MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
                 count: lists.get(&(r.mission_type as u8)).map_or(0, |l| l.len() as u16),
@@ -111,6 +113,15 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMa
                 coming = (c.mission_type as u8, usize::from(c.count), Vec::new());
                 ask(0, c.mission_type)
             }
+            // Not of a list: go there (2) or to that altitude (3).
+            MavMessage::MISSION_ITEM_INT(i) if i.current > 1 => {
+                println!("item with current {}: {} {} {} {:?}", i.current, i.x, i.y, i.z, i.frame);
+                done(i.mission_type)
+            }
+            MavMessage::MISSION_ITEM(i) if i.current > 1 => {
+                println!("item with current {}: {} {} {} {:?}", i.current, i.x, i.y, i.z, i.frame);
+                done(i.mission_type)
+            }
             MavMessage::MISSION_ITEM_INT(i) if usize::from(i.seq) == coming.2.len() && i.mission_type as u8 == coming.0 => {
                 let kind = i.mission_type;
                 coming.2.push(i);
@@ -122,7 +133,27 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMa
                     done(kind)
                 }
             }
-            _ => continue,
+            // Whatever it is told to do is shown, and accepted.
+            MavMessage::COMMAND_LONG(c) => {
+                let p = [c.param1, c.param2, c.param3, c.param4, c.param5, c.param6, c.param7];
+                println!("{:?} {p:?}", c.command);
+                accepted(c.command)
+            }
+            MavMessage::COMMAND_INT(c) => {
+                let p = [c.param1, c.param2, c.param3, c.param4];
+                println!("{:?} {p:?} {} {} {} {:?}", c.command, c.x, c.y, c.z, c.frame);
+                accepted(c.command)
+            }
+            MavMessage::HEARTBEAT(_)
+            | MavMessage::FILE_TRANSFER_PROTOCOL(_)
+            | MavMessage::MISSION_ACK(_)
+            | MavMessage::REQUEST_DATA_STREAM(_)
+            | MavMessage::PARAM_REQUEST_LIST(_)
+            | MavMessage::PARAM_REQUEST_READ(_) => continue,
+            other => {
+                println!("{other:?}");
+                continue;
+            }
         };
         std::thread::sleep(delay);
         let _ = conn.send(&h, &answer);

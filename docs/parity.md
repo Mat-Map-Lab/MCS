@@ -15,7 +15,7 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 ## Next, in this order
 
-1. The rest of "Flight": the full Actions panel, then video. *In progress.*
+1. The rest of "Flight": video. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
@@ -44,12 +44,12 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 |---|---|---|
 | HUD | Done, basic; not compared detail by detail | `src/panels/hud/` |
 | Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
-| Actions panel | First version. Missing: the full grid, presets, its editor, users' own buttons, the joystick tile | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
+| Actions panel | Done (`src/actions/`): the grid, presets by vehicle type, its page in SETTINGS, users' buttons and switches, the joystick tile. Each tile tried against fake vehicles, never a real one; not tried: a connected joystick, PX4. The page's picture shows no mission items | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
 | HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
 | Video panel and video behind the HUD, Synthetic Vision | Missing | `src/panels/video/`, #296 |
 | Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. Not tried: a telemetry radio's report, 10 minutes of samples on a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
 | Pre-arm, EKF and vibration panels | Done, from the panel menu. Clicking the HUD's Not Ready / EKF / VIBE doesn't open them yet | `src/panels/registry.ts`, `HudPopups.tsx` |
-| Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`) | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
+| Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
 | `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
 | Log chip in the top bar | Done | `src/shell/LogChip.tsx` |
 

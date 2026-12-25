@@ -661,7 +661,16 @@ impl App {
                             let acc = params.view().first(&["ARMING_ACCTHRESH"]).map(|p| p.value);
                             live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), acc);
                         }
-                        Panel::Actions => actions.ui(ui, v, v.and_then(|v| mission.on_vehicle(v.sysid, MissionKind::Mission)), commands),
+                        Panel::Actions => {
+                            let cx = actions::Cx {
+                                v,
+                                mission: v.and_then(|v| mission.on_vehicle(v.sysid, MissionKind::Mission)),
+                                commands,
+                                params,
+                                joystick: &services.joystick.handle(),
+                            };
+                            actions.ui(ui, &cx);
+                        }
                         Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan),
                         Panel::Joystick => {
                             let snapshot = snapshot.as_ref();

@@ -55,12 +55,23 @@ fn fitted(ui: &Ui, name: &str, room: f32, color: Color32) -> Arc<Galley> {
 }
 
 pub fn ui(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&VehicleState>) {
+    draw(ui, link, c, size, v, None);
+}
+
+/// As a tile of the Actions tab: its name in one line of this size, like the tiles round it.
+pub fn tile(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: &VehicleState, font: f32) {
+    draw(ui, link, c, size, Some(v), Some(font));
+}
+
+fn draw(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&VehicleState>, line: Option<f32>) {
     let t = theme::of(ui.ctx());
     let (is_switch, on) = (c.kind == ControlType::Switch, link.is_on(&c.id));
     let own = c.color.as_deref().and_then(theme::from_hex);
     let (mut fill, mut border) = (own.unwrap_or(t.bg_raised), t.border);
     let mut text = own.map_or(t.text, text_on);
-    if is_switch && on {
+    if is_switch && on && line.is_some() {
+        (fill, border) = (own.unwrap_or(t.accent_dim), t.accent);
+    } else if is_switch && on {
         border = ON;
         if own.is_none() {
             (fill, text) = (Color32::from_rgb(0x1f, 0x4a, 0x2a), Color32::from_rgb(0xe4, 0xe6, 0xe8));
@@ -128,11 +139,22 @@ pub fn ui(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&Veh
         Rect::from_min_size(start, size)
     };
     let hovered = ui.rect_contains_pointer(rect) && !locked && !busy;
-    face(ui, rect, c, outcome.as_ref(), on, fill, text, locked, hovered);
+    face(ui, rect, c, outcome.as_ref(), on, fill, text, locked, hovered, line);
 }
 
 #[expect(clippy::too_many_arguments, reason = "one drawing, split off for its length")]
-fn face(ui: &Ui, rect: Rect, c: &LogicControl, o: Option<&super::link::Outcome>, on: bool, fill: Color32, text: Color32, locked: bool, hovered: bool) {
+fn face(
+    ui: &Ui,
+    rect: Rect,
+    c: &LogicControl,
+    o: Option<&super::link::Outcome>,
+    on: bool,
+    fill: Color32,
+    text: Color32,
+    locked: bool,
+    hovered: bool,
+    line: Option<f32>,
+) {
     let t = theme::of(ui.ctx());
     let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     // Over the button's own label.
@@ -150,6 +172,13 @@ fn face(ui: &Ui, rect: Rect, c: &LogicControl, o: Option<&super::link::Outcome>,
         p.rect_filled(inside, 3.0, t.hover());
     }
     let text = if locked { text.gamma_multiply(0.5) } else { text };
+    if let Some(size) = line {
+        let mut job = egui::text::LayoutJob::simple_singleline(named(&c.name).into(), theme::semibold(size), text);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 8.0);
+        let g = p.layout_job(job);
+        p.galley(rect.center() - g.size() / 2.0, g, text);
+        return;
+    }
     let g = fitted(ui, named(&c.name), rect.width() - 14.0, text);
     if c.kind == ControlType::Button {
         // Centered line by line.

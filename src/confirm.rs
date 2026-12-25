@@ -284,7 +284,10 @@ impl Ask<'_> {
                 }
             }
             Mode::Hold => {
-                if s.asked.is_some() && r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
+                // egui's own "down on it" ends after 0.8 s, when it can be no click any more: that
+                // only starts a hold, letting go ends it.
+                let down = ui.input(|i| i.pointer.primary_down() && i.pointer.has_pointer());
+                if s.asked.is_some() && down && (s.held.is_some() || r.is_pointer_button_down_on()) {
                     let since = *s.held.get_or_insert(now);
                     let done = (now - since).as_secs_f32() / self.hold.as_secs_f32().max(0.001);
                     let bar = r.rect.with_max_x(r.rect.left() + r.rect.width() * done.min(1.0));
@@ -508,6 +511,33 @@ mod tests {
         assert!(!f.risky(s, true, Some(false)));
         assert!(!f.risky(s, true, Some(true)), "not asked: holding does nothing");
         std::thread::sleep(Duration::from_millis(50));
+        assert!(!f.risky(s, true, None));
+    }
+
+    /// egui takes a press this long for no click: it counts all the same.
+    #[test]
+    fn a_hold_longer_than_a_click_runs() {
+        let mut f = finger();
+        let s = Style {
+            mode: Mode::Hold,
+            hold_ms: 60,
+            ..styles::TWICE
+        };
+        assert!(!f.press(s, true));
+        assert!(!f.risky(s, true, Some(true)));
+        f.time += 2.0;
+        assert!(!f.risky(s, true, None));
+        assert!(!f.risky(s, true, None));
+        std::thread::sleep(Duration::from_millis(70));
+        assert!(f.risky(s, true, None));
+        assert!(!f.risky(s, true, Some(false)));
+        // Let go too early, and held again.
+        assert!(!f.press(s, true));
+        assert!(!f.risky(s, true, Some(true)));
+        f.time += 2.0;
+        assert!(!f.risky(s, true, None));
+        assert!(!f.risky(s, true, Some(false)));
+        std::thread::sleep(Duration::from_millis(70));
         assert!(!f.risky(s, true, None));
     }
 

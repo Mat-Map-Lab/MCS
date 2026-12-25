@@ -130,7 +130,8 @@ fn intro(ui: &mut Ui) -> bool {
     widgets::muted(
         ui,
         "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. \
-         A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab.",
+         A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, \
+         or put them on the Actions tab (SETTINGS › Actions tab, button bank).",
     );
     ui.add_space(8.0);
     widgets::primary(ui, "Start from an example…").clicked()
@@ -142,6 +143,7 @@ fn edit(ui: &mut Ui, link: &Link, control: &LogicControl, around: &Around<'_>) {
         let rest: Vec<_> = around.controls.iter().filter(|x| x.id != c.id).cloned().collect();
         SELECTED.set(&rest.first().map(|c| c.id.clone()));
         link.set_controls(rest);
+        crate::actions::grid::remove_control(&c.id);
         // Conditions on it could never be true again.
         let gone = format!("ctrl:{}", c.id);
         if around.rules.iter().any(|r| r.conditions.iter().any(|x| x.input == gone)) {
@@ -208,6 +210,15 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
 
     heading(ui, "Where it is");
     small(ui, "•  The Logic Controls tab (right-click a tab bar, Settings column).");
+    let presets = crate::actions::grid::presets_with(&c.id);
+    small(
+        ui,
+        &if presets.is_empty() {
+            "•  Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab.".into()
+        } else {
+            format!("•  The Actions tab: {}.", presets.join(", "))
+        },
+    );
     let watched = format!("ctrl:{}", c.id);
     let watchers = around.rules.iter().filter(|r| r.conditions.iter().any(|x| x.input == watched));
     let watchers: Vec<_> = watchers.map(|r| format!("\"{}\"", r.name)).collect();

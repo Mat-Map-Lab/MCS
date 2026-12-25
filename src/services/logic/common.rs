@@ -13,7 +13,7 @@ const fn common(label: &'static str, command: u16, params: [f64; 7], hint: &'sta
 }
 
 /// Its P1 and P2 are the user's.
-const AUX_FUNCTION: u16 = 218;
+pub const AUX_FUNCTION: u16 = 218;
 
 pub const COMMON: [Common; 31] = [
     common(
