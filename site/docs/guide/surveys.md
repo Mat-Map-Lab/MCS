@@ -199,8 +199,8 @@ Good to know:
 - The legs follow bends in the line, one turn radius to either side. If a bend is too sharp for the turn
   radius, the **Survey** tab says so: use a smaller radius or a gentler bend.
 - With **Entry tangent**, the first turn may be shorter than half a circle, as the plane joins it partway
-  round. If it would join close to where it leaves, it skips that turn on the first lap and goes straight
-  onto the leg.
+  round. If it would join close to where it leaves, it skips that turn at first and goes straight onto the
+  leg. Either way it finishes where it began: after the last lap it flies the part of the turn it skipped.
 - A turn radius over 255 m is rounded down to a multiple of 10 m, and can be 2550 m at most.
 
 ## Figure 8
