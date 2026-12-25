@@ -1,6 +1,7 @@
 //! What is made again when, and that odd plans neither panic nor draw nonsense. They need a GPU
 //! (any, a software one too) and pass without one.
 
+use std::sync::OnceLock;
 use std::task::{Context, Poll, Waker};
 
 use eframe::egui::{self, Pos2, pos2, vec2};
@@ -24,13 +25,22 @@ fn wait<T>(f: impl Future<Output = T>) -> T {
     }
 }
 
-pub fn gpu() -> Option<(RenderState, MapGpu)> {
-    let config = WgpuConfiguration {
-        wgpu_setup: WgpuSetup::without_display_handle(),
-        ..Default::default()
+/// One device for all tests: started by several at once, Vulkan's loader crashes now and then.
+fn device() -> Option<RenderState> {
+    static ONE: OnceLock<Option<RenderState>> = OnceLock::new();
+    let start = || {
+        let config = WgpuConfiguration {
+            wgpu_setup: WgpuSetup::without_display_handle(),
+            ..Default::default()
+        };
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        wait(RenderState::create(&config, &instance, None, RendererOptions::default())).ok()
     };
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let rs = wait(RenderState::create(&config, &instance, None, RendererOptions::default())).ok()?;
+    ONE.get_or_init(start).clone()
+}
+
+pub fn gpu() -> Option<(RenderState, MapGpu)> {
+    let rs = device()?;
     let gpu = MapGpu::new(&rs, &TileAtlas::new(&rs, 16));
     Some((rs, gpu))
 }
