@@ -164,7 +164,7 @@ pub fn screen_id(s: Screen) -> String {
 }
 
 fn is_built_in(id: &str) -> bool {
-    BUILT_IN.iter().any(|b| b.0 == id)
+    BUILT_IN.iter().any(|b| b.0 == id) && screen_of(id).is_some_and(|s| Screen::all().any(|here| here == s))
 }
 
 pub fn screen_of(id: &str) -> Option<Screen> {
@@ -199,7 +199,7 @@ pub fn is_docks(key: &str) -> bool {
 }
 
 pub fn built_in_screens() -> Vec<Value> {
-    Screen::ALL.into_iter().map(here::built_in).collect()
+    Screen::all().map(here::built_in).collect()
 }
 
 pub fn layout_key(id: &str) -> String {
@@ -305,7 +305,12 @@ pub fn choices(here: &Here, file: bool) -> Vec<Choice> {
         }
     };
     let screens = here.screens().into_iter().filter(is_tiled).map(screen);
-    let rest = CATEGORIES.iter().chain([&LOGIC]).chain(file.then_some(&DOCS)).map(choice);
+    let rest = CATEGORIES
+        .iter()
+        .chain([&LOGIC])
+        .chain(file.then_some(&DOCS))
+        .filter(|c| c.is_here())
+        .map(choice);
     screens.chain(rest).collect()
 }
 
@@ -391,7 +396,7 @@ pub fn defaults() -> Profile {
             ..Part::default()
         });
     }
-    for c in CATEGORIES.iter().filter(|c| c.group != Group::Computer) {
+    for c in CATEGORIES.iter().filter(|c| c.group != Group::Computer && c.is_here()) {
         let screens = c.keys.contains(&SCREENS).then(|| (SCREENS.to_string(), Value::from(list.clone())));
         let knows = c.keys.iter().filter(|k| !parts::KEPT_BY_DEFAULTS.contains(k)).map(|k| (*k).to_string());
         parts.push(category_part(c, screens.into_iter().collect(), knows.collect()));

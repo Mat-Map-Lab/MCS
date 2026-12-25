@@ -24,6 +24,14 @@ pub use imp::{Worker, confirm, edition, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
 
+/// A user's file as messages name it: a page doesn't know its folder.
+pub fn shown(path: &Path) -> String {
+    match path.file_name() {
+        Some(name) if !DESKTOP => name.to_string_lossy().into_owned(),
+        _ => path.display().to_string(),
+    }
+}
+
 /// Which MCS this is: the program, or one of the two web pages (`data-mcs` in packaging/web/).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edition {

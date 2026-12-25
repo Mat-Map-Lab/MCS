@@ -18,8 +18,8 @@ pub struct CompareRow {
 }
 
 fn read(path: &Path) -> Result<Vec<(String, f64)>, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    parse_param_file(&String::from_utf8_lossy(&bytes)).map_err(|e| format!("{}: {e}", path.display()))
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", crate::platform::shown(path)))?;
+    parse_param_file(&String::from_utf8_lossy(&bytes)).map_err(|e| format!("{}: {e}", crate::platform::shown(path)))
 }
 
 fn dialog() -> crate::platform::FileDialog {
@@ -46,7 +46,7 @@ impl Params {
             let shown = |p: &Param| (p.name.clone(), v.pending.get(&p.name).copied().unwrap_or(p.value));
             let all: Vec<_> = v.list.params.iter().map(shown).collect();
             if let Err(e) = crate::dock::write_whole(&path, write_param_file(&all).as_bytes()) {
-                me.tell("Parameters", format!("{}: {e}", path.display()));
+                me.tell("Parameters", format!("{}: {e}", crate::platform::shown(&path)));
             }
         });
     }

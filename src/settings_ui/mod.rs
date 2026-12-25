@@ -26,9 +26,9 @@ const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 /// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
 fn groups() -> Vec<Group> {
     let general = if DESKTOP {
-        "Units, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+        "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
     } else {
-        "Units, 3D terrain, theme"
+        "Units, mission planning, 3D terrain, theme"
     };
     vec![
         Group {
@@ -112,7 +112,7 @@ fn groups() -> Vec<Group> {
             label: "Program",
             pages: vec![
                 page("settings", "General", general, general::General::default()).find(
-                    "settings colors position format coordinates utm mgrs gcs id data folder terrain radius memory spoken alerts voice speech \
+                    "settings colors position format coordinates utm mgrs caution distance clearance gcs id data folder terrain radius memory spoken alerts voice speech \
                  sleep reconnect telemetry logs tlog record recording",
                 ),
                 page(
@@ -139,7 +139,7 @@ fn is_in(id: &str, e: Edition) -> bool {
     match e {
         Edition::Desktop => true,
         Edition::Planner => ["settings", "confirm"].contains(&id),
-        Edition::Demo => ["settings", "confirm", "actions", "hud"].contains(&id),
+        Edition::Demo => ["settings", "confirm", "actions", "hud", "adsb", "profiles"].contains(&id),
     }
 }
 
@@ -152,4 +152,18 @@ pub fn screen() -> SetupScreen {
         "Kept in this browser"
     };
     SetupScreen::new("Settings", subject, |t| t.mcs_accent, PAGE, groups)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Those of the earlier web demo that worked there.
+    #[test]
+    fn the_demo_has_the_pages_that_work_in_a_browser() {
+        let groups = groups();
+        let shown = |e| groups.iter().flat_map(|g| &g.pages).map(|p| p.id).filter(|id| is_in(id, e)).collect::<Vec<_>>();
+        assert_eq!(shown(Edition::Demo), ["actions", "confirm", "hud", "adsb", "settings", "profiles"]);
+        assert_eq!(shown(Edition::Planner), ["confirm", "settings"]);
+    }
 }

@@ -1,6 +1,6 @@
 //! SETTINGS > General (src/system/SystemSettings.tsx): what holds for the whole program.
 
-use eframe::egui::{ComboBox, RichText, Ui};
+use eframe::egui::{Button, ComboBox, RichText, Ui};
 use mcs_vehicle::readouts::Quantity;
 
 use super::link;
@@ -9,9 +9,12 @@ use super::map_data::MapData;
 use super::spoken;
 use super::theme_page::ThemeSection;
 use crate::coords::{self, Format};
+use crate::mission::analysis::CLEARANCE;
+use crate::mission::terrain_legs::{CLEARANCE_M, CLEARANCE_MAX_M, clearance_of};
 use crate::motion;
 use crate::platform;
 use crate::setup_screen::{Body, Cx, check, note, rule, section, section_with};
+use crate::units::Input;
 use crate::{theme, units};
 
 /// Name, where it is used, an example (SI) and its decimals.
@@ -51,12 +54,17 @@ pub struct General {
 impl Body for General {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         units_section(ui);
+        planning(ui);
         if platform::edition() != platform::Edition::Planner {
             smoothing(ui);
         }
         if platform::DESKTOP {
             link::connection(ui, &cx.commands.hub);
+        }
+        if platform::edition() != platform::Edition::Planner {
             link::gcs_id(ui, cx);
+        }
+        if platform::DESKTOP {
             link::sleep(ui, cx);
             spoken::ui(ui);
             self.logs.ui(ui, &cx.commands.hub);
@@ -64,6 +72,41 @@ impl Body for General {
         self.map.ui(ui);
         self.theme.ui(ui);
     }
+}
+
+/// How close to the ground a leg may come before the mission table and the graph mark it.
+fn planning(ui: &mut Ui) {
+    let u = units::of(ui.ctx());
+    let shown = |m| u.format(Quantity::Alt, m, 0);
+    section(ui, "Mission planning", |ui| {
+        rule(ui);
+        let control = |ui: &mut Ui| {
+            let now = clearance_of(CLEARANCE.get());
+            let mut m = now;
+            Input::new(Quantity::Alt)
+                .decimals(0)
+                .range(0.0, CLEARANCE_MAX_M)
+                .ui(ui, "terrain caution", &mut m);
+            ui.label(u.label(Quantity::Alt));
+            if m != now {
+                CLEARANCE.set(&Some(m));
+            }
+            let b = Button::new(format!("Default ({})", shown(CLEARANCE_M)));
+            if ui
+                .add_enabled(now != CLEARANCE_M, b)
+                .on_hover_text("Back to the default caution distance")
+                .clicked()
+            {
+                CLEARANCE.reset();
+            }
+        };
+        let about = format!(
+            "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain \
+             has no towers or wires. 0: only legs into it. Up to {}.",
+            shown(CLEARANCE_MAX_M)
+        );
+        row(ui, "Terrain caution distance", &about, control, "");
+    });
 }
 
 fn smoothing(ui: &mut Ui) {

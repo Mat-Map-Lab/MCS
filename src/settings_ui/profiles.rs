@@ -13,7 +13,7 @@ use mcs_vehicle::param_meta;
 use crate::confirm::{Confirm, How};
 use crate::connection::away_asking;
 use crate::params::docs_folder;
-use crate::platform::{Ask, FileDialog};
+use crate::platform::{Ask, FileDialog, shown};
 use crate::profile::apply::{self, Note};
 use crate::profile::parts::{DOCS, Group};
 use crate::profile::{self, Choice, EXTENSION, Here, MAX_NAME, MAX_PRESETS, Plan, Preset, Profile};
@@ -357,7 +357,7 @@ impl Profiles {
                 p.parts.push(profile::docs_part(&param_meta::export(&docs_folder())));
             }
             match write(&p, &path) {
-                Ok(()) => Done::Said(format!("Exported {} to {}", plural(p.parts.len(), "part"), path.display())),
+                Ok(()) => Done::Said(format!("Exported {} to {}", plural(p.parts.len(), "part"), shown(&path))),
                 Err(e) => Done::Failed(e),
             }
         });
@@ -430,7 +430,7 @@ impl Profiles {
         if export {
             let p = p.clone();
             self.work(ui.ctx(), ask_where(&p.name), move |path| match write(&p.profile, &path) {
-                Ok(()) => Done::Said(format!("Preset \"{}\" exported to {}", p.name, path.display())),
+                Ok(()) => Done::Said(format!("Preset \"{}\" exported to {}", p.name, shown(&path))),
                 Err(e) => Done::Failed(e),
             });
         }

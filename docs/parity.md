@@ -147,7 +147,8 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
   settings; the plan is kept between visits. A page has no threads, so long work goes in parts
   (`Worker::request_in_parts` in `src/mission/worker.rs`).
 - Left out because a browser can't do it, or its owners don't allow it: links, firmware, plugins, joystick,
-  video, logs, folders, pop-out windows, radar loops, Google and Bing maps, UI profiles.
+  video, logs, folders, pop-out windows, radar loops, Google and Bing maps.
+  The planner has no UI profiles; the demo has them, without the parts that are for a PC.
 - The demo's plane is an ArduPilot in the page that speaks MAVLink (`crates/mcs-vehicle/src/demo/`), so links,
   parameters, missions and commands take the same way as a real vehicle's. It flies a sample mission from the
   start, and SIMULATE puts it at the start position. It isn't a flight model. VEHICLE has only the pages it can answer:
@@ -163,7 +164,10 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
     `site/` on main, or run by hand.
   - `PUBLISH_PLANNER_IMAGE`: `true` publishes the planner's container at each release (`planner-image.yml`). Unset: it
     is only built and tested.
-- Missing: spoken alerts in the demo.
+- The demo has every page, panel and setting that worked in the earlier demo, but for pop-out windows and connecting
+  and disconnecting its plane (SIMULATE's Start and Stop do that). **Differs:** the earlier one also listed what it
+  couldn't do, grayed out and marked "Not available in the web demo" (#134); this one leaves it out, and a hint on
+  "Web demo" at the top says what needs the program.
 - Phones: left for a later release, on purpose. A small touch screen gets a note, and can go on anyway.
 - Not tried: WebGPU, Firefox, Safari.
 - The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).

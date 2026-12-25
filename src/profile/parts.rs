@@ -261,7 +261,15 @@ pub const CATEGORIES: [Category; 17] = [
 /// A part's place in the lists above, screens apart.
 pub fn find(id: &str) -> Option<&'static Category> {
     const EXTRA: [&Category; 2] = [&LOGIC, &DOCS];
-    CATEGORIES.iter().chain(EXTRA).find(|c| c.id == id)
+    CATEGORIES.iter().chain(EXTRA).find(|c| c.id == id && c.is_here())
+}
+
+impl Category {
+    /// A page in a browser has none of what these are for.
+    pub fn is_here(&self) -> bool {
+        const PC: [&str; 7] = ["logic", "paramDocs", "joystick", "connection", "dataDir", "tlogDir", "rtkBases"];
+        crate::platform::DESKTOP || !PC.contains(&self.id)
+    }
 }
 
 /// What the user saved by name, which "MCS defaults" leaves alone.

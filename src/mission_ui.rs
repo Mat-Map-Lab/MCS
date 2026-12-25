@@ -738,7 +738,7 @@ impl MissionPanel {
             });
             self.begin(job, false);
         }
-        let to = plan.path.as_ref().map_or("a .mission file".into(), |p| p.display().to_string());
+        let to = plan.path.as_ref().map_or("a .mission file".into(), |p| crate::platform::shown(p));
         if button(
             ui,
             "Save",
@@ -1221,7 +1221,7 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
         bold(ui, FAMILIES.iter().find(|f| f.0 == plan.family).map_or("Plane / QuadPlane", |f| f.1).into());
         if let Some(p) = &plan.path {
             ui.add_space(8.0);
-            ui.weak(name_of(p)).on_hover_text(p.display().to_string());
+            ui.weak(name_of(p)).on_hover_text(crate::platform::shown(p));
         }
         if plan.doc(k).dirty {
             ui.add_space(8.0);
