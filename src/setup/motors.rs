@@ -704,7 +704,7 @@ mod tests {
         }
         assert!(!b.shows("Props off?"));
         b.until(|b| !b.shows("Spinning"));
-        b.click("Spin all in sequence");
+        // The test armed it; until it says it disarmed, nothing starts.
         b.until(|b| b.vehicle().is_some_and(|v| !v.armed));
         b.click("Spin all in sequence");
         b.click("Spin all? Props off?");
