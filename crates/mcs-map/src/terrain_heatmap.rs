@@ -25,6 +25,7 @@ use serde::Serialize;
 use crate::srtm::{Terrain, tile_name};
 use crate::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 use crate::terrain_tiles::{self, Heights, TileAnswer, TileKey};
+use mcs_geo::{EARTH_M, distance_m};
 
 /// The layer name its tiles are asked for under (`mcstile://localhost/TerrainHeatmap/z/x/y`).
 pub const LAYER: &str = "TerrainHeatmap";
@@ -102,7 +103,6 @@ impl Radius3d {
         it.next().is_none().then_some(((lat, lon), radius))
     }
 }
-const EARTH_RADIUS_M: f64 = 6_371_000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
 pub(crate) const TILE_PX: usize = 256;
@@ -354,7 +354,7 @@ impl TerrainHeatmap {
         };
         if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
             let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
-            let dlat = (radius.m() / EARTH_RADIUS_M).to_degrees();
+            let dlat = (radius.m() / EARTH_M).to_degrees();
             let dlon = dlat / lat.to_radians().cos();
             self.sample_range(
                 &mut out,
@@ -746,14 +746,6 @@ fn beyond_3d(focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> boo
     let shift = ((focus.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
     let (west, east) = (west + shift, east + shift);
     distance_m(focus, (focus.0.clamp(south, north), focus.1.clamp(west, east))) > radius.m()
-}
-
-/// Great-circle distance between two (lat, lon) points, m.
-fn distance_m(a: (f64, f64), b: (f64, f64)) -> f64 {
-    let (la1, la2) = (a.0.to_radians(), b.0.to_radians());
-    let (dla, dlo) = (la2 - la1, (b.1 - a.1).to_radians());
-    let h = (dla / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlo / 2.0).sin().powi(2);
-    2.0 * EARTH_RADIUS_M * h.sqrt().min(1.0).asin()
 }
 
 /// Mapzen Terrarium: height + 32768 = R·256 + G + B/256.

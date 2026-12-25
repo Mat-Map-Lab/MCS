@@ -581,11 +581,8 @@ impl RtkInject {
 
 /// How far a stream's base is from the vehicle, m; None when either isn't known.
 fn distance(here: Option<(f64, f64)>, m: &super::Mountpoint) -> Option<f64> {
-    let (lat, lon) = here.filter(|_| m.lat != 0.0 || m.lon != 0.0)?;
-    let (a, b) = (lat.to_radians(), m.lat.to_radians());
-    let half = |d: f64| (d / 2.0).sin().powi(2);
-    let h = half(b - a) + a.cos() * b.cos() * half((m.lon - lon).to_radians());
-    Some(2.0 * 6_371_000.0 * h.sqrt().min(1.0).asin())
+    let at = here.filter(|_| m.lat != 0.0 || m.lon != 0.0)?;
+    Some(mcs_geo::distance_m(at, (m.lat, m.lon)))
 }
 
 /// What arrives, and what went to the vehicle.
