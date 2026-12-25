@@ -19,7 +19,7 @@ use mcs::{Options, Sources, parse_link, run};
 use mcs_vehicle::hub::Hub;
 
 const USAGE: &str = "mcs [plan or log file] [--connect udp:14550] [--lan] [--view lat,lon,zoom] [--map satellite|street|topo]
-           [--screen flight|mission|review|vehicle|simulate|settings] [--page id] [--panel title,title] [--3d bearing,tilt] [--fake-tiles] [--log file] [--plan file] [--fake-mission waypoints] [--bench | --bench-3d] [--vsync] [--do steps] [--screenshot file.png] [--thread]";
+           [--screen flight|mission|review|vehicle|simulate|settings] [--page id] [--panel title,title] [--3d bearing,tilt] [--fake-tiles] [--log file] [--plan file] [--fake-mission waypoints] [--bench | --bench-3d] [--vsync] [--scale times] [--do steps] [--screenshot file.png] [--thread]";
 
 /// Write to the console that started a program built without one of its own.
 fn use_callers_console() {
@@ -86,6 +86,7 @@ fn main() -> ExitCode {
         plan: value("--plan").map(PathBuf::from).or_else(|| plan_file(&args)),
         fake_mission: value("--fake-mission").and_then(|n| n.parse().ok()),
         vsync: bench.is_none() || has("--vsync"),
+        scale: value("--scale").and_then(|s| s.parse().ok()),
         script: value("--do").and_then(|s| Script::parse(s)),
         screenshot: value("--screenshot").map(PathBuf::from),
     };

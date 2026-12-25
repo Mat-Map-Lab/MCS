@@ -135,11 +135,13 @@ fn sky_fs(in: SkyOut) -> @location(0) vec4f {
     return vec4f(sky(in.y - scene.misc.w), 1.0);
 }
 
-// Tracks: as in the 2D map, points in world units from the line's own origin, with altitudes.
+// Lines: as in the 2D map (line.wgsl), with altitudes.
 struct Line {
     color: vec4f,
-    // the line's origin (m), and meters per world unit
-    origin: vec3f,
+    // the drawing's origin in line units: whole, and the rest
+    center: vec2i,
+    rest: vec2f,
+    // meters per line unit
     meters: f32,
     half_width: f32,
 }
@@ -147,44 +149,87 @@ struct Line {
 
 struct LineOut {
     @builtin(position) pos: vec4f,
-    @location(0) @interpolate(linear) across: f32,
+    @location(0) q: vec2f,
+    @location(1) @interpolate(flat) len: f32,
+    @location(2) @interpolate(flat) before: vec2f,
+    @location(3) @interpolate(flat) after: vec2f,
 }
 
-fn line_point(p: vec2f, alt: f32) -> vec4f {
-    let at = vec3f(line.origin.x + p.x * line.meters, line.origin.y - p.y * line.meters, alt * scene.eye.w - scene.misc.z);
+fn line_point(p: vec2i) -> vec2f {
+    return between(p, line.center) - line.rest;
+}
+
+fn line_clip(p: vec2f, alt: f32) -> vec4f {
+    let at = vec3f(p.x * line.meters, -p.y * line.meters, alt * scene.eye.w - scene.misc.z);
     return scene.view_proj * vec4f(at, 1.0);
 }
 
+// Nearest that is drawn.
+const NEAR = 1.0;
+
+// `p`, or where the way from it to `q` comes before the camera.
+fn in_front(p: vec4f, q: vec4f) -> vec4f {
+    if p.w >= NEAR || q.w <= p.w {
+        return p;
+    }
+    return mix(p, q, clamp((NEAR - p.w) / (q.w - p.w), 0.0, 1.0));
+}
+
+fn line_px(p: vec4f) -> vec2f {
+    return p.xy / p.w * scene.misc.xy;
+}
+
 @vertex
-fn line_vs(@builtin(vertex_index) i: u32, @location(0) a: vec2f, @location(1) b: vec2f, @location(2) alt_a: f32, @location(3) alt_b: f32) -> LineOut {
-    var pa = line_point(a, alt_a);
-    var pb = line_point(b, alt_b);
-    // The part in front of the camera.
-    let near = 1.0;
-    if pa.w < near && pb.w < near {
-        return LineOut(vec4f(0.0, 0.0, -1.0, 1.0), 0.0);
+fn line_vs(
+    @builtin(vertex_index) i: u32,
+    @location(0) before: vec2i, @location(1) a: vec2i, @location(2) b: vec2i, @location(3) after: vec2i,
+    @location(4) alt_before: f32, @location(5) alt_a: f32, @location(6) alt_b: f32, @location(7) alt_after: f32,
+) -> LineOut {
+    let none = LineOut(vec4f(0.0, 0.0, -1.0, 1.0), vec2f(0.0), 0.0, vec2f(0.0), vec2f(0.0));
+    if nowhere(a) || nowhere(b) {
+        return none;
     }
-    if pa.w < near {
-        pa = mix(pa, pb, (near - pa.w) / (pb.w - pa.w));
-    } else if pb.w < near {
-        pb = mix(pb, pa, (near - pb.w) / (pa.w - pb.w));
+    let wa = line_point(a);
+    let wb = follow(line_point(b), wa, between(b, a));
+    let ca = line_clip(wa, alt_a);
+    let cb = line_clip(wb, alt_b);
+    if ca.w < NEAR && cb.w < NEAR {
+        return none;
     }
-    let half_px = scene.misc.xy;
-    let sa = pa.xy / pa.w * half_px;
-    let sb = pb.xy / pb.w * half_px;
-    let len = distance(sa, sb);
-    let dir = select(vec2f(1.0, 0.0), (sb - sa) / max(len, 1e-6), len > 1e-6);
-    let r = line.half_width + 1.0;
-    let end = (i & 1u) == 1u;
-    let side = select(-r, r, (i >> 1u) == 1u);
-    let s = select(sa - dir * r * 0.5, sb + dir * r * 0.5, end) + vec2f(-dir.y, dir.x) * side;
-    let p = select(pa, pb, end);
-    return LineOut(vec4f(s / half_px * p.w, p.z, p.w), side);
+    let pa = in_front(ca, cb);
+    let pb = in_front(cb, ca);
+    let sa = line_px(pa);
+    let sb = line_px(pb);
+    // Cut off by the camera, an end has no neighbor.
+    var s0 = sa;
+    if !nowhere(before) && ca.w >= NEAR {
+        s0 = line_px(in_front(line_clip(follow(line_point(before), wa, between(before, a)), alt_before), ca));
+    }
+    var s3 = sb;
+    if !nowhere(after) && cb.w >= NEAR {
+        s3 = line_px(in_front(line_clip(follow(line_point(after), wb, between(after, b)), alt_after), cb));
+    }
+    let w = widen(i, sa, sb, s0, s3, line.half_width, length(scene.misc.xy));
+    let t = clamp(w.q.x / max(w.len, 1e-6), 0.0, 1.0);
+    return LineOut(vec4f(w.pos / scene.misc.xy, mix(pa.z / pa.w, pb.z / pb.w, t), 1.0), w.q, w.len, w.before, w.after);
 }
 
 @fragment
 fn line_fs(in: LineOut) -> @location(0) vec4f {
-    return line.color * clamp(line.half_width + 0.5 - abs(in.across), 0.0, 1.0);
+    let c = coverage(in.q, in.len, in.before, in.after, line.half_width);
+    if c <= 0.0 {
+        discard;
+    }
+    return line.color * c;
+}
+
+// Of a see-through line first what it covers whole, each pixel once, then its edges around that.
+@fragment
+fn line_core_fs(in: LineOut) -> @location(0) vec4f {
+    if !is_core(in.q, in.len, line.half_width) {
+        discard;
+    }
+    return line.color;
 }
 
 // Vehicles: a paper plane, nose along +y.

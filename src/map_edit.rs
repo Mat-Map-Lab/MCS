@@ -139,6 +139,9 @@ struct Grip {
     /// m AMSL, in 3D.
     alt: f64,
     screen: Option<Pos2>,
+    /// A waypoint made from a survey's settings, or a loiter's entry point: on the path, and in a
+    /// box round it, but with no marker to take hold of.
+    made: bool,
 }
 
 /// A `+`, and the ends of the line it is on.
@@ -300,6 +303,7 @@ impl MissionLayer {
                 world: world(at.0, at.1),
                 alt,
                 screen: None,
+                made: false,
             });
         };
         if show.fence {
@@ -435,7 +439,7 @@ impl MissionLayer {
         if !self.editing {
             return None;
         }
-        let grip = self.grips.iter().rev().find(|g| g.screen.is_some_and(|p| near(g.hit, p)));
+        let grip = self.grips.iter().rev().find(|g| !g.made && g.screen.is_some_and(|p| near(g.hit, p)));
         grip.map(|g| g.hit).or_else(|| self.near.iter().find(|(h, p)| near(*h, *p)).map(|(h, _)| *h))
     }
 
@@ -818,6 +822,7 @@ fn waypoints(plan: &Plan, three_d: bool, ground: &dyn Fn(f64, f64) -> Option<f64
         world: world(p.lat, p.lon),
         alt: alt(p.row, p.at()),
         screen: None,
+        made: p.row.and_then(|r| plan.rows().get(r)).is_some_and(|r| r.survey.is_some() || r.entry_point),
     };
     plan.path().into_iter().map(grip).collect()
 }
@@ -836,7 +841,7 @@ fn markers(set: &mut MarkerSet, grips: &[Grip], plan: &Plan, color: Color32, dot
     };
     let halo = if editing { RADIUS + 3.5 } else { 0.0 };
     let mut numbered: Option<Pos2> = None;
-    for g in grips.iter().filter(|g| matches!(g.hit, Hit::Home | Hit::Row(_))) {
+    for g in grips.iter().filter(|g| !g.made && matches!(g.hit, Hit::Home | Hit::Row(_))) {
         let Some(p) = g.screen else { continue };
         let row = g.hit.row().map(|r| r.1);
         let selected = row.is_some_and(|r| plan.rows().get(r).is_some_and(|r| plan.selected().contains(&r.uid)));

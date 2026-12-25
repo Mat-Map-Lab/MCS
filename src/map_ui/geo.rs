@@ -32,7 +32,7 @@ pub fn offset(from: (f64, f64), bearing_deg: f64, m: f64) -> (f64, f64) {
 
 /// A closed circle of points, drawn the way it is flown.
 pub fn ring(center: (f64, f64), radius_m: f64, clockwise: bool) -> Vec<(f64, f64)> {
-    const STEPS: usize = 72;
+    const STEPS: usize = 360;
     (0..=STEPS)
         .map(|i| {
             let a = 360.0 * i as f64 / STEPS as f64;

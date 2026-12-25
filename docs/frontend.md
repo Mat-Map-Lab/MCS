@@ -22,8 +22,10 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
 - **Tiles** (`tiles.rs`, `map_view.rs`): loaded and decoded on 16 threads. The wanted list is
   replaced every frame, so tiles panned past are not loaded. They sit in one texture array (up to
   1024 tiles, 256 MB) and are drawn in one instanced call.
-- **Tracks** (`gpu.rs`): points are uploaded once and widened into a line by the shader, so moving
-  the map costs no work per point.
+- **Lines** (`line.rs`, `line.wgsl`): points are uploaded once, in whole numbers that stay exact at
+  any zoom, and widened into a line by the shader, so moving the map costs no work per point. A long
+  line is also kept with fewer points, for zooming out. Each segment knows its neighbors, so joints
+  are clean; a stencil keeps a see-through line from getting darker where it crosses itself.
 - **Telemetry** (`telemetry.rs`): a thread looks at the Hub every 5 ms. Between messages, vehicles
   are carried on as in `src/panels/map/motion.ts`.
 - **The 2D map never pays for 3D.** Terrain (`terrain.rs`, `terrain_gpu.rs`) has its own pipelines

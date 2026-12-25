@@ -11,8 +11,9 @@ use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::vehicle::VehicleClass;
 
 use crate::cache::TileCache;
-use crate::gpu::{GpuLine, MAX_SLOTS, MapGpu, TileAtlas};
+use crate::gpu::{MAX_SLOTS, MapGpu, TileAtlas};
 use crate::heights::HeightSource;
+use crate::line::{GpuLine, short_steps};
 use crate::map_ui::guided::Targets;
 use crate::map_ui::layers;
 use crate::map_ui::vehicles::{self, Nav, TargetBearing};
@@ -32,6 +33,8 @@ pub struct Track {
     pub line: GpuLine,
     pub alts: Vec<f32>,
     pub(crate) gpu_alts: GpuAltitudes,
+    /// The point appended last.
+    last: Option<([f64; 2], f32)>,
 }
 
 impl Track {
@@ -40,6 +43,7 @@ impl Track {
             line: GpuLine::new(color, width),
             alts: Vec::new(),
             gpu_alts: GpuAltitudes::default(),
+            last: None,
         }
     }
 
@@ -52,6 +56,8 @@ impl Track {
     }
 
     pub fn append(&mut self, gpu: &MapGpu, points: &[([f64; 2], f32)]) {
+        let points = short_steps(self.last, points);
+        self.last = points.last().copied().or(self.last);
         self.line.append(gpu, points.iter().map(|p| p.0));
         self.alts.extend(points.iter().map(|p| p.1));
     }

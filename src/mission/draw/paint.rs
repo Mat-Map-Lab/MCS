@@ -18,9 +18,10 @@ pub type Project<'a> = &'a dyn Fn([f64; 2], f64) -> Option<Pos2>;
 const DARK: Color32 = rgb(0x1d1f22);
 const RALLY: Color32 = rgb(0xc084fc);
 
-/// Triangles, three corners each.
 pub struct Fill {
     pub corners: Vec<At>,
+    /// By their corners.
+    pub triangles: Vec<[u32; 3]>,
     pub color: Color32,
 }
 
@@ -138,13 +139,23 @@ impl PlanLayer {
         };
         let mut mesh = Mesh::default();
         mesh.reserve_vertices(f.corners.len());
-        mesh.reserve_triangles(f.corners.len() / 3);
-        for t in f.corners.as_chunks::<3>().0 {
-            if let (Some(a), Some(b), Some(c)) = (screen(&t[0]), screen(&t[1]), screen(&t[2])) {
-                let n = mesh.vertices.len() as u32;
-                [a, b, c].into_iter().for_each(|p| mesh.colored_vertex(p, f.color));
-                mesh.add_triangle(n, n + 1, n + 2);
+        mesh.reserve_triangles(f.triangles.len());
+        let mut hidden = false;
+        for p in &f.corners {
+            let p = screen(p);
+            hidden |= p.is_none();
+            mesh.colored_vertex(p.unwrap_or(Pos2::new(f32::NAN, f32::NAN)), f.color);
+        }
+        for t in &f.triangles {
+            if !hidden || t.iter().all(|i| mesh.vertices[*i as usize].pos.is_finite()) {
+                mesh.add_triangle(t[0], t[1], t[2]);
             }
+        }
+        if hidden {
+            // Not used by a triangle, but in the mesh's bounds.
+            let v = &mut mesh.vertices;
+            let some = v.iter().map(|v| v.pos).find(|p| p.is_finite()).unwrap_or_default();
+            v.iter_mut().filter(|v| !v.pos.is_finite()).for_each(|v| v.pos = some);
         }
         if !mesh.is_empty() && mesh.calc_bounds().intersects(painter.clip_rect()) {
             painter.add(Shape::mesh(mesh));

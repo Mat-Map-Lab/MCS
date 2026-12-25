@@ -6,10 +6,13 @@ use bytemuck::{Pod, Zeroable};
 use eframe::egui;
 use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, ScreenDescriptor, wgpu};
 
-use crate::gpu::{GpuLine, TileAtlas};
+use crate::gpu::{LinePipelines, TileAtlas, no_stencil, once};
+use crate::line::{GpuLine, UNITS, split};
 use crate::terrain::{Frame, Mat4};
 
-const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+/// Asked for where there is such a depth buffer: elsewhere a see-through line is darker where it
+/// crosses itself.
+pub const STENCIL_TOO: wgpu::Features = wgpu::Features::DEPTH32FLOAT_STENCIL8;
 const SAMPLES: u32 = 4;
 /// Corners along a piece of ground: 64 cells and the skirt around them.
 const SIDE: u32 = 67;
@@ -54,10 +57,11 @@ struct Scene {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct LineView {
     color: [f32; 4],
-    origin: [f32; 3],
+    center: [i32; 2],
+    rest: [f32; 2],
     meters: f32,
     half_width: f32,
-    _pad: [f32; 3],
+    _pad: [f32; 2],
 }
 
 /// The altitudes of a line's points on the GPU (its places are the 2D map's [`GpuLine`]).
@@ -68,18 +72,18 @@ pub struct GpuAltitudes {
 }
 
 impl GpuAltitudes {
-    /// Send what `alts` has more than last time.
+    /// Send what `alts` has more than last time. As a line's points: one before them, one after.
     pub fn sync(&mut self, gpu: &TerrainGpu, alts: &[f32]) {
         if self.sent == alts.len() {
             return;
         }
-        let needed = size_of_val(alts) as u64;
+        let needed = (alts.len() as u64 + 2) * 4;
         let from = match &self.buffer {
             Some(b) if b.size() >= needed && self.sent < alts.len() => self.sent,
             _ => {
                 self.buffer = Some(gpu.device.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("line altitudes"),
-                    size: (needed * 2).max(4096),
+                    size: (needed * 2).max(512),
                     usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                     mapped_at_creation: false,
                 }));
@@ -87,7 +91,7 @@ impl GpuAltitudes {
             }
         };
         if let Some(b) = &self.buffer {
-            gpu.queue.write_buffer(b, from as u64 * 4, bytemuck::cast_slice(&alts[from..]));
+            gpu.queue.write_buffer(b, (from as u64 + 1) * 4, bytemuck::cast_slice(&alts[from..]));
         }
         self.sent = alts.len();
     }
@@ -102,6 +106,8 @@ struct Targets {
 }
 
 pub struct TerrainGpu {
+    depth: wgpu::TextureFormat,
+    with_stencil: bool,
     device: wgpu::Device,
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
@@ -115,7 +121,7 @@ pub struct TerrainGpu {
     line_bind: wgpu::BindGroup,
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
-    line: wgpu::RenderPipeline,
+    lines: LinePipelines,
     vehicle: wgpu::RenderPipeline,
     copy: wgpu::RenderPipeline,
     copy_layout: wgpu::BindGroupLayout,
@@ -224,12 +230,18 @@ impl TerrainGpu {
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("3D"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("terrain.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("terrain.wgsl")).into()),
         });
         let copy_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("3D picture"),
             source: wgpu::ShaderSource::Wgsl(include_str!("copy.wgsl").into()),
         });
+        let with_stencil = device.features().contains(STENCIL_TOO);
+        let depth = if with_stencil {
+            wgpu::TextureFormat::Depth32FloatStencil8
+        } else {
+            wgpu::TextureFormat::Depth32Float
+        };
         struct Kind<'a> {
             label: &'a str,
             shader: &'a wgpu::ShaderModule,
@@ -240,6 +252,7 @@ impl TerrainGpu {
             /// Writes depth; None: no depth buffer at all.
             depth: Option<bool>,
             blend: Option<wgpu::BlendState>,
+            stencil: wgpu::StencilState,
         }
         let pipeline = |k: Kind<'_>| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -260,13 +273,15 @@ impl TerrainGpu {
                     topology: k.topology,
                     ..Default::default()
                 },
-                depth_stencil: k.depth.map(|write| wgpu::DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(write),
-                    // Reversed: nearer is greater.
-                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                    stencil: Default::default(),
-                    bias: Default::default(),
+                depth_stencil: k.depth.map_or_else(no_stencil, |write| {
+                    Some(wgpu::DepthStencilState {
+                        format: depth,
+                        depth_write_enabled: Some(write),
+                        // Reversed: nearer is greater.
+                        depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                        stencil: k.stencil.clone(),
+                        bias: Default::default(),
+                    })
                 }),
                 multisample: wgpu::MultisampleState {
                     count: if k.depth.is_some() { SAMPLES } else { 1 },
@@ -294,12 +309,10 @@ impl TerrainGpu {
             })
         };
         let four = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
-        let ends = (
-            wgpu::vertex_attr_array![0 => Float32x2],
-            wgpu::vertex_attr_array![1 => Float32x2],
-            wgpu::vertex_attr_array![2 => Float32],
-            wgpu::vertex_attr_array![3 => Float32],
-        );
+        let ends = wgpu::vertex_attr_array![
+            0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2, 4 => Float32, 5 => Float32, 6 => Float32, 7 => Float32
+        ];
+        let ends = ends.map(|a| [wgpu::VertexAttribute { offset: 0, ..a }]);
         let scene_only: &[Option<&wgpu::BindGroupLayout>] = &[Some(&scene_layout)];
         let list = wgpu::PrimitiveTopology::TriangleList;
         let ground = pipeline(Kind {
@@ -311,6 +324,7 @@ impl TerrainGpu {
             topology: list,
             depth: Some(true),
             blend: None,
+            stencil: Default::default(),
         });
         let vehicle = pipeline(Kind {
             label: "3D vehicles",
@@ -321,6 +335,7 @@ impl TerrainGpu {
             topology: list,
             depth: Some(true),
             blend: None,
+            stencil: Default::default(),
         });
         let sky = pipeline(Kind {
             label: "3D sky",
@@ -331,22 +346,36 @@ impl TerrainGpu {
             topology: list,
             depth: Some(false),
             blend: None,
+            stencil: Default::default(),
         });
-        let line = pipeline(Kind {
-            label: "3D lines",
-            shader: &shader,
-            entry: ["line_vs", "line_fs"],
-            layouts: &[Some(&scene_layout), Some(&line_layout)],
-            buffers: &[
-                per_instance(8, &ends.0),
-                per_instance(8, &ends.1),
-                per_instance(4, &ends.2),
-                per_instance(4, &ends.3),
-            ],
-            topology: wgpu::PrimitiveTopology::TriangleStrip,
-            depth: Some(false),
-            blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-        });
+        let ends = std::array::from_fn::<_, 8, _>(|i| per_instance(if i < 4 { 8 } else { 4 }, &ends[i]));
+        let line = |fs, stencil| {
+            pipeline(Kind {
+                label: "3D lines",
+                shader: &shader,
+                entry: ["line_vs", fs],
+                layouts: &[Some(&scene_layout), Some(&line_layout)],
+                buffers: &ends,
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                depth: Some(false),
+                blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                stencil,
+            })
+        };
+        let solid = line("line_fs", Default::default());
+        let lines = if with_stencil {
+            LinePipelines {
+                core: line("line_core_fs", once(true)),
+                edge: line("line_fs", once(false)),
+                solid,
+            }
+        } else {
+            LinePipelines {
+                core: solid.clone(),
+                edge: solid.clone(),
+                solid,
+            }
+        };
         let copy = pipeline(Kind {
             label: "3D picture",
             shader: &copy_shader,
@@ -356,6 +385,7 @@ impl TerrainGpu {
             topology: list,
             depth: None,
             blend: None,
+            stencil: Default::default(),
         });
         Self {
             queue: rs.queue.clone(),
@@ -370,11 +400,13 @@ impl TerrainGpu {
             line_bind,
             ground,
             sky,
-            line,
+            lines,
             vehicle,
             copy,
             copy_layout,
             targets: None,
+            depth,
+            with_stencil,
             device,
         }
     }
@@ -407,7 +439,7 @@ impl TerrainGpu {
             Targets {
                 size,
                 color: make("3D color", self.format, SAMPLES, none),
-                depth: make("3D depth", DEPTH, SAMPLES, none),
+                depth: make("3D depth", self.depth, SAMPLES, none),
                 copy_bind: self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("3D picture"),
                     layout: &self.copy_layout,
@@ -458,24 +490,22 @@ impl TerrainGpu {
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
+        let (center, rest) = split(frame.origin);
         for (l, alts) in lines.take(MAX_LINES) {
-            let (Some((origin, places)), Some(alt)) = (l.on_gpu(), &alts.buffer) else {
+            let (Some((places, segments)), Some(alt)) = (l.whole(alts.sent), &alts.buffer) else {
                 continue;
             };
-            let segments = l.segments(alts.sent);
-            if segments.is_empty() {
-                continue;
-            }
             let view = LineView {
                 color: l.color.to_array().map(|c| f32::from(c) / 255.0),
-                origin: frame.local(origin, 0.0).map(|v| v as f32),
-                meters: frame.meters as f32,
+                center,
+                rest,
+                meters: (frame.meters / UNITS) as f32,
                 half_width: l.width * pixels_per_point / 2.0,
-                _pad: [0.0; 3],
+                _pad: [0.0; 2],
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));
-            draws.push((places.clone(), alt.clone(), segments));
+            draws.push((places.clone(), alt.clone(), segments, l.see_through()));
         }
         self.queue.write_buffer(&self.line_views, 0, &views);
 
@@ -497,7 +527,8 @@ impl TerrainGpu {
                 lines: draws,
                 ground: self.ground.clone(),
                 sky: self.sky.clone(),
-                line: self.line.clone(),
+                pipelines: self.lines.clone(),
+                with_stencil: self.with_stencil,
                 vehicle: self.vehicle.clone(),
                 copy: self.copy.clone(),
             },
@@ -516,10 +547,12 @@ struct Paint {
     chunks: (wgpu::Buffer, u32),
     indices: (wgpu::Buffer, u32),
     vehicles: (wgpu::Buffer, u32),
-    lines: Vec<(wgpu::Buffer, wgpu::Buffer, std::ops::Range<u32>)>,
+    /// Places, altitudes, segments, see-through.
+    lines: Vec<(wgpu::Buffer, wgpu::Buffer, std::ops::Range<u32>, bool)>,
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
-    line: wgpu::RenderPipeline,
+    pipelines: LinePipelines,
+    with_stencil: bool,
     vehicle: wgpu::RenderPipeline,
     copy: wgpu::RenderPipeline,
 }
@@ -550,7 +583,10 @@ impl CallbackTrait for Paint {
                     load: wgpu::LoadOp::Clear(0.0),
                     store: wgpu::StoreOp::Discard,
                 }),
-                stencil_ops: None,
+                stencil_ops: self.with_stencil.then_some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(0),
+                    store: wgpu::StoreOp::Discard,
+                }),
             }),
             ..Default::default()
         });
@@ -565,16 +601,13 @@ impl CallbackTrait for Paint {
         // Where nothing else is.
         pass.set_pipeline(&self.sky);
         pass.draw(0..3, 0..1);
-        if !self.lines.is_empty() {
-            pass.set_pipeline(&self.line);
-        }
-        for (i, (places, alts, segments)) in self.lines.iter().enumerate() {
+        for (i, (places, alts, segments, see_through)) in self.lines.iter().enumerate() {
             pass.set_bind_group(1, &self.line_bind, &[i as u32 * LINE_STRIDE as u32]);
-            pass.set_vertex_buffer(0, places.slice(..));
-            pass.set_vertex_buffer(1, places.slice(8..));
-            pass.set_vertex_buffer(2, alts.slice(..));
-            pass.set_vertex_buffer(3, alts.slice(4..));
-            pass.draw(0..4, segments.clone());
+            for k in 0..4 {
+                pass.set_vertex_buffer(k, places.slice(u64::from(k) * 8..));
+                pass.set_vertex_buffer(k + 4, alts.slice(u64::from(k) * 4..));
+            }
+            self.pipelines.draw(&mut pass, i, segments.clone(), *see_through && self.with_stencil);
         }
         Vec::new()
     }

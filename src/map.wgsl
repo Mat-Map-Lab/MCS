@@ -23,12 +23,15 @@ fn tile_fs(in: TileOut) -> @location(0) vec4f {
     return textureSampleLevel(tiles, tile_sampler, in.uv, in.slot, 0.0);
 }
 
-// A line: one instance per segment, its ends read from the point buffer (world units from the
-// line's own origin), widened here. Nothing is computed per point on the CPU when the map moves.
+// A line: one instance per segment (line.wgsl), its points read from the line's buffer and widened
+// here. Nothing is computed per point on the CPU when the map moves.
 struct LineView {
     color: vec4f,
-    origin_px: vec2f,
+    // the view's center in line units: whole, and the rest
+    center: vec2i,
+    rest: vec2f,
     half_size: vec2f,
+    // px per line unit
     scale: f32,
     half_width: f32,
 }
@@ -36,26 +39,45 @@ struct LineView {
 
 struct LineOut {
     @builtin(position) pos: vec4f,
-    @location(0) p: vec2f,
+    @location(0) q: vec2f,
     @location(1) @interpolate(flat) len: f32,
+    @location(2) @interpolate(flat) before: vec2f,
+    @location(3) @interpolate(flat) after: vec2f,
+}
+
+fn line_point(p: vec2i) -> vec2f {
+    return between(p, line.center) - line.rest;
 }
 
 @vertex
-fn line_vs(@builtin(vertex_index) i: u32, @location(0) a: vec2f, @location(1) b: vec2f) -> LineOut {
-    let pa = a * line.scale + line.origin_px;
-    let pb = b * line.scale + line.origin_px;
-    let len = distance(pa, pb);
-    let dir = select(vec2f(1.0, 0.0), (pb - pa) / max(len, 1e-6), len > 1e-6);
-    let r = line.half_width + 1.0;
-    let along = select(-r, len + r, (i & 1u) == 1u);
-    let across = select(-r, r, (i >> 1u) == 1u);
-    let px = (pa + dir * along + vec2f(-dir.y, dir.x) * across) / line.half_size;
-    return LineOut(vec4f(px.x, -px.y, 0.0, 1.0), vec2f(along, across), len);
+fn line_vs(@builtin(vertex_index) i: u32, @location(0) before: vec2i, @location(1) a: vec2i, @location(2) b: vec2i, @location(3) after: vec2i) -> LineOut {
+    if nowhere(a) || nowhere(b) {
+        return LineOut(vec4f(0.0, 0.0, -1.0, 1.0), vec2f(0.0), 0.0, vec2f(0.0), vec2f(0.0));
+    }
+    let pa = line_point(a);
+    let pb = follow(line_point(b), pa, between(b, a));
+    let p0 = select(follow(line_point(before), pa, between(before, a)), pa, nowhere(before));
+    let p3 = select(follow(line_point(after), pb, between(after, b)), pb, nowhere(after));
+    let k = line.scale;
+    let w = widen(i, pa * k, pb * k, p0 * k, p3 * k, line.half_width, length(line.half_size));
+    let px = w.pos / line.half_size;
+    return LineOut(vec4f(px.x, -px.y, 0.0, 1.0), w.q, w.len, w.before, w.after);
 }
 
 @fragment
 fn line_fs(in: LineOut) -> @location(0) vec4f {
-    let d = length(vec2f(in.p.x - clamp(in.p.x, 0.0, in.len), in.p.y));
-    let a = clamp(line.half_width + 0.5 - d, 0.0, 1.0);
-    return line.color * a;
+    let c = coverage(in.q, in.len, in.before, in.after, line.half_width);
+    if c <= 0.0 {
+        discard;
+    }
+    return line.color * c;
+}
+
+// Of a see-through line first what it covers whole, each pixel once, then its edges around that.
+@fragment
+fn line_core_fs(in: LineOut) -> @location(0) vec4f {
+    if !is_core(in.q, in.len, line.half_width) {
+        discard;
+    }
+    return line.color;
 }

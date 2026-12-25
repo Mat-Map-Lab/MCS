@@ -21,6 +21,7 @@ pub mod health;
 pub mod heights;
 pub mod hud;
 pub mod keep_awake;
+pub mod line;
 pub mod map_edit;
 pub mod map_ui;
 pub mod map_view;
@@ -130,6 +131,8 @@ pub struct Options {
     /// A made-up mission of this many waypoints (to measure with).
     pub fake_mission: Option<usize>,
     pub vsync: bool,
+    /// Everything this many times larger, as on a screen with that scaling.
+    pub scale: Option<f32>,
     /// Save a picture of the window a few seconds after start, and close.
     pub screenshot: Option<PathBuf>,
     /// Clicks to do before that (`--do`).
@@ -149,6 +152,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
         setup.device_descriptor = Arc::new(|adapter| wgpu::DeviceDescriptor {
             label: Some("mcs"),
             required_limits: gpu::device_limits(adapter),
+            required_features: adapter.features() & terrain_gpu::STENCIL_TOO,
             ..Default::default()
         });
     }
@@ -166,6 +170,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
             .with_app_id("mcs")
             .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../packaging/icons/128x128.png")).unwrap_or_default()),
         wgpu_options,
+        stencil_buffer: 8, // gpu::STENCIL
         #[cfg(windows)]
         event_loop_builder: Some(Box::new(|b| {
             use winit::platform::windows::EventLoopBuilderExtWindows;
@@ -177,6 +182,8 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
 }
 
 struct App {
+    /// A view was given on the command line.
+    view_given: bool,
     commands: Commands,
     params: Params,
     connection: Connection,
@@ -253,6 +260,9 @@ impl App {
         dock.screen = o.screen.unwrap_or(dock.screen);
         // A picture has all windows in it.
         cc.egui_ctx.set_embed_viewports(o.screenshot.is_some());
+        if let Some(s) = o.scale.filter(|s| (0.5..=4.0).contains(s)) {
+            cc.egui_ctx.set_zoom_factor(s);
+        }
         for p in o.panels {
             if !dock.is_open(p) {
                 dock.toggle(p);
@@ -267,6 +277,7 @@ impl App {
             plan.replace_mission(bench::mission(n));
         }
         let mut mission = MissionPanel::default();
+        let had_plan = o.plan.is_some();
         if let Some(p) = o.plan {
             mission.open_path(p, &cc.egui_ctx);
         }
@@ -323,6 +334,7 @@ impl App {
             bench: o.bench.map(Bench::new),
             vsync: o.vsync,
             adapter: format!("{} ({:?})", info.name, info.backend),
+            view_given: o.camera.is_some() && had_plan,
             screenshot: o.screenshot,
             script: o.script,
             started: std::time::Instant::now(),
@@ -423,6 +435,10 @@ impl App {
         let read = self.has_read()[2];
         self.of_vehicle.update(&self.on_vehicle, params, Rally::Vehicle { read }, ctx);
         self.plan.lit_legs.0 = selected_legs(&self.plan, &self.of_plan.legs);
+        // Started with a view to look at: the plan it was started with doesn't move it.
+        if self.plan.fit.is_some() && std::mem::take(&mut self.view_given) {
+            self.plan.fit = None;
+        }
         if let Some(points) = &self.plan.fit {
             let all = if points.is_empty() { self.plan.extent() } else { points.clone() };
             // Kept until a map with the plan is seen.

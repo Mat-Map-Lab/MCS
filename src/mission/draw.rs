@@ -32,7 +32,7 @@ use crate::mission::analysis::Analysis;
 use crate::mission::geo::{LatLon, along_line, distance_m};
 use crate::mission::ground_check::{GroundCheckResult, Level};
 use crate::mission::jumps::leg_points;
-use crate::mission::radii::{LoiterDirection, RING_SEGMENTS, RadiusKind, circle_ring};
+use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{block_start, path_of};
 use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
@@ -66,6 +66,12 @@ const LIFT: f32 = 3.0;
 /// 3D: a line on the ground has a point this often (m), but at most so many between two corners.
 const DRAPE_M: f64 = 40.0;
 const DRAPE_MOST: f64 = 200.0;
+/// Corners of a circle: within a tenth of a pixel of round while it is 10,000 of them wide.
+const ROUND: usize = 720;
+/// Those of its filled area, painted anew in every frame: its edge lies under the line. In 3D
+/// they are cut finer over the ground.
+const ROUND_AREA: usize = 144;
+const ROUND_ON_GROUND: usize = 72;
 /// Dashes all the radius circles together may have.
 const CIRCLE_DASHES: usize = 100_000;
 
@@ -515,12 +521,8 @@ impl PlanLayer {
             if self.emphasis[0] != Emphasis::Quiet {
                 return track(now.gpu, color, w, &self.path);
             }
-            // The pattern starts anew at every waypoint, as if each leg were its own line.
-            let mut legs: Vec<&Range<usize>> = self.legs.values().collect();
-            legs.sort_by_key(|r| r.start);
-            let mut pen = Pen::default();
-            legs.into_iter().for_each(|r| pen.piece(self.path[r.clone()].iter().copied()));
-            track(now.gpu, color, w, &dashed(&pen.points, dash(now.px, width, [0.0, 3.0, 6.0], w)))
+            // Measured along the whole path: a curve of many short legs is dashed evenly.
+            track(now.gpu, color, w, &dashed(&self.path, dash(now.px, width, [0.0, 3.0, 6.0], w)))
         };
         [line(casing(1.0), width + CASING), line(self.color().gamma_multiply(0.9), width)]
             .into_iter()
@@ -571,7 +573,7 @@ impl PlanLayer {
                 let period = d.period / now.px;
                 dashed_circle(pen, at(c.at, *z), r, now.px, period, (d.to - d.from) / d.period, most);
             } else {
-                let ring = circle_ring(c.at, c.radius, LoiterDirection::Cw, 2 * RING_SEGMENTS);
+                let ring = circle_ring(c.at, c.radius, LoiterDirection::Cw, ROUND);
                 let ring: Vec<At> = ring.into_iter().map(|p| at(p, *z)).collect();
                 pen.piece(dashed(&ring, d));
             }
@@ -661,26 +663,26 @@ impl PlanLayer {
         let shapes = fence_shapes(doc.rows());
         let quiet = self.emphasis[1] == Emphasis::Quiet;
         let mut pens = [Pen::default(), Pen::default()];
-        let mut area = |inclusion: bool, ring: &[LatLon], fill: bool| {
-            pens[usize::from(!inclusion)].piece(floor.drape(ring));
-            if fill {
+        let mut area = |inclusion: bool, outline: Outline| {
+            pens[usize::from(!inclusion)].piece(floor.drape(&outline.line()));
+            if outline.is_area() {
                 let (color, opacity) = match (inclusion, quiet) {
                     (true, false) => (INCLUSION, 0.07),
                     (true, true) => (INCLUSION, 0.03),
                     (false, false) => (EXCLUSION, 0.22),
                     (false, true) => (EXCLUSION, 0.08),
                 };
-                self.fence_fills.push(filled(ring, color.gamma_multiply(opacity), floor));
+                self.fence_fills.push(filled(&outline, color.gamma_multiply(opacity), floor));
             }
         };
         for p in &shapes.polygons {
             let corners = ring(p.corners.iter().map(|c| c.1));
             // Two corners: refused by the vehicle, but shown.
-            area(p.inclusion, &corners, p.corners.len() >= 3);
+            area(p.inclusion, Outline::Corners(corners));
         }
         for (_, inclusion, at, radius) in &shapes.circles {
             if *radius > 0.0 && radius.is_finite() {
-                area(*inclusion, &circle_ring(*at, *radius, LoiterDirection::Cw, RING_SEGMENTS), true);
+                area(*inclusion, Outline::Circle(*at, *radius));
             }
         }
         self.fence_handles(now, &shapes, floor);
@@ -782,11 +784,12 @@ impl PlanLayer {
         for v in plan.surveys() {
             let selected = plan.survey == Some(v.id);
             let pen = &mut outlines[usize::from(selected)];
-            let area = ring(points(&v.area));
-            if v.area.len() >= 2 {
-                pen.piece(floor.drape(&area));
-            }
-            if v.area.len() >= 3 {
+            let area = match &v.circle {
+                Some(c) => Outline::Circle((c.lat, c.lon), c.radius),
+                None => Outline::Corners(ring(points(&v.area))),
+            };
+            pen.piece(floor.drape(&area.line()));
+            if area.is_area() {
                 let opacity = if selected { 0.16 } else { 0.07 };
                 self.survey_fills.push(filled(&area, color.gamma_multiply(opacity), floor));
             }
@@ -1003,25 +1006,69 @@ fn over_ground(line: &[LatLon], from: f64, above: f64, to: f64, floor: &Floor) -
     }
 }
 
-/// The area inside a closed ring. In 3D in pieces small enough to lie on the ground.
-fn filled(ring: &[LatLon], color: Color32, floor: &Floor) -> Fill {
-    let corners: Vec<[f64; 2]> = ring.iter().map(|p| world(p.0, p.1)).collect();
-    let mut t = triangles(&corners);
+/// Round an area.
+enum Outline {
+    /// A closed ring.
+    Corners(Vec<LatLon>),
+    /// Its center and radius (m).
+    Circle(LatLon, f64),
+}
+
+impl Outline {
+    fn line(&self) -> Vec<LatLon> {
+        match self {
+            Self::Corners(ring) => ring.clone(),
+            Self::Circle(at, radius) => circle_ring(*at, *radius, LoiterDirection::Cw, ROUND),
+        }
+    }
+
+    /// Whether anything is inside.
+    fn is_area(&self) -> bool {
+        match self {
+            Self::Corners(ring) => ring.len() > 3,
+            Self::Circle(_, radius) => *radius > 0.0,
+        }
+    }
+
+    fn triangles(&self, on_ground: bool) -> Vec<[[f64; 2]; 3]> {
+        let of = |ring: &[LatLon]| -> Vec<[f64; 2]> { ring.iter().map(|p| world(p.0, p.1)).collect() };
+        match self {
+            Self::Corners(ring) => triangles(&of(ring)),
+            Self::Circle(at, radius) if on_ground => triangles(&of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_ON_GROUND))),
+            Self::Circle(at, radius) => {
+                let center = world(at.0, at.1);
+                let edge = of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_AREA));
+                edge.windows(2).map(|w| [center, w[0], w[1]]).collect()
+            }
+        }
+    }
+}
+
+/// The area inside. In 3D in pieces small enough to lie on the ground.
+fn filled(outline: &Outline, color: Color32, floor: &Floor) -> Fill {
+    let mut t = outline.triangles(floor.heights.is_some());
     if floor.heights.is_some() {
         let size = |i: usize| {
-            let (lo, hi) = corners.iter().fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p[i]), h.max(p[i])));
+            let (lo, hi) = t.iter().flatten().fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p[i]), h.max(p[i])));
             hi - lo
         };
-        t = finer(t, size(0).max(size(1)) / 16.0, 1500);
+        let side = size(0).max(size(1)) / 16.0;
+        t = finer(t, side, 1500);
     }
     let corner = |w: [f64; 2]| {
         let (lat, lon) = crate::camera::lat_lon(w);
         (w, if floor.heights.is_some() { floor.over((lat, lon)) } else { 0.0 })
     };
-    Fill {
-        corners: t.into_iter().flatten().map(corner).collect(),
-        color,
-    }
+    let mut corners = Vec::new();
+    let mut known = HashMap::new();
+    let mut number = |w: [f64; 2]| {
+        *known.entry(w.map(f64::to_bits)).or_insert_with(|| {
+            corners.push(corner(w));
+            corners.len() as u32 - 1
+        })
+    };
+    let triangles = t.into_iter().map(|t| t.map(&mut number)).collect();
+    Fill { corners, triangles, color }
 }
 
 #[cfg(test)]

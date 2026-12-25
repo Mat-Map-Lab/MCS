@@ -127,7 +127,7 @@ impl MarkerGpu {
                 topology: wgpu::PrimitiveTopology::TriangleStrip,
                 ..Default::default()
             },
-            depth_stencil: None,
+            depth_stencil: crate::gpu::no_stencil(),
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &shader,

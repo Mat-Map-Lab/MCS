@@ -9,6 +9,7 @@ use bytemuck::{Pod, Zeroable};
 use eframe::egui;
 use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, wgpu};
 
+use crate::line::{GpuLine, UNITS, split};
 use crate::tiles::TILE;
 
 /// Tiles kept on the GPU, 256 KB each. A 4K map of two layers shows up to ~600.
@@ -30,11 +31,51 @@ pub struct TileInstance {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct LineView {
     color: [f32; 4],
-    origin_px: [f32; 2],
+    center: [i32; 2],
+    rest: [f32; 2],
     half_size: [f32; 2],
     scale: f32,
     half_width: f32,
-    _pad: [f32; 2],
+}
+
+/// What egui's own pass has beside its colors, so everything drawn in it is made for it.
+pub const STENCIL: wgpu::TextureFormat = wgpu::TextureFormat::Stencil8;
+
+/// For what is drawn in egui's pass and doesn't look at the stencil.
+pub fn no_stencil() -> Option<wgpu::DepthStencilState> {
+    Some(wgpu::DepthStencilState {
+        format: STENCIL,
+        depth_write_enabled: Some(false),
+        depth_compare: Some(wgpu::CompareFunction::Always),
+        stencil: Default::default(),
+        bias: Default::default(),
+    })
+}
+
+/// A see-through line covers each pixel once: only where its number isn't yet, and a `core` leaves
+/// it there. Edges add up, as those of lines side by side should.
+pub fn once(core: bool) -> wgpu::StencilState {
+    let face = wgpu::StencilFaceState {
+        compare: wgpu::CompareFunction::NotEqual,
+        fail_op: wgpu::StencilOperation::Keep,
+        depth_fail_op: wgpu::StencilOperation::Keep,
+        pass_op: if core {
+            wgpu::StencilOperation::Replace
+        } else {
+            wgpu::StencilOperation::Keep
+        },
+    };
+    wgpu::StencilState {
+        front: face,
+        back: face,
+        read_mask: 0xff,
+        write_mask: 0xff,
+    }
+}
+
+/// The number of a view's `i`th line in the stencil; 0 is none's.
+pub fn stencil_number(i: usize) -> u32 {
+    (i % 255) as u32 + 1
 }
 
 /// The array layers the device must allow for [`MAX_SLOTS`] tiles (what the adapter has at most).
@@ -59,12 +100,20 @@ pub struct TileAtlas {
     pub slots: u32,
 }
 
+/// A solid line is drawn in one go; a see-through one's core first, then its edges.
+#[derive(Clone)]
+pub struct LinePipelines {
+    pub solid: wgpu::RenderPipeline,
+    pub core: wgpu::RenderPipeline,
+    pub edge: wgpu::RenderPipeline,
+}
+
 /// The 2D maps' pipelines, one for all of them.
 pub struct MapGpu {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
+    pub(crate) device: wgpu::Device,
+    pub(crate) queue: wgpu::Queue,
     tile_pipeline: wgpu::RenderPipeline,
-    line_pipeline: wgpu::RenderPipeline,
+    lines: LinePipelines,
     tile_layout: wgpu::BindGroupLayout,
     line_layout: wgpu::BindGroupLayout,
     tiles: wgpu::TextureView,
@@ -79,99 +128,6 @@ pub struct ViewGpu {
     instances: wgpu::Buffer,
     line_bind: wgpu::BindGroup,
     line_views: wgpu::Buffer,
-}
-
-/// A line's points on the GPU. Appending uploads only the new ones.
-pub struct GpuLine {
-    /// World coordinates the points are kept relative to.
-    origin: Option<[f64; 2]>,
-    buffer: Option<wgpu::Buffer>,
-    points: Vec<[f32; 2]>,
-    /// Points from here on are drawn; earlier ones are given up.
-    start: usize,
-    pub color: egui::Color32,
-    /// Points (logical px).
-    pub width: f32,
-}
-
-impl GpuLine {
-    pub fn new(color: egui::Color32, width: f32) -> Self {
-        Self {
-            origin: None,
-            buffer: None,
-            points: Vec::new(),
-            start: 0,
-            color,
-            width,
-        }
-    }
-
-    pub fn len(&self) -> usize {
-        self.points.len() - self.start
-    }
-
-    /// The segments drawn, as instances.
-    pub fn segments(&self, points: usize) -> std::ops::Range<u32> {
-        self.start as u32..points.saturating_sub(1) as u32
-    }
-
-    /// Give up the oldest points, down to `keep`. The number to drop from what is kept beside
-    /// them, when enough gathered to make the buffer anew.
-    pub fn trim(&mut self, gpu: &MapGpu, keep: usize) -> Option<usize> {
-        self.start = self.start.max(self.points.len().saturating_sub(keep));
-        if self.start < keep.max(1024) {
-            return None;
-        }
-        let gone = std::mem::take(&mut self.start);
-        self.points.drain(..gone);
-        if let Some(b) = &self.buffer {
-            gpu.queue.write_buffer(b, 0, bytemuck::cast_slice(&self.points));
-        }
-        Some(gone)
-    }
-
-    /// Its origin (world coordinates) and points, once it has any.
-    pub fn on_gpu(&self) -> Option<([f64; 2], &wgpu::Buffer)> {
-        Some((self.origin?, self.buffer.as_ref()?))
-    }
-
-    /// Its points, in world coordinates.
-    pub fn points(&self) -> impl Iterator<Item = [f64; 2]> {
-        let o = self.origin.unwrap_or_default();
-        self.points.iter().map(move |p| [o[0] + f64::from(p[0]), o[1] + f64::from(p[1])])
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
-    pub fn append(&mut self, gpu: &MapGpu, new: impl IntoIterator<Item = [f64; 2]>) {
-        let mut new = new.into_iter().peekable();
-        let Some(&first) = new.peek() else { return };
-        let origin = *self.origin.get_or_insert(first);
-        let from = self.points.len();
-        self.points.extend(new.map(|p| {
-            // The short way round, so a line across the antimeridian stays in one piece.
-            let dx = p[0] - origin[0];
-            [(dx - dx.round()) as f32, (p[1] - origin[1]) as f32]
-        }));
-        let needed = std::mem::size_of_val(&self.points[..]) as u64;
-        match &self.buffer {
-            Some(b) if b.size() >= needed => {
-                gpu.queue.write_buffer(b, (from * 8) as u64, bytemuck::cast_slice(&self.points[from..]));
-            }
-            _ => {
-                let b = gpu.device.create_buffer(&wgpu::BufferDescriptor {
-                    label: Some("map line"),
-                    size: (needed * 2).max(8 * 1024),
-                    usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                    mapped_at_creation: false,
-                });
-                gpu.queue.write_buffer(&b, 0, bytemuck::cast_slice(&self.points));
-                self.buffer = Some(b);
-            }
-        }
-    }
 }
 
 impl TileAtlas {
@@ -278,9 +234,9 @@ impl MapGpu {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("map"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("map.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("map.wgsl")).into()),
         });
-        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
+        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], stencil| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(label),
                 bind_group_layouts: &[Some(layout)],
@@ -299,7 +255,7 @@ impl MapGpu {
                     topology: wgpu::PrimitiveTopology::TriangleStrip,
                     ..Default::default()
                 },
-                depth_stencil: None,
+                depth_stencil: no_stencil().map(|d| wgpu::DepthStencilState { stencil, ..d }),
                 multisample: Default::default(),
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
@@ -323,20 +279,28 @@ impl MapGpu {
             })
         };
         let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32];
-        let (a, b) = (wgpu::vertex_attr_array![0 => Float32x2], wgpu::vertex_attr_array![1 => Float32x2]);
         let tile_pipeline = pipeline(
             "map tiles",
             &tile_layout,
             "tile_vs",
             "tile_fs",
             &[per_instance(size_of::<TileInstance>() as u64, &tile_attrs)],
+            Default::default(),
         );
-        let line_pipeline = pipeline("map lines", &line_layout, "line_vs", "line_fs", &[per_instance(8, &a), per_instance(8, &b)]);
+        let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
+        let ends = [0, 1, 2, 3].map(|i| [wgpu::VertexAttribute { offset: 0, ..ends[i] }]);
+        let ends = [0, 1, 2, 3].map(|i| per_instance(8, &ends[i]));
+        let line = |fs, stencil| pipeline("map lines", &line_layout, "line_vs", fs, &ends, stencil);
+        let lines = LinePipelines {
+            solid: line("line_fs", Default::default()),
+            core: line("line_core_fs", once(true)),
+            edge: line("line_fs", once(false)),
+        };
         Self {
             device,
             queue,
             tile_pipeline,
-            line_pipeline,
+            lines,
             tile_layout,
             line_layout,
             tiles: texture_view,
@@ -420,24 +384,22 @@ impl ViewGpu {
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
+        let (center, rest) = split([camera.x, camera.y]);
+        let scale = camera.scale() / UNITS;
         for l in lines.take(MAX_LINES) {
-            let (Some(origin), Some(buffer)) = (l.origin, &l.buffer) else { continue };
-            if l.segments(l.points.len()).is_empty() {
-                continue;
-            }
-            let at = camera.to_px(origin);
+            let Some((buffer, segments)) = l.at_scale(scale) else { continue };
             let view = LineView {
                 // Premultiplied and gamma-encoded, as egui's own colors.
                 color: l.color.to_array().map(|c| f32::from(c) / 255.0),
-                origin_px: [at[0] as f32, at[1] as f32],
+                center,
+                rest,
                 half_size: [half.x, half.y],
-                scale: camera.scale() as f32,
+                scale: scale as f32,
                 half_width: l.width * pixels_per_point / 2.0,
-                _pad: [0.0; 2],
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));
-            draws.push((buffer.clone(), l.segments(l.points.len())));
+            draws.push((buffer.clone(), segments, l.see_through()));
         }
         gpu.queue.write_buffer(&self.line_views, 0, &views);
         egui_wgpu::Callback::new_paint_callback(
@@ -447,7 +409,7 @@ impl ViewGpu {
                 tile_bind: self.tile_bind.clone(),
                 instances: self.instances.clone(),
                 tile_count: tiles.len() as u32,
-                line_pipeline: gpu.line_pipeline.clone(),
+                pipelines: gpu.lines.clone(),
                 line_bind: self.line_bind.clone(),
                 lines: draws,
             },
@@ -461,9 +423,10 @@ struct Paint {
     tile_bind: wgpu::BindGroup,
     instances: wgpu::Buffer,
     tile_count: u32,
-    line_pipeline: wgpu::RenderPipeline,
+    pipelines: LinePipelines,
     line_bind: wgpu::BindGroup,
-    lines: Vec<(wgpu::Buffer, std::ops::Range<u32>)>,
+    /// Points, segments, see-through.
+    lines: Vec<(wgpu::Buffer, std::ops::Range<u32>, bool)>,
 }
 
 impl CallbackTrait for Paint {
@@ -474,14 +437,27 @@ impl CallbackTrait for Paint {
             pass.set_vertex_buffer(0, self.instances.slice(..));
             pass.draw(0..4, 0..self.tile_count);
         }
-        if !self.lines.is_empty() {
-            pass.set_pipeline(&self.line_pipeline);
-        }
-        for (i, (points, segments)) in self.lines.iter().enumerate() {
+        for (i, (points, segments, see_through)) in self.lines.iter().enumerate() {
             pass.set_bind_group(0, &self.line_bind, &[i as u32 * LINE_STRIDE as u32]);
-            pass.set_vertex_buffer(0, points.slice(..));
-            pass.set_vertex_buffer(1, points.slice(8..));
-            pass.draw(0..4, segments.clone());
+            for k in 0..4 {
+                pass.set_vertex_buffer(k, points.slice(u64::from(k) * 8..));
+            }
+            self.pipelines.draw(pass, i, segments.clone(), *see_through);
         }
+    }
+}
+
+impl LinePipelines {
+    /// The `i`th line of a view, its buffers set.
+    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, i: usize, segments: std::ops::Range<u32>, see_through: bool) {
+        if see_through {
+            pass.set_stencil_reference(stencil_number(i));
+            pass.set_pipeline(&self.core);
+            pass.draw(0..4, segments.clone());
+            pass.set_pipeline(&self.edge);
+        } else {
+            pass.set_pipeline(&self.solid);
+        }
+        pass.draw(0..4, segments);
     }
 }
