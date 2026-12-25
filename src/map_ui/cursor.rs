@@ -39,6 +39,11 @@ impl Cursor {
         (self.at, self.zoom) = (Some(at), zoom);
     }
 
+    /// Not on the ground.
+    pub fn off(&mut self) {
+        self.at = None;
+    }
+
     fn look_up(&mut self, ctx: &egui::Context, heights: &Arc<dyn HeightSource>) -> Option<Terrain> {
         let (lat, lon) = self.at?;
         let place = (lat, lon, self.zoom.round() >= FETCH_ZOOM);

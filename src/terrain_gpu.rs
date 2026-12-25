@@ -516,9 +516,7 @@ impl TerrainGpu {
         vehicles: &mut [(VehicleClass, VehicleInstance)],
         lines: impl Iterator<Item = (&'a GpuLine, &'a GpuAltitudes)>,
     ) -> egui::Shape {
-        let flat = frame.eye[0].hypot(frame.eye[1]).max(1.0);
-        // How far the horizon is above the middle of the view, in half heights.
-        let horizon = (frame.eye[2] / flat * f64::from(frame.view_proj_focal())).min(50.0);
+        let [turned, horizon] = frame.horizon();
         let [x, y, z] = frame.eye.map(|v| v as f32);
         relief[2] = pixels_per_point;
         let scene = Scene {
@@ -536,7 +534,7 @@ impl TerrainGpu {
             look,
             relief,
             grid,
-            overlay: [overlay[0], overlay[1], overlay[2], 0.0],
+            overlay: [overlay[0], overlay[1], overlay[2], turned as f32],
         };
         let chunks = &chunks[..chunks.len().min(MAX_CHUNKS)];
         // Those of one class are drawn at once.

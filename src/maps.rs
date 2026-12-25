@@ -75,6 +75,7 @@ impl Maps {
             let mut map = MapView::new(world, (screen, pane), s.camera, s.map_type.clone());
             if let Some((bearing, tilt)) = s.three_d {
                 map.size_px = [1600.0, 850.0];
+                map.seat = Some(crate::map_ui::view_3d::Seat::Orbit);
                 map.set_three_d(true, world, ctx);
                 if let Some(t) = &mut map.three_d {
                     (t.orbit.bearing, t.orbit.tilt) = (bearing, tilt);

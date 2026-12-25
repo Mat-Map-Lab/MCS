@@ -1,16 +1,16 @@
 //! The buttons over the map (src/panels/map/MapControls.tsx): tools top left, the view top right,
 //! and the Layers panel.
 
-use eframe::egui::{self, Color32, CornerRadius, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
+use eframe::egui::{self, Color32, CornerRadius, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::MapCx;
 use super::icons::{self, Icon};
 use super::layers::{self, Swatch, section};
+use super::view_3d::Seat;
 use crate::map_view::MapView;
 use crate::map_world::{MapWorld, Offer};
 use crate::mission::layers::Role;
 use crate::plan::{Mode, Plan};
-use crate::terrain::{MAX_DIST, MIN_DIST};
 use crate::theme;
 use crate::units::{self, Quantity};
 
@@ -80,10 +80,22 @@ pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint
     r.on_hover_text(hint).clicked()
 }
 
+/// How large the view's buttons are here.
+fn side(ui: &Ui) -> f32 {
+    ui.spacing().interact_size.y
+}
+
+/// `count` of the view's buttons fit in a map this `high`: smaller ones on a low map.
+fn side_for(count: f32, high: f32) -> f32 {
+    const GAP: f32 = 4.0;
+    let room = high - 2.0 * EDGE - 18.0 - 2.0 * GAP;
+    (room / count - GAP).clamp(18.0, VIEW)
+}
+
 fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
-    let (r, response, color) = plate(ui, vec2(VIEW, VIEW), on, hint);
+    let (r, response, color) = plate(ui, Vec2::splat(side(ui)), on, hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    icons::paint(ui.painter(), r.shrink(5.5), icon, color);
+    icons::paint(ui.painter(), r.shrink(r.width() * 0.19), icon, color);
     response.clicked()
 }
 
@@ -122,6 +134,7 @@ fn fitting(high: f32, room: f32, scale: f32) -> f32 {
 
 impl MapView {
     pub(crate) fn controls(&mut self, w: &mut MapWorld, ui: &mut Ui, rect: Rect, plan: &mut Plan, cx: &MapCx<'_>) {
+        self.hud(w, ui, rect, cx);
         let (flight, editing) = (self.flight, self.role() == Role::Plan);
         let left = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(TOOL.x, rect.height()));
         let mut beside = None;
@@ -153,10 +166,22 @@ impl MapView {
 
     fn view_buttons(&mut self, w: &MapWorld, ui: &mut Ui, rect: Rect, plan: &Plan, cx: &MapCx<'_>) {
         let (flight, flat) = (self.flight, self.three_d.is_none());
+        let usual = ui.spacing().interact_size;
+        let count = if !flat {
+            11.0
+        } else if flight {
+            7.0
+        } else {
+            5.0
+        };
+        ui.spacing_mut().interact_size = Vec2::splat(side_for(count, rect.height()));
+        let seat = if flat { Seat::Orbit } else { self.seat(w) };
+        // The other cameras are where the vehicle is.
+        let free = seat == Seat::Orbit;
         for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, "Zoom out", -1.0)] {
-            if view(ui, icon, name, false, name) {
-                match &mut self.three_d {
-                    Some(t) => t.orbit.dist = (t.orbit.dist * f64::exp2(-by)).clamp(MIN_DIST, MAX_DIST),
+            if ui.add_enabled_ui(free, |ui| view(ui, icon, name, false, name)).inner {
+                match &self.three_d {
+                    Some(t) => self.mover.zoom(&t.orbit, by),
                     None => {
                         let mut to = self.going_to();
                         to.zoom_at(by, [0.0; 2]);
@@ -166,16 +191,19 @@ impl MapView {
                 ui.ctx().request_repaint();
             }
         }
-        if let Some(t) = &mut self.three_d {
-            let (r, response, color) = plate(ui, vec2(VIEW, VIEW), false, "North up");
-            icons::compass(ui.painter(), r.shrink(3.0), t.orbit.bearing as f32, color);
-            if response.clicked() {
-                t.orbit.bearing = 0.0;
-            }
+        if let Some(t) = &self.three_d {
+            ui.add_enabled_ui(free, |ui| {
+                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, "North up");
+                icons::compass(ui.painter(), r.shrink(r.width() * 0.1), t.bearing() as f32, color);
+                if response.clicked() {
+                    self.mover.nudge(&t.orbit, -t.orbit.bearing, 0.0);
+                    ui.ctx().request_repaint();
+                }
+            });
         }
         let zoom = self.three_d.as_ref().map_or(self.camera.zoom, |t| t.orbit.to_2d(self.size_px[1]).zoom);
         let t = theme::of(ui.ctx());
-        let (r, response) = ui.allocate_exact_size(vec2(VIEW, 18.0), Sense::hover());
+        let (r, response) = ui.allocate_exact_size(vec2(side(ui), 18.0), Sense::hover());
         ui.painter().rect_filled(r, 4.0, t.bg_panel.gamma_multiply(0.92));
         let center = egui::Align2::CENTER_CENTER;
         ui.painter().text(r.center(), center, format!("{zoom:.1}"), theme::bold(11.0), t.text);
@@ -183,9 +211,11 @@ impl MapView {
         ui.add_space(4.0);
 
         if view(ui, icons::THREE_D, "3D", !flat, "3D terrain") {
-            self.set_three_d(flat, w, ui.ctx());
+            self.switch_three_d(flat, w, ui.ctx());
         }
-        if flight {
+        if !flat {
+            self.cameras(w, ui, seat, plan);
+        } else if flight {
             let hint = "Follow: keep the selected vehicle centered (dragging the map stops it)";
             if view(ui, icons::FOLLOW, "Follow", self.follow, hint) {
                 self.set_follow(!self.follow);
@@ -217,14 +247,56 @@ impl MapView {
                 }
             }
         });
+        if !flat {
+            let on = seat == Seat::Cockpit;
+            let hint = if on {
+                "Draw the HUD over the cockpit view"
+            } else {
+                "The HUD over the view (Cockpit camera)"
+            };
+            let key = &self.keys.three_d.hud;
+            let shown = key.get();
+            if ui.add_enabled_ui(on, |ui| view(ui, icons::HUD, "HUD", on && shown, hint)).inner {
+                key.set(&!shown);
+            }
+        }
         let open = self.over.layers_open;
         if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
             self.over.layers_open = !open;
         }
         if self.over.layers_open {
-            let top = ui.min_rect().bottom() - VIEW;
+            let top = ui.min_rect().bottom() - side(ui);
+            ui.spacing_mut().interact_size = usual;
             let of = if self.flight { cx.shown.of_vehicle } else { cx.shown.of_plan };
             self.layers_panel(ui, rect, top, plan.mode(), &w.offer, of.expected.off);
+        }
+    }
+
+    /// Where the 3D view is looked from.
+    fn cameras(&mut self, w: &MapWorld, ui: &mut Ui, seat: Seat, plan: &Plan) {
+        let vehicle = self.pose_3d(w, std::time::Instant::now()).is_some();
+        for s in Seat::ALL {
+            let can = vehicle || s == Seat::Orbit;
+            let hint = if can {
+                s.hint().to_owned()
+            } else {
+                format!("{} (needs a vehicle's position)", s.hint())
+            };
+            if ui.add_enabled_ui(can, |ui| view(ui, s.icon(), s.name(), seat == s, &hint)).inner && vehicle {
+                self.set_seat(s);
+                ui.ctx().request_repaint();
+            }
+        }
+        let (orbits, with) = (seat == Seat::Orbit, vehicle && self.with_vehicle());
+        let (name, hint) = match (vehicle, orbits, with) {
+            (false, ..) => ("Orbit home", "Orbit home again (Home)"),
+            (true, false, _) => ("Orbit the vehicle", "Orbit the vehicle again (Orbit camera)"),
+            (true, true, true) => ("Orbit the vehicle", "Orbiting the vehicle"),
+            (true, true, false) => ("Orbit the vehicle", "Orbit the vehicle again (Home)"),
+        };
+        if ui.add_enabled_ui(orbits && !with, |ui| view(ui, icons::CENTER, name, false, hint)).inner {
+            self.orbit_vehicle(w, plan);
+            ui.ctx().request_repaint();
         }
     }
 
@@ -386,5 +458,12 @@ mod tests {
         assert!(560.0 * s <= 480.0 && s > 0.75, "{s}");
         assert_eq!(settle(900.0, 300.0), 0.7);
         assert_eq!(fitting(300.0, 700.0, 0.95), 1.0);
+    }
+
+    #[test]
+    fn the_views_buttons_fit_a_low_map() {
+        assert_eq!(side_for(11.0, 800.0), VIEW);
+        let s = side_for(11.0, 385.0);
+        assert!(s > 24.0 && 11.0 * (s + 4.0) + 26.0 <= 365.1, "{s}");
     }
 }

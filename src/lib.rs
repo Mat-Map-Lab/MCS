@@ -413,6 +413,8 @@ impl App {
         let maps = &mut self.maps.world;
         if u.new_link {
             maps.clear_vehicles();
+        } else if let Some(ms) = u.jump {
+            maps.jump(ms);
         }
         for v in u.snapshot.vehicles.iter().filter(|v| v.has_position) {
             let deg = |a: [f32; 3]| a.map(f64::from);
@@ -601,6 +603,7 @@ impl App {
         } = self;
         let v = selected(snapshot.as_ref(), self.selected);
         let mut pointed = None;
+        let message = v.and_then(|v| messages.latest_of(v.sysid, hud::MESSAGE)).cloned();
         let cx = MapCx {
             snapshot: snapshot.as_ref(),
             vehicle: v,
@@ -613,6 +616,7 @@ impl App {
                 of_plan,
                 graph: *graph_at,
             },
+            hud: (hud, message.as_ref()),
         };
         // Closed and opened again, it gets another chance.
         failed.retain(|p| dock.holds(p));

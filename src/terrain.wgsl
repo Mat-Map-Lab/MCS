@@ -8,7 +8,7 @@ struct Scene {
     edge: vec4f,
     horizon: vec4f,
     zenith: vec4f,
-    // half size (px), z0, the horizon's height on screen (-1 bottom, 1 top)
+    // half size (px), z0, the horizon above the middle (half heights)
     misc: vec4f,
     // on or off: fog, grid; the contours' interval (m; 0 none); colors by height
     look: vec4f,
@@ -16,7 +16,7 @@ struct Scene {
     relief: vec4f,
     // the pivot past a major grid line (east, north), major lines per meter east, tan(latitude)
     grid: vec4f,
-    // the Terrain overlay: its lowest and highest ground (m), and how much it covers
+    // the Terrain overlay: its lowest and highest ground (m), how much it covers; the horizon's turn
     overlay: vec4f,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
@@ -209,18 +209,20 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
 
 struct SkyOut {
     @builtin(position) pos: vec4f,
-    @location(0) y: f32,
+    // Half heights.
+    @location(0) at: vec2f,
 }
 
 @vertex
 fn sky_vs(@builtin(vertex_index) i: u32) -> SkyOut {
     let p = vec2f(f32(i32(i & 1u) * 4 - 1), f32(i32(i >> 1u) * 4 - 1));
-    return SkyOut(vec4f(p, 0.0, 1.0), p.y);
+    return SkyOut(vec4f(p, 0.0, 1.0), vec2f(p.x * scene.misc.x / scene.misc.y, p.y));
 }
 
 @fragment
 fn sky_fs(in: SkyOut) -> @location(0) vec4f {
-    return vec4f(sky(in.y - scene.misc.w), 1.0);
+    let up = in.at.x * sin(scene.overlay.w) + in.at.y * cos(scene.overlay.w);
+    return vec4f(sky(up - scene.misc.w), 1.0);
 }
 
 // Lines: as in the 2D map (line.wgsl), with altitudes.

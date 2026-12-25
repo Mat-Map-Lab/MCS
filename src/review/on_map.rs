@@ -11,7 +11,7 @@ use super::messages::SEVERITY_NAMES;
 use super::state::{Bookmark, LEVELS, Level, MESSAGES, MISSION, Review, event_text, fmt_time, item_label, level_of};
 use super::summary::{LogFormat, Summary};
 use super::{line_color, nearest_on};
-use crate::camera::{Camera, world};
+use crate::camera::{Camera, lat_lon, world};
 use crate::map_edit::Shown;
 use crate::map_ui::controls::tool;
 use crate::map_ui::layers::{self, Swatch, section};
@@ -20,9 +20,10 @@ use crate::map_view::MapView;
 use crate::map_world::MapWorld;
 use crate::maps::Maps;
 use crate::mission::analysis::{Analysis, Rally};
+use crate::motion::Pose;
 use crate::plan::Plan;
 use crate::settings::Key;
-use crate::terrain::Orbit;
+use crate::terrain::{Orbit, meters_per_world};
 use crate::theme::{self, Theme};
 
 /// How near the pointer must be to a track to pick its moment (points).
@@ -138,6 +139,55 @@ impl Flown {
         let dx = b[0] - a[0];
         Some(([a[0] + (dx - dx.round()) * f, a[1] + (b[1] - a[1]) * f], alt + (to - alt) * f))
     }
+}
+
+/// The vehicle's heading and climb are its track's over at least this far, m.
+const HEADING_SPAN_M: f64 = 2.0;
+
+impl Flown {
+    /// The vehicle then: before the track's start or after its end, there. (Its roll isn't known.)
+    fn pose(&self, t: f64) -> Option<Pose> {
+        let last = self.at.len().checked_sub(1)?;
+        let ([x, y], alt) = self.at(t).unwrap_or(self.at[0]);
+        let i = self.time.partition_point(|x| *x <= t).saturating_sub(1);
+        let (mut a, mut b) = (i, (i + 1).min(last));
+        let m = meters_per_world([x, y]);
+        let along = |a: usize, b: usize| {
+            let ((p, from), (q, to)) = (self.at[a], self.at[b]);
+            let dx = q[0] - p[0];
+            [(dx - dx.round()) * m, (p[1] - q[1]) * m, to - from]
+        };
+        let near = |a, b| {
+            let [e, n, _] = along(a, b);
+            e.hypot(n) < HEADING_SPAN_M
+        };
+        while near(a, b) && (a > 0 || b < last) {
+            b = (b + 1).min(last);
+            if near(a, b) {
+                a = a.saturating_sub(1);
+            }
+        }
+        let [e, n, up] = along(a, b);
+        let flat = e.hypot(n);
+        let (pitch, yaw) = if flat > 0.0 {
+            (up.atan2(flat).to_degrees(), e.atan2(n).to_degrees().rem_euclid(360.0))
+        } else {
+            (0.0, 0.0)
+        };
+        let (lat, lon) = lat_lon([x, y]);
+        Some(Pose {
+            lat,
+            lon,
+            alt,
+            angles: [0.0, pitch, yaw],
+        })
+    }
+}
+
+/// The track the vehicle is placed on: the EKF's, else the first.
+fn main_of(flown: &[Flown]) -> Option<&Flown> {
+    let ekf = |f: &&Flown| f.layer.strip_prefix("log:").is_some_and(is_ekf);
+    flown.iter().find(ekf).or(flown.first())
 }
 
 /// The log's track of the EKF, by the message's name.
@@ -303,6 +353,12 @@ impl LogMap {
         self.take(r, t, &maps.world);
         let world = &mut maps.world;
         let Some(map) = &mut self.map else { return };
+        // Looked at from the moment playing, else the one kept, else the start: the view stays put
+        // while the pointer runs along the track.
+        let at = r.playhead().or(r.kept_moment()).unwrap_or(0.0);
+        let main = main_of(&self.flown);
+        let pose = |t| main.and_then(|m| m.pose(t));
+        map.log_pose = pose(at).zip(pose(r.cursor.unwrap_or(at))).map(|(a, b)| [a, b]);
         // The item the vehicle was on is lit.
         let on = r.cursor.and_then(|at| {
             let events = r.summary()?.mission_events.iter().filter(|e| e.time <= at);
@@ -339,6 +395,7 @@ impl LogMap {
                 plan: &self.plan,
                 flown: &self.flown,
                 marking: map.log.as_ref().is_some_and(|l| l.marking),
+                three_d: map.three_d.is_some(),
                 on,
                 place: &place,
             };
@@ -451,16 +508,15 @@ struct Layer<'a> {
     plan: &'a Plan,
     flown: &'a [Flown],
     marking: bool,
+    three_d: bool,
     /// The mission item started or reached last: its number, and when.
     on: Option<(u32, f64)>,
     place: &'a dyn Fn(([f64; 2], f64)) -> Option<Pos2>,
 }
 
 impl Layer<'_> {
-    /// The track the vehicle is placed on: the EKF's, else the first.
     fn main(&self) -> Option<&Flown> {
-        let ekf = |f: &&Flown| f.layer.strip_prefix("log:").is_some_and(is_ekf);
-        self.flown.iter().find(ekf).or(self.flown.first())
+        main_of(self.flown)
     }
 
     fn seen(&self, at: ([f64; 2], f64)) -> Option<Pos2> {
@@ -472,7 +528,10 @@ impl Layer<'_> {
         let s = self.r.summary()?;
         let painter = ui.painter_at(self.rect);
         let dot = self.messages(&painter, s, pointer);
-        self.cursor(&painter);
+        // (In 3D the vehicle is there.)
+        if !self.three_d {
+            self.cursor(&painter);
+        }
         let flag = self.flags(&painter, s, pointer);
         let mark = self.marks(&painter, pointer);
         // The one on top.

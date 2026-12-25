@@ -17,6 +17,7 @@ use crate::map_ui::loops::Feed;
 use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
 use crate::map_ui::relief::{self, Relief};
 use crate::map_ui::sources::{self, MapType};
+use crate::map_ui::view_3d::{self, Mover, Seat};
 use crate::map_ui::{self, MapCx, MapUi, adsb, cursor, guided, jump, layers, notes, vehicles};
 use crate::map_world::{MapWorld, Offer, Track};
 use crate::mission::geo::LatLon;
@@ -27,10 +28,11 @@ use crate::plan::Plan;
 use crate::review::on_map::LogLayers;
 use crate::settings::Key;
 use crate::sim::flag::StartFlag;
-use crate::terrain::{Frame, Look, MAX_DIST, MIN_DIST, Orbit, Terrain3d};
+use crate::terrain::{Frame, Look, MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, Place, Terrain3d};
 use crate::terrain_gpu::{GpuAltitudes, VehicleInstance};
 use crate::tiles::{Part, Shown, TileKey};
 use crate::units::{self, Quantity, Units};
+use mcs_vehicle::vehicle::VehicleClass;
 
 /// Levels above the shown one that are loaded first, to stand in for it.
 const COARSE_BY: u8 = 3;
@@ -75,6 +77,15 @@ pub struct MapView {
     lines: Vec<Track>,
     /// Where the last 3D picture was taken from.
     frame: Option<Frame>,
+    pub(crate) mover: Mover,
+    /// How the 3D view was turned when it was left (bearing, tilt): it opens so again.
+    turned: Option<[f64; 2]>,
+    /// A trial's camera, whatever the setting is.
+    pub seat: Option<Seat>,
+    /// In 3D on a map that is no Flight Map: it stays with the vehicle.
+    with_vehicle: bool,
+    /// The Log Map: the log's vehicle at the moment to look from, and at the one pointed at.
+    pub log_pose: Option<[Pose; 2]>,
 }
 
 /// The pictures a map shows: its type and what is laid over that, as far as they are offered.
@@ -167,6 +178,8 @@ pub(crate) struct Keys3d {
     pub waypoints: Key<bool>,
     /// The expected path: in 2D too.
     pub expected: Key<bool>,
+    camera: Key<String>,
+    pub hud: Key<bool>,
 }
 
 impl Keys3d {
@@ -178,6 +191,8 @@ impl Keys3d {
             ground: layers::GROUND.at(copy),
             waypoints: layers::WAYPOINTS.at(copy),
             expected: layers::EXPECTED.at(copy),
+            camera: view_3d::CAMERA.at(copy),
+            hud: view_3d::HUD.at(copy),
         }
     }
 
@@ -188,6 +203,8 @@ impl Keys3d {
         self.ground.set(&other.ground.get());
         self.waypoints.set(&other.waypoints.get());
         self.expected.set(&other.expected.get());
+        self.camera.set(&other.camera.get());
+        self.hud.set(&other.hud.get());
     }
 
     /// Colors by height in place of the map.
@@ -281,7 +298,7 @@ impl SavedOrbit {
             pivot: world(lat, lon),
             alt: 0.0,
             bearing: self.bearing.rem_euclid(360.0),
-            tilt: self.tilt.clamp(3.0, 90.0),
+            tilt: self.tilt.clamp(MIN_TILT, MAX_TILT),
             dist: self.dist.clamp(MIN_DIST, MAX_DIST),
         })
     }
@@ -354,6 +371,11 @@ impl MapView {
             log: None,
             lines: Vec::new(),
             frame: None,
+            mover: Mover::default(),
+            turned: None,
+            seat: None,
+            with_vehicle: false,
+            log_pose: None,
         }
     }
 
@@ -476,11 +498,63 @@ impl MapView {
     fn go(&mut self, lat: f64, lon: f64, least: f64) {
         match &mut self.three_d {
             Some(t) => {
-                let o = Orbit::from_2d(&Camera::at(lat, lon, least), self.size_px[1].max(100.0));
-                (t.orbit.pivot, t.orbit.dist) = (o.pivot, t.orbit.dist.min(o.dist));
+                /// From at most this far, m.
+                const DIST: f64 = 1500.0;
+                let to = world(lat, lon);
+                let near = meters_between(t.orbit.pivot, to) < t.radius_m;
+                let dist = t.orbit.dist.min(DIST);
+                self.mover.go(&mut t.orbit, to, Some(dist), near);
+                self.with_vehicle = false;
+                self.set_seat(Seat::Orbit);
             }
             None => self.ease_to(Camera::at(lat, lon, self.camera.zoom.max(least)), 0.6),
         }
+    }
+
+    /// The vehicle the 3D view can be with: the selected one, the Log Map the log's.
+    pub(crate) fn pose_3d(&self, w: &MapWorld, now: Instant) -> Option<Pose> {
+        if self.log.is_some() {
+            return self.log_pose.map(|p| p[0]);
+        }
+        w.vehicles.get(&w.selected?)?.motion.shown(now)
+    }
+
+    /// Where the 3D view is looked from.
+    pub(crate) fn seat(&self, w: &MapWorld) -> Seat {
+        if self.pose_3d(w, Instant::now()).is_none() {
+            return Seat::Orbit;
+        }
+        self.seat.unwrap_or_else(|| Seat::of(&self.keys.three_d.camera.get()))
+    }
+
+    pub(crate) fn set_seat(&mut self, seat: Seat) {
+        if self.seat.is_some() {
+            self.seat = Some(seat);
+        } else {
+            self.keys.three_d.camera.set(&seat.id().into());
+        }
+    }
+
+    /// Whether the view around a point stays with the vehicle.
+    pub(crate) fn with_vehicle(&self) -> bool {
+        if self.flight { self.follow } else { self.with_vehicle }
+    }
+
+    /// Back to the vehicle; with none: to home.
+    pub(crate) fn orbit_vehicle(&mut self, w: &MapWorld, plan: &Plan) {
+        let pose = self.pose_3d(w, Instant::now());
+        let Some(t) = &mut self.three_d else { return };
+        if let Some(p) = pose {
+            let at = world(p.lat, p.lon);
+            let near = meters_between(t.orbit.pivot, at) < t.radius_m;
+            self.mover.go_to_vehicle(&t.orbit, at, p.alt, near);
+        } else if let Some((lat, lon)) = plan.home().map(|h| (h.x, h.y)).filter(|h| *h != (0.0, 0.0)).or_else(last_home) {
+            let to = world(lat, lon);
+            let near = meters_between(t.orbit.pivot, to) < t.radius_m;
+            self.mover.go(&mut t.orbit, to, None, near);
+        }
+        self.with_vehicle = true;
+        self.set_follow(true);
     }
 
     pub fn center_on_vehicle(&mut self, w: &MapWorld) {
@@ -632,10 +706,45 @@ impl MapView {
         c.fit(points.iter().copied(), self.size_px);
         match &mut self.three_d {
             Some(t) => {
-                let o = Orbit::from_2d(&c, self.size_px[1]);
-                (t.orbit.pivot, t.orbit.dist) = (o.pivot, o.dist);
+                let (to, dist) = t.orbit.to_fit(points, self.size_px);
+                let near = s > 0.0 && meters_between(t.orbit.pivot, to) < t.radius_m;
+                self.mover.go(&mut t.orbit, to, Some(dist), near);
+                self.with_vehicle = false;
+                self.set_seat(Seat::Orbit);
             }
             None => self.ease_to(c, s),
+        }
+    }
+
+    /// The 3D button: both look at the same place. Following, that is the vehicle's: then the 3D
+    /// view is with it as it was last, else around that point.
+    pub(crate) fn switch_three_d(&mut self, on: bool, w: &MapWorld, ctx: &egui::Context) {
+        let seat = self.seat(w);
+        if !on {
+            if seat == Seat::Orbit {
+                // Moved off the vehicle it looks past that point: the ground seen in the middle.
+                if let (true, Some(t), Some(f)) = (self.mover.off_ground(), &mut self.three_d, self.frame) {
+                    let height = |w| f64::from(t.heights.ground(w).unwrap_or(0.0));
+                    if let Some(at) = f.ground_at([0.0; 2], height) {
+                        t.orbit.pivot = [at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)];
+                    }
+                }
+            } else {
+                self.set_follow(true);
+            }
+            return self.set_three_d(false, w, ctx);
+        }
+        let pose = self.pose_3d(w, Instant::now());
+        let at = pose.filter(|_| self.flight && self.follow);
+        self.set_three_d(true, w, ctx);
+        self.with_vehicle = false;
+        let Some(t) = &mut self.three_d else { return };
+        // From above, or from behind the vehicle.
+        [t.orbit.bearing, t.orbit.tilt] = self.turned.unwrap_or([at.map_or(0.0, |p| p.angles[2]), 30.0]);
+        match at {
+            Some(p) => t.orbit.pivot = world(p.lat, p.lon),
+            None if pose.is_some() => self.set_seat(Seat::Orbit),
+            None => {}
         }
     }
 
@@ -643,8 +752,10 @@ impl MapView {
     pub fn set_three_d(&mut self, on: bool, w: &MapWorld, ctx: &egui::Context) {
         let height = self.size_px[1].max(100.0);
         self.closed_3d = None;
+        self.mover = Mover::default();
         if !on {
             if let Some(t) = self.three_d.take() {
+                self.turned = Some([t.orbit.bearing, t.orbit.tilt]);
                 self.camera = t.orbit.to_2d(height);
             }
             for t in self.mission.tracks_mut().chain(&mut self.lines) {
@@ -688,7 +799,7 @@ impl MapView {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
             self.over.cursor.ui(ui, rect, &w.height_source, &credit, scale);
             if flight {
-                let bearing = self.three_d.as_ref().map_or(0.0, |t| t.orbit.bearing as f32);
+                let bearing = self.three_d.as_ref().map_or(0.0, |t| t.bearing() as f32);
                 self.over.wind.ui(ui, rect.right_top() + egui::vec2(-47.0, 10.0), cx.vehicle, bearing);
             }
             self.controls(w, ui, rect, plan, cx);
@@ -702,6 +813,20 @@ impl MapView {
             self.fixed = Some(w.epoch);
             self.set_follow(false);
             self.go(lat, lon, jump::ZOOM);
+        }
+    }
+
+    /// The HUD over the view out of the vehicle: its horizon is the terrain's.
+    /// A log's vehicle has only its attitude.
+    pub(crate) fn hud(&self, w: &MapWorld, ui: &egui::Ui, rect: egui::Rect, cx: &MapCx<'_>) {
+        if self.three_d.is_none() || self.seat(w) != Seat::Cockpit || !self.keys.three_d.hud.get() {
+            return;
+        }
+        let Some(pose) = self.pose_3d(w, Instant::now()) else { return };
+        let v = cx.vehicle.filter(|_| self.log.is_none());
+        cx.hud.0.over(ui, rect, v, cx.hud.1.filter(|_| v.is_some()), pose.angles);
+        if v.is_some() {
+            crate::services::logic::hud_overlay(ui, rect);
         }
     }
 
@@ -986,17 +1111,26 @@ impl MapView {
         w.vehicles.get(&self.following(w)?)?.motion.shown(now)
     }
 
-    /// Drag: move over the ground. Right-drag: turn and tilt. Wheel: nearer, further.
+    /// Drag: turn. Right-drag or Shift-drag: move over the ground. Wheel: nearer, further.
     fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
         self.renew_look(w, ui.ctx());
         self.renew_relief(w, ui);
         let now = Instant::now();
         let rect = response.rect;
-        let followed = self.followed(w, now);
+        let (seat, pose) = (self.seat(w), self.pose_3d(w, now));
+        if self.flight && self.fixed != Some(w.epoch) && pose.is_some() {
+            // The vehicle's first position: there, once.
+            self.fixed = Some(w.epoch);
+            if let (false, Some(t), Some(p)) = (self.follow, &mut self.three_d, &pose) {
+                self.mover.go(&mut t.orbit, world(p.lat, p.lon), None, false);
+            }
+        }
+        let orbits = seat == Seat::Orbit;
+        let mut followed = pose.filter(|_| !orbits || self.with_vehicle());
         let Some(mut view_3d) = self.three_d.take() else { return };
         let t = &mut view_3d;
         t.look = self.keys.three_d.look(&units::of(ui.ctx()));
-        let mut editing = false;
+        let (mut editing, mut measuring, mut back) = (false, false, false);
         // On the markers as they were drawn last: what the user aimed at.
         if let Some(frame) = self.frame {
             let heights = &t.heights;
@@ -1012,34 +1146,64 @@ impl MapView {
                 ground: &ground,
             };
             self.menus(w, response, plan, &space, cx);
-            editing = self.mission.edit(ui, response, plan, &space);
-        }
-        if !editing && response.dragged_by(PointerButton::Primary) && response.drag_delta() != Vec2::ZERO {
-            self.set_follow(false);
+            measuring = self.over.measure.input(ui, response, ground);
+            editing = !measuring && self.mission.edit(ui, response, plan, &space);
+            let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
+            match response.hover_pos().map(ground) {
+                Some(Some(at)) => self.over.cursor.moved(at, zoom),
+                Some(None) => self.over.cursor.off(),
+                None => {}
+            }
+            if orbits && !measuring && !editing && response.double_clicked() {
+                match response.interact_pointer_pos().and_then(ground) {
+                    Some((lat, lon)) => {
+                        followed = None;
+                        self.mover.go(&mut t.orbit, world(lat, lon), None, true);
+                    }
+                    // The sky.
+                    None => back = true,
+                }
+            }
         }
         let selected = w.selected;
         let drawn = self.drawn(w);
-        if response.dragged() && !editing {
+        let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
+        let turning = response.dragged_by(PointerButton::Primary) && !ui.input(|i| i.modifiers.shift);
+        if orbits && response.dragged() && !editing {
             map_ui::edge_wrap::on(response);
-        }
-        let d = response.drag_delta();
-        if d != Vec2::ZERO && !editing {
-            if response.dragged_by(PointerButton::Primary) {
-                t.orbit.pan_px(f64::from(d.x) * ppp, f64::from(d.y) * ppp, self.size_px[1]);
-            } else {
-                t.orbit.bearing = (t.orbit.bearing + f64::from(d.x) * 0.3).rem_euclid(360.0);
-                t.orbit.tilt = (t.orbit.tilt + f64::from(d.y) * 0.3).clamp(3.0, 90.0);
+            let d = response.drag_delta();
+            if turning {
+                self.mover.turn(&t.orbit, [d.x, d.y].map(f64::from), dt);
+            } else if d != Vec2::ZERO {
+                let d = [d.x, d.y].map(|v| f64::from(v) * ppp);
+                self.mover.pan(&mut t.orbit, d, self.size_px[1], followed.is_some());
+                followed = None;
             }
         }
-        if response.hovered() {
-            t.orbit.dist = (t.orbit.dist * (-zoom_levels(ui)).exp2()).clamp(MIN_DIST, MAX_DIST);
+        if !turning {
+            self.mover.release();
         }
-        if let Some(p) = &followed {
-            t.orbit.pivot = world(p.lat, p.lon);
+        if orbits && response.hovered() {
+            let levels = zoom_levels(ui);
+            if levels != 0.0 {
+                self.mover.zoom(&t.orbit, levels);
+            }
+            back |= self.keys_3d(ui, &t.orbit);
         }
-
-        let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
-        let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, followed.map(|p| p.alt), dt);
+        if orbits && self.with_vehicle() && pose.is_some() && followed.is_none() {
+            // Moved off it.
+            self.with_vehicle = false;
+            self.set_follow(false);
+        }
+        t.place = match (seat, &pose) {
+            (Seat::Chase, Some(p)) => Place::Chase { yaw: p.angles[2] },
+            (Seat::Cockpit, Some(p)) => Place::Cockpit(p.angles),
+            _ => Place::Orbit,
+        };
+        let vehicle = followed.map(|p| (world(p.lat, p.lon), p.alt));
+        let (alt, moving) = self.mover.step(&mut t.orbit, vehicle, dt);
+        let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, alt, dt);
+        more |= moving;
         self.frame = Some(frame);
 
         let screen = project_3d(frame, rect, ppp);
@@ -1067,20 +1231,29 @@ impl MapView {
         let mut labels = Vec::new();
         let mut rays = Vec::new();
         let live = self.log.is_none();
+        let drop = |at: [f64; 2], alt: f64| {
+            let ground = f64::from(t.heights.ground(at)?);
+            Some((frame.local(at, alt), frame.local(at, ground), 1.5, DROP))
+        };
+        if let Some([_, pose]) = self.log_pose
+            && seat != Seat::Cockpit
+        {
+            instances.push((VehicleClass::Plane, vehicle_instance(&frame, &pose, Color32::TRANSPARENT, ppp)));
+            rays.extend(drop(world(pose.lat, pose.lon), pose.alt));
+        }
         let tracks = self.flight && layers::TRAIL.shown(&hidden);
         for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
             let Some(pose) = v.motion.shown(now) else { continue };
             more |= v.motion.moving(now);
+            if seat == Seat::Cockpit && Some(*id) == selected {
+                continue;
+            }
             let color = vehicles::color(v.connected, Some(*id) == selected);
             let at = world(pose.lat, pose.lon);
             let lost = if v.connected { Color32::TRANSPARENT } else { color };
             instances.push((v.class, vehicle_instance(&frame, &pose, lost, ppp)));
             labels.extend(screen(at, pose.alt).map(|p| (p, *id, color)));
-            if self.log.is_none()
-                && let Some(ground) = t.heights.ground(at)
-            {
-                rays.push((frame.local(at, pose.alt), frame.local(at, f64::from(ground)), 1.5, DROP));
-            }
+            rays.extend(drop(at, pose.alt));
             // As long as on the 2D map: about 200 points at the vehicle.
             let mut ray = |to: f64, color| {
                 let from = frame.local(at, pose.alt);
@@ -1146,20 +1319,62 @@ impl MapView {
                 guided::paint(&painter, &target, circle, place);
             }
         }
+        let on_ground = |lat, lon| {
+            let at = world(lat, lon);
+            screen(at, f64::from(t.heights.ground(at)?))
+        };
+        for v in w.vehicles.values().filter(|_| self.flight) {
+            if let Some(h) = v.home.and_then(|(lat, lon)| on_ground(lat, lon)).filter(|h| map_ui::seen(rect, *h, 12.0)) {
+                vehicles::home(&painter, h);
+            }
+        }
         for (from, to, width, color) in rays {
-            if let Some((a, b)) = frame.project(from).zip(frame.project(to)) {
-                let point = |p: [f64; 2]| rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32);
-                painter.line_segment([point(a.0), point(b.0)], Stroke::new(width, color));
+            let point = |p: [f64; 2]| rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32);
+            // In pieces: fainter where the terrain is before it, as the GPU's lines are.
+            const PIECES: u32 = 12;
+            let part = |i: u32| std::array::from_fn(|k| from[k] + (to[k] - from[k]) * f64::from(i) / f64::from(PIECES));
+            for i in 0..PIECES {
+                let (a, b): ([f64; 3], [f64; 3]) = (part(i), part(i + 1));
+                let Some((p, q)) = frame.project(a).zip(frame.project(b)) else { continue };
+                let middle = std::array::from_fn(|k| f64::midpoint(a[k], b[k]));
+                let seen = frame.sees(middle, |w| t.heights.ground(w).map(f64::from));
+                let color = if seen { color } else { color.gamma_multiply(BEHIND) };
+                painter.line_segment([point(p.0), point(q.0)], Stroke::new(width, color));
             }
         }
         // Which is which, where there are several.
         for (p, id, color) in labels.iter().filter(|_| labels.len() > 1) {
             painter.text(*p + egui::vec2(26.0, -14.0), Align2::LEFT_BOTTOM, id, FontId::proportional(13.0), *color);
         }
+        self.over.measure.paint(&painter, on_ground);
         self.three_d = Some(view_3d);
+        if back && !measuring {
+            self.orbit_vehicle(w, plan);
+            more = true;
+        }
         if more {
             ui.ctx().request_repaint();
         }
+    }
+
+    /// The arrows turn the view, + and - zoom. True: Home, back to the vehicle.
+    fn keys_3d(&mut self, ui: &egui::Ui, o: &Orbit) -> bool {
+        use egui::Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Equals, Home, Minus, Plus};
+        if ui.ctx().egui_wants_keyboard_input() {
+            return false;
+        }
+        let pressed = |k| ui.input(|i| i.key_pressed(k) && !i.modifiers.any());
+        for (key, bearing, tilt) in [(ArrowLeft, -30.0, 0.0), (ArrowRight, 30.0, 0.0), (ArrowUp, 0.0, 20.0), (ArrowDown, 0.0, -20.0)] {
+            if pressed(key) {
+                self.mover.nudge(o, bearing, tilt);
+            }
+        }
+        for (key, levels) in [(Plus, 0.36), (Equals, 0.36), (Minus, -0.36)] {
+            if pressed(key) {
+                self.mover.zoom(o, levels);
+            }
+        }
+        pressed(Home)
     }
 
     /// Whose pictures and heights are shown.
@@ -1323,11 +1538,19 @@ fn project_3d(frame: Frame, rect: egui::Rect, ppp: f64) -> impl Fn([f64; 2], f64
     }
 }
 
+/// Meters on the ground between two world points.
+fn meters_between(a: [f64; 2], b: [f64; 2]) -> f64 {
+    let dx = a[0] - b[0];
+    (dx - dx.round()).hypot(a[1] - b[1]) * crate::terrain::meters_per_world(b)
+}
+
 fn zoom_levels(ui: &egui::Ui) -> f64 {
     let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
     f64::from(scroll) / 120.0 + f64::from(pinch).log2()
 }
 
+/// How much of a line shows through the terrain.
+const BEHIND: f32 = 0.35;
 /// From a vehicle down to the ground.
 const DROP: Color32 = Color32::from_rgba_premultiplied(0x99, 0x82, 0x0f, 0x99);
 

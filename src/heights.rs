@@ -278,6 +278,21 @@ impl Heights {
         })
     }
 
+    /// As it is drawn: between the four pixels around the point.
+    pub fn ground_between(&self, [wx, wy]: [f64; 2]) -> Option<f64> {
+        let z = (MIN_Z..=MAX_Z).rev().find(|z| {
+            let n = f64::from(1u32 << z);
+            let (x, y) = ((wx.rem_euclid(1.0) * n) as u32, (wy.clamp(0.0, 1.0 - 1e-12) * n) as u32);
+            self.grids.contains_key(&TileKey { layer: 0, z: *z, x, y })
+        })?;
+        let n = f64::from(1u32 << z) * f64::from(TILE);
+        let (x, y) = (wx * n - 0.5, wy * n - 0.5);
+        let at = |dx: f64, dy: f64| self.ground([(x.floor() + dx + 0.5) / n, (y.floor() + dy + 0.5) / n]).map(f64::from);
+        let across = |dy| Some(at(0.0, dy)? + (at(1.0, dy)? - at(0.0, dy)?) * (x - x.floor()));
+        let (top, bottom) = (across(0.0)?, across(1.0)?);
+        Some(top + (bottom - top) * (y - y.floor()))
+    }
+
     pub fn ground_at(&self, lat: f64, lon: f64) -> Option<f32> {
         self.ground(world(lat, lon))
     }
@@ -311,6 +326,9 @@ mod tests {
         let at = |px: f64| [(5.0 + px / 256.0) / 1024.0, (6.0 + 0.5 / 256.0) / 1024.0];
         assert_eq!(h.ground(at(10.5)), Some(1234.5));
         assert_eq!(h.ground(at(0.5)), None);
+        let inside = [(5.0 + 10.7 / 256.0) / 1024.0, (6.0 + 10.2 / 256.0) / 1024.0];
+        assert_eq!(h.ground_between(inside), Some(1234.5));
+        assert_eq!(h.ground_between(at(0.7)), None);
         assert_eq!(h.range(TileKey { layer: 0, z: 12, x: 21, y: 26 }), Some((1234.5, 1234.5)));
     }
 }
