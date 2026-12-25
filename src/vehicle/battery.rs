@@ -253,6 +253,7 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
             if let Some(k) = b.temperature {
                 ui.label(format!("{:.0} °C", k - 273.15));
             }
+            crate::setup::kit::wrap(ui, 150.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.weak("Cells");
