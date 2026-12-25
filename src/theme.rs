@@ -278,6 +278,12 @@ pub fn apply(ctx: &Context, t: Theme) {
         ]
         .into();
         s.drag_value_text_style = TextStyle::Body;
+        // While something of the plan is dragged each frame is drawn twice on purpose (lib.rs): the
+        // lines keep up with it. egui would write a warning over the window.
+        #[cfg(debug_assertions)]
+        {
+            s.debug.consecutive_multipass_warning_cutoff = None;
+        }
         s.spacing.item_spacing = vec2(6.0, 4.0);
         s.spacing.button_padding = vec2(8.0, 3.0);
         s.spacing.interact_size.y = 24.0;

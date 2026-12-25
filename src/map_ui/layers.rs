@@ -105,6 +105,26 @@ impl Layer {
     }
 }
 
+/// Everything in the panel smaller, for a map too low to show it whole.
+pub fn shrink(ui: &mut Ui, scale: f32) {
+    if scale >= 1.0 {
+        return;
+    }
+    let style = ui.style_mut();
+    for font in style.text_styles.values_mut() {
+        font.size *= scale;
+    }
+    let s = &mut style.spacing;
+    s.item_spacing.y *= scale;
+    s.interact_size.y *= scale;
+    s.button_padding.y *= scale;
+}
+
+/// As `shrink` left it.
+fn scale(ui: &Ui) -> f32 {
+    (ui.spacing().interact_size.y / 24.0).min(1.0)
+}
+
 /// Between a switch and its label.
 #[derive(Clone, Copy)]
 pub enum Swatch {
@@ -131,7 +151,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, swatch: Swatch, hint: &st
     let text = if ui.is_enabled() { t.text } else { t.text_muted };
     let galley = ui.painter().layout_no_wrap(label.into(), egui::TextStyle::Body.resolve(ui.style()), text);
     let from = BOX + GAP + if matches!(swatch, Swatch::None) { 0.0 } else { SWATCH.x + GAP };
-    let (r, mut response) = ui.allocate_exact_size(vec2(from + galley.size().x, galley.size().y.max(18.0)), Sense::click());
+    let (r, mut response) = ui.allocate_exact_size(vec2(from + galley.size().x, galley.size().y.max(18.0 * scale(ui))), Sense::click());
     if response.clicked() {
         *on = !*on;
         response.mark_changed();
@@ -171,12 +191,12 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, swatch: Swatch, hint: &st
 pub fn section(ui: &mut Ui, text: &str) {
     let t = theme::of(ui.ctx());
     if ui.min_rect().height() > 0.0 {
-        ui.add_space(5.0);
+        ui.add_space(5.0 * scale(ui));
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
         ui.painter().hline(r.x_range(), r.center().y, Stroke::new(1.0, t.border));
-        ui.add_space(3.0);
+        ui.add_space(3.0 * scale(ui));
     }
-    ui.label(egui::RichText::new(text.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
+    ui.label(egui::RichText::new(text.to_uppercase()).font(theme::bold(11.0 * scale(ui))).color(t.text_muted));
 }
 
 /// A setting with its name at the left; `control` fills the rest of the row.
@@ -219,7 +239,8 @@ pub fn track(ui: &mut Ui, layer: &Layer, list: &mut Vec<String>) {
 
 fn track_length(ui: &mut Ui) {
     let mut n = TRACK_LENGTH.get();
-    let small = |text: String| egui::RichText::new(text).size(11.0);
+    let size = 11.0 * scale(ui);
+    let small = |text: String| egui::RichText::new(text).size(size);
     egui::ComboBox::from_id_salt("track length")
         .selected_text(small(format!("{n} pts")))
         .width(80.0)

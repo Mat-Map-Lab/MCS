@@ -98,6 +98,20 @@ fn column<R>(ui: &mut Ui, at: Rect, content: impl FnOnce(&mut Ui) -> R) -> R {
     .inner
 }
 
+/// The size (1: normal) for the Layers panel to fit without scrolling, a step nearer than `scale`, at
+/// which it is `high`. It grows again only with room to spare, so it never goes to and fro.
+fn fitting(high: f32, room: f32, scale: f32) -> f32 {
+    const STEP: f32 = 0.05;
+    const LEAST: f32 = 0.7;
+    if high > room {
+        (scale - STEP).max(LEAST)
+    } else if scale < 1.0 && high * (scale + STEP) / scale + 10.0 < room {
+        (scale + STEP).min(1.0)
+    } else {
+        scale
+    }
+}
+
 impl MapView {
     pub(crate) fn controls(&mut self, w: &mut MapWorld, ui: &mut Ui, rect: Rect, plan: &mut Plan, cx: &MapCx<'_>) {
         let (flight, editing) = (self.flight, self.role() == Role::Plan);
@@ -207,13 +221,14 @@ impl MapView {
         // Beside its button; higher when there is no room below.
         let right = rect.right() - EDGE - VIEW - 6.0;
         let id = ui.scope_id().with("layers");
-        let high: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(300.0);
+        let (high, scale): (f32, f32) = ui.data(|d| d.get_temp(id)).unwrap_or((300.0, 1.0));
         let top = top.min(rect.bottom() - high - EDGE).max(rect.top() + EDGE);
         let area = Rect::from_min_max(pos2((right - WIDTH).max(rect.left()), top), pos2(right, rect.bottom() - EDGE));
         let t = theme::of(ui.ctx());
         let shown = Rect::from_min_size(area.min, vec2(area.width(), high.min(area.height())));
         super::cover(ui, shown, "layers cover");
         let r = ui.scope_builder(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
+            layers::shrink(ui, scale);
             egui::Frame::new()
                 .fill(t.bg_panel)
                 .stroke(Stroke::new(1.0, t.border))
@@ -227,15 +242,17 @@ impl MapView {
                 .inner_margin(egui::Margin::symmetric(10, 8))
                 .show(ui, |ui| {
                     ui.set_width(area.width() - 22.0);
-                    egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
+                    let content = egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
                         self.layers_content(ui, mode);
                     });
+                    // Its whole height, scrolled or not.
+                    content.content_size.y + 18.0
                 })
-                .response
-                .rect
+                .inner
         });
-        if r.inner.height() != high {
-            ui.data_mut(|d| d.insert_temp(id, r.inner.height()));
+        let now = (r.inner, fitting(r.inner, rect.height() - 2.0 * EDGE, scale));
+        if now != (high, scale) {
+            ui.data_mut(|d| d.insert_temp(id, now));
             ui.ctx().request_repaint();
         }
     }
@@ -325,5 +342,27 @@ impl MapView {
     fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {
         let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
         layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_layers_panel_shrinks_to_fit_and_settles() {
+        let settle = |full: f32, room: f32| {
+            let mut scale = 1.0;
+            for _ in 0..20 {
+                scale = fitting(full * scale, room, scale);
+            }
+            assert_eq!(fitting(full * scale, room, scale), scale);
+            scale
+        };
+        assert_eq!(settle(480.0, 700.0), 1.0);
+        let s = settle(560.0, 480.0);
+        assert!(560.0 * s <= 480.0 && s > 0.75, "{s}");
+        assert_eq!(settle(900.0, 300.0), 0.7);
+        assert_eq!(fitting(300.0, 700.0, 0.95), 1.0);
     }
 }
