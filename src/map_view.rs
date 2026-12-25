@@ -351,7 +351,7 @@ impl MapView {
     pub fn ui_log(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, rect: egui::Rect, plan: &mut Plan, cx: &MapCx<'_>) -> egui::Response {
         self.mission.show(false);
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
-        map_ui::quick_click::on(&response);
+        map_ui::quick_click::on(&response, self.mission.grabs(&response));
         let ppp = f64::from(ui.ctx().pixels_per_point());
         if self.three_d.is_some() {
             self.ui_3d(w, ui, &response, ppp, plan, cx);
@@ -465,7 +465,7 @@ impl MapView {
         let flight = self.flight;
         self.mission.show(!flight);
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
-        map_ui::quick_click::on(&response);
+        map_ui::quick_click::on(&response, self.mission.grabs(&response));
         let ppp = f64::from(ui.ctx().pixels_per_point());
         self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
         if let Some(o) = self.closed_3d {

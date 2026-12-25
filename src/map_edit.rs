@@ -443,6 +443,11 @@ impl MissionLayer {
         grip.map(|g| g.hit).or_else(|| self.near.iter().find(|(h, p)| near(*h, *p)).map(|(h, _)| *h))
     }
 
+    /// The pointer is on something of the plan that can be dragged.
+    pub fn grabs(&self, map: &Response) -> bool {
+        self.editing && map.hover_pos().is_some_and(|p| self.hit(p).is_some())
+    }
+
     /// The leg under the pointer, by the row it goes to.
     pub fn leg_at(&self, at: Pos2, space: &Space<'_>) -> Option<usize> {
         let l = &self.layers[1];
