@@ -73,6 +73,8 @@ crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
   src/local_time.rs     the PC's local date and time (Windows GetLocalTime), for file names
+  src/file.rs           writing a file whole, never half; `write_synced` also survives a power cut
+  src/sync.rs           `lock`: a mutex's value also after a panic
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
 crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
   src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
@@ -234,10 +236,6 @@ crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs
                         (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
                         for pixel; `range` = lowest / highest ground in a view for the color scale,
                         `generation` when terrain arrived or the setting changed
-  src/terrain_contours.rs  contour lines over the 3D views' terrain: transparent PNG tiles (levels
-                        11-16, `TerrainContours/<lat>,<lon>/<interval>/z/x/y`) from the same ground
-                        as their Terrain3d tiles; per-pixel distance to a level over the slope, so
-                        lines keep one width; crowded lines and the terrain's edge fade out
   src/antenna_los.rs    a Map tab's 3D Antenna LOS (from the Antenna LOS plugin): terrain between the
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k). The ground stations and radio are the

@@ -20,13 +20,14 @@ use eframe::egui::{self, Align2, Button, Color32, FontId, Frame, Label, Margin, 
 use mcs_logic::runner::Logic;
 use mcs_plugin::manifest::{PluginInput, PluginManifest, PluginPermission};
 use mcs_plugin::registry::PluginInfo;
+use mcs_util::sync::lock;
 
 use super::job::Job;
 use super::{Env, Planned, widgets};
 use crate::actions::Commands;
 use crate::theme::{self, Theme};
 use drawings::Drawings;
-use host::{Act, Host, Outside, lock};
+use host::{Act, Host, Outside};
 use params::Editor;
 use run::By;
 use service::State;

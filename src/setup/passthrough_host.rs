@@ -167,7 +167,7 @@ impl Host {
         let done = match record {
             Some(r) => serde_json::to_vec_pretty(&r)
                 .map_err(std::io::Error::other)
-                .and_then(|b| crate::dock::write_whole(file, &b)),
+                .and_then(|b| mcs_util::file::write_whole(file, &b)),
             None => std::fs::remove_file(file).or_else(|e| match e.kind() {
                 std::io::ErrorKind::NotFound => Ok(()),
                 _ => Err(e),

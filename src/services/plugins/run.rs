@@ -12,11 +12,12 @@ use mcs_map::srtm::{self, Srtm, Terrain};
 use mcs_plugin::manifest::{self, PluginInput};
 use mcs_plugin::registry::PluginInfo;
 use mcs_plugin::run::{Ended, RunSpec, Stream};
+use mcs_util::sync::lock;
 use mcs_vehicle::mission::{Mission, MissionItem};
 use mcs_vehicle::wpfile;
 use serde_json::json;
 
-use super::host::{Host, lock};
+use super::host::Host;
 
 /// How long to wait for missing terrain squares to download.
 const TERRAIN_WAIT: Duration = Duration::from_secs(180);

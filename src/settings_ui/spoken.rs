@@ -5,8 +5,8 @@ use eframe::egui::{ComboBox, RichText, Slider, Ui};
 use mcs_vehicle::readouts::Quantity;
 
 use super::general::row;
-use crate::services::speech::{self, Source};
 use crate::setup_screen::{check, section_with};
+use crate::speech::{self, Source};
 use crate::spoken::{self, ALERTS, Alerts, VOICE};
 use crate::theme;
 use crate::units::{self, Input};

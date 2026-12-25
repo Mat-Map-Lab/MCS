@@ -14,13 +14,13 @@ use super::link::Link;
 use super::model::{self, Choice, EXAMPLES, Input, named};
 use super::parts::{self, Around, menu, push_right, room, row, select, small};
 use super::{import, panel};
-use crate::dock::write_whole;
 use crate::services::job::Job;
 use crate::services::{Page, open_page, widgets};
 use crate::settings::Key;
 use crate::theme;
 use crate::toast::{self, Severity};
 use crate::units;
+use mcs_util::file::write_whole;
 
 const SELECTED: Key<Option<String>> = Key::new("logic.selected", || None);
 

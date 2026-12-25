@@ -61,6 +61,7 @@ pub mod settings_ui;
 pub mod setup;
 pub mod setup_screen;
 pub mod sim;
+pub mod speech;
 pub mod spoken;
 pub mod telemetry;
 pub mod terrain;
@@ -197,7 +198,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
     let dock = if options.bench.is_some() {
         Dock::map_only()
     } else {
-        Dock::new(layout_file())
+        Dock::new(settings::layout_file())
     };
     let window = if fixed { window::Window::fixed() } else { dock.window };
     window::prepare();
@@ -1029,15 +1030,6 @@ impl App {
 
 /// The bottom bar with the frame rate and the map's numbers (⚙ menu).
 const DEBUG_BAR: settings::Key<bool> = settings::Key::new("native.debugBar.v1", || false);
-
-/// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
-fn layout_file() -> Option<PathBuf> {
-    let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
-    own.or_else(|| {
-        let dir = mcs_util::app_dir::app_dir()?;
-        Some(settings::taken_over(dir.join("layout.json"), &dir.join("native-layout.json")))
-    })
-}
 
 fn selected(s: Option<&Snapshot>, sysid: Option<u8>) -> Option<&VehicleState> {
     s?.vehicles.iter().find(|v| Some(v.sysid) == sysid)

@@ -11,12 +11,13 @@ use std::time::{Duration, Instant};
 use mcs_plugin::manifest::{self, PluginPermission};
 use mcs_plugin::run::{RunSpec, Stream};
 use mcs_plugin::service::{self, FromPlugin, Line, LogLevel, Service, Topic};
+use mcs_util::sync::lock;
 use mcs_vehicle::mission::Mission;
 use serde_json::{Value, json};
 
 use super::command;
 use super::drawings::{Marker, shapes};
-use super::host::{Host, lock};
+use super::host::Host;
 
 const PUMP: Duration = Duration::from_millis(100);
 /// PLAN's mission is looked at this often: a waypoint being dragged isn't sent at every step.

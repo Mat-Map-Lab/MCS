@@ -7,13 +7,14 @@ use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
     self, Align, Align2, Color32, Context, FontId, Id, Layout, Margin, Rect, RichText, Sense, Shape, Stroke, Ui, ViewportCommand, ViewportId, pos2, vec2,
 };
 use mcs_util::local_time::from_unix_local;
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::log_download::{LogDownload, VehicleLog};
 use mcs_vehicle::modes::Firmware;
@@ -128,10 +129,6 @@ pub struct Logs {
     batch: Job<Outcome>,
     cancel: Arc<AtomicBool>,
     shared: Arc<Mutex<Shared>>,
-}
-
-fn lock(s: &Mutex<Shared>) -> std::sync::MutexGuard<'_, Shared> {
-    s.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Why logs can't be downloaded now.

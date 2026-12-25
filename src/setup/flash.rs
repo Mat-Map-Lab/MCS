@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use mcs_firmware::apj::Apj;
@@ -21,6 +21,7 @@ use mcs_firmware::dfu::{self, Target, Usb};
 use mcs_firmware::dfu_usb::{self, DfuDevice};
 use mcs_firmware::find::{self, Where};
 use mcs_firmware::manifest::{self, FirmwareBuild, FirmwareRelease, FirmwareVehicle};
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::MavCmd;
@@ -32,10 +33,6 @@ const WAIT: Duration = Duration::from_secs(60);
 const RESTART_ANSWER: Duration = Duration::from_secs(3);
 /// How long a port that was already there is listened to for a heartbeat (sent at 1 Hz).
 const LISTEN: Duration = Duration::from_millis(2500);
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// A file the user is asked for.
 #[derive(Debug, Clone, Copy, PartialEq)]
