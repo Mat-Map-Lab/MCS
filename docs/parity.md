@@ -15,7 +15,7 @@ Last gone through: 2026-12-24, at `9aa1447f`.
 
 ## Next, in this order
 
-1. Telemetry recording (`.tlog`), on by default, same folder and file names. *In progress.*
+1. The rest of "Flight": confirmation styles, tuning and its graphs, the full Actions panel. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
@@ -49,7 +49,8 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Data graphs, Gyro / Accel, Link Stats | Missing | `src/panels/{tuning,linkStats}/` |
 | Pre-arm, EKF and vibration panels | Missing as panels; `src/health.rs` has the parts | `src/panels/registry.ts` |
 | Confirmation styles per button | Missing: styles are fixed | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
-| `.tlog` recording, its setting, the log chip in the top bar | In progress | `src/system/TlogSetting.tsx`, `src/shell/LogChip.tsx` |
+| `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
+| Log chip in the top bar | Missing | `src/shell/LogChip.tsx` |
 
 ## Mission
 

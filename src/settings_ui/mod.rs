@@ -2,6 +2,7 @@
 
 mod general;
 pub mod link;
+mod logs;
 mod map_data;
 mod online;
 mod param_docs;
@@ -16,7 +17,7 @@ const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 
 /// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
 fn groups() -> Vec<Group> {
-    let general = "Units, connection, spoken alerts, map and terrain data, theme";
+    let general = "Units, connection, spoken alerts, telemetry logs, map and terrain data, theme";
     vec![
         Group {
             label: "Controls",
@@ -65,7 +66,7 @@ fn groups() -> Vec<Group> {
             pages: vec![
                 page("settings", "General", general, general::General::default()).find(
                     "settings colors position format coordinates utm mgrs gcs id data folder terrain radius memory spoken alerts voice speech \
-                 sleep reconnect",
+                 sleep reconnect telemetry logs tlog record recording",
                 ),
                 page(
                     "plugins",

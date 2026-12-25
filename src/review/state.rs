@@ -24,7 +24,7 @@ use super::series::Series;
 use super::summary::{self, LogFormat, Summary, TlogMatch, file_name};
 use crate::messages::Inbox;
 use crate::settings::Key;
-use crate::toast;
+use crate::{tlog, toast};
 
 /// The app's settings, by its keys.
 pub const RECENT: Key<Vec<String>> = Key::new("logReview.recent", Vec::new);
@@ -204,15 +204,6 @@ fn key_of(path: &str) -> String {
 
 pub fn same_path(a: &str, b: &str) -> bool {
     key_of(a) == key_of(b)
-}
-
-/// Documents\MCS\logs, or `MCS_TLOG_DIR` (tests).
-pub fn default_log_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("MCS_TLOG_DIR").filter(|d| !d.is_empty()) {
-        return dir.into();
-    }
-    let home = std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents"));
-    home.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
 }
 
 impl Review {
@@ -440,7 +431,7 @@ impl Review {
     /// Where telemetry logs are looked for.
     fn log_dirs(&self) -> Vec<PathBuf> {
         let beside = self.path().and_then(|p| Path::new(p).parent()).map(Path::to_path_buf);
-        let mut dirs: Vec<_> = self.hub.log_dir().into_iter().chain([default_log_dir()]).chain(beside).collect();
+        let mut dirs: Vec<_> = self.hub.log_dir().into_iter().chain([tlog::default_dir().into()]).chain(beside).collect();
         dirs.dedup();
         dirs
     }
@@ -455,7 +446,7 @@ impl Review {
     /// Ask for a log and open it: paused in Log Playback too, or playing at once.
     pub fn pick(&mut self, play: bool) {
         let dir = Some(LAST_DIR.get()).filter(|d| !d.is_empty()).map(PathBuf::from);
-        let dir = dir.or_else(|| self.hub.log_dir()).unwrap_or_else(default_log_dir);
+        let dir = dir.unwrap_or_else(tlog::folder);
         self.away("pick-log", move || {
             let all: &[&str] = &["bin", "ulg", "tlog"];
             let picked = rfd::FileDialog::new()
@@ -505,7 +496,7 @@ impl Review {
             .found
             .as_ref()
             .and_then(|f| Path::new(&f.first()?.path).parent().map(Path::to_path_buf));
-        let dir = found.or_else(|| self.hub.log_dir()).unwrap_or_else(default_log_dir);
+        let dir = found.unwrap_or_else(tlog::folder);
         let id = self.doc_id;
         self.away("pick-tlog", move || {
             let picked = rfd::FileDialog::new()

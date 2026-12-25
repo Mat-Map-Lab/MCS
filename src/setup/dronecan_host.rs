@@ -173,11 +173,7 @@ pub fn away(name: &str, work: impl FnOnce() + Send + 'static) {
 }
 
 fn logs_dir(hub: &Hub) -> PathBuf {
-    let set = std::env::var_os("MCS_TLOG_DIR").filter(|d| !d.is_empty()).map(PathBuf::from);
-    hub.log_dir().or(set).unwrap_or_else(|| {
-        let home = std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents"));
-        home.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
-    })
+    hub.log_dir().unwrap_or_else(|| crate::tlog::default_dir().into())
 }
 
 impl Host {

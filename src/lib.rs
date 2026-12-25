@@ -54,6 +54,7 @@ pub mod terrain_gpu;
 pub mod theme;
 pub mod tiles;
 pub mod tiling;
+pub mod tlog;
 pub mod toast;
 mod top_bar;
 pub mod units;
@@ -258,6 +259,7 @@ impl App {
         let mut connection = Connection::new(o.lan);
         data_dir::start();
         settings_ui::link::start(&hub);
+        tlog::start(&hub, o.bench.is_some() || o.screenshot.is_some());
         if let Some(c) = o.connect {
             connection.connect(&hub, c, &cc.egui_ctx);
         }

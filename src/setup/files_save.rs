@@ -142,51 +142,6 @@ fn move_new(from: &Path, to: &Path) -> io::Result<()> {
     fs::remove_file(from)
 }
 
-/// The user's Documents folder, wherever Windows keeps it (OneDrive moves it).
-#[cfg(windows)]
-fn documents() -> Option<PathBuf> {
-    use std::ffi::{OsString, c_void};
-    use std::os::windows::ffi::OsStringExt;
-    #[repr(C)]
-    struct Guid(u32, u16, u16, [u8; 8]);
-    #[link(name = "shell32")]
-    unsafe extern "system" {
-        fn SHGetKnownFolderPath(id: *const Guid, flags: u32, token: *mut c_void, path: *mut *mut u16) -> i32;
-    }
-    #[link(name = "ole32")]
-    unsafe extern "system" {
-        fn CoTaskMemFree(p: *const c_void);
-    }
-    // FOLDERID_Documents
-    const DOCUMENTS: Guid = Guid(0xfdd3_9ad0, 0x238f, 0x46af, [0xad, 0xb4, 0x6c, 0x85, 0x48, 0x03, 0x69, 0xc7]);
-    let mut path = std::ptr::null_mut();
-    // SAFETY: on success `path` is a zero-terminated string of the shell's, freed here once read.
-    unsafe {
-        let ok = SHGetKnownFolderPath(&DOCUMENTS, 0, std::ptr::null_mut(), &mut path) >= 0 && !path.is_null();
-        let found = ok.then(|| {
-            let len = (0..).take_while(|&i| *path.add(i) != 0).count();
-            PathBuf::from(OsString::from_wide(std::slice::from_raw_parts(path, len)))
-        });
-        CoTaskMemFree(path.cast());
-        found
-    }
-}
-
-#[cfg(not(windows))]
-fn documents() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))
-}
-
-/// The logs folder when none is chosen: Documents\MCS\logs, or `MCS_TLOG_DIR` (a trial run, so
-/// the user's own logs are never touched).
-pub fn default_logs_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("MCS_TLOG_DIR").filter(|d| !d.is_empty()) {
-        return dir.into();
-    }
-    let base = documents().or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
-    base.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
-}
-
 /// Open the file's folder with the file selected.
 pub fn reveal(path: &Path) -> Result<(), String> {
     let failed = |_| format!("Could not show {}", path.display());
@@ -308,11 +263,5 @@ mod tests {
         assert_eq!(fs::read(&dest).unwrap(), b"new");
         assert!(!part.exists());
         let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn finds_documents() {
-        assert!(documents().is_some_and(|d| d.is_absolute() && d.is_dir()));
     }
 }

@@ -8,12 +8,12 @@ use eframe::egui::{self, Align, Button, FontId, Frame, Label, Layout, Popup, Pop
 use mcs_util::local_time::from_unix_local;
 
 use super::Review;
-use super::state::{RECENT, count, default_log_dir, fmt_time};
+use super::state::{RECENT, count, fmt_time};
 use super::summary::{LogFormat, Summary, file_name};
 use crate::debug::reveal;
 use crate::draw::{line, put};
 use crate::theme::{self, Theme};
-use crate::toast;
+use crate::{tlog, toast};
 
 const WIDTH: f32 = 640.0;
 /// As the network status over it.
@@ -59,7 +59,6 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
     ));
     ui.with_layout(Layout::top_down(Align::Min), |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        let dir = log_dir(r);
         let (plain, bold) = (FontId::proportional(t.font_size), theme::bold(t.font_size));
         let kind = |ui: &mut Ui, parts: &[(&str, bool)]| {
             ui.horizontal_top(|ui| {
@@ -92,8 +91,8 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
             ],
         );
         let where_ = format!(
-            ": a telemetry log of MCS (in {}) or Mission Planner: what the ground station received, with each message's severity. This version doesn't record them yet.",
-            dir.display()
+            ": the telemetry log MCS records of every connection, in {}. What the ground station received, with each message's severity.",
+            tlog::folder().display()
         );
         kind(ui, &[(".tlog", true), (&where_, false)]);
     });
@@ -139,10 +138,6 @@ fn opening(r: &Review) -> Option<String> {
     r.opening.as_ref().map(|p| format!("Opening {}…", file_name(p)))
 }
 
-fn log_dir(r: &Review) -> std::path::PathBuf {
-    r.hub.log_dir().unwrap_or_else(default_log_dir)
-}
-
 /// "Open log…" and "Logs folder", on the start page and above the player.
 pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     let t = theme::of(ui.ctx());
@@ -153,7 +148,7 @@ pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     if ui.add_enabled(r.opening.is_none(), open).on_hover_text(hint).clicked() {
         r.pick(play);
     }
-    let dir = log_dir(r);
+    let dir = tlog::folder();
     let folder = ui.add(Button::new("Logs folder").min_size(vec2(0.0, 24.0)));
     if folder.on_hover_text(format!("Show the logs folder: {}", dir.display())).clicked() {
         let (target, ctx) = (r.hub.recording().unwrap_or(dir), r.ctx.clone());
@@ -179,7 +174,7 @@ pub fn recording(ui: &mut Ui, r: &Review) {
             job.append("● ", 0.0, format(t.danger));
             format!("Recording {}", file_name(path))
         }
-        None if r.hub.log_dir().is_none() => "Not recording logs".into(),
+        None if r.hub.log_dir().is_none() => "Not recording logs (SETTINGS > General)".into(),
         None if link.connected && !link.playback => "Not recording this connection".into(),
         None => "A log is recorded while a vehicle is connected".into(),
     };

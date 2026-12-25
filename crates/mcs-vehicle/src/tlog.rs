@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, mpsc};
 use std::thread::JoinHandle;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use mavlink::dialects::ardupilotmega::MavMessage;
 use mavlink::{MavHeader, MavlinkVersion, Message};
@@ -279,19 +279,24 @@ impl Drop for Recorder {
 fn write_loop(file: File, rx: mpsc::Receiver<Vec<u8>>) -> io::Result<()> {
     let mut out = BufWriter::with_capacity(64 * 1024, file);
     let mut result = Ok(());
+    let mut flushed = Instant::now();
     loop {
-        match rx.recv_timeout(FLUSH_EVERY) {
+        // By the clock, not when the link is quiet: a live one never is, and what isn't in the file
+        // is lost when MCS closes or crashes.
+        match rx.recv_timeout(FLUSH_EVERY.saturating_sub(flushed.elapsed())) {
             Ok(bytes) => {
                 if result.is_ok() {
                     result = out.write_all(&bytes);
                 }
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                if result.is_ok() {
-                    result = out.flush();
-                }
-            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        if flushed.elapsed() >= FLUSH_EVERY {
+            flushed = Instant::now();
+            if result.is_ok() {
+                result = out.flush();
+            }
         }
     }
     result.and_then(|_| out.flush())
@@ -382,6 +387,23 @@ mod tests {
         log.extend(&good[..10]); // cut short (MCS closed mid-write)
         let times: Vec<u64> = frames(&log).map(|f| f.time_us).collect();
         assert_eq!(times, vec![1_000, 3_000]);
+    }
+
+    /// What was recorded is in the file while the link goes on, however busy it is.
+    #[test]
+    fn a_busy_log_reaches_the_disk() {
+        let dir = std::env::temp_dir().join(format!("mcs-tlog-busy-{}", std::process::id()));
+        let rec = Recorder::create(&dir, "busy").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let on_disk = || std::fs::metadata(rec.path()).map_or(0, |m| m.len());
+        while on_disk() == 0 && Instant::now() < deadline {
+            rec.record(&header(1, 1), &hb());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Far less than the buffer holds: it was written because of the time.
+        assert!((1..60_000).contains(&on_disk()), "{} bytes", on_disk());
+        rec.finish(None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

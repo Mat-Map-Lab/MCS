@@ -16,7 +16,7 @@ use mcs_vehicle::log_download::{LogDownload, VehicleLog};
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::tlog::free_path;
 
-use super::files_save::{default_logs_dir, publish, reveal};
+use super::files_save::{publish, reveal};
 use super::files_work::file_name;
 use super::kit::{self, Cx, Job, Look, size};
 use crate::{theme, toast};
@@ -184,7 +184,7 @@ impl Logs {
         let (hub, cancel, shared) = (cx.commands.hub.clone(), self.cancel.clone(), self.shared.clone());
         let (dir, repaint) = (self.dir.clone(), ctx.clone());
         self.batch.start(ctx, "log download", move || {
-            let root = dir.unwrap_or_else(default_logs_dir);
+            let root = dir.unwrap_or_else(|| crate::tlog::default_dir().into());
             let mut r = Outcome::default();
             for (i, log) in logs.iter().enumerate() {
                 lock(&shared).transfer = Some(Transfer {

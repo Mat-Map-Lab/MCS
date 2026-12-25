@@ -4,6 +4,7 @@ use eframe::egui::{ComboBox, RichText, Ui};
 use mcs_vehicle::readouts::Quantity;
 
 use super::link;
+use super::logs::Logs;
 use super::map_data::MapData;
 use super::spoken;
 use super::theme_page::ThemeSection;
@@ -41,6 +42,7 @@ const UNITS: [(Quantity, &str, &str, f64, usize); 5] = [
 
 #[derive(Default)]
 pub struct General {
+    logs: Logs,
     map: MapData,
     theme: ThemeSection,
 }
@@ -61,6 +63,7 @@ impl Body for General {
         link::gcs_id(ui, cx);
         link::sleep(ui, cx);
         spoken::ui(ui);
+        self.logs.ui(ui, &cx.commands.hub);
         self.map.ui(ui);
         self.theme.ui(ui);
     }
