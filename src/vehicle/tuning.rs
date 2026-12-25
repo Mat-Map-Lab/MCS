@@ -14,7 +14,7 @@ use mcs_vehicle::hub::Hub;
 use mcs_vehicle::modes::Firmware;
 
 use super::kit::{self, Field, Runner};
-use super::pid_loops::{self, Loop, Stream};
+use super::pid_loops::{self, Loop};
 use super::tuning_layout::{self as layout, Section};
 use crate::params::{Params, View};
 use crate::plots::{self, Feed, Line, line_color};
@@ -44,7 +44,6 @@ fn graphed(loops: &[Loop]) -> Option<&Loop> {
 pub struct PidGraph {
     feed: Feed,
     view: plots::View,
-    stream: Stream,
 }
 
 const HEIGHT: f32 = 300.0;
@@ -99,7 +98,7 @@ impl PidGraph {
                 r.response.on_hover_text("The PID loop graphed");
                 plots::controls(ui, &mut seconds, &mut rate, hub.playback().is_some(), &mut self.view);
                 super::tree::separator(ui);
-                self.stream.ui(ui, params, p, loops);
+                pid_loops::stream(ui, params, p, loops);
             });
         });
         if seconds != saved.0 {

@@ -48,7 +48,7 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
 | Video panel, SETTINGS > Video streams | Done (`src/video/`), decoded by Windows, with made-up streams over 127.0.0.1: RTSP, UDP, MJPEG, HLS recordings (MPEG-TS), MP4. Missing: WebRTC (WHEP), encrypted HLS, anything but MJPEG on Linux. Not tried: a real camera or capture device, live HLS, HLS in MP4 pieces, WebM | `src/panels/video/`, #296 |
 | Video behind the HUD, Synthetic Vision | Missing. For the video: `video::STREAMS` and `Players::texture` are there | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
-| Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. Not tried: a telemetry radio's report, 10 minutes of samples on a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
+| Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. The Data Graph has the PID "Stream" check boxes too. 10 minutes of samples at 50 Hz: about 10 ms a frame in a debug build. Not tried: a telemetry radio's report, a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
 | Pre-arm, EKF and vibration panels | Done, from the panel menu. Clicking the HUD's Not Ready / EKF / VIBE doesn't open them yet | `src/panels/registry.ts`, `HudPopups.tsx` |
 | Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
 | `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
@@ -93,7 +93,8 @@ from the opposite one.
 | Feature | State | Reference |
 |---|---|---|
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
-| Playback Graph, "Pause logic functions" in playback | Missing | `PlaybackGraph.tsx` |
+| "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
+| Playback Graph | Missing | `PlaybackGraph.tsx` |
 | "Download via MAVLink…" in Review | Missing; the button is written in `src/setup/logs.rs`, Review doesn't show it | `src/vehicle/VehicleLogsButton.tsx` |
 | Log Map: terrain warnings, overlay files | Missing | `src/panels/map/` |
 | Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |

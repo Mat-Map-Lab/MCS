@@ -34,8 +34,12 @@ use crate::messages::Inbox;
 use crate::mission_ui::MissionPanel;
 use crate::params::Params;
 use crate::plan::Plan;
+use crate::settings::Key;
 use crate::toast;
 use crate::units;
+
+/// Logic functions pause while a log plays (Log Playback).
+pub const PAUSE_IN_PLAYBACK: Key<bool> = Key::new("tlog.pauseLogic", || true);
 
 pub struct LogicFunctions {
     logic: Arc<Logic>,
@@ -97,6 +101,7 @@ impl LogicFunctions {
             take(e, &s, &inbox, &planned, &handle, &params, &wake);
         }));
         let _ = own.set(Arc::downgrade(&logic));
+        logic.set_hold_in_playback(PAUSE_IN_PLAYBACK.get());
         Self {
             link: Link::start(logic.clone(), shared, c.inbox.clone(), ctx),
             logic,
@@ -113,6 +118,7 @@ impl LogicFunctions {
 
     pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, mission: &mut MissionPanel, screen: &mut Screen) {
         self.logic.select_vehicle(env.v.map(|v| v.sysid));
+        self.logic.set_hold_in_playback(PAUSE_IN_PLAYBACK.get());
         if let Some(s) = self.link.take_screen().and_then(|s| screen_of(&s)) {
             *screen = s;
         }

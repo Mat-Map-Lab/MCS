@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{Button, TextWrapMode, Ui};
+use eframe::egui::{Button, Id, TextWrapMode, Ui};
 use mcs_vehicle::modes::Firmware;
 
 use crate::params::{Params, View, number, same_value};
@@ -156,51 +156,53 @@ pub fn is_streamed(p: &View, l: &Loop) -> bool {
     p.param(MASK).is_some_and(|m| m.value as u32 >> l.bit & 1 == 1)
 }
 
-/// Which loops the vehicle streams: a check box each, and Restore. MCS never changes the mask on
-/// its own: only a tick does, and Restore puts back what it was before the first one (it is kept
-/// on the autopilot, and costs a little telemetry while set).
-#[derive(Default)]
-pub struct Stream {
-    /// By link and vehicle: on a new connection the same id may be another vehicle.
-    before: HashMap<(u64, u8), f64>,
-}
+/// The mask before the first tick, by link and vehicle: on a new connection the same id may be
+/// another vehicle. One for every panel that shows the check boxes.
+type Before = HashMap<(u64, u8), f64>;
 
-impl Stream {
-    pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
-        let (Some(value), Some(v)) = (p.value(MASK), p.shown.as_ref()) else { return };
-        if loops.is_empty() {
-            return;
+/// Which loops the vehicle streams, one check box each, and Restore. MCS never changes the mask by
+/// itself: it is kept on the autopilot, and costs some telemetry.
+pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
+    let (Some(value), Some(v)) = (p.value(MASK), p.shown.as_ref()) else { return };
+    if loops.is_empty() {
+        return;
+    }
+    let key = (p.link, v.sysid);
+    let shared = Id::unique("GCS_PID_MASK before");
+    let t = theme::of(ui.ctx());
+    // Not in a ui of their own: in a narrow panel that would be a narrow column.
+    ui.style_mut().wrap_mode = Some(TextWrapMode::Extend);
+    if !p.editable() {
+        ui.disable();
+    }
+    let hint = if p.editable() {
+        "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+    } else {
+        "Shown only: these parameters weren't read from the connected vehicle"
+    };
+    ui.weak("Stream").on_hover_text(hint).on_disabled_hover_text(hint);
+    if p.being_written(MASK).is_some() {
+        ui.visuals_mut().override_text_color = Some(t.warn);
+    }
+    for l in loops {
+        let mut on = value as u32 >> l.bit & 1 == 1;
+        let r = ui.checkbox(&mut on, l.label);
+        if r.changed() {
+            ui.data_mut(|d| {
+                d.get_temp_mut_or_default::<Before>(shared).entry(key).or_insert(value);
+            });
+            params.write_bit(MASK, l.bit, on);
         }
-        let key = (p.link, v.sysid);
-        let t = theme::of(ui.ctx());
-        // Not in a ui of their own: in a narrow panel that would be a narrow column.
-        ui.style_mut().wrap_mode = Some(TextWrapMode::Extend);
-        if !p.editable() {
-            ui.disable();
+        if !l.when.is_empty() {
+            r.on_hover_text(&l.when);
         }
-        ui.weak("Stream").on_hover_text("GCS_PID_MASK: the loops the vehicle sends PID_TUNING for");
-        if p.being_written(MASK).is_some() {
-            ui.visuals_mut().override_text_color = Some(t.warn);
-        }
-        for l in loops {
-            let mut on = value as u32 >> l.bit & 1 == 1;
-            let r = ui.checkbox(&mut on, l.label);
-            if r.changed() {
-                self.before.entry(key).or_insert(value);
-                params.write_bit(MASK, l.bit, on);
-            }
-            if !l.when.is_empty() {
-                r.on_hover_text(&l.when);
-            }
-        }
-        let Some(old) = self.before.get(&key).copied().filter(|old| !same_value(*old, value)) else {
-            return;
-        };
-        let text = number(old, true);
-        let hint = format!("Put {MASK} back to {text}, the value it had before you changed it here");
-        if ui.add(Button::new(format!("Restore ({text})"))).on_hover_text(hint).clicked() {
-            params.write(MASK, old);
-        }
+    }
+    let before = ui.data(|d| d.get_temp::<Before>(shared)).and_then(|b| b.get(&key).copied());
+    let Some(old) = before.filter(|old| !same_value(*old, value)) else { return };
+    let text = number(old, true);
+    let hint = format!("Put {MASK} back to {text}, the value it had before you changed it here");
+    if ui.add(Button::new(format!("Restore ({text})"))).on_hover_text(hint).clicked() {
+        params.write(MASK, old);
     }
 }
 

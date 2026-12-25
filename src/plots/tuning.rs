@@ -11,9 +11,11 @@ use serde::{Deserialize, Serialize};
 
 use super::picker::{self, Picker};
 use super::{Feed, Line, View, controls, key, line_color, note, plot, time_label};
+use crate::params::Params;
 use crate::settings::Key;
 use crate::theme;
 use crate::units;
+use crate::vehicle::pid_loops;
 
 /// As many as there are colors told apart.
 const MOST: usize = 8;
@@ -112,12 +114,12 @@ fn is_pid(id: &str) -> bool {
 
 /// Read the parameters the shown values are worked out with, once per vehicle and connection.
 #[derive(Default)]
-struct Params {
+struct Extra {
     tried: HashSet<&'static str>,
     of: (u64, u8, u32),
 }
 
-impl Params {
+impl Extra {
     fn read(&mut self, hub: &Arc<Hub>, link: u64, sysid: u8, lines: &[Chosen]) {
         // Another moment of a played log may have other parameters.
         let of = (link, sysid, hub.playback().map_or(0, |p| p.status().generation));
@@ -148,7 +150,7 @@ pub struct Tuning {
     view: View,
     picking: bool,
     picker: Picker,
-    params: Params,
+    read: Extra,
 }
 
 impl Tuning {
@@ -156,7 +158,7 @@ impl Tuning {
         self.feed.close();
     }
 
-    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, snapshot: Option<&Snapshot>, v: Option<&VehicleState>, copy: &str) {
+    pub fn ui(&mut self, ui: &mut Ui, params: &Params, snapshot: Option<&Snapshot>, v: Option<&VehicleState>, copy: &str) {
         let (series, window, rate) = (SERIES.at(copy), WINDOW.at(copy), RATE.at(copy));
         let mut kept = Kept {
             lines: SERIES.get_at(copy),
@@ -165,7 +167,7 @@ impl Tuning {
         };
         clean(&mut kept.lines);
         let was = (kept.lines.clone(), kept.seconds, kept.rate);
-        self.draw(ui, hub, snapshot, v, &mut kept);
+        self.draw(ui, params, snapshot, v, &mut kept);
         if kept.lines != was.0 {
             series.set(&kept.lines);
         }
@@ -177,15 +179,19 @@ impl Tuning {
         }
     }
 
-    fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, snapshot: Option<&Snapshot>, v: Option<&VehicleState>, kept: &mut Kept) {
-        let sysid = v.map(|v| v.sysid);
+    fn draw(&mut self, ui: &mut Ui, params: &Params, snapshot: Option<&Snapshot>, v: Option<&VehicleState>, kept: &mut Kept) {
+        let (hub, sysid) = (params.hub(), v.map(|v| v.sysid));
         ui.horizontal_wrapped(|ui| self.toolbar(ui, kept, hub.playback().is_some()));
+        if kept.lines.iter().any(|l| is_pid(&l.id)) {
+            let p = params.view();
+            ui.horizontal_wrapped(|ui| pid_loops::stream(ui, params, &p, &pid_loops::of(&p)));
+        }
         ui.separator();
 
         let ids: Vec<String> = kept.lines.iter().map(|l| l.id.clone()).collect();
         self.feed.read(ui.ctx(), hub, sysid, &ids, kept.rate);
         if let (Some(v), Some(s)) = (v.filter(|v| v.connected), snapshot) {
-            self.params.read(hub, s.link, v.sysid, &kept.lines);
+            self.read.read(hub, s.link, v.sysid, &kept.lines);
         }
         self.view.begin(&self.feed, kept.seconds);
         let rest = ui.available_rect_before_wrap();
@@ -328,7 +334,7 @@ impl Tuning {
         }
         let missing: Vec<&str> = ids.iter().filter(|id| self.feed.get(id).is_none()).map(String::as_str).collect();
         if missing.iter().any(|id| is_pid(id)) {
-            "ArduPilot sends PID values only for the loops set in GCS_PID_MASK.".into()
+            "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK).".into()
         } else if missing.is_empty() {
             String::new()
         } else {

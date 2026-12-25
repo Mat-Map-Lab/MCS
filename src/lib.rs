@@ -663,7 +663,7 @@ impl App {
                         Panel::Quick => readouts::quick(ui, v, &at.copy),
                         Panel::Status => readouts::status(ui, v),
                         Panel::Messages => messages.ui(ui),
-                        Panel::DataGraph => live.data(&at.copy).ui(ui, &commands.hub, snapshot.as_ref(), v, &at.copy),
+                        Panel::DataGraph => live.data(&at.copy).ui(ui, params, snapshot.as_ref(), v, &at.copy),
                         Panel::LinkStats => live.link(&at.copy).ui(ui, &commands.hub, &at.copy),
                         Panel::Prearm => scrolled(ui, |ui| fix = prearm.ui(ui, v, messages, &commands.hub, vehicle_pages)),
                         Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),

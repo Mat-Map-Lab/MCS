@@ -12,6 +12,7 @@ use super::start::{date_time, page, recording, tools};
 use super::state::count;
 use super::summary::file_name;
 use crate::motion::PLAYBACK_SMOOTHING;
+use crate::services::logic::PAUSE_IN_PLAYBACK;
 use crate::theme::{self, Theme};
 
 const SPEEDS: [f64; 8] = [0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0];
@@ -130,6 +131,11 @@ impl PlaybackPanel {
                     hub.disconnect();
                     |_: &mut Review| {}
                 });
+            }
+            let mut pause = PAUSE_IN_PLAYBACK.get();
+            let hint = "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent.";
+            if ui.checkbox(&mut pause, "Pause logic functions").on_hover_text(hint).changed() {
+                PAUSE_IN_PLAYBACK.set(&pause);
             }
             let mut smooth = PLAYBACK_SMOOTHING.get();
             let hint = "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged.";
@@ -383,6 +389,12 @@ mod tests {
         b.wait("at the bookmark", |r| (status(r).position - end / 2.0).abs() < 1.0);
         b.click("✕");
         assert!(b.r.bookmarks_of(&log.display().to_string()).is_empty());
+
+        // On unless unticked.
+        assert!(PAUSE_IN_PLAYBACK.get());
+        b.click("Pause logic functions");
+        assert!(!PAUSE_IN_PLAYBACK.get());
+        PAUSE_IN_PLAYBACK.reset();
 
         b.click("■ Stop");
         b.wait("stopped", |r| r.playback.is_none());
