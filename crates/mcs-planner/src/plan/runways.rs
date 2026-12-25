@@ -7,8 +7,8 @@
 use mcs_mission::missionfile::RunwayAim;
 
 use super::*;
-use crate::mission::constraints::{GlidePath, Line};
-use crate::mission::runway::{self, End, Held};
+use crate::constraints::{GlidePath, Line};
+use crate::runway::{self, End, Held};
 
 /// Closer to the glide path than this (m), a waypoint is on it.
 const GLIDE_OFF_M: f64 = 0.05;

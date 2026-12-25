@@ -1,5 +1,5 @@
 use super::*;
-use crate::mission::runway::{along, length, on_centerline};
+use crate::runway::{along, length, on_centerline};
 use MissionKind::Mission as M;
 
 /// A runway landed on heading 090, 1.1 km long, at 40°N.

@@ -19,9 +19,7 @@ use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_pro
 use super::radii::mission_radii;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
 use super::worker::Worker;
-use crate::data_dir::mission_ground;
 use crate::plan::{Item, has_altitude, has_position, is_made};
-use crate::units::Quantity;
 
 /// Saved in the panel's setting `plan.graph`: never rename one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -93,9 +91,16 @@ pub struct RefLine {
     pub shade_below: bool,
 }
 
+/// What a graph's values are, for their unit.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Measure {
+    Alt,
+    Dist,
+}
+
 pub struct Graph {
     /// None: degrees.
-    pub y: Option<Quantity>,
+    pub y: Option<Measure>,
     pub series: Vec<Series>,
     pub refs: Vec<RefLine>,
     /// Bars by waypoint (row, value) instead of series along the route.
@@ -137,7 +142,8 @@ fn level(y: f64, label: impl Into<String>, ink: Ink) -> RefLine {
     }
 }
 
-pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimits>, caution: &Caution) -> Graph {
+/// `dataset`: the terrain the ground is from, by name.
+pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimits>, caution: &Caution, dataset: &str) -> Graph {
     let clearance = &caution.text;
     let graph = |y, series, refs, note: String| Graph {
         y,
@@ -164,12 +170,12 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
                 needs_ground: true,
                 mark_series: Some(0),
                 ..graph(
-                    Some(Quantity::Alt),
+                    Some(Measure::Alt),
                     vec![line("Above terrain", Ink::Accent, p.height_above_ground())],
                     refs,
                     format!(
                         "Ground from {}; the clearance line is {clearance} (SETTINGS > General), as the mission table marks it.",
-                        mission_ground()
+                        dataset
                     ),
                 )
             }
@@ -179,7 +185,7 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
                 area: true,
                 ..line("Terrain", Ink::Muted, p.points.iter().map(|q| q.ground).collect())
             }];
-            let mut note = format!("Above mean sea level; ground from {}.", mission_ground());
+            let mut note = format!("Above mean sea level; ground from {}.", dataset);
             if caution.m > 0.0 {
                 series.push(Series {
                     dashed: true,
@@ -191,7 +197,7 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
             Graph {
                 needs_ground: true,
                 mark_series: Some(series.len() - 1),
-                ..graph(Some(Quantity::Alt), series, Vec::new(), note)
+                ..graph(Some(Measure::Alt), series, Vec::new(), note)
             }
         }
         GraphKind::Angle => {
@@ -215,7 +221,7 @@ pub fn build_graph(kind: GraphKind, p: &RouteProfile, limits: Option<&ClimbLimit
         GraphKind::HomeDist => {
             let values = p.distance_from_home().into_iter().map(Some).collect();
             let note = "Straight-line distance over the ground.".into();
-            graph(Some(Quantity::Dist), vec![line("From home", Ink::Accent, values)], Vec::new(), note)
+            graph(Some(Measure::Dist), vec![line("From home", Ink::Accent, values)], Vec::new(), note)
         }
         GraphKind::HomeElev => graph(
             None,
@@ -425,11 +431,15 @@ pub struct Request {
     pub ground: u64,
     pub kind: GraphKind,
     pub caution: Caution,
+    /// The terrain the ground is from, by name.
+    pub dataset: &'static str,
 }
 
 impl PartialEq for Request {
     fn eq(&self, o: &Self) -> bool {
-        Arc::ptr_eq(&self.input, &o.input) && Arc::ptr_eq(&self.check, &o.check) && (self.ground, self.kind, &self.caution) == (o.ground, o.kind, &o.caution)
+        Arc::ptr_eq(&self.input, &o.input)
+            && Arc::ptr_eq(&self.check, &o.check)
+            && (self.ground, self.kind, &self.caution, self.dataset) == (o.ground, o.kind, &o.caution, o.dataset)
     }
 }
 
@@ -450,7 +460,7 @@ impl Shown {
         let slope_min = (input.family == PLANE).then(|| input.params.get("ALT_SLOPE_MIN").copied().unwrap_or(ALT_SLOPE_MIN_DEFAULT));
         let home_alt = legs.first().map(|l| l.a.alt);
         let profile = route_profile(legs, home_alt, &|p| ground.at(p), slope_min, &|p| ground.near(p));
-        let graph = build_graph(r.kind, &profile, input.limits.as_ref(), &r.caution);
+        let graph = build_graph(r.kind, &profile, input.limits.as_ref(), &r.caution, r.dataset);
         let on_line = graph.mark_series.is_some();
         Self {
             range: y_range(&graph),
@@ -629,7 +639,7 @@ mod tests {
     #[test]
     fn graphs_say_what_they_draw() {
         let p = circled();
-        let of = |k, m: f64| build_graph(k, &p, None, &Caution { m, ..caution() });
+        let of = |k, m: f64| build_graph(k, &p, None, &Caution { m, ..caution() }, "SRTM");
         let alt = of(GraphKind::Alt, 30.0);
         assert_eq!(alt.series[alt.mark_series.unwrap()].name, "Flown");
         assert_eq!((alt.series.len(), of(GraphKind::Alt, 0.0).series.len()), (3, 2), "no clearance line at 0");
@@ -645,7 +655,7 @@ mod tests {
             climb: None,
             descend: Some(super::super::terrain_legs::AngleLimit { deg: 20.0, source: "X".into() }),
         };
-        let g = build_graph(GraphKind::Angle, &p, Some(&limits), &caution());
+        let g = build_graph(GraphKind::Angle, &p, Some(&limits), &caution(), "SRTM");
         assert_eq!((g.refs[1].y, g.refs[1].label.as_str()), (-20.0, "Descent limit (X)"));
     }
 
@@ -653,7 +663,7 @@ mod tests {
     fn nothing_to_draw_is_no_trouble() {
         let p = RouteProfile::default();
         for k in GraphKind::ALL {
-            let g = build_graph(k, &p, None, &caution());
+            let g = build_graph(k, &p, None, &caution(), "SRTM");
             assert_eq!(y_range(&g), (0.0, 1.0));
         }
         assert!(route_marks(&p, &one(3, mark(MarkKind::Leg, Some((1.0, 1.0)), None))).is_empty());

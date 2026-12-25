@@ -5,9 +5,9 @@ use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_mission::missionfile::{RingOrder, RingTurn, SurveyPattern, SurveySettings};
 
 use super::*;
-use crate::mission::survey::{SurveyPath, circle_area, default_settings, path_for};
-use crate::mission::survey_rows::{new_circle_survey, new_line_survey, new_survey, set_circle, set_line};
-use crate::mission::tangent::entry_waypoint;
+use crate::survey::{SurveyPath, circle_area, default_settings, path_for};
+use crate::survey_rows::{new_circle_survey, new_line_survey, new_survey, set_circle, set_line};
+use crate::tangent::entry_waypoint;
 
 const M: MissionKind = MissionKind::Mission;
 // Meigs Field.

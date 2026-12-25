@@ -32,7 +32,7 @@ use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
-use crate::mission::expected_path::{ExpectedPath, tight_label};
+use crate::mission::expected_path::{ExpectedPath, TightLoiter};
 use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
@@ -1292,6 +1292,18 @@ fn filled(outline: &Outline, color: Color32, floor: &Floor) -> Fill {
     };
     let triangles = t.into_iter().map(|t| t.map(&mut number)).collect();
     Fill { corners, triangles, color }
+}
+
+/// The label on a loiter too tight to fly, and its hover text.
+pub fn tight_label(l: &TightLoiter, units: &Units) -> (String, String) {
+    let [radius, least] = [l.radius, l.least].map(|m| units.format(Quantity::Dist, m, 0));
+    let speed = units.format(Quantity::Speed, l.speed, 0);
+    let title = format!(
+        "Item {}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {:.0}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.",
+        l.index + 1,
+        l.bank
+    );
+    (format!("Too tight: min ~{least}"), title)
 }
 
 #[cfg(test)]

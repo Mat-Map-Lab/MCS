@@ -62,14 +62,15 @@ impl Bench {
         theme::set_fonts(&ctx);
         Some(Self {
             gpu: gpu()?.1,
-            a: Analysis::new(Arc::new(FakeHeights), &ctx),
+            a: Analysis::new(Arc::new(FakeHeights), &crate::mission::waker(&ctx)),
             ctx,
             layer: PlanLayer::default(),
         })
     }
 
     fn frame(&mut self, plan: &Plan, camera: Camera, heights: Option<&Heights>) -> [Option<u64>; PARTS] {
-        self.a.update(plan, None, Rally::Plan, &self.ctx);
+        self.a
+            .update(plan, None, Rally::Plan, &crate::mission::lengths(&self.ctx), &crate::mission::waker(&self.ctx));
         self.layer.sync(&self.gpu, plan, &self.a, false, camera.zoom, heights);
         let project = |w: [f64; 2], _: f64| -> Option<Pos2> {
             let [x, y] = camera.to_px(w);
@@ -219,7 +220,8 @@ fn the_expected_path_follows_its_switch() {
         };
         let param = |n: &str| PARAMS.iter().find(|p| loaded && p.0 == n).map(|p| p.1);
         let (family, revision) = (plan.family, b.a.revision);
-        b.a.expected.update(family, loaded, &param, revision, &heights, &b.ctx, mission);
+        b.a.expected
+            .update(family, loaded, &param, revision, &heights, &crate::mission::waker(&b.ctx), mission);
         b.layer.sync(&b.gpu, &plan, &b.a, false, c.zoom, None)
     };
     assert!(update(&mut b, true), "one more frame: nothing asked for it yet");
@@ -261,8 +263,8 @@ fn antenna_los_colors_the_path() {
     b.layer.show.los = true;
     let gcs = plan.gcs.clone();
     let update = |b: &mut Bench, plan: &Plan| {
-        let ctx = b.ctx.clone();
-        b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &ctx);
+        let wake = crate::mission::waker(&b.ctx);
+        b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &wake);
         b.layer.sync(&b.gpu, plan, &b.a, false, c.zoom, None);
     };
     let start = Instant::now();
@@ -276,7 +278,13 @@ fn antenna_los_colors_the_path() {
     assert_eq!(path(&b), 1 + kinds);
     // Changed: the mission's own line until it is checked again.
     plan.set_home(40.0, -87.001, Some(900.0), None);
-    b.a.update(&plan, None, crate::mission::analysis::Rally::Plan, &b.ctx.clone());
+    b.a.update(
+        &plan,
+        None,
+        crate::mission::analysis::Rally::Plan,
+        &crate::mission::lengths(&b.ctx),
+        &crate::mission::waker(&b.ctx),
+    );
     update(&mut b, &plan);
     assert!(b.layer.los_of.is_none());
     assert_eq!(path(&b), 2);

@@ -1289,7 +1289,7 @@ mod tests {
     use mcs_mission::mission_commands::COPTER;
 
     use super::*;
-    use crate::mission::geo::{bearing_deg, distance_m};
+    use crate::geo::{bearing_deg, distance_m};
     use crate::plan::get_field;
 
     // Meigs Field.

@@ -10,23 +10,19 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32};
 use mcs_map::antenna_los::{Analysis, LosAntenna, LosFresnel, LosRadio, LosStatus, analyze};
 use mcs_map::srtm::Terrain;
 use mcs_mission::MissionItem;
 use mcs_mission::missionfile::{GroundStations, LosCriterion};
 
+use super::Wake;
 use super::flown_path::{Point, known_path};
-use super::gcs_ui::{HOME_COLOR, Live, LosReport, Station};
 use super::geo::{LatLon, PathPoint, distance_m, unwrap_lon, wrap_lon};
-use super::ground_check::Ground;
+use super::ground_check::{Ground, GroundSource};
 use super::jumps::JumpLine;
 use super::terrain_legs::LoiterPaths;
 use super::worker::Worker;
-use crate::data_dir;
-use crate::heights::HeightSource;
 use crate::plan::{ABSOLUTE, Item, has_position};
-use crate::theme;
 
 /// Obstructed stretches less than this much flight (s) apart are one: a spiral that dips behind a
 /// ridge on every turn is one outage.
@@ -43,6 +39,52 @@ const MISSING_AGAIN: Duration = Duration::from_secs(10);
 /// Still shown when no map drew it for so long (another window's frame).
 const SHOWN_FOR: Duration = Duration::from_millis(500);
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Station {
+    Home,
+    /// A point, by its id.
+    Point(u32),
+}
+
+/// The line to the vehicle now.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Live {
+    pub status: LosStatus,
+    /// m against the criterion (negative: obstructed by that much).
+    pub clearance: Option<f64>,
+}
+
+/// What a map with Antenna LOS on found (src/panels/map3d/antennaLos.ts).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LosReport {
+    /// The stations checked; `live` follows their order.
+    pub stations: Vec<Station>,
+    /// Why the check failed.
+    pub error: Option<String>,
+    /// The obstructed stretches' lengths, m.
+    pub obstructed: Vec<f64>,
+    /// With several stations: the lengths of the stretches two or more see clearly.
+    pub overlapped: Vec<f64>,
+    /// The share (0..1) of the path whose terrain isn't known; None: not checked yet.
+    pub unknown: Option<f64>,
+    /// The share where a second clear link isn't known.
+    pub overlap_unknown: Option<f64>,
+    /// Parts of the path have no known altitude.
+    pub partial: bool,
+    /// None: no vehicle position.
+    pub live: Vec<Option<Live>>,
+    /// Used while the plan has no cruise speed, m/s.
+    pub vehicle_cruise: Option<f64>,
+}
+
+impl LosReport {
+    /// None: this station isn't checked.
+    pub fn live_of(&self, s: Station) -> Option<Option<Live>> {
+        let i = self.stations.iter().position(|x| *x == s)?;
+        Some(self.live.get(i).copied().flatten())
+    }
+}
+
 pub const NO_STATION: &str = "No ground station to check from: home isn't known yet and none is placed";
 
 /// A ground station checked.
@@ -50,7 +92,8 @@ pub const NO_STATION: &str = "No ground station to check from: home isn't known 
 pub struct Site {
     pub station: Station,
     pub name: String,
-    pub color: Color32,
+    /// As in the plan (`#rrggbb`); empty: home, or none.
+    pub color: String,
     pub at: LatLon,
     /// Of its antenna over the ground, m.
     height: f64,
@@ -61,14 +104,14 @@ fn sites(g: &GroundStations, home: Option<LatLon>) -> Vec<Site> {
     let home = home.filter(|_| g.home).map(|at| Site {
         station: Station::Home,
         name: "Home".into(),
-        color: HOME_COLOR,
+        color: String::new(),
         at,
         height: g.home_height.max(0.0),
     });
     let points = g.points.iter().filter(|p| p.enabled).map(|p| Site {
         station: Station::Point(p.id),
         name: p.name.clone(),
-        color: theme::from_hex(&p.color).unwrap_or(Color32::WHITE),
+        color: p.color.clone(),
         at: (p.lat, p.lon),
         height: p.height.max(0.0),
     });
@@ -168,16 +211,6 @@ pub const KINDS: [Kind; 5] = [
     Kind::Of(LosStatus::Fresnel),
     Kind::Of(LosStatus::Blocked),
 ];
-
-/// Map data, the same in every theme.
-pub const fn color(s: LosStatus) -> Color32 {
-    match s {
-        LosStatus::Clear => Color32::from_rgb(0x1a, 0x9e, 0x4b),
-        LosStatus::Fresnel => Color32::from_rgb(0xf2, 0xc2, 0x00),
-        LosStatus::Blocked => Color32::from_rgb(0xd4, 0x2a, 0x2a),
-        LosStatus::Unknown => Color32::from_rgb(0x8a, 0x8f, 0x98),
-    }
-}
 
 /// A stretch of the path: how long (m, climbs included), and the point halfway along it.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -369,20 +402,21 @@ impl Found {
     /// The sample at the pointer: on the line between two that passes nearest, within `near`
     /// points, the nearer of them. `screen`: where a point is drawn; None: behind the camera.
     /// `flat`: seen from above; of lines on each other the one drawn on top.
-    pub fn spot(&self, pointer: egui::Pos2, near: f32, flat: bool, screen: impl Fn(&Point) -> Option<egui::Pos2>) -> Option<Spot> {
+    pub fn spot(&self, pointer: [f32; 2], near: f32, flat: bool, screen: impl Fn(&Point) -> Option<[f32; 2]>) -> Option<Spot> {
         /// Lines this close (points) are on each other.
         const SAME: f32 = 2.0;
         let mut best: (f32, Option<(usize, usize)>) = (near, None);
         // How far, how far up it is drawn, the line and the sample.
         let mut all: Vec<(f32, usize, (usize, usize))> = Vec::new();
         for (n, line) in self.checked.lines.iter().enumerate() {
-            let mut before: Option<egui::Pos2> = None;
+            let mut before: Option<[f32; 2]> = None;
             for (i, p) in line.points.iter().enumerate() {
                 let now = screen(p);
                 if let (Some(a), Some(b)) = (before, now) {
-                    let ab: egui::Vec2 = b - a;
-                    let t = ((pointer - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
-                    let far = (a + ab * t).distance(pointer);
+                    let ab = [b[0] - a[0], b[1] - a[1]];
+                    let to = [pointer[0] - a[0], pointer[1] - a[1]];
+                    let t = ((to[0] * ab[0] + to[1] * ab[1]) / (ab[0] * ab[0] + ab[1] * ab[1]).max(1e-6)).clamp(0.0, 1.0);
+                    let far = (ab[0] * t - to[0]).hypot(ab[1] * t - to[1]);
                     let sample = (n, if t < 0.5 { i - 1 } else { i });
                     if flat && far <= near {
                         all.push((far, line.drawn(i - 1), sample));
@@ -413,7 +447,7 @@ struct Job {
     antennas: Vec<LosAntenna>,
     radio: LosRadio,
     ground: Arc<Ground>,
-    heights: Arc<dyn HeightSource>,
+    heights: Arc<dyn GroundSource>,
 }
 
 struct Done {
@@ -426,7 +460,7 @@ struct LiveJob {
     antennas: Vec<LosAntenna>,
     radio: LosRadio,
     to: (f64, f64, f64),
-    heights: Arc<dyn HeightSource>,
+    heights: Arc<dyn GroundSource>,
 }
 
 struct LiveDone {
@@ -478,7 +512,7 @@ struct PathCheck {
     paths: Vec<Vec<(f64, f64, f64)>>,
     antennas: Vec<LosAntenna>,
     radio: LosRadio,
-    heights: Arc<dyn HeightSource>,
+    heights: Arc<dyn GroundSource>,
     /// From the antenna whose top comes next in `out`.
     now: Option<Analysis<Lookup>>,
     out: Checked,
@@ -486,7 +520,7 @@ struct PathCheck {
 
 impl PathCheck {
     /// `path`: whether a line's altitudes are known, and its points.
-    fn new(path: Vec<(bool, Vec<Point>)>, gaps: bool, antennas: Vec<LosAntenna>, radio: LosRadio, heights: Arc<dyn HeightSource>) -> Self {
+    fn new(path: Vec<(bool, Vec<Point>)>, gaps: bool, antennas: Vec<LosAntenna>, radio: LosRadio, heights: Arc<dyn GroundSource>) -> Self {
         let finite = |p: &Point| p.0.0.is_finite() && p.0.1.is_finite() && p.1.is_finite();
         let paths = path
             .iter()
@@ -658,7 +692,7 @@ impl Los {
     }
 
     /// Call every frame.
-    pub fn update(&mut self, a: Ask, ground: &Arc<Ground>, heights: &Arc<dyn HeightSource>, ctx: &egui::Context, mission: impl FnOnce() -> Mission) {
+    pub fn update(&mut self, a: Ask, ground: &Arc<Ground>, heights: &Arc<dyn GroundSource>, wake: &Wake, mission: impl FnOnce() -> Mission) {
         let now = Instant::now();
         if self.wanted.take() {
             self.seen = Some(now);
@@ -670,7 +704,7 @@ impl Los {
             self.sites.clear();
             return;
         }
-        ctx.request_repaint_after(SHOWN_FOR * 2);
+        wake.after(SHOWN_FOR * 2);
         self.sites = sites(a.gcs, a.home);
         let antennas: Vec<LosAntenna> = self
             .sites
@@ -684,7 +718,7 @@ impl Los {
         let radio = radio(a.gcs);
         let mut h = DefaultHasher::new();
         format!("{antennas:?} {radio:?}").hash(&mut h);
-        data_dir::terrain_changes().hash(&mut h);
+        heights.changes().hash(&mut h);
         let mut live = h.clone();
         a.revision.hash(&mut h);
         let of = h.finish();
@@ -701,7 +735,7 @@ impl Los {
         {
             let soon = c.pending || self.ground != ground.revision();
             let again = *at + if soon { PENDING_AGAIN } else { MISSING_AGAIN };
-            ctx.request_repaint_after(again.saturating_duration_since(now));
+            wake.after(again.saturating_duration_since(now));
             self.due = (now >= again).then_some(now);
         }
         match self.due {
@@ -715,9 +749,9 @@ impl Los {
                     ground: ground.clone(),
                     heights: heights.clone(),
                 };
-                self.worker.request_in_parts(job, || (check, waker(ctx)));
+                self.worker.request_in_parts(job, || (check, waker(wake)));
             }
-            Some(t) => ctx.request_repaint_after(t - now),
+            Some(t) => wake.after(t - now),
             None => {}
         }
 
@@ -737,9 +771,9 @@ impl Los {
                     to: (v.at.0, v.at.1, v.alt),
                     heights: heights.clone(),
                 };
-                self.live_worker.request(job, || (check_live, waker(ctx)));
+                self.live_worker.request(job, || (check_live, waker(wake)));
             }
-            ctx.request_repaint_after(LIVE_EVERY);
+            wake.after(LIVE_EVERY);
         }
         self.tell(&a, vehicle.is_some());
     }
@@ -780,9 +814,9 @@ impl Los {
     }
 }
 
-fn waker(ctx: &egui::Context) -> impl Fn() + Send + 'static {
-    let ctx = ctx.clone();
-    move || ctx.request_repaint()
+fn waker(wake: &Wake) -> impl Fn() + Send + 'static {
+    let wake = wake.clone();
+    move || wake.now()
 }
 
 #[cfg(test)]
@@ -809,7 +843,7 @@ mod tests {
         f.lines.iter().map(|l| l.0).collect()
     }
 
-    fn check_path(path: Vec<(bool, Vec<Point>)>, from: &[LosAntenna], heights: &Arc<dyn HeightSource>) -> Checked {
+    fn check_path(path: Vec<(bool, Vec<Point>)>, from: &[LosAntenna], heights: &Arc<dyn GroundSource>) -> Checked {
         let mut check = PathCheck::new(path, false, from.to_vec(), PLAIN, heights.clone());
         loop {
             if let Some(r) = check.go_on(3) {
@@ -834,12 +868,12 @@ mod tests {
     #[test]
     fn from_above_the_blocked_turn_is_the_one_pointed_at() {
         let turn = |s: LosStatus| line(&[&[s, s, s]]);
-        let screen = |p: &Point| Some(egui::pos2((p.0.1 * 111_194.93) as f32, 0.0));
-        let at = egui::pos2(90.0, 3.0);
+        let screen = |p: &Point| Some([(p.0.1 * 111_194.93) as f32, 0.0]);
+        let at = [90.0, 3.0];
         for lines in [vec![turn(B), turn(C)], vec![turn(C), turn(B)]] {
             let f = found(lines, None);
             assert_eq!(f.spot(at, 12.0, true, screen).unwrap().status, [B]);
-            assert!(f.spot(egui::pos2(90.0, 13.0), 12.0, true, screen).is_none());
+            assert!(f.spot([90.0, 13.0], 12.0, true, screen).is_none());
         }
         // In 3D the nearest, whatever it is.
         let f = found(vec![turn(B), turn(C)], None);
@@ -879,32 +913,13 @@ mod tests {
 
     /// A ridge north of home, no terrain past 41.05 N.
     struct Ridge;
-    impl crate::tiles::TileSource for Ridge {
-        fn load(&self, _: &str, _: u32, _: u32, _: u32) -> Option<Vec<u8>> {
-            None
-        }
-    }
-    impl HeightSource for Ridge {
-        fn look_at(&self, _: f64, _: f64, _: f64) {}
-        fn revision(&self) -> u64 {
-            0
-        }
-        fn lookup(&self, lat: f64, lon: f64) -> mcs_map::srtm::Terrain {
-            self.ground(lat, lon, false)
-        }
-        fn ground(&self, lat: f64, _: f64, _: bool) -> mcs_map::srtm::Terrain {
-            use mcs_map::srtm::Terrain;
+    impl GroundSource for Ridge {
+        fn lookup(&self, lat: f64, _: f64) -> Terrain {
             match lat {
                 l if l > 41.05 => Terrain::Missing,
                 l if (l - 41.02).abs() < 0.001 => Terrain::Height(300.0),
                 _ => Terrain::Height(100.0),
             }
-        }
-        fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
-            self
-        }
-        fn as_tiles(self: Arc<Self>) -> Arc<dyn crate::tiles::TileSource> {
-            self
         }
     }
     const HOME: LosAntenna = LosAntenna {
@@ -916,7 +931,7 @@ mod tests {
 
     #[test]
     fn a_guessed_altitude_is_not_checked() {
-        let heights: Arc<dyn HeightSource> = Arc::new(Ridge);
+        let heights: Arc<dyn GroundSource> = Arc::new(Ridge);
         let (a, b, c) = (((41.001, -87.0), 180.0), ((41.04, -87.0), 180.0), ((41.045, -87.0), 5000.0));
         let path = vec![(true, vec![a, b]), (false, vec![b, c])];
         let r = check_path(path, &[HOME, HOME], &heights);
@@ -933,16 +948,16 @@ mod tests {
 
     #[test]
     fn it_is_checked_while_a_map_shows_it() {
-        let ctx = egui::Context::default();
-        let heights: Arc<dyn HeightSource> = Arc::new(Ridge);
+        let wake = Wake::default();
+        let heights: Arc<dyn GroundSource> = Arc::new(Ridge);
         let ground = Arc::new(Ground::new(heights.clone(), || {}));
         let mut plan = crate::plan::Plan::default();
         plan.set_home(41.0, -87.0, Some(100.0), None);
         plan.add_station(41.03, -87.0);
         let mut los = Los::default();
         let mission = || Mission {
-            home: Some(super::super::terrain_legs::fixtures::item(16, 41.0, -87.0, 100.0, ABSOLUTE).item),
-            rows: vec![super::super::terrain_legs::fixtures::wp(41.04, -87.0, 80.0)],
+            home: Some(crate::terrain_legs::fixtures::item(16, 41.0, -87.0, 100.0, ABSOLUTE).item),
+            rows: vec![crate::terrain_legs::fixtures::wp(41.04, -87.0, 80.0)],
             rally: Vec::new(),
             family: 1,
             path: Vec::new(),
@@ -963,7 +978,7 @@ mod tests {
                 revision,
                 rest: Duration::ZERO,
             };
-            los.update(ask, &ground, &heights, &ctx, mission);
+            los.update(ask, &ground, &heights, &wake, mission);
         };
         update(&mut los, 1);
         assert!(los.report().is_none(), "no map asked");

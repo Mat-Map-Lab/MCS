@@ -32,10 +32,10 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use eframe::egui;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 
+use super::Wake;
 use super::geo::{LatLon, home_set};
 use super::ground_check::Ground;
 use super::jumps::JumpLine;
@@ -43,7 +43,6 @@ use super::radii::LoiterDirection;
 use super::terrain_legs::{LegEnd, LoiterPaths, RTL, VehicleModel, rtl_leg};
 use super::worker::Worker;
 use crate::plan::{ABSOLUTE, Item, TERRAIN, get_field, has_position};
-use crate::units::{Quantity, Units};
 
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
 
@@ -1001,18 +1000,6 @@ pub fn expected_path_off(family: u8, loaded: bool, param: Lookup) -> Option<&'st
     }
 }
 
-/// The label on a loiter too tight to fly, and its hover text.
-pub fn tight_label(l: &TightLoiter, units: &Units) -> (String, String) {
-    let [radius, least] = [l.radius, l.least].map(|m| units.format(Quantity::Dist, m, 0));
-    let speed = units.format(Quantity::Speed, l.speed, 0);
-    let title = format!(
-        "Item {}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {:.0}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.",
-        l.index + 1,
-        l.bank
-    );
-    (format!("Too tight: min ~{least}"), title)
-}
-
 /// A mission as given to the thread.
 pub struct Mission {
     pub home: Option<MissionItem>,
@@ -1065,16 +1052,7 @@ impl Follower {
 
     /// Call every frame. `loaded`, `param`: the vehicle's full list. `revision`: the mission's.
     #[allow(clippy::too_many_arguments)]
-    pub fn update(
-        &mut self,
-        family: u8,
-        loaded: bool,
-        param: Lookup,
-        revision: u64,
-        ground: &Arc<Ground>,
-        ctx: &egui::Context,
-        mission: impl FnOnce() -> Mission,
-    ) {
+    pub fn update(&mut self, family: u8, loaded: bool, param: Lookup, revision: u64, ground: &Arc<Ground>, wake: &Wake, mission: impl FnOnce() -> Mission) {
         self.off = expected_path_off(family, loaded, param);
         self.watched = self.wanted.take();
         if !self.watched || self.off.is_some() {
@@ -1096,8 +1074,8 @@ impl Follower {
         self.of = of;
         let (mission, ground) = (mission(), ground.clone());
         self.worker.request(Job { mission, params, ground }, || {
-            let ctx = ctx.clone();
-            (work, move || ctx.request_repaint())
+            let wake = wake.clone();
+            (work, move || wake.now())
         });
     }
 }

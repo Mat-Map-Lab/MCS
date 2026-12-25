@@ -5,8 +5,9 @@ description: "Use when changing the plan, the waypoint table, mission commands a
 
 # Missions, fences, rally points
 
-`src/plan.rs` (`Plan`, no UI): three lists (mission, fence, rally), each with its selection and undo,
-plus surveys, overlays, ground stations. `src/mission/`: what follows from it and its drawing;
+`crates/mcs-planner/src/plan.rs` (`Plan`, no UI): three lists (mission, fence, rally), each with its selection and undo,
+plus surveys, overlays, ground stations. That crate also works out what follows from it, without egui
+(texts and colors are made where shown); `src/mission/` draws it;
 `src/mission_ui.rs` the panel, `src/mission/table.rs` its table, `src/map_edit.rs` editing on a map.
 
 - **Waypoint table columns have FIXED meanings (user requirement)**, never relabeled per command.
@@ -16,11 +17,11 @@ plus surveys, overlays, ground stations. `src/mission/`: what follows from it an
 - **Every change goes through `Plan`**: one undo step each; a drag is one step (`live` keys joined until
   `end_live`). DO_JUMP targets follow their rows, fence polygons stay whole, survey rows stay a block
   made from its settings, never edited one by one.
-- **Work it out once:** legs, circles and the ground check are in `Analysis` (`src/mission/analysis.rs`),
+- **Work it out once:** legs, circles and the ground check are in `Analysis` (`analysis.rs` there),
   for the table, the maps and the graph alike; long work is off the UI thread.
-- **Fallbacks** (`src/mission/fallbacks.rs`): where 0 means "the firmware decides", what it will use is
+- **Fallbacks** (`fallbacks.rs`): where 0 means "the firmware decides", what it will use is
   shown faint. Those parameters are read by name, never the full list. Cite the firmware.
-- **Constraints** (`src/mission/constraints.rs`): position, Alt, Dist, Bearing, Angle locks per row; leg
+- **Constraints** (`constraints.rs`): position, Alt, Dist, Bearing, Angle locks per row; leg
   columns are the leg *to* the row. Home never moves. Locks are MCS's own: in `.mission`, never sent.
 - **Fence and rally** use the same protocol (`MissionKind`; no home item; fence always frame GLOBAL).
   A polygon is a run of vertices with P1 = corner count.

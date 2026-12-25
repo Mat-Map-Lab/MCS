@@ -11,6 +11,8 @@ use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::{FADE_3D_M, MAX_LEVEL, MAX_RADIUS_3D_M, MIN_LEVEL_3D, Radius3d, TerrainHeatmap};
 use mcs_map::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 
+use mcs_planner::ground_check::GroundSource;
+
 use crate::camera::world;
 use crate::data_dir;
 use crate::platform::{Next, Worker};
@@ -28,25 +30,15 @@ pub const LAYERS: &[MapLayer] = &[MapLayer {
 /// Below this a pixel means "not known" (`terrain_heatmap::NO_DATA`).
 const KNOWN_ABOVE: f32 = -11_000.0;
 
-pub trait HeightSource: TileSource {
+pub trait HeightSource: TileSource + GroundSource {
     /// Where the view is (degrees) and how much ground it shows; never waits.
     fn look_at(&self, lat: f64, lon: f64, radius_m: f64);
     /// Goes up when tiles would now come out different (a download arrived).
     fn revision(&self) -> u64;
-    /// The ground at one point, for the mission; a missing square is downloaded. Reads files: not
-    /// for the UI thread.
-    fn lookup(&self, lat: f64, lon: f64) -> Terrain;
-    /// What `lookup` reads, in order.
-    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
-        (TerrainDataset::Srtm, None)
-    }
     /// As `lookup`, for the simulator's start.
     fn at_home(&self, lat: f64, lon: f64) -> Terrain {
         self.lookup(lat, lon)
     }
-    /// The ground under the mouse, as chosen for the maps; `fetch`: a missing square is downloaded.
-    /// Reads files: not for the UI thread.
-    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain;
     /// The same terrain looked at from another place, by another view.
     fn another(self: Arc<Self>) -> Arc<dyn HeightSource>;
     /// This source as a tile source (for the loader).
@@ -116,6 +108,24 @@ impl TileSource for MapHeights {
     }
 }
 
+impl GroundSource for MapHeights {
+    fn lookup(&self, lat: f64, lon: f64) -> Terrain {
+        self.sources.lookup(TerrainUse::Mission, lat, lon, true).terrain
+    }
+
+    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
+        self.sources.settings().order(TerrainUse::Mission)
+    }
+
+    fn changes(&self) -> u64 {
+        data_dir::terrain_changes()
+    }
+
+    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
+        self.sources.lookup(TerrainUse::Maps, lat, lon, fetch).terrain
+    }
+}
+
 impl HeightSource for MapHeights {
     fn look_at(&self, lat: f64, lon: f64, radius_m: f64) {
         let mut g = self.looking.lock().unwrap();
@@ -143,20 +153,8 @@ impl HeightSource for MapHeights {
         self.revision.load(Ordering::Relaxed) + data_dir::terrain_changes()
     }
 
-    fn lookup(&self, lat: f64, lon: f64) -> Terrain {
-        self.sources.lookup(TerrainUse::Mission, lat, lon, true).terrain
-    }
-
-    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
-        self.sources.settings().order(TerrainUse::Mission)
-    }
-
     fn at_home(&self, lat: f64, lon: f64) -> Terrain {
         self.sources.lookup(TerrainUse::Sitl, lat, lon, true).terrain
-    }
-
-    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
-        self.sources.lookup(TerrainUse::Maps, lat, lon, fetch).terrain
     }
 
     fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
@@ -199,18 +197,21 @@ impl TileSource for FakeHeights {
     }
 }
 
+impl GroundSource for FakeHeights {
+    fn lookup(&self, _lat: f64, _lon: f64) -> Terrain {
+        Terrain::Height(FAKE_GROUND)
+    }
+    fn ground(&self, lat: f64, lon: f64, _fetch: bool) -> Terrain {
+        Terrain::Height(mountains(world(lat, lon)))
+    }
+}
+
 impl HeightSource for FakeHeights {
     fn look_at(&self, _lat: f64, _lon: f64, _radius_m: f64) {}
     fn revision(&self) -> u64 {
         0
     }
-    fn lookup(&self, _lat: f64, _lon: f64) -> Terrain {
-        Terrain::Height(FAKE_GROUND)
-    }
     /// As the maps draw it.
-    fn ground(&self, lat: f64, lon: f64, _fetch: bool) -> Terrain {
-        Terrain::Height(mountains(world(lat, lon)))
-    }
     fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
         self
     }

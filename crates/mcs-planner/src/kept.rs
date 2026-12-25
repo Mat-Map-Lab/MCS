@@ -8,16 +8,15 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use eframe::egui;
 use mcs_mission::missionfile::{self, PlanFile};
 use mcs_util::file::write_synced;
 use serde::{Deserialize, Serialize};
 
-use super::files::GENERATOR;
+use super::Wake;
 use super::geo::{LatLon, home_set};
 use crate::plan::Plan;
-use crate::platform;
-use crate::settings::Key;
+use mcs_platform as platform;
+use mcs_platform::settings::Key;
 
 /// At most one save this long after a change (a drag makes many).
 const SAVE_DELAY: Duration = Duration::from_millis(1000);
@@ -133,13 +132,14 @@ pub struct Kept {
 }
 
 impl Kept {
-    /// Starts reading; [`Self::restore`] takes what was found.
-    pub fn start(file: Option<PathBuf>, ctx: &egui::Context) -> Reading {
+    /// Starts reading; [`Self::restore`] takes what was found. `generator`: the program the file says
+    /// it was written by.
+    pub fn start(file: Option<PathBuf>, generator: &'static str, wake: &Wake) -> Reading {
         let (found_tx, found) = channel();
         let (save, plans) = channel::<PlanFile>();
         let (failed_tx, failed) = channel();
         let Some(file) = file else { return Reading { found, kept: Self::default() } };
-        let ctx = ctx.clone();
+        let wake = wake.clone();
         let mut said = false;
         let from = file.clone();
         let mut write_all = move || {
@@ -148,13 +148,13 @@ impl Kept {
                 while let Ok(newer) = plans.try_recv() {
                     plan = newer;
                 }
-                let text = missionfile::write(&plan, GENERATOR);
+                let text = missionfile::write(&plan, generator);
                 let error = write_synced(&file, text.as_bytes()).err();
                 // Said once until it works again.
                 if error.is_some() != said {
                     said = error.is_some();
                     let _ = failed_tx.send(error.map(|e| format!("The plan couldn't be kept for the next run: {e}")));
-                    ctx.request_repaint();
+                    wake.now();
                 }
             }
         };
@@ -194,7 +194,7 @@ impl Kept {
     }
 
     /// Each frame: write what changed, a moment later. Something to tell the user, if any.
-    pub fn poll(&mut self, plan: &Plan, ctx: &egui::Context) -> Option<String> {
+    pub fn poll(&mut self, plan: &Plan, wake: &Wake) -> Option<String> {
         let mut problem = None;
         for e in self.failed.iter().flat_map(Receiver::try_iter) {
             self.broken = e.is_some();
@@ -213,7 +213,7 @@ impl Kept {
             if left.is_zero() {
                 self.keep(plan);
             } else {
-                ctx.request_repaint_after(left);
+                wake.after(left);
             }
         }
         problem
@@ -299,7 +299,7 @@ mod tests {
 
     fn open(file: &Path) -> (Plan, Kept, Option<String>) {
         let mut plan = Plan::default();
-        let (kept, problem) = Kept::start(Some(file.into()), &egui::Context::default()).restore(&mut plan);
+        let (kept, problem) = Kept::start(Some(file.into()), "MCS", &Wake::default()).restore(&mut plan);
         (plan, kept, problem)
     }
 

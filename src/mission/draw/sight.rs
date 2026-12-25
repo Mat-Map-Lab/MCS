@@ -12,8 +12,8 @@ use super::{CASING, Now, casing, track};
 use crate::camera::world;
 use crate::map_world::Track;
 use crate::mission::flown_path::Point;
-use crate::mission::gcs_ui::{Station, short_time, status_label};
-use crate::mission::los::{self, Found, KINDS, Kind, Los, Spot, Stretch};
+use crate::mission::gcs_ui::{los_color, short_time, site_color, status_label};
+use crate::mission::los::{Found, KINDS, Kind, Los, Spot, Station, Stretch};
 use crate::mission::spline::continuous;
 use crate::theme::{self, Theme};
 use crate::units::{self, Quantity, Units};
@@ -38,7 +38,7 @@ pub struct Sight {
 
 fn color(k: Kind, t: &Theme) -> Color32 {
     match k {
-        Kind::Of(s) => los::color(s),
+        Kind::Of(s) => los_color(s),
         Kind::Overlap => t.los_overlap,
     }
 }
@@ -80,7 +80,7 @@ impl Sight {
                 pointer,
             };
         };
-        let spot = pointer.and_then(|p| f.spot(p, NEAR, flat, |p| place(project, p)));
+        let spot = pointer.and_then(|p| f.spot(p.into(), NEAR, flat, |p| place(project, p).map(Into::into)));
         let live = los.report().map_or(&[][..], |r| &r.live);
         let on_map = |p: &Point| (world(p.0.0, p.0.1), p.1);
         for (i, top) in f.checked.tops.iter().enumerate() {
@@ -88,10 +88,10 @@ impl Sight {
             let now = live.get(i).copied().flatten().map(|l| l.status);
             // Not known: none, rather than one that says something.
             if let Some((to, s)) = vehicle.zip(now).filter(|(_, s)| *s != LosStatus::Unknown) {
-                rays.push((top, to, los::color(s)));
+                rays.push((top, to, los_color(s)));
             }
             if let Some((spot, s)) = spot.as_ref().and_then(|p| Some((p, p.status.get(i)?))) {
-                rays.push((top, on_map(&spot.at), los::color(*s)));
+                rays.push((top, on_map(&spot.at), los_color(*s)));
             }
         }
         Self { rays, spot, flat, pointer }
@@ -128,7 +128,7 @@ impl Sight {
         let mut stations: Vec<Rect> = Vec::new();
         for (site, top) in los.sites().iter().zip(&f.checked.tops).filter(|(s, _)| s.station != Station::Home) {
             if let Some(p) = top.as_ref().and_then(|p| place(project, p)).filter(|p| clip.contains(*p)) {
-                let r = tag(p, &site.name, site.color, tags);
+                let r = tag(p, &site.name, site_color(site), tags);
                 stations.push(r);
                 if tags {
                     titles.push((r, format!("{}: a ground station's antenna (Antenna LOS; MISSION > GCS)", site.name)));
@@ -231,7 +231,10 @@ fn tip(painter: &Painter, pointer: Pos2, los: &Los, spot: &Spot, t: &Theme) {
     };
     let title = painter.layout_no_wrap(title, theme::bold(12.0), t.text);
     let text = |s: &str| painter.layout_no_wrap(s.into(), eframe::egui::FontId::proportional(12.0), t.text);
-    let rows: Vec<_> = rows.into_iter().map(|(s, l)| (s.color, *l, text(&s.name), text(status_label(*l)))).collect();
+    let rows: Vec<_> = rows
+        .into_iter()
+        .map(|(s, l)| (site_color(s), *l, text(&s.name), text(status_label(*l))))
+        .collect();
     let names = rows.iter().map(|r| r.2.size().x).fold(60.0, f32::max);
     let wide = rows.iter().map(|r| 7.0 + names + 20.0 + r.3.size().x).fold(title.size().x, f32::max);
     let size = vec2(wide, 20.0 + ROW * rows.len() as f32) + vec2(2.0, 1.5) * PAD;
@@ -253,7 +256,7 @@ fn tip(painter: &Painter, pointer: Pos2, los: &Los, spot: &Spot, t: &Theme) {
         painter.rect_filled(Rect::from_center_size(Pos2::new(from.x + 1.5, y), vec2(3.0, 14.0)), 0.0, edge);
         let left = |x: f32, h: f32| Align2::LEFT_CENTER.anchor_size(Pos2::new(from.x + x, y), vec2(0.0, h)).min;
         painter.galley(left(7.0, name.size().y), name, t.text);
-        painter.circle_filled(Pos2::new(from.x + 7.0 + names + 10.0, y), 4.0, los::color(status));
+        painter.circle_filled(Pos2::new(from.x + 7.0 + names + 10.0, y), 4.0, los_color(status));
         painter.galley(left(7.0 + names + 20.0, label.size().y), label, t.text);
     }
 }

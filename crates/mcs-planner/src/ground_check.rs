@@ -18,9 +18,8 @@ use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
 use super::radii::mission_radii;
 use super::terrain_legs::*;
-use crate::heights::HeightSource;
 use crate::plan::{Item, get_field};
-use crate::platform::{Next, Worker};
+use mcs_platform::{Next, Worker};
 
 // ---------------------------------------------------------------- the ground, looked up
 
@@ -119,8 +118,29 @@ impl Heights {
     }
 }
 
+/// Where ground heights come from.
+pub trait GroundSource: Send + Sync {
+    /// The ground at one point, for the mission; a missing square is downloaded. Reads files: not
+    /// for the UI thread.
+    fn lookup(&self, lat: f64, lon: f64) -> Terrain;
+    /// The same as chosen for the maps, which may be another terrain; `fetch`: a missing square is
+    /// downloaded. Reads files too.
+    fn ground(&self, lat: f64, lon: f64, fetch: bool) -> Terrain {
+        let _ = fetch;
+        self.lookup(lat, lon)
+    }
+    /// What `lookup` reads, in order.
+    fn datasets(&self) -> (TerrainDataset, Option<TerrainDataset>) {
+        (TerrainDataset::Srtm, None)
+    }
+    /// Goes up when `lookup` may now answer something else: another folder or another terrain.
+    fn changes(&self) -> u64 {
+        0
+    }
+}
+
 struct Shared {
-    source: Arc<dyn HeightSource>,
+    source: Arc<dyn GroundSource>,
     heights: Mutex<Heights>,
     /// Looks up what is wanted; started with the first that is.
     worker: Mutex<Option<Worker>>,
@@ -134,7 +154,7 @@ pub struct Ground(Arc<Shared>);
 
 impl Ground {
     /// `wake`: heights arrived (called from the thread, at most ~10 times a second).
-    pub fn new(source: Arc<dyn HeightSource>, wake: impl Fn() + Send + Sync + 'static) -> Self {
+    pub fn new(source: Arc<dyn GroundSource>, wake: impl Fn() + Send + Sync + 'static) -> Self {
         let (heights, worker, revision) = Default::default();
         Self(Arc::new(Shared {
             source,
@@ -680,7 +700,7 @@ pub struct GroundCheck {
 
 impl GroundCheck {
     /// `wake`: a new result, or new heights (`ground().revision()`).
-    pub fn new(source: Arc<dyn HeightSource>, wake: impl Fn() + Send + Sync + 'static) -> Self {
+    pub fn new(source: Arc<dyn GroundSource>, wake: impl Fn() + Send + Sync + 'static) -> Self {
         let (jobs, wake): (Arc<Jobs>, Arc<dyn Fn() + Send + Sync>) = (Arc::default(), Arc::new(wake));
         let (j, w) = (jobs.clone(), wake.clone());
         let ground = Ground::new(source, move || {
@@ -767,7 +787,6 @@ mod tests {
     use super::super::terrain_legs::fixtures::*;
     use super::*;
     use crate::plan::{RELATIVE, TERRAIN};
-    use crate::tiles::TileSource;
 
     fn spot(lat: f64, lon: f64, along: f64) -> Spot {
         Spot {
@@ -911,17 +930,7 @@ mod tests {
         gone: bool,
     }
 
-    impl TileSource for Fake {
-        fn load(&self, _: &str, _: u32, _: u32, _: u32) -> Option<Vec<u8>> {
-            None
-        }
-    }
-
-    impl HeightSource for Fake {
-        fn look_at(&self, _: f64, _: f64, _: f64) {}
-        fn revision(&self) -> u64 {
-            0
-        }
+    impl GroundSource for Fake {
         fn lookup(&self, _: f64, lon: f64) -> Terrain {
             match lon {
                 _ if self.gone => Terrain::Offline,
@@ -929,15 +938,6 @@ mod tests {
                 x if x > -86.95 => Terrain::Height(400.0),
                 _ => Terrain::Height(100.0),
             }
-        }
-        fn ground(&self, lat: f64, lon: f64, _: bool) -> Terrain {
-            self.lookup(lat, lon)
-        }
-        fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
-            self
-        }
-        fn as_tiles(self: Arc<Self>) -> Arc<dyn TileSource> {
-            self
         }
     }
 
