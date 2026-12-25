@@ -54,7 +54,10 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             if [ -n "$files" ] && ! grep -qvE '^(site/|\.agents/.*\.md$|(AGENTS|CLAUDE)\.md$)' <<< "$files"; then app=false; fi
-            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|Cargo\.toml$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
+            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
+            # Of Cargo.toml only what the packages are made from: not every dependency update builds them.
+            packaging() { git show "$1:Cargo.toml" | awk '/^\[/ { keep = /^\[(package\.metadata|profile\.(release|dist))[].]/ } keep'; }
+            if [ "$(packaging HEAD^1)" != "$(packaging HEAD)" ]; then packages=true; fi
           fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
@@ -149,29 +152,6 @@ jobs:
     with:
       trial: true
 
-  # A program to try: download it from the run's page (`windows`, when the packages are built).
-  try-it:
-    name: Windows program
-    needs: changes
-    if: ${{ needs.changes.outputs.app != 'false' && needs.changes.outputs.packages != 'true' }}
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo build --release --locked
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mcs-windows
-          path: |
-            target/release/mcs.exe
-            LICENSE
-            THIRD-PARTY-NOTICES.txt
-          retention-days: 14
-
   notices:
     name: Third-party notices
     needs: changes
@@ -191,7 +171,7 @@ jobs:
   check:
     name: check
     if: ${{ always() }}
-    needs: [changes, agents, lint, rust, browser, packages, try-it, notices]
+    needs: [changes, agents, lint, rust, browser, packages, notices]
     runs-on: ubuntu-latest
     steps:
       - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
