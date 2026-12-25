@@ -24,7 +24,8 @@ the code.
 - XInput and raw HID, not Windows.Gaming.Input: that stops reporting while MCS isn't focused,
   freezing the sticks at their last place.
 - Off at every start. On only for one vehicle on one link: setup valid and fitting its devices,
-  every device plugged in and heard, RC ranges known, sticks centered and levers at idle.
+  every device plugged in and heard, every bound axis read (an unread one isn't centered:
+  `PadState::unread`), RC ranges known, sticks centered and levers at idle.
 - Off by itself when a device, the link or the vehicle goes, the setup changes, a "Joystick off"
   button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub: neutral) a
   few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME. Closing the
