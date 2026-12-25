@@ -701,6 +701,16 @@ impl VehicleState {
         });
     }
 
+    /// Note a text of the autopilot, whole (`texts.rs`): its banner names the board and the firmware.
+    pub(crate) fn heard_text(&mut self, text: &str) {
+        if let Some(board) = board_from_banner(text) {
+            self.board = Some(board);
+        }
+        if self.firmware_version.is_none() {
+            self.firmware_version = FirmwareVersion::from_banner(text);
+        }
+    }
+
     /// Apply one message from this vehicle's autopilot component.
     pub fn update(&mut self, _header: &MavHeader, msg: &MavMessage) {
         match msg {
@@ -723,16 +733,6 @@ impl VehicleState {
                 // The authoritative answer: replaces a version read from the banner text.
                 if let Some(v) = FirmwareVersion::from_autopilot_version(av.flight_sw_version, &av.flight_custom_version) {
                     self.firmware_version = Some(v);
-                }
-            }
-            MavMessage::STATUSTEXT(st) => {
-                let text = String::from_utf8_lossy(&st.text[..]);
-                let text = text.trim_end_matches('\0');
-                if let Some(board) = board_from_banner(text) {
-                    self.board = Some(board);
-                }
-                if self.firmware_version.is_none() {
-                    self.firmware_version = FirmwareVersion::from_banner(text);
                 }
             }
             MavMessage::ATTITUDE(a) => {

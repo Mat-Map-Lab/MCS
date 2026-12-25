@@ -14,6 +14,7 @@ use mcs_vehicle::hub::{Hub, HubEvent};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
 use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::readouts::ReadoutValue;
 use mcs_vehicle::vehicle::AirspeedSource;
 
 #[test]
@@ -781,4 +782,74 @@ fn a_log_that_cannot_be_read_leaves_the_link_open() {
     let status = hub.link_status();
     assert!(status.connected && !status.playback, "{status:?}");
     hub.disconnect();
+}
+
+/// A text longer than one STATUSTEXT reaches the Messages, the readouts, the logic functions and
+/// the banner whole and once; one whose last piece is lost comes out as far as it was heard, also
+/// when the vehicle says nothing more.
+#[test]
+fn a_long_text_arrives_whole() {
+    let events: Arc<Mutex<Vec<HubEvent>>> = Arc::default();
+    let ev = events.clone();
+    let hub = Hub::new(move |e| ev.lock().unwrap().push(e));
+    let vehicle = fake_vehicle(listen(&hub));
+    let h = MavHeader {
+        system_id: 7,
+        component_id: 1,
+        sequence: 0,
+    };
+    let heartbeat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        ..Default::default()
+    });
+    hub.watch_sources(vec!["lastMessage".into()]);
+    assert!(wait_for(Duration::from_secs(5), || {
+        vehicle.send(&h, &heartbeat).unwrap();
+        !hub.vehicle_ids().is_empty()
+    }));
+    let say = |id: u16, pieces: &[&str]| {
+        for (i, p) in pieces.iter().enumerate() {
+            let text = apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
+                text: (*p).into(),
+                id,
+                chunk_seq: i as u8,
+            };
+            vehicle.send(&h, &MavMessage::STATUSTEXT(text)).unwrap();
+        }
+    };
+    let heard = || -> Vec<String> {
+        let texts = events.lock().unwrap();
+        texts
+            .iter()
+            .filter_map(|e| if let HubEvent::StatusText(s) = e { Some(s.text.clone()) } else { None })
+            .collect()
+    };
+    let last = || match hub.vehicle_snapshot(7).unwrap().sources.get("lastMessage") {
+        Some(ReadoutValue::Text(t)) => t.clone(),
+        _ => String::new(),
+    };
+
+    // The board's id is cut in two.
+    let banner = "A-Flight-Controller-With-A-Long-Name 0035003B 34395106 35333839";
+    say(3, &[&banner[..50], &banner[50..]]);
+    assert!(wait_for(Duration::from_secs(5), || heard().len() == 1), "{:?}", heard());
+    assert_eq!(heard(), [banner]);
+    assert_eq!(last(), banner);
+    assert_eq!(hub.vehicle_snapshot(7).unwrap().board.as_deref(), Some(banner));
+    assert_eq!(hub.recent_texts(7, Duration::from_secs(10)), [banner]);
+
+    let long = "PreArm: ".to_string() + &"x".repeat(100);
+    say(4, &[&long[..50], &long[50..100], &long[100..]]);
+    say(0, &["Hello GCS"]);
+    assert!(wait_for(Duration::from_secs(5), || heard().len() == 3), "{:?}", heard());
+    assert_eq!(heard()[1..], [long.clone(), "Hello GCS".into()]);
+
+    // Its last piece never comes, nor anything else.
+    say(5, &[&long[..50]]);
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(heard().len(), 3, "it waits for the rest");
+    assert!(wait_for(Duration::from_secs(6), || heard().len() == 4), "{:?}", heard());
+    assert_eq!((heard()[3].as_str(), last().as_str()), (&long[..50], &long[..50]));
 }
