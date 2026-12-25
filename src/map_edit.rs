@@ -181,8 +181,8 @@ enum Drag {
     },
     Station(u32, LatLon),
     Runway(u32, End, LatLon),
-    /// Of the screen: a box's corner, or a lasso's points.
-    Box(Pos2),
+    /// Of the screen: a box's two corners, or a lasso's points.
+    Box(Pos2, Pos2),
     Lasso(Vec<Pos2>),
 }
 
@@ -534,7 +534,7 @@ impl MissionLayer {
             return false;
         }
         if let Some(p) = response.interact_pointer_pos() {
-            self.dragged(ui, plan, space, p, response.drag_stopped(), m.command);
+            self.dragged(plan, space, p, response.drag_stopped(), m.command);
         }
         if response.drag_stopped() {
             self.drag = None;
@@ -633,8 +633,8 @@ impl MissionLayer {
         plan.end_live();
         self.drag = match self.area {
             Some(Area::Lasso) => Some(Drag::Lasso(vec![from])),
-            Some(Area::Box) => Some(Drag::Box(from)),
-            None => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from))),
+            Some(Area::Box) => Some(Drag::Box(from, from)),
+            None => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from, from))),
         };
     }
 
@@ -686,7 +686,7 @@ impl MissionLayer {
         }
     }
 
-    fn dragged(&mut self, ui: &egui::Ui, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, add: bool) {
+    fn dragged(&mut self, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, add: bool) {
         let live = self.live();
         let ground = (space.ground)(p);
         let Some(drag) = &mut self.drag else { return };
@@ -741,10 +741,10 @@ impl MissionLayer {
                     plan.move_runway_end(*id, *end, at, Some(live));
                 }
             }
-            Drag::Box(from) => {
-                let r = Rect::from_two_pos(*from, p);
-                outline(&ui.painter_at(space.rect), vec![r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()]);
+            Drag::Box(from, to) => {
+                *to = p;
                 if stopped {
+                    let r = Rect::from_two_pos(*from, p);
                     self.select_inside(plan, add, |s| r.contains(s));
                 }
             }
@@ -752,7 +752,6 @@ impl MissionLayer {
                 if line.last().is_none_or(|l| l.distance(p) > 3.0) {
                     line.push(p);
                 }
-                outline(&ui.painter_at(space.rect), line.clone());
                 if stopped {
                     let line = std::mem::take(line);
                     self.select_inside(plan, add, |s| inside(&line, s));
@@ -847,6 +846,16 @@ impl MissionLayer {
         if let Some(p) = s.graph.and_then(|at| (space.screen)(world(at.0, at.1), ground(at))) {
             painter.circle_filled(p, 8.0, Color32::from_black_alpha(153));
             painter.circle(p, 6.0, theme::of(painter.ctx()).accent, Stroke::new(2.0, Color32::WHITE));
+        }
+        // Here, not where the mouse is read: the map is painted after that, over it.
+        match &self.drag {
+            Some(Drag::Box(from, to)) => {
+                let r = Rect::from_two_pos(*from, *to);
+                painter.rect_filled(r, 0.0, theme::of(painter.ctx()).accent.gamma_multiply(0.15));
+                outline(painter, vec![r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()]);
+            }
+            Some(Drag::Lasso(line)) => outline(painter, line.clone()),
+            _ => {}
         }
     }
 }
@@ -943,9 +952,6 @@ fn markers(set: &mut MarkerSet, grips: &[Grip], plan: &Plan, color: Color32, dot
 /// What a box or lasso goes round.
 fn outline(painter: &Painter, points: Vec<Pos2>) {
     let accent = theme::of(painter.ctx()).accent;
-    if let [a, _, c, _] = points[..] {
-        painter.rect_filled(Rect::from_two_pos(a, c), 0.0, accent.gamma_multiply(0.15));
-    }
     painter.add(egui::Shape::closed_line(points.clone(), Stroke::new(3.5, Color32::from_black_alpha(140))));
     painter.add(egui::Shape::closed_line(points, Stroke::new(1.5, accent)));
 }
