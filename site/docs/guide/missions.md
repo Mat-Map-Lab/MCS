@@ -211,6 +211,8 @@ nearer end.
 For a glide path, pick the runway on the **RWY** tab and type an **Approach angle**, 3° for example. Each
 direction has its own, so 09 and 27 can differ. The waypoints on that side of the runway then get their
 altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
+On a 3D map, the dashed approach line climbs from the aim point at this angle; with no angle, it lies on
+the ground.
 
 **Aim point** is where on the runway the path leads to, counted from the end you land over: the runway's
 start, 1/4 or 1/3 of the way down, its midpoint, or its end. **Elevation** says how high the path is there,
