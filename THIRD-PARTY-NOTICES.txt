@@ -1711,6 +1711,11 @@ windows-collections 0.3.2 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-core 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-core 0.62.2 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
@@ -1721,7 +1726,17 @@ windows-future 0.3.2 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-implement 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-implement 0.60.2 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-interface 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
@@ -1746,7 +1761,17 @@ windows-numerics 0.3.1 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-result 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-result 0.4.1 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-strings 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
