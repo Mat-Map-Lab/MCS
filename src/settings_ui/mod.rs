@@ -60,6 +60,13 @@ fn groups() -> Vec<Group> {
             label: "Display",
             pages: vec![
                 page(
+                    "hud",
+                    "AHRS / HUD",
+                    "Move, resize, show or hide the HUD's elements",
+                    crate::hud::editor::Editor::default(),
+                )
+                .find("layout horizon tapes airspeed altitude user items"),
+                page(
                     "adsb",
                     "ADS-B traffic",
                     "Aircraft on the Flight Map: on / off, icons, range, altitude, types",

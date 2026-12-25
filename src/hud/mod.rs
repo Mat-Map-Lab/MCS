@@ -3,6 +3,7 @@
 //! attitude is carried on between messages, so the horizon turns smoothly at any rate they come in.
 
 pub mod draw;
+pub mod editor;
 pub mod items;
 pub mod layout;
 mod pen;
@@ -13,7 +14,7 @@ pub mod tapes;
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, CursorIcon, Id, Rect, Sense};
+use eframe::egui::{self, CursorIcon, Id, Rect, Sense, Vec2};
 use mcs_util::local_time::{self, LocalTime};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::playback::PlaybackStatus;
@@ -23,6 +24,7 @@ use self::draw::{Look, Scene};
 use self::layout::{Element, Kind};
 use self::smooth::Smooth;
 use self::tapes::LimitSpeeds;
+use crate::dock::{Place, Screen};
 use crate::messages::Message;
 use crate::motion::{self, Attitude, Fix, Motion};
 use crate::params::Params;
@@ -105,8 +107,11 @@ impl Hud {
     }
 
     /// The panel; the detail clicked on it, if one was.
-    pub fn ui(&self, ui: &mut egui::Ui, v: Option<&VehicleState>, message: Option<&Message>) -> Option<Panel> {
+    pub fn ui(&self, ui: &mut egui::Ui, at: &Place, v: Option<&VehicleState>, message: Option<&Message>) -> Option<Panel> {
         let (rect, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+        if at.copy.is_empty() && at.screen == Screen::Flight {
+            ui.ctx().data_mut(|d| d.insert_temp(main_size(), rect.size()));
+        }
         self.show(ui, rect, v, message, Behind::Horizon)
     }
 
@@ -116,8 +121,40 @@ impl Hud {
     }
 
     fn show(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, behind: Behind) -> Option<Panel> {
-        self.drawn.set(true);
+        self.want();
         let ctx = ui.ctx();
+        let look = Look::saved();
+        let (scene, moving) = self.scene(ctx, v, message, behind, &look);
+        let u = layout::unit(rect.size());
+        let drawn = draw::draw(&ui.painter_at(rect), rect, u, &look, &scene);
+        if moving {
+            ctx.request_repaint();
+        }
+        // The clock, and what goes away after a while.
+        ctx.request_repaint_after(Duration::from_secs(1));
+        let mut clicked = None;
+        for (i, r) in drawn {
+            let Some(p) = detail(&look.widgets[i].kind) else { continue };
+            let r = ui.interact(r.intersect(rect), ui.scope_id().with(("hud", i)), Sense::click());
+            if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                clicked = Some(p);
+            }
+        }
+        clicked
+    }
+
+    /// It is drawn in this frame.
+    fn want(&self) {
+        self.drawn.set(true);
+    }
+
+    /// The size of the HUD on FLIGHT when it was last drawn.
+    fn main_size(ctx: &egui::Context) -> Option<Vec2> {
+        ctx.data(|d| d.get_temp(main_size()))
+    }
+
+    /// What it shows now, and whether that is still moving.
+    fn scene<'a>(&self, ctx: &egui::Context, v: Option<&'a VehicleState>, message: Option<&'a Message>, behind: Behind, look: &Look) -> (Scene<'a>, bool) {
         let now = Instant::now();
         let smooth = motion::hud_smoothing();
         let (angles, attitude_only) = match behind {
@@ -134,7 +171,6 @@ impl Hud {
             (heading, path) = s.update(heading, path, now, rate.unwrap_or(1.0) as f32, rate.is_some());
             moving |= s.moving;
         }
-        let look = Look::saved();
         let scene = Scene {
             v,
             angles,
@@ -153,22 +189,7 @@ impl Hud {
             editing: false,
             sample: false,
         };
-        let u = layout::unit(rect.size());
-        let drawn = draw::draw(&ui.painter_at(rect), rect, u, &look, &scene);
-        if moving {
-            ctx.request_repaint();
-        }
-        // The clock, and what goes away after a while.
-        ctx.request_repaint_after(Duration::from_secs(1));
-        let mut clicked = None;
-        for (i, r) in drawn {
-            let Some(p) = detail(&look.widgets[i].kind) else { continue };
-            let r = ui.interact(r.intersect(rect), ui.scope_id().with(("hud", i)), Sense::click());
-            if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
-                clicked = Some(p);
-            }
-        }
-        clicked
+        (scene, moving)
     }
 }
 
@@ -184,6 +205,10 @@ fn detail(k: &Kind) -> Option<Panel> {
         Kind::Own(Element::Vibe) => Some(Panel::Vibe),
         _ => None,
     }
+}
+
+fn main_size() -> Id {
+    Id::unique("hud main size")
 }
 
 fn opened() -> Id {

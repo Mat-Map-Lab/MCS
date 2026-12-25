@@ -705,7 +705,7 @@ impl App {
                 }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
-                    if let Some(p) = hud.ui(ui, v, message.as_ref()) {
+                    if let Some(p) = hud.ui(ui, at, v, message.as_ref()) {
                         hud::open(ui.ctx(), p);
                     }
                 }
