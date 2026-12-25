@@ -1,11 +1,11 @@
 //! Terrain elevation from the AWS Open Data "Terrain Tiles" (Mapzen's Terrarium PNGs): the other
 //! terrain source next to SRTM ([`crate::srtm`]), chosen on SYSTEM > Settings
-//! ([`crate::terrain_source`]). The web planner reads the same tiles (src/web/terrain.ts).
+//! ([`crate::terrain_source`]).
 //!
 //! The tiles are 256 px Web Mercator PNGs, elevation in m = R·256 + G + B/256 − 32768 (Terrarium,
 //! tilezen/joerd docs/formats.md), sea floor included. They mix SRTM with other national
 //! elevation models (USGS 3DEP in the US: bare ground, ~10 m). Point lookups read level
-//! [`LOOKUP_LEVEL`] (~38 m pixels at the equator, as the web planner); the Terrain overlay reads
+//! [`LOOKUP_LEVEL`] (~38 m pixels at the equator); the Terrain overlay reads
 //! the level it draws, pixel for pixel.
 //!
 //! Tiles are downloaded only when a lookup asks for it (`fetch`), a few at a time, and kept in the
@@ -28,7 +28,7 @@ pub const LOOKUP_LEVEL: u32 = 12;
 pub const MAX_LEVEL: u32 = 15;
 pub const TILE_PX: usize = 256;
 /// Below this it is sea, not land (the lowest land, the Dead Sea shore, is about −430 m):
-/// answered as SRTM answers the ocean (sea level). As the web planner (web/terrain.ts).
+/// answered as SRTM answers the ocean (sea level).
 pub const SEA_BELOW: f32 = -500.0;
 /// Decoded tiles kept in memory (256 KB each).
 const KEEP: usize = 128;

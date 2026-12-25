@@ -6,8 +6,7 @@
 //! administrator's [`policy`]), holds back a server that refused requests or a network that
 //! failed ([`backoff`]), and sends it through the one HTTP agent with the honest User-Agent, the
 //! service's timeouts and the proxy ([`proxy`]). No other code builds an HTTP client:
-//! `tests/one_gate.rs` fails the build if one does. The web planner (`mcs-web`) never depends on
-//! this crate.
+//! `tests/one_gate.rs` fails the build if one does.
 //!
 //! Vehicle links, the phone / LAN server, local SITL and plugins are not outside services and
 //! never pass through here: going offline never touches them.

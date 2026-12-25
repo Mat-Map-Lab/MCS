@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mat-Map-Lab/MCS"
-description = "MCS mission data: the mission model, the command catalog, .mission, .waypoints and KML files; no I/O, so the web planner runs it as WebAssembly"
+description = "MCS mission data: the mission model, the command catalog, .mission, .waypoints and KML files; no I/O, so a browser build can run it as WebAssembly"
 
 [dependencies]
 mcs-util = { path = "../mcs-util" }
