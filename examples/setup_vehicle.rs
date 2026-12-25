@@ -24,6 +24,8 @@ pub struct World {
     pub armed: bool,
     /// Degrees.
     pub attitude: [f32; 2],
+    /// ATTITUDE stops, the rest goes on.
+    pub no_attitude: bool,
     pub rc: [u16; 16],
     /// The outputs, µs.
     pub servo: [u16; 8],
@@ -68,6 +70,7 @@ impl World {
             params: parse(params),
             armed: false,
             attitude: [0.0; 2],
+            no_attitude: false,
             rc,
             servo: [0; 8],
             test: None,
@@ -296,6 +299,9 @@ fn stream(w: &World) -> Vec<MavMessage> {
             ..Default::default()
         }),
     ];
+    if w.no_attitude {
+        all.retain(|m| !matches!(m, MavMessage::ATTITUDE(_)));
+    }
     if w.accel.is_some_and(|p| p == 1) {
         all.push(accel_message(1.0));
     }
