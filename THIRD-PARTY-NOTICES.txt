@@ -1431,7 +1431,7 @@ tinystr 0.8.5 (Rust crate)
   Source: https://github.com/unicode-org/icu4x
   License files: LICENSE [T109]
 
-tokio 1.54.1 (Rust crate)
+tokio 1.54.2 (Rust crate)
   License: MIT
   Source: https://github.com/tokio-rs/tokio
   License files: LICENSE [T189]
