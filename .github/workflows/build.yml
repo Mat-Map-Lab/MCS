@@ -78,7 +78,7 @@ jobs:
     name: Windows update from 0.10.0
     needs: windows
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -91,14 +91,14 @@ jobs:
       - name: Install this version over it
         timeout-minutes: 6
         run: packaging/windows/test.ps1 -Phase update -Package package -Out pictures
-      - name: Start it
-        timeout-minutes: 6
+      - name: Look at its screens
+        timeout-minutes: 15
         run: packaging/windows/test.ps1 -Phase start -Package package -Out pictures
       - name: Uninstall it
         timeout-minutes: 6
         run: packaging/windows/test.ps1 -Phase remove -Package package -Out pictures
-      - name: Start the portable one
-        timeout-minutes: 6
+      - name: Look at the portable one's screens
+        timeout-minutes: 15
         run: packaging/windows/test.ps1 -Phase portable -Package package -Out pictures
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -111,7 +111,7 @@ jobs:
     name: Linux packages
     # The oldest Ubuntu GitHub still offers: the packages need its glibc or newer.
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/linux-deps
@@ -138,7 +138,7 @@ jobs:
       - name: Build (.deb, .rpm)
         run: node scripts/package.mjs deb rpm
       # Beside Mono, which Mission Planner's users have, and whose compiler is /usr/bin/mcs too.
-      - name: The .deb installs beside Mono, and MCS starts
+      - name: The .deb installs beside Mono, and its screens are as they should be
         run: |
           mkdir -p pictures
           sudo apt-get update -qq
@@ -146,10 +146,11 @@ jobs:
           mono=$(sha256sum /usr/bin/mcs)
           sudo apt-get install -y ./target/package/deb/*.deb
           [ "$(sha256sum /usr/bin/mcs)" = "$mono" ]
-          sh packaging/linux/test.sh "$PWD/pictures/deb.png"
-      - name: Each package updates MCS 0.10.0, and starts (Ubuntu, Fedora)
+          sh packaging/linux/test.sh "$PWD/pictures/deb"
+      - name: Each package updates MCS 0.10.0, and its screens too (Ubuntu, Fedora)
         run: |
-          try() { docker run --rm -v "$PWD:/mcs" -w /mcs "$1" sh packaging/linux/test-upgrade.sh "./$2" "/mcs/pictures/$3.png"; }
+          node=$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")
+          try() { docker run --rm -v "$PWD:/mcs" -v "$node:/node:ro" -w /mcs "$1" sh -c 'PATH="$PATH:/node/bin" exec sh packaging/linux/test-upgrade.sh "$@"' - "./$2" "/mcs/pictures/$3"; }
           try ubuntu:22.04 target/package/deb/*.deb deb-update
           try fedora:43 target/package/rpm/*.rpm rpm-update
       - uses: actions/upload-artifact@v7

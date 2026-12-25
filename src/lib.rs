@@ -44,6 +44,7 @@ pub mod mission_ui;
 pub mod motion;
 pub mod net_ui;
 pub mod old_app;
+pub mod on_screen;
 pub mod params;
 pub mod plan;
 pub mod platform;
@@ -163,6 +164,8 @@ pub struct Options {
     pub scale: Option<f32>,
     /// Save a picture of the window a few seconds after start, and close.
     pub screenshot: Option<PathBuf>,
+    /// And the texts in it to this file.
+    pub texts: Option<PathBuf>,
     /// Clicks to do before that (`--do`).
     pub script: Option<script::Script>,
 }
@@ -279,6 +282,9 @@ struct App {
     vsync: bool,
     adapter: String,
     screenshot: Option<PathBuf>,
+    texts: Option<PathBuf>,
+    /// Followed for `texts` and `script`.
+    on_screen: on_screen::OnScreen,
     script: Option<script::Script>,
     started: std::time::Instant,
     /// Mean time between frames, ms; 0 at rest.
@@ -422,6 +428,12 @@ impl App {
             adapter: format!("{} ({:?})", info.name, info.backend),
             view_given: o.camera.is_some() && had_plan,
             screenshot: o.screenshot,
+            on_screen: if o.texts.is_some() || o.script.is_some() {
+                on_screen::OnScreen::follow(&cc.egui_ctx)
+            } else {
+                on_screen::OnScreen::default()
+            },
+            texts: o.texts,
             script: o.script,
             started: std::time::Instant::now(),
             frame_ms: 0.0,
@@ -1056,7 +1068,7 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
 impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
-            s.feed(input);
+            s.feed(input, &self.on_screen);
         }
         if self.guards.may_run(Part::EditMenu, std::time::Instant::now(), ctx.cumulative_frame_nr())
             && guard::catch(Part::EditMenu, || edit_menu::feed(ctx, input)).is_none()
@@ -1156,9 +1168,15 @@ impl eframe::App for App {
                 .map_or(self.started.elapsed() > Duration::from_secs(8), script::Script::is_done);
             if ready {
                 let path = self.screenshot.take().unwrap_or_default();
+                let (texts, on_screen) = (self.texts.take(), self.on_screen.clone());
                 let close = ctx.clone();
                 ctx.request_screenshot(move |shot| {
                     save_png(&path, &shot);
+                    if let Some(file) = &texts
+                        && let Err(e) = on_screen.save(file)
+                    {
+                        log::error!("the texts on screen were not saved in {}: {e}", file.display());
+                    }
                     close.send_viewport_cmd(egui::ViewportCommand::Close);
                 });
             }

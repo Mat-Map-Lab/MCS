@@ -30,6 +30,8 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
 - **Linux** (.deb, .rpm; `[package.metadata]` in `Cargo.toml`; no AppImage): the program is
   `/usr/lib/MCS/mcs`, its command `mcs-gcs`, because `/usr/bin/mcs` is Mono's C# compiler: a package must
   never own that file. `packaging/linux/test.sh` tries an installed one in CI.
+- **What a package shows** is checked in CI by `packaging/screens.mjs` (texts, not pixels): a screen, title
+  or default panel renamed in the app is renamed there too. It also runs on a local build.
 - **macOS** (a .dmg per CPU, ad hoc signed): builds are paused for now. Neither has simulators, so
   no source packages.
 

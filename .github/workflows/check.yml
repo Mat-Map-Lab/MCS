@@ -54,7 +54,7 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             files=$(git diff --name-only --no-renames HEAD^1 HEAD)
             if [ -n "$files" ] && ! grep -qvE '^(site/|\.agents/.*\.md$|(AGENTS|CLAUDE)\.md$)' <<< "$files"; then app=false; fi
-            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
+            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|own-files|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
             # Of Cargo.toml only what the packages are made from: not every dependency update builds them.
             packaging() { git show "$1:Cargo.toml" | awk '/^\[/ { keep = /^\[(package\.metadata|profile\.(release|dist))[].]/ } keep'; }
             if [ "$(packaging HEAD^1)" != "$(packaging HEAD)" ]; then packages=true; fi

@@ -174,7 +174,7 @@ pub fn line_height(size: f32) -> f32 {
 /// A panel used as a person would, without a window.
 #[cfg(test)]
 pub mod testing {
-    use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, Rect, Shape, Ui};
+    use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, Rect, Ui};
 
     pub struct Hand {
         pub ctx: egui::Context,
@@ -208,22 +208,7 @@ pub mod testing {
             let mut out = self.ctx.run_ui(input, |ui| panel(ui));
             out.textures_delta.clear();
             self.texts.clear();
-            for s in &out.shapes {
-                self.note(&s.shape, s.clip_rect);
-            }
-        }
-
-        fn note(&mut self, s: &Shape, clip: Rect) {
-            match s {
-                Shape::Vec(all) => all.iter().for_each(|s| self.note(s, clip)),
-                Shape::Text(t) => {
-                    let r = t.galley.rect.translate(t.pos.to_vec2());
-                    if clip.intersects(r) {
-                        self.texts.push((t.galley.text().into(), r));
-                    }
-                }
-                _ => {}
-            }
+            crate::on_screen::each_text(&out.shapes, &mut |t, r| self.texts.push((t.galley.text().into(), r)));
         }
 
         pub fn shows(&self, text: &str) -> bool {
