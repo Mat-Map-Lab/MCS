@@ -295,10 +295,10 @@ export const CATEGORIES: SettingsCategory[] = [
       return t`Mission planning`;
     },
     get hint() {
-      return t`The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool`;
+      return t`The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways`;
     },
     group: "Settings",
-    keys: ["plan.clearance", "plan.tool"],
+    keys: ["plan.clearance", "plan.tool", "plan.runwayDims"],
     defaultOn: true,
   },
   {

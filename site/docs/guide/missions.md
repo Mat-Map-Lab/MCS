@@ -188,21 +188,37 @@ plan file but never sent to the vehicle.
 
 ### Line up on a runway
 
-1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. A dashed line
-   shows the approach.
-2. Right-click a waypoint and choose **Hold on RWY 1's approach**, or pick the runway in the
-   **Runway** column of the table.
+1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. Dashed
+   lines show the approach to each end.
+2. Right-click a waypoint and choose **Hold on RWY 09/27's approach** (with your runway's name), or pick
+   the runway in the **Runway** column of the table.
+
+MCS names the runway as real ones are: the magnetic headings of its two directions, in tens of degrees.
+Each end shows its own number on the map. Turn the runway and the name follows, unless you typed your own
+on the **RWY** tab. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
 
 The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
 the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
-**Reverse** on the **RWY** tab lands the other way and moves them to the other end.
+**Reverse** on the **RWY** tab lands the other way and moves them to the other end. Each end keeps its own
+approach settings.
 
-For a glide path, type an **Approach angle** on the **RWY** tab, 3° for example. The waypoints on the
-approach then get their altitude from it, and keep to it as they slide. Its **Elevation** says how high
-it is at the threshold, and **Frame** what that is measured from: the ground there (Terrain), home (Rel)
-or sea level (Abs). At 0 above the terrain it meets the ground at the threshold; at 15 m it crosses the
-threshold 15 m up. If one side is measured from home and the other isn't, set home first. Waypoints with
-altitudes above terrain don't follow the angle.
+Turn on **Show distances** on the **RWY** tab to see how far each held waypoint is from the runway. The
+maps draw it beside the centerline, like a dimension on a drawing: **WP 7 [600 m]**, measured from the
+nearer end.
+
+For a glide path, pick the runway on the **RWY** tab and type an **Approach angle**, 3° for example. Each
+direction has its own, so 09 and 27 can differ. The waypoints on that side of the runway then get their
+altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
+
+**Aim point** is where on the runway the path leads to, counted from the end you land over: the runway's
+start, 1/4 or 1/3 of the way down, its midpoint, or its end. **Elevation** says how high the path is there,
+and the frame next to it what that is measured from: the ground there (Terrain), home (Rel) or sea level
+(Abs). At 0 above the terrain it meets the ground at the aim point; at 15 m it passes 15 m above it. If one
+side is measured from home and the other isn't, set home first. Waypoints with altitudes above terrain
+don't follow the angle.
+
+A **LAND** or **VTOL_LAND** held on the runway snaps to the aim point of the direction it's flown from: the
+side the waypoint before it is on. It moves with the aim point until you drag it somewhere else.
 
 With two waypoints in a row on the approach, the runway sets the **Bearing** between them (and the
 **Angle**, with an approach angle), so those cells are locked. To change them, edit the runway or

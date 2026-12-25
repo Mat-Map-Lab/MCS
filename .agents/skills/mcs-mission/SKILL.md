@@ -26,7 +26,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
   leg columns: the leg *to* the row. Locks toggle in the table (padlocks) and on the
   PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore`: legs lit on both. A row's `runway` (`mission/runways.ts`) locks
-  it to that approach (and its glide path). Minimal-change solve; home never moves. `locks` are
+  it to its approaches (LAND: aim point). Minimal-change solve; home never moves. `locks` are
   editor state (in `.mission`, stripped by `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
   check: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no

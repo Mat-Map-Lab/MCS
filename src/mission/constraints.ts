@@ -22,6 +22,21 @@ export type { LockAttr };
 export type LegAttr = "dist" | "bearing" | "aoc";
 export const LOCK_ATTRS: readonly LockAttr[] = ["pos", "alt", "dist", "bearing", "aoc"];
 
+/** A glide path: at `alt` (in the point's frame) `at` meters along the line, climbing by `tan` per
+ *  meter back from there; level past it. */
+export interface GlidePath {
+  alt: number;
+  tan: number;
+  at: number;
+}
+/** The glide paths of a runway's two approaches: one for points less than `split` meters along the
+ *  line, flown along it, and one for those farther on, flown back. Undefined: altitudes are free. */
+export interface Glide {
+  split: number;
+  near?: GlidePath;
+  far?: GlidePath;
+}
+
 export interface SolvePoint {
   lat: number;
   lon: number;
@@ -30,9 +45,8 @@ export interface SolvePoint {
   frame: number;
   locks?: readonly LockAttr[];
   /** Held on the great circle through this point at this bearing (°): a runway's extended
-   *  centerline (its approach). `glide`: and on its glide path, which climbs by `tan` per meter
-   *  back from that point, where it is at `alt` (in this point's frame); level past it. */
-  line?: { lat: number; lon: number; bearing: number; glide?: { alt: number; tan: number } };
+   *  centerline (its approaches). `glide`: and on the glide path to the runway's nearer end. */
+  line?: { lat: number; lon: number; bearing: number; glide?: Glide };
   /** Never moved unless an edit sets it (home: it is where the vehicle is, not planned). */
   fixed?: boolean;
 }
@@ -502,17 +516,25 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
       return miss;
     };
     constraints.push({ a: p, b: p, f: (q) => side(q, G4, null), jet });
-    const G = L.glide;
-    if (!G) continue;
+    if (!L.glide) continue;
     // How far ahead along the line it is: how far to the right of the one turned 90° left.
+    const aheadJet = (la: number, lo: number, g: Float64Array, h: Float64Array | null) =>
+      crossTrackJet(L.lat * RAD, L.lon * RAD, la * RAD, lo * RAD, L.bearing * RAD - Math.PI / 2, g, h);
+    // The path of the end it is nearer to where the edit puts it, for the whole solve: it never
+    // jumps over the runway to the other one looking for an altitude.
+    const [la0, lo0] = edit.kind === "drag" && p === ep && !P.fixed && !has(p, "pos") ? [edit.lat, edit.lon] : pos(p);
+    const near = aheadJet(la0, lo0, G4, null) < L.glide.split;
+    const G = near ? L.glide.near : L.glide.far;
+    if (!G) continue;
+    const dir = near ? 1 : -1;
     const above = (q: Pos, g: Float64Array, h: Float64Array | null) => {
       const [la, lo, alt] = q(p);
-      const ahead = crossTrackJet(L.lat * RAD, L.lon * RAD, la * RAD, lo * RAD, L.bearing * RAD - Math.PI / 2, g, h);
-      return { ahead, miss: alt - G.alt + G.tan * Math.min(0, ahead) };
+      const before = dir * (G.at - aheadJet(la, lo, g, h));
+      return { before, miss: alt - G.alt - G.tan * Math.max(0, before) };
     };
     const glideJet = (q: Pos, g: Float64Array, h: Float64Array | null) => {
-      const { ahead, miss } = above(q, G4, h && H4);
-      const k = ahead < 0 ? G.tan : 0;
+      const { before, miss } = above(q, G4, h && H4);
+      const k = before > 0 ? dir * G.tan : 0;
       const sc = [1 / (R * cosLat[p]), 1 / R];
       g.fill(0);
       h?.fill(0);

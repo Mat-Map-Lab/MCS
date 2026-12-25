@@ -106,11 +106,11 @@ describe("plan tools", () => {
     render(<Map />);
     cleanup();
     menu();
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 1's approach/ }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 09\/27's approach/ }));
     expect(held()).toBe(1);
     cleanup();
     menu();
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 1's approach/, checked: true }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Hold on RWY 09\/27's approach/, checked: true }));
     expect(held()).toBeUndefined();
   });
 

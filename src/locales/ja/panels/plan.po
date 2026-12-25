@@ -110,6 +110,10 @@ msgstr "機体の種類、生のP1–P4、行のツール、新しい点のデ�
 msgid "Fence <0>{summary}</0>"
 msgstr "フェンス <0>{summary}</0>"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "目標点での進入角の高さ (隣の基準による)。地形基準で 0 なら、そこで地面に達します。15 なら、その 15 上を通過します"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "ロック中: 高度"
@@ -394,6 +398,10 @@ msgstr "ミッションマップまたは3Dマップの地形をクリックし�
 msgid "Name"
 msgstr "名前"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: elevation frame"
+msgstr "{runwayName}、方向 {direction}: 標高の基準"
+
 #. placeholder {0}: lists[k].length
 #: src/panels/plan/MissionButtons.tsx
 msgid "{0, plural, one {# rally item} other {# rally items}}"
@@ -499,10 +507,6 @@ msgstr "ミッションを書き込むには機体を接続してください"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
 msgstr "{how}: 前のウェイポイントから{angle}°で上昇します。設定もロックもできません。"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} approach angle"
-msgstr "{runwayName} の進入角"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Plugin drawings"
@@ -692,6 +696,11 @@ msgstr "オーバーレイはありません。<0>KMLを読み込む</0>から<1
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, other {{pattern}、ウェイポイント#個}}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "目標点"
+
 #: src/panels/plan/planTools.tsx
 msgctxt "map tool: draw a runway, abbreviated"
 msgid "RWY"
@@ -834,6 +843,10 @@ msgstr "ミッションをエクスポート"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export rally points"
 msgstr "ラリーポイントをエクスポート"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "水平からの進入角。進入経路上に固定されたウェイポイントの高度はこの角度で決まり、目標点でその標高に達します。空欄の場合、高度は自由です"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
@@ -985,6 +998,10 @@ msgstr "ホーム"
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "このサーベイの範囲、パターン、間隔、高度、カメラを編集します(サーベイモード)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "進入経路上に固定された各ウェイポイントから滑走路の近い方の末端までの距離を地図に描画します"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
 msgstr "ロック中: 前のウェイポイントからの距離"
@@ -1054,6 +1071,10 @@ msgstr "矩形選択: 四角形をドラッグし、表示中の全一覧から�
 #: src/panels/plan/GcsPanel.tsx
 msgid "Home is the only ground station. Click the map (or <0>Add on map</0>) to place another crew's, to check where the link can be handed over."
 msgstr "地上局はホームだけです。マップ(または<0>マップで追加</0>)をクリックして別のチームの地上局を配置すると、リンクを引き継げる場所を確認できます。"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "進入角が滑走路上のどこに向かうか (着陸する側の末端から数えて)"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -1176,6 +1197,7 @@ msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rall
 msgstr "ミッションパネルに表示中です。隠すには、パネルで別の一覧(ミッション、フェンス、ラリー…)を表示してください"
 
 #: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Runways"
 msgstr "滑走路"
 
@@ -1278,6 +1300,10 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "経路"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "滑走路の 2 つの着陸方向。それぞれに進入経路があります"
+
 #: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "アンテナの位置。MCSが読み取れる形式(十進度、度分秒、UTM、MGRS)で入力し、Enterで設定します"
@@ -1321,10 +1347,6 @@ msgstr "フレネルゾーンのクリアランス(半径の%)"
 msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 msgstr "{0, plural, other {滑走路 # 本 · 機体には送信されません}}"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
-msgstr "水平からの進入角。進入経路上に固定されたウェイポイントの高度はこの角度で決まり、滑走路末端でその標高に達します。空欄の場合、高度は自由です"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label}({count}個選択中)"
@@ -1359,10 +1381,6 @@ msgstr "生のP1–P4"
 msgid "Export to Google Earth"
 msgstr "Google Earthにエクスポート"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} elevation frame"
-msgstr "{runwayName} の標高の基準"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
 msgstr "線を終了"
@@ -1383,6 +1401,15 @@ msgstr "ミッションマップまたは3Dマップの地形をクリックし�
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "線に沿った帯の幅で、線の両側に半分ずつ。ループと捜索の幅も同じです。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "標高 ({altUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: approach angle"
+msgstr "{runwayName}、方向 {direction}: 進入角"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Rings inside the boundary, each `spacing` inside the last"
 msgstr "境界の内側の環。それぞれ前の環から「間隔」の分だけ内側になります"
@@ -1399,11 +1426,6 @@ msgstr "最長辺に合わせる"
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "この区間は地面に沿います(端が地形基準)。上昇角はロックできません"
 
-#: src/panels/plan/PlanMenu.tsx
-#: src/panels/plan/RunwayPanel.tsx
-msgid "Land the other way: the waypoints held on its approach move to the other end"
-msgstr "逆方向に着陸: 進入経路上に固定されたウェイポイントは反対側の末端に移ります"
-
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading fence {done}/{total}"
 msgstr "フェンスを読み込み中 {done}/{total}"
@@ -1415,6 +1437,11 @@ msgstr "ロック中: 前のウェイポイントからの上昇角"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "プラン全体を別の.missionファイルに保存します。以後「保存」はそのファイルに書き込みます"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "逆方向に着陸: 一方の進入経路上に固定されたウェイポイントはもう一方に移ります。進入角は末端ごとに保たれます"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
@@ -1489,8 +1516,9 @@ msgid "QGroundControl plan"
 msgstr "QGroundControlのプラン"
 
 #: src/panels/plan/RunwayPanel.tsx
-msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
-msgstr "標高の基準。ホーム (Rel)、海面 (Abs)、滑走路末端の地面 (地形) から選びます。変更しても進入経路の位置は変わりません"
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "方向"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
@@ -1564,7 +1592,6 @@ msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "フェンス"
 
-#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -1632,6 +1659,10 @@ msgstr "捜索を飛ぶ速度。最初のウェイポイントで機体に設定
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
 msgstr "{how}: 前のウェイポイントから{angle}°で上昇。{stretch}での最大は上昇{up}°、降下{down}°。設定もロックもできません。"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Show distances"
+msgstr "距離を表示"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the rally points from the vehicle"
@@ -1702,6 +1733,11 @@ msgstr "前のウェイポイントからの方位(真方位°)"
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "選択したウェイポイントをミッションパネルに表示します"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "滑走路の終わり"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
@@ -1889,6 +1925,11 @@ msgstr "選択したラリーポイントをミッションパネルに表示し
 msgid "Delete this corner"
 msgstr "この角を削除"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "滑走路の中央"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Time <0>{timeText}</0>"
 msgstr "時間 <0>{timeText}</0>"
@@ -1981,6 +2022,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "同心環"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "1/3 の位置"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, other {角#個(3個以上必要)}}"
@@ -2013,6 +2059,10 @@ msgstr "{0, plural, other {{files}はすでに存在します。置き換えま�
 #: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "このポリゴンに角を追加"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: aim point"
+msgstr "{runwayName}、方向 {direction}: 目標点"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -2194,6 +2244,11 @@ msgctxt "button: open a plan file"
 msgid "Load"
 msgstr "開く"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "滑走路の始まり"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "altitude frames that differ"
 msgid "Mixed"
@@ -2338,10 +2393,6 @@ msgstr "不明"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every position is locked: click to unlock them all"
 msgstr "すべての位置がロック中: クリックですべて解除"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
-msgstr "滑走路末端での進入角の高さ (隣の基準による)。地形基準で 0 なら、そこで地面に達します。15 なら、末端を高さ 15 で通過します"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "First point, left side"
@@ -2553,14 +2604,14 @@ msgstr "ミッションを読み込む"
 msgid "% of F1"
 msgstr "F1の%"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "1/4 の位置"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "すべての位置をロック({total}件中{n}件ロック中)"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgctxt "runway: its threshold's elevation, with the unit"
-msgid "Elevation ({altUnit})"
-msgstr "標高 ({altUnit})"
 
 #: src/panels/plan/RunwayPanel.tsx
 msgctxt "runway: the end landed over"
@@ -2574,6 +2625,10 @@ msgstr "フェンスを読み込む"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"
 msgstr "幅({shortUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "標高の基準。ホーム (Rel)、海面 (Abs)、目標点の地面 (地形) から選びます。変更しても進入経路の位置は変わりません"
 
 #: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"

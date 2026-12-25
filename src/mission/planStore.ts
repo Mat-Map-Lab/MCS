@@ -8,13 +8,13 @@ import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore, useStoreValue } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
-import type { MapOverlay, Mission, MissionItem, MissionKind, Runway } from "../core/types";
+import type { MapOverlay, Mission, MissionItem, MissionKind, Runway, RunwayApproach } from "../core/types";
 import { distanceM } from "../core/fields";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
-import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, type SolveResult, altOffsets, solve } from "./constraints";
+import { type GlidePath, type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, type SolveResult, altOffsets, solve } from "./constraints";
 import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
-import { alongRunway, onCenterline, runwayHeading, runwayLength } from "./runwayGeo";
+import { type RunwayEnd, aimAlong, aimPoint, alongRunway, approachOf, endAt, onCenterline, runwayHeading, runwayLength, withApproach } from "./runwayGeo";
 import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
@@ -260,6 +260,23 @@ const dropRunwayTies = (items: PlanItem[]) =>
     : items;
 /** Whether a mission row can be held on a runway's approach. */
 export const canHold = (it: PlanItem) => it.survey === undefined && isPositional(it);
+/** A landing: LAND, VTOL_LAND. Held on a runway, it goes to the aim point there. */
+const isLand = (it: Pick<PlanItem, "command">) => it.command === 21 || it.command === 85;
+/** The runway end whose approach held row `it` is on: the nearer one; for a landing, whose aim point
+ *  may be anywhere on the runway, the one it is flown to from the waypoint before it. */
+export function heldEnd(r: Runway, items: readonly PlanItem[], it: PlanItem): RunwayEnd {
+  const from = isLand(it)
+    ? items
+        .slice(
+          0,
+          items.findIndex((x) => x.uid === it.uid),
+        )
+        .filter((x) => isPositional(x) && !isLand(x))
+        .at(-1)
+    : undefined;
+  const { x, y } = from ?? it;
+  return endAt(r, x, y);
+}
 
 const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
 
@@ -718,6 +735,9 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
+  const before = kind === "mission" ? docs.mission.store.get().items.find((it) => it.uid === uid) : undefined;
+  // A waypoint held on a runway made a landing goes to its aim point.
+  const landing = before?.runway !== undefined && !isLand(before) && isLand(fn(before));
   apply(
     kind,
     (s) => ({
@@ -725,6 +745,7 @@ export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, re
     }),
     record,
   );
+  if (landing) landOnRunway(uid);
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
@@ -1090,23 +1111,41 @@ export const note = (text: string, severity: ToastSeverity = "warn") => toast(te
 
 const homeOnMap = (h: MissionItem | null): h is PlanHome => !!h && (h.x !== 0 || h.y !== 0);
 
-/** What a runway's height at the threshold is measured from: the ground there, unless set. */
-export const heightFrame = (r: Runway) => r.heightFrame ?? FRAME_TERRAIN;
-/** The height above sea level (m) altitudes in `frame` start from at runway `r`'s threshold; null: not known. */
-export const frameZero = (r: Runway, home: PlanHome | null, frame: number): number | null =>
-  frame === FRAME_ABS ? 0 : frame === FRAME_REL ? (homeOnMap(home) ? home.z : null) : frame === FRAME_TERRAIN ? (r.ground ?? null) : null;
+/** What an approach's height at its aim point is measured from: the ground there, unless set. */
+export const heightFrame = (a: RunwayApproach) => a.heightFrame ?? FRAME_TERRAIN;
+/** The height above sea level (m) altitudes in `frame` start from at approach `a`'s aim point; null: not known. */
+export const frameZero = (a: RunwayApproach, home: PlanHome | null, frame: number): number | null =>
+  frame === FRAME_ABS ? 0 : frame === FRAME_REL ? (homeOnMap(home) ? home.z : null) : frame === FRAME_TERRAIN ? (a.ground ?? null) : null;
 
-/** Runway `r`'s glide path in row `it`'s altitude frame: its height at the threshold and its climb
- *  per meter back from there. Undefined with no angle, or where the two can't be compared: home or
- *  the ground at the threshold not known, a waypoint's altitude above the terrain. */
-export function glideFor(r: Runway, home: PlanHome | null, it: Pick<PlanItem, "frame">): { alt: number; tan: number } | undefined {
-  if (r.angle === undefined || it.frame === FRAME_TERRAIN) return undefined;
-  const tan = Math.tan((r.angle * Math.PI) / 180);
-  const height = r.height ?? 0;
-  if (heightFrame(r) === it.frame) return { alt: height, tan };
-  const from = frameZero(r, home, heightFrame(r));
-  const zero = frameZero(r, home, it.frame);
-  return from === null || zero === null ? undefined : { alt: from + height - zero, tan };
+/** The glide path to `end` of runway `r` in row `it`'s altitude frame. Undefined with no angle, or
+ *  where the two can't be compared: home or the ground at the aim point not known, a waypoint's
+ *  altitude above the terrain. */
+function glideFor(r: Runway, end: RunwayEnd, home: PlanHome | null, it: Pick<PlanItem, "frame">): GlidePath | undefined {
+  const a = approachOf(r, end);
+  if (a.angle === undefined || it.frame === FRAME_TERRAIN) return undefined;
+  const tan = Math.tan((a.angle * Math.PI) / 180);
+  const at = aimAlong(r, end);
+  const height = a.height ?? 0;
+  if (heightFrame(a) === it.frame) return { alt: height, tan, at };
+  const from = frameZero(a, home, heightFrame(a));
+  const zero = frameZero(a, home, it.frame);
+  return from === null || zero === null ? undefined : { alt: from + height - zero, tan, at };
+}
+
+/** Where row `it` is to be on the glide path of the runway end it is held to (`heldEnd`): that end, its
+ *  altitude there, and how far (m) before the aim point it is (negative: past it, where the path is
+ *  level). Undefined: its altitude is free. */
+export function glideAt(
+  r: Runway,
+  home: PlanHome | null,
+  items: readonly PlanItem[],
+  it: PlanItem,
+): { end: RunwayEnd; alt: number; before: number } | undefined {
+  const end = heldEnd(r, items, it);
+  const g = glideFor(r, end, home, it);
+  if (!g) return undefined;
+  const before = (end === 0 ? 1 : -1) * (g.at - alongRunway(r, it.x, it.y));
+  return { end, alt: g.alt + g.tan * Math.max(0, before), before };
 }
 
 /** The mission as the solver's points: home (fixed), then every positional item, as geo.ts
@@ -1123,7 +1162,11 @@ function solverPoints(s: Pick<PlanState, "home" | "items" | "runways">) {
     if (!isPositional(it)) continue;
     // A survey's waypoints are made from its settings: the solver doesn't move them.
     const on = it.runway === undefined ? undefined : lines.get(it.runway);
-    const held = on && { lat: on.lat, lon: on.lon, bearing: on.bearing, glide: glideFor(on.r, s.home, it) };
+    // Nearer one end or the other; a landing is on its own end's path wherever it is.
+    const split = !on ? 0 : !isLand(it) ? runwayLength(on.r) / 2 : heldEnd(on.r, s.items, it) === 0 ? Infinity : -Infinity;
+    const near = on && glideFor(on.r, 0, s.home, it);
+    const far = on && glideFor(on.r, 1, s.home, it);
+    const held = on && { lat: on.lat, lon: on.lon, bearing: on.bearing, glide: near || far ? { split, near, far } : undefined };
     points.push({
       lat: it.x,
       lon: it.y,
@@ -1320,23 +1363,38 @@ function putRunways(runways: Runway[], items: PlanItem[], moved: Moved, record: 
 }
 
 /** Add or change runway `next` (by its id). Moved or turned, the waypoints held on its approach go
- *  with it, each as far from the threshold as it was; the other locks still hold. False, and
+ *  with it, each as far from the end it is nearer to as it was; the other locks still hold. False, and
  *  nothing changes, when they don't allow it (`quiet`: without a note), or it has no length. */
 export function putRunway(next: Runway, record = true, quiet = false): boolean {
   if (!(runwayLength(next) >= 1)) return false;
   const s = docs.mission.store.get();
   const all = s.runways ?? [];
   const old = all.find((r) => r.id === next.id);
-  // The threshold moved: the ground there is looked up again (mission/runways.ts).
-  if (old && (old.lat !== next.lat || old.lon !== next.lon)) next = { ...next, ground: undefined };
+  // An aim point moved: the ground there is looked up again (mission/runways.ts).
+  if (old)
+    for (const end of [0, 1] as const) {
+      const { ground } = approachOf(next, end);
+      const was = aimPoint(old, end);
+      const now = aimPoint(next, end);
+      if (ground !== undefined && ground === approachOf(old, end).ground && Math.hypot(was.lat - now.lat, was.lon - now.lon) > 1e-9)
+        next = withApproach(next, end, { ground: undefined });
+    }
   const runways = old ? all.map((r) => (r === old ? next : r)) : [...all, next];
-  const ends: (keyof Runway)[] = ["lat", "lon", "endLat", "endLon", "angle", "height", "heightFrame", "ground"];
+  const ends: (keyof Runway)[] = ["lat", "lon", "endLat", "endLon", "angle", "aim", "height", "heightFrame", "ground", "far"];
   let moved: Moved = new Map();
   if (old && ends.some((k) => old[k] !== next[k])) {
     const { points, keys, homeAlt } = solverPoints({ ...s, runways });
+    const longer = runwayLength(next) - runwayLength(old);
     const targets = s.items
       .filter((it) => it.runway === next.id && canHold(it))
-      .map((it) => ({ point: keys.indexOf(it.uid), ...onCenterline(next, alongRunway(old, it.x, it.y)) }));
+      .map((it) => {
+        const point = keys.indexOf(it.uid);
+        // A landing at the aim point goes with it; one moved off it by hand goes as the others do.
+        const end = heldEnd(old, s.items, it);
+        const aim = aimPoint(old, end);
+        if (isLand(it) && distanceM(aim.lat, aim.lon, it.x, it.y) < 1) return { point, ...aimPoint(next, end) };
+        return { point, ...onCenterline(next, alongRunway(old, it.x, it.y) + (endAt(old, it.x, it.y) === 1 ? longer : 0)) };
+      });
     if (targets.length) {
       const res = solve(points, homeAlt, { kind: "move", targets });
       if (!res.ok) {
@@ -1356,8 +1414,8 @@ export function settleGlide() {
   const s = docs.mission.store.get();
   const off = s.items.filter((it) => {
     const r = it.runway === undefined || !canHold(it) ? undefined : s.runways?.find((x) => x.id === it.runway);
-    const g = r && glideFor(r, s.home, it);
-    return g && Math.abs(it.z - g.alt + g.tan * Math.min(0, alongRunway(r, it.x, it.y))) > GLIDE_OFF_M;
+    const g = r && glideAt(r, s.home, s.items, it);
+    return g && Math.abs(it.z - g.alt) > GLIDE_OFF_M;
   });
   if (!off.length) return;
   const { points, keys, homeAlt } = solverPoints(s);
@@ -1381,25 +1439,45 @@ export function removeRunway(id: number) {
   );
 }
 
-/** Say why some waypoints held on runway `id` don't follow its approach angle, if any don't. */
+/** Say why some waypoints held on runway `id` don't follow the approach angle to their end, if any don't. */
 export function glideNote(id: number) {
   const { home, items, runways } = docs.mission.store.get();
   const r = runways?.find((x) => x.id === id);
-  if (!r || r.angle === undefined) return;
+  if (!r) return;
   const runwayName = r.name;
-  const held = items.filter((it) => it.runway === id && canHold(it));
-  const rel = heightFrame(r) === FRAME_REL;
-  if (!homeOnMap(home) && held.some((it) => it.frame !== FRAME_TERRAIN && (it.frame === FRAME_REL) !== rel))
+  const held = items
+    .filter((it) => it.runway === id && canHold(it))
+    .map((it) => ({ frame: it.frame, a: approachOf(r, heldEnd(r, items, it)) }))
+    .filter(({ a }) => a.angle !== undefined);
+  if (!homeOnMap(home) && held.some(({ frame, a }) => frame !== FRAME_TERRAIN && (frame === FRAME_REL) !== (heightFrame(a) === FRAME_REL)))
     note(t`Set home first: ${runwayName}'s approach angle can't be compared with these waypoints' altitudes without it.`);
   else if (held.some((it) => it.frame === FRAME_TERRAIN))
     note(t`Altitudes above terrain don't follow ${runwayName}'s approach angle: choose Rel or Abs for those waypoints.`);
 }
 
+/** Where held row `it` goes when it is put on runway `r`: a landing to its aim point, any other to the
+ *  nearest point of the approach (from where it is). */
+const heldTarget = (r: Runway, items: readonly PlanItem[], it: PlanItem) => (isLand(it) ? aimPoint(r, heldEnd(r, items, it)) : { lat: it.x, lon: it.y });
+
+/** Send a landing held on a runway to its aim point, as part of the undo step before. */
+function landOnRunway(uid: number) {
+  const s = docs.mission.store.get();
+  const it = s.items.find((x) => x.uid === uid);
+  const r = s.runways?.find((x) => x.id === it?.runway);
+  if (!it || !r || !canHold(it)) return;
+  const { points, keys, homeAlt } = solverPoints(s);
+  const res = solve(points, homeAlt, { kind: "move", targets: [{ point: keys.indexOf(uid), ...heldTarget(r, s.items, it) }] });
+  if (!res.ok) return note(refusedNote());
+  const moved = movedRows(res, keys);
+  if (moved.size) putRunways(s.runways ?? [], s.items, moved, false);
+}
+
 /** Hold these mission rows on runway `id`'s approach, or on none (null): each goes to the nearest
- *  point of it that its other locks allow. One undo step; false, with a note, when they allow none. */
+ *  point of it that its other locks allow, a landing to the aim point. One undo step; false, with a note, when they allow none. */
 export function holdOnApproach(uids: number[], id: number | null): boolean {
   const s = docs.mission.store.get();
-  if (id !== null && !s.runways?.some((r) => r.id === id)) return false;
+  const r = s.runways?.find((x) => x.id === id);
+  if (id !== null && !r) return false;
   const pick = new Set(uids);
   const want = id ?? undefined;
   const changed = s.items.filter((it) => pick.has(it.uid) && canHold(it) && it.runway !== want);
@@ -1407,9 +1485,9 @@ export function holdOnApproach(uids: number[], id: number | null): boolean {
   const which = new Set(changed.map((it) => it.uid));
   const items = s.items.map((it) => (which.has(it.uid) ? withRunway(it, want) : it));
   let moved: Moved = new Map();
-  if (id !== null) {
+  if (r) {
     const { points, keys, homeAlt } = solverPoints({ ...s, items });
-    const res = solve(points, homeAlt, { kind: "move", targets: changed.map((it) => ({ point: keys.indexOf(it.uid), lat: it.x, lon: it.y })) });
+    const res = solve(points, homeAlt, { kind: "move", targets: changed.map((it) => ({ point: keys.indexOf(it.uid), ...heldTarget(r, s.items, it) })) });
     if (!res.ok) {
       note(refusedNote());
       return false;

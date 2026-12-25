@@ -188,7 +188,9 @@ import {
 } from "./antennaLos";
 import { AntennaLosSection } from "./AntennaLosSection";
 import { gcsStore } from "../../mission/gcs";
-import { getRunway, heldOn, moveRunwayEnd, runwayDrawingStore } from "../../mission/runways";
+import { getRunway, heldPoints, moveRunwayEnd, runwayDrawingStore, runwaySelStore } from "../../mission/runways";
+import { RUNWAY_DIMS_KEY } from "../../mission/runwayDims";
+import { runwayEndLabels } from "../../mission/runwayNames";
 import { RunwayLayers, runwayFeatures } from "../map/runwayOverlay";
 import { gcsPickStore, placePicked, stationsOf, updateGcsPoint } from "../../mission/gcsEdit";
 
@@ -903,6 +905,7 @@ function View3d({
   const surveySel = useStore(surveySelStore);
   const { runways: planRunways, items: planItems } = useStore(planStore);
   const runwayDrawing = useStore(runwayDrawingStore);
+  const [runwayDims] = useSetting(RUNWAY_DIMS_KEY, false);
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
@@ -2061,6 +2064,7 @@ function View3d({
         }
         if (src.kind === "runway") {
           if (planModeStore.get() !== "runway") setPlanMode("runway");
+          runwaySelStore.set(src.id);
           const end = (): [number, number] | null => {
             const r = getRunway(src.id);
             return r ? (src.end === 0 ? [r.lon, r.lat] : [r.endLon, r.endLat]) : null;
@@ -2120,6 +2124,7 @@ function View3d({
         if (src.kind === "runway") {
           const r = getRunway(src.id);
           const [lat, lon] = r ? (src.end === 0 ? [r.lat, r.lon] : [r.endLat, r.endLon]) : [0, 0];
+          runwaySelStore.set(src.id);
           if (r) setMenu({ x: e.clientX, y: e.clientY, lat, lon, index: null, kind: null, runway: r.id });
           return;
         }
@@ -2373,8 +2378,10 @@ function View3d({
         }),
       );
     for (const r of planRunways ?? []) {
-      push(r.lon, r.lat, r.name, "runway-end threshold", { kind: "runway", id: r.id, end: 0 });
-      push(r.endLon, r.endLat, "", "runway-end", { kind: "runway", id: r.id, end: 1 });
+      const [near, far] = runwayEndLabels(r);
+      const cls = (label: string) => `runway-end${label ? " tagged" : ""}`;
+      push(r.lon, r.lat, near, cls(near), { kind: "runway", id: r.id, end: 0 });
+      push(r.endLon, r.endLat, far, cls(far), { kind: "runway", id: r.id, end: 1 });
     }
     return out;
   }, [editing, fenceState.items, planSurveys, planRunways]);
@@ -2396,9 +2403,9 @@ function View3d({
     surveysRef.current?.set(editing ? (planSurveys ?? []) : [], surveySel);
   }, [editing, planSurveys, surveySel, mapInstance, ready]);
   useEffect(() => {
-    const held = (id: number) => heldOn(id, planItems).map((it) => ({ lat: it.x, lon: it.y }));
-    runwaysRef.current?.set(runwayFeatures(editing ? (planRunways ?? []) : [], held, editing ? runwayDrawing : null));
-  }, [editing, planRunways, planItems, runwayDrawing, mapInstance, ready]);
+    const held = (id: number) => heldPoints(id, planItems);
+    runwaysRef.current?.set(runwayFeatures(editing ? (planRunways ?? []) : [], held, editing ? runwayDrawing : null, runwayDims));
+  }, [editing, planRunways, planItems, runwayDrawing, runwayDims, units, mapInstance, ready]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;

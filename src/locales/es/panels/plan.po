@@ -110,6 +110,10 @@ msgstr "Tipo de vehículo, P1–P4 sin procesar, herramientas de fila y valores 
 msgid "Fence <0>{summary}</0>"
 msgstr "Valla <0>{summary}</0>"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "A qué altura pasa el ángulo de aproximación en el punto de mira, en la referencia de al lado. 0 sobre el terreno: llega allí al suelo; 15: pasa 15 por encima"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "Bloqueado: la altitud"
@@ -394,6 +398,10 @@ msgstr "Coloca el centro con un clic en el mapa de MISIÓN o en el terreno de un
 msgid "Name"
 msgstr "Nombre"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: elevation frame"
+msgstr "{runwayName}, sentido {direction}: referencia de elevación"
+
 #. placeholder {0}: lists[k].length
 #: src/panels/plan/MissionButtons.tsx
 msgid "{0, plural, one {# rally item} other {# rally items}}"
@@ -499,10 +507,6 @@ msgstr "Conecta un vehículo para escribir la misión"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
 msgstr "{how}: asciende {angle}° desde el waypoint anterior. No se puede fijar ni bloquear."
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} approach angle"
-msgstr "Ángulo de aproximación de {runwayName}"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Plugin drawings"
@@ -692,6 +696,11 @@ msgstr "No hay superposiciones. Usa <0>Cargar KML</0> y elige <1>Cargar como sup
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "Punto de mira"
+
 #: src/panels/plan/planTools.tsx
 msgctxt "map tool: draw a runway, abbreviated"
 msgid "RWY"
@@ -834,6 +843,10 @@ msgstr "Exportar misión"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export rally points"
 msgstr "Exportar puntos de reunión"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "El ángulo de aproximación sobre la horizontal: los waypoints mantenidos en la aproximación toman de él su altitud, hasta la elevación en el punto de mira. Vacío: sus altitudes quedan libres"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
@@ -985,6 +998,10 @@ msgstr "Home"
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "Editar el área, el patrón, la separación, la altitud y la cámara de este levantamiento (modo Levantamiento)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "Dibuja en los mapas a qué distancia está cada waypoint mantenido en una aproximación del extremo más cercano de la pista"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
 msgstr "Bloqueado: la distancia desde el waypoint anterior"
@@ -1054,6 +1071,10 @@ msgstr "Selección con rectángulo: arrastra un rectángulo para seleccionar los
 #: src/panels/plan/GcsPanel.tsx
 msgid "Home is the only ground station. Click the map (or <0>Add on map</0>) to place another crew's, to check where the link can be handed over."
 msgstr "Home es la única estación de tierra. Haz clic en el mapa (o en <0>Añadir en el mapa</0>) para colocar la de otro equipo y comprobar dónde se puede traspasar el enlace."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "A qué lugar de la pista lleva el ángulo de aproximación, contado desde el extremo por el que se aterriza"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -1176,6 +1197,7 @@ msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rall
 msgstr "Se muestra en el panel Misión: muestra allí otra lista (Misión, Valla, Reunión…) para ocultar esta"
 
 #: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Runways"
 msgstr "Pistas"
 
@@ -1278,6 +1300,10 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "Ruta"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "Los dos sentidos de aterrizaje de la pista, cada uno con su aproximación"
+
 #: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "La posición de la antena, en cualquier formato que lea MCS (grados decimales, grados-minutos-segundos, UTM, MGRS); Enter la fija"
@@ -1321,10 +1347,6 @@ msgstr "Despeje de la zona de Fresnel (% de su radio)"
 msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 msgstr "{0, plural, one {# pista · nunca se envía al vehículo} other {# pistas · nunca se envían al vehículo}}"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
-msgstr "El ángulo de aproximación sobre la horizontal: los waypoints mantenidos en la aproximación toman de él su altitud, hasta la elevación en el umbral. Vacío: sus altitudes quedan libres"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label} ({count} seleccionados)"
@@ -1359,10 +1381,6 @@ msgstr "P1–P4 sin procesar"
 msgid "Export to Google Earth"
 msgstr "Exportar a Google Earth"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} elevation frame"
-msgstr "Referencia de elevación de {runwayName}"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
 msgstr "Terminar línea"
@@ -1383,6 +1401,15 @@ msgstr "Colócala con un clic en el mapa de MISIÓN o en el terreno de un mapa 3
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Anchura de la franja a lo largo de la línea, la mitad a cada lado; las vueltas y las búsquedas son igual de anchas. Rueda del ratón con el foco: lo ajusta por pasos (Mayús ×10, Ctrl ×0.1)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "Elevación ({altUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: approach angle"
+msgstr "{runwayName}, sentido {direction}: ángulo de aproximación"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Rings inside the boundary, each `spacing` inside the last"
 msgstr "Anillos dentro del límite, cada uno a `spacing` dentro del anterior"
@@ -1399,11 +1426,6 @@ msgstr "A lo largo del borde más largo"
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "Este tramo sigue el suelo (un extremo en Terrain): su ángulo de ascenso no se puede bloquear"
 
-#: src/panels/plan/PlanMenu.tsx
-#: src/panels/plan/RunwayPanel.tsx
-msgid "Land the other way: the waypoints held on its approach move to the other end"
-msgstr "Aterrizar en sentido contrario: los waypoints mantenidos en su aproximación pasan al otro extremo"
-
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading fence {done}/{total}"
 msgstr "Leyendo valla {done}/{total}"
@@ -1415,6 +1437,11 @@ msgstr "Bloqueado: el ángulo de ascenso desde el waypoint anterior"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "Guardar el plan completo en otro archivo .mission, en el que luego escribirá Guardar"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "Aterrizar en sentido contrario: los waypoints mantenidos en una aproximación pasan a la otra. Cada extremo conserva su ángulo de aproximación"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
@@ -1489,8 +1516,9 @@ msgid "QGroundControl plan"
 msgstr "Plan de QGroundControl"
 
 #: src/panels/plan/RunwayPanel.tsx
-msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
-msgstr "Desde dónde se mide la elevación: el home (Rel), el nivel del mar (Abs) o el suelo en el umbral (terreno). Al cambiarlo, la aproximación se queda donde está"
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "Sentido"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
@@ -1564,7 +1592,6 @@ msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "Valla"
 
-#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -1632,6 +1659,10 @@ msgstr "Velocidad a la que se vuela la búsqueda, fijada en el vehículo (DO_CHA
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
 msgstr "{how}: asciende {angle}° desde el waypoint anterior; máxima pendiente en {stretch}: {up}° de subida, {down}° de bajada. No se puede fijar ni bloquear."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Show distances"
+msgstr "Mostrar distancias"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the rally points from the vehicle"
@@ -1702,6 +1733,11 @@ msgstr "Rumbo desde el waypoint anterior (° verdaderos)"
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "Mostrar los waypoints seleccionados en el panel Misión"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "Final de pista"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
@@ -1889,6 +1925,11 @@ msgstr "Mostrar los puntos de reunión seleccionados en el panel Misión"
 msgid "Delete this corner"
 msgstr "Eliminar esta esquina"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "Mitad de pista"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Time <0>{timeText}</0>"
 msgstr "Tiempo <0>{timeText}</0>"
@@ -1981,6 +2022,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "Concéntrico"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "A 1/3"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, one {# esquina (necesita 3+)} other {# esquinas (necesita 3+)}}"
@@ -2013,6 +2059,10 @@ msgstr "{0, plural, one {{files} ya existe. ¿Reemplazarlo?} other {{files} ya e
 #: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "Añadir esquinas a este polígono"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: aim point"
+msgstr "{runwayName}, sentido {direction}: punto de mira"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -2194,6 +2244,11 @@ msgctxt "button: open a plan file"
 msgid "Load"
 msgstr "Cargar"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "Inicio de pista"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "altitude frames that differ"
 msgid "Mixed"
@@ -2338,10 +2393,6 @@ msgstr "Desconocido"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every position is locked: click to unlock them all"
 msgstr "Todas las posiciones están bloqueadas: clic para desbloquearlas todas"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
-msgstr "A qué altura pasa el ángulo de aproximación en el umbral, en la referencia de al lado. 0 sobre el terreno: llega allí al suelo; 15: cruza el umbral a 15 de altura"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "First point, left side"
@@ -2553,14 +2604,14 @@ msgstr "Leer misión"
 msgid "% of F1"
 msgstr "% de F1"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "A 1/4"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "Bloquear todas las posiciones ({n} de {total} bloqueadas)"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgctxt "runway: its threshold's elevation, with the unit"
-msgid "Elevation ({altUnit})"
-msgstr "Elevación ({altUnit})"
 
 #: src/panels/plan/RunwayPanel.tsx
 msgctxt "runway: the end landed over"
@@ -2574,6 +2625,10 @@ msgstr "Leer valla"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"
 msgstr "Anchura ({shortUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "Desde dónde se mide la elevación: el home (Rel), el nivel del mar (Abs) o el suelo en el punto de mira (terreno). Al cambiarlo, la aproximación se queda donde está"
 
 #: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"

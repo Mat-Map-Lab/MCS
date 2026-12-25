@@ -4422,12 +4422,41 @@ button.fav.on {
   border-radius: 50%;
   vertical-align: middle;
 }
-.gcs-table:not(.runway-table) input[type="text"]:not(.overlay-name),
-.runway-table input[type="text"]:not(.overlay-name, .num) {
+.gcs-table input[type="text"]:not(.overlay-name) {
   min-width: 190px;
 }
-.runway-table input.num {
+/* PLAN > RWY (RunwayPanel): the runway, and beside it (below, in a narrow panel) its two approaches. */
+.runway-editor {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 4px 24px;
+  min-width: 0;
+}
+.runway-editor .survey-form input[type="text"]:not(.num) {
+  width: 200px;
+}
+.runway-editor input.num {
   width: 80px;
+}
+.runway-approaches {
+  margin: 6px 8px;
+  font-size: 12px;
+  border-spacing: 0;
+}
+.runway-approaches :is(th, td) {
+  padding: 3px 12px 3px 0;
+  text-align: start;
+}
+.runway-approaches tbody th {
+  font-weight: normal;
+  color: var(--text-muted);
+}
+.runway-elevation {
+  display: inline-flex;
+  gap: 4px;
 }
 .gcs-table input.invalid {
   border-color: var(--danger);

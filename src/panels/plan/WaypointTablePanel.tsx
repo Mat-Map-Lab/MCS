@@ -15,7 +15,6 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { ContextMenu, MenuItem } from "../../shell/ContextMenu";
 import { MissionButtons } from "./MissionButtons";
-import { alongRunway } from "../../mission/runwayGeo";
 import { toast } from "../../shell/toast";
 import { NumCell } from "./NumCell";
 import { FORMAT_LABEL, PosCell, PositionCell, PositionMenu, type PositionMenuAt, positionMenuAt } from "./PositionCells";
@@ -76,7 +75,7 @@ import {
   firstSeq,
   hasAltitude,
   isVertex,
-  glideFor,
+  glideAt,
   legTouchesSurvey,
   listRows,
   holdOnApproach,
@@ -1029,8 +1028,11 @@ function ListTable() {
   const angleRunway = (i: number) => {
     const r = bearingRunway(i);
     const from = r && plan.items.slice(0, i).filter(isPositional).at(-1);
-    const onGlide = (it: PlanItem) => !!glideFor(r!, plan.home, it) && alongRunway(r!, it.x, it.y) < 1;
-    return from && onGlide(from) && onGlide(plan.items[i]) ? r : undefined;
+    if (!r || !from) return undefined;
+    // On the same end's, and neither past its aim point, where it is level.
+    const a = glideAt(r, plan.home, plan.items, from);
+    const b = glideAt(r, plan.home, plan.items, plan.items[i]);
+    return a && b && a.end === b.end && a.before > -1 && b.before > -1 ? r : undefined;
   };
   /** A leg value a runway sets, read-only, with an outlined padlock that doesn't open: a click says why. */
   const implied = (why: string, input: React.ReactNode) => (

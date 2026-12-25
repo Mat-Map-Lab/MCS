@@ -235,7 +235,7 @@
   background: var(--survey);
   border-color: #fff;
 }
-/* A runway's ends (runwayOverlay.ts): the landing threshold's has the runway's name. */
+/* A runway's ends (runwayOverlay.ts): each has its direction's number, or the threshold's the runway's name. */
 .runway-end {
   box-sizing: border-box;
   width: 12px;
@@ -247,7 +247,7 @@
   border: 2px solid #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
-.runway-end.threshold {
+.runway-end.tagged {
   width: auto;
   height: 18px;
   padding: 0 5px;
@@ -266,7 +266,7 @@
 .hide-vrally .lg-vehicle.rally-marker,
 .hide-prally .lg-plan.rally-marker,
 .hide-gcs .gcs-plan-marker,
-.hide-runway .runway-end,
+.hide-runway :is(.runway-end, .runway-dim),
 .hide-survey :is(.survey-corner, .survey-insert),
 .hide-plugins .map-plugin-pin,
 .hide-heading .map-nav-line.heading,

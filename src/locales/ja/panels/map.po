@@ -553,6 +553,11 @@ msgstr "{direction}°からの風、{windSpeed}(オートパイロットの推�
 msgid "Latest frame: {name} as of {time} ({local} local)."
 msgstr "最新フレーム: {name}、{time}時点(現地時刻{local})。"
 
+#. On the map: a waypoint's number and its distance to the runway. WP: waypoint
+#: src/panels/map/runwayOverlay.ts
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
 #: src/panels/map/adsb.ts
 msgid "{alt} GNSS"
 msgstr "{alt} GNSS"

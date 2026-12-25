@@ -126,6 +126,10 @@ msgid "A folder on this PC: the other PC may not have it"
 msgstr ""
 
 #: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways"
+msgstr ""
+
+#: src/profiles/profile.ts
 msgid "MCS defaults"
 msgstr ""
 
@@ -136,10 +140,6 @@ msgstr ""
 #: src/profiles/profile.ts
 msgctxt "profile part group"
 msgid "Settings"
-msgstr ""
-
-#: src/profiles/profile.ts
-msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
 msgstr ""
 
 #: src/profiles/profile.ts

@@ -553,6 +553,11 @@ msgstr ""
 msgid "Latest frame: {name} as of {time} ({local} local)."
 msgstr ""
 
+#. On the map: a waypoint's number and its distance to the runway. WP: waypoint
+#: src/panels/map/runwayOverlay.ts
+msgid "WP {n} [{distance}]"
+msgstr ""
+
 #: src/panels/map/adsb.ts
 msgid "{alt} GNSS"
 msgstr ""

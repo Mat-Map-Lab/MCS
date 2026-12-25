@@ -2,7 +2,7 @@
 // circle through its landing threshold along it. Pure; on the solver's sphere (constraints.ts), so
 // a point put on the centerline here is on it there.
 import { distanceM } from "../core/fields";
-import type { Runway } from "../core/types";
+import type { Runway, RunwayAim, RunwayApproach } from "../core/types";
 import { bearingDeg } from "./geo";
 import { wrapLon } from "./greatCircle";
 
@@ -35,6 +35,35 @@ export function alongRunway(r: RunwayEnds, lat: number, lon: number): number {
   if (d === 0) return 0;
   const off = (bearingDeg(r.lat, r.lon, lat, lon) - runwayHeading(r)) * RAD;
   return R * Math.atan2(Math.sin(d) * Math.cos(off), Math.cos(d));
+}
+
+/** Which end: 0 the threshold, 1 the far end (the threshold when landing the other way). */
+export type RunwayEnd = 0 | 1;
+/** The end whose approach a place on the centerline is on: the nearer one. */
+export const endAt = (r: RunwayEnds, lat: number, lon: number): RunwayEnd => (alongRunway(r, lat, lon) < runwayLength(r) / 2 ? 0 : 1);
+
+/** What is set for the approach to an end. */
+export const approachOf = (r: Runway, end: RunwayEnd): RunwayApproach => {
+  const { angle, aim, height, heightFrame, ground } = end === 0 ? r : (r.far ?? {});
+  return { angle, aim, height, heightFrame, ground };
+};
+/** `r` with the approach to `end` changed. */
+export const withApproach = (r: Runway, end: RunwayEnd, patch: RunwayApproach): Runway =>
+  end === 0 ? { ...r, ...patch } : { ...r, far: { ...approachOf(r, 1), ...patch } };
+
+/** The aim points, as shares of the runway from the end landed over. */
+export const AIM_SHARE: Record<RunwayAim, number> = { start: 0, quarter: 1 / 4, third: 1 / 3, half: 1 / 2, end: 1 };
+/** How far (m) past the threshold (end 0's) the aim point of the approach to `end` is. */
+export function aimAlong(r: Runway, end: RunwayEnd): number {
+  const m = AIM_SHARE[approachOf(r, end).aim ?? "start"] * runwayLength(r);
+  return end === 0 ? m : runwayLength(r) - m;
+}
+/** Where it is. */
+export function aimPoint(r: Runway, end: RunwayEnd): { lat: number; lon: number } {
+  const share = AIM_SHARE[approachOf(r, end).aim ?? "start"];
+  if (share === end) return { lat: r.lat, lon: r.lon };
+  if (share === 1 - end) return { lat: r.endLat, lon: r.endLon };
+  return onCenterline(r, aimAlong(r, end));
 }
 
 /** The same runway landed on from its other end. */

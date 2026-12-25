@@ -110,6 +110,10 @@ msgstr "סוג כלי, P1–P4 גולמיים, כלי שורות וברירות 
 msgid "Fence <0>{summary}</0>"
 msgstr "גדר <0>{summary}</0>"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "באיזה גובה זווית הגישה עוברת בנקודת הכיוון, בייחוס שלידו. 0 מעל פני השטח: היא פוגשת שם את הקרקע; 15: היא עוברת 15 מעליה"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the altitude"
 msgstr "נעול: הגובה"
@@ -394,6 +398,10 @@ msgstr "הצב את המרכז בלחיצה על מפת המשימה או על �
 msgid "Name"
 msgstr "שם"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: elevation frame"
+msgstr "{runwayName}, כיוון {direction}: ייחוס הגובה"
+
 #. placeholder {0}: lists[k].length
 #: src/panels/plan/MissionButtons.tsx
 msgid "{0, plural, one {# rally item} other {# rally items}}"
@@ -499,10 +507,6 @@ msgstr "חבר כלי כדי לכתוב את המשימה"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
 msgstr "{how}: מטפס {angle}° מנקודת הציון הקודמת. לא ניתן להגדיר או לנעול."
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} approach angle"
-msgstr "זווית הגישה של {runwayName}"
 
 #: src/panels/plan/PlanMode.tsx
 msgid "Plugin drawings"
@@ -692,6 +696,11 @@ msgstr "אין שכבות-על. <0>טעינת KML</0> ובחר <1>טעינה כ�
 msgid "{wps, plural, one {{pattern}, # waypoint} other {{pattern}, # waypoints}}"
 msgstr "{wps, plural, one {{pattern}, נקודת ציון אחת} other {{pattern}, # נקודות ציון}}"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "נקודת כיוון"
+
 #: src/panels/plan/planTools.tsx
 msgctxt "map tool: draw a runway, abbreviated"
 msgid "RWY"
@@ -834,6 +843,10 @@ msgstr "ייצוא משימה"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Export rally points"
 msgstr "ייצוא נקודות התכנסות"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "זווית הגישה מעל האופק: נקודות ציון המוחזקות על הגישה מקבלות ממנה את גובהן, עד הגובה בנקודת הכיוון. ריק: הגבהים שלהן חופשיים"
 
 #: src/panels/plan/MissionStatus.tsx
 msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
@@ -985,6 +998,10 @@ msgstr "בית"
 msgid "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
 msgstr "עריכת האזור, התבנית, המרווח, הגובה והמצלמה של סקר זה (מצב סקר)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "ציור על המפות של המרחק מכל נקודת ציון המוחזקת על גישה אל הקצה הקרוב של המסלול"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the distance from the previous waypoint"
 msgstr "נעול: המרחק מנקודת הציון הקודמת"
@@ -1054,6 +1071,10 @@ msgstr "בחירת מלבן: גרור מלבן כדי לבחור את הנקוד
 #: src/panels/plan/GcsPanel.tsx
 msgid "Home is the only ground station. Click the map (or <0>Add on map</0>) to place another crew's, to check where the link can be handed over."
 msgstr "הבית הוא תחנת הקרקע היחידה. לחץ על המפה (או <0>הוספה במפה</0>) כדי להציב תחנה של צוות נוסף, ולבדוק היכן אפשר להעביר את הקישור."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "לאן על המסלול זווית הגישה מובילה, נמדד מהקצה שמעליו נוחתים"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every altitude ({n} of {total} locked)"
@@ -1176,6 +1197,7 @@ msgid "Shown in the Mission panel: show another list there (Mission, Fence, Rall
 msgstr "מוצג בחלונית המשימה: הצג שם רשימה אחרת (משימה, גדר, התכנסות…) כדי להסתיר את זו"
 
 #: src/panels/plan/PlanMode.tsx
+#: src/panels/plan/RunwayPanel.tsx
 msgid "Runways"
 msgstr "מסלולים"
 
@@ -1278,6 +1300,10 @@ msgctxt "the mission's flight path"
 msgid "Path"
 msgstr "מסלול"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "שני כיווני הנחיתה של המסלול, לכל אחד גישה משלו"
+
 #: src/panels/plan/PositionInput.tsx
 msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "מיקום האנטנה, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter מגדיר אותו"
@@ -1321,10 +1347,6 @@ msgstr "מרווח אזור פרנל (% מהרדיוס שלו)"
 msgid "{0, plural, one {# runway · never sent to the vehicle} other {# runways · never sent to the vehicle}}"
 msgstr "{0, plural, one {מסלול # · לעולם לא נשלח לכלי} two {# מסלולים · לעולם לא נשלחים לכלי} other {# מסלולים · לעולם לא נשלחים לכלי}}"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the threshold. Empty: their altitudes are free"
-msgstr "זווית הגישה מעל האופק: נקודות ציון המוחזקות על הגישה מקבלות ממנה את גובהן, עד הגובה בסף המסלול. ריק: הגבהים שלהן חופשיים"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "{label} ({count} selected)"
 msgstr "{label} ({count} נבחרו)"
@@ -1359,10 +1381,6 @@ msgstr "P1–P4 גולמיים"
 msgid "Export to Google Earth"
 msgstr "ייצוא ל-Google Earth"
 
-#: src/panels/plan/RunwayPanel.tsx
-msgid "{runwayName} elevation frame"
-msgstr "ייחוס הגובה של {runwayName}"
-
 #: src/panels/plan/PlanMenu.tsx
 msgid "Finish line"
 msgstr "סיום קו"
@@ -1383,6 +1401,15 @@ msgstr "הצב אותה בלחיצה על מפת המשימה או על פני �
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "רוחב הרצועה לאורך הקו, חצי בכל צד; הלולאות והחיפושים רחבים כמוה. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "גובה ({altUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: approach angle"
+msgstr "{runwayName}, כיוון {direction}: זווית הגישה"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Rings inside the boundary, each `spacing` inside the last"
 msgstr "טבעות בתוך הגבול, כל אחת `spacing` פנימה מהקודמת"
@@ -1399,11 +1426,6 @@ msgstr "לאורך הצלע הארוכה"
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "קטע זה עוקב אחר הקרקע (קצה Terrain): לא ניתן לנעול את זווית הטיפוס שלו"
 
-#: src/panels/plan/PlanMenu.tsx
-#: src/panels/plan/RunwayPanel.tsx
-msgid "Land the other way: the waypoints held on its approach move to the other end"
-msgstr "נחיתה בכיוון ההפוך: נקודות הציון המוחזקות על הגישה עוברות לקצה השני"
-
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading fence {done}/{total}"
 msgstr "קורא גדר {done}/{total}"
@@ -1415,6 +1437,11 @@ msgstr "נעול: זווית הטיפוס מנקודת הציון הקודמת"
 #: src/panels/plan/MissionButtons.tsx
 msgid "Save the whole plan to another .mission file, which Save then writes to"
 msgstr "שמירת התוכנית כולה בקובץ .mission אחר, שאליו שמירה תכתוב מעתה"
+
+#: src/panels/plan/PlanMenu.tsx
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "נחיתה בכיוון ההפוך: נקודות הציון המוחזקות על גישה אחת עוברות לשנייה. כל קצה שומר על זווית הגישה שלו"
 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Set home here"
@@ -1489,8 +1516,9 @@ msgid "QGroundControl plan"
 msgstr "תוכנית QGroundControl"
 
 #: src/panels/plan/RunwayPanel.tsx
-msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the threshold (Terrain). Changing it keeps the approach where it is"
-msgstr "ממה נמדד הגובה: הבית (Rel), פני הים (Abs) או הקרקע בסף המסלול (פני השטח). שינוי משאיר את הגישה במקומה"
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "כיוון"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Reading rally points {done}/{total}"
@@ -1564,7 +1592,6 @@ msgctxt "group of fence tools"
 msgid "Fence"
 msgstr "גדר"
 
-#: src/panels/plan/RunwayPanel.tsx
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -1632,6 +1659,10 @@ msgstr "המהירות שבה נטוס החיפוש, נקבעת בכלי (DO_CHA
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
 msgstr "{how}: מטפס {angle}° מנקודת הציון הקודמת; התלול ביותר לאורך {stretch}: {up}° למעלה, {down}° למטה. לא ניתן להגדיר או לנעול."
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "Show distances"
+msgstr "הצגת מרחקים"
 
 #: src/panels/plan/MissionButtons.tsx
 msgid "Download the rally points from the vehicle"
@@ -1702,6 +1733,11 @@ msgstr "כיוון מנקודת הציון הקודמת (° אמיתי)"
 #: src/panels/plan/planTools.tsx
 msgid "Show the selected waypoints in the Mission panel"
 msgstr "הצגת נקודות הציון הנבחרות בחלונית המשימה"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "סוף המסלול"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "{hint} (P{slot}). 0: shows {source}"
@@ -1889,6 +1925,11 @@ msgstr "הצגת נקודות ההתכנסות הנבחרות בחלונית ה�
 msgid "Delete this corner"
 msgstr "מחיקת פינה זו"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "אמצע המסלול"
+
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Time <0>{timeText}</0>"
 msgstr "זמן <0>{timeText}</0>"
@@ -1981,6 +2022,11 @@ msgctxt "survey pattern"
 msgid "Concentric"
 msgstr "קונצנטרי"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "אחרי 1/3"
+
 #: src/panels/plan/planTools.tsx
 msgid "{corners, plural, one {# corner (needs 3+)} other {# corners (needs 3+)}}"
 msgstr "{corners, plural, one {פינה אחת (נדרשות 3+)} two {# פינות (נדרשות 3+)} other {# פינות (נדרשות 3+)}}"
@@ -2013,6 +2059,10 @@ msgstr "{0, plural, one {{files} כבר קיים. להחליף אותו?} other 
 #: src/panels/plan/PlanMenu.tsx
 msgid "Add corners to this polygon"
 msgstr "הוספת פינות למצולע זה"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "{runwayName}, direction {direction}: aim point"
+msgstr "{runwayName}, כיוון {direction}: נקודת כיוון"
 
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Locked: the position"
@@ -2194,6 +2244,11 @@ msgctxt "button: open a plan file"
 msgid "Load"
 msgstr "טעינה"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "תחילת המסלול"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgctxt "altitude frames that differ"
 msgid "Mixed"
@@ -2338,10 +2393,6 @@ msgstr "לא ידוע"
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Every position is locked: click to unlock them all"
 msgstr "כל המיקומים נעולים: לחץ כדי לבטל את נעילת כולם"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgid "How high the approach angle is at the threshold, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it crosses the threshold 15 up"
-msgstr "באיזה גובה זווית הגישה עוברת בסף המסלול, בייחוס שלידו. 0 מעל פני השטח: היא פוגשת שם את הקרקע; 15: היא חוצה את הסף בגובה 15"
 
 #: src/panels/plan/SurveyPanel.tsx
 msgid "First point, left side"
@@ -2553,14 +2604,14 @@ msgstr "קריאת משימה"
 msgid "% of F1"
 msgstr "% מ-F1"
 
+#: src/panels/plan/RunwayPanel.tsx
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "אחרי 1/4"
+
 #: src/panels/plan/WaypointTablePanel.tsx
 msgid "Lock every position ({n} of {total} locked)"
 msgstr "נעל את כל המיקומים ({n} מתוך {total} נעולים)"
-
-#: src/panels/plan/RunwayPanel.tsx
-msgctxt "runway: its threshold's elevation, with the unit"
-msgid "Elevation ({altUnit})"
-msgstr "גובה ({altUnit})"
 
 #: src/panels/plan/RunwayPanel.tsx
 msgctxt "runway: the end landed over"
@@ -2574,6 +2625,10 @@ msgstr "קריאת גדר"
 #: src/panels/plan/SurveyPanel.tsx
 msgid "Width ({shortUnit})"
 msgstr "רוחב ({shortUnit})"
+
+#: src/panels/plan/RunwayPanel.tsx
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "ממה נמדד הגובה: הבית (Rel), פני הים (Abs) או הקרקע בנקודת הכיוון (פני השטח). שינוי משאיר את הגישה במקומה"
 
 #: src/panels/plan/PositionCells.tsx
 msgctxt "position format hint: latitude, longitude"

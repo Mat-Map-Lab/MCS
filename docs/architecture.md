@@ -391,7 +391,9 @@ src/                    web UI (TypeScript/React)
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle, a runway's approach; minimal-perturbation solver for
-                        edits and drags), runways (drawn with two clicks; runwayGeo: their centerline),
+                        edits and drags), runways (drawn with two clicks; runwayGeo: their centerline;
+                        runwayNames: numbered by magnetic heading, declination: the WMM;
+                        runwayDims: the held waypoints' distances),
                         route (shortest order through selected waypoints and surveys),
                         survey (lines / crosshatch / zigzag / rings / spiral / sector and expanding
                         square searches over an area; lines / zigzag /

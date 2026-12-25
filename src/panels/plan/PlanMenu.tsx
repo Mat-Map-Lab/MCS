@@ -217,7 +217,7 @@ export function PlanMenu({
         <>
           <div className="menu-coords">{runway.name}</div>
           <MenuItem
-            title={t`Land the other way: the waypoints held on its approach move to the other end`}
+            title={t`Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle`}
             onClick={() => menuAdd("runway", () => reverseRunway(runway.id))}
           >
             <Trans>Reverse landing direction</Trans>

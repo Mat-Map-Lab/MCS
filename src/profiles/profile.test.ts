@@ -177,6 +177,7 @@ describe("every setting has a place", () => {
       "plan.lastHome",
       "plan.mode",
       "plan.rawParams",
+      "plan.runwayDims",
       "plan.tool",
       "plan.surveys.v1",
       "plan.view",

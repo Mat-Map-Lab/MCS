@@ -102,6 +102,10 @@ msgctxt "a file with no shapes in it"
 msgid "nothing"
 msgstr "нічого"
 
+#: src/mission/runways.ts
+msgid "{runwayName}'s approach angle starts from the ground at its aim point, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
+msgstr "Кут заходу {runwayName} починається від землі в точці прицілювання, а висота там невідома: виберіть Abs або Rel для висоти на вкладці RWY і введіть її."
+
 #. placeholder {0}: m.items.length
 #: src/mission/vehicleMission.ts
 msgid "{0, plural, one {# item} other {# items}}"
@@ -472,10 +476,6 @@ msgstr "{zones, plural, one {до геозони додано # дозволен
 #: src/mission/groundCheck.ts
 msgid "{primary}, or where that has none {secondary}"
 msgstr "{primary}, а де цих даних немає — {secondary}"
-
-#: src/mission/runways.ts
-msgid "{runwayName}'s approach angle starts from the ground at its threshold, and the height there isn't known: choose Abs or Rel for its elevation on the RWY tab, and type it."
-msgstr "Кут заходу {runwayName} починається від землі біля порога, а висота там невідома: виберіть Abs або Rel для висоти на вкладці RWY і введіть її."
 
 #: src/mission/planAutosave.ts
 msgid "The file MCS was started with couldn't be opened: {error}"

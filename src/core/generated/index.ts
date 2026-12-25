@@ -242,6 +242,8 @@ export type { RtkState } from "./RtkState";
 export type { RtkStatus } from "./RtkStatus";
 export type { RtspTransport } from "./RtspTransport";
 export type { Runway } from "./Runway";
+export type { RunwayAim } from "./RunwayAim";
+export type { RunwayApproach } from "./RunwayApproach";
 export type { Scalar } from "./Scalar";
 export type { SelectOption } from "./SelectOption";
 export type { Service } from "./Service";

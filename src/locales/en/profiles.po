@@ -126,6 +126,10 @@ msgid "A folder on this PC: the other PC may not have it"
 msgstr "A folder on this PC: the other PC may not have it"
 
 #: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways"
+msgstr "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways"
+
+#: src/profiles/profile.ts
 msgid "MCS defaults"
 msgstr "MCS defaults"
 
@@ -137,10 +141,6 @@ msgstr "Parameter groups and favorites"
 msgctxt "profile part group"
 msgid "Settings"
 msgstr "Settings"
-
-#: src/profiles/profile.ts
-msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
-msgstr "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
 
 #: src/profiles/profile.ts
 msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"

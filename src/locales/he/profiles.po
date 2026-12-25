@@ -126,6 +126,10 @@ msgid "A folder on this PC: the other PC may not have it"
 msgstr "תיקייה במחשב זה: ייתכן שאינה קיימת במחשב האחר"
 
 #: src/profiles/profile.ts
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; distances to runways"
+msgstr "מרחק האזהרה מפני השטח שלפיו טבלת המשימה וגרף המשימה מסמנים מקטעים; כלי ההוספה של המפה; מרחקים למסלולים"
+
+#: src/profiles/profile.ts
 msgid "MCS defaults"
 msgstr "ברירות המחדל של MCS"
 
@@ -137,10 +141,6 @@ msgstr "קבוצות פרמטרים ומועדפים"
 msgctxt "profile part group"
 msgid "Settings"
 msgstr "הגדרות"
-
-#: src/profiles/profile.ts
-msgid "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool"
-msgstr "מרחק האזהרה מפני השטח שלפיו טבלת המשימה וגרף המשימה מסמנים מקטעים; כלי ההוספה של המפה"
 
 #: src/profiles/profile.ts
 msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"

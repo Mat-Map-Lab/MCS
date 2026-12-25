@@ -2,7 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startApp } from "../test/harness";
 import { distanceM } from "../core/fields";
-import { alongRunway, approachStart, onCenterline, runwayHeading, runwayLength } from "./runwayGeo";
+import { runwayFeatures } from "../panels/map/runwayOverlay";
+import { alongRunway, approachStart, onCenterline, reversed, runwayHeading, runwayLength } from "./runwayGeo";
+import { runwayDims } from "./runwayDims";
+import { runwayEndLabels } from "./runwayNames";
 
 let ps: typeof import("./planStore");
 let rw: typeof import("./runways");
@@ -52,6 +55,34 @@ describe("runway geometry", () => {
   });
 });
 
+describe("runway dimensions", () => {
+  const r = { lat: 40, lon: -87, endLat: 40, endLon: -86.987 };
+  const held = [-3000, -1200, 500, runwayLength(r) + 800].map((m, i) => ({ ...onCenterline(r, m), n: i + 4, end: m < 550 ? (0 as const) : (1 as const) }));
+
+  it("measure each held waypoint from the nearer end; one over the runway has none", () => {
+    const { labels } = runwayDims(r, held);
+    expect(labels.map((l) => [l.n, Math.round(l.m)])).toEqual([
+      [5, 1200],
+      [4, 3000],
+      [7, 800],
+    ]);
+    // Halfway along its line, the farther ones farther out.
+    expect(alongRunway(r, labels[1].at[1], labels[1].at[0])).toBeCloseTo(-1500, 0);
+    const out = labels.map(({ at: [lon, lat] }) => {
+      const p = onCenterline(r, alongRunway(r, lat, lon));
+      return distanceM(p.lat, p.lon, lat, lon);
+    });
+    expect(out[1]).toBeCloseTo(2 * out[0], 0);
+  });
+
+  it("are drawn with the waypoint's number and distance, only when turned on", () => {
+    const runway = { id: 1, name: "RWY 09/27", ...r };
+    const texts = (on: boolean) => runwayFeatures([runway], () => held, null, on).features.flatMap((f) => f.properties.text ?? []);
+    expect(texts(true)).toEqual(["WP 5 [1200 m]", "WP 4 [3000 m]", "WP 7 [800 m]"]);
+    expect(texts(false)).toEqual([]);
+  });
+});
+
 describe("runways", () => {
   it("two clicks draw one, in one undo step, without marking the mission changed", () => {
     rw.runwayClick(40, -87);
@@ -59,13 +90,55 @@ describe("runways", () => {
     rw.runwayClick(40, -87); // on the threshold: still waiting for the far end
     expect(rw.runwayDrawingStore.get()).not.toBeNull();
     rw.runwayClick(40, -86.987);
-    expect(rw.getRunways()).toMatchObject([{ id: 1, name: "RWY 1", lat: 40, lon: -87, endLat: 40, endLon: -86.987 }]);
+    expect(rw.getRunways()).toMatchObject([{ id: 1, name: "RWY 09/27", lat: 40, lon: -87, endLat: 40, endLon: -86.987 }]);
     expect(rw.runwayDrawingStore.get()).toBeNull();
     expect(ps.planStore.get().dirty).toBe(false);
     ps.undo("mission");
     expect(rw.getRunways()).toEqual([]);
     ps.redo("mission");
     expect(rw.getRunways()).toHaveLength(1);
+  });
+
+  it("is named by its magnetic headings, which a turn changes, until it is given a name", () => {
+    const r = draw();
+    const name = () => rw.getRunway(r.id)!.name;
+    rw.reverseRunway(r.id); // the same strip
+    expect(name()).toBe("RWY 09/27");
+    rw.reverseRunway(r.id);
+    rw.setRunwayHeading(r.id, 356); // 4° west declination: 360 magnetic
+    expect(name()).toBe("RWY 18/36");
+    ps.undo("mission");
+    expect(name()).toBe("RWY 09/27");
+    draw();
+    const second = () => rw.getRunways()[1];
+    expect(second().name).toBe("RWY 09/27 (2)");
+    rw.setRunwayLength(second().id, 500);
+    expect(second().name).toBe("RWY 09/27 (2)");
+    rw.renameRunway(r.id, "Grass strip");
+    rw.setRunwayHeading(r.id, 200);
+    expect(name()).toBe("Grass strip");
+  });
+
+  it("each end is tagged with its own direction's number, as the name has it", () => {
+    const r = draw();
+    expect(runwayEndLabels(r)).toEqual(["09", "27"]);
+    expect(runwayEndLabels({ ...r, ...reversed(r) })).toEqual(["27", "09"]);
+    expect(runwayEndLabels({ ...r, name: "Field 27R/09L" })).toEqual(["09L", "27R"]);
+    expect(runwayEndLabels({ ...r, name: "Grass strip" })).toEqual(["Grass strip", ""]);
+    expect(runwayEndLabels({ ...r, name: "Strip 1/2" })).toEqual(["Strip 1/2", ""]);
+  });
+
+  it("the approach to both ends is drawn, each out past the waypoints held there", () => {
+    const r = draw();
+    const past = onCenterline(r, runwayLength(r) + 8000);
+    const lines = runwayFeatures([r], () => [{ ...past, n: 1, end: 1 }], null).features.filter((f) => f.properties.kind === "approach");
+    const ends = lines.map((f) => {
+      const [lon, lat] = (f.geometry.coordinates as [number, number][]).at(-1)!;
+      return alongRunway(r, lat, lon);
+    });
+    expect(ends).toHaveLength(2);
+    expect(ends[0]).toBeCloseTo(-3000, 0);
+    expect(ends[1]).toBeCloseTo(runwayLength(r) + 8800, 0);
   });
 
   it("a waypoint held on the approach goes to its nearest point, and slides along it when dragged", () => {
@@ -111,6 +184,15 @@ describe("runways", () => {
     ps.undo("mission");
     expect(rw.getRunway(r.id)).toEqual(r2);
     expect(along(a)).toBeCloseTo(was[0], 1);
+  });
+
+  it("a waypoint past the far end keeps its distance from that end when the runway gets longer", () => {
+    const r = draw();
+    const p = onCenterline(r, runwayLength(r) + 900);
+    const a = add(p.lat, p.lon);
+    ps.holdOnApproach([a], r.id);
+    rw.setRunwayLength(r.id, 2000);
+    expect(along(a)).toBeCloseTo(2900, 1);
   });
 
   it("a drag of an end is one undo step, and drifts nothing", () => {
@@ -179,9 +261,9 @@ describe("runways", () => {
       const a = add(40, -87.04);
       const b = add(40, -87.02);
       ps.holdOnApproach([a, b], r.id);
-      expect(rw.setRunwayAngle(r.id, 3)).toBe(true);
-      expect(rw.setRunwayHeightFrame(r.id, 0)).toBe(true);
-      expect(rw.setRunwayHeight(r.id, 120)).toBe(true);
+      expect(rw.setRunwayAngle(r.id, 0, 3)).toBe(true);
+      expect(rw.setRunwayHeightFrame(r.id, 0, 0)).toBe(true);
+      expect(rw.setRunwayHeight(r.id, 0, 120)).toBe(true);
       return { r, a, b };
     };
 
@@ -217,7 +299,7 @@ describe("runways", () => {
       expect(item(a).z).toBeCloseTo(amsl - 70, 1);
       ps.updateItem(b, (it) => ({ ...it, frame: 0 }), true, "mission");
       expect(item(b).z).toBeCloseTo(120 + tan3 * -along(b), 1);
-      rw.setRunwayAngle(r.id, null);
+      rw.setRunwayAngle(r.id, 0, null);
       expect(ps.editPoint(a, { alt: 80 })).toBe(true);
       expect(-along(a)).toBeGreaterThan(3000);
     });
@@ -226,7 +308,7 @@ describe("runways", () => {
       const { r, a } = glide();
       ps.setLock([a], "alt", true);
       ps.setLock([a], "pos", true);
-      expect(rw.setRunwayAngle(r.id, 5)).toBe(false);
+      expect(rw.setRunwayAngle(r.id, 0, 5)).toBe(false);
       expect(rw.getRunway(r.id)!.angle).toBe(3);
     });
 
@@ -239,22 +321,120 @@ describe("runways", () => {
         [10, 15],
         [0, 120],
       ]) {
-        expect(rw.setRunwayHeightFrame(r.id, frame)).toBe(true);
+        expect(rw.setRunwayHeightFrame(r.id, 0, frame)).toBe(true);
         expect(rw.getRunway(r.id)).toMatchObject({ heightFrame: frame, height });
         expect(item(a).z).toBeCloseTo(z, 2);
       }
       // On the ground at the threshold.
-      rw.setRunwayHeightFrame(r.id, 10);
-      rw.setRunwayHeight(r.id, 0);
+      rw.setRunwayHeightFrame(r.id, 0, 10);
+      rw.setRunwayHeight(r.id, 0, 0);
       expect(Math.abs(high(a, 105))).toBeLessThan(0.02);
+    });
+
+    it("each end has its own: a waypoint takes that of the end it is nearer to, and Reverse leaves them in place", () => {
+      const { r, a, b } = glide();
+      const L = runwayLength(r);
+      const p = onCenterline(r, L + 1000);
+      const c = add(p.lat, p.lon);
+      ps.updateItem(c, (it) => ({ ...it, z: 77 }), true, "mission");
+      ps.holdOnApproach([c], r.id);
+      expect(item(c).z).toBe(77); // no angle on that side: free
+      rw.setRunwayHeightFrame(r.id, 1, 3);
+      rw.setRunwayHeight(r.id, 1, 10);
+      const near = [a, b].map((u) => item(u).z);
+      expect(rw.setRunwayAngle(r.id, 1, 6)).toBe(true);
+      const tan6 = Math.tan((6 * Math.PI) / 180);
+      expect(item(c).z).toBeCloseTo(10 + tan6 * 1000, 1);
+      expect([a, b].map((u) => item(u).z)).toEqual(near);
+      // Dragged across the runway, it is on the other end's path.
+      const q = onCenterline(r, -1500);
+      ps.beginPointDrag();
+      ps.dragPoint(c, q.lat, q.lon);
+      ps.endPointDrag();
+      expect(Math.abs(high(c, 120))).toBeLessThan(0.02);
+      // An altitude below this end's path is refused, not found on the other side.
+      expect(ps.editPoint(c, { alt: 15 })).toBe(false);
+      expect(along(c)).toBeCloseTo(-1500, 0);
+      rw.reverseRunway(r.id);
+      expect(rw.getRunway(r.id)).toMatchObject({ angle: 6, height: 10, heightFrame: 3, far: { angle: 3, height: 120, heightFrame: 0 } });
+      expect(item(c).z).toBeCloseTo(10 + tan6 * 1500, 1);
+    });
+
+    it("leads to its aim point: that much farther down the runway, from either end", () => {
+      const { r, a } = glide();
+      const L = runwayLength(r);
+      const c = add(onCenterline(r, L + 1000).lat, onCenterline(r, L + 1000).lon);
+      ps.holdOnApproach([c], r.id);
+      rw.setRunwayHeightFrame(r.id, 1, 0);
+      rw.setRunwayHeight(r.id, 1, 120);
+      rw.setRunwayAngle(r.id, 1, 3);
+      for (const [aim, share] of [
+        ["quarter", 1 / 4],
+        ["third", 1 / 3],
+        ["half", 1 / 2],
+        ["end", 1],
+        ["start", 0],
+      ] as const) {
+        expect(rw.setRunwayAim(r.id, 0, aim)).toBe(true);
+        expect(rw.setRunwayAim(r.id, 1, aim)).toBe(true);
+        expect(item(a).z + 100 - 120).toBeCloseTo(tan3 * (share * L - along(a)), 1);
+        expect(item(c).z + 100 - 120).toBeCloseTo(tan3 * (1000 + share * L), 1);
+      }
+    });
+
+    it("a landing goes to the aim point of the end it is flown to, and with it until it is moved by hand", () => {
+      const { r, b } = glide();
+      const L = runwayLength(r);
+      rw.setRunwayAim(r.id, 0, "third");
+      const c = add(40.004, -86.98); // drawn past the far end, but flown to from the west
+      ps.updateItem(c, (it) => ({ ...it, command: 21 }), true, "mission");
+      ps.holdOnApproach([c], r.id);
+      const onAim = (share: number) => {
+        expect(along(c)).toBeCloseTo(share * L, 1);
+        expect(off(c)).toBeLessThan(0.02);
+        expect(item(c).z + 100).toBeCloseTo(120, 1);
+      };
+      onAim(1 / 3);
+      expect(rw.heldPoints(r.id, ps.planStore.get().items).map((p) => p.end)).toEqual([0, 0, 0]);
+      // Past the middle it is still this end's.
+      rw.setRunwayAim(r.id, 0, "end");
+      onAim(1);
+      rw.setRunwayAim(r.id, 0, "half");
+      onAim(1 / 2);
+      const p = onCenterline(r, 200);
+      ps.beginPointDrag();
+      ps.dragPoint(c, p.lat, p.lon);
+      ps.endPointDrag();
+      rw.setRunwayAim(r.id, 0, "quarter");
+      expect(along(c)).toBeCloseTo(200, 1);
+      // A held waypoint made a landing goes there too, in one undo step.
+      const was = { ...item(b) };
+      ps.updateItem(b, (it) => ({ ...it, command: 21 }), true, "mission");
+      expect(along(b)).toBeCloseTo(L / 4, 1);
+      ps.undo("mission");
+      expect(item(b)).toEqual(was);
+    });
+
+    it("looks up the ground at each end's aim point, again when that moves", async () => {
+      const { api } = await import("../core/api");
+      const at = vi
+        .spyOn(api, "terrainAt")
+        .mockImplementation((_lat, lon) => Promise.resolve({ elevation: Math.round((lon + 87) * 1e4), status: "ok" } as never));
+      const r = draw();
+      rw.setRunwayAngle(r.id, 1, 3);
+      await vi.waitFor(() => expect(rw.getRunway(r.id)!.far?.ground).toBe(130));
+      expect(rw.getRunway(r.id)!.ground).toBeUndefined();
+      rw.setRunwayAim(r.id, 1, "half");
+      await vi.waitFor(() => expect(rw.getRunway(r.id)!.far?.ground).toBe(65));
+      at.mockRestore();
     });
 
     it("needs no home when the waypoints are relative to home too", () => {
       const r = draw();
       const a = add(40, -87.04);
       ps.holdOnApproach([a], r.id);
-      rw.setRunwayHeightFrame(r.id, 3);
-      rw.setRunwayAngle(r.id, 3);
+      rw.setRunwayHeightFrame(r.id, 0, 3);
+      rw.setRunwayAngle(r.id, 0, 3);
       expect(item(a).z).toBeCloseTo(tan3 * -along(a), 1);
     });
 
@@ -267,7 +447,7 @@ describe("runways", () => {
       ps.holdOnApproach([a], r.id);
       const z = item(a).z;
       at.mockClear();
-      rw.setRunwayAngle(r.id, 3);
+      rw.setRunwayAngle(r.id, 0, 3);
       await vi.waitFor(() => expect(rw.getRunway(r.id)!.ground).toBe(150));
       expect(Math.abs(high(a, 150))).toBeLessThan(0.02);
       at.mockResolvedValue({ elevation: 90, status: "ok" } as never);

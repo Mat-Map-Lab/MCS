@@ -56,37 +56,69 @@ pub struct PlanFile {
     pub runways: Vec<Runway>,
 }
 
-/// A runway: a line from the threshold landed over to its far end.
+/// A runway: a line from its threshold to its far end, landed on from either.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Runway {
     pub id: u32,
     pub name: String,
-    /// The landing threshold, degrees: the approach is flown toward it, along the runway.
+    /// The threshold, degrees.
     pub lat: f64,
     pub lon: f64,
-    /// The far end, degrees.
+    /// The far end, degrees: the threshold when landing the other way.
     pub end_lat: f64,
     pub end_lon: f64,
+    /// The approach to the threshold.
+    #[serde(flatten)]
+    pub approach: RunwayApproach,
+    /// The approach to the far end. None: nothing set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub far: Option<RunwayApproach>,
+}
+
+/// The approach to one end of a runway.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct RunwayApproach {
     /// The approach angle, degrees above horizontal: waypoints held on the approach are at its
     /// height. None: their altitudes are free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub angle: Option<f64>,
-    /// The approach angle's height at the threshold, m in `height_frame`. None: 0.
+    /// Where on the runway the approach angle leads to. None: the end landed over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub aim: Option<RunwayAim>,
+    /// The approach angle's height at the aim point, m in `height_frame`. None: 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub height: Option<f64>,
     /// What `height` is measured from, as a waypoint's altitude frame: 0 sea level, 3 home,
-    /// 10 the ground at the threshold. None: the ground.
+    /// 10 the ground at the aim point. None: the ground.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub height_frame: Option<u8>,
-    /// The ground at the threshold, m AMSL, as looked up.
+    /// The ground at the aim point, m AMSL, as looked up.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ground: Option<f64>,
+}
+
+/// An aim point: how far down the runway, from the end landed over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum RunwayAim {
+    /// The end landed over.
+    Start,
+    Quarter,
+    Third,
+    Half,
+    /// The other end.
+    End,
 }
 
 /// The plan's ground stations (Antenna LOS): home is one (while `home` is on), and each of
@@ -674,13 +706,32 @@ mod tests {
             lon: 149.16,
             end_lat: -35.36,
             end_lon: 149.17,
-            angle: Some(3.0),
-            height: Some(15.0),
-            height_frame: Some(10),
-            ground: Some(584.0),
+            approach: RunwayApproach {
+                angle: Some(3.0),
+                aim: None,
+                height: Some(15.0),
+                height_frame: Some(10),
+                ground: Some(584.0),
+            },
+            far: Some(RunwayApproach {
+                angle: Some(4.5),
+                aim: Some(RunwayAim::Third),
+                ..Default::default()
+            }),
         }];
         plan.mission[1].runway = Some(3);
         assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_runway_with_only_the_approach_to_its_threshold_opens() {
+        let text = r#"{"id":1,"name":"RWY 1","lat":40.0,"lon":-87.0,"endLat":40.0,"endLon":-86.9,"angle":3.0,"heightFrame":0}"#;
+        let r: Runway = serde_json::from_str(text).unwrap();
+        assert_eq!(
+            (r.approach.angle, r.approach.height_frame, r.approach.aim, r.far.as_ref()),
+            (Some(3.0), Some(0), None, None)
+        );
+        assert_eq!(serde_json::to_string(&r).unwrap(), text);
     }
 
     #[test]

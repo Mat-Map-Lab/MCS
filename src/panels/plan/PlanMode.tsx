@@ -17,6 +17,8 @@
 import { t } from "@lingui/core/macro";
 import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { getSetting, subscribeSetting } from "../../core/settings";
+import { subscribeUnits } from "../../core/units";
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { playbackRate, tlogStore } from "../../core/tlog";
@@ -74,8 +76,9 @@ import { overlayZoomStore } from "../../mission/overlays";
 import { gcsStore } from "../../mission/gcs";
 import { gcsPickStore, placePicked, updateGcsPoint } from "../../mission/gcsEdit";
 import { GcsOverlay } from "../map/gcsOverlay";
+import { RUNWAY_DIMS_KEY } from "../../mission/runwayDims";
 import { RunwayOverlay } from "../map/runwayOverlay";
-import { getRunway, getRunways, heldOn, moveRunwayEnd, runwayDrawingStore } from "../../mission/runways";
+import { getRunway, getRunways, heldPoints, moveRunwayEnd, runwayDrawingStore, runwaySelStore } from "../../mission/runways";
 import { type LatLonPair, surveyHandles } from "../../mission/survey";
 import {
   addCorner,
@@ -416,6 +419,7 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       onDrag: (id, end, lat, lon, phase) => {
         if (phase === "start") {
           showList("runway");
+          runwaySelStore.set(id);
           return beginPointDrag();
         }
         moveRunwayEnd(id, end, lat, lon, true);
@@ -426,12 +430,13 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       },
       onContextMenu: (id, end, x, y) => {
         const r = getRunway(id);
+        runwaySelStore.set(id);
         if (r) setMenu({ x, y, lat: end === 0 ? r.lat : r.endLat, lon: end === 0 ? r.lon : r.endLon, index: null, kind: null, runway: id });
       },
     });
     const redrawRunways = () => {
       const { items } = planStore.get();
-      runwayOverlay.update(getRunways(), (id) => heldOn(id, items).map((it) => ({ lat: it.x, lon: it.y })), runwayDrawingStore.get());
+      runwayOverlay.update(getRunways(), (id) => heldPoints(id, items), runwayDrawingStore.get(), getSetting(RUNWAY_DIMS_KEY, false));
     };
 
     // ---- ground stations (Antenna LOS): dragged in GCS mode.
@@ -512,6 +517,8 @@ export function PlanMode({ map, hiddenKey, typeKey, chrome }: { map: MlMap; hidd
       planStore.subscribe(redrawSurveys),
       planStore.subscribe(redrawRunways),
       runwayDrawingStore.subscribe(redrawRunways),
+      subscribeSetting(RUNWAY_DIMS_KEY, redrawRunways),
+      subscribeUnits(redrawRunways),
       surveySelStore.subscribe(redrawSurveys),
       surveyDraftStore.subscribe(redrawSurveys),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
