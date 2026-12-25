@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-mcs="{{app}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="{{description}}" />
+    <title>{{title}}</title>
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="modulepreload" href="{{script}}" />
+    <link rel="preload" href="{{wasm}}" as="fetch" type="application/wasm" crossorigin />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1e2022; }
+      #mcs { display: block; width: 100%; height: 100%; touch-action: none; }
+      #note { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; font: 15px system-ui, sans-serif; color: #cfd3d6; }
+      progress { width: min(260px, 60vw); accent-color: #79b530; }
+      a { color: #8fc84a; }
+    </style>
+  </head>
+  <body>
+    <canvas id="mcs"></canvas>
+    <div id="note"><span>Loading {{title}}…</span><progress></progress></div>
+    <noscript>MCS needs JavaScript and WebAssembly.</noscript>
+    <script type="module">
+      import init from "./{{script}}";
+      const note = document.getElementById("note");
+      const failed = (why) => {
+        console.error(why);
+        note.isConnected || document.body.append(note);
+        note.replaceChildren(why, Object.assign(document.createElement("button"), { textContent: "Reload", onclick: () => location.reload() }));
+      };
+      // A fault inside MCS ends it: say so instead of leaving a dead picture.
+      addEventListener("mcs-stopped", (e) => failed(`MCS stopped: ${e.detail}. What it had saved is kept.`));
+      // How much of it has arrived: it is one large file.
+      const arriving = async () => {
+        const answer = await fetch("./{{wasm}}");
+        if (!answer.ok) throw new Error(`${answer.status} ${answer.statusText}`);
+        const bar = note.querySelector("progress");
+        bar.max = {{bytes}};
+        let had = 0;
+        const counted = answer.body.pipeThrough(new TransformStream({
+          transform(part, on) {
+            bar.value = had += part.byteLength;
+            on.enqueue(part);
+          },
+        }));
+        return new Response(counted, { headers: { "Content-Type": "application/wasm" } });
+      };
+      init({ module_or_path: arriving() }).catch((e) => failed(`MCS could not be loaded: ${e.message ?? e}`));
+    </script>
+  </body>
+</html>

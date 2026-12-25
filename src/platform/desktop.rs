@@ -1,0 +1,121 @@
+//! [`super`] on the desktop: threads, and the system's dialogs.
+
+use std::io;
+use std::path::PathBuf;
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Instant;
+
+use super::{FileDialog, Next};
+
+/// Do `work` beside the UI. An error: it won't be done.
+pub fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()> {
+    std::thread::Builder::new().name(name.into()).spawn(work).map(drop)
+}
+
+#[derive(Default)]
+struct Signal {
+    /// Woken, and to stop.
+    state: Mutex<(bool, bool)>,
+    changed: Condvar,
+}
+
+/// Work beside the UI that goes on until this is dropped.
+pub struct Worker(Arc<Signal>);
+
+impl Worker {
+    /// The first step at once.
+    pub fn start(name: &str, mut step: impl FnMut() -> Next + Send + 'static) -> Self {
+        let signal = Arc::new(Signal::default());
+        let s = signal.clone();
+        let run = move || {
+            loop {
+                let next = step();
+                let mut state = s.state.lock().unwrap_or_else(PoisonError::into_inner);
+                loop {
+                    if state.1 || next == Next::Stop {
+                        return;
+                    }
+                    if std::mem::take(&mut state.0) || next == Next::Again {
+                        break;
+                    }
+                    state = match next {
+                        Next::At(t) => {
+                            let left = t.saturating_duration_since(Instant::now());
+                            if left.is_zero() {
+                                break;
+                            }
+                            s.changed.wait_timeout(state, left).unwrap_or_else(PoisonError::into_inner).0
+                        }
+                        _ => s.changed.wait(state).unwrap_or_else(PoisonError::into_inner),
+                    };
+                }
+            }
+        };
+        if let Err(e) = spawn(name, run) {
+            log::error!("{name} could not start: {e}");
+        }
+        Self(signal)
+    }
+
+    /// A step now, or once more after the one being done.
+    pub fn wake(&self) {
+        self.0.state.lock().unwrap_or_else(PoisonError::into_inner).0 = true;
+        self.0.changed.notify_one();
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.0.state.lock().unwrap_or_else(PoisonError::into_inner).1 = true;
+        self.0.changed.notify_one();
+    }
+}
+
+fn native(d: FileDialog) -> rfd::FileDialog {
+    let mut n = rfd::FileDialog::new();
+    if let Some(t) = d.title {
+        n = n.set_title(t);
+    }
+    for (name, extensions) in d.filters {
+        n = n.add_filter(name, &extensions);
+    }
+    if let Some(dir) = d.directory {
+        n = n.set_directory(dir);
+    }
+    if d.file_name.is_empty() { n } else { n.set_file_name(d.file_name) }
+}
+
+pub fn open(d: FileDialog, name: &str, then: impl FnOnce(Option<PathBuf>) + Send + 'static) -> io::Result<()> {
+    spawn(name, move || then(d.pick_file()))
+}
+
+pub fn save(d: FileDialog, name: &str, then: impl FnOnce(Option<PathBuf>) + Send + 'static) -> io::Result<()> {
+    spawn(name, move || then(d.save_file()))
+}
+
+/// Dialogs that wait for the answer: for pages a browser doesn't have; not on the UI thread.
+impl FileDialog {
+    pub fn pick_file(self) -> Option<PathBuf> {
+        native(self).pick_file()
+    }
+    pub fn pick_files(self) -> Option<Vec<PathBuf>> {
+        native(self).pick_files()
+    }
+    pub fn save_file(self) -> Option<PathBuf> {
+        native(self).save_file()
+    }
+    pub fn pick_folder(self) -> Option<PathBuf> {
+        native(self).pick_folder()
+    }
+}
+
+/// A question with Yes and No in a window of the system's; waits for the answer.
+pub fn confirm(title: &str, question: String) -> bool {
+    let d = rfd::MessageDialog::new().set_title(title).set_level(rfd::MessageLevel::Warning);
+    d.set_description(question).set_buttons(rfd::MessageButtons::YesNo).show() == rfd::MessageDialogResult::Yes
+}
+
+/// Phones and tablets run the browser's.
+pub fn touch() -> bool {
+    false
+}

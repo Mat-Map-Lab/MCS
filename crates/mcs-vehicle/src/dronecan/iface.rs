@@ -371,6 +371,7 @@ impl CanPort for MavCan {
 }
 
 const MCAST_MAGIC: u16 = 0x2934;
+#[cfg(not(target_arch = "wasm32"))]
 const MCAST_PORT: u16 = 57732;
 const MCAST_FLAG_CANFD: u16 = 1;
 
@@ -411,7 +412,13 @@ pub struct Mcast {
 }
 
 impl Mcast {
+    #[cfg(target_arch = "wasm32")]
+    pub fn open(_: u8, _: Ipv4Addr) -> Result<Mcast, String> {
+        Err("a browser has no UDP".into())
+    }
+
     /// Join 239.65.82.`bus` on the network interface with address `iface` (0.0.0.0: the default).
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(bus: u8, iface: Ipv4Addr) -> Result<Mcast, String> {
         use socket2::{Domain, Protocol, Socket, Type};
         let group = Ipv4Addr::new(239, 65, 82, bus);

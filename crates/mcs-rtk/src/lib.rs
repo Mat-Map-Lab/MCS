@@ -13,6 +13,10 @@
 //! packets, sends RTCM frames on (while "send to vehicle" is on), and opens the source again
 //! when it fails. Nothing here blocks a caller for longer than a stop takes.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod geo;
 pub mod nmea;
 pub mod ntrip;

@@ -3,6 +3,10 @@
 //! It is handed the Hub and the tile store, so it can run on its own (main.rs) or, later, inside
 //! the current app's process on the same vehicle link.
 
+// In a browser std panics on the clock and has no files: this one has both (`platform`).
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 mod about;
 pub mod actions;
 pub mod bench;
@@ -39,6 +43,7 @@ pub mod motion;
 pub mod net_ui;
 pub mod params;
 pub mod plan;
+pub mod platform;
 pub mod plots;
 pub mod popout;
 pub mod readouts;
@@ -65,7 +70,10 @@ mod top_bar;
 pub mod units;
 pub mod vehicle;
 pub mod vehicle_models;
+#[cfg_attr(target_arch = "wasm32", path = "video/none.rs")]
 pub mod video;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -151,10 +159,10 @@ pub struct Options {
     pub script: Option<script::Script>,
 }
 
-/// Open the window; returns when it closes. On Windows and Linux any thread may call it.
-pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
+/// How the window's contents are drawn.
+fn gpu_setup(vsync: bool) -> WgpuConfiguration {
     let mut wgpu_options = WgpuConfiguration::default();
-    wgpu_options.surface.present_mode = if options.vsync {
+    wgpu_options.surface.present_mode = if vsync {
         wgpu::PresentMode::AutoVsync
     } else {
         wgpu::PresentMode::AutoNoVsync
@@ -168,6 +176,15 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
             ..Default::default()
         });
     }
+    wgpu_options
+}
+
+#[cfg(target_arch = "wasm32")]
+pub use web::run;
+
+/// Open the window; returns when it closes. On Windows and Linux any thread may call it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
     let fixed = options.bench.is_some() || options.screenshot.is_some();
     let dock = if options.bench.is_some() {
         Dock::map_only()
@@ -181,7 +198,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
             .with_maximized(window.maximized)
             .with_app_id("mcs")
             .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../packaging/icons/128x128.png")).unwrap_or_default()),
-        wgpu_options,
+        wgpu_options: gpu_setup(options.vsync),
         stencil_buffer: 8, // gpu::STENCIL
         #[cfg(windows)]
         event_loop_builder: Some(Box::new(|b| {

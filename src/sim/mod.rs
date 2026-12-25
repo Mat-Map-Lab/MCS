@@ -139,7 +139,7 @@ impl Sim {
             File::Program => ("SITL program", &["exe", "elf"]),
             File::Params => ("Parameter files", &["parm", "param"]),
         };
-        let mut dialog = rfd::FileDialog::new().add_filter(name, extensions).add_filter("All files", &["*"]);
+        let mut dialog = crate::platform::FileDialog::new().add_filter(name, extensions).add_filter("All files", &["*"]);
         if let Some(dir) = std::path::Path::new(now.trim()).parent().filter(|d| !d.as_os_str().is_empty()) {
             dialog = dialog.set_directory(dir);
         }

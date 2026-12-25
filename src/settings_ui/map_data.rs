@@ -115,7 +115,7 @@ impl MapData {
                 if ui.add_enabled(self.picking.is_none(), Button::new("Browse…")).clicked() {
                     let at = f.chosen().or_else(|| info.as_ref().map(|i| i.default_dir.clone()));
                     self.picking = Some(away(ui.ctx(), move || {
-                        let d = rfd::FileDialog::new();
+                        let d = crate::platform::FileDialog::new();
                         at.map_or(d.clone(), |at| d.set_directory(at)).pick_folder()
                     }));
                 }

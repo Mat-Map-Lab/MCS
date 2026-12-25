@@ -569,7 +569,7 @@ impl Files {
                 // A name only the vehicle can have isn't suggested.
                 let suggested = if local_name_problem(&name).is_none() { name.clone() } else { String::new() };
                 self.pick(ctx, format!("Download {name}"), move || {
-                    let dest = rfd::FileDialog::new().set_file_name(suggested).save_file()?;
+                    let dest = crate::platform::FileDialog::new().set_file_name(suggested).save_file()?;
                     Some(Want::File { name, dest })
                 });
             }
@@ -577,7 +577,7 @@ impl Files {
                 let what = format!("Download {}", count_text(&entries));
                 let title = format!("{what} into…");
                 self.pick(ctx, what, move || {
-                    let dest = rfd::FileDialog::new().set_title(title).pick_folder()?;
+                    let dest = crate::platform::FileDialog::new().set_title(title).pick_folder()?;
                     Some(Want::Many { entries, dest })
                 });
             }
@@ -672,7 +672,7 @@ impl Files {
             Act::Upload => {
                 let title = format!("Upload into {}", self.path);
                 self.pick(ctx, "Upload".into(), move || {
-                    rfd::FileDialog::new().set_title(title).pick_files().map(Want::Upload)
+                    crate::platform::FileDialog::new().set_title(title).pick_files().map(Want::Upload)
                 });
             }
             Act::Mkdir => (self.editing, self.edit_new) = (Some(Editing::Mkdir(String::new())), true),

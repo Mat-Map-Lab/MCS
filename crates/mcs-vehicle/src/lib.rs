@@ -5,6 +5,10 @@
 //! other way through [`hub::Hub`] methods. Keeping this crate free of the UI means it can be unit
 //! tested, reused by other tools, and a UI crash can never corrupt link state.
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 pub mod adsb;
 pub mod calibration;
 pub mod dataflash_playback;

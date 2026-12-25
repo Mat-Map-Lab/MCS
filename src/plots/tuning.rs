@@ -132,7 +132,7 @@ impl Extra {
             return;
         }
         let hub = hub.clone();
-        let spawned = std::thread::Builder::new().name("graph-params".into()).spawn(move || {
+        let spawned = crate::platform::spawn("graph-params", move || {
             for n in names {
                 // The Hub notes the value; one the vehicle doesn't have just isn't known.
                 let _ = mcs_vehicle::params::read_one(&hub, sysid, n);

@@ -22,15 +22,15 @@ fn read(path: &Path) -> Result<Vec<(String, f64)>, String> {
     parse_param_file(&String::from_utf8_lossy(&bytes)).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-fn dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
+fn dialog() -> crate::platform::FileDialog {
+    crate::platform::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
 }
 
 impl Params {
     /// Ask for a file and take its values as edits; without a vehicle's list, show the file.
     pub fn ask_load(&self) {
-        self.away("param-file", |me| {
-            let Some(path) = dialog().pick_file() else { return };
+        self.away_asking(dialog().open(), "param-file", |me, path| {
+            let Some(path) = path else { return };
             match me.load_file(&path) {
                 Ok(Some(text)) => me.tell("Load from file", text),
                 Ok(None) => {}
@@ -40,10 +40,8 @@ impl Params {
     }
 
     pub fn ask_save(&self) {
-        self.away("param-file", |me| {
-            let Some(path) = dialog().set_file_name("params.param").save_file() else {
-                return;
-            };
+        self.away_asking(dialog().set_file_name("params.param").save(), "param-file", |me, path| {
+            let Some(path) = path else { return };
             let v = me.view();
             let shown = |p: &Param| (p.name.clone(), v.pending.get(&p.name).copied().unwrap_or(p.value));
             let all: Vec<_> = v.list.params.iter().map(shown).collect();
@@ -55,8 +53,8 @@ impl Params {
 
     /// Ask for a file; `found` gets how it differs from the values shown.
     pub fn ask_compare(&self, found: impl FnOnce(Vec<CompareRow>) + Send + 'static) {
-        self.away("param-file", |me| {
-            let Some(path) = dialog().pick_file() else { return };
+        self.away_asking(dialog().open(), "param-file", |me, path| {
+            let Some(path) = path else { return };
             match read(&path) {
                 Ok(entries) => {
                     let v = me.view();

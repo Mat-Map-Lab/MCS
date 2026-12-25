@@ -36,7 +36,6 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | `parity/hud` | HUD layout, styles, tapes, smoothing (`src/hud/`) |
 | `parity/setup` | OSD page (`src/setup/osd*.rs`) |
 | `parity/profiles` | `.mcsprofile` export and import, reading the old app's layouts (`src/profile/`) |
-| `parity/wasm` | Crates and a `platform` layer for the browser build; no page has run yet |
 
 ## Flight
 
@@ -136,8 +135,10 @@ from the opposite one.
 ## Browser
 
 The web planner and the demo are to be this app as WebAssembly, in the same PR. *In progress*, first
-the planner, then the demo; no page has run yet. `parity/wasm` is the start. Still needed: files, threads, clocks and dialogs through `platform`; a WebGL2 run; the website
-build. Shaders already avoid compute and storage buffers. #184 is the related "Web browser" relay endpoint.
+the planner, then the demo. The whole app compiles for `wasm32-unknown-unknown`, and a check keeps it so.
+No page has run yet. How it works: `src/platform/` (work beside the UI, file dialogs) and
+`crates/mcs-web-std` (a clock, files kept in the browser's storage). #184 is the related "Web browser"
+relay endpoint.
 
 ## Release
 

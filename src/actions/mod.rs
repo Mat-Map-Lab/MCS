@@ -35,7 +35,7 @@ impl Commands {
     pub(crate) fn run(&self, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
         let (me, what) = (self.clone(), what.into());
         let failed = (self.inbox.clone(), what.clone());
-        let spawned = std::thread::Builder::new().name("command".into()).spawn(move || match send(&me.hub) {
+        let spawned = crate::platform::spawn("command", move || match send(&me.hub) {
             Ok(()) => me.inbox.say(6, format!("Sent: {what}")),
             Err(e) => me.inbox.say(3, format!("{what} failed: {e}")),
         });

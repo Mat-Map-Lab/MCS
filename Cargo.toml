@@ -26,21 +26,48 @@ mcs-rtk = { path = "crates/mcs-rtk" }
 mcs-util = { path = "crates/mcs-util" }
 mcs-ulog = { path = "crates/mcs-ulog" }
 mcs-vehicle = { path = "crates/mcs-vehicle" }
-mcs-video = { path = "crates/mcs-video" }
 bytemuck = { version = "1", features = ["derive"] }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
 egui_tiles = "0.19"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 log = "0.4"
-rfd = { version = "0.18", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target."cfg(not(target_arch = \"wasm32\"))".dependencies]
+mcs-video = { path = "crates/mcs-video" }
+rfd = { version = "0.18", default-features = false }
 # Only to wait for what mcs-video receives.
 tokio = { version = "1", default-features = false, features = ["rt", "time"] }
 url = "2"
 # Only for its Windows "any thread" switch; the version eframe uses.
 winit = { version = "0.30", default-features = false }
+
+# A browser (src/platform/browser.rs): WebGPU, or WebGL 2 where there is none.
+[target."cfg(target_arch = \"wasm32\")".dependencies]
+mcs-web-std = { path = "crates/mcs-web-std" }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Blob",
+    "console",
+    "CustomEvent",
+    "CustomEventInit",
+    "Document",
+    "Element",
+    "File",
+    "FileList",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlInputElement",
+    "MediaQueryList",
+    "Response",
+    "Url",
+    "Window",
+] }
+wgpu = { version = "30", default-features = false, features = ["webgl"] }
 
 # Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
 # version the GPU library already brings.

@@ -237,7 +237,7 @@ fn show_file(file: &Path, ctx: &egui::Context) -> Receiver<String> {
             ctx.request_repaint();
         }
     };
-    if let Err(e) = std::thread::Builder::new().name("show-file".into()).spawn(show) {
+    if let Err(e) = crate::platform::spawn("show-file", show) {
         log::error!("thread to show the log file not started: {e}");
     }
     rx

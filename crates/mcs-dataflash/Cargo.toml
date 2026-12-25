@@ -9,3 +9,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 # The mission as PLAN edits it (Log::mission_items).
 mcs-mission = { path = "../mcs-mission" }
 serde = { version = "1", features = ["derive"] }
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }

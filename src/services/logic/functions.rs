@@ -36,8 +36,8 @@ pub struct Functions {
     file: Option<Job<Filed>>,
 }
 
-fn dialog() -> rfd::FileDialog {
-    rfd::FileDialog::new().add_filter("MCS logic functions", &["mcslogic", "json"])
+fn dialog() -> crate::platform::FileDialog {
+    crate::platform::FileDialog::new().add_filter("MCS logic functions", &["mcslogic", "json"])
 }
 
 fn file_name(p: &Path) -> String {
@@ -112,7 +112,7 @@ impl Functions {
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
                 let hint = "Add logic functions (and their buttons / switches) from a file, e.g. from another PC";
                 if ui.button("Import…").on_hover_text(hint).clicked() {
-                    self.file = Some(Job::start(ui.ctx(), read_file));
+                    self.file = Some(Job::asking(dialog().open(), ui.ctx(), read_file));
                 }
                 let hint = "Save every logic function and button / switch to a file";
                 if ui.button("Export all…").on_hover_text(hint).clicked() {
@@ -141,8 +141,7 @@ impl Functions {
 
     fn save(&mut self, ui: &Ui, name: &str, text: String) {
         let name = format!("{name}.mcslogic");
-        self.file = Some(Job::start(ui.ctx(), move || {
-            let path: Option<PathBuf> = dialog().set_file_name(name).save_file();
+        self.file = Some(Job::asking(dialog().set_file_name(name).save(), ui.ctx(), move |path| {
             Filed::Saved(path.map(|p| write_whole(&p, text.as_bytes()).map(|()| file_name(&p)).map_err(|e| e.to_string())))
         }));
     }
@@ -168,7 +167,7 @@ impl Functions {
     }
 }
 
-fn read_file() -> Filed {
+fn read_file(picked: Option<PathBuf>) -> Filed {
     // A file of functions is small: a wrong pick isn't read whole into memory.
     const MOST: u64 = 16 << 20;
     let read = |p: PathBuf| {
@@ -178,7 +177,7 @@ fn read_file() -> Filed {
         }
         import::import(&std::fs::read_to_string(&p).map_err(|e| e.to_string())?)
     };
-    Filed::Read(dialog().pick_file().map(read))
+    Filed::Read(picked.map(read))
 }
 
 fn add(link: &Link, r: LogicRule, controls: Vec<mcs_logic::model::LogicControl>) {

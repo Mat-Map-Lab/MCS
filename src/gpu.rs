@@ -39,8 +39,13 @@ struct LineView {
     half_width: f32,
 }
 
-/// What egui's own pass has beside its colors, so everything drawn in it is made for it.
-pub const STENCIL: wgpu::TextureFormat = wgpu::TextureFormat::Stencil8;
+/// What egui's own pass has beside its colors, so everything drawn in it is made for it. In a
+/// browser eframe has no stencil there: depth is used as one ([`in_eguis_pass`]).
+pub const STENCIL: wgpu::TextureFormat = if cfg!(target_arch = "wasm32") {
+    wgpu::TextureFormat::Depth24Plus
+} else {
+    wgpu::TextureFormat::Stencil8
+};
 
 /// For what is drawn in egui's pass and doesn't look at the stencil.
 pub fn no_stencil() -> Option<wgpu::DepthStencilState> {
@@ -72,6 +77,20 @@ pub fn once(core: bool) -> wgpu::StencilState {
         read_mask: 0xff,
         write_mask: 0xff,
     }
+}
+
+/// [`once`], or None for all pixels, for a line drawn in egui's pass.
+fn in_eguis_pass(core: Option<bool>) -> Option<wgpu::DepthStencilState> {
+    let mut d = no_stencil()?;
+    match core {
+        // The line's number is its depth.
+        Some(core) if STENCIL.has_depth_aspect() => {
+            (d.depth_write_enabled, d.depth_compare) = (Some(core), Some(wgpu::CompareFunction::NotEqual));
+        }
+        Some(core) => d.stencil = once(core),
+        None => {}
+    }
+    Some(d)
 }
 
 /// The number of a view's `i`th line in the stencil; 0 is none's.
@@ -259,7 +278,7 @@ impl MapGpu {
             label: Some("map"),
             source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("relief.wgsl"), include_str!("map.wgsl")).into()),
         });
-        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], stencil| {
+        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], core| {
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some(label),
                 bind_group_layouts: &[Some(layout)],
@@ -278,7 +297,7 @@ impl MapGpu {
                     topology: wgpu::PrimitiveTopology::TriangleStrip,
                     ..Default::default()
                 },
-                depth_stencil: no_stencil().map(|d| wgpu::DepthStencilState { stencil, ..d }),
+                depth_stencil: in_eguis_pass(core),
                 multisample: Default::default(),
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
@@ -303,16 +322,16 @@ impl MapGpu {
         };
         let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32, 3 => Float32];
         let tile_buffers = [per_instance(size_of::<TileInstance>() as u64, &tile_attrs)];
-        let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, Default::default());
+        let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, None);
         let (tile_pipeline, relief_pipeline) = (of_tiles("tile_fs"), of_tiles("relief_fs"));
         let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
         let ends = [0, 1, 2, 3].map(|i| [wgpu::VertexAttribute { offset: 0, ..ends[i] }]);
         let ends = [0, 1, 2, 3].map(|i| per_instance(8, &ends[i]));
-        let line = |fs, stencil| pipeline("map lines", &line_layout, "line_vs", fs, &ends, stencil);
+        let line = |fs, core| pipeline("map lines", &line_layout, "line_vs", fs, &ends, core);
         let lines = LinePipelines {
-            solid: line("line_fs", Default::default()),
-            core: line("line_core_fs", once(true)),
-            edge: line("line_fs", once(false)),
+            solid: line("line_fs", None),
+            core: line("line_core_fs", Some(true)),
+            edge: line("line_fs", Some(false)),
         };
         Self {
             device,
@@ -464,7 +483,7 @@ struct Paint {
 }
 
 impl CallbackTrait for Paint {
-    fn paint(&self, _info: egui::PaintCallbackInfo, pass: &mut wgpu::RenderPass<'static>, _resources: &CallbackResources) {
+    fn paint(&self, info: egui::PaintCallbackInfo, pass: &mut wgpu::RenderPass<'static>, _resources: &CallbackResources) {
         for (pipeline, r) in self.parts.iter().flatten() {
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &self.tile_bind, &[]);
@@ -472,12 +491,24 @@ impl CallbackTrait for Paint {
             pass.set_vertex_buffer(0, self.instances.slice((r.start * size_of::<TileInstance>()) as u64..));
             pass.draw(0..4, 0..r.len() as u32);
         }
+        let viewport = info.viewport_in_pixels();
+        let depth = |pass: &mut wgpu::RenderPass<'_>, from, to| {
+            let [x, y, w, h] = [viewport.left_px, viewport.top_px, viewport.width_px, viewport.height_px].map(|v| v as f32);
+            pass.set_viewport(x, y, w, h, from, to);
+        };
         for (i, (points, segments, see_through)) in self.lines.iter().enumerate() {
             pass.set_bind_group(0, &self.line_bind, &[i as u32 * LINE_STRIDE as u32]);
             for k in 0..4 {
                 pass.set_vertex_buffer(k, points.slice(u64::from(k) * 8..));
             }
+            if STENCIL.has_depth_aspect() {
+                let number = stencil_number(i) as f32 / 256.0;
+                depth(pass, number, number);
+            }
             self.pipelines.draw(pass, i, segments.clone(), *see_through);
+        }
+        if STENCIL.has_depth_aspect() {
+            depth(pass, 0.0, 1.0);
         }
     }
 }

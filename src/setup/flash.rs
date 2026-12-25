@@ -80,7 +80,7 @@ pub struct Real {
 
 impl Outside for Real {
     fn choose(&self, what: Choose) -> Option<PathBuf> {
-        let d = rfd::FileDialog::new();
+        let d = crate::platform::FileDialog::new();
         match what {
             Choose::Firmware => d.add_filter("Firmware", &["apj", "px4"]).pick_file(),
             Choose::Bootloader => d.add_filter("Bootloader", &["bin"]).pick_file(),

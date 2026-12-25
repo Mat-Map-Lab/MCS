@@ -477,7 +477,7 @@ impl Logs {
         {
             let (ctx, path) = (ui.ctx().clone(), path.to_path_buf());
             // A folder on a drive that sleeps takes a while.
-            let shown = std::thread::Builder::new().name("show file".into()).spawn(move || {
+            let shown = crate::platform::spawn("show file", move || {
                 if let Err(e) = reveal(&path) {
                     toast::bad(&ctx, e);
                 }
