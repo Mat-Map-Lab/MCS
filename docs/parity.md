@@ -136,11 +136,16 @@ build. Shaders already avoid compute and storage buffers. #184 is the related "W
 
 - Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The PR's checks
   build them. The Windows ones were also built locally, but the installer was never run.
-- Tests that update an installed 0.10.0 are in the checks but have never run to the end: each run so far
-  was cancelled by the next push. Let one finish.
+- Tests that update an installed 0.10.0 (`packaging/windows/test.ps1`, `packaging/linux/test-upgrade.sh`)
+  have never run to the end. The Windows one hung once with its log lost, cause unknown; it now runs as a
+  job in steps. To run them without the next push cancelling them: `gh workflow run check.yml --ref <branch>
+  -f packages=true`.
 - On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
-- `CONTRIBUTING.md`'s environment variables still describe the React app.
-- CodeQL shows about 60 alerts that look like false positives; nobody has decided on them.
+- Linux prereleases have `~` in the version (`0.11.0~nightly…`), so that the release sorts after them.
+- Every bundled package has its license text (`THIRD-PARTY-NOTICES.txt`).
+- CodeQL shows about 60 "hard-coded cryptographic value" alerts, all false: widget ids passed to a parameter
+  named `salt`, and made-up NTRIP passwords in a test. Undecided: dismiss them, rename the parameter, or
+  switch to a CodeQL workflow that leaves the rule out.
 
 ## Never tried
 

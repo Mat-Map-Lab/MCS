@@ -35,7 +35,7 @@ fails.
      simulators. Their command is `mcs-gcs`: `/usr/bin/mcs` is Mono's C# compiler, which Mission
      Planner's users have;
    - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s;
-   - tests the packages, in the same jobs. Windows (`packaging/windows/test.ps1`): 0.10.0, the last
+   - tests the packages, on GitHub only. Windows (`packaging/windows/test.ps1`): 0.10.0, the last
      release with the old installer, then the new one over it: one MCS stays, with the user's files
      untouched; it starts and draws its window; it uninstalls; the portable one starts. Linux
      (`packaging/linux/test.sh`, `test-upgrade.sh`): both packages update 0.10.0 with nothing left

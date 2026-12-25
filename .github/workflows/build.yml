@@ -73,11 +73,33 @@ jobs:
         with:
           name: sitl-version
           path: packaging/sitl-bundle/VERSION.txt
-      - name: Install over 0.10.0, start, uninstall; start the portable one
-        shell: pwsh
-        run: |
-          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          packaging/windows/test.ps1 -Package target/package -Version $version -Out pictures
+
+  windows-test:
+    name: Windows update from 0.10.0
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: package
+      - name: Install 0.10.0
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase old -Package package -Out pictures
+      - name: Install this version over it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase update -Package package -Out pictures
+      - name: Start it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase start -Package package -Out pictures
+      - name: Uninstall it
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase remove -Package package -Out pictures
+      - name: Start the portable one
+        timeout-minutes: 6
+        run: packaging/windows/test.ps1 -Phase portable -Package package -Out pictures
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
