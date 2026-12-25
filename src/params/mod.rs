@@ -278,6 +278,10 @@ struct State {
     asked: BTreeSet<(u8, String)>,
     to_ask: Vec<(u8, String)>,
     asking: bool,
+    /// Counts the reads of a whole list: one whose number is past is over, whatever it brings.
+    read: u64,
+    /// The link the last of them is on.
+    read_on: u64,
 }
 
 struct Shared {
@@ -305,6 +309,8 @@ impl Params {
             asked: BTreeSet::new(),
             to_ask: Vec::new(),
             asking: false,
+            read: 0,
+            read_on: 0,
         };
         Self(Arc::new(Shared {
             hub,
