@@ -12,7 +12,7 @@ use egui::{Color32, Event, FontId, Id, RichText, TextStyle, Ui, Vec2, vec2};
 
 use crate::button_color::Look;
 use crate::confirm_styles::{self as styles, Mode, Style};
-use crate::theme;
+use crate::{draw, theme};
 
 /// How long the question waits for its answer.
 const ASK: Duration = Duration::from_secs(3);
@@ -241,17 +241,15 @@ impl Ask<'_> {
         let hold_text = format!("Hold {secs} s");
         let prompt = if self.mode == Mode::Hold { &hold_text } else { self.question };
         let width = |text: &str, font: &FontId| ui.painter().layout_no_wrap(text.into(), font.clone(), t.text).size().x;
-        let mut bold = theme::bold(self.font.size);
+        let bold = theme::bold(self.font.size);
         let edge = 2.0 * ui.spacing().button_padding.x + 2.0;
         let size = self.size.unwrap_or_else(|| {
             let asked = if timed { width(prompt, &bold) } else { 0.0 };
             vec2(width(self.label, &self.font).max(asked).ceil() + edge, ui.spacing().interact_size.y)
         });
-        if asking {
-            // Smaller rather than cut off: what it asks must be read.
-            let fits = (size.x - edge) / width(prompt, &bold).max(1.0);
-            bold.size = (bold.size * fits.min(1.0)).max(7.0);
-        }
+        // Smaller rather than cut off: what it does, and what it asks, must be read.
+        let (shown, font) = if asking { (prompt, bold) } else { (self.label, self.font.clone()) };
+        let font = draw::no_wider(ui, shown, font, size.x - edge);
         let hold_hint = format!("Press and hold for {secs} s (letting go cancels)");
         let hint = if asking && self.mode == Mode::Hold { &hold_hint } else { hint };
         let r = ui
@@ -261,8 +259,7 @@ impl Ask<'_> {
                 }
                 let look = if asking { Look::asking(t) } else { self.look };
                 look.apply(ui);
-                let text = RichText::new(if asking { prompt } else { self.label });
-                let button = egui::Button::new(text.font(if asking { bold } else { self.font.clone() })).truncate();
+                let button = egui::Button::new(RichText::new(shown).font(font)).truncate();
                 let r = ui.add_sized(size, button);
                 look.draw_ring(ui, r.rect);
                 let r = if hint.is_empty() { r } else { r.on_hover_text(hint) };

@@ -52,6 +52,14 @@ impl Default for Chosen {
     }
 }
 
+/// The buttons of this `ui` in type small enough for `label` on one `wide`.
+fn fit(ui: &mut egui::Ui, label: &str, wide: f32) {
+    let usual = theme::bold(egui::TextStyle::Button.resolve(ui.style()).size);
+    let room = wide - 2.0 * ui.spacing().button_padding.x - 2.0;
+    let font = crate::draw::no_wider(ui, label, usual, room);
+    ui.style_mut().text_styles.insert(egui::TextStyle::Button, font);
+}
+
 const BAUDS: [u32; 11] = [9600, 19200, 38400, 57600, 111_100, 115_200, 230_400, 460_800, 500_000, 921_600, 1_500_000];
 
 impl Chosen {
@@ -167,7 +175,9 @@ impl Connection {
         ui.add_enabled_ui(self.job.is_none(), |ui| {
             let busy = self.job.is_some();
             if waiting {
-                let b = theme::colored(if busy { "…" } else { "RECONNECTING" }, t.connect_bg, t.warn);
+                let label = if busy { "…" } else { "RECONNECTING" };
+                fit(ui, label, size.x);
+                let b = theme::colored(label, t.connect_bg, t.warn);
                 let hint = format!(
                     "{} dropped: MCS connects again when its port is back. Click to stop waiting.",
                     status.description
@@ -181,6 +191,7 @@ impl Connection {
                 }
             } else if on && status.playback {
                 // A log's vehicle isn't real: ending it never asks.
+                fit(ui, "DISCONNECT", size.x);
                 if ui.add_sized(size, theme::colored("DISCONNECT", t.disconnect_bg, t.accent_dim)).clicked() {
                     self.disconnect(hub, ui.ctx());
                 }
@@ -199,6 +210,7 @@ impl Connection {
                 }
             } else {
                 let label = if busy { "Connecting…" } else { "CONNECT" };
+                fit(ui, label, size.x);
                 if ui.add_sized(size, theme::colored(label, t.connect_bg, t.danger)).clicked() {
                     self.connect(hub, link.config(self.lan), ui.ctx());
                 }
