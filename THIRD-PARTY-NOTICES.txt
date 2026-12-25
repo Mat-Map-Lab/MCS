@@ -991,6 +991,11 @@ mcs-render 0.1.0 (Rust crate)
   Source: https://github.com/Mat-Map-Lab/MCS
   License files: none in the package
 
+mcs-review 0.1.0 (Rust crate)
+  License: GPL-3.0-or-later
+  Source: https://github.com/Mat-Map-Lab/MCS
+  License files: none in the package
+
 mcs-services 0.1.0 (Rust crate)
   License: GPL-3.0-or-later
   Source: https://github.com/Mat-Map-Lab/MCS

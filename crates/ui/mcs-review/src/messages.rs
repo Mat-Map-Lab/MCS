@@ -4,14 +4,14 @@
 
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, CursorIcon, FontId, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
+use egui::{self, CursorIcon, FontId, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::ReviewText;
 
 use super::Review;
 use super::state::{LEVELS, Level, Levels, fmt_time, level_of};
 use super::summary::{LogFormat, file_name};
-use crate::draw::{Breaker, block, empty, line, line_count, line_height, search_box, span};
-use crate::theme::{self, Theme};
+use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, search_box, span};
+use mcs_ui::theme::{self, Theme};
 
 const PAD: f32 = 8.0;
 const TIME: f32 = 70.0;
@@ -186,7 +186,7 @@ impl MessagesPanel {
             }
             let font = FontId::proportional(t.font_size);
             // The time and level stand in the middle of a text of several lines.
-            crate::draw::put(ui, r, r.left() + PAD, line(ui, &fmt_time(row.time, 1), font.clone(), t.text_muted, TIME));
+            mcs_ui::draw::put(ui, r, r.left() + PAD, line(ui, &fmt_time(row.time, 1), font.clone(), t.text_muted, TIME));
             if let Some(severity) = x.severity {
                 let name = SEVERITY_NAMES.get(usize::from(severity)).map_or_else(|| severity.to_string(), |n| (*n).into());
                 let color = match level_of(x.severity) {
@@ -195,7 +195,7 @@ impl MessagesPanel {
                     Level::Info => t.text_muted,
                 };
                 let g = line(ui, &name, FontId::proportional(11.0), color, SEVERITY);
-                crate::draw::put(ui, r, r.left() + PAD + TIME + GAP, g);
+                mcs_ui::draw::put(ui, r, r.left() + PAD + TIME + GAP, g);
             }
             ui.painter()
                 .galley(pos2(r.left() + TEXT, r.top() + 2.0), block(ui, &row.broken, font, t.text), t.text);
@@ -284,11 +284,11 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::PointerButton::Primary;
+    use egui::PointerButton::Primary;
 
     use super::super::testing::open_log;
     use super::*;
-    use crate::draw::testing::Hand;
+    use mcs_ui::draw::testing::Hand;
 
     #[test]
     fn point_click_filter_and_follow() {

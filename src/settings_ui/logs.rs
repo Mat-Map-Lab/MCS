@@ -7,7 +7,7 @@ use eframe::egui::{Button, Key as K, TextEdit, TextStyle, Ui};
 use mcs_vehicle::hub::Hub;
 
 use crate::connection::away;
-use crate::debug::reveal;
+use crate::platform::reveal;
 use crate::setup_screen::{Level, check, note, section, status};
 use crate::tlog::{self, DIR, RECORD};
 

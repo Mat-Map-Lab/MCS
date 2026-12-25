@@ -31,6 +31,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
 | `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
 | `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
@@ -63,7 +64,7 @@ src/                    the app
   connection.rs, telemetry.rs   connecting, watching the Hub
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
-  review/, debug/       flight logs; the system log and link panels
+  log_map.rs, debug/    the map of a flight log; the system log and link panels
   web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
 examples/               fake vehicles and logs for trying the app; examples/plugins/
@@ -75,6 +76,10 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/icons.rs, toast.rs, draw.rs, job.rs   pictures on buttons; toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-review/   REVIEW's panels; the app has it as `crate::review`, and its map in `src/log_map.rs`
+  src/lib.rs, state.rs  `LogPanels`; `Review`: the one log all of them show
+  src/graph.rs, fields.rs, params.rs, messages.rs, playback.rs   a panel each
+  src/start.rs, summary.rs, search.rs   opening a log, what is in it, finding one
 crates/ui/mcs-hud/   the flight panels; the app has it as `crate::hud`, `crate::plots` and `crate::readouts`
   src/lib.rs, draw.rs, tapes.rs, layout.rs, items.rs, background.rs   the HUD, its elements, and what is behind it
   src/editor/           SETTINGS > AHRS / HUD

@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use eframe::egui::text::{LayoutJob, TextFormat};
-use eframe::egui::{
+use egui::text::{LayoutJob, TextFormat};
+use egui::{
     self, Align2, Button, Checkbox, Color32, CursorIcon, FontId, Frame, Galley, Label, Layout, Margin, Painter, Pos2, Rect, Response, RichText, Sense, Shape,
     Stroke, Ui, pos2, vec2,
 };
@@ -15,7 +15,7 @@ use super::fields::Fields;
 use super::line_color;
 use super::menu::MenuAt;
 use super::state::{Axis, LEVELS, Level, MESSAGES, MISSION, Review, Span, count, event_text, fmt_time, fmt_value, level_of};
-use crate::theme::{self, Theme};
+use mcs_ui::theme::{self, Theme};
 
 const LEFT: f32 = 58.0;
 const RIGHT: f32 = 58.0;
@@ -377,7 +377,7 @@ fn about_cursor(ui: &mut Ui, r: &Review, t: Theme) {
         ui.set_min_width(room);
         ui.add(Label::new(small(about)).truncate().selectable(false));
     });
-    let check = |ui: &mut Ui, key: crate::settings::Key<bool>, text: String, hint: &str| {
+    let check = |ui: &mut Ui, key: mcs_platform::settings::Key<bool>, text: String, hint: &str| {
         let mut on = key.get();
         if ui.add(Checkbox::new(&mut on, small(text).color(t.text_muted))).on_hover_text(hint).changed() {
             key.set(&on);

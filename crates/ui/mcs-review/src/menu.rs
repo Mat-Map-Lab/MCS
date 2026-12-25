@@ -2,7 +2,7 @@
 //! bookmark it (src/logReview/BookmarkMenu.tsx). Where a track passes the spot more than once (a
 //! loiter circle) each pass is offered; pointing at one shows it everywhere.
 
-use eframe::egui::{Button, Ui};
+use egui::{Button, Ui};
 
 use super::state::{Bookmark, Review, fmt_time};
 

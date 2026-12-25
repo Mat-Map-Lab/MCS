@@ -1,5 +1,5 @@
 //! A flight log opened from disk, read once and shared by everything that shows it: LOG REVIEW
-//! (`src/review`: fields, values, texts, modes, paths) and playback (a
+//! (`mcs-review`: fields, values, texts, modes, paths) and playback (a
 //! [`crate::playback::Player`] on [`OpenLog::playback`]). [`open`] hands out the log already
 //! open for a path (while anything still holds it, and the file hasn't changed since), so
 //! opening a log on REVIEW and in Log Playback at once reads and indexes it once.

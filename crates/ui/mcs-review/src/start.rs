@@ -3,18 +3,19 @@
 
 use std::path::Path;
 
-use eframe::egui::text::{LayoutJob, TextFormat};
-use eframe::egui::{self, Align, Button, FontId, Frame, Label, Layout, Popup, PopupCloseBehavior, Rect, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::text::{LayoutJob, TextFormat};
+use egui::{self, Align, Button, FontId, Frame, Label, Layout, Popup, PopupCloseBehavior, Rect, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
 use mcs_util::local_time::from_unix_local;
 
 use super::Review;
 use super::state::{RECENT, count, fmt_time};
 use super::summary::{LogFormat, Summary, file_name};
-use crate::debug::reveal;
-use crate::draw::{line, put};
-use crate::setup::logs;
-use crate::theme::{self, Theme};
-use crate::{tlog, toast};
+use mcs_pages::tlog;
+use mcs_platform::reveal;
+use mcs_setup::setup::logs;
+use mcs_ui::draw::{line, put};
+use mcs_ui::theme::{self, Theme};
+use mcs_ui::toast;
 
 const WIDTH: f32 = 640.0;
 /// As the network status over it.

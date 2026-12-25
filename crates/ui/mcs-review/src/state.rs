@@ -9,7 +9,6 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use eframe::egui;
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewText};
 use mcs_dataflash::series::{self as crate_series, ReviewFit};
 use mcs_vehicle::hub::Hub;
@@ -22,11 +21,12 @@ use serde::{Deserialize, Serialize};
 
 use super::series::Series;
 use super::summary::{self, LogFormat, Summary, TlogMatch, file_name};
-use crate::messages::Inbox;
-use crate::platform::{Ask, FileDialog};
-use crate::settings::Key;
-use crate::setup::logs::LAST_DIR;
-use crate::{tlog, toast};
+use mcs_pages::messages::Inbox;
+use mcs_pages::tlog;
+use mcs_platform::settings::Key;
+use mcs_platform::{Ask, FileDialog};
+use mcs_setup::setup::logs::LAST_DIR;
+use mcs_ui::toast;
 
 /// The app's settings, by its keys.
 pub const RECENT: Key<Vec<String>> = Key::new("logReview.recent", Vec::new);
@@ -416,7 +416,7 @@ impl Review {
         ids.into_iter().for_each(|id| self.read_field(id));
         if format == LogFormat::Bin {
             self.away_for_doc("log-docs", move |log| {
-                let docs = log_meta::load(firmware, &crate::params::docs::folder(), ONLINE);
+                let docs = log_meta::load(firmware, &mcs_pages::params::docs::folder(), ONLINE);
                 let docs = docs.ok().filter(|_| matches!(log.source(), LogSource::Bin(_)));
                 move |r: &mut Self| r.field_docs = docs
             });
@@ -431,7 +431,7 @@ impl Review {
         }
         if params && firmware != Firmware::Unknown {
             self.away_for_doc("log-param-docs", move |_| {
-                let docs = param_meta::load(firmware, version.as_ref(), &crate::params::docs::folder(), ONLINE).ok();
+                let docs = param_meta::load(firmware, version.as_ref(), &mcs_pages::params::docs::folder(), ONLINE).ok();
                 move |r: &mut Self| r.docs = docs
             });
         }
@@ -920,7 +920,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-native-follow-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("one.bin");
-        std::fs::write(&file, crate::review::synth::log(60.0, 10)).unwrap();
+        std::fs::write(&file, crate::synth::log(60.0, 10)).unwrap();
         let mut r = Review::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
         assert!(!r.seek_here(3.0), "nothing plays");
         r.open_for_both(&file);
@@ -957,7 +957,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-native-review-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("one.bin");
-        std::fs::write(&file, crate::review::synth::log(20.0, 50)).unwrap();
+        std::fs::write(&file, crate::synth::log(20.0, 50)).unwrap();
         let mut r = Review::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
         r.open(&file);
         wait(&mut r, |r| r.doc.is_some());

@@ -26,11 +26,11 @@ mcs-pages = { path = "crates/ui/mcs-pages" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
 mcs-render = { path = "crates/ui/mcs-render" }
+mcs-review = { path = "crates/ui/mcs-review" }
 mcs-services = { path = "crates/ui/mcs-services" }
 mcs-setup = { path = "crates/ui/mcs-setup" }
 mcs-ui = { path = "crates/ui/mcs-ui" }
 mcs-util = { path = "crates/mcs-util" }
-mcs-ulog = { path = "crates/mcs-ulog" }
 mcs-vehicle = { path = "crates/mcs-vehicle" }
 eframe = { version = "0.38.1", default-features = false, features = ["clipboard", "default_fonts", "links", "wgpu"] }
 egui_extras = { version = "0.38.1", default-features = false }
@@ -40,10 +40,11 @@ log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# For tests/.
+# For tests/ and examples/.
 [dev-dependencies]
 mcs-joystick = { path = "crates/mcs-joystick" }
 mcs-rtk = { path = "crates/mcs-rtk" }
+mcs-ulog = { path = "crates/mcs-ulog" }
 
 [target."cfg(not(target_arch = \"wasm32\"))".dependencies]
 mcs-video-ui = { path = "crates/ui/mcs-video-ui" }

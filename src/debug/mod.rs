@@ -12,7 +12,6 @@ use eframe::egui::{self, FontData, FontFamily, FontId, Margin, Stroke, Ui};
 use crate::actions::Commands;
 use crate::settings::Key;
 use crate::theme::Theme;
-pub(crate) use log_panel::reveal;
 
 /// The inspector shows ground stations' messages too.
 const GCS_TRAFFIC: Key<bool> = Key::new("debug.inspector.gcs", || false);

@@ -231,7 +231,7 @@ fn show_file(file: &Path, ctx: &egui::Context) -> Receiver<String> {
     let (tx, rx) = channel();
     let (file, ctx) = (file.to_path_buf(), ctx.clone());
     let show = move || {
-        if let Err(e) = reveal(&file) {
+        if let Err(e) = crate::platform::reveal(&file) {
             log::warn!("the log's folder didn't open: {e}");
             let _ = tx.send("Could not open the folder".into());
             ctx.request_repaint();
@@ -241,25 +241,6 @@ fn show_file(file: &Path, ctx: &egui::Context) -> Receiver<String> {
         log::error!("thread to show the log file not started: {e}");
     }
     rx
-}
-
-#[cfg(windows)]
-pub(crate) fn reveal(file: &Path) -> std::io::Result<()> {
-    use std::os::windows::process::CommandExt;
-    // Explorer opens some other folder when it can't find the file.
-    std::fs::metadata(file)?;
-    let file = std::path::absolute(file)?;
-    // Its own quoting: "/select," stays outside. Its exit code says nothing.
-    std::process::Command::new("explorer.exe")
-        .raw_arg(format!("/select,\"{}\"", file.display()))
-        .status()
-        .map(drop)
-}
-
-#[cfg(not(windows))]
-pub(crate) fn reveal(file: &Path) -> std::io::Result<()> {
-    let folder = file.parent().unwrap_or(Path::new("."));
-    std::process::Command::new("xdg-open").arg(folder).status().map(drop)
 }
 
 #[cfg(test)]
