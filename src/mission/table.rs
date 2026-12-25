@@ -15,7 +15,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
-use eframe::egui::{self, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
+use eframe::egui::{self, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{self as catalog, COMMANDS, Choice, FIELDS};
 use mcs_mission::missionfile::{LockAttr, SurveyPattern};
@@ -189,16 +189,6 @@ fn alt_wheel_step(range: Option<(f64, f64)>) -> Option<f64> {
     )
 }
 
-/// To the next whole step up or down (133.4 → 134 → 135).
-fn stepped(from: f64, step: f64, up: bool) -> f64 {
-    let v = if up {
-        ((from / step + 1e-9).floor() + 1.0) * step
-    } else {
-        ((from / step - 1e-9).ceil() - 1.0) * step
-    };
-    (v * 1e10).round() / 1e10
-}
-
 /// A row: home, or the one of this uid (a survey's: its first).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Key {
@@ -291,6 +281,8 @@ impl Picking {
 }
 
 struct Edit {
+    /// Its field's, once drawn: the field is within the scroll area, so has that one's scope.
+    id: egui::Id,
     key: Key,
     col: Col,
     /// Entered in this format, over the position's columns.
@@ -1320,6 +1312,7 @@ impl Table {
             _ => return,
         };
         self.edit = Some(Edit {
+            id: egui::Id::NULL,
             key,
             col,
             format: format.or((col == Col::Pos).then_some(cx.units.format)),
@@ -1362,22 +1355,11 @@ impl Table {
             return;
         };
         let (key, col) = (e.key, e.col);
-        let id = self.field_id(ui);
-        let over = ui.ctx().read_response(id).is_some_and(|r| r.contains_pointer() && r.has_focus());
+        let over = ui.ctx().read_response(e.id).is_some_and(|r| r.contains_pointer() && r.has_focus());
         if !over {
             return;
         }
-        let ticks: Vec<(bool, egui::Modifiers)> = ui.input_mut(|i| {
-            i.smooth_scroll_delta = Vec2::ZERO;
-            let tick = |e: &egui::Event| match e {
-                egui::Event::MouseWheel { delta, modifiers, .. } => {
-                    let d = if delta.y == 0.0 { delta.x } else { delta.y };
-                    (d != 0.0).then_some((d > 0.0, *modifiers))
-                }
-                _ => None,
-            };
-            i.events.iter().filter_map(tick).collect()
-        });
+        let ticks = units::wheel_ticks(ui);
         let now = ui.input(|i| i.time);
         for (up, m) in ticks {
             let Some(line) = cx.line_of(plan, key).and_then(|l| cx.facts.lines.get(l)) else {
@@ -1388,18 +1370,7 @@ impl Table {
             let last = e.wheeled.filter(|w| now - w.1 < WHEEL_BURST && w.2 == plan.revision);
             let typed = (e.text.trim() != e.initial.trim()).then(|| parse_number(&e.text)).flatten();
             let from = last.map(|w| w.0).or(typed).unwrap_or(n.value);
-            let mut step = n.step;
-            if n.scaled && from != 0.0 {
-                step = step.max(10f64.powf(from.abs().log10().floor() - 2.0));
-            }
-            step *= if m.shift {
-                10.0
-            } else if m.ctrl || m.command {
-                0.1
-            } else {
-                1.0
-            };
-            let mut v = stepped(from, step, up);
+            let mut v = units::wheeled(from, n.step, n.scaled, up, m);
             if n.wraps {
                 v = v.rem_euclid(360.0);
             }
@@ -1442,6 +1413,7 @@ impl Table {
             return;
         }
         e.drawn = true;
+        e.id = id;
         let locked = cx.facts.lines.get(line).and_then(|l| cx.lock(plan, l, col));
         let mut r = r.shrink2(if col.is_leg() { vec2(3.0, 2.0) } else { vec2(2.0, 2.0) });
         ui.painter().rect(r, 3.0, t.bg_input, Stroke::new(1.0, t.accent), StrokeKind::Inside);

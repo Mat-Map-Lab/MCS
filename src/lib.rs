@@ -613,8 +613,12 @@ impl App {
         self.maps.end();
         // A click on a vehicle.
         self.selected = self.maps.world.selected;
-        // A change made on one map is on the others too, some of them drawn before it.
-        if self.plan.revision != before || ui.input(|i| i.pointer.any_released()) {
+        // What follows from the plan (its lines, legs, checks) was worked out before this change, and
+        // some panels were drawn before it: draw the frame again rather than show the two apart.
+        if self.plan.revision != before {
+            ui.ctx().request_discard("the plan was changed");
+            ui.ctx().request_repaint();
+        } else if ui.input(|i| i.pointer.any_released()) {
             ui.ctx().request_repaint();
         }
     }
@@ -744,7 +748,10 @@ impl eframe::App for App {
         theme::apply_saved(&ctx);
         units::apply(&ctx);
         self.take_telemetry();
-        self.count_frame(&ctx);
+        // Not again for a frame drawn a second time.
+        if ctx.current_pass_index() == 0 {
+            self.count_frame(&ctx);
+        }
         if let Some(b) = &mut self.bench {
             ctx.request_repaint();
             let (world, map) = self.maps.get(Screen::Mission, &Panel::PlanMap.into(), &ctx);

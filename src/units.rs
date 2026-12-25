@@ -219,6 +219,8 @@ pub struct Input {
     width: f32,
     range: (f64, f64),
     hint: String,
+    /// Its step, and whether that grows with the number.
+    wheel: Option<(f64, bool)>,
 }
 
 impl Input {
@@ -234,6 +236,7 @@ impl Input {
             width: 70.0,
             range: (f64::NEG_INFINITY, f64::INFINITY),
             hint: String::new(),
+            wheel: None,
         }
     }
 
@@ -253,6 +256,13 @@ impl Input {
     #[must_use]
     pub fn range(mut self, least: f64, most: f64) -> Self {
         self.range = (least, most);
+        self
+    }
+
+    /// The mouse wheel over the field steps it while it has the focus (shown units; see `wheeled`).
+    #[must_use]
+    pub fn wheel(mut self, step: f64, scaled: bool) -> Self {
+        self.wheel = Some((step, scaled));
         self
     }
 
@@ -295,8 +305,22 @@ impl Input {
         // Its own mark is each letter typed.
         r.flags.remove(egui::response::Flags::CHANGED);
         if r.has_focus() {
+            let mut new = None;
+            if let Some((step, scaled)) = self.wheel.filter(|_| r.contains_pointer()) {
+                for (up, modifiers) in wheel_ticks(ui) {
+                    // From a number typed and not yet taken, else from the exact value.
+                    let exact = new.or(si).map(convert);
+                    let typed = (new.is_none() && text.trim() != shown).then(|| parse_number(&text)).flatten();
+                    let Some(from) = typed.or(exact) else { continue };
+                    let to = wheeled(from, step, scaled, up, modifiers);
+                    let v = self.q.map_or(to, |q| units.to_si(q, to)).clamp(self.range.0, self.range.1);
+                    text = trimmed(convert(v), self.decimals);
+                    new = Some(v);
+                    ui.ctx().request_repaint();
+                }
+            }
             ui.data_mut(|d| d.insert_temp(id, text));
-            return (r, None);
+            return (r, new.map(Some));
         }
         if draft.is_none() {
             return (r, None);
@@ -314,6 +338,43 @@ impl Input {
         };
         (r, new)
     }
+}
+
+/// This frame's ticks of the mouse wheel (up?), taken from the page: it doesn't scroll.
+pub fn wheel_ticks(ui: &Ui) -> Vec<(bool, egui::Modifiers)> {
+    ui.input_mut(|i| {
+        i.smooth_scroll_delta = egui::Vec2::ZERO;
+        let tick = |e: &egui::Event| match e {
+            egui::Event::MouseWheel { delta, modifiers, .. } => {
+                let d = if delta.y == 0.0 { delta.x } else { delta.y };
+                (d != 0.0).then_some((d > 0.0, *modifiers))
+            }
+            _ => None,
+        };
+        i.events.iter().filter_map(tick).collect()
+    })
+}
+
+/// A number after a tick of the wheel: to the next whole step (133.4 → 134 → 135), Shift ×10,
+/// Ctrl ×0.1. `scaled`: the step grows with the number, to its third significant figure.
+pub fn wheeled(from: f64, step: f64, scaled: bool, up: bool, m: egui::Modifiers) -> f64 {
+    let mut step = step;
+    if scaled && from != 0.0 {
+        step = step.max(10f64.powf(from.abs().log10().floor() - 2.0));
+    }
+    step *= if m.shift {
+        10.0
+    } else if m.ctrl || m.command {
+        0.1
+    } else {
+        1.0
+    };
+    let v = if up {
+        ((from / step + 1e-9).floor() + 1.0) * step
+    } else {
+        ((from / step - 1e-9).ceil() - 1.0) * step
+    };
+    (v * 1e10).round() / 1e10
 }
 
 #[cfg(test)]

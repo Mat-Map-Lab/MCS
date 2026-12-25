@@ -1029,6 +1029,7 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
         units::Input::new(q)
             .width(52.0)
             .range(least, 100_000.0)
+            .wheel(1.0, true)
             .ui(ui, name, &mut v)
             .on_hover_text(hint);
         if v != before {

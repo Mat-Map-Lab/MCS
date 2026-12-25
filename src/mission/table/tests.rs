@@ -120,3 +120,49 @@ fn a_value_goes_to_all_rows_marked() {
     h.enter(&mut draw);
     assert_eq!(alts(&h.plan), [200.0; 3]);
 }
+
+/// Over the cell being edited the wheel steps it, a run of ticks being one undo step.
+#[test]
+fn the_wheel_steps_the_cell_being_edited() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    let at = h.find("110");
+    // Not before it is clicked: the table scrolls.
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
+    h.click_at(at, &mut draw);
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 112.0, 120.0]);
+    h.wheel(at, false, Modifiers::SHIFT, &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
+    h.wheel(at, true, Modifiers::COMMAND, &mut draw);
+    assert_eq!(alts(&h.plan), [100.0, 110.1, 120.0]);
+    h.enter(&mut draw);
+    h.plan.undo(Mission);
+    assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
+}
+
+/// A tick moves all cells edited together by as much, keeping what is between them.
+#[test]
+fn the_wheel_steps_all_rows_marked() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    h.click("100", &mut draw);
+    h.enter(&mut draw);
+    let at = h.find("120");
+    let button = |pressed| Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::SHIFT,
+    };
+    h.frame(vec![Event::PointerMoved(at), button(true)], Modifiers::SHIFT, &mut draw);
+    h.frame(vec![button(false)], Modifiers::SHIFT, &mut draw);
+    h.idle(&mut draw);
+    let at = h.find("110");
+    h.click_at(at, &mut draw);
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    h.wheel(at, true, Modifiers::NONE, &mut draw);
+    assert_eq!(alts(&h.plan), [102.0, 112.0, 122.0]);
+}

@@ -390,16 +390,6 @@ fn live_key(id: egui::Id) -> u64 {
     h.finish()
 }
 
-/// To the next whole step up or down (133.4 → 134 → 135).
-fn stepped(from: f64, step: f64, up: bool) -> f64 {
-    let v = if up {
-        ((from / step + 1e-9).floor() + 1.0) * step
-    } else {
-        ((from / step - 1e-9).ceil() - 1.0) * step
-    };
-    (v * 1e10).round() / 1e10
-}
-
 impl Num {
     fn length(least: f64, most: f64) -> Self {
         Self {
@@ -463,33 +453,13 @@ impl Num {
             plan.edit_survey(survey, None, |s| put(s, v));
         }
         if r.has_focus() && r.contains_pointer() {
-            let ticks = ui.input_mut(|i| {
-                // Neither the page's scroll.
-                i.smooth_scroll_delta = egui::Vec2::ZERO;
-                let tick = |e: &egui::Event| match e {
-                    egui::Event::MouseWheel { delta, modifiers, .. } => Some((if delta.y == 0.0 { delta.x } else { delta.y }, *modifiers)),
-                    _ => None,
-                };
-                i.events.iter().filter_map(tick).filter(|t| t.0 != 0.0).collect::<Vec<_>>()
-            });
-            for (delta, modifiers) in ticks {
+            for (up, modifiers) in units::wheel_ticks(ui) {
                 // From a number typed and not yet taken, else from the exact value.
                 let old = trimmed(shown(v), self.decimals);
                 let draft: Option<String> = ui.data(|d| d.get_temp(r.id));
                 let typed = draft.filter(|t| t.trim() != old).and_then(|t| parse_number(&t));
                 let from = typed.unwrap_or(shown(v));
-                let mut step = self.step;
-                if self.scaled && from != 0.0 {
-                    step = step.max(10f64.powf(from.abs().log10().floor() - 2.0));
-                }
-                step *= if modifiers.shift {
-                    10.0
-                } else if modifiers.command || modifiers.ctrl {
-                    0.1
-                } else {
-                    1.0
-                };
-                let to = stepped(from, step, delta > 0.0);
+                let to = units::wheeled(from, self.step, self.scaled, up, modifiers);
                 v = self.settled(self.q.map_or(to, |q| units.to_si(q, to)));
                 if !v.is_finite() {
                     break;
@@ -1086,7 +1056,7 @@ mod tests {
     #[test]
     fn a_run_of_wheel_ticks_is_one_undo_step() {
         assert_eq!(
-            [stepped(133.4, 1.0, true), stepped(134.0, 1.0, true), stepped(134.0, 1.0, false)],
+            [(133.4, true), (134.0, true), (134.0, false)].map(|(v, up)| units::wheeled(v, 1.0, false, up, Modifiers::NONE)),
             [134.0, 135.0, 133.0]
         );
         let mut plan = Plan::default();
