@@ -12,6 +12,7 @@ use super::state::{RECENT, count, fmt_time};
 use super::summary::{LogFormat, Summary, file_name};
 use crate::debug::reveal;
 use crate::draw::{line, put};
+use crate::setup::logs;
 use crate::theme::{self, Theme};
 use crate::{tlog, toast};
 
@@ -85,7 +86,7 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
                 (" (ArduPilot) or ", false),
                 (".ulg", true),
                 (
-                    " (PX4): the onboard log the vehicle writes to its SD card, or from a simulator. Every field, at full rate.",
+                    " (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.",
                     false,
                 ),
             ],
@@ -138,7 +139,7 @@ fn opening(r: &Review) -> Option<String> {
     r.opening.as_ref().map(|p| format!("Opening {}…", file_name(p)))
 }
 
-/// "Open log…" and "Logs folder", on the start page and above the player.
+/// "Open log…", "Download via MAVLink…" and "Logs folder", on the start page and above the player.
 pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     let t = theme::of(ui.ctx());
     let text = if r.opening.is_some() { "Reading…" } else { "Open log…" };
@@ -148,6 +149,7 @@ pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     if ui.add_enabled(r.opening.is_none(), open).on_hover_text(hint).clicked() {
         r.pick(play);
     }
+    logs::button(ui);
     let dir = tlog::folder();
     let folder = ui.add(Button::new("Logs folder").min_size(vec2(0.0, 24.0)));
     if folder.on_hover_text(format!("Show the logs folder: {}", dir.display())).clicked() {
@@ -289,6 +291,9 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
     let hint = "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)";
     if open.on_hover_text(hint).clicked() {
         r.pick(false);
+        ui.close();
+    }
+    if logs::button(ui) {
         ui.close();
     }
     let all = RECENT.get();

@@ -914,6 +914,44 @@ mod tests {
         }
     }
 
+    /// The graph as the playback's timeline: it pages along, but not after the user moved away.
+    #[test]
+    fn follows_the_log_playing() {
+        let dir = std::env::temp_dir().join(format!("mcs-native-follow-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("one.bin");
+        std::fs::write(&file, crate::review::synth::log(60.0, 10)).unwrap();
+        let mut r = Review::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
+        assert!(!r.seek_here(3.0), "nothing plays");
+        r.open_for_both(&file);
+        wait(&mut r, |r| r.doc.is_some() && r.playhead().is_some());
+        let paused = |r: &mut Review, t: f64| {
+            assert!(r.seek_here(t));
+            wait(r, |r| r.playhead().is_some_and(|p| (p - t).abs() < 0.5));
+        };
+        let near = |r: &Review, from: f64, to: f64| (r.view.from - from).abs() < 0.2 && (r.view.to - to).abs() < 0.2;
+        r.show_span(Span { from: 0.0, to: 10.0 });
+        paused(&mut r, 9.6);
+        assert!(near(&r, 0.0, 10.0));
+        // Off the right edge: the next stretch, from a little before it.
+        r.play_here(9.6);
+        wait(&mut r, |r| r.view.from > 5.0);
+        assert!(near(&r, 9.5, 19.5), "{:?}", r.view);
+        // Moved away by hand: left alone.
+        r.show_span(Span { from: 40.0, to: 50.0 });
+        let at = r.playhead().unwrap();
+        wait(&mut r, |r| r.playhead().is_some_and(|p| p > at + 0.3));
+        assert!(near(&r, 40.0, 50.0));
+        // In view again, then a jump back out of it.
+        r.show_span(Span { from: 5.0, to: 15.0 });
+        r.poll();
+        assert!(r.seek_here(1.0));
+        wait(&mut r, |r| r.playhead().is_some_and(|p| p < 3.0));
+        assert!(near(&r, 5.0, 15.0));
+        r.hub.disconnect();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn a_log_from_opening_to_closing() {
         let dir = std::env::temp_dir().join(format!("mcs-native-review-{}", std::process::id()));

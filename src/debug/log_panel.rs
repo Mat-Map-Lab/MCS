@@ -62,7 +62,7 @@ fn time_text(ms: u64) -> String {
 }
 
 /// As copied.
-fn line_text(l: &Line) -> String {
+pub(super) fn line_text(l: &Line) -> String {
     format!("{} {:<5} {}: {}", time_text(l.time), l.level.tag(), l.target, l.text)
 }
 

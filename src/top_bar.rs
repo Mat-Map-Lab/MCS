@@ -401,6 +401,11 @@ impl App {
             if ui.checkbox(&mut on, "Debug bar").on_hover_text("Frame rate and map numbers at the bottom").changed() {
                 crate::DEBUG_BAR.set(&on);
             }
+            let hint = "A bug report with MCS's version and recent log, for GitHub";
+            if ui.button("Report an issue…").on_hover_text(hint).clicked() {
+                self.debug.report.open(ui.ctx());
+                ui.close();
+            }
             if ui.button("About MCS…").clicked() {
                 about::open(ui.ctx());
                 ui.close();

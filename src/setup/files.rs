@@ -18,7 +18,7 @@ use mcs_vehicle::ftp::{FtpEntry, FtpEntryKind};
 use super::files_save::local_name_problem;
 use super::files_work::{Batch, Direction, Place, Target, Transfer, VIEW_MAX, Work, base_name, file_name};
 use super::kit::{self, Cx, Job, Look, size};
-use super::logs::Logs;
+use super::logs::{self, Logs};
 use crate::confirm::{Confirm, How};
 use crate::theme;
 use crate::toast::{self, Severity};
@@ -740,7 +740,7 @@ impl Files {
             sel: self.selection(),
         };
         ui.spacing_mut().item_spacing.y = 0.0;
-        let mut act = self.toolbar(ui, cx, &state);
+        let mut act = self.toolbar(ui, &state);
         act = self.status(ui, cx, &state).or(act);
         if self.viewing.is_some() {
             let mut rest = ui.available_rect_before_wrap();
@@ -760,7 +760,7 @@ impl Files {
         }
     }
 
-    fn toolbar(&mut self, ui: &mut Ui, cx: &Cx, s: &State) -> Option<Act> {
+    fn toolbar(&mut self, ui: &mut Ui, s: &State) -> Option<Act> {
         let up = parent(&self.path).map(String::from);
         let one = s.one();
         let file = one.filter(|e| !is_dir(e));
@@ -843,11 +843,11 @@ impl Files {
             }
             act = go.map(Act::Go).or(act.take());
             // At the right end while there is room.
-            let free = ui.available_size_before_wrap().x - Logs::width(ui) - 1.0;
+            let free = ui.available_size_before_wrap().x - logs::button_width(ui) - 1.0;
             if free > 0.0 {
                 ui.add_space(free);
             }
-            self.logs.button(ui, cx);
+            logs::button(ui);
         });
         act
     }

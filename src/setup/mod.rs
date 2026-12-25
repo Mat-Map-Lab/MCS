@@ -33,13 +33,16 @@ mod motor_drive;
 pub mod motor_layout;
 pub mod motors;
 pub mod osd;
+mod osd_items;
 pub mod passthrough;
+mod passthrough_host;
 pub mod radio;
 mod radio_cal;
 mod sensor_ids;
 
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use eframe::egui::{Context, Ui};
@@ -106,24 +109,31 @@ impl Setup {
         }
     }
 
+    /// A log downloaded from the vehicle, to open on REVIEW.
+    pub fn take_log(&mut self) -> Option<PathBuf> {
+        self.files.logs.take_open()
+    }
+
     fn ui(&mut self, ui: &mut Ui, page: Page, cx: &mut Cx<'_>) {
         if self.broken {
             ui.centered_and_justified(|ui| ui.label("This page stopped working. Restart MCS to use it again."));
             return;
         }
-        if page == Page::Esc {
-            return self.esc.ui(ui, cx);
+        // These two lead to other pages.
+        match page {
+            Page::Esc => return self.esc.ui(ui, cx),
+            Page::Passthrough => return self.passthrough.ui(ui, cx),
+            _ => {}
         }
         let old = kit::Cx::of(cx);
         match page {
             Page::Accel => self.accel.ui(ui, cx),
             Page::Compass => self.compass.ui(ui, cx),
             Page::Radio => self.radio.ui(ui, cx),
-            Page::Esc => {}
+            Page::Esc | Page::Passthrough => {}
             Page::Osd => self.osd.ui(ui, cx),
             Page::Motors => self.motors.ui(ui, cx),
             Page::DroneCan => self.dronecan.ui(ui, &old),
-            Page::Passthrough => self.passthrough.ui(ui, cx),
             Page::Firmware => self.firmware.ui(ui, &old),
             Page::Files => self.files.ui(ui, &old),
         }
@@ -150,7 +160,7 @@ impl Body for Entry {
     }
 
     fn scrolls(&self) -> bool {
-        !matches!(self.1, Page::DroneCan | Page::Firmware | Page::Files)
+        !matches!(self.1, Page::DroneCan | Page::Firmware | Page::Files | Page::Osd | Page::Passthrough)
     }
 }
 

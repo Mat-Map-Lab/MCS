@@ -165,6 +165,12 @@ impl Messages {
         self.gcs_failsafe.get(&sysid)
     }
 
+    /// All of them, newest first.
+    #[cfg(test)]
+    pub fn texts(&self) -> Vec<&str> {
+        self.list.iter().map(|r| r.m.text.as_str()).collect()
+    }
+
     /// What this vehicle said from then on, newest first.
     pub fn since(&self, sysid: Option<u8>, then: Instant) -> impl Iterator<Item = &Message> {
         let new = self.list.iter().map(|r| &r.m).take_while(move |m| m.at >= then);

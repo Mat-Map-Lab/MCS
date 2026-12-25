@@ -335,11 +335,13 @@ impl MissionPanel {
             Done::Kml(path, Ok(shapes)) => self.kml = Some((path, shapes)),
             Done::Kml(path, Err(e)) => self.fail(c, format!("{} not loaded: {e}", name_of(&path))),
             Done::Saved(what, path, revisions, Ok(losses)) => {
-                // The lists stay unsaved in other formats: those can't be opened as the same plan.
-                if what == Save::Plan {
-                    for (k, r) in KINDS.into_iter().zip(revisions) {
+                // The lists stay unsaved in the other formats: those can't be opened as the same plan.
+                for (k, r) in KINDS.into_iter().zip(revisions) {
+                    if matches!(what, Save::Plan | Save::Set) || what == Save::List(k) {
                         plan.mark_saved(k, r);
                     }
+                }
+                if what == Save::Plan {
                     plan.path = Some(path.clone());
                 }
                 let names: Vec<String> = what.paths(&path).iter().map(|p| name_of(p)).collect();
@@ -1349,6 +1351,37 @@ mod tests {
     }
 
     /// What a vehicle that appears has goes into an empty plan, never over one being worked on.
+    /// Exporting a list, or all for Mission Planner, saves it: those files can be opened again.
+    #[test]
+    fn what_was_exported_is_saved() {
+        let c = Commands {
+            hub: Arc::new(mcs_vehicle::hub::Hub::new(|_| {})),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let dirty = |plan: &Plan| KINDS.map(|k| plan.doc(k).dirty);
+        let done = |what, change_since: bool| {
+            let mut plan = Plan::default();
+            plan.add_waypoint(41.01, -87.0, true);
+            plan.add_circle(41.0, -87.0, false);
+            assert_eq!(dirty(&plan), [true, true, false]);
+            let at = plan.revisions();
+            if change_since {
+                plan.add_waypoint(41.02, -87.0, true);
+            }
+            MissionPanel::default().take(Done::Saved(what, "a.waypoints".into(), at, Ok(Vec::new())), &mut plan, &c, None);
+            assert_eq!(plan.path.is_some(), what == Save::Plan, "the plan's own file");
+            dirty(&plan)
+        };
+        assert_eq!(done(Save::List(MissionKind::Mission), false), [false, true, false]);
+        assert_eq!(done(Save::List(MissionKind::Fence), false), [true, false, false]);
+        assert_eq!(done(Save::Set, false), [false; 3]);
+        assert_eq!(done(Save::Set, true), [true, false, false], "changed since");
+        assert_eq!(done(Save::Plan, false), [false; 3]);
+        assert_eq!(done(Save::Qgc, false), [true, true, false]);
+        assert_eq!(done(Save::Kml, false), [true, true, false]);
+    }
+
     #[test]
     fn a_vehicles_list_never_replaces_the_users() {
         let c = Commands {

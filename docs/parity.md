@@ -25,16 +25,6 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 CI and packages are worked on beside it, see "Release".
 
-## Unfinished work
-
-Each branch is one unfinished commit on an older state of this branch. None was reviewed, and none was
-checked to compile: treat it as a draft. Merge this branch into it first. They exist only
-on the PC the work was done on: what they hold comes to this branch piece by piece, once it works.
-
-| Branch | Holds |
-|---|---|
-| `parity/setup` | OSD page (`src/setup/osd*.rs`) |
-
 ## Flight
 
 | Feature | State | Reference |
@@ -56,7 +46,7 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Feature | State | Reference |
 |---|---|---|
 | Waypoints with legs, fence, rally, overlays, surveys, ground stations; Read, Write, files | Done | `src/panels/plan/`, `src/mission/` |
-| Exporting a list or the Mission Planner set marks those lists saved | Missing: only Save and Write do (`Done::Saved` in `src/mission_ui.rs`) | `planFile.ts` |
+| Exporting a list or the Mission Planner set marks those lists saved | Done (`Done::Saved` in `src/mission_ui.rs`), in tests | `planFile.ts` |
 | Number cells: wheel steps, whole value selected on entering | Done | `NumCell` |
 | Curved lines, 2D and 3D | Done (`src/line.rs`). Rounder circles than before, and dashes run along the whole path. Not looked at: vehicle and log tracks, 3D close up, other GPUs | #274, #302 |
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
@@ -92,8 +82,8 @@ from the opposite one.
 | Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`); seen with a made-up `.tlog` | `track.ts` |
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
 | "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
-| Playback Graph | Missing | `PlaybackGraph.tsx` |
-| "Download via MAVLink…" in Review | Missing; the button is written in `src/setup/logs.rs`, Review doesn't show it | `src/vehicle/VehicleLogsButton.tsx` |
+| Playback Graph | Done: it is the Log Graph panel, on any screen, as before. Paging along and going to a moment are tested with a made-up log | `PlaybackGraph.tsx`, `timeline.ts` |
+| "Download via MAVLink…" in Review | Done (`src/setup/logs.rs`): Log Graph's start page, Log Playback and the LOG menu, beside MAVFTP, all with one list; against a fake vehicle. From a popped-out window it opens in the main one | `src/vehicle/VehicleLogsButton.tsx` |
 | Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/review/on_map.rs`) | `src/panels/map/` |
 | Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
 
@@ -105,8 +95,8 @@ from the opposite one.
 | Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
 | Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
 | Tuning page, PID Tuning and PID Graph panels | Done against a fake Plane and Copter; Rover, Sub and QuadPlane layouts not looked at | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
-| OSD | Missing (`parity/setup`; `src/setup/osd.rs` is an empty stub) | `OsdSetup.tsx`, `osd.ts` |
-| Serial passthrough | Missing (`src/setup/passthrough.rs` is an empty stub); `mcs_vehicle::serial_passthrough` has the logic | `Passthrough.tsx` |
+| OSD | Done (`src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle; the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
+| Serial passthrough | Done (`src/setup/passthrough.rs`, `passthrough_host.rs`), only with a fake over 127.0.0.1: never over USB, nor with a device behind it. What it changed is kept in the same `passthrough.json`, so either app puts it back | `Passthrough.tsx` |
 
 ## Settings and the rest
 
@@ -117,7 +107,7 @@ from the opposite one.
 | Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done | `src/system/`, `src/panels/joystick/` |
 | Plugins' own pages | Missing | `src/panels/plugin/` |
 | Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
-| Report an issue | Missing | `src/shell/SettingsMenu.tsx` |
+| Report an issue | Done (`src/debug/report.rs`). New: file paths, user and computer names, addresses and logins are left out of what MCS adds, and what plugins wrote. In place of crash.log: the end of the last run's log, if it crashed. Not tried: opening the browser | `src/debug/ReportIssueDialog.tsx`, #16 |
 | Recovery after a crash | To decide: a panic in a panel is caught, one in the top bar or the GPU ends MCS | #293 |
 | Translations | Left for a later release, on purpose | - |
 
@@ -191,6 +181,7 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 These have only met fakes or scripted input. Try them before a release; on hardware, propellers off.
 
 - A real vehicle: any link, commands, calibrations, motor test, firmware install, DroneCAN adapters.
+- Serial passthrough over USB with a GPS or a radio behind it; the OSD page beside a real OSD.
 - A real gamepad, RTK base, NTRIP caster, and the spoken alerts out loud.
 - Real logs, real SITL, RealFlight.
 - Quick clicks and edge dragging with a real mouse, several monitors with different scaling, Wayland.

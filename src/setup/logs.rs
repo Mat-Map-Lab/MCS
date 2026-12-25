@@ -1,5 +1,6 @@
 //! "Download via MAVLink…" (src/vehicle/VehicleLogsButton.tsx, vehicleLogs.ts): the button and its
-//! window, the vehicle's onboard logs, the latest first. A download goes on with the window closed.
+//! window, the vehicle's onboard logs, the latest first. The button is on every log page and MAVFTP;
+//! they share one list and one window. A download goes on with the window closed.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
@@ -9,7 +10,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Align, Align2, Color32, Context, FontId, Id, Layout, Margin, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2};
+use eframe::egui::{
+    self, Align, Align2, Color32, Context, FontId, Id, Layout, Margin, Rect, RichText, Sense, Shape, Stroke, Ui, ViewportCommand, ViewportId, pos2, vec2,
+};
 use mcs_util::local_time::from_unix_local;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::log_download::{LogDownload, VehicleLog};
@@ -19,6 +22,7 @@ use mcs_vehicle::tlog::free_path;
 use super::files_save::{publish, reveal};
 use super::files_work::file_name;
 use super::kit::{self, Cx, Job, Look, size};
+use crate::review::state::LAST_DIR;
 use crate::{theme, toast};
 
 const LABEL: &str = "Download via MAVLink…";
@@ -51,14 +55,67 @@ struct Outcome {
     failed: Vec<String>,
 }
 
+/// What the buttons show, as of this frame.
+#[derive(Clone, Default)]
+struct State {
+    blocked: Option<&'static str>,
+    transfer: Option<Transfer>,
+}
+
+fn state_id() -> Id {
+    Id::unique("vehicle logs state")
+}
+
+fn asked_id() -> Id {
+    Id::unique("vehicle logs asked")
+}
+
+/// How wide the button is.
+pub fn button_width(ui: &Ui) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let text = ui.painter().layout_no_wrap(LABEL.into(), font, Color32::WHITE).size().x;
+    text.ceil() + 2.0 * ui.spacing().button_padding.x
+}
+
+/// The button, filling up while a log downloads. It opens the window, which [`Logs::poll`] draws.
+pub fn button(ui: &mut Ui) -> bool {
+    let State { blocked, transfer } = ui.data(|d| d.get_temp(state_id())).unwrap_or_default();
+    let t = theme::of(ui.ctx());
+    let hint = match (&transfer, blocked) {
+        (Some(tr), _) => format!("Downloading log {}: {}%", tr.id, percent(tr)),
+        (None, Some(why)) => why.into(),
+        _ => "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)".into(),
+    };
+    // Painted under the text, once the button's place is known.
+    let under = [ui.painter().add(Shape::Noop), ui.painter().add(Shape::Noop)];
+    let mut button = egui::Button::new(LABEL);
+    if transfer.is_some() {
+        button = button.fill(Color32::TRANSPARENT);
+    }
+    let r = ui.add_enabled(blocked.is_none() || transfer.is_some(), button);
+    if let Some(tr) = &transfer {
+        let done = r.rect.with_max_x(r.rect.left() + r.rect.width() * percent(tr) as f32 / 100.0);
+        ui.painter().set(under[0], Shape::rect_filled(r.rect, 3.0, t.bg_raised));
+        ui.painter().set(under[1], Shape::rect_filled(done, 3.0, t.accent.gamma_multiply(0.45)));
+    }
+    let clicked = r.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked();
+    if clicked {
+        ui.data_mut(|d| d.insert_temp(asked_id(), true));
+        // The window is in the main one: a popped-out one may cover it.
+        if ui.ctx().viewport_id() != ViewportId::ROOT {
+            ui.ctx().send_viewport_cmd_to(ViewportId::ROOT, ViewportCommand::Focus);
+        }
+        ui.ctx().request_repaint_of(ViewportId::ROOT);
+    }
+    clicked
+}
+
 #[derive(Default)]
 pub struct Logs {
-    /// The logs folder chosen; None: the default one.
-    pub dir: Option<PathBuf>,
-    /// Someone takes `open`: a saved log then has a Review button.
-    pub review: bool,
-    /// A saved log to open on REVIEW, for whoever takes it.
-    pub open: Option<PathBuf>,
+    /// Where they are saved instead of the logs folder (tests).
+    dir: Option<PathBuf>,
+    /// A saved log to open on REVIEW.
+    open: Option<PathBuf>,
 
     window: bool,
     /// The vehicle and link the list came from.
@@ -182,9 +239,9 @@ impl Logs {
         let logs: Vec<VehicleLog> = self.chosen().rev().copied().collect();
         self.cancel = Arc::default();
         let (hub, cancel, shared) = (cx.commands.hub.clone(), self.cancel.clone(), self.shared.clone());
-        let (dir, repaint) = (self.dir.clone(), ctx.clone());
+        let (dir, repaint) = (self.dir.clone().unwrap_or_else(crate::tlog::folder), ctx.clone());
         self.batch.start(ctx, "log download", move || {
-            let root = dir.unwrap_or_else(|| crate::tlog::default_dir().into());
+            let root = dir;
             let mut r = Outcome::default();
             for (i, log) in logs.iter().enumerate() {
                 lock(&shared).transfer = Some(Transfer {
@@ -227,8 +284,32 @@ impl Logs {
         self.logs.iter().flatten().filter(|l| self.ticked.contains(&l.id))
     }
 
-    /// Every frame, whether or not the button shows.
-    pub fn poll(&mut self, ctx: &Context, _cx: &Cx) {
+    /// A saved log whose Review was clicked.
+    pub fn take_open(&mut self) -> Option<PathBuf> {
+        self.open.take()
+    }
+
+    /// Every frame, whether or not a button shows: takes what the work brought, and draws the window.
+    pub fn poll(&mut self, ctx: &Context, cx: &Cx) {
+        self.take_results(ctx);
+        let state = State {
+            blocked: blocked(cx),
+            transfer: lock(&self.shared).transfer.clone(),
+        };
+        ctx.data_mut(|d| d.insert_temp(state_id(), state.clone()));
+        if ctx.data_mut(|d| d.remove_temp::<bool>(asked_id())).is_some() {
+            self.window = true;
+            // Listed again on opening, unless the list is this vehicle's.
+            if self.logs.is_none() {
+                self.of = None;
+            }
+        }
+        if self.window {
+            self.window(ctx, cx, state.blocked, state.transfer);
+        }
+    }
+
+    fn take_results(&mut self, ctx: &Context) {
         match self.listing.take() {
             Some(Ok(logs)) => self.logs = Some(logs),
             Some(Err(e)) if e != "cancelled" => (self.logs, self.error) = (None, Some(e)),
@@ -241,6 +322,10 @@ impl Logs {
             s.saved.clone()
         };
         self.ticked.retain(|id| !saved.contains_key(id));
+        // "Open log…" starts there next.
+        if let Some(dir) = r.as_ref().ok().and_then(|r| r.saved.last()?.parent()) {
+            LAST_DIR.set(&dir.display().to_string());
+        }
         match r {
             Err(e) => toast::bad(ctx, format!("Not downloaded:\n{e}")),
             Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("Not downloaded:\n{}", r.failed.join("\n"))),
@@ -249,44 +334,6 @@ impl Logs {
                 [one] => toast::info(ctx, format!("Downloaded {}", file_name(one))),
                 many => toast::info(ctx, format!("Downloaded {} logs", many.len())),
             },
-        }
-    }
-
-    /// How wide the button is.
-    pub fn width(ui: &Ui) -> f32 {
-        let font = egui::TextStyle::Button.resolve(ui.style());
-        let text = ui.painter().layout_no_wrap(LABEL.into(), font, Color32::WHITE).size().x;
-        text.ceil() + 2.0 * ui.spacing().button_padding.x
-    }
-
-    /// The button, filling up while a log downloads, and its window.
-    pub fn button(&mut self, ui: &mut Ui, cx: &Cx) {
-        let blocked = blocked(cx);
-        let transfer = lock(&self.shared).transfer.clone();
-        let t = theme::of(ui.ctx());
-        let hint = match (&transfer, blocked) {
-            (Some(tr), _) => format!("Downloading log {}: {}%", tr.id, percent(tr)),
-            (None, Some(why)) => why.into(),
-            _ => "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)".into(),
-        };
-        // Painted under the text, once the button's place is known.
-        let under = [ui.painter().add(Shape::Noop), ui.painter().add(Shape::Noop)];
-        let button = egui::Button::new(LABEL).fill(if transfer.is_some() { Color32::TRANSPARENT } else { t.bg_raised });
-        let r = ui.add_enabled(blocked.is_none() || transfer.is_some(), button);
-        if let Some(tr) = &transfer {
-            let done = r.rect.with_max_x(r.rect.left() + r.rect.width() * percent(tr) as f32 / 100.0);
-            ui.painter().set(under[0], Shape::rect_filled(r.rect, 3.0, t.bg_raised));
-            ui.painter().set(under[1], Shape::rect_filled(done, 3.0, t.accent.gamma_multiply(0.45)));
-        }
-        if r.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
-            self.window = true;
-            // Listed again on opening, unless the list is this vehicle's.
-            if self.logs.is_none() {
-                self.of = None;
-            }
-        }
-        if self.window {
-            self.window(ui.ctx(), cx, blocked, transfer);
         }
     }
 
@@ -486,7 +533,7 @@ impl Logs {
                 log::warn!("show file: {e}");
             }
         }
-        let review = self.review && can_open(path) && ui.button("Review").on_hover_text(format!("Open on REVIEW: {}", path.display())).clicked();
+        let review = can_open(path) && ui.button("Review").on_hover_text(format!("Open on REVIEW: {}", path.display())).clicked();
         if review {
             self.open = Some(path.to_path_buf());
         }

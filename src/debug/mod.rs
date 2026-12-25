@@ -2,6 +2,7 @@
 
 mod inspector;
 mod log_panel;
+pub mod report;
 pub mod syslog;
 
 use std::sync::{Arc, Once};
@@ -22,6 +23,7 @@ const LOG_LEVEL: Key<syslog::Level> = Key::new("debug.log.level", syslog::Level:
 pub struct Debug {
     inspector: inspector::InspectorPanel,
     log: log_panel::LogPanel,
+    pub report: report::Report,
 }
 
 impl Debug {

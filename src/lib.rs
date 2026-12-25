@@ -588,7 +588,13 @@ impl App {
             pages: &self.vehicle_pages,
             open: None,
         };
-        self.shared.setup.borrow_mut().poll(ctx, &cx);
+        let mut setup = self.shared.setup.borrow_mut();
+        setup.poll(ctx, &cx);
+        if let Some(log) = setup.take_log() {
+            self.dock.hide(Screen::Review, false);
+            self.dock.screen = Screen::Review;
+            self.review.review.open_for_both(&log);
+        }
     }
 
     fn panels(&mut self, ui: &mut egui::Ui) {
@@ -836,6 +842,20 @@ impl App {
         self.panels(ui);
     }
 
+    /// Report an issue (⚙ menu).
+    fn report(&mut self, ctx: &egui::Context) {
+        let v = selected(self.snapshot.as_ref(), self.selected);
+        let link = self.commands.hub.link_status();
+        let now = debug::report::Now {
+            adapter: &self.adapter,
+            vehicle: v.map(|v| format!("{:?} (sysid {})", v.firmware, v.sysid)),
+            link: link
+                .connected
+                .then(|| if link.playback { "a log played back".into() } else { link.description }),
+        };
+        self.debug.report.ui(ctx, &now);
+    }
+
     /// Changes that won't be there at the next start: ask before the window closes.
     fn closing(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_dirty() && !self.kept.works() {
@@ -1016,6 +1036,7 @@ impl eframe::App for App {
         self.services.overlay(&ctx);
         toast::ui(&ctx);
         about::ui(&ctx);
+        self.report(&ctx);
         net_ui::ask(&ctx);
         if self.script.is_some() {
             ctx.request_repaint_after(Duration::from_millis(20));

@@ -31,6 +31,8 @@ pub struct World {
     pub test: Option<Test>,
     /// Every command, in order, with its parameters.
     pub commands: Vec<(MavCmd, [f32; 7])>,
+    /// Every parameter set, in order.
+    pub sets: Vec<(String, f32)>,
     /// Commands get no answer.
     pub mute: bool,
     /// Commands are refused.
@@ -70,6 +72,7 @@ impl World {
             servo: [0; 8],
             test: None,
             commands: Vec::new(),
+            sets: Vec::new(),
             mute: false,
             refuses: false,
             stuck: false,
@@ -315,6 +318,7 @@ fn answer(w: &mut World, ftp: &mut FakeFtp, m: MavMessage, send: &dyn Fn(MavMess
             let wanted = name(&p.param_id);
             if let Some(i) = w.params.iter().position(|x| x.0 == wanted) {
                 w.params[i].1 = p.param_value;
+                w.sets.push((wanted, p.param_value));
                 send(w.param_message(i));
             }
         }

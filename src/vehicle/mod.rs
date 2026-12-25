@@ -128,6 +128,13 @@ fn groups(shared: &Shared) -> Vec<Group> {
                 .find("pwm"),
                 page("failsafes", "Failsafes", failsafes, failsafes::Failsafes::default()).find("lost link rtl"),
                 page("battery", "Battery Monitor", battery, battery::BatteryPage::default()).find("voltage current power"),
+                page(
+                    "osd",
+                    "OSD",
+                    "On-screen display over the FPV video: what each screen shows and where",
+                    hardware(Hardware::Osd),
+                )
+                .find("goggles overlay msp displayport dji walksnail hdzero max7456"),
             ],
         },
         Group {
@@ -176,6 +183,13 @@ fn groups(shared: &Shared) -> Vec<Group> {
                     "CAN devices: node list, parameters, firmware updates, inspector",
                     hardware(Hardware::DroneCan),
                 ),
+                page(
+                    "passthrough",
+                    "Passthrough",
+                    "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC",
+                    hardware(Hardware::Passthrough),
+                )
+                .find("serial com port rfd900 sik radio u-center ublox gps here3 bridge"),
                 page(
                     "ftp",
                     "MAVFTP",

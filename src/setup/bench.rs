@@ -154,6 +154,12 @@ impl Bench {
         self.texts.iter().any(|(t, _)| t.contains(text))
     }
 
+    /// Where it says just this.
+    pub fn place(&self, text: &str) -> Rect {
+        let at = self.texts.iter().find(|(t, _)| t == text);
+        at.unwrap_or_else(|| panic!("no {text}: {:#?}", self.texts)).1
+    }
+
     pub fn said(&self, text: &str) -> bool {
         toast::texts(&self.ctx).iter().any(|t| t.contains(text))
     }
