@@ -22,9 +22,13 @@ use mcs_vehicle::tlog::free_path;
 
 use super::files_save::{publish, reveal};
 use super::files_work::file_name;
-use super::kit::{self, Cx, Job, Look, size};
-use crate::review::state::LAST_DIR;
+use super::kit::{self, Cx, Look, size};
+use crate::job::Job;
+use crate::settings::Key;
 use crate::{theme, toast};
+
+/// The folder of the last log opened or saved, REVIEW's too.
+pub const LAST_DIR: Key<String> = Key::new("logReview.lastDir", String::new);
 
 const LABEL: &str = "Download via MAVLink…";
 const WIDTH: f32 = 620.0;

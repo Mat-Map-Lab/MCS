@@ -29,6 +29,7 @@ pub mod guard;
 pub mod health;
 pub mod heights;
 pub mod hud;
+pub mod job;
 pub mod keep_awake;
 pub mod line;
 pub mod link_stats;

@@ -64,7 +64,8 @@ src/                    the app
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
   platform/, web.rs     what differs between the desktop and a browser; the page's start
   settings_ui/          the SETTINGS pages
-  services/             beside flying: logic, joystick, rtk, plugins, relay; jobs, stores, sound
+  services/             beside flying: logic, joystick, rtk, plugins, relay; stores, sound
+  job.rs, speech.rs     one piece of work off the UI thread; the voice
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
 packaging/, scripts/    the packages (`mcs-packaging`), building and checking

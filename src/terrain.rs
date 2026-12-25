@@ -12,7 +12,6 @@ use crate::cache::{Part, TileCache};
 use crate::camera::{Camera, lat_lon};
 use crate::gpu::TileAtlas;
 use crate::heights::{self, HeightSource, Heights};
-use crate::map_ui::relief;
 use crate::terrain_gpu::{Chunk, IMAGES, TerrainGpu};
 use crate::tiles::{Shown, TileKey};
 
@@ -610,7 +609,7 @@ impl Terrain3d {
         let mut cover = [0.0; IMAGES];
         let mut i = 0;
         // (The Terrain overlay colors the ground there is.)
-        for l in layers.iter().filter(|l| l.layer.name != relief::TILES.name) {
+        for l in layers.iter().filter(|l| l.layer.name != mcs_map::terrain_heatmap::LAYER) {
             let Some(z) = l.level(key.z) else { continue };
             let k = TileKey {
                 layer: l.number,

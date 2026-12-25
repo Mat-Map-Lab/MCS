@@ -2,7 +2,6 @@
 //! corrections, the relay to other ground stations, plugins. They work on threads of their own;
 //! the window only shows and sets them.
 
-pub mod job;
 pub mod joystick;
 pub mod logic;
 pub mod plugins;

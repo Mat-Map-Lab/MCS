@@ -13,8 +13,9 @@ use mcs_vehicle::hub::Hub;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::serial_passthrough::PassthroughOptions;
 
-use super::kit::{Job, Look, ask_as, banner as colored, button, live};
+use super::kit::{Look, ask_as, banner as colored, button, live};
 use super::passthrough_host::{Host, Phase, Ports, Record, View, ports};
+use crate::job::Job;
 use crate::params::{self, number};
 use crate::setup_screen::Cx;
 use crate::theme;

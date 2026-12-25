@@ -25,11 +25,11 @@ use super::summary::{self, LogFormat, Summary, TlogMatch, file_name};
 use crate::messages::Inbox;
 use crate::platform::{Ask, FileDialog};
 use crate::settings::Key;
+use crate::setup::logs::LAST_DIR;
 use crate::{tlog, toast};
 
 /// The app's settings, by its keys.
 pub const RECENT: Key<Vec<String>> = Key::new("logReview.recent", Vec::new);
-pub const LAST_DIR: Key<String> = Key::new("logReview.lastDir", String::new);
 /// The mission on the graph and the map.
 pub const MISSION: Key<bool> = Key::new("logReview.mission", || true);
 /// The vehicle's messages on the graph and the map.

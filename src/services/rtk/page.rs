@@ -217,7 +217,7 @@ impl RtkInject {
             Kind::Udp => ui.add_enabled_ui(!locked, |ui| self.udp(ui)).inner,
         }
         row(ui, |ui| {
-            let idle = self.work.is_none();
+            let idle = !self.work.busy();
             let size = vec2(96.0, 24.0);
             let button = if connected {
                 egui::Button::new("Disconnect")
@@ -337,7 +337,7 @@ impl RtkInject {
                     self.update(|s| s.ntrip.mountpoint = mount.trim().into());
                 }
             });
-            let asking = self.mounts.asking.is_some();
+            let asking = self.mounts.asking.busy();
             let ready = !asking && !self.settings.ntrip.caster.host.trim().is_empty();
             let button = egui::Button::new(if asking { "Asking…" } else { "List mountpoints" }).min_size(vec2(120.0, 24.0));
             if ui.add_enabled(ready, button).on_hover_text("Ask the caster for its source table").clicked() {
@@ -475,7 +475,7 @@ impl RtkInject {
                 "Connect the base GPS first"
             };
             let labels = ["Restart survey-in", "Restart it?"];
-            if confirm(ui, "rtkBase", "survey-in", can && self.work.is_none(), labels, 136.0, hint) {
+            if confirm(ui, "rtkBase", "survey-in", can && !self.work.busy(), labels, 136.0, hint) {
                 self.restart_survey_in(ui.ctx());
             }
         });
@@ -558,7 +558,7 @@ impl RtkInject {
                         } else {
                             "Connect the base GPS first"
                         };
-                        if confirm(ui, "rtkBase", ("use", &p.id), can && self.work.is_none(), ["Use", "Use it?"], USE - 12.0, hint) {
+                        if confirm(ui, "rtkBase", ("use", &p.id), can && !self.work.busy(), ["Use", "Use it?"], USE - 12.0, hint) {
                             chosen = Some(p.position.clone());
                         }
                     }

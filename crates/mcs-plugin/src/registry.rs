@@ -275,12 +275,7 @@ impl Registry {
     /// Written whole through a temporary file, so a crash never leaves half a list.
     fn save(&self, stored: &Stored) -> Result<(), String> {
         let text = serde_json::to_string_pretty(stored).map_err(|e| e.to_string())?;
-        if let Some(parent) = self.file.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        }
-        let tmp = self.file.with_extension("json.new");
-        std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, &self.file).map_err(|e| format!("{}: {e}", self.file.display()))
+        mcs_util::file::write_whole(&self.file, text.as_bytes()).map_err(|e| format!("{}: {e}", self.file.display()))
     }
 }
 

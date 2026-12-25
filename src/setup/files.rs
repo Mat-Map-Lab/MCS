@@ -17,9 +17,10 @@ use mcs_vehicle::ftp::{FtpEntry, FtpEntryKind};
 
 use super::files_save::local_name_problem;
 use super::files_work::{Batch, Direction, Place, Target, Transfer, VIEW_MAX, Work, base_name, file_name};
-use super::kit::{self, Cx, Job, Look, size};
+use super::kit::{self, Cx, Look, size};
 use super::logs::{self, Logs};
 use crate::confirm::{Confirm, How};
+use crate::job::Job;
 use crate::theme;
 use crate::toast::{self, Severity};
 

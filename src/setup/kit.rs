@@ -1,10 +1,9 @@
 //! What the VEHICLE pages that act on hardware share (src/vehicle/setupKit.tsx): what they are
 //! handed, work off the UI thread, commands with their answer, and the look of their parts.
 
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, Context, Id, Margin, RichText, Stroke, Ui, vec2};
+use eframe::egui::{self, Color32, Id, Margin, RichText, Stroke, Ui, vec2};
 use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::VehicleState;
@@ -96,53 +95,6 @@ impl<'a> Cx<'a> {
 /// The vehicle, while its heartbeats arrive.
 pub fn live<'a>(cx: &setup_screen::Cx<'a>) -> Option<&'a VehicleState> {
     cx.vehicle.filter(|v| v.connected)
-}
-
-/// Work on a thread of its own, whose result a page takes when it is there.
-pub struct Job<T>(Option<Receiver<Result<T, String>>>);
-
-impl<T> Default for Job<T> {
-    fn default() -> Self {
-        Self(None)
-    }
-}
-
-impl<T: Send + 'static> Job<T> {
-    pub fn busy(&self) -> bool {
-        self.0.is_some()
-    }
-
-    /// Replaces work still running: its result is never seen.
-    pub fn start(&mut self, ctx: &Context, name: &str, work: impl FnOnce() -> Result<T, String> + Send + 'static) {
-        let (tx, rx) = channel();
-        let (ctx, failed) = (ctx.clone(), tx.clone());
-        let spawned = crate::platform::spawn(name, move || {
-            let _ = tx.send(work());
-            // Gone before the UI looks: a thread that panicked is then told from one at work.
-            drop(tx);
-            ctx.request_repaint();
-        });
-        if let Err(e) = spawned {
-            let _ = failed.send(Err(e.to_string()));
-        }
-        self.0 = Some(rx);
-    }
-
-    /// The result, once.
-    pub fn take(&mut self) -> Option<Result<T, String>> {
-        let r = match self.0.as_ref()?.try_recv() {
-            Ok(r) => r,
-            Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => Err("it stopped working: see the log".into()),
-        };
-        self.0 = None;
-        Some(r)
-    }
-
-    /// Forget work still running.
-    pub fn forget(&mut self) {
-        self.0 = None;
-    }
 }
 
 /// The page's row of buttons, a line below it.
@@ -379,22 +331,5 @@ mod tests {
     fn sizes_and_times() {
         assert_eq!([size(512.0), size(12_600.0), size(4.1 * 1048576.0)], ["512 B", "12 KB", "4.1 MB"]);
         assert_eq!([duration(42.0), duration(725.0), duration(3723.0)], ["0:42", "12:05", "1:02:03"]);
-    }
-
-    #[test]
-    fn a_job_that_panics_ends() {
-        let ctx = Context::default();
-        let mut j = Job::<()>::default();
-        j.start(&ctx, "test", || panic!("on purpose"));
-        let end = Instant::now() + std::time::Duration::from_secs(5);
-        loop {
-            if let Some(r) = j.take() {
-                assert!(r.is_err());
-                break;
-            }
-            assert!(Instant::now() < end);
-            std::thread::yield_now();
-        }
-        assert!(!j.busy());
     }
 }

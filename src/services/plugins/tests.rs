@@ -374,7 +374,7 @@ fn plugins(b: &Bench) -> super::Plugins {
         drawings: b.host.drawings.clone(),
         selected: None,
         problem: None,
-        picking: None,
+        picking: Default::default(),
         editor: super::Editor::default(),
         pending: std::collections::HashMap::new(),
         shown: None,

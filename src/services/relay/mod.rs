@@ -12,10 +12,10 @@ use eframe::egui::{self, Button, Color32, Frame, Label, Margin, RichText, Stroke
 use mcs_vehicle::link::{PortInfo, list_serial_ports};
 use mcs_vehicle::relay::{RelayAccess, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport};
 
-use super::job::Job;
 use super::{Env, widgets};
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
+use crate::job::Job;
 use crate::services::store;
 use crate::theme::{self, Theme};
 use config::Kind;
@@ -33,9 +33,9 @@ pub struct GcsRelay {
     runner: Runner,
     status: Option<RelayStatus>,
     asked: Option<Instant>,
-    asking: Option<Job<RelayStatus>>,
+    asking: Job<RelayStatus>,
     ports: Vec<PortInfo>,
-    listing: Option<Job<Vec<PortInfo>>>,
+    listing: Job<Vec<PortInfo>>,
     /// When the page was last drawn: opened again, it lists the ports again.
     shown: Option<Instant>,
     /// The endpoint whose allowed addresses were typed wrong, and what is no address.
@@ -56,9 +56,9 @@ impl GcsRelay {
             runner: Runner::start(c.hub.clone(), Saved, move || ctx.request_repaint()),
             status: None,
             asked: None,
-            asking: None,
+            asking: Job::default(),
             ports: Vec::new(),
-            listing: None,
+            listing: Job::default(),
             shown: None,
             bad_ip: None,
         }
@@ -66,10 +66,10 @@ impl GcsRelay {
 
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, _env: Env<'_>, _ctx: &egui::Context) {
-        if let Some(s) = Job::take(&mut self.asking) {
+        if let Some(Ok(s)) = self.asking.take() {
             self.status = Some(s);
         }
-        if let Some(p) = Job::take(&mut self.listing) {
+        if let Some(Ok(p)) = self.listing.take() {
             self.ports = p;
         }
     }
@@ -89,14 +89,14 @@ impl GcsRelay {
     /// While the page shows: who is connected, and once each time it opens the serial ports.
     fn refresh(&mut self, env: Env<'_>, ctx: &egui::Context) {
         let now = Instant::now();
-        if self.shown.is_none_or(|t| now - t > 2 * POLL) && self.listing.is_none() {
-            self.listing = Some(Job::start(ctx, list_serial_ports));
+        if self.shown.is_none_or(|t| now - t > 2 * POLL) && !self.listing.busy() {
+            self.listing.start(ctx, "relay ports", || Ok(list_serial_ports()));
         }
         self.shown = Some(now);
-        if self.asking.is_none() && self.asked.is_none_or(|t| now - t >= POLL) {
+        if !self.asking.busy() && self.asked.is_none_or(|t| now - t >= POLL) {
             self.asked = Some(now);
             let hub = env.commands.hub.clone();
-            self.asking = Some(Job::start(ctx, move || hub.relay().status()));
+            self.asking.start(ctx, "relay status", move || Ok(hub.relay().status()));
         }
         ctx.request_repaint_after(POLL);
     }

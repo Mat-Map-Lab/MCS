@@ -12,7 +12,8 @@ use super::dronecan_host::{Host, MessageType, message_types};
 use super::dronecan_inspect::due;
 use super::dronecan_look::{self as look, SMALL, button, head, head_right};
 use super::dronecan_text::{count, node_label, number};
-use super::kit::{Job, Look, toolbar};
+use super::kit::{Look, toolbar};
+use crate::job::Job;
 use crate::{theme, toast};
 
 #[derive(Default)]

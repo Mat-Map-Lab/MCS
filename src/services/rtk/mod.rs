@@ -19,9 +19,9 @@ use mcs_rtk::{BasePosition, RoverPosition, Rtk, RtkState, RtkStatus};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::{PortInfo, list_serial_ports};
 
-use super::job::Job;
 use super::{Env, store};
 use crate::actions::Commands;
+use crate::job::Job;
 use crate::toast::{self, Severity as Toast};
 use settings::{Account, RtkSettings, SavedBase};
 use track::{BaseTrack, GpsSample, VehicleTrack};
@@ -41,9 +41,9 @@ pub struct RtkInject {
     status: RtkStatus,
     asked: Option<Instant>,
     /// Connecting, disconnecting, setting the base up.
-    work: Option<Job<Done>>,
+    work: Job<Done>,
     ports: Vec<PortInfo>,
-    listing: Option<Job<Vec<PortInfo>>>,
+    listing: Job<Vec<PortInfo>>,
     mounts: Mounts,
     vehicle: VehicleTrack,
     base: BaseTrack,
@@ -60,7 +60,7 @@ pub struct RtkInject {
 #[derive(Default)]
 struct Mounts {
     list: Vec<Mountpoint>,
-    asking: Option<Job<Result<Vec<Mountpoint>, String>>>,
+    asking: Job<Vec<Mountpoint>>,
     /// Where (about) the vehicle was when `list` was sorted.
     sorted: Option<Option<(i32, i32)>>,
 }
@@ -89,9 +89,9 @@ impl RtkInject {
             settings: store::load(settings::KEY),
             positions: store::load(settings::POSITIONS_KEY),
             asked: None,
-            work: None,
+            work: Job::default(),
             ports: Vec::new(),
-            listing: None,
+            listing: Job::default(),
             mounts: Mounts::default(),
             vehicle: VehicleTrack::default(),
             base: BaseTrack::default(),
@@ -126,17 +126,17 @@ impl RtkInject {
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
         self.was_drawn = std::mem::take(&mut self.drawn);
         self.sample(env);
-        if let Some((failed, result)) = Job::take(&mut self.work) {
+        if let Some(Ok((failed, result))) = self.work.take() {
             match result {
                 Ok(status) => self.set_status(status),
                 Err(e) => toast::say(ctx, Toast::Bad, format!("{failed}: {e}")),
             }
             self.asked = None;
         }
-        if let Some(ports) = Job::take(&mut self.listing) {
+        if let Some(Ok(ports)) = self.listing.take() {
             self.ports = ports;
         }
-        match Job::take(&mut self.mounts.asking) {
+        match self.mounts.asking.take() {
             Some(Ok(list)) => {
                 if list.is_empty() {
                     toast::say(ctx, Toast::Warn, "The caster listed no streams");
@@ -191,7 +191,7 @@ impl RtkInject {
 
     /// The source can't be changed now.
     fn locked(&self) -> bool {
-        self.is_connected() || self.work.is_some()
+        self.is_connected() || self.work.busy()
     }
 
     fn save(&self) {
@@ -215,9 +215,9 @@ impl RtkInject {
 
     /// Off the UI thread: closing the old source waits for its thread.
     fn run(&mut self, ctx: &egui::Context, failed: &'static str, work: impl FnOnce(&Rtk) -> Result<RtkStatus, String> + Send + 'static) {
-        if self.work.is_none() {
+        if !self.work.busy() {
             let rtk = self.rtk.clone();
-            self.work = Some(Job::start(ctx, move || (failed, work(&rtk))));
+            self.work.start(ctx, "RTK", move || Ok((failed, work(&rtk))));
         }
     }
 
@@ -269,15 +269,15 @@ impl RtkInject {
     }
 
     fn list_ports(&mut self, ctx: &egui::Context) {
-        if self.listing.is_none() {
-            self.listing = Some(Job::start(ctx, list_serial_ports));
+        if !self.listing.busy() {
+            self.listing.start(ctx, "RTK ports", || Ok(list_serial_ports()));
         }
     }
 
     /// Ask the caster for its source table.
     fn list_mounts(&mut self, ctx: &egui::Context) {
         let caster = self.settings.ntrip.caster.caster();
-        self.mounts.asking = Some(Job::start(ctx, move || ntrip::mountpoints(&caster)));
+        self.mounts.asking.start(ctx, "NTRIP streams", move || ntrip::mountpoints(&caster));
     }
 
     /// The window closes. A source that is just being opened can take seconds to give up: that
