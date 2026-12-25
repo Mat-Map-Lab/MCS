@@ -72,6 +72,11 @@ pub fn titles(t: &Tree<Pane>) -> BTreeMap<Pane, String> {
         // Maps of the earlier app are all copies.
         let first = usize::from(!of[0].copy.is_empty() && !is_map(of[0].panel));
         for (i, p) in of.iter().enumerate() {
+            // A plugin's, by its name: which one tells copies apart.
+            if let Some(name) = (p.panel == Panel::Plugin).then(|| crate::services::plugins::panel::title(&p.copy)).flatten() {
+                out.insert(p.clone(), name);
+                continue;
+            }
             let title = p.panel.title();
             let n = i + first + 1;
             out.insert(p.clone(), if n == 1 { title.into() } else { format!("{title} {n}") });

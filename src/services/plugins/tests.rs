@@ -77,6 +77,36 @@ fn act_as_service() {
     }
 }
 
+/// Sends a view, one that is wrong, and what its pages say back to them.
+#[test]
+fn act_as_seen() {
+    if is_plugin(true) {
+        print("");
+        let view = json!({ "items": [{ "type": "text", "text": "All clear" }] });
+        std::fs::write(Path::new(&std::env::var_os("MCS_PLUGIN_RUN").unwrap()).join("out.json"), view.to_string()).unwrap();
+        return;
+    }
+    if !is_plugin(false) {
+        return;
+    }
+    print("");
+    let mut heard = std::fs::File::create(HEARD).unwrap();
+    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+        writeln!(heard, "{line}").unwrap();
+        let msg: Value = serde_json::from_str(&line).unwrap_or_default();
+        match msg["type"].as_str().unwrap_or_default() {
+            "hello" => {
+                let button = json!({ "type": "button", "id": "rtl", "label": "Return" });
+                print(json!({ "type": "view", "view": { "revision": 7, "items": [button] } }));
+                print(json!({ "type": "view", "view": { "items": [button, button] } }));
+            }
+            "page" => print(json!({ "type": "page", "data": msg["data"] })),
+            "stop" => return,
+            _ => {}
+        }
+    }
+}
+
 /// Never reads, never stops talking, never leaves.
 #[test]
 fn act_as_flood() {
@@ -107,19 +137,27 @@ impl Drop for Bench {
 }
 
 fn bench(name: &str) -> Bench {
+    bench_with(name, json!({}))
+}
+
+/// `more`: of its manifest.
+fn bench_with(name: &str, more: Value) -> Bench {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let home = std::env::temp_dir().join(format!("mcs-native-{name}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     let dir = home.join("mine").join(name);
     std::fs::create_dir_all(&dir).unwrap();
-    let manifest = json!({
-        "protocol": 1, "id": name, "name": name,
+    let mut manifest = json!({
+        "protocol": 2, "id": name, "name": name,
         "exe": std::env::current_exe().unwrap(),
         "args": ["--exact", format!("services::plugins::tests::act_as_{name}"), "--nocapture"],
         "service": { "args": ["--exact", format!("services::plugins::tests::act_as_{name}"), "--nocapture"] },
         "permissions": ["telemetry", "mission", "map", "command"],
     });
+    if let (Some(m), Value::Object(more)) = (manifest.as_object_mut(), more) {
+        m.extend(more);
+    }
     std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
     let hub = Arc::new(Hub::new(|_| {}));
     let (tx, events) = channel();
@@ -323,4 +361,109 @@ fn a_trusted_plugin_still_asks_to_arm_and_while_armed() {
     send("rtl");
     assert!(!asked());
     assert!(serde_json::from_value::<command::Command>(json!({ "kind": "launch" })).is_err());
+}
+
+fn plugins(b: &Bench) -> super::Plugins {
+    b.host.refresh(None);
+    let host = Arc::new(std::sync::OnceLock::new());
+    let _ = host.set(b.host.clone());
+    super::Plugins {
+        host,
+        acts: None,
+        drawings: b.host.drawings.clone(),
+        selected: None,
+        problem: None,
+        picking: None,
+        editor: super::Editor::default(),
+        pending: std::collections::HashMap::new(),
+        shown: None,
+    }
+}
+
+#[test]
+fn a_panel_shows_its_view_and_a_click_reaches_the_service() {
+    let b = bench_with("seen", json!({ "ui": { "type": "panel" }, "result": "out.json" }));
+    let mut p = plugins(&b);
+    let copy = "plugins-test-panel";
+    super::panel::PLUGIN.at(copy).set(&"seen".to_string());
+    assert_eq!(super::panel::title(copy).as_deref(), Some("seen"));
+    let mut hand = crate::draw::testing::Hand::new(700.0, 500.0);
+    let mut panel = |ui: &mut eframe::egui::Ui| p.panel(ui, copy);
+    hand.frame(Vec::new(), &mut panel);
+    hand.frame(Vec::new(), &mut panel);
+    assert!(hand.shows("Its service isn't running: press Start."));
+
+    service::start(&b.host, "seen").unwrap();
+    // The second view has an id twice: refused, and the first stays.
+    wait("the wrong view was taken", || b.count("refused") == 1);
+    hand.frame(Vec::new(), &mut panel);
+    hand.frame(Vec::new(), &mut panel);
+    hand.click("Return", eframe::egui::PointerButton::Primary, &mut panel);
+    wait("the click never came", || b.count("uiAction") == 1);
+    let action = b.heard().into_iter().find(|m| m["type"] == "uiAction").unwrap();
+    assert_eq!(action, json!({ "type": "uiAction", "id": "rtl", "revision": 7 }));
+
+    run::start(&b.host, "seen").unwrap();
+    wait("no result", || !lock(&b.host.runs)["seen"].running);
+    hand.frame(Vec::new(), &mut panel);
+    hand.frame(Vec::new(), &mut panel);
+    assert!(hand.shows("All clear") && hand.shows("Return"));
+
+    service::stop(&b.host, "seen");
+    assert!(lock(&b.host.views).is_empty(), "nothing to click on any more");
+}
+
+#[test]
+fn a_page_in_the_browser_talks_to_its_service_only_while_it_runs() {
+    use super::pages::{self, Which};
+    use std::io::Read;
+    let b = bench_with("seen", json!({ "ui": { "type": "browser", "page": "web/page.html" } }));
+    let web = Path::new(&b.dir()).join("web");
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(web.join("page.html"), "hello from the page").unwrap();
+    pages::open(&b.host, "seen", Which::Page, json!({ "scheme": "dark" })).unwrap();
+    assert!(pages::open(&b.host, "seen", Which::Result, Value::Null).is_err(), "it has none");
+    let url = lock(&b.host.to_open).remove(0);
+    let (host, path) = url.strip_prefix("http://").unwrap().split_once('/').unwrap();
+    let ask = |head: String, body: &str| {
+        let mut c = std::net::TcpStream::connect(host).unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        write!(c, "{head}\r\nHost: {host}\r\n\r\n{body}").unwrap();
+        c
+    };
+    let all = |mut c: std::net::TcpStream| {
+        let mut text = String::new();
+        c.read_to_string(&mut text).unwrap();
+        text
+    };
+    assert!(all(ask(format!("GET /{path} HTTP/1.1"), "")).ends_with("hello from the page"));
+    let secret = path.split('/').next().unwrap();
+    let send = || {
+        let head = format!("POST /{secret}/send HTTP/1.1\r\nOrigin: http://{host}\r\nContent-Type: application/json\r\nContent-Length: 2");
+        all(ask(head, "42"))
+    };
+    let mut events = std::io::BufReader::new(ask(format!("GET /{secret}/events HTTP/1.1"), "")).lines();
+    let mut next = || loop {
+        let line = events.next().expect("still open").unwrap();
+        if let Some(m) = line.strip_prefix("data: ") {
+            break serde_json::from_str::<Value>(m).unwrap();
+        }
+    };
+    let first = next();
+    assert_eq!(
+        (&first["type"], &first["running"], &first["theme"]["scheme"]),
+        (&json!("init"), &json!(true), &json!("dark"))
+    );
+    wait("not told of the page", || b.count("pageOpened") == 1);
+    // Its manifest says browser: views are refused.
+    wait("a view was taken", || b.count("refused") == 2);
+    assert!(send().starts_with("HTTP/1.1 200"));
+    assert_eq!(next(), json!({ "type": "service", "data": 42 }));
+
+    service::stop(&b.host, "seen");
+    wait("it never stopped", || lock(&b.host.services).is_empty());
+    assert_eq!(next()["running"], false);
+    assert!(send().starts_with("HTTP/1.1 409"));
+    b.host.close_in(&b.dir());
+    assert!(lock(&b.host.pages).is_empty());
 }

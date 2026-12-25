@@ -9,9 +9,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use mcs_map::srtm::{self, Srtm, Terrain};
-use mcs_plugin::manifest::{self, PluginInput};
+use mcs_plugin::manifest::{self, PluginInput, PluginManifest, PluginUi};
 use mcs_plugin::registry::PluginInfo;
 use mcs_plugin::run::{Ended, RunSpec, Stream};
+use mcs_plugin::service::MAX_MESSAGE;
+use mcs_plugin::view::{self, View};
 use mcs_vehicle::mission::{Mission, MissionItem};
 use mcs_vehicle::wpfile;
 use serde_json::json;
@@ -42,6 +44,15 @@ pub struct Line {
     pub at: String,
 }
 
+/// What a run made for the user.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Outcome {
+    /// For its panel.
+    View(Arc<View>),
+    /// A page for the browser, in the run folder.
+    Page,
+}
+
 /// The last run of a plugin.
 #[derive(Debug, Clone, Default)]
 pub struct Run {
@@ -50,6 +61,7 @@ pub struct Run {
     pub status: String,
     pub failed: bool,
     pub log: Arc<VecDeque<Line>>,
+    pub result: Option<Outcome>,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -106,7 +118,7 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn finish(host: &Host, id: &str, done: Result<f64, String>) {
+fn finish(host: &Host, id: &str, done: Result<Done, String>) {
     if let Err(e) = &done {
         log::warn!("plugin {id}: {e}");
         say(host, id, By::Mcs, e);
@@ -114,7 +126,10 @@ fn finish(host: &Host, id: &str, done: Result<f64, String>) {
     change(host, id, |r| {
         r.running = false;
         r.failed = done.is_err();
-        r.status = done.map_or_else(|e| e, |s| format!("Done in {s:.1} s"));
+        (r.status, r.result) = match done {
+            Ok(d) => (format!("Done in {:.1} s", d.seconds), d.result),
+            Err(e) => (e, None),
+        };
     });
 }
 
@@ -132,8 +147,33 @@ fn write(p: &Path, text: &str) -> Result<(), String> {
     std::fs::write(p, text).map_err(|e| format!("{}: {e}", p.display()))
 }
 
-/// How long it took, s.
-fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<f64, String> {
+struct Done {
+    seconds: f64,
+    result: Option<Outcome>,
+}
+
+/// What it wrote for the user, if its manifest says it does.
+fn result(m: &PluginManifest, dir: &Path) -> Result<Option<Outcome>, String> {
+    use std::io::Read;
+    let Some(name) = &m.result else { return Ok(None) };
+    let path = dir.join(name);
+    if !path.is_file() {
+        return Err(format!("{} finished but wrote no {name} in its run folder", m.name));
+    }
+    if m.ui != Some(PluginUi::Panel {}) {
+        return Ok(Some(Outcome::Page));
+    }
+    let wrong = |e: String| format!("{}'s result can't be shown: {name}: {e}", m.name);
+    let mut text = String::new();
+    let file = std::fs::File::open(&path).map_err(|e| wrong(e.to_string()))?;
+    file.take(MAX_MESSAGE as u64 + 1).read_to_string(&mut text).map_err(|e| wrong(e.to_string()))?;
+    if text.len() > MAX_MESSAGE {
+        return Err(wrong("over 1 MiB".into()));
+    }
+    view::read_result(&text).map(|v| Some(Outcome::View(Arc::new(v)))).map_err(wrong)
+}
+
+fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<Done, String> {
     let started = Instant::now();
     let m = info.manifest.as_ref().ok_or("no manifest")?;
     let exe = PathBuf::from(info.exe.as_ref().ok_or("its program is missing")?);
@@ -208,13 +248,11 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     })?;
     let (name, seconds) = (&m.name, started.elapsed().as_secs_f64());
     match ended {
-        Ended::Exited(Some(0)) => match &m.page {
-            Some(page) if !dir.join(page).is_file() => Err(format!("{name} finished but wrote no {page} in its run folder")),
-            _ => {
-                mcs(&format!("Done in {seconds:.1} s"));
-                Ok(seconds)
-            }
-        },
+        Ended::Exited(Some(0)) => {
+            let result = result(m, &dir)?;
+            mcs(&format!("Done in {seconds:.1} s"));
+            Ok(Done { seconds, result })
+        }
         Ended::Exited(code) => {
             let why = manifest::explain_exit(&spec.exe, code).unwrap_or_else(|| {
                 if errors.is_empty() {

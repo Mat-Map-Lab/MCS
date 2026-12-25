@@ -1,4 +1,4 @@
-"""A small helper for MCS plugin services in Python 3.8+ (plugin protocol 1).
+"""A small helper for MCS plugin services in Python 3.8+ (plugin protocol 2).
 
 Standard library only: copy this file next to your plugin. MCS talks to a service in JSON, one
 object per line, on its standard input and output; see docs/plugins.md in the MCS repository.
@@ -31,7 +31,7 @@ class Mcs:
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 
     def on(self, type_):
-        """Decorator: handle messages of this type from MCS ("hello", "telemetry", "page", ...)."""
+        """Decorator: handle messages of this type from MCS ("hello", "telemetry", "uiAction", ...)."""
 
         def register(handler):
             self._handlers[type_] = handler

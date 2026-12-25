@@ -1,4 +1,4 @@
-// A small helper for MCS plugin services in Node 18+ (plugin protocol 1). No packages needed:
+// A small helper for MCS plugin services in Node 18+ (plugin protocol 2). No packages needed:
 // copy this file next to your plugin. MCS talks to a service in JSON, one object per line, on its
 // standard input and output; see docs/plugins.md in the MCS repository.
 //
@@ -41,7 +41,7 @@ export function connect() {
   lines.on("close", () => process.exit(0));
 
   return {
-    /** Handle messages of this `type` from MCS ("hello", "telemetry", "mission", "page", …). */
+    /** Handle messages of this `type` from MCS ("hello", "telemetry", "mission", "uiAction", …). */
     on: (type, handler) => void handlers.set(type, handler),
     send,
     /** One line about what the plugin is doing (SYSTEM > Plugins, its panels). */

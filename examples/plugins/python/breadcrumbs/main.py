@@ -1,29 +1,50 @@
 """Breadcrumbs, an example MCS plugin in Python: it draws the vehicle's track on the MCS maps, puts
 a "Base" marker the user can drag, reports the distance from the vehicle to it, and sends RTL when
-its page asks. Started two ways (see mcs-plugin.json):
+its panel's button is clicked. Started two ways (see mcs-plugin.json):
 
-    python main.py page <run folder>   a run: puts the page in the run folder, then exits
-    python main.py service             the service: talks to MCS until told to stop
+    python main.py legs <mission> <run folder>   a run: writes the mission's legs as its result, then exits
+    python main.py service                       the service: talks to MCS until told to stop
 """
 
+import json
 import math
-import shutil
 import sys
 from pathlib import Path
 
 from mcs_plugin import Mcs
 
-HERE = Path(__file__).resolve().parent
 
-
-def page(run_dir):
-    shutil.copyfile(HERE / "page.html", Path(run_dir) / "page.html")
-    print("Page ready")  # a run's output lines show as its progress
+def legs(mission, run_dir):
+    """A run's result: a view without controls, written to the file named in the manifest."""
+    # A .waypoints file: a heading, then a line per item: number, current, frame, command, 4 params, lat, lon, alt, ...
+    lines = [line.split("\t") for line in Path(mission).read_text(encoding="utf-8").strip().splitlines()[1:]]
+    points = [{"n": i[0], "command": int(i[3]), "lat": float(i[8]), "lon": float(i[9])} for i in lines]
+    points = [p for p in points if p["command"] < 96 and (p["lat"] or p["lon"])]
+    rows = [[f"{a['n']} to {b['n']}", meters(a, b)] for a, b in zip(points, points[1:])]
+    items = [
+        {"type": "value", "label": "Total", "value": sum(r[1] for r in rows), "quantity": "dist"},
+        {"type": "table", "columns": [{"title": "Leg"}, {"title": "Length", "quantity": "dist"}], "rows": rows},
+    ]
+    (Path(run_dir) / "legs.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+    print(f"{len(rows)} legs")  # a run's output lines show as its progress
 
 
 def service():
     mcs = Mcs()
-    state = {"max_points": 300, "track": [], "base": None, "tracked": None}
+    state = {"max_points": 300, "track": [], "base": None, "tracked": None, "revision": 0}
+    shown = {"mode": "", "distance_m": None, "result": ""}
+
+    def show():
+        """What the panel shows: sent whole, whenever something in it changed."""
+        tracked = state["tracked"]
+        state["revision"] += 1
+        items = [
+            {"type": "text", "style": "muted", "text": "Waiting for a vehicle" if tracked is None else f"Vehicle {tracked}, {shown['mode']}"},
+            {"type": "value", "label": "From base", "value": shown["distance_m"], "quantity": "dist"},
+            {"type": "button", "id": "rtl", "label": "Return to launch", "enabled": tracked is not None},
+            {"type": "text", "style": "muted", "text": shown["result"]},
+        ]
+        mcs.send({"type": "view", "view": {"revision": state["revision"], "items": items}})
 
     @mcs.on("hello")
     def hello(msg):
@@ -32,6 +53,7 @@ def service():
             return mcs.status("Needs the telemetry permission (SYSTEM > Plugins)")
         mcs.send({"type": "subscribe", "topics": ["telemetry"], "hz": 2})
         mcs.status("Waiting for a vehicle")
+        show()
 
     @mcs.on("telemetry")
     def telemetry(msg):
@@ -55,7 +77,8 @@ def service():
             mcs.send({"type": "marker", "id": "base", **state["base"], "label": "Base", "draggable": True})
         distance_m = meters(v, state["base"])
         mcs.status(f"{v['modeName']}, {round(distance_m)} m from base")
-        mcs.send({"type": "page", "data": {"sysid": v["sysid"], "mode": v["modeName"], "distanceM": distance_m}})
+        shown.update(mode=v["modeName"], distance_m=distance_m)
+        show()
 
     # The user dragged the marker: it is where they left it.
     @mcs.on("markerMoved")
@@ -63,10 +86,10 @@ def service():
         if msg["id"] == "base":
             state["base"] = {"lat": msg["lat"], "lon": msg["lon"]}
 
-    # The page's RTL button (sent here as {"type": "service", "data": ...}).
-    @mcs.on("page")
-    def from_page(msg):
-        if (msg.get("data") or {}).get("action") == "rtl":
+    # A click in the panel.
+    @mcs.on("uiAction")
+    def action(msg):
+        if msg["id"] == "rtl":
             command = {"type": "command", "id": "rtl", "kind": "rtl"}
             if state["tracked"] is not None:
                 command["sysid"] = state["tracked"]
@@ -76,7 +99,8 @@ def service():
     @mcs.on("commandResult")
     def command_result(r):
         mcs.log(f"{r['what']}: {r['detail']}", "info" if r["ok"] else "warn")
-        mcs.send({"type": "page", "data": {"result": f"{r['what']}: {r['detail']}"}})
+        shown["result"] = f"{r['what']}: {r['detail']}"
+        show()
 
     @mcs.on("refused")
     def refused(msg):
@@ -95,7 +119,7 @@ def meters(a, b):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["page"]:
-        page(sys.argv[2])
+    if sys.argv[1:2] == ["legs"]:
+        legs(sys.argv[2], sys.argv[3])
     else:
         service()

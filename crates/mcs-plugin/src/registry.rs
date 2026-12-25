@@ -305,7 +305,7 @@ mod tests {
         std::fs::create_dir_all(dir).unwrap();
         std::fs::write(dir.join("tool.exe"), b"").unwrap();
         let m = format!(
-            r#"{{ "protocol": 1, "id": "{id}", "name": "Tool {id}", "exe": "tool.exe",
+            r#"{{ "protocol": 2, "id": "{id}", "name": "Tool {id}", "exe": "tool.exe",
                  "params": [{{ "id": "h", "label": "Height", "type": "number", "default": 2 }}] }}"#
         );
         std::fs::write(dir.join(MANIFEST_FILE), m).unwrap();
