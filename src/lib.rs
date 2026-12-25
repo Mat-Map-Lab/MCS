@@ -292,6 +292,8 @@ impl App {
         // Benchmarks and made-up missions keep nothing.
         let real = o.bench.is_none() && o.fake_mission.is_none();
         let old_app = real.then(|| old_app::look(first, &dock, &cc.egui_ctx)).flatten();
+        #[cfg(target_arch = "wasm32")]
+        old_app::storage::take_plan();
         let kept_plan = Kept::start(kept::file().filter(|_| real), &cc.egui_ctx);
         // Runs by script stay on this PC.
         let by_script = o.bench.is_some() || o.screenshot.is_some() || o.script.is_some();
@@ -302,6 +304,10 @@ impl App {
         tlog::start(&hub, o.bench.is_some() || o.screenshot.is_some());
         if let Some(c) = o.connect {
             connection.connect(&hub, c, &cc.egui_ctx);
+        }
+        #[cfg(target_arch = "wasm32")]
+        if platform::edition() == platform::Edition::Demo {
+            web::start_demo(&hub);
         }
         let start = Start {
             camera: o.camera,

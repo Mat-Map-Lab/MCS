@@ -12,6 +12,8 @@ extern crate mcs_web_std as std;
 pub mod adsb;
 pub mod calibration;
 pub mod dataflash_playback;
+#[cfg(any(test, target_arch = "wasm32"))]
+pub mod demo;
 pub mod dronecan;
 pub mod firmware_version;
 pub mod flightaxis_relay;

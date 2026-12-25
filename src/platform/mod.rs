@@ -18,6 +18,8 @@ use std::time::Instant;
 #[cfg_attr(not(target_arch = "wasm32"), path = "desktop.rs")]
 mod imp;
 
+#[cfg(target_arch = "wasm32")]
+pub use imp::offer_saved;
 pub use imp::{Worker, confirm, edition, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));

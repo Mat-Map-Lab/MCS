@@ -120,7 +120,11 @@ impl Params {
         }
         let version = version.cloned();
         self.away("param-docs", move |me| {
-            let set = param_meta::load(fw, version.as_ref(), &folder(), true);
+            let set = {
+                // The web demo brings its vehicle's.
+                let online = crate::platform::edition() != crate::platform::Edition::Demo;
+                param_meta::load(fw, version.as_ref(), &folder(), online)
+            };
             let mut s = me.state();
             // Another set was asked for meanwhile: that one counts.
             if s.docs_wanted.as_ref() != Some(&key) {

@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::params::{self, ParamSet, ParamSource};
 
+use crate::platform;
+
 use super::{Component, LOG_SOURCE, List, Params, Shown, State};
 
 /// After the mission, which is read first.
@@ -228,6 +230,8 @@ impl Params {
         };
         let docs_for = snapshot.vehicles.iter().find(|v| Some(v.sysid) == of && v.connected);
 
+        // The web demo's plane is in the air from the start, and only pretends.
+        let made_up = platform::edition() == platform::Edition::Demo;
         let mut read = None;
         let mut say = Vec::new();
         for v in snapshot.vehicles.iter().filter(|v| v.connected) {
@@ -238,7 +242,7 @@ impl Params {
             if playback.is_none() && !pull_on_connect {
                 s.handled.insert(v.sysid);
                 s.view.waiting_for_disarm.take_if(|w| *w == v.sysid);
-            } else if playback.is_none() && v.armed {
+            } else if playback.is_none() && v.armed && !made_up {
                 if s.view.waiting_for_disarm != Some(v.sysid) && Some(v.sysid) == selected {
                     s.view.waiting_for_disarm = Some(v.sysid);
                     say.push(format!(
@@ -258,7 +262,7 @@ impl Params {
                 s.due.remove(&sysid);
                 // Only the vehicle shown; armed meanwhile: when it disarms.
                 match snapshot.vehicles.iter().find(|v| v.sysid == sysid) {
-                    Some(v) if v.armed && playback.is_none() => {
+                    Some(v) if v.armed && playback.is_none() && !made_up => {
                         s.handled.remove(&sysid);
                     }
                     Some(v) if Some(sysid) == selected => {

@@ -1,6 +1,8 @@
 //! `fixture/`: the storage of a WebView2 page at Tauri's address, filled with made-up settings
 //! over three runs: two tables (Snappy) and a log.
 
+use std::path::{Path, PathBuf};
+
 use serde_json::json;
 
 use super::*;

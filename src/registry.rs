@@ -198,8 +198,6 @@ impl Panel {
                     | Self::LogPlayback
                     | Self::LogicControls
                     | Self::Joystick
-                    | Self::SimSetup
-                    | Self::SimLog
                     | Self::Inspector
             ),
         }

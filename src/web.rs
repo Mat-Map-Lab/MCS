@@ -1,13 +1,19 @@
 //! MCS in a web page (packaging/web/): the program main.rs starts, in the page's canvas.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::{demo, param_meta};
 use wasm_bindgen::prelude::*;
 
 use crate::debug::syslog::Level;
 use crate::dock::Dock;
 use crate::messages::Inbox;
+use crate::params::docs;
+use crate::platform::{self, Next, Worker};
 use crate::{App, Options, Sources, gpu_setup, layout_file};
 
 /// Opens in the page and returns at once: the browser draws from then on.
@@ -19,6 +25,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
         ..Default::default()
     };
     tell_the_page_of_a_panic();
+    platform::offer_saved();
     wasm_bindgen_futures::spawn_local(async move {
         let Some(canvas) = canvas() else { return };
         let runner = eframe::WebRunner::new();
@@ -32,6 +39,19 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
         std::mem::forget(runner);
     });
     Ok(())
+}
+
+/// The demo's vehicle: in this page, connected from the start.
+pub fn start_demo(hub: &Hub) {
+    let added = param_meta::add(&docs::folder(), Firmware::ArduPlane, demo::VERSION, demo::DOCS);
+    if let Err(e) = added.and_then(|()| hub.connect(LinkConfig::Demo)) {
+        log::error!("the demo's vehicle: {e}");
+    }
+    let step = || {
+        demo::pump();
+        Next::At(Instant::now() + Duration::from_millis(20))
+    };
+    Worker::start("demo", step).detach();
 }
 
 /// A page is never told that it is closed, only that it isn't seen any more: keep everything then.

@@ -120,7 +120,7 @@ pub(crate) fn id_str(id: &mavlink::types::CharArray<16>) -> String {
 // ---------------------------------------------------------------------------------------------
 
 const PCK_MAGIC: u16 = 0x671b;
-const PCK_MAGIC_DEFAULTS: u16 = 0x671c;
+pub(crate) const PCK_MAGIC_DEFAULTS: u16 = 0x671c;
 
 pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
     let bad = || "malformed param.pck".to_string();

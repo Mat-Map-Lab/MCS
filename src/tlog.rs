@@ -22,7 +22,7 @@ pub fn start(hub: &Hub, trial: bool) {
 
 /// Put the choice in force, from the next connection on.
 pub fn apply(hub: &Hub) {
-    hub.set_log_dir(RECORD.get().then(folder));
+    hub.set_log_dir((crate::platform::DESKTOP && RECORD.get()).then(folder));
 }
 
 /// Where logs go, or would if they were recorded.

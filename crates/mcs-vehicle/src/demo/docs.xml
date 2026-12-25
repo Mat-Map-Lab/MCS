@@ -1,0 +1,647 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MCS's own short descriptions of the demo plane's parameters, in the format of ArduPilot's apm.pdef.xml. -->
+<paramfile>
+<vehicles>
+<parameters name="ArduPlane">
+<param humanName="Target cruise airspeed" name="ArduPlane:AIRSPEED_CRUISE" documentation="Target cruise airspeed in m/s in automatic throttle modes." user="Standard">
+<field name="Range">5 50</field>
+<field name="Units">m/s</field>
+<field name="Increment">0.1</field>
+</param>
+<param humanName="Maximum airspeed" name="ArduPlane:AIRSPEED_MAX" documentation="Maximum airspeed demanded in automatic throttle modes." user="Standard">
+<field name="Range">5 100</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Minimum airspeed" name="ArduPlane:AIRSPEED_MIN" documentation="Minimum airspeed demanded in automatic throttle modes." user="Standard">
+<field name="Range">5 100</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Stall airspeed" name="ArduPlane:AIRSPEED_STALL" documentation="Stall speed used for stall prevention and landing; 0 uses AIRSPEED_MIN." user="Standard">
+<field name="Range">5 75</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Arm checks to perform (bitmask)" name="ArduPlane:ARMING_CHECK" documentation="Checks done before arming the motor." user="Standard">
+<bitmask>
+<bit code="0">All</bit>
+<bit code="1">Barometer</bit>
+<bit code="2">Compass</bit>
+<bit code="3">GPS lock</bit>
+<bit code="4">INS</bit>
+<bit code="5">Parameters</bit>
+<bit code="6">RC Channels</bit>
+</bitmask>
+</param>
+<param humanName="Require arming motors" name="ArduPlane:ARMING_REQUIRE" documentation="Arming is required before the throttle works." user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Yes</value>
+</values>
+</param>
+<param humanName="Airspeed type" name="ArduPlane:ARSPD_TYPE" documentation="The type of airspeed sensor." user="Standard">
+<field name="RebootRequired">True</field>
+<values>
+<value code="0">None</value>
+<value code="1">I2C-MS4525D0</value>
+<value code="2">Analog</value>
+</values>
+</param>
+<param humanName="Battery capacity" name="ArduPlane:BATT_CAPACITY" documentation="Capacity of the battery in mAh when full." user="Standard">
+<field name="Units">mAh</field>
+</param>
+<param humanName="Critical battery voltage" name="ArduPlane:BATT_CRT_VOLT" documentation="Battery voltage that triggers a critical battery failsafe." user="Standard">
+<field name="Units">V</field>
+<field name="Increment">0.1</field>
+</param>
+<param humanName="Critical battery failsafe action" name="ArduPlane:BATT_FS_CRT_ACT" documentation="What to do on a critical battery failsafe." user="Standard">
+<values>
+<value code="0">None</value>
+<value code="1">RTL</value>
+<value code="2">Land</value>
+<value code="3">Terminate</value>
+</values>
+</param>
+<param humanName="Low battery failsafe action" name="ArduPlane:BATT_FS_LOW_ACT" documentation="What to do on a low battery failsafe." user="Standard">
+<values>
+<value code="0">None</value>
+<value code="1">RTL</value>
+<value code="2">Land</value>
+<value code="3">Terminate</value>
+</values>
+</param>
+<param humanName="Low battery voltage" name="ArduPlane:BATT_LOW_VOLT" documentation="Battery voltage that triggers a low battery failsafe." user="Standard">
+<field name="Units">V</field>
+<field name="Increment">0.1</field>
+</param>
+<param humanName="Battery monitoring" name="ArduPlane:BATT_MONITOR" documentation="How the battery is measured." user="Standard">
+<field name="RebootRequired">True</field>
+<values>
+<value code="0">Disabled</value>
+<value code="3">Analog Voltage Only</value>
+<value code="4">Analog Voltage and Current</value>
+</values>
+</param>
+<param humanName="Use compass for yaw" name="ArduPlane:COMPASS_USE" documentation="Enable or disable the first compass for heading." user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="Fence action" name="ArduPlane:FENCE_ACTION" documentation="What to do on a fence breach." user="Standard">
+<values>
+<value code="0">Report only</value>
+<value code="1">RTL</value>
+<value code="6">Guided</value>
+</values>
+</param>
+<param humanName="Fence maximum altitude" name="ArduPlane:FENCE_ALT_MAX" documentation="Maximum altitude allowed before the fence breaches." user="Standard">
+<field name="Range">10 1000</field>
+<field name="Units">m</field>
+</param>
+<param humanName="Fence enable/disable" name="ArduPlane:FENCE_ENABLE" documentation="Allows you to enable (1) or disable (0) the fence." user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="Fence type" name="ArduPlane:FENCE_TYPE" documentation="Which fences are on." user="Standard">
+<bitmask>
+<bit code="0">Max altitude</bit>
+<bit code="1">Circle</bit>
+<bit code="2">Polygon</bit>
+<bit code="3">Min altitude</bit>
+</bitmask>
+</param>
+<param humanName="Flight mode 1" name="ArduPlane:FLTMODE1" documentation="Flight mode for switch position 1." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode 2" name="ArduPlane:FLTMODE2" documentation="Flight mode for switch position 2." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode 3" name="ArduPlane:FLTMODE3" documentation="Flight mode for switch position 3." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode 4" name="ArduPlane:FLTMODE4" documentation="Flight mode for switch position 4." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode 5" name="ArduPlane:FLTMODE5" documentation="Flight mode for switch position 5." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode 6" name="ArduPlane:FLTMODE6" documentation="Flight mode for switch position 6." user="Standard">
+<values>
+<value code="0">Manual</value>
+<value code="1">Circle</value>
+<value code="2">Stabilize</value>
+<value code="3">Training</value>
+<value code="4">Acro</value>
+<value code="5">FBWA</value>
+<value code="6">FBWB</value>
+<value code="7">Cruise</value>
+<value code="10">Auto</value>
+<value code="11">RTL</value>
+<value code="12">Loiter</value>
+<value code="13">Takeoff</value>
+<value code="15">Guided</value>
+</values>
+</param>
+<param humanName="Flight mode channel" name="ArduPlane:FLTMODE_CH" documentation="RC channel that picks the flight mode." user="Standard">
+<field name="Range">1 16</field>
+</param>
+<param humanName="Long failsafe action" name="ArduPlane:FS_LONG_ACTN" documentation="What to do on a long (20 s) RC or GCS failsafe." user="Standard">
+<values>
+<value code="0">Continue</value>
+<value code="1">RTL</value>
+<value code="2">Glide</value>
+</values>
+</param>
+<param humanName="Short failsafe action" name="ArduPlane:FS_SHORT_ACTN" documentation="What to do on a short (1.5 s) RC or GCS failsafe." user="Standard">
+<values>
+<value code="0">Circle</value>
+<value code="1">Circle</value>
+<value code="2">FBWA</value>
+<value code="3">Disable</value>
+</values>
+</param>
+<param humanName="Maximum pitch angle" name="ArduPlane:LIM_PITCH_MAX" documentation="Maximum pitch up in stabilized modes." user="Standard">
+<field name="Range">0 90</field>
+<field name="Units">deg</field>
+</param>
+<param humanName="Minimum pitch angle" name="ArduPlane:LIM_PITCH_MIN" documentation="Maximum pitch down in stabilized modes." user="Standard">
+<field name="Range">-90 0</field>
+<field name="Units">deg</field>
+</param>
+<param humanName="Maximum bank angle" name="ArduPlane:LIM_ROLL_CD" documentation="Maximum bank angle commanded in modes with stabilized limits." user="Standard">
+<field name="Range">0 9000</field>
+<field name="Units">cdeg</field>
+</param>
+<param humanName="ALTITUDE_EN" name="ArduPlane:OSD1_ALTITUDE_EN" documentation="Enables display of altitude AGL" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="ASPEED_EN" name="ArduPlane:OSD1_ASPEED_EN" documentation="Displays airspeed value being used by TECS (fused value)" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="BATUSED_EN" name="ArduPlane:OSD1_BATUSED_EN" documentation="Displays primary battery mAh consumed" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="BAT_VOLT_EN" name="ArduPlane:OSD1_BAT_VOLT_EN" documentation="Displays main battery voltage" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="COMPASS_EN" name="ArduPlane:OSD1_COMPASS_EN" documentation="Enables display of compass rose" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="CURRENT_EN" name="ArduPlane:OSD1_CURRENT_EN" documentation="Displays main battery current" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="Enable screen" name="ArduPlane:OSD1_ENABLE" documentation="Enable this screen" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="FLTIME_EN" name="ArduPlane:OSD1_FLTIME_EN" documentation="Displays total flight time" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="FLTMODE_EN" name="ArduPlane:OSD1_FLTMODE_EN" documentation="Displays flight mode" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GPSLAT_EN" name="ArduPlane:OSD1_GPSLAT_EN" documentation="Displays GPS latitude" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GPSLONG_EN" name="ArduPlane:OSD1_GPSLONG_EN" documentation="Displays GPS longitude" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GSPEED_EN" name="ArduPlane:OSD1_GSPEED_EN" documentation="Displays GPS ground speed" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HEADING_EN" name="ArduPlane:OSD1_HEADING_EN" documentation="Displays heading" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HOME_EN" name="ArduPlane:OSD1_HOME_EN" documentation="Displays distance and relative direction to HOME" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HORIZON_EN" name="ArduPlane:OSD1_HORIZON_EN" documentation="Displays artificial horizon" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="MESSAGE_EN" name="ArduPlane:OSD1_MESSAGE_EN" documentation="Displays Mavlink messages" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="RSSI_EN" name="ArduPlane:OSD1_RSSI_EN" documentation="Displays RC signal strength" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="SATS_EN" name="ArduPlane:OSD1_SATS_EN" documentation="Displays number of acquired satellites" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="STATS_EN" name="ArduPlane:OSD1_STATS_EN" documentation="Displays flight stats" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="THROTTLE_EN" name="ArduPlane:OSD1_THROTTLE_EN" documentation="Displays actual throttle percentage being sent to motor(s)" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="VSPEED_EN" name="ArduPlane:OSD1_VSPEED_EN" documentation="Displays climb rate" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="WIND_EN" name="ArduPlane:OSD1_WIND_EN" documentation="Displays wind speed and relative direction" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="ALTITUDE_EN" name="ArduPlane:OSD2_ALTITUDE_EN" documentation="Enables display of altitude AGL" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="ASPEED_EN" name="ArduPlane:OSD2_ASPEED_EN" documentation="Displays airspeed value being used by TECS (fused value)" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="BATUSED_EN" name="ArduPlane:OSD2_BATUSED_EN" documentation="Displays primary battery mAh consumed" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="BAT_VOLT_EN" name="ArduPlane:OSD2_BAT_VOLT_EN" documentation="Displays main battery voltage" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="COMPASS_EN" name="ArduPlane:OSD2_COMPASS_EN" documentation="Enables display of compass rose" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="CURRENT_EN" name="ArduPlane:OSD2_CURRENT_EN" documentation="Displays main battery current" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="Enable screen" name="ArduPlane:OSD2_ENABLE" documentation="Enable this screen" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="FLTIME_EN" name="ArduPlane:OSD2_FLTIME_EN" documentation="Displays total flight time" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="FLTMODE_EN" name="ArduPlane:OSD2_FLTMODE_EN" documentation="Displays flight mode" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GPSLAT_EN" name="ArduPlane:OSD2_GPSLAT_EN" documentation="Displays GPS latitude" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GPSLONG_EN" name="ArduPlane:OSD2_GPSLONG_EN" documentation="Displays GPS longitude" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="GSPEED_EN" name="ArduPlane:OSD2_GSPEED_EN" documentation="Displays GPS ground speed" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HEADING_EN" name="ArduPlane:OSD2_HEADING_EN" documentation="Displays heading" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HOME_EN" name="ArduPlane:OSD2_HOME_EN" documentation="Displays distance and relative direction to HOME" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="HORIZON_EN" name="ArduPlane:OSD2_HORIZON_EN" documentation="Displays artificial horizon" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="MESSAGE_EN" name="ArduPlane:OSD2_MESSAGE_EN" documentation="Displays Mavlink messages" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="RSSI_EN" name="ArduPlane:OSD2_RSSI_EN" documentation="Displays RC signal strength" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="SATS_EN" name="ArduPlane:OSD2_SATS_EN" documentation="Displays number of acquired satellites" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="STATS_EN" name="ArduPlane:OSD2_STATS_EN" documentation="Displays flight stats" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="THROTTLE_EN" name="ArduPlane:OSD2_THROTTLE_EN" documentation="Displays actual throttle percentage being sent to motor(s)" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="VSPEED_EN" name="ArduPlane:OSD2_VSPEED_EN" documentation="Displays climb rate" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="WIND_EN" name="ArduPlane:OSD2_WIND_EN" documentation="Displays wind speed and relative direction" user="Standard">
+<values>
+<value code="0">Disabled</value>
+<value code="1">Enabled</value>
+</values>
+</param>
+<param humanName="OSD Options" name="ArduPlane:OSD_OPTIONS" documentation="This sets options that change the display" user="Standard">
+<bitmask>
+<bit code="0">UseDecimalPack</bit>
+<bit code="1">InvertedWindArrow</bit>
+<bit code="4">DisableCrosshair</bit>
+</bitmask>
+</param>
+<param humanName="OSD type" name="ArduPlane:OSD_TYPE" documentation="The kind of on-screen display." user="Standard">
+<field name="RebootRequired">True</field>
+<values>
+<value code="0">None</value>
+<value code="1">MAX7456</value>
+<value code="3">MSP</value>
+<value code="5">MSP_DISPLAYPORT</value>
+</values>
+</param>
+<param humanName="Display Units" name="ArduPlane:OSD_UNITS" documentation="Sets the units to use in displaying items" user="Standard">
+<values>
+<value code="0">Metric</value>
+<value code="1">Imperial</value>
+<value code="2">SI</value>
+<value code="3">Aviation</value>
+</values>
+</param>
+<param humanName="BAT_VOLT warn level" name="ArduPlane:OSD_W_BATVOLT" documentation="Set level at which BAT_VOLT item will flash" user="Standard">
+<field name="Range">0 100</field>
+<field name="Units">V</field>
+</param>
+<param humanName="NSAT warn level" name="ArduPlane:OSD_W_NSAT" documentation="Set level at which NSAT item will flash" user="Standard">
+<field name="Range">1 30</field>
+</param>
+<param humanName="RTL altitude" name="ArduPlane:RTL_ALTITUDE" documentation="Return to launch target altitude above home." user="Standard">
+<field name="Range">-1 1000</field>
+<field name="Units">m</field>
+</param>
+<param humanName="RTL auto land" name="ArduPlane:RTL_AUTOLAND" documentation="Land after RTL using a DO_LAND_START in the mission." user="Standard">
+<values>
+<value code="0">Disable</value>
+<value code="1">Fly home then land</value>
+<value code="2">Go directly to landing sequence</value>
+</values>
+</param>
+<param humanName="RTL loiter radius" name="ArduPlane:RTL_RADIUS" documentation="Radius of the loiter circle in RTL; 0 uses WP_LOITER_RAD." user="Standard">
+<field name="Range">-32767 32767</field>
+<field name="Units">m</field>
+</param>
+<param humanName="Servo output function" name="ArduPlane:SERVO1_FUNCTION" documentation="What servo output 1 drives." user="Standard">
+<values>
+<value code="4">Aileron</value>
+<value code="19">Elevator</value>
+<value code="21">Rudder</value>
+<value code="70">Throttle</value>
+</values>
+</param>
+<param humanName="Servo output function" name="ArduPlane:SERVO2_FUNCTION" documentation="What servo output 2 drives." user="Standard">
+<values>
+<value code="4">Aileron</value>
+<value code="19">Elevator</value>
+<value code="21">Rudder</value>
+<value code="70">Throttle</value>
+</values>
+</param>
+<param humanName="Servo output function" name="ArduPlane:SERVO3_FUNCTION" documentation="What servo output 3 drives." user="Standard">
+<values>
+<value code="4">Aileron</value>
+<value code="19">Elevator</value>
+<value code="21">Rudder</value>
+<value code="70">Throttle</value>
+</values>
+</param>
+<param humanName="Servo output function" name="ArduPlane:SERVO4_FUNCTION" documentation="What servo output 4 drives." user="Standard">
+<values>
+<value code="4">Aileron</value>
+<value code="19">Elevator</value>
+<value code="21">Rudder</value>
+<value code="70">Throttle</value>
+</values>
+</param>
+<param humanName="Ground station MAVLink system ID" name="ArduPlane:SYSID_MYGCS" documentation="The system ID of the ground station this vehicle answers." user="Standard">
+<field name="Range">1 255</field>
+</param>
+<param humanName="MAVLink system ID of this vehicle" name="ArduPlane:SYSID_THISMAV" documentation="Allows setting an individual system id for this vehicle." user="Standard">
+<field name="Range">1 255</field>
+<field name="RebootRequired">True</field>
+</param>
+<param humanName="Maximum climb rate" name="ArduPlane:TECS_CLMB_MAX" documentation="Maximum rate of climb the speed / height controller asks for." user="Standard">
+<field name="Range">0.1 20</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Maximum descent rate" name="ArduPlane:TECS_SINK_MAX" documentation="Maximum rate of descent the speed / height controller asks for." user="Standard">
+<field name="Range">0 20</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Terrain data enable" name="ArduPlane:TERRAIN_ENABLE" documentation="Enable terrain data." user="Standard">
+<values>
+<value code="0">Disable</value>
+<value code="1">Enable</value>
+</values>
+</param>
+<param humanName="Use terrain following" name="ArduPlane:TERRAIN_FOLLOW" documentation="Which modes follow the terrain (bitmask)." user="Standard">
+<bitmask>
+<bit code="0">FBWB</bit>
+<bit code="1">Cruise</bit>
+<bit code="2">Auto</bit>
+<bit code="3">RTL</bit>
+</bitmask>
+</param>
+<param humanName="Maximum throttle" name="ArduPlane:THR_MAX" documentation="Maximum throttle percentage in automatic modes." user="Standard">
+<field name="Range">0 100</field>
+<field name="Units">%</field>
+</param>
+<param humanName="Minimum throttle" name="ArduPlane:THR_MIN" documentation="Minimum throttle percentage in automatic modes." user="Standard">
+<field name="Range">-100 100</field>
+<field name="Units">%</field>
+</param>
+<param humanName="Takeoff mode altitude" name="ArduPlane:TKOFF_ALT" documentation="Altitude above home that TAKEOFF mode climbs to." user="Standard">
+<field name="Range">0 200</field>
+<field name="Units">m</field>
+</param>
+<param humanName="Takeoff throttle min speed" name="ArduPlane:TKOFF_THR_MINSPD" documentation="Ground speed the plane must reach before the throttle opens (catapult launch)." user="Standard">
+<field name="Range">0 30</field>
+<field name="Units">m/s</field>
+</param>
+<param humanName="Waypoint loiter radius" name="ArduPlane:WP_LOITER_RAD" documentation="Radius of loiter circles; negative circles counter-clockwise." user="Standard">
+<field name="Range">-32767 32767</field>
+<field name="Units">m</field>
+</param>
+<param humanName="Waypoint maximum radius" name="ArduPlane:WP_MAX_RADIUS" documentation="Largest distance at which a waypoint counts as reached; 0 = no limit." user="Standard">
+<field name="Range">0 32767</field>
+<field name="Units">m</field>
+</param>
+<param humanName="Waypoint radius" name="ArduPlane:WP_RADIUS" documentation="How close the plane has to get to a waypoint before moving on." user="Standard">
+<field name="Range">1 32767</field>
+<field name="Units">m</field>
+</param>
+</parameters>
+</vehicles>
+</paramfile>

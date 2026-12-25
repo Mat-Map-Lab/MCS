@@ -34,6 +34,7 @@ use eframe::egui::Ui;
 use mcs_vehicle::vehicle::VehicleState;
 
 use crate::params::{Params, View};
+use crate::platform::{Edition, edition};
 use crate::settings::Key;
 use crate::setup::{Entry, Page as Hardware, Setup};
 use crate::setup_screen::{Body, Cx, Group, SetupScreen, page};
@@ -211,7 +212,13 @@ fn groups(shared: &Shared) -> Vec<Group> {
 }
 
 pub fn screen(shared: &Shared) -> SetupScreen {
-    SetupScreen::new("Vehicle", "", |t| t.accent, PAGE, groups(shared))
+    let mut groups = groups(shared);
+    if edition() == Edition::Demo {
+        // Its plane has no sensors to calibrate, no motors, files, CAN bus or USB port.
+        let gone = ["accel", "compass", "radio", "esc", "motors", "dronecan", "passthrough", "ftp", "firmware"];
+        groups.iter_mut().for_each(|g| g.pages.retain(|p| !gone.contains(&p.id)));
+    }
+    SetupScreen::new("Vehicle", "", |t| t.accent, PAGE, groups)
 }
 
 /// Which aircraft this is about: "ArduPlane 4.7.1 · ID 1".

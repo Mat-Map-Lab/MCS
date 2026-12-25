@@ -21,6 +21,8 @@ use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
+#[cfg(any(test, target_arch = "wasm32"))]
+use crate::demo;
 use crate::open_log::{self, OpenLog};
 use crate::playback::Player;
 use crate::serial::SerialConnection;
@@ -84,6 +86,9 @@ pub enum LinkConfig {
     Tlog {
         path: String,
     },
+    /// The web demo's vehicle, in the page itself ([`crate::demo`]).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    Demo,
 }
 
 impl LinkConfig {
@@ -97,6 +102,8 @@ impl LinkConfig {
             Self::TcpOut { host, port } => format!("TCP {host}:{port}"),
             // The file's name (either separator: a Windows path reads the same on Linux).
             Self::Tlog { path } => format!("log {}", path.rsplit(['/', '\\']).next().unwrap_or(path)),
+            #[cfg(any(test, target_arch = "wasm32"))]
+            Self::Demo => crate::demo::DESCRIPTION.into(),
         }
     }
 
@@ -143,6 +150,8 @@ impl LinkConfig {
             Self::UdpOut { host, port } => UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout).read_timeout(READ_TIMEOUT).connect(),
             Self::TcpOut { host, port } => TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect(),
             Self::Tlog { .. } => Err(io::Error::other("a telemetry log is played, not connected to")),
+            #[cfg(any(test, target_arch = "wasm32"))]
+            Self::Demo => return Ok(Conn::Demo(DemoConn::open())),
         }?;
         // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
         conn.set_allow_recv_any_version(true);
@@ -155,6 +164,45 @@ enum Conn {
     /// UDP or TCP.
     Net(Connection<MavMessage>),
     Serial(SerialConnection),
+    #[cfg(any(test, target_arch = "wasm32"))]
+    Demo(DemoConn),
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+struct DemoConn;
+
+#[cfg(any(test, target_arch = "wasm32"))]
+impl DemoConn {
+    fn open() -> Self {
+        demo::lock(demo::shared()).listen(true);
+        Self
+    }
+
+    /// A timeout when there is nothing now.
+    fn recv(&self) -> Result<(MavHeader, MavMessage), MessageReadError> {
+        let next = {
+            let mut d = demo::lock(demo::shared());
+            d.go_on(Instant::now());
+            d.next()
+        };
+        next.ok_or_else(|| {
+            std::thread::sleep(Duration::from_millis(5));
+            MessageReadError::Io(io::ErrorKind::TimedOut.into())
+        })
+    }
+
+    fn send(&self, msg: &MavMessage) -> usize {
+        demo::lock(demo::shared()).hear(msg);
+        // Its size isn't known: nothing was written.
+        1
+    }
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+impl Drop for DemoConn {
+    fn drop(&mut self) {
+        demo::lock(demo::shared()).listen(false);
+    }
 }
 
 impl Conn {
@@ -162,6 +210,8 @@ impl Conn {
         match self {
             Self::Net(c) => c.recv(),
             Self::Serial(c) => c.recv(),
+            #[cfg(any(test, target_arch = "wasm32"))]
+            Self::Demo(c) => c.recv(),
         }
     }
 
@@ -169,6 +219,8 @@ impl Conn {
         match self {
             Self::Net(c) => c.send(header, msg),
             Self::Serial(c) => c.send(header, msg),
+            #[cfg(any(test, target_arch = "wasm32"))]
+            Self::Demo(c) => Ok(c.send(msg)),
         }
     }
 }
@@ -249,30 +301,10 @@ impl Link {
         let conn = Arc::new(config.open()?);
         let stop = Arc::new(AtomicBool::new(false));
 
-        let reader = {
-            let conn = conn.clone();
-            let stop = stop.clone();
-            let udp = matches!(config, LinkConfig::UdpIn { .. } | LinkConfig::UdpOut { .. });
-            std::thread::Builder::new()
-                .name("mav-reader".into())
-                .spawn(move || reader_loop(conn, stop, udp, on_event))?
-        };
-        let heartbeat = {
-            let conn = conn.clone();
-            let stop = stop.clone();
-            let on_sent = on_sent.clone();
-            std::thread::Builder::new()
-                .name("mav-heartbeat".into())
-                .spawn(move || heartbeat_loop(conn, stop, on_sent))?
-        };
-
+        let udp = matches!(config, LinkConfig::UdpIn { .. } | LinkConfig::UdpOut { .. });
+        let threads = run(&conn, &stop, udp, on_event, &on_sent)?;
         Ok(Link {
-            transport: Transport::Live {
-                conn,
-                on_sent,
-                stop,
-                threads: vec![reader, heartbeat],
-            },
+            transport: Transport::Live { conn, on_sent, stop, threads },
             config,
         })
     }
@@ -348,46 +380,96 @@ impl Drop for Link {
     }
 }
 
-fn reader_loop<F>(conn: Arc<Conn>, stop: Arc<AtomicBool>, udp: bool, mut on_event: F)
+/// The reader and the heartbeat, each on its thread.
+#[cfg(not(target_arch = "wasm32"))]
+fn run<F>(conn: &Arc<Conn>, stop: &Arc<AtomicBool>, udp: bool, mut on_event: F, on_sent: &SentHook) -> io::Result<Vec<JoinHandle<()>>>
 where
-    F: FnMut(LinkEvent),
+    F: FnMut(LinkEvent) + Send + 'static,
 {
-    let mut io_errors_since_ok = 0u32;
-    while !stop.load(Ordering::Relaxed) {
-        match conn.recv() {
-            Ok((header, msg)) => {
-                io_errors_since_ok = 0;
-                let outcome = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
-                if outcome.is_err() {
-                    // A handler that panics on one message type panics on every one of them.
-                    static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(10));
-                    if let Some(skipped) = THROTTLE.allow() {
-                        log::error!("panic while handling a MAVLink message; continuing{}", skipped_note(skipped));
-                    }
-                }
+    let reader = {
+        let (conn, stop) = (conn.clone(), stop.clone());
+        let mut errors = 0;
+        std::thread::Builder::new()
+            .name("mav-reader".into())
+            .spawn(move || while !stop.load(Ordering::Relaxed) && read_one(&conn, &stop, udp, &mut errors, &mut on_event) != Read::Over {})?
+    };
+    let heartbeat = {
+        let (conn, stop, on_sent) = (conn.clone(), stop.clone(), on_sent.clone());
+        let mut next = Instant::now();
+        std::thread::Builder::new().name("mav-heartbeat".into()).spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                beat(&conn, &mut next, &on_sent);
+                std::thread::sleep(Duration::from_millis(100));
             }
-            Err(MessageReadError::Io(e)) if is_timeout(&e) => {}
-            Err(MessageReadError::Io(e)) => {
-                // UDP on Windows reports ConnectionReset when a previous send hit a closed port;
-                // that's harmless. On TCP it is the end (the vehicle's side closed with our data
-                // unread). Other serial/TCP errors that persist mean the link is gone.
-                io_errors_since_ok += 1;
-                let fatal = match e.kind() {
-                    io::ErrorKind::ConnectionReset => !udp,
-                    io::ErrorKind::UnexpectedEof => true,
-                    _ => io_errors_since_ok > 20,
-                };
-                if fatal {
-                    let _ = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Failed(e.to_string()))));
-                    stop.store(true, Ordering::Relaxed);
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            // Corrupt / unknown frames are normal on noisy radio links: skip them.
-            Err(MessageReadError::Parse(_)) => {}
+        })?
+    };
+    Ok(vec![reader, heartbeat])
+}
+
+/// A page has no threads: both go on in [`crate::demo::pump`].
+#[cfg(target_arch = "wasm32")]
+fn run<F>(conn: &Arc<Conn>, stop: &Arc<AtomicBool>, udp: bool, mut on_event: F, on_sent: &SentHook) -> io::Result<Vec<JoinHandle<()>>>
+where
+    F: FnMut(LinkEvent) + Send + 'static,
+{
+    let (conn, stop, on_sent) = (Arc::downgrade(conn), stop.clone(), on_sent.clone());
+    let (mut errors, mut next) = (0, Instant::now());
+    demo::drive(move || {
+        let Some(conn) = conn.upgrade() else { return false };
+        beat(&conn, &mut next, &on_sent);
+        let mut heard = false;
+        while !stop.load(Ordering::Relaxed) && read_one(&conn, &stop, udp, &mut errors, &mut on_event) == Read::Heard {
+            heard = true;
         }
+        heard
+    });
+    Ok(Vec::new())
+}
+
+#[derive(PartialEq, Eq)]
+enum Read {
+    Heard,
+    Nothing,
+    Over,
+}
+
+/// `io_errors_since_ok`: counts on from call to call.
+fn read_one(conn: &Conn, stop: &AtomicBool, udp: bool, io_errors_since_ok: &mut u32, on_event: &mut impl FnMut(LinkEvent)) -> Read {
+    match conn.recv() {
+        Ok((header, msg)) => {
+            *io_errors_since_ok = 0;
+            let outcome = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
+            if outcome.is_err() {
+                // A handler that panics on one message type panics on every one of them.
+                static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(10));
+                if let Some(skipped) = THROTTLE.allow() {
+                    log::error!("panic while handling a MAVLink message; continuing{}", skipped_note(skipped));
+                }
+            }
+            return Read::Heard;
+        }
+        Err(MessageReadError::Io(e)) if is_timeout(&e) => {}
+        Err(MessageReadError::Io(e)) => {
+            // UDP on Windows reports ConnectionReset when a previous send hit a closed port;
+            // that's harmless. On TCP it is the end (the vehicle's side closed with our data
+            // unread). Other serial/TCP errors that persist mean the link is gone.
+            *io_errors_since_ok += 1;
+            let fatal = match e.kind() {
+                io::ErrorKind::ConnectionReset => !udp,
+                io::ErrorKind::UnexpectedEof => true,
+                _ => *io_errors_since_ok > 20,
+            };
+            if fatal {
+                let _ = catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Failed(e.to_string()))));
+                stop.store(true, Ordering::Relaxed);
+                return Read::Over;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        // Corrupt / unknown frames are normal on noisy radio links: skip them.
+        Err(MessageReadError::Parse(_)) => {}
     }
+    Read::Nothing
 }
 
 fn is_timeout(e: &io::Error) -> bool {
@@ -412,7 +494,12 @@ fn notify_sent(on_sent: &SentHook, header: &MavHeader, msg: &MavMessage) {
     }
 }
 
-fn heartbeat_loop(conn: Arc<Conn>, stop: Arc<AtomicBool>, on_sent: SentHook) {
+/// The heartbeat, when it is time for one.
+fn beat(conn: &Conn, next: &mut Instant, on_sent: &SentHook) {
+    if Instant::now() < *next {
+        return;
+    }
+    *next += Duration::from_secs(1);
     let msg = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
         custom_mode: 0,
         mavtype: apm::MavType::MAV_TYPE_GCS,
@@ -421,16 +508,9 @@ fn heartbeat_loop(conn: Arc<Conn>, stop: Arc<AtomicBool>, on_sent: SentHook) {
         system_status: apm::MavState::MAV_STATE_ACTIVE,
         mavlink_version: 3,
     });
-    let mut next = Instant::now();
-    while !stop.load(Ordering::Relaxed) {
-        if Instant::now() >= next {
-            let header = gcs_header(); // each beat: the system id may have changed
-            if conn.send(&header, &msg).is_ok_and(|n| n > 0) {
-                notify_sent(&on_sent, &header, &msg);
-            }
-            next += Duration::from_secs(1);
-        }
-        std::thread::sleep(Duration::from_millis(100));
+    let header = gcs_header(); // each beat: the system id may have changed
+    if conn.send(&header, &msg).is_ok_and(|n| n > 0) {
+        notify_sent(on_sent, &header, &msg);
     }
 }
 

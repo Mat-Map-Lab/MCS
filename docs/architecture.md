@@ -139,6 +139,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         packets asked for again the quicker way for this link and vehicle; disarmed only
   src/log_fake.rs       a vehicle's side of it (no I/O) for tests/log_download_loopback.rs and
                         sim_vehicle
+  src/demo/             the web demo's vehicle: a pretend plane that speaks MAVLink (pages and tests only)
   src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs and
                         sim_vehicle's SD card
   src/dronecan/         DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,

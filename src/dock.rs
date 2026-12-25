@@ -111,7 +111,7 @@ impl Screen {
         match e {
             Edition::Desktop => true,
             Edition::Planner => matches!(self, Self::Mission | Self::Settings),
-            Edition::Demo => !matches!(self, Self::Review | Self::Simulate),
+            Edition::Demo => self != Self::Review,
         }
     }
 

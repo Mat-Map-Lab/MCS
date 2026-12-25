@@ -23,10 +23,13 @@ mod files;
 pub use browser::{env, fs, idle, process, sync, thread, time};
 
 #[cfg(target_arch = "wasm32")]
+mod instant;
+#[cfg(target_arch = "wasm32")]
 mod browser {
     pub mod time {
+        pub use crate::instant::Instant;
         pub use std::time::{Duration, TryFromFloatSecsError};
-        pub use web_time::{Instant, SystemTime, SystemTimeError, UNIX_EPOCH};
+        pub use web_time::{SystemTime, SystemTimeError, UNIX_EPOCH};
     }
 
     pub mod thread {
@@ -36,7 +39,9 @@ mod browser {
         pub use std::thread::*;
         use std::time::Duration;
 
-        pub fn sleep(_: Duration) {}
+        pub fn sleep(_: Duration) {
+            super::idle::step();
+        }
         pub fn yield_now() {}
 
         /// Of a thread that never ran.

@@ -152,7 +152,11 @@ impl SetupScreen {
         self.groups.iter().flat_map(|g| &g.pages).map(|p| p.id).collect()
     }
 
+    /// Nothing happens for a page that this MCS doesn't have (a browser).
     pub fn open(&mut self, id: &str) {
+        if !self.ids().contains(&id) {
+            return;
+        }
         self.current.set(&id.into());
         self.failed.retain(|f| *f != id);
         self.find.clear();

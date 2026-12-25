@@ -1,7 +1,7 @@
 //! `std::fs` in memory. Files in [`KEPT`] are also in the browser's storage (a few MB in all), so
 //! they are there on the next visit. Folders are only names: any can be written in.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -14,6 +14,8 @@ use web_time::SystemTime;
 pub const KEPT: &str = "/MCS/";
 /// Larger ones are downloads that can be made again: in memory only.
 const KEPT_BYTES: usize = 1 << 20;
+/// And so much of them in all: the oldest go first.
+const MADE_AGAIN_BYTES: usize = 64 << 20;
 
 type Bytes = Arc<Mutex<Vec<u8>>>;
 
@@ -23,13 +25,37 @@ struct Entry {
     modified: SystemTime,
 }
 
-type Deliver = Arc<dyn Fn(&[u8]) + Send + Sync>;
+type Written = Arc<dyn Fn(&Path) + Send + Sync>;
 
 #[derive(Default)]
 struct Files {
     all: BTreeMap<PathBuf, Entry>,
-    /// Told whenever the file is complete.
-    deliver: BTreeMap<PathBuf, Deliver>,
+    /// Told of every file written.
+    told: Option<Written>,
+    /// Downloads that can be made again, oldest first, and their bytes.
+    made_again: VecDeque<(PathBuf, usize)>,
+}
+
+impl Files {
+    fn forget(&mut self, path: &Path) {
+        // Mostly a new one.
+        if let Some(i) = self.made_again.iter().rposition(|m| m.0 == path) {
+            self.made_again.remove(i);
+        }
+    }
+
+    fn can_be_made_again(&mut self, path: &Path, bytes: usize, most: usize) {
+        self.forget(path);
+        self.made_again.push_back((path.into(), bytes));
+        let mut all: usize = self.made_again.iter().map(|m| m.1).sum();
+        while all > most
+            && self.made_again.len() > 1
+            && let Some((old, n)) = self.made_again.pop_front()
+        {
+            self.all.remove(&old);
+            all -= n;
+        }
+    }
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -57,29 +83,37 @@ fn not_found(p: &Path) -> io::Error {
     io::Error::new(ErrorKind::NotFound, format!("{} is not there", p.display()))
 }
 
-/// `f` gets the content every time a file of this name was written: a page has no folder to save
-/// in, so the file is offered as a download.
-pub fn deliver(path: impl AsRef<Path>, f: impl Fn(&[u8]) + Send + Sync + 'static) {
-    files().deliver.insert(path.as_ref().into(), Arc::new(f));
+/// `f` is told of every file that was written, also of one that is about to be renamed or removed:
+/// a page has no folder to save in, so the user's files are offered as downloads.
+pub fn when_written(f: impl Fn(&Path) + Send + Sync + 'static) {
+    files().told = Some(Arc::new(f));
 }
 
-/// A file was written: keep it, and hand it over if somebody waits for it.
+/// Put a file the user gave where it is found by its name. Nobody is told: it is theirs already.
+pub fn give(path: impl AsRef<Path>, bytes: Vec<u8>) {
+    put(path.as_ref(), bytes);
+}
+
+/// A file was written: keep it, and tell.
 fn written(path: &Path) -> io::Result<()> {
-    let (bytes, deliver) = {
+    let (bytes, told) = {
         let f = files();
         let e = f.all.get(path).ok_or_else(|| not_found(path))?;
-        (e.bytes.clone(), f.deliver.get(path).cloned())
+        (e.bytes.clone(), f.told.clone())
     };
     let bytes = lock(&bytes).clone();
-    if let Some(d) = deliver {
-        d(&bytes);
+    if let Some(t) = told {
+        t(path);
     }
-    if path.starts_with(KEPT)
-        && bytes.len() <= KEPT_BYTES
+    if !path.starts_with(KEPT) {
+        return Ok(());
+    }
+    if bytes.len() <= KEPT_BYTES
         && let Ok(text) = std::str::from_utf8(&bytes)
     {
         return kept::put(path, text);
     }
+    files().can_be_made_again(path, bytes.len(), MADE_AGAIN_BYTES);
     Ok(())
 }
 
@@ -111,7 +145,10 @@ pub fn write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> 
 
 pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     let path = path.as_ref();
-    files().all.remove(path).ok_or_else(|| not_found(path))?;
+    let mut f = files();
+    f.all.remove(path).ok_or_else(|| not_found(path))?;
+    f.forget(path);
+    drop(f);
     kept::remove(path);
     Ok(())
 }
@@ -121,6 +158,7 @@ pub fn rename(from: impl AsRef<Path>, to: impl AsRef<Path>) -> io::Result<()> {
     let mut f = files();
     let e = f.all.remove(from).ok_or_else(|| not_found(from))?;
     f.all.insert(to.into(), e);
+    f.forget(from);
     drop(f);
     // Kept under its new name first: a page can be closed at any moment.
     let done = written(to);
@@ -463,7 +501,12 @@ mod kept {
     use std::io;
     use std::path::{Path, PathBuf};
 
-    const PREFIX: &str = "mcs:";
+    /// The web demo has its own (`data-mcs`): both pages can be on one site, and trying the demo must
+    /// not change what the user planned.
+    fn prefix() -> &'static str {
+        let page = web_sys::window().and_then(|w| w.document()?.document_element()?.get_attribute("data-mcs"));
+        if page.as_deref() == Some("demo") { "mcs-demo:" } else { "mcs:" }
+    }
 
     fn storage() -> Option<web_sys::Storage> {
         // Turned off in some browsers: then nothing is kept.
@@ -471,13 +514,14 @@ mod kept {
     }
 
     fn key(path: &Path) -> String {
-        format!("{PREFIX}{}", path.display())
+        format!("{}{}", prefix(), path.display())
     }
 
     pub fn all() -> Vec<(PathBuf, String)> {
         let Some(s) = storage() else { return Vec::new() };
+        let prefix = prefix();
         let keys = (0..s.length().unwrap_or(0)).filter_map(|i| s.key(i).ok()?);
-        keys.filter_map(|k| Some((k.strip_prefix(PREFIX)?.into(), s.get_item(&k).ok()??))).collect()
+        keys.filter_map(|k| Some((k.strip_prefix(prefix)?.into(), s.get_item(&k).ok()??))).collect()
     }
 
     pub fn put(path: &Path, text: &str) -> io::Result<()> {
@@ -525,6 +569,24 @@ mod tests {
     }
 
     #[test]
+    fn the_oldest_downloads_go_first() {
+        let mut f = Files::default();
+        for (name, bytes) in [("a", 4), ("b", 4), ("a", 5), ("c", 4)] {
+            f.all.insert(
+                name.into(),
+                Entry {
+                    bytes: Bytes::default(),
+                    modified: SystemTime::now(),
+                },
+            );
+            f.can_be_made_again(Path::new(name), bytes, 10);
+        }
+        assert!(f.all.keys().eq([Path::new("a"), Path::new("c")]));
+        f.can_be_made_again(Path::new("large"), 99, 10);
+        assert_eq!(f.made_again.len(), 1, "never the newest");
+    }
+
+    #[test]
     fn open_files_read_write_and_append() {
         let mut f = File::create("/f/x").unwrap();
         f.write_all(b"hello").unwrap();
@@ -539,12 +601,18 @@ mod tests {
     }
 
     #[test]
-    fn hands_over_what_was_saved_whole() {
+    fn tells_of_what_is_written_and_not_of_what_is_given() {
         let got = Arc::new(Mutex::new(Vec::new()));
         let to = got.clone();
-        deliver("/d/plan", move |b| lock(&to).push(b.to_vec()));
+        when_written(move |p| {
+            if p.starts_with("/d") {
+                lock(&to).push(p.to_path_buf());
+            }
+        });
+        give("/d/plan", b"old".to_vec());
         write("/d/plan.tmp", "new").unwrap();
         rename("/d/plan.tmp", "/d/plan").unwrap();
-        assert_eq!(*lock(&got), [b"new"]);
+        assert_eq!(*lock(&got), [Path::new("/d/plan.tmp"), Path::new("/d/plan")]);
+        assert_eq!(read("/d/plan").unwrap(), b"new");
     }
 }

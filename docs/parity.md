@@ -147,10 +147,16 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
   (`Worker::request_in_parts` in `src/mission/worker.rs`).
 - Left out because a browser can't do it, or its owners don't allow it: links, firmware, plugins, joystick,
   video, logs, folders, pop-out windows, radar loops, Google and Bing maps, UI profiles.
-- Missing: the demo's simulated vehicle (the demo opens with none), hiding the VEHICLE pages a page can't
-  use, the phone layout, taking over the plan and settings of the old planner, the website and the release
-  files, the planner's container.
-- Not tried: WebGPU, Firefox, Safari, phones, a Load / Save / Export by hand.
+- The demo's plane is an ArduPilot in the page that speaks MAVLink (`crates/mcs-vehicle/src/demo/`), so links,
+  parameters, missions and commands take the same way as a real vehicle's. It flies a sample mission from the
+  start, and SIMULATE puts it at the start position. It isn't a flight model. VEHICLE has only the pages it can answer:
+  no calibrations, radio, ESCs, motors, CAN, files or firmware. Its parameters are read although it is armed.
+- The earlier web planner's plan and settings come over on the first visit, from the same browser
+  (`src/old_app/page.rs`); its copies stay. The demo keeps its own, apart from the planner's, and starts afresh.
+- Load, Save, Save as and every Export tried in Chrome, with the files looked at. Saving is always a download: there is
+  no picking a place in Chrome and Edge, as there was.
+- Missing: spoken alerts in the demo, the phone layout, the website and the release files, the planner's container.
+- Not tried: WebGPU, Firefox, Safari, phones.
 - The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).
 
 #184 is the related "Web browser" relay endpoint.

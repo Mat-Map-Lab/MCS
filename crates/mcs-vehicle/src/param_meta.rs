@@ -409,6 +409,12 @@ pub fn remove(fw: Firmware, version: Option<&str>, cache_dir: &Path) -> Result<(
     }
 }
 
+/// Keep a release's documentation that comes with the program (the web demo's vehicle).
+pub fn add(cache_dir: &Path, fw: Firmware, version: (u8, u8, u8), xml: &str) -> Result<(), String> {
+    let family = release_family(fw).ok_or("not an ArduPilot vehicle")?;
+    write_atomic(&release_path(cache_dir, family, version), xml.as_bytes())
+}
+
 /// Every documentation file this PC has, compressed, for a UI profile.
 pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
     let mut out = Vec::new();

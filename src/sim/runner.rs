@@ -6,20 +6,18 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use eframe::egui;
-use mcs_map::srtm::Terrain;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::link::LinkConfig;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlEvent, SitlOptions};
+use mcs_vehicle::sitl::{Sitl, SitlEvent, SitlOptions};
 
+use super::start::start_and_connect;
 use crate::heights::HeightSource;
 use crate::messages::Inbox;
+use crate::platform::DESKTOP;
 
 const LOG_LINES: usize = 200;
-/// The first start takes a while: the simulator makes its EEPROM.
-const LISTENS_WITHIN: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
 pub struct State {
@@ -62,13 +60,13 @@ impl State {
     }
 }
 
-struct Shared {
-    sitl: Sitl,
+pub(super) struct Shared {
+    pub sitl: Sitl,
     /// Not the simulator's usual one (`MCS_SITL_PORT`).
-    port: Option<u16>,
-    hub: Arc<Hub>,
+    pub port: Option<u16>,
+    pub hub: Arc<Hub>,
     inbox: Inbox,
-    heights: Arc<dyn HeightSource>,
+    pub heights: Arc<dyn HeightSource>,
     state: Mutex<State>,
     /// Goes up with each start and stop: work begun for an earlier one gives up.
     turn: AtomicU64,
@@ -112,7 +110,11 @@ impl Runner {
             hub,
             inbox,
             heights,
-            state: Mutex::default(),
+            // The web demo's plane is in the air from the start.
+            state: Mutex::new(State {
+                running: !DESKTOP,
+                ..Default::default()
+            }),
             turn: AtomicU64::new(0),
             busy: Mutex::default(),
             ctx,
@@ -186,7 +188,7 @@ impl Runner {
 
     fn away(&self, work: impl FnOnce() + Send + 'static) {
         let ctx = self.0.ctx.clone();
-        let spawned = std::thread::Builder::new().name("simulator".into()).spawn(move || {
+        let spawned = crate::platform::spawn("simulator", move || {
             work();
             ctx.request_repaint();
         });
@@ -203,98 +205,23 @@ impl Shared {
         self.turn.fetch_add(1, Ordering::SeqCst) + 1
     }
 
-    fn is_now(&self, turn: u64) -> bool {
+    pub fn is_now(&self, turn: u64) -> bool {
         self.turn.load(Ordering::SeqCst) == turn
     }
 
-    fn take(&self, e: SitlEvent) {
+    pub fn take(&self, e: SitlEvent) {
         if let SitlEvent::Exited { message } = &e {
             self.inbox.say(4, format!("SITL: {message}"));
         }
         lock(&self.state).take(e);
         self.ctx.request_repaint();
     }
-
-    fn tcp(&self) -> u16 {
-        self.port.unwrap_or(SITL_TCP_PORT)
-    }
-
-    /// Stop it, its link first: nothing is left talking to a dead socket.
-    fn end(&self) {
-        if self.hub.link_status().description.contains(&format!(":{}", self.tcp())) {
-            self.hub.disconnect();
-        }
-        let was_running = self.sitl.is_running();
-        self.sitl.stop();
-        if was_running {
-            self.take(SitlEvent::Exited {
-                message: "simulator stopped".into(),
-            });
-        }
-    }
-}
-
-fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions) -> Result<(), String> {
-    let ground = |lat, lon| match me.heights.at_home(lat, lon) {
-        Terrain::Height(h) => Some(h),
-        Terrain::Ocean => Some(0.0),
-        _ => None,
-    };
-    // Given up meanwhile: what a download still says is no longer shown.
-    let tell = |e| {
-        if me.is_now(turn) {
-            me.take(e);
-        }
-    };
-    me.sitl.start(options, &ground, &tell)?;
-    let port = me.tcp();
-    let status = |message: String, progress| tell(SitlEvent::Status { message, progress });
-    status(format!("Waiting for the simulator to listen on TCP {port}"), None);
-    let link = LinkConfig::TcpOut {
-        host: "127.0.0.1".into(),
-        port,
-    };
-    let deadline = Instant::now() + LISTENS_WITHIN;
-    loop {
-        if !me.is_now(turn) {
-            return Err("stopped".into());
-        }
-        if !me.sitl.is_running() {
-            let tail = me.sitl.log_tail(options, 15);
-            let _ = me.sitl.poll_exit();
-            return Err(format!("the simulator exited during startup.\n{tail}"));
-        }
-        if me.hub.connect(link.clone()).is_ok() {
-            break;
-        }
-        if Instant::now() > deadline {
-            me.sitl.stop();
-            return Err(format!("the simulator did not open TCP {port} within {} s", LISTENS_WITHIN.as_secs()));
-        }
-        std::thread::sleep(Duration::from_millis(500));
-    }
-    status("Connected to simulator".into(), Some(1.0));
-
-    // Say so when it ends by itself.
-    let watched = Arc::downgrade(me);
-    let spawned = std::thread::Builder::new().name("simulator-watch".into()).spawn(move || {
-        loop {
-            std::thread::sleep(Duration::from_secs(1));
-            let Some(me) = watched.upgrade().filter(|me| me.is_now(turn)) else { return };
-            if let Some(message) = me.sitl.poll_exit() {
-                me.take(SitlEvent::Exited { message });
-                return;
-            }
-        }
-    });
-    if let Err(e) = spawned {
-        log::warn!("the simulator isn't watched: {e}");
-    }
-    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, Instant};
+
     use super::*;
     use crate::heights::FakeHeights;
     use crate::sim::options::SimOptions;

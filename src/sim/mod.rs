@@ -5,6 +5,8 @@ mod field;
 pub mod flag;
 pub mod options;
 mod runner;
+#[cfg_attr(target_arch = "wasm32", path = "demo.rs")]
+mod start;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -19,6 +21,7 @@ use mcs_vehicle::sitl::{SitlFrame, SitlFrameInfo, SitlVehicle};
 use crate::coords::{self, Format};
 use crate::heights::HeightSource;
 use crate::messages::Inbox;
+use crate::platform::DESKTOP;
 use crate::theme::{self, Theme};
 use crate::units::{self, Quantity};
 use field::{Number, Position};
@@ -27,6 +30,7 @@ use runner::Runner;
 
 const LAT_LON_STEP: f64 = 1e-5;
 const NO_LOG: &str = "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.";
+const NO_LOG_IN_DEMO: &str = "Start puts the demo's plane on the ground at the start position, disarmed, with a full battery.";
 const REALFLIGHT_HELP: &str = "RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar). Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves. To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there.";
 
 #[derive(Clone, Copy)]
@@ -195,47 +199,15 @@ impl Sim {
     fn options(&mut self, ui: &mut Ui, t: Theme, o: &mut SimOptions) {
         let realflight = realflight_host(&o.extra_args);
         ui.spacing_mut().item_spacing.y = 3.0;
-        vehicles(ui, t, o);
-
-        label(ui, t, "Physics model", "").on_hover_text(if realflight.is_some() {
-            "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+        if DESKTOP {
+            self.model(ui, t, o, realflight.is_some());
         } else {
-            "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
-        });
-        let frames = || self.frames.iter().filter(|f| f.vehicle == o.vehicle);
-        let frame = o.frame.or_else(|| frames().find(|f| f.default).map(|f| f.frame));
-        let name = |f: &SitlFrameInfo| format!("{} ({})", f.label, frame_name(f.frame));
-        let shown = frames().find(|f| Some(f.frame) == frame).map(name).unwrap_or_default();
-        let mut picked = None;
-        select(ui, "frame", shown, 248.0, |ui| {
-            for f in frames() {
-                if ui.selectable_label(Some(f.frame) == frame, name(f)).clicked() {
-                    picked = Some(f.frame);
-                }
-            }
-        });
-        o.frame = picked.or(o.frame);
-
-        label(ui, t, "Release", "");
-        ui.add_enabled_ui(o.custom_binary.trim().is_empty(), |ui| {
-            let shown = CHANNELS.iter().find(|c| c.0 == o.channel).map_or("", |c| c.1);
-            select(ui, "channel", shown.into(), 160.0, |ui| {
-                for (c, name) in CHANNELS {
-                    ui.selectable_value(&mut o.channel, c, name);
-                }
-            });
-        });
-
-        label(ui, t, "Flying site (RealFlight)", "")
-            .on_hover_text("Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below.");
-        let site = o.site();
-        select(ui, "site", site.map_or("Custom", |s| s.name).into(), 282.0, |ui| {
-            for s in &SITES {
-                if ui.selectable_label(site == Some(s), s.name).clicked() {
-                    o.set_site(s);
-                }
-            }
-        });
+            note(
+                ui,
+                t,
+                "The web demo simulates a plane. MCS for the desktop runs ArduPilot's own simulator, with all its vehicles.",
+            );
+        }
 
         label(ui, t, "Start position", "(or right-click the map)");
         if let Some((lat, lon)) = position(ui, (o.home_lat, o.home_lon)) {
@@ -307,8 +279,15 @@ impl Sim {
         ui.add_space(6.0);
         ui.checkbox(&mut o.wipe, "Reset parameters")
             .on_hover_text("Reset the simulated vehicle's parameters to defaults");
-        ui.checkbox(&mut self.update, "Re-download simulator")
-            .on_hover_text("Download the simulator again even if it is already cached");
+        if DESKTOP {
+            ui.checkbox(&mut self.update, "Re-download simulator")
+                .on_hover_text("Download the simulator again even if it is already cached");
+            self.own_files(ui, t, o, realflight);
+        }
+    }
+
+    /// What it is started with beyond that: the user's own program, parameters and arguments.
+    fn own_files(&mut self, ui: &mut Ui, t: Theme, o: &mut SimOptions, realflight: Option<String>) {
         ui.add_space(6.0);
         let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), egui::Sense::hover());
         ui.painter().hline(line.x_range(), line.center().y, Stroke::new(1.0, t.border));
@@ -350,6 +329,51 @@ impl Sim {
         }
     }
 
+    /// Which vehicle, physics and release, and RealFlight's fields.
+    fn model(&mut self, ui: &mut Ui, t: Theme, o: &mut SimOptions, realflight: bool) {
+        vehicles(ui, t, o);
+
+        label(ui, t, "Physics model", "").on_hover_text(if realflight {
+            "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+        } else {
+            "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+        });
+        let frames = || self.frames.iter().filter(|f| f.vehicle == o.vehicle);
+        let frame = o.frame.or_else(|| frames().find(|f| f.default).map(|f| f.frame));
+        let name = |f: &SitlFrameInfo| format!("{} ({})", f.label, frame_name(f.frame));
+        let shown = frames().find(|f| Some(f.frame) == frame).map(name).unwrap_or_default();
+        let mut picked = None;
+        select(ui, "frame", shown, 248.0, |ui| {
+            for f in frames() {
+                if ui.selectable_label(Some(f.frame) == frame, name(f)).clicked() {
+                    picked = Some(f.frame);
+                }
+            }
+        });
+        o.frame = picked.or(o.frame);
+
+        label(ui, t, "Release", "");
+        ui.add_enabled_ui(o.custom_binary.trim().is_empty(), |ui| {
+            let shown = CHANNELS.iter().find(|c| c.0 == o.channel).map_or("", |c| c.1);
+            select(ui, "channel", shown.into(), 160.0, |ui| {
+                for (c, name) in CHANNELS {
+                    ui.selectable_value(&mut o.channel, c, name);
+                }
+            });
+        });
+
+        label(ui, t, "Flying site (RealFlight)", "")
+            .on_hover_text("Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below.");
+        let site = o.site();
+        select(ui, "site", site.map_or("Custom", |s| s.name).into(), 282.0, |ui| {
+            for s in &SITES {
+                if ui.selectable_label(site == Some(s), s.name).clicked() {
+                    o.set_site(s);
+                }
+            }
+        });
+    }
+
     /// A file's path, with Browse… and ✕ (none).
     fn file(&mut self, ui: &mut Ui, value: &mut String, file: File) {
         let (hint, none) = match file {
@@ -380,7 +404,7 @@ impl Sim {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 let line = |text: &str| RichText::new(text).font(FontId::monospace(11.0));
                 if s.log.is_empty() {
-                    ui.add(egui::Label::new(line(NO_LOG).color(t.text_muted)).wrap());
+                    ui.add(egui::Label::new(line(if DESKTOP { NO_LOG } else { NO_LOG_IN_DEMO }).color(t.text_muted)).wrap());
                 }
                 for l in &s.log {
                     ui.add(egui::Label::new(line(l)).wrap());
@@ -483,7 +507,7 @@ fn format_name(f: Format) -> &'static str {
 fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
     let (tx, rx) = channel();
     let ctx = ctx.clone();
-    let spawned = std::thread::Builder::new().name("sim-panel".into()).spawn(move || {
+    let spawned = crate::platform::spawn("sim-panel", move || {
         let _ = tx.send(work());
         ctx.request_repaint();
     });

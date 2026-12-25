@@ -152,7 +152,14 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
         write(title, sub, color, hud.center() - vec2(0.0, 12.0 * u), (44.0, 14.0), 38.0);
     };
     match s.v {
-        None => whole("NO VEHICLE", "Connect using the controls at the top right", hex(0xe0e0e0)),
+        None => {
+            let how = if crate::platform::DESKTOP {
+                "Connect using the controls at the top right"
+            } else {
+                "Press Start on SIMULATE"
+            };
+            whole("NO VEHICLE", how, hex(0xe0e0e0));
+        }
         Some(v) if !v.connected => {
             let since = format!("No heartbeat for {} s", (v.ms_since_heartbeat + 500) / 1000);
             whole("LINK LOST", &since, hex(0xff4040));
