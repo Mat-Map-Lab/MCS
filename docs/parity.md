@@ -15,13 +15,12 @@ Last gone through: 2026-12-24, at `9aa1447f`; Map at `ef8fdd07`.
 
 ## Next, in this order
 
-1. The rest of "Flight": the HUD, with video and Synthetic Vision behind it. *In progress.*
-2. ~~The plan kept between runs, then Mission Graph.~~ Done.
-3. **Old settings brought over at first start, where it makes sense for this app** (decided: not
+1. ~~The plan kept between runs, then Mission Graph.~~ Done.
+2. **Old settings brought over at first start, where it makes sense for this app** (decided: not
    everything has to be). Done on Windows. See "Saved data".
-4. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
-5. The web planner and the demo, see "Browser". *In progress.*
-6. The rest of the tables below, most used first.
+3. ~~Runway tool. The new loiters and surveys (#302). The Expected path (#305).~~ Done.
+4. The web planner and the demo, see "Browser". *In progress.*
+5. The rest of the tables below, most used first.
 
 CI and packages are worked on beside it, see "Release".
 
@@ -29,12 +28,12 @@ CI and packages are worked on beside it, see "Release".
 
 | Feature | State | Reference |
 |---|---|---|
-| HUD | Done (`src/hud/`): every element at its saved place, size and visibility; tapes, horizon, AOA zones and own items as saved, with the React app's keys (`hud.*`); logic functions' texts; the log's time while one plays. Clicking Not Ready to Arm, EKF or VIBE opens its panel, on the Cockpit camera's HUD too. Not tried: a plane with real AIRSPEED_* parameters, terrain reports, a horizon picture on screen | `src/panels/hud/` |
+| HUD | Done (`src/hud/`): every element at its saved place, size and visibility; tapes, horizon, AOA zones and own items as saved, with the React app's keys (`hud.*`); its column keeps its shape as the window is resized (`tiling::keep_hud_shape`); logic functions' texts; the log's time while one plays. Clicking Not Ready to Arm, EKF or VIBE opens its panel, on the Cockpit camera's HUD too. Not tried: a plane with real AIRSPEED_* parameters, terrain reports | `src/panels/hud/` |
 | Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
 | Actions panel | Done (`src/actions/`): the grid, presets by vehicle type, its page in SETTINGS, users' buttons and switches, the joystick tile. Each tile tried against fake vehicles, never a real one; not tried: a connected joystick, PX4. The page's picture shows no mission items | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
 | HUD layout editor, presets, editors of the tapes, horizon, AOA zones, own items | Done: SETTINGS > AHRS / HUD (`src/hud/editor/`), with sample data or the vehicle's. Not tried on screen: choosing a horizon picture, a window under 1000 px | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
 | Video panel, SETTINGS > Video streams | Done (`src/video/`), decoded by Windows, with made-up streams over 127.0.0.1: RTSP, UDP, MJPEG, HLS recordings (MPEG-TS), MP4. Missing: WebRTC (WHEP), encrypted HLS, anything but MJPEG on Linux. Not tried: a real camera or capture device, live HLS, HLS in MP4 pieces, WebM | `src/panels/video/`, #296 |
-| Video behind the HUD, Synthetic Vision | Video done (`src/hud/background.rs`): chosen in the HUD tab's menu, with Crop to fill; tried with a made-up MJPEG camera only. Synthetic Vision missing. *In progress.* | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
+| Video behind the HUD, Synthetic Vision | Done: chosen in the HUD tab's menu. Video (`src/hud/background.rs`) with Crop to fill, tried with a made-up MJPEG camera only. Synthetic Vision (`MapView::ui_synthetic`) with its Layers, and NO POSITION over the HUD's own horizon; tried with made-up terrain, not with real terrain nor in the browser | `src/panels/video/HudVideo.tsx`, `src/panels/hud/hudBackground.ts`, #296, #204 |
 | Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. The Data Graph has the PID "Stream" check boxes too. 10 minutes of samples at 50 Hz: about 10 ms a frame in a debug build. Not tried: a telemetry radio's report, a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
 | Pre-arm, EKF and vibration panels | Done, from the panel menu or a click on the HUD | `src/panels/registry.ts`, `HudPopups.tsx` |
 | Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`). Holding is tried with a scripted pointer, not a touch screen | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |

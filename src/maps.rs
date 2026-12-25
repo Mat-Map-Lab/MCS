@@ -72,6 +72,9 @@ impl Maps {
         self.drawn.insert(id.clone());
         let (world, s) = (&mut self.world, &self.start);
         let map = self.views.entry(id).or_insert_with(|| {
+            if pane.panel == Panel::Hud {
+                return MapView::synthetic(world, &pane.copy);
+            }
             let mut map = MapView::new(world, (screen, pane), s.camera, s.map_type.clone());
             if let Some((bearing, tilt)) = s.three_d {
                 map.size_px = [1600.0, 850.0];
@@ -138,13 +141,14 @@ impl Maps {
     /// The map in view the status bar speaks of.
     pub fn shown(&self) -> Option<&MapView> {
         let last = self.last.as_ref().filter(|l| self.drawn.contains(*l));
-        self.views.get(last.or_else(|| self.drawn.first())?)
+        self.views.get(last.or_else(|| self.drawn.iter().find(|id| is_map(id.1.panel)))?)
     }
 
     /// Where the map used last looks, and its map type.
     pub fn look(&self) -> Option<(Camera, String)> {
         let last = self.last.as_ref().and_then(|l| self.views.get(l));
-        last.or_else(|| self.views.values().next()).map(|m| (m.shown_view(), m.map_type().into()))
+        last.or_else(|| self.views.values().find(|m| !m.synthetic))
+            .map(|m| (m.shown_view(), m.map_type().into()))
     }
 
     pub fn tiles_pending(&self) -> usize {

@@ -37,6 +37,46 @@ pub struct Cursor {
     pub covered: Option<Rect>,
 }
 
+/// Whose pictures these are, along the bottom of `rect`; where it was drawn.
+pub fn credit_line(ui: &Ui, rect: Rect, credit: &[Part]) -> Rect {
+    let text = Color32::from_gray(230);
+    let back = Color32::from_rgba_unmultiplied(20, 22, 24, 179);
+    let p = ui.painter();
+    // Short of what is bottom right (the Terrain overlay's colors).
+    let mut job = LayoutJob::default();
+    job.wrap.max_width = rect.width() - (rect.width() * 0.4).min(170.0);
+    for (s, link) in credit {
+        let mut format = TextFormat::simple(FontId::proportional(10.0), text);
+        if !link.is_empty() {
+            format.underline = Stroke::new(1.0, text.gamma_multiply(0.6));
+        }
+        job.append(s, 0.0, format);
+    }
+    let g = p.layout_job(job);
+    let r = Rect::from_min_size(pos2(rect.left(), rect.bottom() - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
+    p.rect_filled(r, 0.0, back);
+    let at = r.min + vec2(4.0, 2.0);
+    let links = ui.interact(r, ui.scope_id().with("credit"), egui::Sense::click());
+    let link = links.hover_pos().and_then(|m| {
+        let mut i: usize = g.cursor_from_pos(m - at).index.into();
+        let part = credit.iter().find(|(s, _)| {
+            let n = s.chars().count();
+            let here = i < n;
+            i = i.saturating_sub(n);
+            here
+        });
+        part.map(|p| p.1).filter(|l| !l.is_empty())
+    });
+    p.galley(at, g, text);
+    if let Some(url) = link {
+        let r = links.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(url);
+        if r.clicked() {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        }
+    }
+    r
+}
+
 impl Cursor {
     pub fn moved(&mut self, at: (f64, f64), zoom: f64) {
         (self.at, self.zoom) = (Some(at), zoom);
@@ -74,43 +114,11 @@ impl Cursor {
         let u = units::of(ui.ctx());
         let text = Color32::from_gray(230);
         let back = Color32::from_rgba_unmultiplied(20, 22, 24, 179);
-        let mut bottom = rect.bottom();
         let p = ui.painter();
 
-        // Short of what is bottom right (the Terrain overlay's colors).
-        let mut job = LayoutJob::default();
-        job.wrap.max_width = rect.width() - (rect.width() * 0.4).min(170.0);
-        for (s, link) in credit {
-            let mut format = TextFormat::simple(FontId::proportional(10.0), text);
-            if !link.is_empty() {
-                format.underline = Stroke::new(1.0, text.gamma_multiply(0.6));
-            }
-            job.append(s, 0.0, format);
-        }
-        let g = p.layout_job(job);
-        let r = Rect::from_min_size(pos2(rect.left(), bottom - g.size().y - 4.0), g.size() + vec2(8.0, 4.0));
-        p.rect_filled(r, 0.0, back);
+        let r = credit_line(ui, rect, credit);
         self.credit = Some(r);
-        let at = r.min + vec2(4.0, 2.0);
-        let links = ui.interact(r, ui.scope_id().with("credit"), egui::Sense::click());
-        let link = links.hover_pos().and_then(|m| {
-            let mut i: usize = g.cursor_from_pos(m - at).index.into();
-            let part = credit.iter().find(|(s, _)| {
-                let n = s.chars().count();
-                let here = i < n;
-                i = i.saturating_sub(n);
-                here
-            });
-            part.map(|p| p.1).filter(|l| !l.is_empty())
-        });
-        p.galley(at, g, text);
-        if let Some(url) = link {
-            let r = links.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(url);
-            if r.clicked() {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-            }
-        }
-        bottom = r.top() - 3.0;
+        let mut bottom = r.top() - 3.0;
 
         const LINES: f32 = 66.0;
         let covered = self.covered.filter(|c| c.bottom() > bottom - LINES);

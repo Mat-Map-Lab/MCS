@@ -1,5 +1,5 @@
 //! What a HUD is drawn over (src/panels/hud/hudBackground.ts, src/panels/video/HudVideo.tsx): its own
-//! horizon or one of the user's video streams. Each HUD has its own, chosen in its tab's menu.
+//! horizon, the terrain ahead (Synthetic Vision) or one of the user's video streams. Each HUD has its own, chosen in its tab's menu.
 
 use eframe::egui::{self, Button, Id, RichText, Ui};
 
@@ -10,6 +10,12 @@ use crate::theme;
 
 const BACKGROUND: Key<String> = Key::new("hud.background", || HORIZON.into());
 const HORIZON: &str = "horizon";
+const SYNTHETIC: &str = "synthetic";
+
+/// The terrain ahead of the vehicle: drawn by the maps.
+pub fn is_synthetic(copy: &str) -> bool {
+    BACKGROUND.get_at(copy) == SYNTHETIC
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use picture::over_video;
@@ -120,7 +126,10 @@ mod picture {
 /// What can be chosen: the value saved and its name.
 fn choices() -> Vec<(String, String)> {
     #[allow(unused_mut)]
-    let mut all = vec![(HORIZON.to_string(), "Horizon".to_string())];
+    let mut all = vec![
+        (HORIZON.to_string(), "Horizon".to_string()),
+        (SYNTHETIC.to_string(), "Synthetic Vision".to_string()),
+    ];
     #[cfg(not(target_arch = "wasm32"))]
     {
         let streams = crate::video::STREAMS.get();

@@ -66,6 +66,8 @@ pub struct Hud {
 enum Behind {
     Horizon,
     Picture,
+    /// Its own, for want of the scene that belongs there.
+    NoScene,
     /// A view with these angles.
     View([f64; 3]),
 }
@@ -116,7 +118,7 @@ impl Hud {
     }
 
     /// The panel's place: the editor's preview is as large as the first one on FLIGHT.
-    fn at(&self, ui: &egui::Ui, at: &Place, rect: Rect) {
+    pub fn at(&self, ui: &egui::Ui, at: &Place, rect: Rect) {
         if at.copy.is_empty() && at.screen == Screen::Flight {
             ui.ctx().data_mut(|d| d.insert_temp(main_size(), rect.size()));
         }
@@ -130,6 +132,11 @@ impl Hud {
     /// Over the 3D view out of the vehicle, turned as that is. Without `v` it has its attitude only.
     pub fn over(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: [f64; 3]) -> Option<Panel> {
         self.show(ui, rect, v, message, Behind::View(angles))
+    }
+
+    /// Over Synthetic Vision, turned as that is; without `angles` there is none.
+    pub fn over_scene(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: Option<[f64; 3]>) -> Option<Panel> {
+        self.show(ui, rect, v, message, angles.map_or(Behind::NoScene, Behind::View))
     }
 
     fn show(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, behind: Behind) -> Option<Panel> {
@@ -170,7 +177,7 @@ impl Hud {
         let now = Instant::now();
         let smooth = motion::hud_smoothing();
         let (angles, attitude_only) = match behind {
-            Behind::Horizon | Behind::Picture => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
+            Behind::Horizon | Behind::Picture | Behind::NoScene => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
             Behind::View(angles) => (angles, v.is_none()),
         };
         let angles = angles.map(|a| a as f32);
@@ -183,6 +190,7 @@ impl Hud {
             (heading, path) = s.update(heading, path, now, rate.unwrap_or(1.0) as f32, rate.is_some());
             moving |= s.moving;
         }
+        let own = matches!(behind, Behind::Horizon | Behind::NoScene);
         let scene = Scene {
             v,
             angles,
@@ -194,10 +202,10 @@ impl Hud {
             units: units::of(ctx),
             logic: if attitude_only { Vec::new() } else { logic::hud_texts(ctx) },
             limits: self.limits,
-            picture: look.horizon.image.as_ref().filter(|_| behind == Behind::Horizon).and_then(|p| p.texture(ctx)),
-            over: behind != Behind::Horizon,
+            picture: look.horizon.image.as_ref().filter(|_| own).and_then(|p| p.texture(ctx)),
+            over: !own,
             attitude_only,
-            position_needed: false,
+            position_needed: behind == Behind::NoScene,
             editing: false,
             sample: false,
         };

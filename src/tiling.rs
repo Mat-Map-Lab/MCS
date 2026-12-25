@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use eframe::egui::{self, Button, Color32, RichText, Stroke, Ui, Vec2, Visuals, vec2};
-use egui_tiles::{Container, LinearDir, SimplificationOptions, TabState, Tabs, Tile, TileId, Tiles, Tree, UiResponse};
+use egui_tiles::{Container, EditAction, LinearDir, SimplificationOptions, TabState, Tabs, Tile, TileId, Tiles, Tree, UiResponse};
 
 use crate::dock::{Dock, Pane, Panel, Place, Screen};
 use crate::maps::is_map;
@@ -143,6 +143,8 @@ pub struct Behavior<'a, F> {
     /// The screen's name when its layout can be reset.
     pub reset: Option<String>,
     pub acts: Vec<Act>,
+    /// A divider or a tab was moved.
+    pub moved: bool,
     theme: Theme,
 }
 
@@ -159,6 +161,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             tabs: true,
             reset: None,
             acts: Vec::new(),
+            moved: false,
             theme: theme::of(ctx),
         }
     }
@@ -368,6 +371,10 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         }
     }
 
+    fn on_edit(&mut self, edit: EditAction) {
+        self.moved |= edit != EditAction::TabSelected;
+    }
+
     fn is_tile_draggable(&self, _tiles: &Tiles<Pane>, _id: TileId) -> bool {
         !self.locked
     }
@@ -428,7 +435,8 @@ fn stretch(tiles: &Tiles<Pane>, id: TileId) -> Room {
     }
 }
 
-/// The window was resized: maps take it up, the HUD keeps its size longest.
+/// The window was resized. Side by side, maps take it up and the HUD keeps its width longest; what is
+/// stacked keeps its shares of the height, so the HUD keeps its shape ([`keep_hud_shape`]).
 pub fn resized(tiles: &mut Tiles<Pane>, id: TileId, old: Vec2, new: Vec2) {
     let Some(Tile::Container(Container::Linear(l))) = tiles.get(id) else {
         return;
@@ -439,8 +447,12 @@ pub fn resized(tiles: &mut Tiles<Pane>, id: TileId, old: Vec2, new: Vec2) {
     let gaps = GAP * shown.len().saturating_sub(1) as f32;
     let (was, is) = ((along(old) - gaps).max(1.0), (along(new) - gaps).max(1.0));
     let before = shares.split(&shown, was);
-    let mut after = before.clone();
-    let mut left = is - was;
+    let mut after = if dir == LinearDir::Horizontal {
+        before.clone()
+    } else {
+        shares.split(&shown, is)
+    };
+    let mut left = if dir == LinearDir::Horizontal { is - was } else { 0.0 };
     for level in [Room::First, Room::Rest, Room::Last] {
         const LEAST: f32 = 120.0;
         let at: Vec<usize> = (0..shown.len()).filter(|i| stretch(tiles, shown[*i]) == level).collect();
@@ -470,6 +482,69 @@ pub fn resized(tiles: &mut Tiles<Pane>, id: TileId, old: Vec2, new: Vec2) {
     }
 }
 
+/// The columns in view, and which has the first HUD.
+struct HudColumn {
+    columns: Vec<TileId>,
+    widths: Vec<f32>,
+    at: usize,
+}
+
+/// None: the HUD isn't there, or isn't in a column beside others.
+fn hud_column(tiles: &Tiles<Pane>, root: TileId, width: f32) -> Option<HudColumn> {
+    let Some(Tile::Container(Container::Linear(l))) = tiles.get(root) else {
+        return None;
+    };
+    let columns: Vec<TileId> = l.children.iter().copied().filter(|c| tiles.is_visible_in_layout(*c)).collect();
+    if l.dir != LinearDir::Horizontal || columns.len() < 2 {
+        return None;
+    }
+    let at = columns.iter().position(|c| holds(tiles, *c, &Panel::Hud.into()))?;
+    let widths = l.shares.split(&columns, (width - GAP * (columns.len() - 1) as f32).max(1.0));
+    Some(HudColumn { columns, widths, at })
+}
+
+fn holds(tiles: &Tiles<Pane>, id: TileId, p: &Pane) -> bool {
+    match tiles.get(id) {
+        Some(Tile::Pane(q)) => q == p && tiles.is_visible(id),
+        Some(Tile::Container(c)) => c.children().any(|c| holds(tiles, *c, p)),
+        None => false,
+    }
+}
+
+/// The HUD's column is as wide as its shape says, whatever the window's height; the others make up
+/// for it, maps first.
+fn keep_hud_shape(tiles: &mut Tiles<Pane>, root: TileId, size: Vec2, shape: f32) {
+    const MOST: f32 = 0.7;
+    let Some(HudColumn { columns, widths, at }) = hud_column(tiles, root, size.x) else {
+        return;
+    };
+    let to = (shape * size.y).min(size.x * MOST);
+    let others = |room: Room| {
+        (0..columns.len())
+            .filter(|i| *i != at && stretch(tiles, columns[*i]) == room)
+            .collect::<Vec<_>>()
+    };
+    let Some(give) = [Room::First, Room::Rest, Room::Last].into_iter().map(others).find(|o| !o.is_empty()) else {
+        return;
+    };
+    let had: f32 = give.iter().map(|i| widths[*i]).sum();
+    let left = had + widths[at] - to;
+    if left <= 0.0 || had <= 0.0 {
+        return;
+    }
+    let mut now = widths.clone();
+    now[at] = to;
+    give.iter().for_each(|i| now[*i] *= left / had);
+    if let Some(Tile::Container(Container::Linear(l))) = tiles.get_mut(root) {
+        // Hidden ones keep their part of the whole.
+        let k = columns.iter().map(|c| l.shares[*c]).sum::<f32>().max(1e-6) / now.iter().sum::<f32>();
+        columns.iter().zip(&now).for_each(|(c, w)| l.shares.set_share(*c, w * k));
+    }
+    for ((c, was), is) in columns.into_iter().zip(widths).zip(now) {
+        resized(tiles, c, vec2(was, size.y), vec2(is, size.y));
+    }
+}
+
 impl Dock {
     /// Draw the screen's panels, each in its place, and the windows of all screens, with `draw`.
     pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place)) {
@@ -485,11 +560,25 @@ impl Dock {
         let label = self.label(screen).to_string();
         let elsewhere = self.elsewhere();
         let size = ui.available_size();
-        let old = self.sizes.insert(screen, size).filter(|old| (*old - size).length() > 0.5);
+        let old = self.sizes.insert(screen, size);
+        if old.is_none() {
+            // Another layout than before.
+            self.hud_shape.remove(&screen);
+        }
+        let old = old.filter(|old| (*old - size).length() > 0.5);
+        let shape = self.hud_shape.get(&screen).copied();
         let tree = self.tree_of(screen);
         if let Some((old, root)) = old.zip(tree.root()) {
+            let shape = shape.or_else(|| hud_column(&tree.tiles, root, old.x).map(|c| c.widths[c.at] / old.y.max(1.0)));
             resized(&mut tree.tiles, root, old, size);
+            if let Some(shape) = shape.filter(|_| (old.y - size.y).abs() > 0.5) {
+                keep_hud_shape(&mut tree.tiles, root, size, shape);
+            }
+            if let Some(shape) = shape {
+                self.hud_shape.insert(screen, shape);
+            }
         }
+        let tree = self.tree_of(screen);
         let titles = titles(tree);
         // Not `tree`: what the panels keep is drawn with.
         let mut tree = std::mem::replace(tree, Tree::empty(screen.tree_id()));
@@ -504,8 +593,11 @@ impl Dock {
         } else {
             empty(ui, &mut b, &label, tree.root().is_some());
         }
-        let acts = b.acts;
+        let (acts, moved) = (b.acts, b.moved);
         self.trees.insert(screen, tree);
+        if moved || !acts.is_empty() {
+            self.hud_shape.remove(&screen);
+        }
         for a in acts {
             self.act(screen, a);
         }
@@ -718,6 +810,37 @@ mod tests {
         assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1);
         d.close_windows();
         assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1);
+    }
+
+    #[test]
+    fn the_huds_column_keeps_its_shape() {
+        let mut d = Dock::new(None);
+        let root = d.tree().root().unwrap();
+        let hud = |d: &mut Dock, w: f32| hud_column(&d.tree().tiles, root, w).map(|c| c.widths[c.at]).unwrap();
+        let was = hud(&mut d, 1600.0);
+        let shape = was / 800.0;
+        let go = |d: &mut Dock, from: Vec2, to: Vec2| {
+            resized(&mut d.tree().tiles, root, from, to);
+            keep_hud_shape(&mut d.tree().tiles, root, to, shape);
+        };
+        let (start, low, tall) = (vec2(1600.0, 800.0), vec2(1600.0, 400.0), vec2(700.0, 2000.0));
+        go(&mut d, start, low);
+        assert!((hud(&mut d, 1600.0) - was / 2.0).abs() < 0.5);
+        // Not over all of a narrow window; and back from there it is as it was.
+        go(&mut d, low, tall);
+        assert!((hud(&mut d, 700.0) - 490.0).abs() < 0.5);
+        // What is under it keeps its share of the height.
+        let hud_high = |d: &mut Dock, h: f32| {
+            let c = hud_column(&d.tree().tiles, root, 1600.0).unwrap();
+            let Some(Tile::Container(Container::Linear(l))) = d.tree().tiles.get(c.columns[c.at]) else {
+                panic!("the HUD is over other panels")
+            };
+            l.shares.split(&l.children, h - GAP)[0] / (h - GAP)
+        };
+        let high = hud_high(&mut d, 2000.0);
+        go(&mut d, tall, start);
+        assert!((hud_high(&mut d, 800.0) - high).abs() < 1e-3);
+        assert!((hud(&mut d, 1600.0) - was).abs() < 0.5);
     }
 
     #[test]

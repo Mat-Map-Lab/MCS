@@ -63,6 +63,8 @@ pub struct MapView {
     pub over: MapUi,
     /// It shows a flight: a Flight Map, unless the plan is being edited on it (`planning`).
     pub(crate) flight: bool,
+    /// A HUD's Synthetic Vision: out of the vehicle always, with no tools but Layers.
+    pub(crate) synthetic: bool,
     /// A Flight Map on which "Edit plan" is on, until Done. Not remembered.
     planning: bool,
     ease: Option<Ease>,
@@ -191,6 +193,27 @@ impl Keys3d {
             fog: layers::FOG.at(copy),
             ground: layers::GROUND.at(copy),
             waypoints: layers::WAYPOINTS.at(copy),
+            expected: layers::EXPECTED.at(copy),
+            los: layers::ANTENNA_LOS.at(copy),
+            camera: view_3d::CAMERA.at(copy),
+            hud: view_3d::HUD.at(copy),
+        }
+    }
+
+    /// A HUD's Synthetic Vision.
+    fn synthetic(copy: &str) -> Self {
+        const HIDDEN: Key<Vec<String>> = Key::new("synthVision.hidden", || vec![layers::TRAIL.id.into()]);
+        const EXAGGERATION: Key<f64> = Key::new("synthVision.exaggeration", || 1.0);
+        const FOG: Key<bool> = Key::new("synthVision.fog", || false);
+        const GROUND: Key<String> = Key::new("synthVision.ground", || "elevation".into());
+        const WAYPOINTS: Key<bool> = Key::new("synthVision.waypoints", || true);
+        Self {
+            hidden: HIDDEN.at(copy),
+            exaggeration: EXAGGERATION.at(copy),
+            fog: FOG.at(copy),
+            ground: GROUND.at(copy),
+            waypoints: WAYPOINTS.at(copy),
+            // Not offered there, nor drawn.
             expected: layers::EXPECTED.at(copy),
             los: layers::ANTENNA_LOS.at(copy),
             camera: view_3d::CAMERA.at(copy),
@@ -366,6 +389,7 @@ impl MapView {
             size_px: [0.0; 2],
             over: MapUi::default(),
             flight,
+            synthetic: false,
             planning: false,
             ease: None,
             fixed: (!keep).then_some(w.epoch),
@@ -379,6 +403,70 @@ impl MapView {
             seat: None,
             with_vehicle: false,
             log_pose: None,
+        }
+    }
+
+    /// The Synthetic Vision of a HUD: this copy's.
+    pub fn synthetic(w: &MapWorld, copy: &str) -> Self {
+        const TYPE: Key<String> = Key::new("synthVision.type", String::new);
+        const OVERLAY: Key<Choice> = Key::new("synthVision.overlay", Choice::default);
+        let of = Pane {
+            panel: Panel::Map,
+            copy: copy.into(),
+        };
+        let (map_type, camera) = (TYPE.at(copy), Camera::at(0.0, 0.0, 15.0));
+        let mut map = Self::new(w, (Screen::Flight, &of), Some(camera), Some(map_type.get()).filter(|t| !t.is_empty()));
+        (map.synthetic, map.seat) = (true, Some(Seat::Cockpit));
+        map.keys.three_d = Keys3d::synthetic(copy);
+        (map.keys.map_type, map.keys.overlay_3d) = (map_type, OVERLAY.at(copy));
+        map
+    }
+
+    /// A HUD over the terrain ahead. Without a position (none yet, or lost) there is none to show:
+    /// then the HUD has its own horizon. What was clicked on the HUD.
+    pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
+        self.mission.show(false);
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+        let ppp = f64::from(ui.ctx().pixels_per_point());
+        self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
+        self.set_three_d(true, w, ui.ctx());
+        let known = cx.vehicle.is_some_and(|v| !crate::hud::draw::no_position(v));
+        let pose = self.pose_3d(w, Instant::now()).filter(|_| known);
+        if pose.is_some() {
+            self.ui_3d(w, ui, &response, ppp, plan, cx);
+        }
+        let clicked = cx.hud.0.over_scene(ui, rect, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
+        ui.scope(|ui| {
+            ui.set_clip_rect(rect.intersect(ui.clip_rect()));
+            if pose.is_some() {
+                self.folded_credits(w, ui, rect);
+            }
+            self.layers_button(ui, rect, plan.mode(), &w.offer);
+        });
+        if self.map_type != self.keys.map_type.get() && self.map_type != sources::SAVED.get() {
+            self.keys.map_type.set(&self.map_type);
+        }
+        clicked
+    }
+
+    /// Whose pictures these are, behind a button under Layers: the HUD is full.
+    fn folded_credits(&self, w: &MapWorld, ui: &mut egui::Ui, rect: egui::Rect) {
+        let credit = self.credits(&w.plugins);
+        if credit.is_empty() {
+            return;
+        }
+        let id = ui.scope_id().with("credits open");
+        let open = ui.data(|d| d.get_temp(id)).unwrap_or(false);
+        let at = egui::Rect::from_min_size(rect.min + egui::vec2(15.0, 44.0), Vec2::splat(18.0));
+        let r = ui.interact(at, id, Sense::click()).on_hover_text("Whose maps and terrain these are");
+        let color = Color32::from_gray(if r.hovered() || open { 255 } else { 210 });
+        ui.painter().circle(at.center(), 8.0, Color32::from_black_alpha(130), Stroke::new(1.0, color));
+        ui.painter().text(at.center(), Align2::CENTER_CENTER, "i", FontId::proportional(12.0), color);
+        if r.clicked() {
+            ui.data_mut(|d| d.insert_temp(id, !open));
+        }
+        if open {
+            map_ui::cursor::credit_line(ui, rect, &credit);
         }
     }
 
@@ -873,7 +961,7 @@ impl MapView {
     /// The map's own menu (FLIGHT), or its items in the mission's.
     fn menus(&mut self, w: &mut MapWorld, response: &egui::Response, plan: &mut Plan, space: &Space<'_>, cx: &MapCx<'_>) {
         // (The Log Map has its own.)
-        if self.log.is_some() {
+        if self.log.is_some() || self.synthetic {
             return;
         }
         if let Some(p) = response.interact_pointer_pos().filter(|_| response.secondary_clicked()) {
@@ -1215,11 +1303,16 @@ impl MapView {
             ground: &|_| None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
-        let hidden = self.keys.three_d.hidden.get();
+        let mut hidden = self.keys.three_d.hidden.get();
+        if self.synthetic {
+            // Not offered there: other vehicles are drawn without their lines.
+            hidden.extend([&layers::HEADING, &layers::BEARING, &layers::GUIDED].map(|l| l.id.into()));
+        }
         let waypoints = self.keys.three_d.waypoints.get();
         let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
-        shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
-        shown.los = self.log.is_none() && self.keys.three_d.los.get();
+        let offered = self.log.is_none() && !self.synthetic;
+        shown.expected = offered && self.keys.three_d.expected.get();
+        shown.los = offered && self.keys.three_d.los.get();
         more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);

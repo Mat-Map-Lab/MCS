@@ -716,6 +716,13 @@ impl App {
                     review.map.ui(ui, &mut review.review, maps, &cx);
                 }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
+                Panel::Hud if hud::background::is_synthetic(&at.copy) => {
+                    hud.at(ui, at, ui.max_rect());
+                    let (world, map) = maps.get(at.screen, &pane, ui.ctx());
+                    if let Some(p) = map.ui_synthetic(world, ui, plan, &cx) {
+                        hud::open(ui.ctx(), p);
+                    }
+                }
                 Panel::Hud => {
                     #[cfg(not(target_arch = "wasm32"))]
                     let over = hud::background::over_video(hud, &mut video.players, ui, at, v, message.as_ref());

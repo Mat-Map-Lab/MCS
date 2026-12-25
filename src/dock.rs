@@ -336,6 +336,8 @@ impl Window {
 pub struct Dock {
     pub(crate) trees: BTreeMap<Screen, Tree<Pane>>,
     pub(crate) sizes: BTreeMap<Screen, Vec2>,
+    /// The HUD's column on each: its width to the screen's height, as the user last had it.
+    pub(crate) hud_shape: BTreeMap<Screen, f32>,
     /// In the top bar's order, hidden ones too.
     pub screens: Vec<Entry>,
     pub screen: Screen,
@@ -389,6 +391,7 @@ impl Dock {
         let mut dock = Self {
             trees: BTreeMap::new(),
             sizes: BTreeMap::new(),
+            hud_shape: BTreeMap::new(),
             screens: crate::screens::read(vec![]),
             screen: Screen::first(),
             locked: false,

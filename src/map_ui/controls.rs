@@ -290,6 +290,23 @@ impl MapView {
         }
     }
 
+    /// The only button over Synthetic Vision, top left.
+    pub(crate) fn layers_button(&mut self, ui: &mut Ui, rect: Rect, mode: Mode, offer: &Offer) {
+        let at = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(VIEW, rect.height()));
+        column(ui, at, |ui| {
+            let usual = ui.spacing().interact_size;
+            ui.spacing_mut().interact_size = Vec2::splat(VIEW);
+            let open = self.over.layers_open;
+            if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+                self.over.layers_open = !open;
+            }
+            if self.over.layers_open {
+                ui.spacing_mut().interact_size = usual;
+                self.layers_panel(ui, rect, at.top(), mode, offer, &Notes { no_path: None, sight: None });
+            }
+        });
+    }
+
     /// Where the 3D view is looked from.
     fn cameras(&mut self, w: &MapWorld, ui: &mut Ui, seat: Seat, plan: &Plan) {
         let vehicle = self.pose_3d(w, std::time::Instant::now()).is_some();
@@ -321,7 +338,11 @@ impl MapView {
     fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, notes: &Notes) {
         const WIDTH: f32 = 250.0;
         // Beside its button; higher when there is no room below.
-        let right = rect.right() - EDGE - VIEW - 6.0;
+        let right = if self.synthetic {
+            (rect.left() + EDGE + VIEW + 6.0 + WIDTH).min(rect.right() - EDGE)
+        } else {
+            rect.right() - EDGE - VIEW - 6.0
+        };
         let id = ui.scope_id().with("layers");
         let (high, scale): (f32, f32) = ui.data(|d| d.get_temp(id)).unwrap_or((300.0, 1.0));
         let top = top.min(rect.bottom() - high - EDGE).max(rect.top() + EDGE);
@@ -374,8 +395,10 @@ impl MapView {
             Some(log) => log.layers(ui),
             None if three_d => {
                 self.layers_3d(ui, mode, &mut hidden);
-                self.expected_switch(ui, notes.no_path);
-                self.sight_switch(ui, notes);
+                if !self.synthetic {
+                    self.expected_switch(ui, notes.no_path);
+                    self.sight_switch(ui, notes);
+                }
             }
             None => {
                 crate::mission::layers::ui(ui, self.role(), mode, &mut hidden);
@@ -434,11 +457,15 @@ impl MapView {
         }
         if self.flight {
             layers::track(ui, &layers::TRAIL, hidden);
+        }
+        if self.flight && !self.synthetic {
             for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
                 l.ui(ui, hidden);
             }
         }
-        self.start_switch(ui, Swatch::Blank);
+        if !self.synthetic {
+            self.start_switch(ui, Swatch::Blank);
+        }
         crate::mission::layers::overlays_3d(ui, hidden);
     }
 
