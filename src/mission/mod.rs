@@ -19,6 +19,7 @@ pub mod home_ground;
 pub mod jumps;
 pub mod kept;
 pub mod layers;
+pub mod los;
 pub mod map_menu;
 pub mod overlay_ui;
 pub mod profile;

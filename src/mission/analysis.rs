@@ -4,16 +4,19 @@
 use std::collections::{BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
+use std::time::Duration;
 
 use eframe::egui;
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{COPTER, PLANE};
+use mcs_mission::missionfile::GroundStations;
 
 use super::expected_path::{Follower, Mission};
 use super::fallbacks::fallback_params;
 use super::geo::{self, LatLon, PathPoint};
 use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Options, Request};
 use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
+use super::los::{self, Aircraft, Ask, Los};
 use super::radii::{RadiusCircle, mission_radii};
 use super::spline::{path_curves, spline_stops};
 use super::terrain_legs::{
@@ -70,6 +73,8 @@ pub struct Analysis {
     pub terrain_off: Option<TerrainOff>,
     /// What the aircraft is expected to fly of it.
     pub expected: Follower,
+    /// Where the ground stations see it from.
+    pub los: Los,
     heights: Arc<dyn HeightSource>,
     ground: GroundCheck,
 }
@@ -96,6 +101,7 @@ impl Analysis {
             limits: None,
             terrain_off: None,
             expected: Follower::default(),
+            los: Los::default(),
             ground: GroundCheck::new(heights.clone(), move || wake.request_repaint()),
             heights,
         }
@@ -190,6 +196,33 @@ impl Analysis {
             }
         }
         warn
+    }
+
+    /// The plan's ground stations' line of sight to this mission (`of`: what it was worked out from)
+    /// and the vehicle, while a map shows it. Call every frame, after `update`. `rest`: checked once
+    /// it was left alone so long.
+    pub fn check_los(&mut self, of: &Plan, gcs: &GroundStations, vehicle_home: Option<LatLon>, vehicle: Option<Aircraft>, rest: Duration, ctx: &egui::Context) {
+        let positive = |v: Option<f64>| v.filter(|v| *v > 0.0);
+        let cruise = positive(self.param("AIRSPEED_CRUISE")).or_else(|| positive(self.param("TRIM_ARSPD_CM")).map(|cm| cm / 100.0));
+        let home = vehicle_home.filter(|h| *h != (0.0, 0.0));
+        let ask = Ask {
+            gcs,
+            home: home.or_else(|| geo::home_set(of.home()).map(|h| (h.x, h.y))),
+            vehicle,
+            cruise,
+            revision: self.revision,
+            rest,
+        };
+        self.los.update(ask, self.ground.ground(), &self.heights, ctx, || los::Mission {
+            home: of.home().cloned(),
+            rows: of.rows().to_vec(),
+            rally: of.doc(MissionKind::Rally).rows().to_vec(),
+            family: of.family,
+            path: self.path.clone(),
+            jumps: self.jumps.clone(),
+            loiters: self.loiters.clone(),
+            params: self.params.clone(),
+        });
     }
 
     fn work_out(&mut self, plan: &Plan, connected: bool, rally: Rally) -> Option<&'static str> {

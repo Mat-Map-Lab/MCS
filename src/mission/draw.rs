@@ -8,6 +8,7 @@
 pub mod lists;
 mod paint;
 mod shapes;
+mod sight;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -25,6 +26,7 @@ use self::lists::Emphasis;
 use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind, Tight};
 pub use self::shapes::triangles;
 use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler};
+pub use self::sight::Sight;
 use crate::camera::{TILE_PX, world};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
@@ -35,6 +37,7 @@ use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
 use crate::mission::jumps::leg_points;
+use crate::mission::los::Found;
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::runway;
 use crate::mission::runway_ui::DIMS;
@@ -104,6 +107,8 @@ pub struct Show {
     pub waypoints: bool,
     /// What the aircraft is expected to fly of the mission, whether that is shown or not.
     pub expected: bool,
+    /// The path in the colors of Antenna LOS.
+    pub los: bool,
 }
 
 impl Default for Show {
@@ -119,6 +124,7 @@ impl Default for Show {
             marks: true,
             waypoints: true,
             expected: false,
+            los: false,
         }
     }
 }
@@ -247,6 +253,7 @@ pub struct PlanLayer {
     /// The loiters too tight for the aircraft.
     tight: Vec<Tight>,
     expected_of: Option<Arc<ExpectedPath>>,
+    los_of: Option<Arc<Found>>,
     marks: Vec<Mark>,
     marks_of: Option<Arc<GroundCheckResult>>,
     /// The next piece of ground to look at again.
@@ -286,6 +293,7 @@ impl Default for PlanLayer {
             distances: Vec::new(),
             tight: Vec::new(),
             expected_of: None,
+            los_of: None,
             marks: Vec::new(),
             marks_of: None,
             look: 0,
@@ -380,11 +388,18 @@ impl PlanLayer {
         let z = of(self.curved, zoomed);
         self.part(P::Lit, key((g, &plan.lit_legs, theme.accent, theme.text_muted, z)), &now, Self::lit);
         self.part(P::Locked, key((g, z)), &now, Self::locked);
-        self.part(P::Path, key((g, self.emphasis[0], of(quiet[0], zoomed))), &now, Self::path);
+        let mut asked = self.show.los && a.los.want();
+        let found = a.los.found().filter(|_| self.show.los);
+        if self.los_of.as_ref().map(Arc::as_ptr) != found.map(Arc::as_ptr) {
+            self.los_of = found.cloned();
+            self.parts[P::Path as usize].of = None;
+        }
+        let path = key((g, self.emphasis[0], of(quiet[0], zoomed), theme.los_overlap));
+        self.part(P::Path, path, &now, Self::path);
         self.part(P::Extra, key((g, of(!a.extra.is_empty(), zoomed))), &now, Self::extra);
 
         // Not worked out before a map asks for it.
-        let asked = self.show.expected && a.expected.want();
+        asked |= self.show.expected && a.expected.want();
         let expected = a.expected.latest().filter(|_| self.show.expected);
         if self.expected_of.as_ref().map(Arc::as_ptr) != expected.as_ref().map(Arc::as_ptr) {
             self.expected_of = expected;
@@ -608,6 +623,16 @@ impl PlanLayer {
     }
 
     fn path(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        // In place of the mission's line: over it the two would fight for the same pixels.
+        let sight = self.los_of.as_ref().filter(|f| !f.lines.is_empty());
+        if let Some(f) = sight {
+            let under = if f.checked.gaps { self.plain_path(now) } else { Vec::new() };
+            return under.into_iter().chain(sight::tracks(f, now)).collect();
+        }
+        self.plain_path(now)
+    }
+
+    fn plain_path(&self, now: &Now) -> Vec<Track> {
         let width = if self.emphasis[0] == Emphasis::Loud { 3.5 } else { 2.5 };
         let line = |color: Color32, w: f32| {
             if self.emphasis[0] != Emphasis::Quiet {

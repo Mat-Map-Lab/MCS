@@ -172,22 +172,26 @@ impl HeightSource for MapHeights {
 /// Made-up mountains for the benchmark, as Terrarium PNGs.
 pub struct FakeHeights;
 
-/// What it answers for any one point.
+/// What it answers for any one point of the mission's.
 pub const FAKE_GROUND: f64 = 900.0;
+
+/// Their height at a world point.
+fn mountains([x, y]: [f64; 2]) -> f64 {
+    let (wx, wy) = (x * 40_000.0, y * 40_000.0); // ~km
+    let mut h = FAKE_GROUND;
+    let (mut f, mut a) = (0.35, 600.0);
+    for i in 0..7 {
+        h += a * ((wx * f + f64::from(i)).sin() * (wy * f * 1.1 - f64::from(i)).cos());
+        (f, a) = (f * 2.1, a * 0.45);
+    }
+    h
+}
 
 impl TileSource for FakeHeights {
     fn load(&self, _layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
         let n = f64::from(1u32 << z) * f64::from(TILE);
         let img = image::RgbImage::from_fn(TILE, TILE, |px, py| {
-            let wx = (f64::from(x * TILE + px) + 0.5) / n * 40_000.0; // ~km
-            let wy = (f64::from(y * TILE + py) + 0.5) / n * 40_000.0;
-            let mut h = 900.0;
-            let (mut f, mut a) = (0.35, 600.0);
-            for i in 0..7 {
-                h += a * ((wx * f + f64::from(i)).sin() * (wy * f * 1.1 - f64::from(i)).cos());
-                (f, a) = (f * 2.1, a * 0.45);
-            }
-            let v = h + 32_768.0;
+            let v = mountains([(f64::from(x * TILE + px) + 0.5) / n, (f64::from(y * TILE + py) + 0.5) / n]) + 32_768.0;
             image::Rgb([(v / 256.0) as u8, (v % 256.0) as u8, (v.fract() * 256.0) as u8])
         });
         let mut out = std::io::Cursor::new(Vec::new());
@@ -204,8 +208,9 @@ impl HeightSource for FakeHeights {
     fn lookup(&self, _lat: f64, _lon: f64) -> Terrain {
         Terrain::Height(FAKE_GROUND)
     }
+    /// As the maps draw it.
     fn ground(&self, lat: f64, lon: f64, _fetch: bool) -> Terrain {
-        self.lookup(lat, lon)
+        Terrain::Height(mountains(world(lat, lon)))
     }
     fn another(self: Arc<Self>) -> Arc<dyn HeightSource> {
         self

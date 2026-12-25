@@ -69,10 +69,8 @@ impl LosReport {
 
 pub fn status_color(ui: &Ui, s: LosStatus) -> Color32 {
     match s {
-        LosStatus::Clear => Color32::from_rgb(0x1a, 0x9e, 0x4b),
-        LosStatus::Fresnel => Color32::from_rgb(0xf2, 0xc2, 0x00),
-        LosStatus::Blocked => Color32::from_rgb(0xd4, 0x2a, 0x2a),
         LosStatus::Unknown => theme::of(ui.ctx()).text_muted,
+        s => super::los::color(s),
     }
 }
 
@@ -442,7 +440,7 @@ fn with_unknown(text: Option<String>, unknown: Option<f64>, partial: bool) -> St
 }
 
 /// Roughly: "<1s", "42s", "3m56s", "1h02m05s".
-fn short_time(seconds: f64) -> String {
+pub(super) fn short_time(seconds: f64) -> String {
     if seconds < 1.0 {
         return "<1s".into();
     }

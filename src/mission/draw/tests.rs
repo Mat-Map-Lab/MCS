@@ -244,3 +244,40 @@ fn the_expected_path_follows_its_switch() {
     update(&mut b, true);
     assert_eq!(b.layer.tracks().count(), without);
 }
+
+/// Its colors take the place of the mission's line, only while they are of the mission as it is.
+#[test]
+fn antenna_los_colors_the_path() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.set_home(40.0, -87.0, Some(900.0), None);
+    list(
+        &mut plan,
+        MissionKind::Mission,
+        vec![item(16, 40.01, -87.0, 100.0), item(16, 40.02, -87.0, 100.0)],
+    );
+    let c = Camera::at(40.01, -87.0, 14.0);
+    b.frame(&plan, c, None);
+    b.layer.show.los = true;
+    let gcs = plan.gcs.clone();
+    let update = |b: &mut Bench, plan: &Plan| {
+        let ctx = b.ctx.clone();
+        b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &ctx);
+        b.layer.sync(&b.gpu, plan, &b.a, false, c.zoom, None);
+    };
+    let start = Instant::now();
+    while b.layer.los_of.is_none() && start.elapsed() < Duration::from_secs(20) {
+        update(&mut b, &plan);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let f = b.layer.los_of.clone().expect("checked");
+    let kinds = super::super::los::KINDS.iter().filter(|k| f.lines.iter().any(|l| l.0 == **k)).count();
+    let path = |b: &Bench| b.layer.parts[P::Path as usize].tracks.len();
+    assert_eq!(path(&b), 1 + kinds);
+    // Changed: the mission's own line until it is checked again.
+    plan.set_home(40.0, -87.001, Some(900.0), None);
+    b.a.update(&plan, None, crate::mission::analysis::Rally::Plan, &b.ctx.clone());
+    update(&mut b, &plan);
+    assert!(b.layer.los_of.is_none());
+    assert_eq!(path(&b), 2);
+}

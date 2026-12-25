@@ -22,6 +22,8 @@ pub const FOG: Key<bool> = Key::new("map3d.fog", || false);
 /// What covers the terrain: "elevation" (colors by height) or "map".
 pub const GROUND: Key<String> = Key::new("map3d.ground", || "elevation".into());
 pub const EXPECTED: Key<bool> = Key::new("map3d.expectedPath", || false);
+/// Of the 3D view alone.
+pub const ANTENNA_LOS: Key<bool> = Key::new("map3d.antennaLos", || false);
 pub const WAYPOINTS: Key<bool> = Key::new("map3d.waypoints", || true);
 
 pub struct Layer {
@@ -131,6 +133,8 @@ fn scale(ui: &Ui) -> f32 {
 pub enum Swatch {
     /// The color the layer is drawn in.
     Color(Color32),
+    /// A scale of them.
+    Scale([Color32; 4]),
     /// Its section's other layers have one: the labels stay in line.
     Blank,
     /// No layer of its section has one.
@@ -177,12 +181,18 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, swatch: Swatch, hint: &st
         let at = |x: f32, y: f32| square.min + vec2(x, y);
         p.add(egui::Shape::line(vec![at(3.0, 6.8), at(5.5, 9.3), at(10.0, 3.8)], Stroke::new(2.0, t.bg)));
     }
-    if let Swatch::Color(c) = swatch {
-        p.rect_filled(
-            egui::Rect::from_center_size(pos2(square.right() + GAP + SWATCH.x / 2.0, r.center().y), SWATCH),
-            1.0,
-            c,
-        );
+    let bar = egui::Rect::from_center_size(pos2(square.right() + GAP + SWATCH.x / 2.0, r.center().y), SWATCH);
+    match swatch {
+        Swatch::Color(c) => {
+            p.rect_filled(bar, 1.0, c);
+        }
+        Swatch::Scale(all) => {
+            let one = SWATCH.x / all.len() as f32;
+            for (i, c) in all.into_iter().enumerate() {
+                p.rect_filled(egui::Rect::from_min_size(bar.min + vec2(i as f32 * one, 0.0), vec2(one, SWATCH.y)), 0.0, c);
+            }
+        }
+        Swatch::Blank | Swatch::None => {}
     }
     p.galley(pos2(r.left() + from, r.center().y - galley.size().y / 2.0), galley, text);
     response.on_hover_text(hint)

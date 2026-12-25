@@ -1,11 +1,14 @@
 //! What of the plan and of the vehicle's lists a map shows, by the switches in its Layers panel
 //! (src/panels/map/listLayers.ts and PlanMode.tsx). The list being edited is always drawn.
 
-use eframe::egui::{Color32, Ui};
+use eframe::egui::{self, Color32, Ui};
+use mcs_map::antenna_los::LosStatus;
 
 use super::draw::{EXPECTED, PLAN, VEHICLE};
+use super::los;
 use crate::map_ui::layers::{self, Layer, Swatch, section};
 use crate::plan::Mode;
+use crate::theme;
 
 const fn list(id: &'static str, label: &'static str, color: Option<Color32>, hint: &'static str) -> Layer {
     Layer {
@@ -120,6 +123,8 @@ pub struct Drawn {
     pub waypoints: bool,
     /// The expected path: a setting of its own.
     pub expected: bool,
+    /// Antenna LOS: as well, in 3D only.
+    pub los: bool,
 }
 
 /// In 3D one switch is for both groups' lists (Map3dPanel.tsx).
@@ -164,6 +169,7 @@ pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> D
         marks: WARNINGS.shown(hidden),
         waypoints,
         expected: false,
+        los: false,
     }
 }
 
@@ -210,6 +216,27 @@ pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
     changed.inner
 }
 
+/// `note`: what is to be said of it while it is on; true: an error.
+pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) -> bool {
+    const HELP: &str = "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Hover the path to see each ground station's line there.";
+    let t = theme::of(ui.ctx());
+    let scale = [
+        t.los_overlap,
+        los::color(LosStatus::Clear),
+        los::color(LosStatus::Fresnel),
+        los::color(LosStatus::Blocked),
+    ];
+    let changed = layers::switch(ui, on, "Antenna LOS", Swatch::Scale(scale), HELP).changed();
+    if let Some((text, error)) = note.filter(|_| *on) {
+        ui.horizontal(|ui| {
+            ui.add_space(20.0);
+            let color = if *error { t.danger } else { t.text_muted };
+            ui.add(egui::Label::new(egui::RichText::new(text).small().color(color)).wrap());
+        });
+    }
+    changed
+}
+
 pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
     OVERLAYS_3D.ui(ui, hidden);
 }
@@ -228,6 +255,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
             marks: on("groundCheck"),
             waypoints: on("waypoints"),
             expected: false,
+            los: false,
         };
     }
     let flight = role == Role::Flight;
@@ -241,6 +269,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         marks: true,
         waypoints: true,
         expected: false,
+        los: false,
     }
 }
 

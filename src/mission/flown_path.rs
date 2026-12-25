@@ -19,6 +19,7 @@ use super::analysis::Analysis;
 use super::fallbacks::Lookup;
 use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point};
 use super::ground_check::GroundAt;
+use super::jumps::JumpLine;
 use super::profile::{RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::LoiterDirection;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, LoiterPath, LoiterPaths, VehicleModel};
@@ -40,6 +41,8 @@ pub type Point = (LatLon, f64);
 pub struct Piece {
     /// The row whose leg this is; None: a loiter's turns, a jump, the return.
     pub leg: Option<usize>,
+    /// Of the route's legs.
+    of: usize,
     /// It goes on from the end of the piece before, which is its first point.
     pub joined: bool,
     pub points: Vec<Point>,
@@ -75,6 +78,41 @@ pub fn flown_path(
     };
     let profile = route_profile(legs, Some(home_alt), &look, slope_min, &|_| None);
     Some(pieces(&profile, rows, &a.loiters, &param))
+}
+
+/// The same line in pieces without a gap, each with whether its altitudes are known. A leg over ground
+/// that isn't known at some point of it is at a guessed one, as it is drawn. None without home.
+#[allow(clippy::too_many_arguments)]
+pub fn known_path(
+    home: Option<&MissionItem>,
+    rows: &[Item],
+    rally: &[Item],
+    family: u8,
+    jumps: &[JumpLine],
+    loiters: &LoiterPaths,
+    param: Lookup,
+    ground: &dyn Fn(LatLon) -> GroundAt,
+) -> Option<Vec<(bool, Vec<Point>)>> {
+    let vehicle = VehicleModel { family, param, rally };
+    let legs = route_legs(home, rows, jumps, loiters, Some(&vehicle));
+    let home_alt = legs.first()?.a.alt;
+    let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+    // Not between two known ones either, where it is still loading.
+    let sure = |p: LatLon| ground(p).height().map_or(GroundAt::Missing, GroundAt::Height);
+    let drawn = |p: LatLon| GroundAt::Height(ground(p).height().unwrap_or(home_alt));
+    let mut known = vec![true; legs.len()];
+    for p in route_profile(legs.clone(), Some(home_alt), &sure, slope_min, &|_| None).points {
+        known[p.leg] &= p.alt.is_some();
+    }
+    let profile = route_profile(legs, Some(home_alt), &drawn, slope_min, &|_| None);
+    let mut out: Vec<(bool, Vec<Point>)> = Vec::new();
+    for p in pieces(&profile, rows, loiters, param) {
+        match out.last_mut() {
+            Some((k, line)) if p.joined && *k == known[p.of] && line.last() == p.points.first() => line.extend(&p.points[1..]),
+            _ => out.push((known[p.of], p.points)),
+        }
+    }
+    Some(out)
 }
 
 /// Not drawn: what was drawn already, and where the altitude isn't known.
@@ -116,6 +154,7 @@ fn pieces(profile: &RouteProfile, rows: &[Item], loiters: &LoiterPaths, param: L
             }
             out.push(Piece {
                 leg: own,
+                of: li,
                 joined: open,
                 points,
             });
@@ -187,7 +226,6 @@ fn spiral(
 
 #[cfg(test)]
 mod tests {
-    use super::super::jumps::JumpLine;
     use super::super::terrain_legs::fixtures::*;
     use super::*;
 
@@ -268,6 +306,32 @@ mod tests {
         let line = all(&line(None));
         near(line.iter().map(|p| p.1).fold(f64::MIN, f64::max), home.z + 107.0, 1e-6);
         near(distance_m(line[0].0, line.last().unwrap().0), distance_m((home.x, home.y), (40.03, -87.0)), 1.0);
+    }
+
+    /// The same line, but its altitudes are said to be known only where the ground is.
+    #[test]
+    fn a_leg_over_unknown_ground_is_a_guess() {
+        let rows = [
+            wp(40.01, -87.0, 100.0),
+            wp(40.02, -87.0, 100.0),
+            item(16, 40.03, -87.0, 107.0, TERRAIN),
+            wp(40.04, -87.0, 100.0),
+            wp(40.05, -87.0, 100.0),
+        ];
+        let line = |ground: &dyn Fn(LatLon) -> GroundAt| known_path(Some(&home()), &rows, &[], PLANE, &[], &LoiterPaths::new(), &|_| None, ground).unwrap();
+        let of = |l: &[(bool, Vec<Point>)]| l.iter().map(|l| l.0).collect::<Vec<_>>();
+        assert_eq!(of(&line(&|_| GroundAt::Height(200.0))), [true]);
+        let part = line(&|p| {
+            if p.0 > 40.025 && p.0 < 40.026 {
+                GroundAt::Loading
+            } else {
+                GroundAt::Height(200.0)
+            }
+        });
+        assert_eq!(of(&part), [true, false, true]);
+        assert_eq!(part[0].1.last(), part[1].1.first());
+        near(part[2].1[0].0.0, 40.03, 1e-4);
+        assert!(known_path(None, &rows, &[], PLANE, &[], &LoiterPaths::new(), &|_| None, &|_| GroundAt::Missing).is_none());
     }
 
     #[test]

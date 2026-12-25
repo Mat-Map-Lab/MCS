@@ -16,7 +16,7 @@ use crate::map_world::Track;
 use crate::markers::{Marker, MarkerSet};
 use crate::mission::analysis::Analysis;
 use crate::mission::draw::lists::Lists;
-use crate::mission::draw::{PLAN, PlanLayer, VEHICLE};
+use crate::mission::draw::{PLAN, PlanLayer, Sight, VEHICLE};
 use crate::mission::geo::{LatLon, along_line, destination, distance_m};
 use crate::mission::jumps::leg_points;
 use crate::mission::runway::{self, End};
@@ -85,6 +85,14 @@ pub struct Shown<'a> {
     pub of_plan: &'a Analysis,
     /// Pointed at in the Mission Graph.
     pub graph: Option<LatLon>,
+}
+
+impl<'a> Shown<'a> {
+    /// The mission Antenna LOS checks: the plan being edited; watching a flight the vehicle's, and
+    /// the plan while that isn't read.
+    pub fn sighted(&self, editing: bool) -> &'a Analysis {
+        if !editing && self.read[0] { self.of_vehicle } else { self.of_plan }
+    }
 }
 
 /// What the mouse can take hold of.
@@ -267,6 +275,7 @@ impl MissionLayer {
             (l.show.marks, l.show.waypoints) = (shown.marks, shown.waypoints);
             // Of the vehicle's mission, or of the plan being edited.
             l.show.expected = shown.expected && theirs != self.editing;
+            l.show.los = shown.los && theirs == (!self.editing && s.read[0]);
             // Changed since in this frame: with the next one, when what follows from it is known.
             if a.is_of(p) {
                 more |= l.sync(gpu, p, a, theirs, zoom, heights);
@@ -803,6 +812,20 @@ impl MissionLayer {
     /// The areas: under the lines.
     pub fn under(&self, painter: &Painter, space: &Space<'_>) {
         self.layers.iter().for_each(|l| l.under(painter, space.screen));
+    }
+
+    /// Antenna LOS's lines from the ground stations. `aircraft`: where the vehicle is drawn.
+    pub fn sight(&self, s: &Shown<'_>, space: &Space<'_>, aircraft: Option<([f64; 2], f64)>, pointer: Option<Pos2>) -> Sight {
+        // What is over the path has a hover text of its own.
+        let free = |p: &Pos2| self.hit(*p).is_none() && self.layers.iter().all(|l| l.label_at(*p).is_none());
+        let pointer = pointer.filter(|p| self.drag.is_none() && free(p));
+        Sight::new(&s.sighted(self.editing).los, space.screen, aircraft, pointer)
+    }
+
+    pub fn sight_labels(&self, painter: &Painter, response: &Response, s: &Shown<'_>, space: &Space<'_>, sight: Sight) {
+        // The plan's stations have their own tags where they can be moved.
+        let tags = !self.layers[1].show.gcs;
+        sight.labels(painter, response, &s.sighted(self.editing).los, space.screen, tags);
     }
 
     /// Tags, labels and marks: over the markers.

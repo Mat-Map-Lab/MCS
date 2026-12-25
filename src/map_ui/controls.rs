@@ -132,6 +132,14 @@ fn fitting(high: f32, room: f32, scale: f32) -> f32 {
     }
 }
 
+/// What the Layers panel says of the mission.
+struct Notes {
+    /// Why there is no expected path.
+    no_path: Option<&'static str>,
+    /// Of Antenna LOS; true: an error.
+    sight: Option<(String, bool)>,
+}
+
 impl MapView {
     pub(crate) fn controls(&mut self, w: &mut MapWorld, ui: &mut Ui, rect: Rect, plan: &mut Plan, cx: &MapCx<'_>) {
         self.hud(w, ui, rect, cx);
@@ -268,7 +276,11 @@ impl MapView {
             let top = ui.min_rect().bottom() - side(ui);
             ui.spacing_mut().interact_size = usual;
             let of = if self.flight { cx.shown.of_vehicle } else { cx.shown.of_plan };
-            self.layers_panel(ui, rect, top, plan.mode(), &w.offer, of.expected.off);
+            let notes = Notes {
+                no_path: of.expected.off,
+                sight: cx.shown.sighted(!self.flight).los.note(),
+            };
+            self.layers_panel(ui, rect, top, plan.mode(), &w.offer, &notes);
         }
     }
 
@@ -300,7 +312,7 @@ impl MapView {
         }
     }
 
-    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, no_path: Option<&str>) {
+    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, notes: &Notes) {
         const WIDTH: f32 = 250.0;
         // Beside its button; higher when there is no room below.
         let right = rect.right() - EDGE - VIEW - 6.0;
@@ -327,7 +339,7 @@ impl MapView {
                 .show(ui, |ui| {
                     ui.set_width(area.width() - 22.0);
                     let content = egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
-                        self.layers_content(ui, mode, offer, no_path);
+                        self.layers_content(ui, mode, offer, notes);
                     });
                     // Its whole height, scrolled or not.
                     content.content_size.y + 18.0
@@ -341,8 +353,7 @@ impl MapView {
         }
     }
 
-    /// `no_path`: why there is no expected path.
-    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer, no_path: Option<&str>) {
+    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer, notes: &Notes) {
         let three_d = self.three_d.is_some();
         let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
         let was = hidden.clone();
@@ -357,7 +368,8 @@ impl MapView {
             Some(log) => log.layers(ui),
             None if three_d => {
                 self.layers_3d(ui, mode, &mut hidden);
-                self.expected_switch(ui, no_path);
+                self.expected_switch(ui, notes.no_path);
+                self.sight_switch(ui, notes);
             }
             None => {
                 crate::mission::layers::ui(ui, self.role(), mode, &mut hidden);
@@ -369,7 +381,7 @@ impl MapView {
                     traffic_switch(ui);
                 }
                 self.start_switch(ui, Swatch::Blank);
-                self.expected_switch(ui, no_path);
+                self.expected_switch(ui, notes.no_path);
             }
         }
         if hidden != was {
@@ -428,6 +440,15 @@ impl MapView {
         let key = &self.keys.three_d.expected;
         let mut on = key.get();
         if crate::mission::layers::expected_path(ui, &mut on, no_path) {
+            key.set(&on);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn sight_switch(&self, ui: &mut Ui, notes: &Notes) {
+        let key = &self.keys.three_d.los;
+        let mut on = key.get();
+        if crate::mission::layers::antenna_los(ui, &mut on, notes.sight.as_ref()) {
             key.set(&on);
             ui.ctx().request_repaint();
         }

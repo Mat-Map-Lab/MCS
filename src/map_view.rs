@@ -178,6 +178,7 @@ pub(crate) struct Keys3d {
     pub waypoints: Key<bool>,
     /// The expected path: in 2D too.
     pub expected: Key<bool>,
+    pub los: Key<bool>,
     camera: Key<String>,
     pub hud: Key<bool>,
 }
@@ -191,6 +192,7 @@ impl Keys3d {
             ground: layers::GROUND.at(copy),
             waypoints: layers::WAYPOINTS.at(copy),
             expected: layers::EXPECTED.at(copy),
+            los: layers::ANTENNA_LOS.at(copy),
             camera: view_3d::CAMERA.at(copy),
             hud: view_3d::HUD.at(copy),
         }
@@ -203,6 +205,7 @@ impl Keys3d {
         self.ground.set(&other.ground.get());
         self.waypoints.set(&other.waypoints.get());
         self.expected.set(&other.expected.get());
+        self.los.set(&other.los.get());
         self.camera.set(&other.camera.get());
         self.hud.set(&other.hud.get());
     }
@@ -1217,6 +1220,7 @@ impl MapView {
         let waypoints = self.keys.three_d.waypoints.get();
         let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
         shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
+        shown.los = self.log.is_none() && self.keys.three_d.los.get();
         more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -1230,6 +1234,7 @@ impl MapView {
         let mut instances = Vec::new();
         let mut labels = Vec::new();
         let mut rays = Vec::new();
+        let mut aircraft = None;
         let live = self.log.is_none();
         let drop = |at: [f64; 2], alt: f64| {
             let ground = f64::from(t.heights.ground(at)?);
@@ -1251,6 +1256,9 @@ impl MapView {
             let color = vehicles::color(v.connected, Some(*id) == selected);
             let at = world(pose.lat, pose.lon);
             let lost = if v.connected { Color32::TRANSPARENT } else { color };
+            if Some(*id) == selected {
+                aircraft = Some((at, pose.alt));
+            }
             instances.push((v.class, vehicle_instance(&frame, &pose, lost, ppp)));
             labels.extend(screen(at, pose.alt).map(|p| (p, *id, color)));
             rays.extend(drop(at, pose.alt));
@@ -1301,6 +1309,11 @@ impl MapView {
             ppp,
         };
         self.mission.under(&painter, &space);
+        let pointer = response.hover_pos().filter(|_| !measuring && !ui.input(|i| i.pointer.any_down()));
+        let sight = shown.los.then(|| self.mission.sight(&cx.shown, &space, aircraft, pointer));
+        for (from, to, color) in sight.iter().flat_map(|s| &s.rays) {
+            rays.push((frame.local(from.0, from.1), frame.local(to.0, to.1), 2.0, *color));
+        }
         let markers = self.mission.markers(plan, &cx.shown, &view, false);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
         self.mission
@@ -1341,6 +1354,9 @@ impl MapView {
                 let color = if seen { color } else { color.gamma_multiply(BEHIND) };
                 painter.line_segment([point(p.0), point(q.0)], Stroke::new(width, color));
             }
+        }
+        if let Some(sight) = sight {
+            self.mission.sight_labels(&painter, response, &cx.shown, &space, sight);
         }
         // Which is which, where there are several.
         for (p, id, color) in labels.iter().filter(|_| labels.len() > 1) {

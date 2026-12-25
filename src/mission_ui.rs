@@ -24,6 +24,7 @@ use crate::confirm::{Confirm, How};
 use crate::dock::Screen;
 use crate::mission::analysis::Analysis;
 use crate::mission::files::{self, Save};
+use crate::mission::gcs_ui::LosReport;
 use crate::mission::holds::{self, HomeMatch};
 use crate::mission::overlay_ui::{self, plural};
 use crate::mission::survey_ui::{self, SurveyPanel};
@@ -544,19 +545,39 @@ impl MissionPanel {
 
     // ------------------------------------------------------------ the panel
 
-    /// `at`: the screen and copy of the panel.
+    /// `at`: the screen and copy of the panel. `los`: from a map in 3D that checks it.
     #[allow(clippy::too_many_arguments)]
-    pub fn ui(&mut self, ui: &mut Ui, at: (Screen, &str), plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
+    pub fn ui(
+        &mut self,
+        ui: &mut Ui,
+        at: (Screen, &str),
+        plan: &mut Plan,
+        c: &Commands,
+        s: Option<&Snapshot>,
+        target: Target,
+        a: &Analysis,
+        los: Option<&LosReport>,
+    ) {
         // Taken out while it is used beside `self`.
         let key = (at.0, at.1.to_string());
         let mut view = self.views.remove(&key).unwrap_or_default();
         view.table.copy.clone_from(&key.1);
-        self.panel(ui, &mut view, plan, c, s, target, a);
+        self.panel(ui, &mut view, plan, c, s, target, a, los);
         self.views.insert(key, view);
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn panel(&mut self, ui: &mut Ui, view: &mut View, plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
+    fn panel(
+        &mut self,
+        ui: &mut Ui,
+        view: &mut View,
+        plan: &mut Plan,
+        c: &Commands,
+        s: Option<&Snapshot>,
+        target: Target,
+        a: &Analysis,
+        los: Option<&LosReport>,
+    ) {
         let vehicle_home = target.sysid.and_then(|id| reported_home(s, id));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
@@ -577,7 +598,7 @@ impl MissionPanel {
             Mode::Overlay => overlay_ui::ui(ui, plan),
             Mode::Survey => view.survey.ui(ui, plan),
             Mode::Runway => runway_ui::ui(ui, plan),
-            Mode::Gcs => gcs_ui::ui(ui, plan, vehicle_home.map(|h| (h.0, h.1)), None),
+            Mode::Gcs => gcs_ui::ui(ui, plan, vehicle_home.map(|h| (h.0, h.1)), los),
             Mode::Mission | Mode::Fence | Mode::Rally => {
                 let k = plan.active();
                 let all = ui.available_rect_before_wrap();
@@ -1260,7 +1281,7 @@ mod tests {
         let mut draw = |ui: &mut Ui, plan: &mut Plan| {
             let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), ui.ctx()));
             a.update(plan, None, crate::mission::analysis::Rally::Plan, ui.ctx());
-            panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a);
+            panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a, None);
         };
         let mut h = Hand::new(plan);
         h.idle(&mut draw);

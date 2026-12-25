@@ -109,6 +109,7 @@ use mission::fallbacks::fallback_params;
 use mission::geo::LatLon;
 use mission::graph_ui::GraphPanel;
 use mission::kept::{self, Kept};
+use mission::los::Aircraft;
 use mission::table::selected_legs;
 use mission_ui::{MissionPanel, Target};
 use motion::{Attitude, Fix};
@@ -499,6 +500,15 @@ impl App {
         }
         let read = self.has_read()[2];
         self.of_vehicle.update(&self.on_vehicle, params, Rally::Vehicle { read }, ctx);
+        let home = v.and_then(|v| v.home.as_ref()).map(|h| (h.lat, h.lon));
+        let now = v.filter(|v| v.has_position && v.position_fresh).map(|v| Aircraft {
+            sysid: v.sysid,
+            at: (v.lat, v.lon),
+            alt: f64::from(v.alt_msl),
+        });
+        // Not at every step of a drag.
+        self.of_plan.check_los(&self.plan, &self.plan.gcs, home, now, Duration::from_millis(400), ctx);
+        self.of_vehicle.check_los(&self.on_vehicle, &self.plan.gcs, home, now, Duration::ZERO, ctx);
         self.plan.lit_legs.0 = selected_legs(&self.plan, &self.of_plan.legs);
         // Started with a view to look at: the plan it was started with doesn't move it.
         if self.plan.fit.is_some() && std::mem::take(&mut self.view_given) {
@@ -602,6 +612,7 @@ impl App {
             ..
         } = self;
         let v = selected(snapshot.as_ref(), self.selected);
+        let los = of_plan.los.report().or_else(|| of_vehicle.los.report());
         let mut pointed = None;
         let message = v.and_then(|v| messages.latest_of(v.sysid, hud::MESSAGE)).cloned();
         let cx = MapCx {
@@ -712,7 +723,7 @@ impl App {
                             };
                             actions.ui(ui, &cx);
                         }
-                        Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan),
+                        Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan, los),
                         Panel::Joystick => {
                             let snapshot = snapshot.as_ref();
                             services.joystick.ui(ui, Env { commands, snapshot, v });
