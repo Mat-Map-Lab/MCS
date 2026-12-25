@@ -2,9 +2,8 @@
 //! catalog of the waypoint table, `.mission`, `.waypoints` and QGroundControl `.plan` files,
 //! KML / KMZ shapes.
 //!
-//! No I/O (no files, no network, no link): bytes and text in, values out. That is what lets the
-//! web planner (`crates/mcs-web`, the GitHub Pages site) run this same code as WebAssembly. The
-//! MAVLink mission protocol that moves these lists to and from a vehicle is in
+//! No I/O (no files, no network, no link): bytes and text in, values out. That lets a
+//! browser build run this same code as WebAssembly. The MAVLink mission protocol that moves these lists to and from a vehicle is in
 //! `mcs_vehicle::mission`.
 
 pub mod convert;

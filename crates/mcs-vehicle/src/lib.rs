@@ -46,6 +46,6 @@ pub mod vehicle;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;
-/// The mission data model, catalog and files live in mcs-mission (no I/O, also built for the
-/// web planner); re-exported here under their old paths.
+/// The mission data model, catalog and files live in mcs-mission (no I/O, also for a
+/// browser build); re-exported here under their old paths.
 pub use mcs_mission::{convert, kml, mission_commands, missionfile, qgcplan, wpfile};

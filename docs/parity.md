@@ -139,10 +139,16 @@ build. Shaders already avoid compute and storage buffers. #184 is the related "W
 
 - Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The PR's checks
   build them. The Windows ones were also built locally, but the installer was never run.
-- Tests that update an installed 0.10.0 (`packaging/windows/test.ps1`, `packaging/linux/test-upgrade.sh`)
-  have never run to the end. The Windows one hung once with its log lost, cause unknown; it now runs as a
-  job in steps. To run them without the next push cancelling them: `gh workflow run check.yml --ref <branch>
+- The checks update an installed 0.10.0 silently and pass on Windows, Ubuntu 22.04 and Fedora 43: same
+  folder, one entry, user files kept, MCS starts, and on Windows it uninstalls
+  (`packaging/windows/test.ps1`, `packaging/linux/test-upgrade.sh`). An earlier Windows run hung there with
+  its log lost; never explained, not seen again. The installer's windows, and updating while MCS runs, are
+  untested. To run them without the next push cancelling them: `gh workflow run check.yml --ref <branch>
   -f packages=true`.
+- Linux symbols on tabs and buttons: from DejaVu Sans (`src/theme.rs`; the packages depend on it), and from
+  Noto Emoji (OFL) and emoji-icon-font (MIT), which egui's `monochrome_emoji_fonts` puts into the Linux program
+  only (0.7 MB). Bundling these two is a choice that can be reversed: remove the `egui` line for Linux in
+  `Cargo.toml`, and ⌖ ⏮ ⏸ 📁 📄 📌 🔒 🔓 need drawn icons instead.
 - On Linux the command is `mcs-gcs`, because Mono already has an `mcs`.
 - Linux prereleases have `~` in the version (`0.11.0~nightly…`), so that the release sorts after them.
 - Every bundled package has its license text (`THIRD-PARTY-NOTICES.txt`).

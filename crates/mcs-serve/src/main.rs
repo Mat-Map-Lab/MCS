@@ -1,6 +1,6 @@
-//! `mcs-serve`: serve the web planner (or any folder of static files) over HTTP.
+//! `mcs-serve`: serve a folder of static files (a browser build of MCS) over HTTP.
 //!
-//! MCS_SERVE_DIR   the folder (default /srv, where the container image puts the planner)
+//! MCS_SERVE_DIR   the folder (default /srv, as in a container image)
 //! MCS_SERVE_ADDR  where to listen (default 0.0.0.0:8080: every interface, inside a container)
 
 fn main() {

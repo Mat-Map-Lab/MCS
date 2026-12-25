@@ -1893,6 +1893,7 @@ version = "0.10.0"
 dependencies = [
  "bytemuck",
  "eframe",
+ "egui",
  "egui_extras",
  "egui_tiles",
  "image",

@@ -25,4 +25,6 @@ timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" mcs-gcs --fake-tiles --screen
 # A window that stayed empty makes a picture of a few kB.
 size=$(stat -c %s "$shot" || echo 0)
 [ "$size" -gt 20000 ] || { echo "the picture is empty ($size bytes)"; cat "$dir/app.log"; exit 1; }
+# Its symbols come from DejaVu Sans, which the package depends on.
+if grep 'DejaVu Sans is not installed' "$dir/app.log"; then exit 1; fi
 echo "It starts: a picture of $size bytes"
