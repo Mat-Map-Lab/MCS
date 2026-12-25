@@ -23,6 +23,7 @@ const SIDE: u32 = 67;
 const MAX_CHUNKS: usize = 4096;
 const MAX_VEHICLES: usize = 256;
 const MAX_LINES: usize = 256;
+const MAX_RAYS: usize = 1024;
 const LINE_STRIDE: u64 = 256;
 
 /// Pictures over each other: the FAA chart's map has three, and one overlay.
@@ -50,6 +51,27 @@ pub struct VehicleInstance {
     pub ahead: [f32; 4],
     /// Its last part: how much of it takes the place of the model's own colors.
     pub color: [f32; 4],
+}
+
+/// A straight line, made anew each frame (from a vehicle to the ground, along its heading, …).
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct Ray {
+    /// Drawing coordinates, and half its width, physical px.
+    from: [f32; 4],
+    to: [f32; 4],
+    color: [f32; 4],
+}
+
+impl Ray {
+    pub fn new(from: [f64; 3], to: [f64; 3], width_px: f64, color: egui::Color32) -> Self {
+        let at = |[x, y, z]: [f64; 3], w: f64| [x, y, z, w].map(|v| v as f32);
+        Self {
+            from: at(from, width_px / 2.0),
+            to: at(to, 0.0),
+            color: color.to_array().map(|c| f32::from(c) / 255.0),
+        }
+    }
 }
 
 #[repr(C)]
@@ -135,8 +157,11 @@ pub struct TerrainGpu {
     corners: wgpu::Buffer,
     line_views: wgpu::Buffer,
     line_bind: wgpu::BindGroup,
+    rays: wgpu::Buffer,
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
+    /// Behind the terrain, and before it.
+    ray: [wgpu::RenderPipeline; 2],
     lines: LinePipelines,
     /// Of a line, what is behind the terrain.
     hidden: wgpu::RenderPipeline,
@@ -173,6 +198,7 @@ impl TerrainGpu {
         let corners = buffer("3D vehicle models", size_of_val(&models.corners[..]), wgpu::BufferUsages::VERTEX);
         rs.queue.write_buffer(&corners, 0, bytemuck::cast_slice(&models.corners));
         let line_views = buffer("3D line views", MAX_LINES * LINE_STRIDE as usize, wgpu::BufferUsages::UNIFORM);
+        let rays = buffer("3D rays", MAX_RAYS * size_of::<Ray>(), wgpu::BufferUsages::VERTEX);
         let grid = grid_indices();
         let indices = buffer("3D grid", size_of_val(&grid[..]), wgpu::BufferUsages::INDEX);
         rs.queue.write_buffer(&indices, 0, bytemuck::cast_slice(&grid));
@@ -420,6 +446,21 @@ impl TerrainGpu {
                 solid,
             }
         };
+        let three = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4];
+        let ray = [true, false].map(|behind| {
+            pipeline(Kind {
+                label: "3D rays",
+                shader: &shader,
+                entry: ["ray_vs", if behind { "ray_behind_fs" } else { "ray_fs" }],
+                layouts: scene_only,
+                buffers: &[per_instance(size_of::<Ray>() as u64, &three)],
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                depth: Some(false),
+                behind,
+                blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                stencil: Default::default(),
+            })
+        });
         let copy = pipeline(Kind {
             label: "3D picture",
             shader: &copy_shader,
@@ -445,8 +486,10 @@ impl TerrainGpu {
             corners,
             line_views,
             line_bind,
+            rays,
             ground,
             sky,
+            ray,
             lines,
             hidden,
             vehicle,
@@ -515,6 +558,7 @@ impl TerrainGpu {
         chunks: &[Chunk],
         vehicles: &mut [(VehicleClass, VehicleInstance)],
         lines: impl Iterator<Item = (&'a GpuLine, &'a GpuAltitudes)>,
+        rays: &[Ray],
     ) -> egui::Shape {
         let [turned, horizon] = frame.horizon();
         let [x, y, z] = frame.eye.map(|v| v as f32);
@@ -573,6 +617,8 @@ impl TerrainGpu {
             draws.push((places.clone(), alt.clone(), segments, l.see_through()));
         }
         self.queue.write_buffer(&self.line_views, 0, &views);
+        let rays = &rays[..rays.len().min(MAX_RAYS)];
+        self.queue.write_buffer(&self.rays, 0, bytemuck::cast_slice(rays));
 
         let size = frame.size_px.map(|v| (v.round() as u32).max(1));
         let t = self.targets(size);
@@ -590,6 +636,8 @@ impl TerrainGpu {
                 indices: (self.indices.clone(), self.index_count),
                 vehicles: (self.vehicles.clone(), self.corners.clone(), models),
                 lines: draws,
+                rays: (self.rays.clone(), rays.len() as u32),
+                ray: self.ray.clone(),
                 ground: self.ground.clone(),
                 sky: self.sky.clone(),
                 pipelines: self.lines.clone(),
@@ -616,6 +664,8 @@ struct Paint {
     vehicles: (wgpu::Buffer, wgpu::Buffer, Vec<[Range<u32>; 2]>),
     /// Places, altitudes, segments, see-through.
     lines: Vec<(wgpu::Buffer, wgpu::Buffer, Range<u32>, bool)>,
+    rays: (wgpu::Buffer, u32),
+    ray: [wgpu::RenderPipeline; 2],
     ground: wgpu::RenderPipeline,
     sky: wgpu::RenderPipeline,
     pipelines: LinePipelines,
@@ -684,6 +734,13 @@ impl CallbackTrait for Paint {
             pass.set_pipeline(&self.hidden);
             pass.draw(0..4, segments.clone());
             self.pipelines.draw(&mut pass, i, segments.clone(), *see_through && self.with_stencil);
+        }
+        if self.rays.1 > 0 {
+            pass.set_vertex_buffer(0, self.rays.0.slice(..));
+            for pipeline in &self.ray {
+                pass.set_pipeline(pipeline);
+                pass.draw(0..4, 0..self.rays.1);
+            }
         }
         Vec::new()
     }

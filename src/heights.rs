@@ -260,11 +260,6 @@ impl Heights {
         }
     }
 
-    /// No ground held is higher; None: none is known.
-    pub fn highest(&self) -> Option<f32> {
-        self.grids.values().filter(|g| g.min <= g.max).map(|g| g.max).reduce(f32::max)
-    }
-
     /// Lowest and highest ground on `key`, from the nearest tile held at or above it.
     pub fn range(&self, key: TileKey) -> Option<(f32, f32)> {
         (0..=key.z.saturating_sub(MIN_Z))
@@ -341,7 +336,6 @@ mod tests {
         let inside = [(5.0 + 10.7 / 256.0) / 1024.0, (6.0 + 10.2 / 256.0) / 1024.0];
         assert_eq!(h.ground_between(inside), Some(1234.5));
         assert_eq!(h.ground_between(at(0.7)), None);
-        assert_eq!(h.highest(), Some(1234.5));
         assert_eq!(h.range(TileKey { layer: 0, z: 12, x: 21, y: 26 }), Some((1234.5, 1234.5)));
     }
 }

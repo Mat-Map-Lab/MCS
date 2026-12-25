@@ -329,6 +329,44 @@ fn line_core_fs(in: LineOut) -> @location(0) vec4f {
     return line.color;
 }
 
+// Straight lines of their own, made anew each frame: from a vehicle down to the ground, along its
+// heading, …
+struct RayOut {
+    // the depths of two draws are compared
+    @invariant @builtin(position) pos: vec4f,
+    @location(0) q: vec2f,
+    @location(1) @interpolate(flat) len: f32,
+    @location(2) @interpolate(flat) half_width: f32,
+    @location(3) @interpolate(flat) color: vec4f,
+}
+
+// `a`: from, and half its width, px.
+@vertex
+fn ray_vs(@builtin(vertex_index) i: u32, @location(0) a: vec4f, @location(1) b: vec4f, @location(2) color: vec4f) -> RayOut {
+    let ca = scene.view_proj * vec4f(a.xyz, 1.0);
+    let cb = scene.view_proj * vec4f(b.xyz, 1.0);
+    if ca.w < NEAR && cb.w < NEAR {
+        return RayOut(vec4f(0.0, 0.0, -1.0, 1.0), vec2f(0.0), 0.0, 0.0, vec4f(0.0));
+    }
+    let pa = in_front(ca, cb);
+    let pb = in_front(cb, ca);
+    let sa = line_px(pa);
+    let sb = line_px(pb);
+    let w = widen(i, sa, sb, sa, sb, a.w, length(scene.misc.xy));
+    let t = clamp(w.q.x / max(w.len, 1e-6), 0.0, 1.0);
+    return RayOut(vec4f(w.pos / scene.misc.xy, mix(pa.z / pa.w, pb.z / pb.w, t), 1.0), w.q, w.len, a.w, color);
+}
+
+@fragment
+fn ray_fs(in: RayOut) -> @location(0) vec4f {
+    return in.color * coverage(in.q, in.len, vec2f(0.0), vec2f(0.0), in.half_width);
+}
+
+@fragment
+fn ray_behind_fs(in: RayOut) -> @location(0) vec4f {
+    return in.color * coverage(in.q, in.len, vec2f(0.0), vec2f(0.0), in.half_width) * 0.35;
+}
+
 // Vehicles: the model of their class (vehicle_models.rs), x forward, y right, z down, 1 long.
 struct VehicleOut {
     @builtin(position) pos: vec4f,

@@ -216,29 +216,6 @@ impl Mover {
     }
 }
 
-/// A line's stretches (from, to: 0 to 1) that are seen and that aren't. Asked at few places, as
-/// each looks over much ground, and closer only around a change.
-pub fn stretches(seen: impl Fn(f64) -> bool) -> Vec<(f64, f64, bool)> {
-    const PARTS: u32 = 4;
-    let mut all = Vec::new();
-    let (mut from, mut last) = (0.0, seen(0.0));
-    for i in 1..=PARTS {
-        let k = f64::from(i) / f64::from(PARTS);
-        let now = seen(k);
-        if now != last {
-            let (mut a, mut b) = (k - 1.0 / f64::from(PARTS), k);
-            for _ in 0..4 {
-                let m = f64::midpoint(a, b);
-                if seen(m) == last { a = m } else { b = m }
-            }
-            all.push((from, b, last));
-            (from, last) = (b, now);
-        }
-    }
-    all.push((from, 1.0, last));
-    all
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,14 +299,5 @@ mod tests {
         assert!(m.off_ground());
         m.go(&mut o, [0.5, 0.5], None, false);
         assert_eq!(m.step(&mut o, None, DT).0, None);
-    }
-
-    #[test]
-    fn a_line_is_cut_where_the_ground_begins_to_hide_it() {
-        assert_eq!(stretches(|_| true), [(0.0, 1.0, true)]);
-        let cut = stretches(|k| k < 0.6);
-        assert_eq!(cut.len(), 2);
-        assert!((cut[0].1 - 0.6).abs() < 0.02 && cut[0].2 && !cut[1].2, "{cut:?}");
-        assert_eq!((cut[1].0, cut[1].1), (cut[0].1, 1.0));
     }
 }

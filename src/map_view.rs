@@ -29,7 +29,7 @@ use crate::review::on_map::LogLayers;
 use crate::settings::Key;
 use crate::sim::flag::StartFlag;
 use crate::terrain::{Frame, Look, MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, Place, Terrain3d};
-use crate::terrain_gpu::{GpuAltitudes, VehicleInstance};
+use crate::terrain_gpu::{GpuAltitudes, Ray, VehicleInstance};
 use crate::tiles::{Part, Shown, TileKey};
 use crate::units::{self, Quantity, Units};
 use mcs_vehicle::vehicle::VehicleClass;
@@ -1237,7 +1237,7 @@ impl MapView {
         let live = self.log.is_none();
         let drop = |at: [f64; 2], alt: f64| {
             let ground = f64::from(t.heights.ground(at)?);
-            Some((frame.local(at, alt), frame.local(at, ground), 1.5, DROP))
+            Some(Ray::new(frame.local(at, alt), frame.local(at, ground), 1.5 * ppp, DROP))
         };
         if let Some([_, pose]) = self.log_pose
             && seat != Seat::Cockpit
@@ -1266,7 +1266,7 @@ impl MapView {
                 let from = frame.local(at, pose.alt);
                 let (s, c) = to.to_radians().sin_cos();
                 let long = m_per_px(&frame, from) * 200.0 * ppp;
-                rays.push((from, [from[0] + s * long, from[1] + c * long, from[2]], 3.0, color));
+                rays.push(Ray::new(from, [from[0] + s * long, from[1] + c * long, from[2]], 3.0 * ppp, color));
             };
             if self.flight && layers::HEADING.shown(&hidden) {
                 ray(pose.angles[2], vehicles::HEADING);
@@ -1278,6 +1278,11 @@ impl MapView {
             {
                 ray(to, vehicles::BEARING);
             }
+        }
+        let pointer = response.hover_pos().filter(|_| !measuring && !ui.input(|i| i.pointer.any_down()));
+        let sight = shown.los.then(|| self.mission.sight(&cx.shown, &space, aircraft, pointer));
+        for (from, to, color) in sight.iter().flat_map(|s| &s.rays) {
+            rays.push(Ray::new(frame.local(from.0, from.1), frame.local(to.0, to.1), 2.0 * ppp, *color));
         }
         for track in w
             .vehicles
@@ -1301,18 +1306,16 @@ impl MapView {
         let edge = t.edge();
         let relief = self.relief.as_ref().map_or([0.0; 3], |r| [r.scale[0], r.scale[1], self.look.opacity]);
         let painter = ui.painter_at(rect);
-        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, t.looks(), relief, &t.chunks, &mut instances, lines));
+        painter.add(
+            t.gpu
+                .paint(rect, ppp as f32, &frame, edge, t.looks(), relief, &t.chunks, &mut instances, lines, &rays),
+        );
         let view = View {
             camera: self.camera,
             rect,
             ppp,
         };
         self.mission.under(&painter, &space);
-        let pointer = response.hover_pos().filter(|_| !measuring && !ui.input(|i| i.pointer.any_down()));
-        let sight = shown.los.then(|| self.mission.sight(&cx.shown, &space, aircraft, pointer));
-        for (from, to, color) in sight.iter().flat_map(|s| &s.rays) {
-            rays.push((frame.local(from.0, from.1), frame.local(to.0, to.1), 2.0, *color));
-        }
         let markers = self.mission.markers(plan, &cx.shown, &view, false);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
         self.mission
@@ -1338,20 +1341,6 @@ impl MapView {
         for v in w.vehicles.values().filter(|_| self.flight) {
             if let Some(h) = v.home.and_then(|(lat, lon)| on_ground(lat, lon)).filter(|h| map_ui::seen(rect, *h, 12.0)) {
                 vehicles::home(&painter, h);
-            }
-        }
-        let highest = f64::from(t.heights.highest().unwrap_or(f32::MIN));
-        for (from, to, width, color) in rays {
-            let point = |p: [f64; 2]| rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32);
-            // Fainter where the terrain is before it, as the GPU's lines are.
-            let at = |k: f64| -> [f64; 3] { std::array::from_fn(|i| from[i] + (to[i] - from[i]) * k) };
-            let seen = |k: f64| frame.sees(at(k), highest, |w| t.heights.ground(w).map(f64::from));
-            for (a, b, seen) in view_3d::stretches(seen) {
-                let Some((p, q)) = frame.project(at(a)).zip(frame.project(at(b))) else {
-                    continue;
-                };
-                let color = if seen { color } else { color.gamma_multiply(BEHIND) };
-                painter.line_segment([point(p.0), point(q.0)], Stroke::new(width, color));
             }
         }
         if let Some(sight) = sight {
@@ -1564,8 +1553,6 @@ fn zoom_levels(ui: &egui::Ui) -> f64 {
     f64::from(scroll) / 120.0 + f64::from(pinch).log2()
 }
 
-/// How much of a line shows through the terrain.
-const BEHIND: f32 = 0.35;
 /// From a vehicle down to the ground.
 const DROP: Color32 = Color32::from_rgba_premultiplied(0x99, 0x82, 0x0f, 0x99);
 
