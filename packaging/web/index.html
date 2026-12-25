@@ -45,6 +45,15 @@
         }));
         return new Response(counted, { headers: { "Content-Type": "application/wasm" } });
       };
+      // Not laid out for phones yet: say so first.
+      if (matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches) {
+        const loading = [...note.childNodes];
+        await new Promise((onclick) => note.replaceChildren(
+          "{{title}} needs a computer or a larger screen.",
+          Object.assign(document.createElement("button"), { textContent: "Go on anyway", onclick }),
+        ));
+        note.replaceChildren(...loading);
+      }
       init({ module_or_path: arriving() }).catch((e) => failed(`MCS could not be loaded: ${e.message ?? e}`));
     </script>
   </body>

@@ -1,0 +1,7 @@
+# docker/planner.Dockerfile builds from the repository root: send it the sources only.
+.git
+**/node_modules
+site
+target
+packaging/sitl-bundle
+**/*.log

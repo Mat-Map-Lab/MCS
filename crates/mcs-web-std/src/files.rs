@@ -12,6 +12,9 @@ use web_time::SystemTime;
 
 /// What is written here stays between visits.
 pub const KEPT: &str = "/MCS/";
+/// Where the files are that the user picked, and those to save. They may be named without having been
+/// given: a plan remembers its file from the last visit.
+pub const USERS: [&str; 2] = ["/picked", "/saved"];
 /// Larger ones are downloads that can be made again: in memory only.
 const KEPT_BYTES: usize = 1 << 20;
 /// And so much of them in all: the oldest go first.
@@ -25,13 +28,13 @@ struct Entry {
     modified: SystemTime,
 }
 
-type Written = Arc<dyn Fn(&Path) + Send + Sync>;
+type HandOver = Arc<dyn Fn(&Path, &[u8]) -> io::Result<()> + Send + Sync>;
 
 #[derive(Default)]
 struct Files {
     all: BTreeMap<PathBuf, Entry>,
-    /// Told of every file written.
-    told: Option<Written>,
+    /// Gives the user a file of theirs.
+    hand_over: Option<HandOver>,
     /// Downloads that can be made again, oldest first, and their bytes.
     made_again: VecDeque<(PathBuf, usize)>,
 }
@@ -83,27 +86,34 @@ fn not_found(p: &Path) -> io::Error {
     io::Error::new(ErrorKind::NotFound, format!("{} is not there", p.display()))
 }
 
-/// `f` is told of every file that was written, also of one that is about to be renamed or removed:
-/// a page has no folder to save in, so the user's files are offered as downloads.
-pub fn when_written(f: impl Fn(&Path) + Send + Sync + 'static) {
-    files().told = Some(Arc::new(f));
+/// `f` gives the user what was written to one of [`USERS`]: a page has no folder to save in, so it
+/// is offered as a download. Whoever wrote it is told when that fails.
+pub fn hand_over_with(f: impl Fn(&Path, &[u8]) -> io::Result<()> + Send + Sync + 'static) {
+    files().hand_over = Some(Arc::new(f));
 }
 
-/// Put a file the user gave where it is found by its name. Nobody is told: it is theirs already.
+/// Not one that is given its own name once it is whole (`kept::write`, `write_whole`).
+fn is_users(path: &Path) -> bool {
+    let unfinished = path.extension().is_some_and(|e| e == "part" || e == "new");
+    !unfinished && USERS.iter().any(|d| path.starts_with(d))
+}
+
+/// Put a file the user gave where it is found by its name. Not handed over: it is theirs already.
 pub fn give(path: impl AsRef<Path>, bytes: Vec<u8>) {
     put(path.as_ref(), bytes);
 }
 
-/// A file was written: keep it, and tell.
+/// A file was written: keep it, or hand it over.
 fn written(path: &Path) -> io::Result<()> {
-    let (bytes, told) = {
+    let (bytes, hand_over) = {
         let f = files();
         let e = f.all.get(path).ok_or_else(|| not_found(path))?;
-        (e.bytes.clone(), f.told.clone())
+        (e.bytes.clone(), f.hand_over.clone())
     };
     let bytes = lock(&bytes).clone();
-    if let Some(t) = told {
-        t(path);
+    if is_users(path) {
+        let f = hand_over.ok_or_else(|| io::Error::new(ErrorKind::Unsupported, "nothing offers it as a download"))?;
+        return f(path, &bytes);
     }
     if !path.starts_with(KEPT) {
         return Ok(());
@@ -601,18 +611,32 @@ mod tests {
     }
 
     #[test]
-    fn tells_of_what_is_written_and_not_of_what_is_given() {
+    fn a_save_that_is_not_handed_over_fails() {
+        // As the plan is saved: under another name first.
+        let save = |to: &str| {
+            let part = format!("{to}.7.new");
+            write(&part, "new")?;
+            rename(&part, to)
+        };
+        let to = "/picked/1/a.mission";
+        give(to, b"old".to_vec());
+        assert!(save(to).is_err(), "nothing would offer it");
+
         let got = Arc::new(Mutex::new(Vec::new()));
-        let to = got.clone();
-        when_written(move |p| {
-            if p.starts_with("/d") {
-                lock(&to).push(p.to_path_buf());
+        let g = got.clone();
+        hand_over_with(move |p, bytes| {
+            lock(&g).push((p.to_path_buf(), bytes.to_vec()));
+            if p.ends_with("blocked") {
+                Err(ErrorKind::PermissionDenied.into())
+            } else {
+                Ok(())
             }
         });
-        give("/d/plan", b"old".to_vec());
-        write("/d/plan.tmp", "new").unwrap();
-        rename("/d/plan.tmp", "/d/plan").unwrap();
-        assert_eq!(*lock(&got), [Path::new("/d/plan.tmp"), Path::new("/d/plan")]);
-        assert_eq!(read("/d/plan").unwrap(), b"new");
+        // One opened, one from the last visit that this one never had, a new one.
+        for to in [to, "/picked/9/b.mission", "/saved/2/c.mission"] {
+            save(to).unwrap();
+            assert_eq!(std::mem::take(&mut *lock(&got)), [(to.into(), b"new".to_vec())], "once, whole");
+        }
+        assert!(save("/saved/3/blocked").is_err(), "the browser refused");
     }
 }

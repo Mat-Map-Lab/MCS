@@ -1,6 +1,7 @@
 # The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/, and the
-# web planner (/MCS/plan/) and web demo (/MCS/demo/) of the latest release that has them. Needs
-# Settings > Pages > Source: "GitHub Actions".
+# web planner (/MCS/plan/) and web demo (/MCS/demo/) of one release: 0.10.0, the last of the earlier app,
+# until the repository variable WEB_RELEASE names another tag, or "latest" to follow the releases.
+# Needs Settings > Pages > Source: "GitHub Actions".
 #
 # Every publish replaces the whole site. The `github-pages` environment deploys from main only, and a
 # `release` run is on the tag, so that run only starts this workflow again on main (job `on-main`).
@@ -53,24 +54,22 @@ jobs:
     steps:
       # The site: main (or the pull request).
       - uses: actions/checkout@v7
-      # The latest release's planner and demo zips, if it has them: files to serve, nothing is run.
-      - name: The web planner and web demo of the latest release
+      # That release's planner and demo zips: files to serve, nothing is run.
+      - name: The web planner and web demo of the release chosen
         id: release
         if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          WEB_RELEASE: ${{ vars.WEB_RELEASE || 'v0.10.0' }}
         run: |
-          tag=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          tag=$WEB_RELEASE
+          if [ "$tag" = latest ]; then tag=$(gh release view --json tagName --jq .tagName); fi
           for app in planner demo; do
             mkdir -p "$RUNNER_TEMP/$app"
-            if [ -n "$tag" ] && gh release download "$tag" -p "mcs-web-$app-*.zip" -D "$RUNNER_TEMP/$app" 2>/dev/null; then
-              echo "$app=true" >> "$GITHUB_OUTPUT"
-              echo "web $app: the latest release, $tag"
-            else
-              echo "$app=false" >> "$GITHUB_OUTPUT"
-              echo "::warning::The latest release (${tag:-none}) has no web $app zip: the site goes out without it"
-            fi
+            # None: this run fails, and what is live stays.
+            gh release download "$tag" -p "mcs-web-$app-*.zip" -D "$RUNNER_TEMP/$app"
+            echo "web $app: $tag"
           done
       - uses: actions/setup-node@v7
         with:

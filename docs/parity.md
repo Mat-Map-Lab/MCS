@@ -109,6 +109,7 @@ from the opposite one.
 | Report an issue | Done (`src/debug/report.rs`). New: file paths, user and computer names, addresses and logins are left out of what MCS adds, and what plugins wrote. In place of crash.log: the end of the last run's log, if it crashed. Not tried: opening the browser | `src/debug/ReportIssueDialog.tsx`, #16 |
 | Recovery after a crash | To decide: a panic in a panel is caught, one in the top bar or the GPU ends MCS | #293 |
 | Translations | Left for a later release, on purpose | - |
+| The web planner on a phone | Left for a later release, on purpose | `src/web/PhoneApp.tsx`, #119 |
 
 ## Saved data
 
@@ -152,10 +153,18 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
   no calibrations, radio, ESCs, motors, CAN, files or firmware. Its parameters are read although it is armed.
 - The earlier web planner's plan and settings come over on the first visit, from the same browser
   (`src/old_app/page.rs`); its copies stay. The demo keeps its own, apart from the planner's, and starts afresh.
-- Load, Save, Save as and every Export tried in Chrome, with the files looked at. Saving is always a download: there is
+- Load, Save, Save as and every Export tried in Edge, with the files looked at. Saving is always a download: there is
   no picking a place in Chrome and Edge, as there was.
-- Missing: spoken alerts in the demo, the phone layout, the website and the release files, the planner's container.
-- Not tried: WebGPU, Firefox, Safari, phones.
+- Releases carry `mcs-web-planner-*.zip` and `mcs-web-demo-*.zip` (`build.yml`).
+- **Two repository variables on GitHub switch the rest on; until they are set, a release publishes neither:**
+  - `WEB_RELEASE`: whose planner and demo the website shows (`pages.yml`). Unset: 0.10.0's, the earlier app's. A tag:
+    that release's. `latest`: always the newest release's. The site is built again at the next release, change of
+    `site/` on main, or run by hand.
+  - `PUBLISH_PLANNER_IMAGE`: `true` publishes the planner's container at each release (`planner-image.yml`). Unset: it
+    is only built and tested.
+- Missing: spoken alerts in the demo.
+- Phones: left for a later release, on purpose. A small touch screen gets a note, and can go on anyway.
+- Not tried: WebGPU, Firefox, Safari.
 - The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).
 
 #184 is the related "Web browser" relay endpoint.

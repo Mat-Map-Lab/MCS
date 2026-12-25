@@ -1,12 +1,11 @@
 //! [`super`] in a page: later turns of the event loop, file input and downloads.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeSet;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use wasm_bindgen::prelude::*;
@@ -154,15 +153,12 @@ fn document() -> Option<web_sys::Document> {
     web_sys::window()?.document()
 }
 
-const PICKED: &str = "picked";
-const SAVED: &str = "saved";
-
 /// Where a file the user gave is found by its name, and one to save goes.
 fn folder_of(what: &str) -> PathBuf {
     thread_local!(static N: Cell<u32> = const { Cell::new(0) });
     N.set(N.get() + 1);
     // Two files of one name are two files.
-    PathBuf::from(format!("/{what}/{}", N.get()))
+    PathBuf::from(format!("{what}/{}", N.get()))
 }
 
 pub fn open(d: FileDialog, _name: &str, then: impl FnOnce(Option<PathBuf>) + Send + 'static) -> io::Result<()> {
@@ -193,7 +189,7 @@ pub fn open(d: FileDialog, _name: &str, then: impl FnOnce(Option<PathBuf>) + Sen
 /// The file's content, put where `std::fs` finds it.
 async fn read_in(file: Option<web_sys::File>) -> Option<PathBuf> {
     let file = file?;
-    let path = folder_of(PICKED).join(file.name());
+    let path = folder_of(std::fs::USERS[0]).join(file.name());
     match JsFuture::from(file.array_buffer()).await {
         Ok(b) => std::fs::give(&path, js_sys::Uint8Array::new(&b).to_vec()),
         Err(_) => {
@@ -211,7 +207,7 @@ pub fn save(d: FileDialog, name: &str, then: impl FnOnce(Option<PathBuf>) + Send
     if let Some(e) = extension.filter(|_| file.extension().is_none()) {
         file.set_extension(e);
     }
-    let path = folder_of(SAVED).join(file);
+    let path = folder_of(std::fs::USERS[1]).join(file);
     spawn(name, move || then(Some(path)))
 }
 
@@ -239,25 +235,9 @@ pub fn confirm(_title: &str, _question: String) -> bool {
 /// From now on, what is written over a file the user gave, or to a place chosen to save in, is
 /// offered as a download: also by the name of a plan's file kept from the last visit.
 pub fn offer_saved() {
-    static WAITING: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
-    std::fs::when_written(|path| {
-        if ![PICKED, SAVED].iter().any(|d| path.starts_with(Path::new("/").join(d))) {
-            return;
-        }
-        let new = WAITING.lock().is_ok_and(|mut w| w.insert(path.into()));
-        // At a later turn: one written under another name first has its own by then.
-        let offer = |path: PathBuf| {
-            _ = WAITING.lock().is_ok_and(|mut w| w.remove(&path));
-            let Ok(bytes) = std::fs::read(&path) else { return };
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            if download(&name, &bytes).is_none() {
-                log::error!("{name} could not be offered as a download");
-            }
-        };
-        let path = path.to_path_buf();
-        if new && let Err(e) = after(0, move || offer(path)) {
-            log::error!("no download: {e}");
-        }
+    std::fs::hand_over_with(|path, bytes| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        download(&name, bytes).ok_or_else(|| io::Error::other("the browser didn't take the download"))
     });
 }
 
@@ -269,7 +249,8 @@ fn download(name: &str, bytes: &[u8]) -> Option<()> {
     a.set_download(name);
     a.click();
     // Not at once: the browser may not have begun to read it.
-    after(60_000, move || drop(Url::revoke_object_url(&url))).ok()
+    let _ = after(60_000, move || drop(Url::revoke_object_url(&url)));
+    Some(())
 }
 
 /// A finger is the main pointer.

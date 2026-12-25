@@ -67,9 +67,11 @@ installer may still be passed on: the GPL keeps us responsible for that source.
 The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download) finds a
 published release or nightly by itself: nothing to update there.
 
-Publishing a release (not a nightly) also builds the website again (`pages.yml`), with the web
-planner and web demo of the latest release that has their zips. MCS's releases stopped making them
-with the React app, so the site goes out without them until the browser build of the new one ships.
+A release carries the web planner and the web demo (`build.yml`, `scripts/build-web.mjs`). Publishing
+one (not a nightly) also builds the website again (`pages.yml`), but the planner and demo on it stay
+those of 0.10.0 until the repository variable `WEB_RELEASE` names another release, or `latest`.
+`planner-image.yml` builds and tests the web planner's container image; it publishes it only when the
+repository variable `PUBLISH_PLANNER_IMAGE` is `true`.
 
 ## Nightly builds
 

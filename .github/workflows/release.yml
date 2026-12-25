@@ -167,6 +167,10 @@ jobs:
           path: assets
       - uses: actions/download-artifact@v8
         with:
+          name: web
+          path: assets/web
+      - uses: actions/download-artifact@v8
+        with:
           name: sitl-version
       - name: Release notes
         env:
@@ -182,6 +186,8 @@ jobs:
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`; the command is \`mcs-gcs\` (\`mcs\` up to 0.10.0, which Mono also has). No simulators yet."
             echo "- **macOS**: builds are temporarily paused."
+            echo "- **Web planner**: \`mcs-web-planner-${VERSION}.zip\`, the MISSION screen in a browser (serve the folder from any web server)."
+            echo "- **Web demo**: \`mcs-web-demo-${VERSION}.zip\`, MCS in a browser with a simulated plane (no vehicle, made-up data)."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo
@@ -208,6 +214,7 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
+            assets/web/*.zip
 
       - name: The release app's token
         if: ${{ !inputs.dry_run }}
@@ -301,7 +308,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, portable/, deb/, rpm/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, portable/, deb/, rpm/, web/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           if [ "$PRERELEASE" = "true" ]; then

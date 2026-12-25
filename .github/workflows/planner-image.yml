@@ -1,0 +1,143 @@
+# The web planner's container image (docker/planner.Dockerfile), published to GitHub's registry
+# as ghcr.io/mat-map-lab/mcs-planner:<version> (and :latest for the latest release) when a
+# release is published (release.yml publishes it with the release app's token, which fires
+# `release`).
+# Published only once the repository variable PUBLISH_PLANNER_IMAGE is "true"; until then a release's
+# image is built and tested, no more. Nightlies (prereleases) get no image. Run by hand on main
+# ("planner-image", Run workflow) to build a release's image again. Pull requests that change the
+# image build and test it, unpublished.
+#
+# The image is attested like the release packages (actions/attest-build-provenance).
+#
+# Two jobs, so a pull request never holds a token that can write: `image` builds and tests with
+# read access only; `publish` (releases and runs by hand) pushes the image `image` tested and has
+# the registry and attestation permissions.
+name: planner-image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (e.g. v0.1.2); empty = the latest release"
+        required: false
+  pull_request:
+    paths: ["docker/**", ".dockerignore", "crates/mcs-serve/**", "scripts/build-web.mjs", "packaging/web/**", ".github/workflows/planner-image.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planner-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and test the image
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.release.outputs.image }}
+      version: ${{ steps.release.outputs.version }}
+      latest: ${{ steps.release.outputs.latest }}
+    steps:
+      - name: Which release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          case "$EVENT" in
+            pull_request) tag="" ;;
+            release) tag="$RELEASE_TAG" ;;
+            *) tag="${INPUT_TAG:-$(gh release view --json tagName --jq .tagName)}" ;;
+          esac
+          latest=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          # :latest only moves with the latest release (not when an older one is built again).
+          echo "latest=$([ -n "$tag" ] && [ "$tag" = "$latest" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/mcs-planner" >> "$GITHUB_OUTPUT"
+          echo "building: ${tag:-this pull request} (latest release: ${latest:-none})"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+      - name: Build
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version || 'pr' }}
+        run: |
+          if [ ! -f docker/planner.Dockerfile ]; then
+            echo "::error::$TAG has no docker/planner.Dockerfile: releases before the image have none"
+            exit 1
+          fi
+          docker build -f docker/planner.Dockerfile --build-arg VERSION="$VERSION" -t mcs-planner:ci .
+      # 127.0.0.1 only, as every test (.agents/skills/mcs-tests/SKILL.md).
+      - name: Test (the page, its WebAssembly, a path outside the folder)
+        run: |
+          docker run -d --name planner -p 127.0.0.1:8080:8080 mcs-planner:ci
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/ > index.html && break; sleep 0.5; done
+          grep -q 'data-mcs="planner"' index.html
+          js=$(grep -o 'mcs-[0-9a-f]*\.js' index.html | head -1)
+          wasm=$(grep -o 'mcs-[0-9a-f]*\.wasm' index.html | head -1)
+          test -n "$js" && test -n "$wasm"
+          curl -sf "http://127.0.0.1:8080/$js" > /dev/null
+          test "$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:8080/$wasm")" = "application/wasm"
+          test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is http://127.0.0.1:8080/../etc/passwd)" = "404"
+          curl -sf http://127.0.0.1:8080/THIRD-PARTY-NOTICES.txt > /dev/null
+          docker rm -f planner
+      - name: Save the image for publishing
+        if: ${{ github.event_name != 'pull_request' }}
+        run: docker save mcs-planner:ci | gzip > mcs-planner.tar.gz
+      - if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: mcs-planner.tar.gz
+          retention-days: 1
+
+  publish:
+    name: Publish the image
+    if: ${{ vars.PUBLISH_PLANNER_IMAGE == 'true' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    needs: [image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Publish
+        id: push
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          VERSION: ${{ needs.image.outputs.version }}
+          LATEST: ${{ needs.image.outputs.latest }}
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          gunzip -c mcs-planner.tar.gz | docker load
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker tag mcs-planner:ci "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+          if [ "$LATEST" = true ]; then
+            docker tag mcs-planner:ci "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.image.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

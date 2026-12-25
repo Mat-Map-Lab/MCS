@@ -7,13 +7,14 @@
 // mcs-web-<planner | demo>-<version>.zip. `--dev`: quick to build, slow and large. Needs the Rust
 // target wasm32-unknown-unknown and `wasm-bindgen` in the version of Cargo.lock (WASM_BINDGEN: its path):
 //
-//   cargo install --locked wasm-bindgen-cli@<version>
+//   cargo install --locked "wasm-bindgen-cli@$(node scripts/wasm-bindgen-version.mjs)"
 //
 // To see one: MCS_SERVE_DIR=target/web/planner MCS_SERVE_ADDR=127.0.0.1:8080 cargo run -p mcs-serve
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { wasmBindgenVersion } from "./wasm-bindgen-version.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const APPS = {
@@ -36,8 +37,7 @@ const output = (cmd, a) => execFileSync(cmd, a, { cwd: ROOT, encoding: "utf8", m
 
 const meta = JSON.parse(output("cargo", ["metadata", "--format-version", "1", "--no-deps", "--locked"]));
 const version = meta.packages.find((p) => p.name === "mcs").version;
-const lock = fs.readFileSync(path.join(ROOT, "Cargo.lock"), "utf8");
-const wanted = /name = "wasm-bindgen"\r?\nversion = "([^"]+)"/.exec(lock)?.[1] ?? fail("no wasm-bindgen in Cargo.lock");
+const wanted = wasmBindgenVersion(path.join(ROOT, "Cargo.lock"));
 const bindgen = process.env.WASM_BINDGEN ?? "wasm-bindgen";
 let found = "";
 try {

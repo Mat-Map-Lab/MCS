@@ -46,5 +46,7 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
 ## Releases
 `RELEASING.md` (still describes the Tauri build in places); the workflows are the truth:
 `.github/workflows/release.yml` (one Run workflow) uses `build.yml`; `nightly.yml` keeps one rolling
-prerelease. Both attest the packages. `site/` only links them. Never publish, tag or run a release
+prerelease. Both attest the packages. Two repository variables hold back the browser build:
+`WEB_RELEASE` (a tag or `latest`; unset, the website keeps 0.10.0's planner and demo, `pages.yml`) and
+`PUBLISH_PLANNER_IMAGE` (`true` publishes the planner's container, `planner-image.yml`). `site/` only links them. Never publish, tag or run a release
 yourself unless the user asks.

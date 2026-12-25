@@ -2,9 +2,9 @@
 # a PR that changes the packaging (check.yml calls it), with
 # scripts/package.mjs: the Windows installer and portable zip with the bundled SITL simulators, the
 # Cygwin source packages the GPL / LGPL requires beside them, and the Linux .deb and .rpm. macOS builds
-# are temporarily paused.
-# Uploads them as the artifacts `windows`, `linux` and `sitl-version` (VERSION.txt, for the notes) of
-# the calling run.
+# are temporarily paused. Also the web planner and the web demo (scripts/build-web.mjs), a zip each.
+# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the notes)
+# of the calling run.
 #
 # The Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
 # bundle), so they need no source packages.
@@ -165,6 +165,66 @@ jobs:
           path: |
             target/package/deb/*.deb
             target/package/rpm/*.rpm
+
+  web:
+    name: Web planner and demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Of a trial too: its size is what is looked at.
+      CARGO_PROFILE_DIST_LTO: fat
+      CARGO_PROFILE_DIST_CODEGEN_UNITS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - id: bindgen
+        run: echo "version=$(node scripts/wasm-bindgen-version.mjs)" >> "$GITHUB_OUTPUT"
+      # A few MB: kept from any run, it takes two minutes to build.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: tool
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-ubuntu-${{ steps.bindgen.outputs.version }}
+      - name: wasm-bindgen
+        if: ${{ steps.tool.outputs.cache-hit != 'true' }}
+        run: cargo install --locked "wasm-bindgen-cli@${{ steps.bindgen.outputs.version }}"
+      - name: Version
+        if: ${{ inputs.version != '' || inputs.trial }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/set-version.mjs "${VERSION:-next}"
+      - name: Build
+        run: node scripts/build-web.mjs --zip
+      - name: What a browser downloads
+        run: |
+          {
+            echo "| Web planner and demo | bytes | gzipped |"
+            echo "|---|---|---|"
+            for f in target/web/planner/*.wasm target/web/planner/*.js; do
+              echo "| $(basename "$f") | $(stat -c %s "$f") | $(gzip -9c "$f" | wc -c) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Both start in a browser
+        run: |
+          node scripts/try-web.mjs target/web/planner planner.png
+          node scripts/try-web.mjs target/web/demo demo.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: web-pictures
+          path: "*.png"
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          if-no-files-found: error
+          path: target/package/web/*.zip
 
   macos:
     name: macOS app (${{ matrix.name }})

@@ -139,7 +139,7 @@ fn is_in(id: &str, e: Edition) -> bool {
     match e {
         Edition::Desktop => true,
         Edition::Planner => ["settings", "confirm"].contains(&id),
-        Edition::Demo => ["settings", "confirm", "actions"].contains(&id),
+        Edition::Demo => ["settings", "confirm", "actions", "hud"].contains(&id),
     }
 }
 
