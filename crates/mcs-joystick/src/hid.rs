@@ -18,6 +18,11 @@
 //!   moves is asked for its state once when opened (`HidD_GetInputReport`; not every device
 //!   answers: then it counts as not heard until its first report). A failed read means the device
 //!   went (unplugged): it reads as gone.
+//! - A device may split its axes and buttons over several reports, each sent on its own
+//!   ([`Reports`]): one changes nothing the others told, and an axis no report has brought yet is
+//!   unread ([`PadState::unread`]), not centered.
+
+use std::collections::BTreeMap;
 
 use crate::pad::{AxisInfo, AxisKind, PadInfo, PadKind, PadState};
 
@@ -55,7 +60,19 @@ pub struct Range {
 impl Range {
     pub fn new(min: i32, max: i32, bits: u16) -> Range {
         let bits = bits.clamp(1, 32);
-        if max > min { Range { min: min as i64, max: max as i64, bits } } else { Range { min: 0, max: (1i64 << bits) - 1, bits } }
+        if max > min {
+            Range {
+                min: min as i64,
+                max: max as i64,
+                bits,
+            }
+        } else {
+            Range {
+                min: 0,
+                max: (1i64 << bits) - 1,
+                bits,
+            }
+        }
     }
 
     /// The raw field (HidP_GetUsageValue gives it unsigned) as its logical value.
@@ -99,7 +116,11 @@ pub fn axis_infos(kinds: &[AxisKind]) -> Vec<AxisInfo> {
             let total = kinds.iter().filter(|x| *x == k).count();
             let nth = kinds[..i].iter().filter(|x| *x == k).count() + 1;
             let name = if total > 1 { format!("{} {nth}", k.label()) } else { k.label().to_string() };
-            AxisInfo { name, lever: k.lever(), kind: Some(*k) }
+            AxisInfo {
+                name,
+                lever: k.lever(),
+                kind: Some(*k),
+            }
         })
         .collect()
 }
@@ -123,16 +144,29 @@ pub fn button_names(usages: &[u16], hats: usize) -> Vec<String> {
 /// A device's id: vendor and product, with its serial number when it has one; `#2`, `#3` for
 /// more of the same without one (`taken`: the ids already used).
 pub fn device_id(vendor: u16, product: u16, serial: &str, taken: &[String]) -> String {
-    let base = if serial.is_empty() { format!("hid:{vendor:04x}:{product:04x}") } else { format!("hid:{vendor:04x}:{product:04x}:{serial}") };
+    let base = if serial.is_empty() {
+        format!("hid:{vendor:04x}:{product:04x}")
+    } else {
+        format!("hid:{vendor:04x}:{product:04x}:{serial}")
+    };
     if !taken.contains(&base) {
         return base;
     }
-    (2..).map(|n| format!("{base}#{n}")).find(|id| !taken.contains(id)).expect("some number is free")
+    (2..)
+        .map(|n| format!("{base}#{n}"))
+        .find(|id| !taken.contains(id))
+        .expect("some number is free")
 }
 
 /// The descriptor-derived description of a device, before it is read.
 pub fn pad_info(id: String, name: String, axes: &[AxisKind], buttons: &[u16], hats: usize) -> PadInfo {
-    PadInfo { id, name, kind: PadKind::Joystick, axes: axis_infos(axes), buttons: button_names(buttons, hats) }
+    PadInfo {
+        id,
+        name,
+        kind: PadKind::Joystick,
+        axes: axis_infos(axes),
+        buttons: button_names(buttons, hats),
+    }
 }
 
 /// Devices with a stick (X and Y axes) first, so the first one, the default for a new setup, is
@@ -149,6 +183,55 @@ pub enum Reading {
     Live(PadState),
     /// Unplugged, or a read failed.
     Gone,
+}
+
+/// A device's state, put together from its reports. A new one each time the device is opened:
+/// nothing is known of it then.
+pub struct Reports {
+    state: PadState,
+    /// How many of the buttons are the Button page's; the hats' come after them.
+    buttons: usize,
+    /// The buttons held, by the id of the report that said so.
+    held: BTreeMap<u8, Vec<usize>>,
+}
+
+impl Reports {
+    pub fn new(axes: usize, buttons: usize, hats: usize) -> Reports {
+        let state = PadState {
+            axes: vec![0.0; axes],
+            buttons: vec![false; buttons + 4 * hats],
+            unread: (0..axes).filter_map(|i| u8::try_from(i).ok()).collect(),
+        };
+        Reports {
+            state,
+            buttons,
+            held: BTreeMap::new(),
+        }
+    }
+
+    pub fn state(&self) -> &PadState {
+        &self.state
+    }
+
+    pub fn axis(&mut self, i: usize, value: f32) {
+        self.state.axes[i] = value;
+        self.state.unread.retain(|u| usize::from(*u) != i);
+    }
+
+    /// A hat, whose four buttons begin at `first`.
+    pub fn hat(&mut self, first: usize, held: [bool; 4]) {
+        self.state.buttons[first..first + 4].copy_from_slice(&held);
+    }
+
+    /// The buttons report `id` says are held, of those it carries.
+    pub fn buttons(&mut self, id: u8, held: Vec<usize>) {
+        self.held.insert(id, held);
+        let pressed = &mut self.state.buttons[..self.buttons];
+        pressed.fill(false);
+        for i in self.held.values().flatten() {
+            pressed[*i] = true;
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -188,7 +271,7 @@ mod windows {
     use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
     use windows_sys::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
-    use super::{Range, Reading, axis_kind, device_id, flip, pad_info};
+    use super::{Range, Reading, Reports, axis_kind, device_id, flip, pad_info};
     use crate::pad::{AxisKind, PadInfo, PadState};
 
     /// Every HID game controller on the PC, each read by its own thread.
@@ -219,7 +302,8 @@ mod windows {
     impl Hid {
         pub fn scan(&mut self) -> Vec<PadInfo> {
             let paths = interface_paths();
-            self.devices.retain(|d| paths.contains(&d.path) && !matches!(*d.reading.lock().unwrap_or_else(|p| p.into_inner()), Reading::Gone));
+            self.devices
+                .retain(|d| paths.contains(&d.path) && !matches!(*d.reading.lock().unwrap_or_else(|p| p.into_inner()), Reading::Gone));
             self.skip.retain(|p| paths.contains(p));
             for path in paths {
                 if self.skip.contains(&path) || self.devices.iter().any(|d| d.path == path) {
@@ -228,7 +312,13 @@ mod windows {
                 let taken: Vec<String> = self.devices.iter().map(|d| d.info.id.clone()).collect();
                 match open(&path, &taken) {
                     Opened::Device(d) => {
-                        log::info!("joystick: found {} ({}, {} axes, {} buttons)", d.info.name, d.info.id, d.info.axes.len(), d.info.buttons.len());
+                        log::info!(
+                            "joystick: found {} ({}, {} axes, {} buttons)",
+                            d.info.name,
+                            d.info.id,
+                            d.info.axes.len(),
+                            d.info.buttons.len()
+                        );
                         self.devices.push(d);
                     }
                     Opened::NotAController => {
@@ -256,19 +346,33 @@ mod windows {
         for _ in 0..3 {
             let mut len = 0u32;
             // SAFETY: plain out-parameter; the GUID is a static.
-            if unsafe { CM_Get_Device_Interface_List_SizeW(&mut len, &GUID_DEVINTERFACE_HID, std::ptr::null(), CM_GET_DEVICE_INTERFACE_LIST_PRESENT) } != CR_SUCCESS {
+            if unsafe { CM_Get_Device_Interface_List_SizeW(&mut len, &GUID_DEVINTERFACE_HID, std::ptr::null(), CM_GET_DEVICE_INTERFACE_LIST_PRESENT) }
+                != CR_SUCCESS
+            {
                 return Vec::new();
             }
             let mut buf = vec![0u16; len.max(1) as usize];
             // SAFETY: `buf` holds `len` UTF-16 units, as the call is told.
-            let r = unsafe { CM_Get_Device_Interface_ListW(&GUID_DEVINTERFACE_HID, std::ptr::null(), buf.as_mut_ptr(), len, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) };
+            let r = unsafe {
+                CM_Get_Device_Interface_ListW(
+                    &GUID_DEVINTERFACE_HID,
+                    std::ptr::null(),
+                    buf.as_mut_ptr(),
+                    len,
+                    CM_GET_DEVICE_INTERFACE_LIST_PRESENT,
+                )
+            };
             if r == CR_BUFFER_SMALL {
                 continue; // A device came in between the two calls.
             }
             if r != CR_SUCCESS {
                 return Vec::new();
             }
-            return buf.split(|c| *c == 0).filter(|s| !s.is_empty()).map(|s| s.iter().copied().chain([0]).collect()).collect();
+            return buf
+                .split(|c| *c == 0)
+                .filter(|s| !s.is_empty())
+                .map(|s| s.iter().copied().chain([0]).collect())
+                .collect();
         }
         Vec::new()
     }
@@ -297,7 +401,17 @@ mod windows {
 
     fn create(path: &[u16], access: u32, flags: u32) -> Option<Handle> {
         // SAFETY: `path` ends in 0.
-        let h = unsafe { CreateFileW(path.as_ptr(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, std::ptr::null(), OPEN_EXISTING, flags, std::ptr::null_mut()) };
+        let h = unsafe {
+            CreateFileW(
+                path.as_ptr(),
+                access,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                flags,
+                std::ptr::null_mut(),
+            )
+        };
         (h != INVALID_HANDLE_VALUE && !h.is_null()).then_some(Handle(h))
     }
 
@@ -339,7 +453,7 @@ mod windows {
         /// The report ids the device uses (just 0 when it has none).
         reports: Vec<u8>,
         axes: usize,
-        total_buttons: usize,
+        hats: usize,
         report_len: usize,
     }
 
@@ -367,19 +481,27 @@ mod windows {
             return Opened::NotAController;
         }
         let Some(layout) = layout(&pp, &caps) else { return Opened::NotAController };
-        let mut attrs = HIDD_ATTRIBUTES { Size: size_of::<HIDD_ATTRIBUTES>() as u32, ..Default::default() };
+        let mut attrs = HIDD_ATTRIBUTES {
+            Size: size_of::<HIDD_ATTRIBUTES>() as u32,
+            ..Default::default()
+        };
         // SAFETY: an open HID handle and a sized struct.
         unsafe { HidD_GetAttributes(h.0, &mut attrs) };
         // SAFETY: buffers sized as told (wide_string).
         let name = wide_string(|b, n| unsafe { HidD_GetProductString(h.0, b, n) });
         let serial = wide_string(|b, n| unsafe { HidD_GetSerialNumberString(h.0, b, n) });
-        let name = if name.is_empty() { format!("Game controller {:04X}:{:04X}", attrs.VendorID, attrs.ProductID) } else { name };
+        let name = if name.is_empty() {
+            format!("Game controller {:04X}:{:04X}", attrs.VendorID, attrs.ProductID)
+        } else {
+            name
+        };
         let id = device_id(attrs.VendorID, attrs.ProductID, &serial, taken);
         let kinds: Vec<AxisKind> = layout_kinds(&layout);
-        let hats = layout.fields.iter().filter(|f| matches!(f.to, Slot::Hat(_))).count();
-        let info = pad_info(id, name, &kinds, &layout.buttons, hats);
+        let info = pad_info(id, name, &kinds, &layout.buttons, layout.hats);
         drop(h);
-        let Some(reader) = create(path, GENERIC_READ, FILE_FLAG_OVERLAPPED) else { return Opened::Failed };
+        let Some(reader) = create(path, GENERIC_READ, FILE_FLAG_OVERLAPPED) else {
+            return Opened::Failed;
+        };
         let reading = Arc::new(Mutex::new(Reading::Waiting));
         let quit = Arc::new(AtomicBool::new(false));
         let (r, q) = (reading.clone(), quit.clone());
@@ -395,7 +517,13 @@ mod windows {
         if thread.is_none() {
             return Opened::Failed;
         }
-        Opened::Device(Device { path: path.to_vec(), info, reading, quit, thread })
+        Opened::Device(Device {
+            path: path.to_vec(),
+            info,
+            reading,
+            quit,
+            thread,
+        })
     }
 
     /// The axis kinds in axis-index order.
@@ -430,7 +558,13 @@ mod windows {
         let mut hats: Vec<(u8, u16, u16, Range)> = Vec::new();
         for c in &vcaps {
             // SAFETY: the union member IsRange says is valid.
-            let (lo, hi) = unsafe { if c.IsRange != 0 { (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax) } else { (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage) } };
+            let (lo, hi) = unsafe {
+                if c.IsRange != 0 {
+                    (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax)
+                } else {
+                    (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage)
+                }
+            };
             let range = Range::new(c.LogicalMin, c.LogicalMax, c.BitSize);
             for usage in lo..=hi {
                 if c.UsagePage == 0x01 && usage == 0x39 {
@@ -445,7 +579,13 @@ mod windows {
         let mut button_reports: Vec<u8> = Vec::new();
         for c in bcaps.iter().filter(|c| c.UsagePage == 0x09) {
             // SAFETY: as above.
-            let (lo, hi) = unsafe { if c.IsRange != 0 { (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax) } else { (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage) } };
+            let (lo, hi) = unsafe {
+                if c.IsRange != 0 {
+                    (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax)
+                } else {
+                    (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage)
+                }
+            };
             buttons.extend(lo..=hi);
             button_reports.push(c.ReportID);
         }
@@ -459,17 +599,31 @@ mod windows {
         let mut fields: Vec<Field> = axes
             .iter()
             .enumerate()
-            .map(|(i, a)| Field { page: a.0, usage: a.1, report: a.2, link: a.3, range: a.4, to: Slot::Axis(i, axis_kind(a.0, a.1).is_some_and(flip)) })
+            .map(|(i, a)| Field {
+                page: a.0,
+                usage: a.1,
+                report: a.2,
+                link: a.3,
+                range: a.4,
+                to: Slot::Axis(i, axis_kind(a.0, a.1).is_some_and(flip)),
+            })
             .collect();
         for (h, hat) in hats.iter().enumerate() {
-            fields.push(Field { page: 0x01, usage: hat.2, report: hat.0, link: hat.1, range: hat.3, to: Slot::Hat(buttons.len() + 4 * h) });
+            fields.push(Field {
+                page: 0x01,
+                usage: hat.2,
+                report: hat.0,
+                link: hat.1,
+                range: hat.3,
+                to: Slot::Hat(buttons.len() + 4 * h),
+            });
         }
         let mut reports: Vec<u8> = fields.iter().map(|f| f.report).chain(button_reports.iter().copied()).collect();
         reports.sort_unstable();
         reports.dedup();
         Some(Layout {
             axes: axes.len(),
-            total_buttons: buttons.len() + 4 * hats.len(),
+            hats: hats.len(),
             fields,
             buttons,
             button_reports,
@@ -479,7 +633,7 @@ mod windows {
     }
 
     /// Decode one input report into `s`: only the fields that report carries.
-    fn apply(l: &Layout, pp: &Preparsed, report: &mut [u8], s: &mut PadState) {
+    fn apply(l: &Layout, pp: &Preparsed, report: &mut [u8], s: &mut Reports) {
         let id = report.first().copied().unwrap_or(0);
         let len = report.len() as u32;
         for f in l.fields.iter().filter(|f| f.report == id) {
@@ -489,8 +643,8 @@ mod windows {
                 continue;
             }
             match f.to {
-                Slot::Axis(i, flipped) => s.axes[i] = if flipped { -f.range.axis(raw) } else { f.range.axis(raw) },
-                Slot::Hat(b) => s.buttons[b..b + 4].copy_from_slice(&f.range.hat(raw)),
+                Slot::Axis(i, flipped) => s.axis(i, if flipped { -f.range.axis(raw) } else { f.range.axis(raw) }),
+                Slot::Hat(b) => s.hat(b, f.range.hat(raw)),
             }
         }
         if l.button_reports.contains(&id) {
@@ -498,21 +652,14 @@ mod windows {
             let mut n = usages.len() as u32;
             // SAFETY: as above; `usages` holds `n` entries.
             if unsafe { HidP_GetUsages(HidP_Input, 0x09, 0, usages.as_mut_ptr(), &mut n, pp.0, report.as_mut_ptr(), len) } == HIDP_STATUS_SUCCESS {
-                for b in &mut s.buttons[..l.buttons.len()] {
-                    *b = false;
-                }
-                for u in &usages[..n as usize] {
-                    if let Ok(i) = l.buttons.binary_search(u) {
-                        s.buttons[i] = true;
-                    }
-                }
+                s.buttons(id, usages[..n as usize].iter().filter_map(|u| l.buttons.binary_search(u).ok()).collect());
             }
         }
     }
 
     fn read_loop(h: &Handle, pp: &Preparsed, l: &Layout, reading: &Mutex<Reading>, quit: &AtomicBool) {
         let set = |r: Reading| *reading.lock().unwrap_or_else(|p| p.into_inner()) = r;
-        let mut state = PadState { axes: vec![0.0; l.axes], buttons: vec![false; l.total_buttons] };
+        let mut reports = Reports::new(l.axes, l.buttons.len(), l.hats);
         let mut buf = vec![0u8; l.report_len.max(1)];
         // The state now, for a device that only reports changes.
         let mut heard = false;
@@ -521,12 +668,12 @@ mod windows {
             buf[0] = *id;
             // SAFETY: `buf` is one input report long.
             if unsafe { HidD_GetInputReport(h.0, buf.as_mut_ptr().cast(), buf.len() as u32) } != 0 {
-                apply(l, pp, &mut buf, &mut state);
+                apply(l, pp, &mut buf, &mut reports);
                 heard = true;
             }
         }
         if heard {
-            set(Reading::Live(state.clone()));
+            set(Reading::Live(reports.state().clone()));
         }
         // SAFETY: an unnamed manual-reset event, closed below.
         let event = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
@@ -535,7 +682,10 @@ mod windows {
         }
         let event = Handle(event);
         while !quit.load(Ordering::Relaxed) {
-            let mut ov = OVERLAPPED { hEvent: event.0, ..Default::default() };
+            let mut ov = OVERLAPPED {
+                hEvent: event.0,
+                ..Default::default()
+            };
             let mut got = 0u32;
             // SAFETY: `buf` and `ov` outlive the read: it is waited for (or cancelled and waited
             // for) before either is touched again.
@@ -562,8 +712,8 @@ mod windows {
                 return; // Unplugged.
             }
             if got as usize == buf.len() {
-                apply(l, pp, &mut buf, &mut state);
-                set(Reading::Live(state.clone()));
+                apply(l, pp, &mut buf, &mut reports);
+                set(Reading::Live(reports.state().clone()));
             }
         }
     }
@@ -607,12 +757,65 @@ mod tests {
     }
 
     #[test]
+    fn a_report_changes_only_what_it_carries() {
+        // Two axes, buttons 0 to 3, a hat (4 to 7). Report 1: axis 0, buttons 0 and 1, the hat;
+        // report 2: axis 1, buttons 2 and 3.
+        let mut r = Reports::new(2, 4, 1);
+        let held = |r: &Reports| r.state().buttons.iter().enumerate().filter(|b| *b.1).map(|b| b.0).collect::<Vec<_>>();
+        assert_eq!((r.state().unread.as_slice(), held(&r)), (&[0, 1][..], vec![]));
+        r.axis(0, 0.5);
+        r.buttons(1, vec![0]);
+        r.hat(4, [true, false, false, false]);
+        assert!(r.state().is_read(0) && !r.state().is_read(1), "report 2 hasn't come");
+        r.axis(1, -1.0);
+        r.buttons(2, vec![3]);
+        assert_eq!(r.state().axes, [0.5, -1.0]);
+        assert!(r.state().unread.is_empty());
+        assert_eq!(held(&r), [0, 3, 4], "report 1's are still held");
+        r.buttons(1, vec![1]);
+        assert_eq!(held(&r), [1, 3, 4]);
+        r.buttons(2, vec![]);
+        r.hat(4, [false; 4]);
+        assert_eq!(held(&r), [1]);
+        // A button both carry is held while either says so.
+        r.buttons(2, vec![1]);
+        r.buttons(1, vec![]);
+        assert_eq!(held(&r), [1]);
+        r.buttons(2, vec![]);
+        assert!(held(&r).is_empty());
+        // Opened again: nothing is known of it.
+        assert_eq!(Reports::new(2, 4, 1).state().unread, [0, 1]);
+    }
+
+    #[test]
+    fn a_device_with_one_report_is_read_whole() {
+        let mut r = Reports::new(2, 2, 0);
+        for (x, held) in [(0.25, vec![0, 1]), (0.5, vec![1]), (0.0, vec![])] {
+            r.axis(0, x);
+            r.axis(1, -x);
+            r.buttons(0, held.clone());
+            let s = r.state();
+            assert_eq!((s.axes.as_slice(), s.unread.is_empty()), (&[x, -x][..], true));
+            assert_eq!(s.buttons, [held.contains(&0), held.contains(&1)]);
+        }
+    }
+
+    #[test]
     fn names_ids_and_flipped_axes() {
-        let info = pad_info("hid:231d:0200".into(), "VKBsim Gladiator".into(), &[AxisKind::X, AxisKind::Y, AxisKind::Rz, AxisKind::Slider, AxisKind::Slider], &[1, 2, 3], 1);
+        let info = pad_info(
+            "hid:231d:0200".into(),
+            "VKBsim Gladiator".into(),
+            &[AxisKind::X, AxisKind::Y, AxisKind::Rz, AxisKind::Slider, AxisKind::Slider],
+            &[1, 2, 3],
+            1,
+        );
         let names: Vec<&str> = info.axes.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["X axis", "Y axis", "Z rotation (twist)", "Slider 1", "Slider 2"]);
         assert!(info.axes[3].lever && !info.axes[2].lever);
-        assert_eq!(info.buttons, ["Button 1", "Button 2", "Button 3", "Hat up", "Hat right", "Hat down", "Hat left"]);
+        assert_eq!(
+            info.buttons,
+            ["Button 1", "Button 2", "Button 3", "Hat up", "Hat right", "Hat down", "Hat left"]
+        );
         assert!(flip(AxisKind::Y) && !flip(AxisKind::X));
         assert_eq!(device_id(0x231d, 0x0126, "", &[]), "hid:231d:0126");
         let taken = vec!["hid:231d:0126".to_string()];
@@ -624,11 +827,26 @@ mod tests {
 
     #[test]
     fn a_stick_comes_before_pedals() {
-        let pedals = pad_info("hid:346e:1200".into(), "MOZA MRP Rudder Pedals".into(), &[AxisKind::Rx, AxisKind::Ry, AxisKind::Rz], &[], 0);
-        let stick = pad_info("hid:231d:0205".into(), "VKBsim Gladiator EVO L SEM".into(), &[AxisKind::X, AxisKind::Y, AxisKind::Z], &[1], 0);
+        let pedals = pad_info(
+            "hid:346e:1200".into(),
+            "MOZA MRP Rudder Pedals".into(),
+            &[AxisKind::Rx, AxisKind::Ry, AxisKind::Rz],
+            &[],
+            0,
+        );
+        let stick = pad_info(
+            "hid:231d:0205".into(),
+            "VKBsim Gladiator EVO L SEM".into(),
+            &[AxisKind::X, AxisKind::Y, AxisKind::Z],
+            &[1],
+            0,
+        );
         let throttle = pad_info("hid:1:1".into(), "Throttle".into(), &[AxisKind::Z], &[1], 0);
         let mut all = vec![pedals, throttle, stick];
         sticks_first(&mut all);
-        assert_eq!(all.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), ["VKBsim Gladiator EVO L SEM", "MOZA MRP Rudder Pedals", "Throttle"]);
+        assert_eq!(
+            all.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(),
+            ["VKBsim Gladiator EVO L SEM", "MOZA MRP Rudder Pedals", "Throttle"]
+        );
     }
 }

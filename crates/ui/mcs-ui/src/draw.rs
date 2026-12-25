@@ -172,6 +172,20 @@ pub fn line_height(size: f32) -> f32 {
     (size * 1.35).round()
 }
 
+/// The largest size, to half a point, at which `text` fits `room` in one line; never under `least`.
+pub fn fitted_size(ui: &Ui, text: &str, font: fn(f32) -> FontId, room: egui::Vec2, least: f32) -> f32 {
+    const PROBE: f32 = 20.0;
+    let size_at = |size: f32| ui.painter().layout_no_wrap(text.into(), font(size), Color32::WHITE).size();
+    let probe = size_at(PROBE);
+    let scale = (room.x / probe.x.max(1.0)).min(room.y / probe.y.max(1.0));
+    let mut size = ((PROBE * scale * 2.0).floor() / 2.0).clamp(least, 40.0_f32.max(least));
+    // Letters don't grow quite evenly.
+    while size > least && (size_at(size).x > room.x || size_at(size).y > room.y) {
+        size = (size - 0.5).max(least);
+    }
+    size
+}
+
 /// Every text that isn't scrolled or cut away, with where it is.
 pub fn each_text(shapes: &[ClippedShape], f: &mut dyn FnMut(&TextShape, Rect)) {
     fn look(s: &Shape, clip: Rect, f: &mut dyn FnMut(&TextShape, Rect)) {
@@ -274,6 +288,20 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fitted_line_fills_its_room() {
+        let mut hand = testing::Hand::new(400.0, 300.0);
+        hand.frame(Vec::new(), &mut |ui| {
+            for (text, x, y) in [("Auto", 104.0, 28.0), ("Reboot Vehicle", 104.0, 28.0), ("Set Loiter Radius", 70.0, 60.0)] {
+                let size = fitted_size(ui, text, FontId::proportional, egui::vec2(x, y), 8.0);
+                let at = |size| ui.painter().layout_no_wrap(text.into(), FontId::proportional(size), Color32::WHITE).size();
+                assert!(at(size).x <= x && at(size).y <= y, "{text}: {size}");
+                assert!(at(size + 1.5).x > x || at(size + 1.5).y > y, "{text}: {size} could be larger");
+            }
+            assert_eq!(fitted_size(ui, "Reboot Vehicle", FontId::proportional, egui::vec2(5.0, 5.0), 8.0), 8.0);
+        });
+    }
 
     #[test]
     fn broken_text_fits_its_width_and_keeps_its_words() {
