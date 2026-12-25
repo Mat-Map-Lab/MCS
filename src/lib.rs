@@ -233,6 +233,7 @@ impl App {
     fn new(cc: &eframe::CreationContext<'_>, o: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources, mut dock: Dock) -> Result<Self, String> {
         let rs = cc.wgpu_render_state.as_ref().ok_or("no GPU to draw the map with")?;
         let info = rs.adapter.get_info();
+        map_ui::edge_wrap::OFF.store(o.script.is_some(), std::sync::atomic::Ordering::Relaxed);
         let wake = cc.egui_ctx.clone();
         if let Some(f) = settings::file().filter(|_| o.bench.is_none()) {
             settings::open(&f);

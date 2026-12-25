@@ -622,6 +622,7 @@ impl MapView {
         w.selected = picked.or(w.selected);
         let dragging = !measuring && picked.is_none() && self.mission.edit(ui, response, plan, &space);
         if response.dragged() && !dragging {
+            map_ui::edge_wrap::on(response);
             let d = response.drag_delta();
             if d != Vec2::ZERO {
                 self.set_follow(false);
@@ -775,6 +776,9 @@ impl MapView {
         }
         let selected = w.selected;
         let drawn = self.drawn(w);
+        if response.dragged() && !editing {
+            map_ui::edge_wrap::on(response);
+        }
         let d = response.drag_delta();
         if d != Vec2::ZERO && !editing {
             if response.dragged_by(PointerButton::Primary) {

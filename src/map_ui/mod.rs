@@ -3,6 +3,7 @@
 
 pub mod controls;
 pub mod cursor;
+pub mod edge_wrap;
 pub mod fly_to;
 pub mod geo;
 pub mod guided;
