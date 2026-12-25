@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use eframe::egui::{self, Align2, Color32, FontId, Galley, Id, Rect, Stroke, Ui, Vec2, pos2, vec2};
+use eframe::egui::{self, Align2, Color32, FontId, Galley, Id, Rect, Stroke, TextStyle, Ui, Vec2, pos2, vec2};
 use mcs_logic::catalog;
 use mcs_logic::model::{ControlType, LogicControl, PressConfirm};
 use mcs_vehicle::vehicle::VehicleState;
@@ -58,8 +58,16 @@ pub fn ui(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&Veh
     draw(ui, link, c, size, v, None);
 }
 
-/// As a tile of the Actions tab: its name in one line of this size, like the tiles round it.
-pub fn tile(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: &VehicleState, font: f32) {
+/// The size at which `text` fills a tile in one line.
+fn one_line(ui: &Ui, text: &str, font: fn(f32) -> FontId, tile: Vec2) -> f32 {
+    crate::draw::fitted_size(ui, text, font, tile - vec2(8.0, 2.0), 8.0)
+}
+
+/// As a tile of the Actions tab: its name in one line, as large as fits, like the tiles round it.
+pub fn tile(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: &VehicleState) {
+    let font = one_line(ui, named(&c.name), theme::semibold, size);
+    // Its question starts from the same size.
+    ui.style_mut().text_styles.insert(TextStyle::Button, theme::bold(font));
     draw(ui, link, c, size, Some(v), Some(font));
 }
 
@@ -162,7 +170,8 @@ fn face(
     p.rect_filled(inside, 3.0, if o.is_some() { t.bg_raised } else { fill });
     if let Some(o) = o {
         let color = if o.ok { t.accent } else { t.danger };
-        let mut job = egui::text::LayoutJob::simple_singleline(o.short.clone(), theme::bold(11.0), color);
+        let size = line.map_or(11.0, |_| one_line(ui, &o.short, theme::bold, rect.size()));
+        let mut job = egui::text::LayoutJob::simple_singleline(o.short.clone(), theme::bold(size), color);
         job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 8.0);
         let g = p.layout_job(job);
         p.galley(rect.center() - g.size() / 2.0, g, color);

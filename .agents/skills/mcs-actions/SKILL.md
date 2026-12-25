@@ -14,6 +14,9 @@ tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions
 - **The grid is arranged only on a SETTINGS page, never on the panel (user requirement).** Rows are a
   normal button high and never grow (big stretched buttons were rejected); a panel too short
   shrinks them, so there is no scroll bar.
+- **A tile's text is as large as fits it** (user requirement: read in sunlight on a small laptop):
+  `Cell::fitted`, `draw::fitted_size`. A new tile uses them, never a fixed size; a field's
+  text keeps one size while typing (`WIDEST_NUMBER`).
 - **Presets** are by vehicle type; Main has every type no other preset has. The user's own buttons and
   switches and Joystick On / Off are tiles too; deleting a button takes its tiles off every preset.
 - **A new tile:** a `Kind` (saved by name: never rename one), a line in `TILE_DEFS`, its drawing in `tiles.rs`.
