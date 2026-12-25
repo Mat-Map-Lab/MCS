@@ -18,7 +18,7 @@ use std::sync::Arc;
 use eframe::egui::{self, Color32, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::{self as catalog, COMMANDS, Choice, FIELDS};
-use mcs_mission::missionfile::{LockAttr, SurveyPattern};
+use mcs_mission::missionfile::{LockAttr, Runway, SurveyPattern};
 
 use super::analysis::Analysis;
 use super::constraints::LegAttr;
@@ -28,7 +28,7 @@ use super::ground_check::{GroundCheckResult, Level};
 use super::survey_ui;
 use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
 use crate::coords::{self, Format};
-use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, has_altitude, has_position, is_vertex, list_rows};
+use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_vertex, list_rows};
 use crate::settings::Key as Setting;
 use crate::theme;
 use crate::units::{self, Quantity, Units, parse_number, trimmed};
@@ -69,6 +69,8 @@ enum Col {
     Pos,
     Alt,
     Frame,
+    /// The runway whose approach the waypoint is held on.
+    Runway,
     Actions,
     Gap,
     Leg,
@@ -91,6 +93,7 @@ impl Col {
             Self::Pos => "pos",
             Self::Alt => "alt",
             Self::Frame => "frame",
+            Self::Runway => "runway",
             Self::Dist => "dist",
             Self::Bearing => "bearing",
             Self::Angle => "aoc",
@@ -409,6 +412,23 @@ fn key_hash(of: impl Hash) -> u64 {
     h.finish()
 }
 
+/// The runway that sets this leg value, unless it is locked itself: the bearing between two
+/// waypoints held on its approach, and their climb angle on its glide path.
+fn set_by<'a>(plan: &'a Plan, i: usize, attr: LockAttr, legs: &[Option<geo::Leg>]) -> Option<&'a Runway> {
+    let rows = plan.rows();
+    let r = plan.runway_of(rows.get(i)?.runway?)?;
+    let from = legs.get(i).copied().flatten()?.from?;
+    if !matches!(attr, LockAttr::Bearing | LockAttr::Aoc) || rows[i].locks.contains(&attr) || rows.get(from)?.runway != Some(r.id) {
+        return None;
+    }
+    if attr == LockAttr::Bearing {
+        return Some(r);
+    }
+    // Both on the same end's, and neither past its aim point, where it is level.
+    let (a, b) = (plan.glide_at(r, from)?, plan.glide_at(r, i)?);
+    (a.end == b.end && a.before > -1.0 && b.before > -1.0).then_some(r)
+}
+
 fn has_location(it: &Item) -> bool {
     catalog::command(it.item.command).is_none_or(|c| c.has_location)
 }
@@ -439,6 +459,9 @@ impl Facts {
         }
         if kind != MissionKind::Fence {
             cols.extend([Col::Alt, Col::Frame]);
+        }
+        if mission && !plan.runways().is_empty() {
+            cols.push(Col::Runway);
         }
         cols.push(Col::Actions);
         if mission {
@@ -482,7 +505,7 @@ impl Facts {
         let locks = if mission {
             let all = [LockAttr::Pos, LockAttr::Alt, LockAttr::Dist, LockAttr::Bearing, LockAttr::Aoc];
             let count = |l| {
-                let can = (0..rows.len()).filter(|i| plan.can_lock(*i, l, &legs));
+                let can = (0..rows.len()).filter(|i| plan.can_lock(*i, l, &legs) && set_by(plan, *i, l, &legs).is_none());
                 can.fold((l, 0, 0), |(l, n, of), i| (l, n + usize::from(rows[i].locks.contains(&l)), of + 1))
             };
             all.map(count).to_vec()
@@ -631,7 +654,11 @@ impl Cx<'_> {
         let i = r.start;
         let Some(it) = rows.get(i) else { return Body::Blank };
         if col.is_leg() {
-            return self.leg_body(i, col, rows);
+            return match self.leg_body(i, col, rows) {
+                // Not for typing in: the runway sets it.
+                Body::Number(n) if self.implied(plan, line, col).is_some() => Body::Text(n.shown),
+                b => b,
+            };
         }
         if let Some(id) = it.survey {
             let survey = plan.survey_of(id);
@@ -680,7 +707,11 @@ impl Cx<'_> {
             Col::Lat | Col::Lon | Col::Pos if has_location(it) => self.position(col, m.x, m.y),
             Col::Alt if has_alt(it) => Body::Number(self.alt(m.z, m.frame)),
             Col::Frame if has_alt(it) => Body::Pick(frame_name(m.frame), false),
-            Col::Lat | Col::Lon | Col::Pos | Col::Alt | Col::Frame => Body::Na,
+            Col::Runway if can_hold(it) => {
+                let on = it.runway.and_then(|id| plan.runway_of(id));
+                Body::Pick(on.map_or("–".into(), |r| r.name.clone()), false)
+            }
+            Col::Lat | Col::Lon | Col::Pos | Col::Alt | Col::Frame | Col::Runway => Body::Na,
             _ => Body::Blank,
         }
     }
@@ -772,6 +803,22 @@ impl Cx<'_> {
         plan.can_lock(r.start, l, &self.facts.legs).then(|| plan.rows()[r.start].locks.contains(&l))
     }
 
+    /// Why a leg's value can't be changed: a runway sets it.
+    fn implied(&self, plan: &Plan, line: &Line, col: Col) -> Option<String> {
+        let (Line::Items(r), Some(l), true) = (line, col.lock(), self.is_mission()) else {
+            return None;
+        };
+        if l == LockAttr::Aoc && self.leg(r.start)?.angle.is_none() {
+            return None;
+        }
+        let name = &set_by(plan, r.start, l, &self.facts.legs)?.name;
+        Some(if l == LockAttr::Aoc {
+            format!("Set by {name}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach.")
+        } else {
+            format!("Set by {name}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.")
+        })
+    }
+
     /// A cell's tooltip.
     fn hint(&self, plan: &Plan, line: &Line, col: Col) -> String {
         let position = "Right-click to enter or copy the position as DMS, UTM or MGRS";
@@ -797,6 +844,9 @@ impl Cx<'_> {
         let rows = plan.doc(self.kind).rows();
         let Some(it) = rows.get(r.start) else { return String::new() };
         let ground = self.ground_marks(plan, r, col).map(|m| m.1);
+        if let Some(why) = self.implied(plan, line, col) {
+            return why;
+        }
         if col.is_leg() {
             return match (col, self.leg(r.start)) {
                 (Col::Leg, _) | (_, None) => String::new(),
@@ -896,6 +946,7 @@ impl Cx<'_> {
             Col::Pos => u.format.short().into(),
             Col::Alt => format!("Alt ({})", u.label(Quantity::Alt)),
             Col::Frame => "Frame".into(),
+            Col::Runway => "Runway".into(),
             Col::Leg => "Leg".into(),
             Col::Dist => format!("Dist ({})", u.label(Quantity::Dist)),
             Col::Bearing => "Bearing (°)".into(),
@@ -918,6 +969,7 @@ impl Cx<'_> {
                 "Position as {} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.",
                 self.units.format.short()
             ),
+            Col::Runway => "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway".into(),
             Col::Leg => "The leg's two waypoints".into(),
             Col::Dist => "Distance from the previous waypoint".into(),
             Col::Bearing => "Bearing from the previous waypoint (° true)".into(),
@@ -962,6 +1014,12 @@ impl Cx<'_> {
             Col::Lon if point => return plan.edit_point(Some(uid), None, Some(v), None, live),
             Col::Alt if point => return plan.edit_point(Some(uid), None, None, Some(alt(v)), live),
             Col::Command => plan.set_command(self.kind, uid, v as u16, live),
+            Col::Runway => {
+                // On a selected row: every selected one.
+                let sel = plan.selected();
+                let uids = if sel.contains(&uid) { sel.clone() } else { BTreeSet::from([uid]) };
+                return plan.hold_on_approach(&uids, (v >= 0.0).then_some(v as u32));
+            }
             _ => plan.update(self.kind, uid, live, |m| match col {
                 Col::Lat => m.x = v,
                 Col::Lon => m.y = v,

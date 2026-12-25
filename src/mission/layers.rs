@@ -29,6 +29,7 @@ const OF_PLAN: [Layer; 3] = [
     list("prally", "Rally points", None, "The plan's rally points (MISSION, the Mission panel)"),
 ];
 const SURVEYS: Layer = list("survey", "Survey areas", None, "The plan's survey areas (Survey)");
+const RUNWAYS: Layer = list("runway", "Runways", None, "The plan's runways and their approaches (RWY)");
 const STATIONS: Layer = list(
     "gcs",
     "Ground stations",
@@ -45,6 +46,7 @@ fn edited(mode: Mode) -> &'static [&'static str] {
         Mode::Fence => &["pfence"],
         Mode::Rally => &["prally"],
         Mode::Survey => &["survey", "pmission"],
+        Mode::Runway => &["runway", "pmission"],
         Mode::Overlay => &["kml"],
         Mode::Gcs => &["gcs"],
     }
@@ -103,6 +105,7 @@ pub struct Drawn {
     /// By `KINDS`: the vehicle's, the plan's.
     pub lists: [[bool; 2]; 3],
     pub surveys: bool,
+    pub runways: bool,
     pub gcs: bool,
     pub overlays: bool,
     /// Warnings where the mission comes near the ground.
@@ -115,6 +118,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         return Drawn {
             lists: [[true, false], [false; 2], [false; 2]],
             surveys: false,
+            runways: false,
             gcs: false,
             overlays: false,
             // It was flown already.
@@ -126,6 +130,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
     Drawn {
         lists: std::array::from_fn(|i| [on(&ON_VEHICLE[i]), on(&OF_PLAN[i])]),
         surveys: !flight && on(&SURVEYS),
+        runways: !flight && on(&RUNWAYS),
         gcs: !flight && on(&STATIONS),
         overlays: !flight && on(&OVERLAYS),
         marks: true,
@@ -162,6 +167,7 @@ pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, title: 
         layers.iter().for_each(|l| row(ui, l, flight, mode, hidden));
         if !flight && name == "Plan" {
             row(ui, &SURVEYS, flight, mode, hidden);
+            row(ui, &RUNWAYS, flight, mode, hidden);
             row(ui, &STATIONS, flight, mode, hidden);
         }
     }

@@ -30,10 +30,12 @@ use crate::heights::Heights;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
 use crate::mission::flown_path::flown_path;
-use crate::mission::geo::{LatLon, along_line, distance_m};
+use crate::mission::geo::{LatLon, along_line, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
 use crate::mission::jumps::{ExtraKind, leg_points};
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
+use crate::mission::runway;
+use crate::mission::runway_ui::DIMS;
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{block_start, path_of};
 use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
@@ -89,6 +91,7 @@ pub struct Show {
     pub surveys: bool,
     pub overlays: bool,
     pub gcs: bool,
+    pub runways: bool,
     /// Where the mission comes near the ground.
     pub marks: bool,
 }
@@ -102,6 +105,7 @@ impl Default for Show {
             surveys: true,
             overlays: true,
             gcs: true,
+            runways: true,
             marks: true,
         }
     }
@@ -118,12 +122,13 @@ enum P {
     Locked,
     Path,
     Extra,
+    Runways,
     /// No lines of their own: the path's points; tags and marks.
     Geometry,
     Pins,
     Marks,
 }
-const PARTS: usize = 11;
+const PARTS: usize = 12;
 
 #[derive(Default)]
 struct Part {
@@ -222,6 +227,9 @@ pub struct PlanLayer {
     fence_pins: Vec<Pin>,
     survey_pins: Vec<Pin>,
     pins: Vec<Pin>,
+    runway_pins: Vec<Pin>,
+    /// Where a held waypoint's distance to its runway is written: its number, m.
+    distances: Vec<(At, usize, f64)>,
     marks: Vec<Mark>,
     marks_of: Option<Arc<GroundCheckResult>>,
     /// The next piece of ground to look at again.
@@ -257,6 +265,8 @@ impl Default for PlanLayer {
             fence_pins: Vec::new(),
             survey_pins: Vec::new(),
             pins: Vec::new(),
+            runway_pins: Vec::new(),
+            distances: Vec::new(),
             marks: Vec::new(),
             marks_of: None,
             look: 0,
@@ -352,6 +362,10 @@ impl PlanLayer {
         self.part(P::Locked, key((g, z)), &now, Self::locked);
         self.part(P::Path, key((g, self.emphasis[0], of(quiet[0], zoomed))), &now, Self::path);
         self.part(P::Extra, key((g, of(!a.extra.is_empty(), zoomed))), &now, Self::extra);
+
+        let drawing = plan.runway_drawing.map(|p| (p.0.to_bits(), p.1.to_bits()));
+        let z = of(!plan.runways().is_empty(), zoomed);
+        self.part(P::Runways, key((all, mission, drawing, DIMS.get(), z)), &now, Self::runways);
 
         let ground = a.ground();
         if !self.marks_of.as_ref().is_some_and(|m| Arc::ptr_eq(m, &ground)) {
@@ -885,6 +899,57 @@ impl PlanLayer {
         }
     }
 
+    /// Each runway's line and the approach to each of its ends (dashed, out past the last waypoint
+    /// held there), the threshold of one being drawn, and the held waypoints' distances.
+    fn runways(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
+        const APPROACH: f32 = 1.6;
+        self.runway_pins.clear();
+        self.distances.clear();
+        if !self.show.runways || now.on_vehicle {
+            return Vec::new();
+        }
+        let line = |points: &[LatLon]| floor.drape(&great_circle_path(points));
+        let [mut approach, mut dims, mut strip] = [Pen::default(), Pen::default(), Pen::default()];
+        for r in now.plan.runways() {
+            let (held, ends, labels) = (now.plan.held_on(r), runway::ends(r), runway::end_labels(r));
+            for (end, at_end) in ends.into_iter().enumerate() {
+                approach.piece(line(&[at_end, runway::approach_start(r, end, &held)]));
+                let what = if end == 0 { "landing threshold" } else { "far end" };
+                self.runway_pins.push(Pin {
+                    at: at(at_end, floor.over(at_end)),
+                    kind: PinKind::RunwayEnd,
+                    selected: false,
+                    text: labels[end].clone(),
+                    title: format!("{}, {what}: drag to move, right-click for the menu", r.name),
+                });
+            }
+            strip.piece(line(&ends));
+            if DIMS.get() {
+                let d = runway::dims(r, &held);
+                d.lines.iter().for_each(|l| dims.piece(line(l)));
+                self.distances.extend(d.labels.into_iter().map(|(p, n, m)| (at(p, floor.over(p)), n, m)));
+            }
+        }
+        if let Some(p) = now.plan.runway_drawing {
+            self.runway_pins.push(Pin {
+                at: at(p, floor.over(p)),
+                kind: PinKind::RunwayStart,
+                selected: false,
+                text: String::new(),
+                title: String::new(),
+            });
+        }
+        let approach = dashed(&approach.points, dash(now.px, APPROACH, [0.0, 5.0, 9.0], APPROACH));
+        let white = Color32::WHITE;
+        let all = [
+            track(now.gpu, white.gamma_multiply(0.85), APPROACH, &approach),
+            track(now.gpu, white, 1.2, &dims.points),
+            track(now.gpu, Color32::BLACK.gamma_multiply(0.8), 9.0, &strip.points),
+            track(now.gpu, white, 5.0, &strip.points),
+        ];
+        all.into_iter().flatten().collect()
+    }
+
     /// KML files: lines and dots only, never in the way of the plan. In 3D at the altitudes they
     /// give, else on the ground.
     fn overlays(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
@@ -967,6 +1032,7 @@ impl PlanLayer {
             Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
             Hit::Fence(i) => self.fence_pins.get(i).map(|p| p.title.as_str()),
             Hit::Survey(i) => self.survey_pins.get(i).map(|p| p.title.as_str()),
+            Hit::Runway(i) => self.runway_pins.get(i).map(|p| p.title.as_str()),
             Hit::Pin(i) => self.pins.get(i).map(|p| p.title.as_str()),
             Hit::Dot(i) => self.dots.get(i).map(|d| d.title.as_str()),
         }

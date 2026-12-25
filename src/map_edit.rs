@@ -19,6 +19,7 @@ use crate::mission::draw::lists::Lists;
 use crate::mission::draw::{PLAN, PlanLayer, VEHICLE};
 use crate::mission::geo::{LatLon, along_line, destination, distance_m};
 use crate::mission::jumps::leg_points;
+use crate::mission::runway::{self, End};
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{self, LIVE_POINTS};
 use crate::mission::tools::{Area, Tool, show_list};
@@ -98,6 +99,8 @@ pub enum Hit {
     /// A survey's corner (point, center, edge).
     Survey(u32, usize),
     Station(u32),
+    /// A runway's end (0: the threshold).
+    Runway(u32, End),
     /// The `+` of the leg to this row.
     Plus(usize),
     /// The `+` after this corner, of a fence polygon or a survey.
@@ -125,6 +128,7 @@ impl Hit {
         match self {
             Self::Home | Self::Row(_) | Self::Rally(_) => RADIUS + 2.0,
             Self::Station(_) => 12.0,
+            Self::Runway(..) => 12.0,
             Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) => 11.0,
             Self::Fence(_) | Self::Survey(..) => 9.0,
             Self::FenceRadius(_) => 8.0,
@@ -168,6 +172,7 @@ enum Drag {
         last: Option<LatLon>,
     },
     Station(u32, LatLon),
+    Runway(u32, End, LatLon),
     /// Of the screen: a box's corner, or a lasso's points.
     Box(Pos2),
     Lasso(Vec<Pos2>),
@@ -258,6 +263,7 @@ impl MissionLayer {
             l.emphasis = lists.map(|x| x.1);
             [l.show.mission, l.show.fence, l.show.rally] = lists.map(|x| x.0);
             (l.show.surveys, l.show.gcs, l.show.overlays) = (!theirs && shown.surveys, !theirs && shown.gcs, !theirs && shown.overlays);
+            l.show.runways = !theirs && self.editing && shown.runways;
             l.show.marks = shown.marks;
             // Changed since in this frame: with the next one, when what follows from it is known.
             if a.is_of(p) {
@@ -326,6 +332,13 @@ impl MissionLayer {
             for p in &plan.gcs.points {
                 let at = (p.lat, p.lon);
                 grip(Hit::Station(p.id), at, on_ground(at) + p.height.max(0.0));
+            }
+        }
+        if show.runways {
+            for r in plan.runways() {
+                for (end, at) in runway::ends(r).into_iter().enumerate() {
+                    grip(Hit::Runway(r.id, end), at, on_ground(at));
+                }
             }
         }
         let survey = plan.survey.and_then(|id| plan.survey_of(id)).filter(|_| show.surveys);
@@ -467,7 +480,8 @@ impl MissionLayer {
         let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
         let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
         // With another tool a leg is only in its way.
-        let legs = !picking && self.area.is_none() && matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan);
+        let legs =
+            !picking && self.area.is_none() && matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan) && plan.runway_drawing.is_none();
         let leg = hovered.filter(|_| hit.is_none() && mark.is_none() && legs).and_then(|p| self.leg_at(p, space));
         if leg.is_some() || self.lit {
             self.lit = leg.is_some();
@@ -541,6 +555,7 @@ impl MissionLayer {
                 return show_list(plan, Mode::Survey);
             }
             Some(Hit::Station(_)) => return show_list(plan, Mode::Gcs),
+            Some(Hit::Runway(..)) => return,
             Some(h) if h.is_plus() => {
                 self.insert(plan, h, None);
                 return;
@@ -554,7 +569,7 @@ impl MissionLayer {
             }
             None => {}
         }
-        let legs = matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan);
+        let legs = matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan) && plan.runway_drawing.is_none();
         if let Some(row) = self.leg_at(p, space).filter(|_| legs) {
             return select_leg(plan, row, m.command);
         }
@@ -648,6 +663,11 @@ impl MissionLayer {
                 show_list(plan, Mode::Gcs);
                 Some(Drag::Station(id, off))
             }
+            Hit::Runway(id, end) => {
+                show_list(plan, Mode::Runway);
+                plan.runway = Some(id);
+                Some(Drag::Runway(id, end, off))
+            }
             _ => None,
         }
     }
@@ -700,6 +720,11 @@ impl MissionLayer {
                 {
                     (s.lat, s.lon) = (at.0, crate::mission::geo::wrap_lon(at.1));
                     plan.touch();
+                }
+            }
+            Drag::Runway(id, end, off) => {
+                if let Some(at) = to(off) {
+                    plan.move_runway_end(*id, *end, at, Some(live));
                 }
             }
             Drag::Box(from) => {

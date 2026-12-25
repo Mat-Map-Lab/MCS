@@ -8,11 +8,12 @@ use mcs_mission::missionfile::LockAttr;
 
 use super::analysis::Analysis;
 use super::geo::LatLon;
+use super::runway_ui::REVERSE;
 use super::survey::survey_handles;
 use super::tools::{Tool, add_circle_survey, kind_name, start_survey};
-use super::{survey_rows, survey_ui};
+use super::{runway, survey_rows, survey_ui};
 use crate::map_edit::{Hit, MissionLayer, Space};
-use crate::plan::{KINDS, Mode, Plan, Uid, cmd, has_altitude, is_circle, is_inclusion, is_vertex, leg_touches_survey};
+use crate::plan::{KINDS, Mode, Plan, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_vertex, leg_touches_survey};
 
 /// What was right-clicked, and where.
 #[derive(Clone, Copy)]
@@ -21,6 +22,8 @@ pub struct At {
     /// An item of a list; None: the map.
     item: Option<(MissionKind, Uid)>,
     corner: Option<(u32, usize)>,
+    /// The runway whose end it is.
+    runway: Option<u32>,
     /// The row a leg goes to.
     leg: Option<usize>,
 }
@@ -36,16 +39,24 @@ impl MissionLayer {
         {
             let hit = self.hit(p);
             let item = hit.and_then(Hit::row).and_then(|(k, r)| Some((k, plan.doc(k).rows().get(r)?)));
+            let runway = match hit {
+                Some(Hit::Runway(id, end)) => plan.runway_of(id).map(|r| (id, runway::ends(r)[end])),
+                _ => None,
+            };
             let home = plan.home().filter(|_| hit == Some(Hit::Home)).map(|h| (h.x, h.y));
             self.menu = Some(At {
-                at: item.map(|(_, r)| r.at()).or(home).unwrap_or(ground),
+                at: item.map(|(_, r)| r.at()).or(home).or(runway.map(|r| r.1)).unwrap_or(ground),
                 item: item.map(|(k, r)| (k, r.uid)),
                 corner: match hit {
                     Some(Hit::Survey(id, i)) => Some((id, i)),
                     _ => None,
                 },
+                runway: runway.map(|r| r.0),
                 leg: self.leg_at(p, space).filter(|_| hit.is_none()),
             });
+            if let Some((id, _)) = runway {
+                plan.runway = Some(id);
+            }
         }
         egui::Popup::context_menu(response).show(|ui| {
             let Some(m) = self.menu else { return };
@@ -54,6 +65,9 @@ impl MissionLayer {
             ui.separator();
             if let Some((id, i)) = m.corner {
                 survey_corner(ui, plan, id, i);
+                ui.separator();
+            } else if let Some(id) = m.runway {
+                runway_end(ui, plan, id);
                 ui.separator();
             } else if m.item.is_none() {
                 self.add_items(ui, plan, m.at);
@@ -142,6 +156,12 @@ impl MissionLayer {
             plan.set_mode(Mode::Survey);
             add_circle_survey(plan, at);
         }
+        if item(ui, "Start a runway here") {
+            plan.set_mode(Mode::Runway);
+            // Its threshold; the next click puts the far end. An area being drawn ends.
+            (self.drawing, plan.survey_drawing, plan.runway_drawing) = (None, None, None);
+            plan.runway_click(at);
+        }
     }
 
     fn item(&mut self, ui: &mut Ui, plan: &mut Plan, a: &Analysis, k: MissionKind, uid: Uid) {
@@ -157,6 +177,9 @@ impl MissionLayer {
                     lock(ui, plan, a, row, LockAttr::Pos, "Lock position");
                     if has_altitude(&it.item) {
                         lock(ui, plan, a, row, LockAttr::Alt, "Lock altitude");
+                    }
+                    if can_hold(&it) {
+                        approaches(ui, plan, row);
                     }
                     ui.separator();
                 }
@@ -218,21 +241,21 @@ fn heading(ui: &mut Ui, text: &str) {
     ui.weak(text);
 }
 
+/// What a switch on this row is for: on a selected row every selected one, and how that is said.
+fn rows_for(plan: &Plan, uid: Uid) -> (BTreeSet<Uid>, String) {
+    let selected = plan.selected();
+    if selected.len() > 1 && selected.contains(&uid) {
+        (selected.clone(), format!(" ({} selected)", selected.len()))
+    } else {
+        (BTreeSet::from([uid]), String::new())
+    }
+}
+
 /// A lock's switch, as the table's padlock: on a selected row it is for every selected row.
 fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize, attr: LockAttr, text: &str) {
     let r = &plan.rows()[row];
     let (uid, on) = (r.uid, r.locks.contains(&attr));
-    let selected = plan.selected();
-    let rows = if selected.len() > 1 && selected.contains(&uid) {
-        selected.clone()
-    } else {
-        BTreeSet::from([uid])
-    };
-    let of = if rows.len() > 1 {
-        format!(" ({} selected)", rows.len())
-    } else {
-        String::new()
-    };
+    let (rows, of) = rows_for(plan, uid);
     let mark = if on { "✓" } else { "   " };
     let can = on || plan.can_lock(row, attr, &a.legs);
     let why = match a.legs.get(row).copied().flatten() {
@@ -245,6 +268,36 @@ fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize, attr: LockAttr, 
         .clicked()
     {
         plan.set_lock(&rows, attr, !on);
+    }
+}
+
+/// Hold the waypoint (on a selected row: every selected one) on a runway's approach.
+fn approaches(ui: &mut Ui, plan: &mut Plan, row: usize) {
+    let r = &plan.rows()[row];
+    let (rows, of) = rows_for(plan, r.uid);
+    let mut picked = None;
+    for w in plan.runways() {
+        let on = r.runway == Some(w.id);
+        let mark = if on { "✓" } else { "   " };
+        if ui.button(format!("{mark} Hold on {}'s approach{of}", w.name)).clicked() {
+            picked = Some((!on).then_some(w.id));
+        }
+    }
+    if let Some(id) = picked {
+        plan.hold_on_approach(&rows, id);
+    }
+}
+
+fn runway_end(ui: &mut Ui, plan: &mut Plan, id: u32) {
+    let Some(r) = plan.runway_of(id) else { return };
+    heading(ui, &r.name);
+    if ui.button("Reverse landing direction").on_hover_text(REVERSE).clicked() {
+        plan.set_mode(Mode::Runway);
+        plan.reverse_runway(id);
+    }
+    if ui.button("Delete runway").clicked() {
+        plan.set_mode(Mode::Runway);
+        plan.remove_runway(id);
     }
 }
 

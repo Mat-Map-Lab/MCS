@@ -28,7 +28,7 @@ use crate::mission::holds::{self, HomeMatch};
 use crate::mission::overlay_ui::{self, plural};
 use crate::mission::survey_ui::{self, SurveyPanel};
 use crate::mission::table::{FRAMES, RAW, Table};
-use crate::mission::{draw, gcs_ui};
+use crate::mission::{draw, gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
@@ -572,6 +572,7 @@ impl MissionPanel {
                     overlay_ui::toolbar(ui, plan);
                 }
                 Mode::Survey => survey_ui::toolbar(ui, plan),
+                Mode::Runway => runway_ui::toolbar(ui, plan),
                 Mode::Gcs => gcs_ui::toolbar(ui, plan),
                 Mode::Mission | Mode::Fence | Mode::Rally => self.toolbar(ui, &view.table.copy, plan, c, target, vehicle_home),
             }
@@ -579,6 +580,7 @@ impl MissionPanel {
         match plan.mode() {
             Mode::Overlay => overlay_ui::ui(ui, plan),
             Mode::Survey => view.survey.ui(ui, plan),
+            Mode::Runway => runway_ui::ui(ui, plan),
             Mode::Gcs => gcs_ui::ui(ui, plan, vehicle_home.map(|h| (h.0, h.1)), None),
             Mode::Mission | Mode::Fence | Mode::Rally => {
                 let k = plan.active();
@@ -848,7 +850,7 @@ fn identical(k: MissionKind, plan: Option<Place>, vehicle: Option<Place>) -> Mes
     }
 }
 
-const TABS: [(Mode, &str, &str); 6] = [
+const TABS: [(Mode, &str, &str); 7] = [
     (Mode::Mission, "Command", "Plan the mission (waypoints and commands)"),
     (
         Mode::Fence,
@@ -865,6 +867,11 @@ const TABS: [(Mode, &str, &str); 6] = [
         Mode::Survey,
         "Survey",
         "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints",
+    ),
+    (
+        Mode::Runway,
+        "RWY",
+        "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)",
     ),
     (
         Mode::Gcs,
@@ -885,7 +892,7 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let wide = |s: &str, f| ui.painter().layout_no_wrap(s.into(), f, t.text).size().x;
             wide(text, theme::bold(13.0)) + 20.0 + if n > 0 { wide(&n.to_string(), theme::bold(10.0)) + 12.0 } else { 0.0 }
         };
-        let counts = [0, 0, 0, plan.overlays.len(), plan.surveys().len(), plan.gcs.points.len()];
+        let counts = [0, 0, 0, plan.overlays.len(), plan.surveys().len(), plan.runways().len(), plan.gcs.points.len()];
         let widths: Vec<f32> = TABS.iter().zip(counts).map(|(tab, n)| size(ui, tab.1, n)).collect();
         let (all, _) = ui.allocate_exact_size(vec2(widths.iter().sum(), height), Sense::hover());
         let mut x = all.left();
@@ -893,7 +900,7 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let r = egui::Rect::from_min_size(egui::pos2(x, all.top()), vec2(w, height));
             x += w;
             let active = plan.mode() == mode;
-            let dirty = mode.list().is_some_and(|k| plan.doc(k).dirty);
+            let dirty = !matches!(mode, Mode::Survey | Mode::Runway) && mode.list().is_some_and(|k| plan.doc(k).dirty);
             let response = ui.interact(r, ui.scope_id().with(("tab", i)), Sense::click());
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, text));
             let color = match mode {
@@ -902,6 +909,7 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
                 Mode::Rally => Color32::from_rgb(0xc0, 0x84, 0xfc),
                 Mode::Overlay => Color32::from_rgb(0, 0xe5, 0xff),
                 Mode::Survey => t.survey,
+                Mode::Runway => Color32::from_rgb(0xd8, 0xde, 0xe6),
                 Mode::Gcs => Color32::from_rgb(0x7a, 0xb8, 0xff),
             };
             let p = ui.painter();
@@ -909,8 +917,8 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let round = CornerRadius {
                 nw: end(i == 0),
                 sw: end(i == 0),
-                ne: end(i == 5),
-                se: end(i == 5),
+                ne: end(i == TABS.len() - 1),
+                se: end(i == TABS.len() - 1),
             };
             if active {
                 p.rect_filled(r, round, color);
@@ -1029,7 +1037,10 @@ fn row_tools(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     let text = if n > 1 { format!("{n} selected") } else { String::new() };
     ui.add_sized(vec2(72.0, 18.0), egui::Label::new(egui::RichText::new(text).weak()));
     if mission {
-        let locked = plan.rows().iter().any(|r| plan.selected().contains(&r.uid) && !r.locks.is_empty());
+        let locked = plan
+            .rows()
+            .iter()
+            .any(|r| plan.selected().contains(&r.uid) && (!r.locks.is_empty() || r.runway.is_some()));
         if tool(ui, locked, "Unlock", "Unlock the selected rows") {
             let uids = plan.selected().clone();
             plan.clear_locks(&uids);
@@ -1175,12 +1186,13 @@ fn keys_taken(ctx: &egui::Context) -> bool {
 }
 
 /// Undo, redo, delete, select all: wherever the pointer is, unless a field is typed in. In Overlay
-/// and GCS they would act on a list that isn't shown; Survey edits the mission through its surveys.
+/// and GCS they would act on a list that isn't shown; Survey and RWY edit the mission through its
+/// surveys and runways.
 pub fn shortcuts(ctx: &egui::Context, plan: &mut Plan) {
     if keys_taken(ctx) || matches!(plan.mode(), Mode::Overlay | Mode::Gcs) {
         return;
     }
-    let survey = plan.mode() == Mode::Survey;
+    let survey = matches!(plan.mode(), Mode::Survey | Mode::Runway);
     let k = if survey { MissionKind::Mission } else { plan.active() };
     let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
     if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) || pressed(Modifiers::COMMAND, Key::Y) {
@@ -1261,6 +1273,7 @@ mod tests {
             ("Rally", Mode::Rally, "0 rally points"),
             ("Overlay", Mode::Overlay, "No overlays."),
             ("Survey", Mode::Survey, "No surveys."),
+            ("RWY", Mode::Runway, "No runways."),
             ("GCS", Mode::Gcs, "Add on map"),
             ("Fence", Mode::Fence, "empty"),
             ("Command", Mode::Mission, "3 items"),

@@ -24,6 +24,29 @@ pub struct SolvePoint {
     pub locks: Vec<LockAttr>,
     /// Never moved unless an edit sets it (home: it is where the vehicle is, not planned).
     pub fixed: bool,
+    /// Held on a great circle: a runway's extended centerline.
+    pub line: Option<Line>,
+}
+
+/// The great circle through a point at a bearing (degrees), and the glide paths along it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Line {
+    pub lat: f64,
+    pub lon: f64,
+    pub bearing: f64,
+    /// Points less than this far (m) along the line are on the first path, flown along it; the
+    /// others on the second, flown back. None: their altitudes are free.
+    pub split: f64,
+    pub glide: [Option<GlidePath>; 2],
+}
+
+/// At `alt` (in the point's frame) `at` meters along the line, climbing by `tan` per meter back
+/// from there; level past it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlidePath {
+    pub alt: f64,
+    pub tan: f64,
+    pub at: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +56,7 @@ pub enum LegAttr {
     Aoc,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum SolveEdit {
     /// A marker dragged there: it goes as near as its locks allow (a locked distance keeps it on
     /// its circle; a locked position doesn't move).
@@ -47,6 +70,9 @@ pub enum SolveEdit {
     },
     /// A value typed for the leg to `point` from the point before it (meters or degrees).
     Leg { point: usize, attr: LegAttr, value: f64 },
+    /// Points (with latitude, longitude) sent somewhere at once, each as near as the locks allow:
+    /// those held on a runway's approach when it moves, or when they are put on it.
+    Move(Vec<(usize, f64, f64)>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -260,9 +286,28 @@ enum Hold {
         tan: f64,
         off: f64,
     },
+    /// On this line: the point's own, as the two below; no leg's.
+    Line(Line),
+    /// On its glide path; `dir` 1: flown along the line, -1: back.
+    Glide {
+        line: Line,
+        path: GlidePath,
+        dir: f64,
+    },
 }
 
-/// A lock (or typed value) on the leg to point `b` from the one before it.
+impl Line {
+    /// How far ahead along the line a point is: how far to the right of the line turned 90° left.
+    fn ahead(&self) -> f64 {
+        self.bearing.to_radians() - std::f64::consts::FRAC_PI_2
+    }
+
+    fn along(&self, p: (f64, f64)) -> f64 {
+        cross_track_jet(angles((self.lat, self.lon, 0.0), (p.0, p.1, 0.0)), self.ahead(), false).v
+    }
+}
+
+/// A lock (or typed value) on the leg to point `b` from the one before it, or on `b` alone.
 struct Constraint {
     b: usize,
     hold: Hold,
@@ -274,6 +319,18 @@ struct Jet6 {
     v: f64,
     g: [f64; 6],
     h: [[f64; 6]; 6],
+}
+
+impl Constraint {
+    /// What it is between.
+    fn ends(&self, at: impl Fn(usize) -> Pos) -> (Pos, Pos) {
+        (self.hold.origin().unwrap_or_else(|| at(self.b - 1)), at(self.b))
+    }
+
+    /// The first of its six unknowns: a point's own has only that point's.
+    fn first(&self) -> usize {
+        if self.hold.origin().is_some() { 3 } else { 0 }
+    }
 }
 
 impl Hold {
@@ -307,13 +364,27 @@ impl Hold {
             Hold::Dist(d) => length(a, b) - d,
             Hold::Bearing { deg, len, .. } => wrap180(bearing_deg((a.0, a.1), (b.0, b.1)) - deg).to_radians() * len.max(BEARING_ARM_M),
             Hold::Aoc { tan, off } => b.2 - a.2 + off - length(a, b) * tan,
+            Hold::Line(l) => cross_track_jet(angles(a, b), l.bearing.to_radians(), false).v,
+            Hold::Glide { line, path, dir } => {
+                let before = dir * (path.at - line.along((b.0, b.1)));
+                b.2 - path.alt - path.tan * before.max(0.0)
+            }
+        }
+    }
+
+    /// Where its line starts, for a hold on one point: then it has nothing to do with the point
+    /// before that.
+    fn origin(self) -> Option<Pos> {
+        match self {
+            Hold::Line(l) | Hold::Glide { line: l, .. } => Some((l.lat, l.lon, 0.0)),
+            _ => None,
         }
     }
 
     /// How far (m) the leg reaches in its direction: a bearing or climb angle needs MIN_LEG_M.
     fn reach(self, a: Pos, b: Pos) -> Option<f64> {
         match self {
-            Hold::Dist(_) => None,
+            Hold::Dist(_) | Hold::Line(_) | Hold::Glide { .. } => None,
             Hold::Bearing { deg, .. } => {
                 let (y, x) = east_north(angles(a, b), false);
                 let (s, c) = deg.to_radians().sin_cos();
@@ -343,6 +414,16 @@ impl Hold {
             Hold::Aoc { tan, off } => {
                 let j = distance_jet(at, hess);
                 (b.2 - a.2 + off - j.v * tan, j, -tan, 1.0)
+            }
+            Hold::Line(l) => {
+                let j = cross_track_jet(at, l.bearing.to_radians(), hess);
+                (j.v, j, 1.0, 0.0)
+            }
+            Hold::Glide { line, path, dir } => {
+                let j = cross_track_jet(at, line.ahead(), hess);
+                let before = dir * (path.at - j.v);
+                let k = if before > 0.0 { dir * path.tan } else { 0.0 };
+                (b.2 - path.alt - path.tan * before.max(0.0), j, k, 1.0)
             }
         };
         // Which angle each unknown moves, and by how much per meter.
@@ -412,14 +493,18 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             Vec::new(),
         )
     };
-    let (point, finite) = match *edit {
-        SolveEdit::Drag { point, lat, lon } => (point, lat.is_finite() && lon.is_finite()),
-        SolveEdit::Set { point, lat, lon, alt } => (point, [lat, lon, alt].into_iter().flatten().all(f64::is_finite)),
-        SolveEdit::Leg { point, value, .. } => (point, value.is_finite()),
+    let (starts, finite) = match edit {
+        SolveEdit::Drag { point, lat, lon } => (vec![*point], lat.is_finite() && lon.is_finite()),
+        SolveEdit::Set { point, lat, lon, alt } => (vec![*point], [lat, lon, alt].into_iter().flatten().all(|v| v.is_finite())),
+        SolveEdit::Leg { point, value, .. } => (vec![*point], value.is_finite()),
+        SolveEdit::Move(to) => (
+            to.iter().map(|t| t.0).collect(),
+            to.iter().all(|(_, lat, lon)| lat.is_finite() && lon.is_finite()),
+        ),
     };
-    if point >= n || !finite {
+    let Some(&point) = starts.first().filter(|_| finite && starts.iter().all(|p| *p < n)) else {
         return refused();
-    }
+    };
     let has = |p: usize, l| points[p].locks.contains(&l);
 
     // ---- unknowns: x[3p] east, x[3p + 1] north, x[3p + 2] up (m, from where the point is now)
@@ -442,6 +527,20 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
     let north = |lat: f64| (lat - edited.lat) * M_PER_DEG;
     let e3 = 3 * point;
     match *edit {
+        SolveEdit::Move(ref to) => {
+            for &(p, lat, lon) in to {
+                let v = 3 * p;
+                if !fixed[v] {
+                    w[v..v + 2].fill(W_TARGET);
+                    x0[v] = wrap180(lon - points[p].lon) * M_PER_DEG * cos[p];
+                    x0[v + 1] = (lat - points[p].lat) * M_PER_DEG;
+                    // Starting there: sent together, their locks hold already (a leg turned right
+                    // round would else be found the wrong way round, from where it is).
+                    (x[v], x[v + 1]) = (x0[v], x0[v + 1]);
+                }
+                w[v + 2] = W_CHEAP;
+            }
+        }
         SolveEdit::Drag { lat, lon, .. } if !edited.fixed => {
             // On the cursor (or pulled hard toward it), but its own locks stay; its altitude gives
             // way first (a locked climb angle on a leg that got longer).
@@ -510,25 +609,53 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             }
         }
     }
+    for (p, l) in points.iter().enumerate().filter(|(_, q)| !q.fixed).filter_map(|(p, q)| Some((p, q.line?))) {
+        cons.push(Constraint { b: p, hold: Hold::Line(l) });
+        // The path of the end it is nearer to where the edit puts it, for the whole solve: it never
+        // jumps over the runway to the other one looking for an altitude.
+        let to = match *edit {
+            SolveEdit::Drag { point, lat, lon } if p == point && !has(p, LockAttr::Pos) => (lat, lon),
+            _ => (at(&x, p).0, at(&x, p).1),
+        };
+        let near = l.along(to) < l.split;
+        if let Some(path) = l.glide[usize::from(!near)] {
+            let dir = if near { 1.0 } else { -1.0 };
+            cons.push(Constraint {
+                b: p,
+                hold: Hold::Glide { line: l, path, dir },
+            });
+        }
+    }
     let held = hold.iter().filter(|b| !has(**b, LockAttr::Dist) && !is_typed(**b, LegAttr::Dist));
     cons.extend(held.filter_map(|b| leg(*b, LegAttr::Dist, None)));
 
     // ---- only what the edit can reach: from its points along constraints, not through a point
     // that can't move at all. A lock between points not both reached has nothing to change here.
-    let first = if typed.is_some() { point - 1 } else { point };
     let mut linked = vec![false; n + 1]; // point b to the one before it
-    for c in &cons {
+    for c in cons.iter().filter(|c| c.first() == 0) {
         linked[c.b] = true;
     }
-    let passes = |p: usize| (first..=point).contains(&p) || !fixed[3 * p..3 * p + 3].iter().all(|f| *f);
-    let (mut lo, mut hi) = (first, point);
-    while linked[lo] && passes(lo) {
-        lo -= 1;
+    let mut reached = vec![false; n];
+    let mut queue = starts;
+    if typed.is_some() {
+        queue.push(point - 1);
     }
-    while linked[hi + 1] && passes(hi) {
-        hi += 1;
+    let begun = queue.len();
+    let mut next = 0;
+    while let Some(&p) = queue.get(next) {
+        let passes = next < begun || !fixed[3 * p..3 * p + 3].iter().all(|f| *f);
+        next += 1;
+        if std::mem::replace(&mut reached[p], true) || !passes {
+            continue;
+        }
+        if linked[p] {
+            queue.push(p - 1);
+        }
+        if linked[p + 1] {
+            queue.push(p + 1);
+        }
     }
-    cons.retain(|c| c.b > lo && c.b <= hi);
+    cons.retain(|c| reached[c.b] && (c.first() > 0 || reached[c.b - 1]));
     cons.sort_by_key(|c| c.b);
 
     // ---- Newton steps on the KKT system (with the Lagrangian's Hessian):
@@ -542,7 +669,7 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
     let mut free = Vec::new();
     let mut con_row = Vec::with_capacity(cons.len());
     let mut is_var = Vec::new();
-    for p in lo..=hi {
+    for p in (0..n).filter(|p| reached[*p]) {
         for v in (3 * p..3 * p + 3).filter(|v| !fixed[*v]) {
             row_of[v] = is_var.len();
             free.push(v);
@@ -557,8 +684,8 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
     let con_vars: Vec<Vec<(usize, usize, f64)>> = cons
         .iter()
         .map(|c| {
-            (0..6)
-                .map(|k| (3 * c.b - 3 + k, k))
+            (c.first()..6)
+                .map(|k| (3 * c.b + k - 3, k))
                 .filter(|(v, _)| !fixed[*v])
                 .map(|(v, k)| (row_of[v], k, w[v]))
                 .collect()
@@ -588,7 +715,8 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
         }
         let mut worst: f64 = 0.0;
         for (k, c) in cons.iter().enumerate() {
-            let jet = c.hold.jet(at(&x, c.b - 1), at(&x, c.b), (cos[c.b - 1], cos[c.b]), lambda[k] != 0.0);
+            let (a, b) = c.ends(|p| at(&x, p));
+            let jet = c.hold.jet(a, b, (cos[c.b.saturating_sub(1)], cos[c.b]), lambda[k] != 0.0);
             let row = con_row[k];
             kkt.rhs[row] = if jet.v.is_finite() { -jet.v - EPS * lambda[k] } else { 0.0 };
             worst = worse(worst, jet.v);
@@ -629,7 +757,7 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
         // (one short leg in it would make a long drag crawl).
         let step_of = |v: usize| if row_of[v] == NONE { 0.0 } else { sol[row_of[v]] };
         let mut scale: f64 = 1.0;
-        for c in &cons {
+        for c in cons.iter().filter(|c| c.first() == 0) {
             let (a, b) = (3 * c.b - 3, 3 * c.b);
             let rel = (step_of(b) - step_of(a)).hypot(step_of(b + 1) - step_of(a + 1));
             if rel > 0.0 {
@@ -670,7 +798,7 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
     let mut residual = 0.0;
     let mut collapsed = Vec::new();
     for c in &cons {
-        let (a, b) = (at(&x, c.b - 1), at(&x, c.b));
+        let (a, b) = c.ends(|p| at(&x, p));
         residual = worse(residual, c.hold.miss(a, b));
         if c.hold.reach(a, b).is_some_and(|m| m < MIN_LEG_M) {
             collapsed.push(c.b);
@@ -801,7 +929,7 @@ mod tests {
             alt,
             frame: RELATIVE,
             locks: locks.to_vec(),
-            fixed: false,
+            ..SolvePoint::default()
         }
     }
 

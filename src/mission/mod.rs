@@ -3,6 +3,7 @@
 
 pub mod analysis;
 pub mod constraints;
+pub mod declination;
 pub mod draw;
 pub mod fallbacks;
 pub mod files;
@@ -22,6 +23,8 @@ pub mod overlay_ui;
 pub mod profile;
 pub mod radii;
 pub mod route;
+pub mod runway;
+pub mod runway_ui;
 pub mod spline;
 pub mod survey;
 pub mod survey_rows;

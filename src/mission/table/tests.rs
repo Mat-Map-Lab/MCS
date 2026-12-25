@@ -200,3 +200,37 @@ fn typing_replaces_the_value_of_a_cell_entered() {
     h.enter(&mut draw);
     assert_eq!(alts(&h.plan), [77.0, 150.0, 9.0]);
 }
+
+/// With a runway a column holds the waypoints on its approach, which then sets their legs.
+#[test]
+fn waypoints_are_held_on_a_runway() {
+    let (mut h, mut draw) = (Hand::new(plan()), shown());
+    h.idle(&mut draw);
+    assert!(!h.shows("Runway"));
+    // South of them, landed on southwards.
+    h.plan.runway_click((40.99, -87.0));
+    h.plan.runway_click((40.98, -87.0));
+    h.idle(&mut draw);
+    assert!(h.shows("Runway"));
+    let uids = [0, 1, 2].map(|i| h.plan.uid(i));
+    h.plan.click(Mission, uids[1], false, false);
+    h.plan.click(Mission, uids[2], true, false);
+    h.idle(&mut draw);
+    // The last row's: for both selected ones.
+    h.click("–", &mut draw);
+    h.idle(&mut draw);
+    let name = h.plan.runways()[0].name.clone();
+    h.click(&name, &mut draw);
+    let held: Vec<_> = h.plan.rows().iter().map(|r| r.runway).collect();
+    assert_eq!(held, [None, Some(1), Some(1)]);
+    let legs = h.plan.legs().to_vec();
+    let by = |attr| [0, 1, 2].map(|i| set_by(&h.plan, i, attr, &legs).is_some());
+    assert_eq!(by(LockAttr::Bearing), [false, false, true]);
+    assert_eq!(by(LockAttr::Aoc), [false; 3], "no approach angle");
+    h.plan.set_runway_angle(1, 0, Some(3.0), None);
+    for of in h.plan.ground_asked() {
+        h.plan.ground_runway(of, Some(180.0));
+    }
+    let legs = h.plan.legs().to_vec();
+    assert!(set_by(&h.plan, 2, LockAttr::Aoc, &legs).is_some());
+}

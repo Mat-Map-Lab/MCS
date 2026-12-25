@@ -26,6 +26,7 @@ pub enum Tool {
     SurveyCircle,
     SurveyLine,
     Gcs,
+    Runway,
     PolyIn,
     PolyOut,
     CircleIn,
@@ -41,7 +42,7 @@ const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
 
 /// Icon, name and hint; the groups the column has.
 type Row = (Tool, Icon, &'static str, &'static str);
-const ADD: [Row; 4] = [
+const ADD: [Row; 5] = [
     (
         Tool::Home,
         icons::HOME,
@@ -65,6 +66,12 @@ const ADD: [Row; 4] = [
         icons::ANTENNA,
         "GCS",
         "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it",
+    ),
+    (
+        Tool::Runway,
+        icons::RUNWAY,
+        "RWY",
+        "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach",
     ),
 ];
 const SURVEY: [Row; 3] = [
@@ -152,6 +159,7 @@ impl Tool {
             Self::Rally => Mode::Rally,
             Self::Survey | Self::SurveyCircle | Self::SurveyLine => Mode::Survey,
             Self::Gcs => Mode::Gcs,
+            Self::Runway => Mode::Runway,
             _ => Mode::Fence,
         }
     }
@@ -189,6 +197,9 @@ impl MissionLayer {
         self.drawing = None;
         let Some(t) = tool else { return };
         self.area = None;
+        if t != Tool::Runway {
+            plan.runway_drawing = None;
+        }
         // An area being drawn goes on only with its own tool.
         let own = plan
             .survey_drawing
@@ -225,7 +236,11 @@ impl MissionLayer {
         if plan.gcs_pick.is_some() || plan.survey_pick.is_some() {
             self.area = None;
         }
-        let busy = self.is_drawing(plan) || self.area.is_some() || plan.gcs_pick.is_some() || plan.survey_pick.is_some();
+        // One thing is drawn at a time.
+        if self.is_drawing(plan) {
+            plan.runway_drawing = None;
+        }
+        let busy = plan.runway_drawing.is_some() || self.is_drawing(plan) || self.area.is_some() || plan.gcs_pick.is_some() || plan.survey_pick.is_some();
         if !busy || ctx.egui_wants_keyboard_input() {
             return;
         }
@@ -235,6 +250,7 @@ impl MissionLayer {
         }
         if esc {
             (self.area, plan.gcs_pick, plan.survey_pick) = (None, None, None);
+            plan.runway_drawing = None;
         }
     }
 
@@ -288,6 +304,16 @@ impl MissionLayer {
     /// A click on the map itself.
     pub(crate) fn click_ground(&mut self, plan: &mut Plan, at: LatLon) {
         let tool = Tool::picked();
+        // A runway with its threshold set: its far end, whatever the tool.
+        if plan.runway_drawing.is_some() {
+            show_list(plan, Mode::Runway);
+            plan.runway_click(at);
+            // Drawn: the tool is put down, so the next click doesn't start another one.
+            if tool == Some(Tool::Runway) && plan.runway_drawing.is_none() {
+                TOOL_PICKED.set(&None);
+            }
+            return;
+        }
         let of_survey = tool.is_some_and(|t| t.mode() == Mode::Survey);
         let drawing = plan.survey_drawing.filter(|id| plan.survey_of(*id).is_some());
         if let Some(id) = drawing {
@@ -318,6 +344,7 @@ impl MissionLayer {
             Tool::Gcs => {
                 plan.add_station(at.0, at.1);
             }
+            Tool::Runway => plan.runway_click(at),
             Tool::SurveyCircle => add_circle_survey(plan, at),
             Tool::Survey | Tool::SurveyLine => start_survey(plan, at, tool == Tool::SurveyLine),
             _ => self.click_fence(plan, at, tool),
@@ -385,6 +412,9 @@ impl MissionLayer {
         }
         // Beside the tools of the area being drawn, so that no tool moves.
         let beside = |group: usize| pos2(back.right() + 6.0, place(group, 0).top());
+        if plan.runway_drawing.is_some() && runway_status(ui, beside(0) + vec2(0.0, 4.0 * (TOOL.y + GAP))) {
+            plan.runway_drawing = None;
+        }
         let survey = plan.survey_drawing.and_then(|id| plan.survey_of(id));
         if let Some((n, line)) = survey.map(|v| (survey_handles(v).len(), v.line.is_some())) {
             let hint = if line {
@@ -438,24 +468,34 @@ impl MissionLayer {
     }
 }
 
+/// The runway being drawn has its threshold. Whether it is given up.
+fn runway_status(ui: &mut Ui, at: egui::Pos2) -> bool {
+    beside(ui, at, |ui| {
+        ui.label("Click the runway's far end");
+        ui.button("Cancel").on_hover_text("Drop this runway (Esc)").clicked()
+    })
+}
+
+/// A box beside the tools.
+fn beside(ui: &mut Ui, at: egui::Pos2, add: impl FnOnce(&mut Ui) -> bool) -> bool {
+    let t = theme::of(ui.ctx());
+    let b = egui::UiBuilder::new().max_rect(Rect::from_min_size(at, vec2(230.0, 40.0)));
+    let r = ui.scope_builder(b, |ui| {
+        let frame = egui::Frame::new().fill(t.bg_panel).corner_radius(4.0).stroke(egui::Stroke::new(1.0, t.border));
+        frame.inner_margin(6.0).show(ui, |ui| ui.horizontal(add).inner)
+    });
+    r.inner.inner
+}
+
 /// How many corners the area being drawn has, and Finish.
 fn status(ui: &mut Ui, at: egui::Pos2, n: usize, line: bool, hint: &str) -> bool {
     let (what, least) = if line { ("point", 2) } else { ("corner", 3) };
     let s = if n == 1 { "" } else { "s" };
     let needs = if n < least { format!(" (needs {least}+)") } else { String::new() };
-    let t = theme::of(ui.ctx());
-    let b = egui::UiBuilder::new().max_rect(Rect::from_min_size(at, vec2(230.0, 40.0)));
-    let r = ui.scope_builder(b, |ui| {
-        let frame = egui::Frame::new().fill(t.bg_panel).corner_radius(4.0).stroke(egui::Stroke::new(1.0, t.border));
-        frame.inner_margin(6.0).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(format!("{n} {what}{s}{needs}"));
-                ui.button("Finish").on_hover_text(hint).clicked()
-            })
-            .inner
-        })
-    });
-    r.inner.inner
+    beside(ui, at, |ui| {
+        ui.label(format!("{n} {what}{s}{needs}"));
+        ui.button("Finish").on_hover_text(hint).clicked()
+    })
 }
 
 pub fn add_circle_survey(plan: &mut Plan, at: LatLon) {

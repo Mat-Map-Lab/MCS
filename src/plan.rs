@@ -2,11 +2,13 @@
 //! selection and undo, and what goes with them. No UI here. Rules as the app's
 //! src/mission/planStore.ts and catalog.ts.
 
+mod runways;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use mcs_mission::mission_commands::{self as catalog, ParamMap};
-use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, Survey, SurveyStart};
+use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, RunwayApproach, Survey, SurveyStart};
 use mcs_mission::{Mission, MissionItem, MissionKind};
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +20,7 @@ use crate::mission::survey_rows::{self, RowMaker};
 use crate::settings::Key;
 
 pub use crate::mission::geo::PathPoint;
+pub use runways::{GroundAsked, can_hold, height_frame, is_made};
 
 const UNDO_STEPS: usize = 200;
 /// What new points get (existing ones are never changed by these).
@@ -66,16 +69,17 @@ pub enum Mode {
     Rally,
     Overlay,
     Survey,
+    Runway,
     Gcs,
 }
 
 impl Mode {
-    pub const ALL: [Self; 6] = [Self::Mission, Self::Fence, Self::Rally, Self::Overlay, Self::Survey, Self::Gcs];
+    pub const ALL: [Self; 7] = [Self::Mission, Self::Fence, Self::Rally, Self::Overlay, Self::Survey, Self::Runway, Self::Gcs];
 
-    /// The list it edits (surveys make mission rows).
+    /// The list it edits (surveys make mission rows, runways hold them).
     pub fn list(self) -> Option<MissionKind> {
         match self {
-            Self::Mission | Self::Survey => Some(MissionKind::Mission),
+            Self::Mission | Self::Survey | Self::Runway => Some(MissionKind::Mission),
             Self::Fence => Some(MissionKind::Fence),
             Self::Rally => Some(MissionKind::Rally),
             Self::Overlay | Self::Gcs => None,
@@ -283,6 +287,11 @@ pub struct Plan {
     pub survey_pick: Option<u32>,
     /// The same for a ground station (0: a new one).
     pub gcs_pick: Option<u32>,
+    /// The runway the RWY tab edits, and the threshold of the one being drawn.
+    pub runway: Option<u32>,
+    pub runway_drawing: Option<LatLon>,
+    /// Aim points whose ground isn't known: not asked for again by themselves.
+    no_ground: Vec<LatLon>,
     /// Asked of the map: show all of it, or these points.
     pub fit: Option<Vec<LatLon>>,
     /// The legs lit in the table, by the row each goes to: selected, pointed at.
@@ -314,6 +323,9 @@ impl Default for Plan {
             survey_drawing: None,
             survey_pick: None,
             gcs_pick: None,
+            runway: None,
+            runway_drawing: None,
+            no_ground: Vec::new(),
             fit: None,
             lit_legs: Default::default(),
             only_leg: None,
@@ -530,6 +542,45 @@ struct Solvable {
     points: Vec<SolvePoint>,
     keys: Vec<Option<Uid>>,
     home_alt: Option<f64>,
+}
+
+fn solvable(s: &State) -> Solvable {
+    let home = home_set(s.home.as_ref().map(|h| &h.item));
+    let point = |it: &MissionItem, frame, locks: &[LockAttr], fixed, line| SolvePoint {
+        lat: it.x,
+        lon: it.y,
+        alt: it.z,
+        frame,
+        locks: locks.to_vec(),
+        fixed,
+        line,
+    };
+    let mut out = Solvable {
+        points: Vec::new(),
+        keys: Vec::new(),
+        home_alt: home.map(|h| h.z),
+    };
+    if let (Some(h), Some(row)) = (home, &s.home) {
+        out.points.push(point(h, ABSOLUTE, &row.locks, true, None));
+        out.keys.push(None);
+    }
+    for (i, r) in s.rows.iter().enumerate().filter(|(_, r)| has_position(&r.item)) {
+        // A survey's waypoints are made from its settings: never moved.
+        let line = r.runway.and_then(|_| runways::line_of(s, i));
+        out.points.push(point(&r.item, r.item.frame, &r.locks, is_made(r), line));
+        out.keys.push(Some(r.uid));
+    }
+    out
+}
+
+/// The rows a solve moved go where it put them.
+fn move_rows(rows: &mut [Item], v: &Solvable, done: &constraints::Solved) {
+    let to: HashMap<Uid, (f64, f64, f64)> = done.moved.iter().filter_map(|i| Some((v.keys[*i]?, done.points[*i]))).collect();
+    for r in rows.iter_mut() {
+        if let Some(p) = to.get(&r.uid) {
+            (r.item.x, r.item.y, r.item.z) = (p.0, wrap_lon(p.1), p.2);
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]
@@ -756,7 +807,12 @@ impl Plan {
             s.rows = survey_rows::normalize_survey_rows(home.as_ref(), std::mem::take(&mut s.rows), &s.surveys, &mut mk);
             keep_jump_targets(&was, &mut s.rows, family);
         }
+        runways::drop_ties(&mut s.rows);
         drop_locks(s.home.as_ref().map(|h| &h.item), &mut s.rows, &mut self.said);
+        if !runways::settle_landings(s, before) {
+            self.said.push((true, REFUSED.into()));
+        }
+        runways::settle_glide(s);
         self.next_uid = next;
         if let Some(first) = added.first() {
             self.mission.anchor = Some(*first);
@@ -878,6 +934,12 @@ impl Plan {
                 self.gcs = std::mem::take(&mut file.gcs);
                 self.survey = state.surveys.first().map(|v| v.id);
                 (self.survey_drawing, self.survey_pick, self.gcs_pick) = (None, None, None);
+                (self.runway, self.runway_drawing) = (None, None);
+                // A row held on a runway the plan doesn't have is held on none.
+                for r in &mut state.rows {
+                    r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
+                }
+                runways::settle_glide(&mut state);
             }
             self.put(*k, state, keep, whole);
         }
@@ -1439,6 +1501,7 @@ impl Plan {
     pub fn ground_home(&mut self, at: (f64, f64), alt: f64) {
         if let Some(h) = self.mission.state.home.as_mut().filter(|h| (h.item.x, h.item.y) == at && h.item.z != alt) {
             h.item.z = alt;
+            runways::settle_glide(&mut self.mission.state);
             self.mission.changed();
             self.revision += 1;
         }
@@ -1446,54 +1509,23 @@ impl Plan {
 
     // ------------------------------------------------------------ locks
 
-    fn solvable(&self) -> Solvable {
-        let home = home_set(self.home());
-        let point = |it: &MissionItem, frame, locks: &[LockAttr], fixed| SolvePoint {
-            lat: it.x,
-            lon: it.y,
-            alt: it.z,
-            frame,
-            locks: locks.to_vec(),
-            fixed,
-        };
-        let mut s = Solvable {
-            points: Vec::new(),
-            keys: Vec::new(),
-            home_alt: home.map(|h| h.z),
-        };
-        if let Some(h) = home {
-            s.points.push(point(h, ABSOLUTE, self.home_locks(), true));
-            s.keys.push(None);
-        }
-        for r in self.rows().iter().filter(|r| has_position(&r.item)) {
-            // A survey's waypoints are made from its settings: never moved.
-            s.points.push(point(&r.item, r.item.frame, &r.locks, r.survey.is_some()));
-            s.keys.push(Some(r.uid));
-        }
-        s
-    }
-
     /// Make one edit so that every lock still holds, the rest moving as little as it can.
     fn solve(&mut self, key: Option<Uid>, live: Option<u64>, edit: impl FnOnce(usize) -> SolveEdit) -> Solve {
-        let s = self.solvable();
-        let Some(point) = s.keys.iter().position(|k| *k == key) else {
+        let v = solvable(&self.mission.state);
+        let Some(point) = v.keys.iter().position(|k| *k == key) else {
             return Solve::OffPath;
         };
-        let done = constraints::solve(&s.points, s.home_alt, &edit(point));
+        let done = constraints::solve(&v.points, v.home_alt, &edit(point));
         if !done.ok {
             return Solve::Refused;
         }
-        let to: HashMap<Option<Uid>, (f64, f64, f64)> = done.moved.iter().map(|i| (s.keys[*i], done.points[*i])).collect();
+        let home = done.moved.iter().find(|i| v.keys[**i].is_none()).map(|i| done.points[*i]);
         self.edit(MissionKind::Mission, live, |s| {
             // Home's altitude is the ground's: never solved.
-            if let (Some(h), Some(p)) = (&mut s.home, to.get(&None)) {
+            if let (Some(h), Some(p)) = (&mut s.home, home) {
                 (h.item.x, h.item.y) = (p.0, wrap_lon(p.1));
             }
-            for r in &mut s.rows {
-                if let Some(p) = to.get(&Some(r.uid)) {
-                    (r.item.x, r.item.y, r.item.z) = (p.0, wrap_lon(p.1), p.2);
-                }
-            }
+            move_rows(&mut s.rows, &v, &done);
         });
         Solve::Done
     }
@@ -1505,7 +1537,8 @@ impl Plan {
         let moved = lat.is_some() || lon.is_some();
         match (done, key) {
             (Solve::Refused, _) => {
-                self.warn(REFUSED);
+                let why = self.refused_at(key);
+                self.warn(why);
                 return false;
             }
             (Solve::OffPath, None) => {
@@ -1533,7 +1566,7 @@ impl Plan {
             return false;
         }
         if attr == LegAttr::Aoc {
-            let s = self.solvable();
+            let s = solvable(&self.mission.state);
             let p = s.keys.iter().position(|k| *k == Some(uid)).unwrap_or(0);
             if p > 0 {
                 let (a, b) = (s.points[p - 1].frame, s.points[p].frame);
@@ -1551,7 +1584,10 @@ impl Plan {
         let done = self.solve(Some(uid), live, |point| SolveEdit::Leg { point, attr, value });
         match done {
             Solve::Done => return true,
-            Solve::Refused => self.warn(REFUSED),
+            Solve::Refused => {
+                let why = self.refused_at(Some(uid));
+                self.warn(why);
+            }
             Solve::OffPath => self.warn("This row has no leg there."),
         }
         false
@@ -1585,12 +1621,19 @@ impl Plan {
             .into_iter()
             .filter(|i| self.can_move(*i) && has_position(&self.rows()[*i].item))
             .collect();
+        let uids: BTreeSet<Uid> = rows.iter().map(|i| self.uid(*i)).collect();
+        let before = if rows.iter().any(|i| self.rows()[*i].runway.is_some()) {
+            self.rows().to_vec()
+        } else {
+            Vec::new()
+        };
         self.edit(MissionKind::Mission, Some(live), |s| {
             for i in rows {
                 let it = &mut s.rows[i].item;
                 it.x = (it.x + dlat).clamp(-85.0, 85.0);
                 it.y = wrap_lon(it.y + dlon);
             }
+            runways::settle_moved(s, &before, &uids);
         });
     }
 
@@ -1611,7 +1654,7 @@ impl Plan {
 
     /// Lock or unlock on these rows, in one step. Not a change to be saved.
     pub fn set_lock(&mut self, uids: &BTreeSet<Uid>, attr: LockAttr, on: bool) {
-        self.change_locks(uids, |l| {
+        self.change_locks(uids, false, |l| {
             l.retain(|a| *a != attr);
             if on {
                 l.push(attr);
@@ -1619,11 +1662,12 @@ impl Plan {
         });
     }
 
+    /// A runway's approach too.
     pub fn clear_locks(&mut self, uids: &BTreeSet<Uid>) {
-        self.change_locks(uids, Vec::clear);
+        self.change_locks(uids, true, Vec::clear);
     }
 
-    fn change_locks(&mut self, uids: &BTreeSet<Uid>, f: impl Fn(&mut Vec<LockAttr>)) {
+    fn change_locks(&mut self, uids: &BTreeSet<Uid>, untie: bool, f: impl Fn(&mut Vec<LockAttr>)) {
         let dirty = self.mission.dirty;
         self.edit(MissionKind::Mission, None, |s| {
             for i in 0..s.rows.len() {
@@ -1631,6 +1675,9 @@ impl Plan {
                     continue;
                 }
                 let touches = leg_touches_survey(&s.rows, i);
+                if untie {
+                    s.rows[i].runway = None;
+                }
                 let locks = &mut s.rows[i].locks;
                 f(locks);
                 // Rows selected with others keep only the locks that can hold.
@@ -1707,6 +1754,7 @@ impl Plan {
         out.extend(self.rally.rows().iter().filter(|r| has_position(&r.item)).map(Item::at));
         out.extend(self.surveys().iter().flat_map(|v| v.area.iter().map(|p| (p[0], p[1]))));
         out.extend(self.gcs.points.iter().map(|p| (p.lat, p.lon)));
+        out.extend(self.runways().iter().flat_map(crate::mission::runway::ends));
         if out.is_empty() {
             out = self.overlays.iter().filter(|o| o.visible).flat_map(|o| shape_points(&o.shapes)).collect();
         }
@@ -1964,7 +2012,9 @@ mod tests {
         f.mission.truncate(3);
         f.mission[0].entry_point = true;
         f.mission[1].tangent_entry = true;
-        f.mission[2].runway = Some(3);
+        let mut held = f.mission[2].clone();
+        (held.survey, held.runway, held.item.x, held.item.y) = (None, Some(3), 41.0, -86.98);
+        f.mission.push(held);
         f.runways = vec![Runway {
             id: 3,
             name: "RWY 1".into(),
@@ -1978,12 +2028,13 @@ mod tests {
         let mut p = Plan::default();
         p.open(f.clone(), None);
         p.add_waypoint(41.02, -87.0, true);
-        assert_eq!((&p.file().mission[..3], &p.file().runways), (&f.mission[..], &f.runways));
+        assert_eq!((&p.file().mission[..3], &p.file().runways), (&f.mission[..3], &f.runways));
+        assert_eq!(p.rows()[3].runway, Some(3));
         let id = f.surveys[0].id;
         p.edit_survey(id, None, |v| v.settings.spacing = 7.0);
         assert_eq!((&p.file().surveys, p.said.len()), (&f.surveys, 1));
         p.edit_survey(id, None, |v| v.name = "Pipeline".into());
         assert_eq!(p.surveys()[0].name, "Pipeline");
-        assert_eq!(p.file().mission[..3], f.mission[..]);
+        assert_eq!(p.file().mission[..3], f.mission[..3]);
     }
 }

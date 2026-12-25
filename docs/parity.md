@@ -19,7 +19,7 @@ Last gone through: 2026-12-24, at `9aa1447f`.
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
-4. Runway tool, then the new loiters and surveys (#302).
+4. ~~Runway tool.~~ Done. The new loiters and surveys (#302). *In progress.*
 5. The rest of the tables below, most used first.
 
 CI and packages are worked on beside it, see "Release".
@@ -61,7 +61,7 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 | Curved lines, 2D and 3D | Done (`src/line.rs`). Rounder circles than before, and dashes run along the whole path. Not looked at: vehicle and log tracks, 3D close up, other GPUs | #274, #302 |
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
 | Mission Graph panel, several Mission panels | Done; several copies side by side and pop-outs not tried | `src/panels/graph/` |
-| Runway tool | Missing; plans keep their runways | #306 |
+| Runway tool | Done (`src/plan/runways.rs`, `src/mission/runway*.rs`): RWY tool and tab, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
 | Entry tangent, Racetrack, Figure 8, loiter turns in surveys | Missing | #302 |
 | Great circle legs | Missing; `src/mission/geo.rs` has the functions, nothing draws them | `greatCircle.ts` |
 

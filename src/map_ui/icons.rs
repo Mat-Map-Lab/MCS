@@ -55,6 +55,7 @@ pub const ANTENNA: Icon = &[
     Line("M9 8.5v8M6 16.5h6M9 8.5 6.5 16.5M9 8.5l2.5 8", W),
     Line("M6.5 6a3.5 3.5 0 0 1 5 0M4.5 4a6.4 6.4 0 0 1 9 0", W),
 ];
+pub const RUNWAY: Icon = &[Line("M7 2.5h4l1.5 9h-7Z", W), Line("M9 4.5v1.5M9 8v1.5M9 13v1M9 15.5v1", 1.2)];
 pub const SURVEY: Icon = &[Line("M3 5.5 10 2.5l5.5 5-2 8h-9Z", W), Line("M5 5v10M8 4v11.5M11 4.5v11M14 8v5", 1.0)];
 pub const SURVEY_CIRCLE: Icon = &[Circle(9.0, 9.0, 6.5), Line("M5.5 3.8v10.4M9 2.5v13M12.5 3.8v10.4", 1.0)];
 pub const SURVEY_LINE: Icon = &[

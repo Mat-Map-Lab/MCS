@@ -11,6 +11,7 @@ use super::shapes::At;
 use super::{EXCLUSION, INCLUSION, JUMP, PlanLayer, rgb};
 use crate::plan::Uid;
 use crate::theme;
+use crate::units::{self, Quantity};
 
 /// Where a world point at an altitude (m AMSL) is on the screen; None: behind the 3D camera.
 pub type Project<'a> = &'a dyn Fn([f64; 2], f64) -> Option<Pos2>;
@@ -72,6 +73,9 @@ pub enum PinKind {
     SurveyCorner,
     SurveyCenter,
     SurveyRadius,
+    RunwayEnd,
+    /// The threshold of a runway being drawn.
+    RunwayStart,
 }
 
 pub struct Pin {
@@ -88,6 +92,7 @@ pub enum Hit {
     Mark(usize),
     Fence(usize),
     Survey(usize),
+    Runway(usize),
     Pin(usize),
     Dot(usize),
 }
@@ -176,8 +181,27 @@ impl PlanLayer {
         self.tags(painter, project, &self.fence_pins, Hit::Fence, &mut hits);
         self.tags(painter, project, &self.pins, Hit::Pin, &mut hits);
         self.tags(painter, project, &self.survey_pins, Hit::Survey, &mut hits);
+        self.distances(painter, project);
+        self.tags(painter, project, &self.runway_pins, Hit::Runway, &mut hits);
         self.labels(painter, project, &mut hits);
         self.ground_marks(painter, project, &mut hits);
+    }
+
+    /// The held waypoints' distances to their runway.
+    fn distances(&self, painter: &Painter, project: Project) {
+        let units = units::of(painter.ctx());
+        let clip = painter.clip_rect().expand(80.0);
+        for (at, n, m) in &self.distances {
+            let Some(at) = place(project, at).filter(|p| clip.contains(*p)) else {
+                continue;
+            };
+            let text = format!("WP {n} [{}]", units.format(Quantity::Dist, *m, 0));
+            let text = painter.layout_no_wrap(text, theme::semibold(11.0), Color32::WHITE);
+            let r = Rect::from_center_size(at, text.size() + vec2(14.0, 4.0));
+            let edge = Stroke::new(1.0, Color32::from_white_alpha(153));
+            painter.rect(r, 3.0, Color32::from_black_alpha(191), edge, StrokeKind::Inside);
+            painter.galley(r.center() - text.size() / 2.0, text, Color32::WHITE);
+        }
     }
 
     fn tags(&self, painter: &Painter, project: Project, pins: &[Pin], hit: fn(usize) -> Hit, hits: &mut Vec<(Rect, Hit)>) {
@@ -367,6 +391,16 @@ impl PlanLayer {
                 return b.paint(painter, p - vec2(0.0, 9.0), &pin.text);
             }
             PinKind::SurveyCorner => {}
+            PinKind::RunwayEnd => {
+                (b.fill, b.border.color) = (DARK, Color32::WHITE);
+                if !pin.text.is_empty() {
+                    (b.size.y, b.round) = (18.0, 4.0);
+                }
+            }
+            PinKind::RunwayStart => {
+                (b.fill, b.border.color) = (Color32::WHITE, Color32::BLACK.gamma_multiply(0.85));
+                (b.size, b.round) = (Vec2::splat(14.0), 7.0);
+            }
             PinKind::SurveyCenter => b.round = 6.0,
             PinKind::SurveyRadius => (b.fill, b.border.color, b.round) = (survey, Color32::WHITE, 6.0),
         }

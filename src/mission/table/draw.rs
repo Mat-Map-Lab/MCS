@@ -6,6 +6,7 @@ use eframe::egui::{Align2, Painter, Response};
 
 use super::*;
 use crate::map_edit::select_leg;
+use crate::toast;
 
 /// The leg boxes' and connectors' colors.
 const PICKED: Color32 = Color32::from_rgb(0x8c, 0xc6, 0x3f);
@@ -40,9 +41,15 @@ impl Spot {
 }
 
 /// A padlock, 9 points wide.
-fn padlock(p: &Painter, c: Pos2, closed: bool, color: Color32) {
+/// `implied`: its body an outline, for a value a runway sets.
+fn padlock(p: &Painter, c: Pos2, closed: bool, implied: bool, color: Color32) {
     let line = Stroke::new(1.3, color);
-    p.rect_filled(Rect::from_center_size(c + vec2(0.0, 2.0), vec2(9.0, 6.5)), 1.0, color);
+    let body = Rect::from_center_size(c + vec2(0.0, 2.0), vec2(9.0, 6.5));
+    if implied {
+        p.rect_stroke(body, 1.0, Stroke::new(1.2, color), StrokeKind::Inside);
+    } else {
+        p.rect_filled(body, 1.0, color);
+    }
     let top = c.y - 4.5;
     let right = if closed { c.y - 1.0 } else { c.y - 3.0 };
     p.line(
@@ -137,6 +144,9 @@ impl Cx<'_> {
         match s {
             Spot::Cell(l, col) => self.facts.lines.get(l).map(|x| self.hint(plan, x, col)).unwrap_or_default(),
             Spot::Lock(l, col, attr) => {
+                if let Some(why) = self.facts.lines.get(l).and_then(|x| self.implied(plan, x, col)) {
+                    return why;
+                }
                 let on = self.facts.lines.get(l).and_then(|x| self.lock(plan, x, col)) == Some(true);
                 let what = lock_name(attr);
                 if on { format!("Locked: {what}") } else { format!("Lock {what}") }
@@ -324,7 +334,11 @@ impl Table {
             match body {
                 Body::Blank => {}
                 Body::Na => {
-                    let align = if *col == Col::Frame { Align2::LEFT_CENTER } else { Align2::RIGHT_CENTER };
+                    let align = if matches!(col, Col::Frame | Col::Runway) {
+                        Align2::LEFT_CENTER
+                    } else {
+                        Align2::RIGHT_CENTER
+                    };
                     write(p, cell, align, "–", font.clone(), t.text_muted.gamma_multiply(0.6));
                 }
                 Body::Text(text) => {
@@ -352,13 +366,15 @@ impl Table {
                     arrow_down(p, pos2(cell.right() - 9.0, cell.center().y), t.text_muted);
                 }
             }
+            let implied = cx.implied(plan, of, *col).is_some();
             if let Some(on) = cx
                 .lock(plan, of, *col)
+                .map(|on| on || implied)
                 .filter(|on| *on || hovered || spot.is_some_and(|s| leg && s.line() == line))
             {
                 let color = if on { t.warn } else { t.text_muted.gamma_multiply(0.7) };
                 let near = if leg { 4.0 } else { 1.0 };
-                padlock(p, pos2(cell.left() + near + 8.0, cell.center().y), on, color);
+                padlock(p, pos2(cell.left() + near + 8.0, cell.center().y), on, implied, color);
             }
         }
         if let (Some(id), Some(r), Line::Items(all)) = (survey, name, of) {
@@ -448,6 +464,9 @@ impl Table {
         };
         match spot {
             Spot::Lock(_, col, attr) => {
+                if let Some(why) = cx.implied(plan, &of, col) {
+                    return toast::warn(ui.ctx(), why);
+                }
                 let on = cx.lock(plan, &of, col) == Some(true);
                 let sel = plan.selected();
                 let uids = if sel.contains(&uid) { sel.clone() } else { BTreeSet::from([uid]) };
@@ -483,7 +502,9 @@ impl Table {
                     return;
                 }
                 // A click into one of the cells edited together keeps them.
-                if !(editable && self.in_multi(key, col)) {
+                // The runway is chosen for all selected ones.
+                let all = col == Col::Runway && editable && plan.selected().contains(&uid);
+                if !(editable && self.in_multi(key, col) || all) {
                     self.multi = None;
                     plan.click(cx.kind, uid, false, false);
                 }
@@ -606,7 +627,7 @@ impl Table {
                 p.vline(cell.right() - 0.5, cell.y_range(), Stroke::new(1.0, t.chip));
             }
             let lock = cx.facts.locks.iter().find(|l| Some(l.0) == col.lock() && l.2 > 0);
-            let left = matches!(col, Col::Command | Col::Frame);
+            let left = matches!(col, Col::Command | Col::Frame | Col::Runway);
             let mut text = cell;
             if lock.is_some() {
                 text.min.x += LOCK - 4.0;
@@ -625,7 +646,7 @@ impl Table {
                 };
                 // Lat and Lon lock together: one padlock.
                 if col != Col::Lon {
-                    padlock(&p, place.center() + vec2(1.0, 0.0), *n > 0, color);
+                    padlock(&p, place.center() + vec2(1.0, 0.0), *n > 0, false, color);
                 }
                 if on_it && col != Col::Lon {
                     over = Some((col, 1));
@@ -724,7 +745,7 @@ impl Table {
         let Some(l) = cx.facts.locks.iter().find(|l| Some(l.0) == col.lock()) else {
             return;
         };
-        let can = |i: &usize| plan.can_lock(*i, l.0, &cx.facts.legs);
+        let can = |i: &usize| plan.can_lock(*i, l.0, &cx.facts.legs) && super::set_by(plan, *i, l.0, &cx.facts.legs).is_none();
         let uids: BTreeSet<Uid> = (0..plan.rows().len()).filter(can).map(|i| plan.uid(i)).collect();
         plan.set_lock(&uids, l.0, l.1 < l.2);
     }
@@ -779,6 +800,11 @@ impl Table {
             Col::Frame => {
                 let now = it.survey.and_then(|id| plan.survey_of(id)).map_or(it.item.frame, |v| v.settings.frame);
                 (Some(f64::from(now)), frames())
+            }
+            Col::Runway => {
+                let all = plan.runways().iter().map(|r| (f64::from(r.id), r.name.clone(), String::new()));
+                let none = (-1.0, "–".into(), String::new());
+                (Some(it.runway.map_or(-1.0, f64::from)), std::iter::once(none).chain(all).collect())
             }
             Col::Command => {
                 let fits = |c: &&catalog::CommandDef| c.kind == cx.kind && c.vehicles & cx.family != 0;
