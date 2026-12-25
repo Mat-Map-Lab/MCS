@@ -486,6 +486,38 @@ fn a_figure_8_ends_where_it_was_entered() {
 }
 
 #[test]
+fn a_lap_joined_just_past_its_start_ends_there_with_no_loiter() {
+    for pattern in [SurveyPattern::Racetrack, SurveyPattern::Figure8] {
+        for (turn, side) in [(RingTurn::Cw, 1.), (RingTurn::Ccw, -1.)] {
+            let go = |deg: f64, laps| {
+                // On the tangent to the west circle that far round from the loop's own entry.
+                let start = if pattern == SurveyPattern::Figure8 { -(0.22f64.asin()) } else { 0.0 };
+                let (sin, cos) = (start + deg.to_radians()).sin_cos();
+                let from = [-110. * sin + 1000. * cos, side * (-110. * cos - 1000. * sin)];
+                surveyed(wp(from[0], from[1]), along(&[[0., 0.], [1000., 0.]], 220.), |s| {
+                    (s.pattern, s.laps, s.turn, s.tangent_entry) = (pattern, laps, turn, true);
+                })
+            };
+            for deg in [6., 18., 34.] {
+                let p = go(deg, 1);
+                assert_eq!(p.commands(), [16, 16, 18, 16, 18, 16, 16], "{pattern:?} {turn:?} {deg}");
+                let ([x, y], [ex, ey]) = (p.en(1), p.en(6));
+                near(x.hypot(y), 110., 0.5);
+                near((ex - x).hypot(ey - y), 110. / 3., 0.5);
+                near((ex - x) * x + (ey - y) * y, 0., 20.);
+                assert_eq!(go(deg, 3).commands(), [16, 16, 18, 16, 18, 16, 177, 16]);
+                assert_eq!(go(deg, -1).commands(), [16, 16, 18, 16, 18, 16, 177]);
+            }
+            // Farther round: a loiter. At its own entry, or before it: the lap is whole.
+            assert_eq!(go(40., 1).commands(), [16, 16, 18, 16, 18, 16, 18, 16]);
+            for deg in [0., -20.] {
+                assert_eq!(go(deg, 1).commands(), [16, 16, 18, 16, 18, 16], "{pattern:?} {turn:?} {deg}");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_closing_turn_is_drawn_only_where_it_is_flown() {
     // Joined at, or a few degrees from, the first loiter's exit: the last waypoint is on its circle.
     for (pattern, turn, side) in [

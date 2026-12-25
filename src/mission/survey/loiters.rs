@@ -316,8 +316,9 @@ pub fn racetrack_items(stops: &[Stop], width: f64, mk: &Maker, from: Option<Poin
     items.extend(b.via.iter().map(|p| mk.at(*p)));
     items.push(mk.enter(a.entry, r));
     let end = track_end(a, &first, r);
-    if let Some(end) = end.as_ref().filter(|_| first.straight.is_some()) {
-        items.push(loiter(a, end.turns));
+    let again = end.as_ref().and_then(|e| e.turns).map(|turns| loiter(a, turns));
+    if first.straight.is_some() {
+        items.extend(again.clone());
     }
     if laps_jump(s.laps) {
         let repeat = if s.laps < 0 { -1.0 } else { f64::from(s.laps - 1) };
@@ -326,17 +327,21 @@ pub fn racetrack_items(stops: &[Stop], width: f64, mk: &Maker, from: Option<Poin
     // Laps without end never get there.
     if let Some(end) = end.filter(|_| s.laps >= 0) {
         if first.straight.is_none() {
-            items.push(loiter(a, end.turns));
+            items.extend(again);
         }
         items.push(mk.enter(end.at, end.reach));
     }
     mk.camera(items)
 }
 
+/// Joined less than this part of a circle past the loop's own entry is joined at it.
+const LEAST_ROUND: f64 = 0.01;
+
 /// How a racetrack or figure 8 joined on a tangent ends: the first loiter again, from the loop's own entry round
 /// to where it was joined.
 struct End {
-    turns: f64,
+    /// None: too little of the circle for a loiter, flown straight to `at`.
+    turns: Option<f64>,
     /// The waypoint it is left toward, and the radius that one is entered with.
     at: Point,
     reach: f64,
@@ -348,10 +353,14 @@ fn track_end(a: &Stop, first: &Start, r: f64) -> Option<End> {
     if let Some(at) = first.straight {
         // On both the line in and the first leg's: left along whichever the circle comes to first.
         let turns = ((round * 100.0 + 1e-6).floor() / 100.0).min(a.turns);
-        return Some(End { turns, at, reach: r });
+        return Some(End {
+            turns: Some(turns),
+            at,
+            reach: r,
+        });
     }
-    // Joined between the loop's entry and its exit, far enough round for a loiter's turns.
-    if arc_between(a.center, first.entry, a.exit, a.hand) >= a.turns || round < 2.0 * LOOP_MARGIN {
+    // Only when joined between the loop's entry and its exit.
+    if !(LEAST_ROUND..a.turns).contains(&round) {
         return None;
     }
     // Straight on from there, off the circle for the heading to point at, and reached at once, as
@@ -361,7 +370,7 @@ fn track_end(a: &Stop, first: &Start, r: f64) -> Option<End> {
     let ahead = MOST_AHEAD.min(r / 3.0);
     let along = mul(unit([on[1], -on[0]]), a.hand * ahead);
     Some(End {
-        turns: ((round - LOOP_MARGIN) * 100.0).round() / 100.0,
+        turns: (round >= 2.0 * LOOP_MARGIN).then(|| ((round - LOOP_MARGIN) * 100.0).round() / 100.0),
         at: f.lat_lon(add(on, along)),
         reach: 2.5 * ahead,
     })
