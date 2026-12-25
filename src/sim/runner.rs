@@ -4,13 +4,13 @@
 use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use eframe::egui;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::sitl::{Sitl, SitlEvent, SitlOptions};
+use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlEvent, SitlOptions};
 
 use super::start::start_and_connect;
 use crate::heights::HeightSource;
@@ -64,8 +64,11 @@ impl State {
 
 pub(super) struct Shared {
     pub sitl: Sitl,
-    /// Not the simulator's usual one (`MCS_SITL_PORT`).
-    pub port: Option<u16>,
+    /// Instead of the one in the options (`MCS_SITL_PORT`).
+    forced_port: Option<u16>,
+    /// Where the simulator last started listens: the options may have changed since.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub port: AtomicU16,
     pub hub: Arc<Hub>,
     inbox: Inbox,
     pub heights: Arc<dyn HeightSource>,
@@ -108,7 +111,8 @@ impl Runner {
     fn with(sitl: Sitl, port: Option<u16>, hub: Arc<Hub>, inbox: Inbox, heights: Arc<dyn HeightSource>, ctx: egui::Context) -> Self {
         Self(Arc::new(Shared {
             sitl,
-            port,
+            forced_port: port,
+            port: AtomicU16::new(SITL_TCP_PORT),
             hub,
             inbox,
             heights,
@@ -123,16 +127,17 @@ impl Runner {
         }))
     }
 
-    pub fn port(&self) -> Option<u16> {
-        self.0.port
+    pub fn forced_port(&self) -> Option<u16> {
+        self.0.forced_port
     }
 
     pub fn state(&self) -> MutexGuard<'_, State> {
         lock(&self.0.state)
     }
 
-    /// Start the simulator (instead of one running) and connect to it.
-    pub fn start(&self, vehicle: &str, options: SitlOptions) {
+    /// Start the simulator (instead of one running) and connect to it, on TCP `port`
+    /// (which `options` tell it).
+    pub fn start(&self, vehicle: &str, options: SitlOptions, port: u16) {
         let turn = self.0.next_turn();
         {
             let mut s = self.state();
@@ -147,7 +152,7 @@ impl Runner {
             if !me.is_now(turn) {
                 return;
             }
-            let done = catch_unwind(AssertUnwindSafe(|| start_and_connect(&me, turn, &options)));
+            let done = catch_unwind(AssertUnwindSafe(|| start_and_connect(&me, turn, &options, port)));
             let done = done.unwrap_or_else(|_| Err("the simulator's thread panicked".into()));
             if !me.is_now(turn) {
                 me.end();
@@ -273,7 +278,8 @@ mod tests {
             custom_binary: base.join("nope.exe").display().to_string(),
             ..Default::default()
         };
-        r.start("Plane", o.sitl(false, r.port()));
+        let port = r.forced_port().unwrap();
+        r.start("Plane", o.sitl(false, port), port);
         assert!(r.state().starting);
         let until = Instant::now() + Duration::from_secs(20);
         while r.state().starting && Instant::now() < until {

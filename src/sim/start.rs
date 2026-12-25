@@ -1,11 +1,12 @@
 //! Starting ArduPilot's simulator, connecting to it and stopping it.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_vehicle::link::LinkConfig;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlEvent, SitlOptions};
+use mcs_vehicle::sitl::{SitlEvent, SitlOptions, check_ports};
 
 use super::runner::Shared;
 
@@ -13,15 +14,16 @@ use super::runner::Shared;
 const LISTENS_WITHIN: Duration = Duration::from_secs(60);
 
 impl Shared {
-    fn tcp(&self) -> u16 {
-        self.port.unwrap_or(SITL_TCP_PORT)
+    fn close_link(&self) {
+        let port = self.port.load(Ordering::SeqCst);
+        if self.hub.link_status().description.ends_with(&format!(":{port}")) {
+            self.hub.disconnect();
+        }
     }
 
     /// Stop it, its link first: nothing is left talking to a dead socket.
     pub fn end(&self) {
-        if self.hub.link_status().description.contains(&format!(":{}", self.tcp())) {
-            self.hub.disconnect();
-        }
+        self.close_link();
         let was_running = self.sitl.is_running();
         self.sitl.stop();
         if was_running {
@@ -32,7 +34,7 @@ impl Shared {
     }
 }
 
-pub fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions) -> Result<(), String> {
+pub fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions, port: u16) -> Result<(), String> {
     let ground = |lat, lon| match me.heights.at_home(lat, lon) {
         Terrain::Height(h) => Some(h),
         Terrain::Ocean => Some(0.0),
@@ -44,8 +46,14 @@ pub fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions) -> 
             me.take(e);
         }
     };
+    // The one running goes first: it may hold the port, and its link must not outlive it.
+    if me.sitl.is_running() {
+        me.close_link();
+        me.sitl.stop();
+    }
+    check_ports(port, &options.extra_args)?;
+    me.port.store(port, Ordering::SeqCst);
     me.sitl.start(options, &ground, &tell)?;
-    let port = me.tcp();
     let status = |message: String, progress| tell(SitlEvent::Status { message, progress });
     status(format!("Waiting for the simulator to listen on TCP {port}"), None);
     let link = LinkConfig::TcpOut {

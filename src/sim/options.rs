@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use mcs_vehicle::sitl::{SitlChannel, SitlFrame, SitlOptions, SitlVehicle};
+use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlChannel, SitlFrame, SitlOptions, SitlVehicle};
 use serde::{Deserialize, Serialize};
 
 use crate::settings::Key;
@@ -27,6 +27,12 @@ pub const CHANNELS: [(SitlChannel, &str); 3] = [
 
 pub const SPEEDS: [u32; 5] = [1, 2, 3, 5, 10];
 
+/// The TCP ports offered: SITL's other serial ports listen on the up to 9 after it
+/// (https://ardupilot.org/dev/docs/sitl-serial-mapping.html).
+pub fn valid_port(p: f64) -> bool {
+    p.fract() == 0.0 && (1024.0..=65526.0).contains(&p)
+}
+
 /// The app's key (src/panels/sim/simOptions.ts).
 pub const OPTIONS: Key<SimOptions> = Key::new("sim.options", SimOptions::default);
 
@@ -43,6 +49,8 @@ pub struct SimOptions {
     pub home_alt: Option<f64>,
     pub heading: f64,
     pub speedup: u32,
+    /// The TCP port the simulator listens on for MCS.
+    pub port: u16,
     pub wipe: bool,
     #[serde(with = "or_null")]
     pub custom_binary: String,
@@ -78,6 +86,7 @@ impl Default for SimOptions {
             home_alt: Some(181.0),
             heading: 0.0,
             speedup: 1,
+            port: SITL_TCP_PORT,
             wipe: false,
             custom_binary: String::new(),
             params_file: String::new(),
@@ -113,8 +122,9 @@ impl SimOptions {
         (self.home_lat, self.home_lon, self.home_alt, self.heading) = (s.lat, s.lon, Some(s.alt), s.heading);
     }
 
-    /// For the simulator. `update`: download it again. `port`: listen there, not on 5760.
-    pub fn sitl(&self, update: bool, port: Option<u16>) -> SitlOptions {
+    /// For the simulator. `update`: download it again. `port`: listen there (`--base-port`, which must come
+    /// before an `-I` of the user's: SITL's `--help`).
+    pub fn sitl(&self, update: bool, port: u16) -> SitlOptions {
         let given = |s: &str| Some(s.trim().to_string()).filter(|s| !s.is_empty());
         let extra = self.extra_args.trim();
         SitlOptions {
@@ -130,7 +140,10 @@ impl SimOptions {
             update,
             custom_binary: given(&self.custom_binary),
             params_file: given(&self.params_file),
-            extra_args: port.map_or_else(|| extra.to_string(), |p| format!("--base-port {p} {extra}").trim_end().to_string()),
+            extra_args: match port {
+                SITL_TCP_PORT => extra.to_string(),
+                p => format!("--base-port {p} {extra}").trim_end().to_string(),
+            },
         }
     }
 }
@@ -250,12 +263,18 @@ mod tests {
             extra_args: " --serial1 udpclient:127.0.0.1:14560 ".into(),
             ..Default::default()
         };
-        let s = o.sitl(true, None);
+        let s = o.sitl(true, SITL_TCP_PORT);
         assert_eq!((s.custom_binary, s.params_file.as_deref(), s.update), (None, Some("C:\\a b.parm"), true));
         assert_eq!(s.extra_args, "--serial1 udpclient:127.0.0.1:14560");
-        assert_eq!(o.sitl(false, Some(14800)).extra_args, "--base-port 14800 --serial1 udpclient:127.0.0.1:14560");
+        assert_eq!(o.sitl(false, 14800).extra_args, "--base-port 14800 --serial1 udpclient:127.0.0.1:14560");
         o.extra_args.clear();
-        assert_eq!(o.sitl(false, Some(14800)).extra_args, "--base-port 14800");
+        assert_eq!(o.sitl(false, 14800).extra_args, "--base-port 14800");
+    }
+
+    #[test]
+    fn ports_that_can_be_set() {
+        assert!([1024.0, 5760.0, 65526.0].into_iter().all(valid_port));
+        assert!(![0.0, -1.0, 80.0, 5760.5, 65527.0, 70000.0].into_iter().any(valid_port));
     }
 
     /// The cases of simOptions.test.ts.
