@@ -15,7 +15,7 @@ use mcs_vehicle::params::write_param_file;
 use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
 
 use super::flash::{Bootloader, Choose, FileInfo, Firmware, FlashJob, FlashPhase, FlashState, Flasher, Outside, Real, file_name};
-use super::kit::{self, Cx, Job, Look, ask, button, no_aside, section};
+use super::kit::{self, Cx, Job, Look, ask_as, button, no_aside, section};
 use crate::theme::{self, Theme};
 use crate::toast;
 
@@ -576,7 +576,7 @@ impl InstallFirmware {
             let why_not = self.load_blocked(cx, now).or(now.busy.then_some(hint));
             // Another link or vehicle: a confirmation half given ends.
             let id = ("firmwareFlash", now.link, now.vehicle.filter(|_| now.connected).map(|v| v.sysid));
-            if ask(ui, id, "Load firmware", "Load it?", Look::Danger, why_not, hint) {
+            if ask_as(ui, "firmwareFlash", id, "Load firmware", "Load it?", Look::Danger, why_not, hint) {
                 self.load(ui.ctx(), cx, now);
             }
             self.cancel_button(
@@ -614,7 +614,16 @@ impl InstallFirmware {
             let hint = "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers";
             let why_not = self.update_blocked(cx, now).or(now.busy.then_some(hint));
             let id = ("firmwareUpdateBootloader", now.link, now.vehicle.map(|v| v.sysid));
-            if ask(ui, id, "Update bootloader", "Update it?", Look::Danger, why_not, hint) {
+            if ask_as(
+                ui,
+                "firmwareUpdateBootloader",
+                id,
+                "Update bootloader",
+                "Update it?",
+                Look::Danger,
+                why_not,
+                hint,
+            ) {
                 self.update_bootloader(ui.ctx(), cx);
             }
             if self.bl_update.busy() {
@@ -679,8 +688,9 @@ impl InstallFirmware {
         ui.horizontal(|ui| {
             let hint = "Erase the start of the chip's flash and write this bootloader, read back and compared";
             let why_not = self.install_blocked().or(now.busy.then_some(hint));
-            if ask(
+            if ask_as(
                 ui,
+                "firmwareInstallBootloader",
                 "firmwareInstallBootloader",
                 "Install bootloader",
                 "Install it?",

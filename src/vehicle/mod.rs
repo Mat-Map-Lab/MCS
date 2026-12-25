@@ -17,10 +17,13 @@ pub mod hardware_id;
 pub mod kit;
 mod names;
 mod param_groups;
+pub mod pid_loops;
 mod preflight;
 pub mod servo;
 pub mod status;
 mod tree;
+pub mod tuning;
+mod tuning_layout;
 mod value;
 mod warnings;
 
@@ -42,6 +45,7 @@ const PAGE: Key<String> = Key::new("vehicle.page", || "preflight".into());
 pub struct Shared {
     pub tree: Rc<RefCell<tree::ParamTree>>,
     pub groups: Rc<RefCell<param_groups::ParamGroups>>,
+    pub pid_graph: Rc<RefCell<tuning::PidGraph>>,
     /// The pages that act on hardware.
     pub setup: Rc<RefCell<Setup>>,
 }
@@ -126,7 +130,18 @@ fn groups(shared: &Shared) -> Vec<Group> {
                 page("battery", "Battery Monitor", battery, battery::BatteryPage::default()).find("voltage current power"),
             ],
         },
-        Group { label: "Tune", pages: vec![] },
+        Group {
+            label: "Tune",
+            pages: vec![
+                page(
+                    "tuning",
+                    "Tuning",
+                    "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel",
+                    tuning::TuningPage::new(shared.pid_graph.clone()),
+                )
+                .find("pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"),
+            ],
+        },
         Group {
             label: "Test",
             pages: vec![

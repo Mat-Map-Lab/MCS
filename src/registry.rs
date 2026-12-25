@@ -36,6 +36,12 @@ panels! {
     Actions, "Actions", Flight, One, Rest;
     Messages, "Messages", Flight, Many, Rest;
     Status, "Status", Flight, Many, Rest;
+    DataGraph, "Data Graph", Flight, Many, Rest;
+    LinkStats, "Link Stats", Flight, Many, Rest;
+    Imu, "Gyro / Accel", Flight, One, Rest;
+    Prearm, "Pre-arm checks", Flight, One, Rest;
+    Ekf, "EKF status", Flight, One, Rest;
+    Vibe, "Vibration (m/s²)", Flight, One, Rest;
     PlanMap, "Mission Map", Mission, Many, First;
     Waypoints, "Mission", Mission, Many, Rest;
     MissionGraph, "Mission Graph", Mission, Many, First;
@@ -46,6 +52,8 @@ panels! {
     LogPlayback, "Log Playback", Review, One, Rest;
     Parameters, "Parameters", Vehicle, One, Rest;
     ParamGroups, "Param Groups", Vehicle, One, Rest;
+    PidTuning, "PID Tuning", Vehicle, Many, Rest;
+    PidGraph, "PID Graph", Vehicle, One, Rest;
     LogicControls, "Logic Controls", Settings, One, Rest;
     Joystick, "Joystick", Settings, One, Rest;
     SimSetup, "Simulator", Simulate, One, Rest;

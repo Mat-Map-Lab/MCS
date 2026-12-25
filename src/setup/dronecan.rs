@@ -21,7 +21,7 @@ use super::dronecan_lists::{DebugLog, Filter, Stats};
 use super::dronecan_look::{self as look, button, head, head_right};
 use super::dronecan_params::{Now, Params};
 use super::dronecan_text::{self as text, count, node_label};
-use super::kit::{Cx, Job, Look, ask, toolbar};
+use super::kit::{Cx, Job, Look, ask_as, toolbar};
 use crate::theme;
 use crate::toast;
 
@@ -368,7 +368,16 @@ impl DroneCan {
         } else if o.through_autopilot() {
             let hint = "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)";
             let id = ("canSlcan", self.port.clone(), o.slcan_bus);
-            if ask(ui, id, "Connect", "Switch to SLCAN?", Look::Primary, (!on).then(|| why.unwrap_or(hint)), hint) {
+            if ask_as(
+                ui,
+                "canSlcan",
+                id,
+                "Connect",
+                "Switch to SLCAN?",
+                Look::Primary,
+                (!on).then(|| why.unwrap_or(hint)),
+                hint,
+            ) {
                 self.connect(&ctx, cx);
             }
         } else if look::sized(ui, "Connect", "Disconnect", Look::Primary, on, why.unwrap_or("Connect to the CAN bus")) {
@@ -553,7 +562,7 @@ impl DroneCan {
             ui.label("?");
             let hint = "Send the firmware to the node: it is out of action until it restarts";
             let id = ("canUpdate", p.epoch, p.node, p.label.clone());
-            start = ask(ui, id, "Update", "Update it?", Look::Danger, (!on).then_some(hint), hint);
+            start = ask_as(ui, "canUpdate", id, "Update", "Update it?", Look::Danger, (!on).then_some(hint), hint);
             forget = ui.button("Cancel").clicked();
         });
         if start {
@@ -610,7 +619,7 @@ impl DroneCan {
             }
             let hint = "Restart the selected node";
             let confirm = ("canRestart", self.view.epoch, id);
-            if ask(ui, confirm, "Restart", "Restart it?", Look::Danger, (!on).then_some(hint), hint) {
+            if ask_as(ui, "canRestart", confirm, "Restart", "Restart it?", Look::Danger, (!on).then_some(hint), hint) {
                 acts.push(Act::Restart(id));
             }
             ui.separator();
@@ -747,7 +756,16 @@ impl DroneCan {
         item(ui, "GPS: u-center tunnel (TCP 5792)", free, hint, act);
         ui.separator();
         let id = ("canRestart menu", self.view.epoch, n.id);
-        if ask(ui, id, "Restart", "Restart it? Click again", Look::Danger, None, "Restart this node") {
+        if ask_as(
+            ui,
+            "canRestart",
+            id,
+            "Restart",
+            "Restart it? Click again",
+            Look::Danger,
+            None,
+            "Restart this node",
+        ) {
             chosen = Some(Act::Restart(n.id));
         }
         chosen

@@ -1,15 +1,131 @@
-//! A button for what must not happen by accident (the app's ConfirmButton). It asks in place and
-//! never changes size.
+//! A button for what must not happen by accident (the app's ConfirmButton). It asks in the way
+//! the user chose for it ([`crate::confirm_styles`]) and never changes size: [`Risky`].
+//!
+//! ```ignore
+//! let asked = Risky::new("missionClear", sysid, "Clear").look(Look::danger(t)).armed(v.armed);
+//! if asked.ui(ui, "Removes every item") { … }
+//! ```
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32, Id, RichText, Stroke, Ui, Vec2};
+use eframe::egui::{self, Color32, Event, FontId, Id, RichText, TextStyle, Ui, Vec2, vec2};
 
+use crate::button_color::Look;
+use crate::confirm_styles::{self as styles, Mode, Style};
 use crate::theme;
 
 /// How long the question waits for its answer.
 const ASK: Duration = Duration::from_secs(3);
 const ASK_HOLD: Duration = Duration::from_secs(5);
+/// Before the window's Confirm works: not by the second click of a double click.
+const SETTLE: Duration = Duration::from_millis(400);
+
+pub const DISARMED_ONLY: &str = "Works only while the vehicle is disarmed (SETTINGS › Confirmations)";
+
+/// A risky button that asks as chosen on SETTINGS > Confirmations.
+#[must_use]
+pub struct Risky<'a> {
+    key: &'a str,
+    id: Id,
+    label: &'a str,
+    question: Option<&'a str>,
+    armed: Option<bool>,
+    style: Option<Style>,
+    look: Option<Look>,
+    font: Option<FontId>,
+    size: Option<Vec2>,
+    pressed: bool,
+}
+
+impl<'a> Risky<'a> {
+    /// `key`: its entry in [`styles::CONFIRMABLE`]. `of`: what it does to what (the vehicle, the
+    /// item): another one is another button, so an answer is never for something else than was
+    /// asked.
+    pub fn new(key: &'a str, of: impl egui::AsIdSalt, label: &'a str) -> Self {
+        Self {
+            key,
+            id: Id::unique("risky").with((key, of)),
+            label,
+            question: None,
+            armed: None,
+            style: None,
+            look: None,
+            font: None,
+            size: None,
+            pressed: false,
+        }
+    }
+
+    /// Else "Confirm <label>?".
+    pub fn question(mut self, q: &'a str) -> Self {
+        self.question = Some(q).filter(|q| !q.is_empty());
+        self
+    }
+
+    /// Whether the vehicle it acts on is armed; not said: any vehicle on the link.
+    pub fn armed(mut self, armed: bool) -> Self {
+        self.armed = Some(armed);
+        self
+    }
+
+    /// Asks like this, whatever was chosen.
+    pub fn style(mut self, s: Style) -> Self {
+        self.style = Some(s);
+        self
+    }
+
+    pub fn look(mut self, l: Look) -> Self {
+        self.look = Some(l);
+        self
+    }
+
+    pub fn font(mut self, f: FontId) -> Self {
+        self.font = Some(f);
+        self
+    }
+
+    /// Else wide enough for its label and its question.
+    pub fn size(mut self, size: Vec2) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    /// As a click on it: a key of the window it is in.
+    pub fn pressed(mut self, yes: bool) -> Self {
+        self.pressed = yes;
+        self
+    }
+
+    /// Whether it was confirmed just now.
+    pub fn ui(self, ui: &mut Ui, hint: &str) -> bool {
+        let style = self.style.unwrap_or_else(|| styles::of(self.key));
+        let armed = self.armed.unwrap_or_else(|| styles::any_armed(ui.ctx()));
+        let look = self.look.unwrap_or_else(|| Look::plain(theme::of(ui.ctx())));
+        let size = TextStyle::Button.resolve(ui.style()).size;
+        let usual;
+        Ask {
+            id: self.id,
+            label: self.label,
+            question: match self.question {
+                Some(q) => q,
+                None => {
+                    usual = format!("Confirm {}?", self.label);
+                    &usual
+                }
+            },
+            mode: if style.only_armed && !armed { Mode::None } else { style.mode },
+            hold: Duration::from_millis(style.hold_ms.into()),
+            off: !style.allow_armed && armed,
+            look,
+            font: self
+                .font
+                .unwrap_or_else(|| if look.strong { theme::semibold(size) } else { FontId::proportional(size) }),
+            size: self.size,
+            pressed: self.pressed,
+        }
+        .ui(ui, hint)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum How {
@@ -19,8 +135,11 @@ pub enum How {
     Hold(Duration),
     /// In a dialog.
     Dialog,
+    /// As chosen on SETTINGS > Confirmations for this entry of [`styles::CONFIRMABLE`].
+    As(&'static str),
 }
 
+/// A button with a color and size of its own. New ones: [`Risky`].
 pub struct Confirm<'a> {
     /// What it does to what: another vehicle or command is another button, so an answer is never
     /// for something else than was asked.
@@ -33,101 +152,206 @@ pub struct Confirm<'a> {
     pub size: Vec2,
 }
 
-#[derive(Clone, Copy, Default)]
-struct State {
-    asked: Option<Instant>,
-    held: Option<Instant>,
-}
-
 impl Confirm<'_> {
     /// It shows its question in place of its label.
     pub fn is_asking(ctx: &egui::Context, id: Id) -> bool {
         let s: State = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
-        s.asked.is_some()
+        s.asked.is_some() && ctx.cumulative_frame_nr() <= s.seen + 1
     }
 
     /// Whether it was confirmed just now.
     pub fn ui(self, ui: &mut Ui, hint: &str) -> bool {
+        let style = match self.how {
+            How::Twice => styles::TWICE,
+            How::Hold(d) => Style {
+                mode: Mode::Hold,
+                hold_ms: d.as_millis() as u32,
+                ..styles::TWICE
+            },
+            How::Dialog => Style {
+                mode: Mode::Dialog,
+                ..styles::TWICE
+            },
+            How::As(key) => styles::of(key),
+        };
+        let armed = styles::any_armed(ui.ctx());
+        let look = Look {
+            fill: self.fill,
+            border: self.border,
+            text: ui.visuals().text_color(),
+            ..Look::plain(theme::of(ui.ctx()))
+        };
+        Ask {
+            id: self.id,
+            label: self.label,
+            question: self.question,
+            mode: if style.only_armed && !armed { Mode::None } else { style.mode },
+            hold: Duration::from_millis(style.hold_ms.into()),
+            off: !style.allow_armed && armed,
+            look,
+            font: theme::bold(TextStyle::Button.resolve(ui.style()).size),
+            size: Some(self.size),
+            pressed: false,
+        }
+        .ui(ui, hint)
+    }
+}
+
+struct Ask<'a> {
+    id: Id,
+    label: &'a str,
+    question: &'a str,
+    mode: Mode,
+    hold: Duration,
+    /// Not allowed now: the vehicle is armed.
+    off: bool,
+    look: Look,
+    font: FontId,
+    size: Option<Vec2>,
+    pressed: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+struct State {
+    asked: Option<Instant>,
+    held: Option<Instant>,
+    /// It ran by being held: the end of that press is not a click.
+    spent: bool,
+    /// The frame it was last drawn in.
+    seen: u64,
+}
+
+impl Ask<'_> {
+    fn ui(self, ui: &mut Ui, hint: &str) -> bool {
         let now = Instant::now();
+        let frame = ui.ctx().cumulative_frame_nr();
         let mut s: State = ui.data(|d| d.get_temp(self.id)).unwrap_or_default();
-        let wait = if matches!(self.how, How::Hold(_)) { ASK_HOLD } else { ASK };
-        if !ui.is_enabled() || (self.how != How::Dialog && s.held.is_none() && s.asked.is_some_and(|a| now - a >= wait)) {
+        let wait = if self.mode == Mode::Hold { ASK_HOLD } else { ASK };
+        let timed = matches!(self.mode, Mode::Double | Mode::Hold);
+        let late = timed && s.held.is_none() && s.asked.is_some_and(|a| now - a >= wait);
+        // Away for a while (another tab, another vehicle): it starts over.
+        if late || self.off || !ui.is_enabled() || self.mode == Mode::None || frame > s.seen + 1 {
             s = State::default();
         }
-        let in_place = s.asked.is_some() && self.how != How::Dialog;
-        let hold_text;
-        let text = match self.how {
-            How::Hold(d) if in_place => {
-                hold_text = format!("Hold {} s", d.as_secs_f32());
-                &hold_text
-            }
-            _ if in_place => self.question,
-            _ => self.label,
-        };
-        let mut text = RichText::new(text).font(theme::bold(ui.style().text_styles[&egui::TextStyle::Button].size));
-        let (mut fill, mut border) = (self.fill, self.border);
-        if in_place {
-            text = text.color(Color32::WHITE);
-            (fill, border) = (theme::of(ui.ctx()).danger, Color32::from_rgb(0xff, 0x80, 0x80));
+        s.seen = frame;
+        let asking = timed && s.asked.is_some();
+
+        let t = theme::of(ui.ctx());
+        let secs = (self.hold.as_secs_f32() * 10.0).round() / 10.0;
+        let hold_text = format!("Hold {secs} s");
+        let prompt = if self.mode == Mode::Hold { &hold_text } else { self.question };
+        let width = |text: &str, font: &FontId| ui.painter().layout_no_wrap(text.into(), font.clone(), t.text).size().x;
+        let mut bold = theme::bold(self.font.size);
+        let edge = 2.0 * ui.spacing().button_padding.x + 2.0;
+        let size = self.size.unwrap_or_else(|| {
+            let asked = if timed { width(prompt, &bold) } else { 0.0 };
+            vec2(width(self.label, &self.font).max(asked).ceil() + edge, ui.spacing().interact_size.y)
+        });
+        if asking {
+            // Smaller rather than cut off: what it asks must be read.
+            let fits = (size.x - edge) / width(prompt, &bold).max(1.0);
+            bold.size = (bold.size * fits.min(1.0)).max(7.0);
         }
-        let button = egui::Button::new(text).fill(fill).stroke(Stroke::new(1.0, border)).truncate();
-        let hint = if in_place && matches!(self.how, How::Hold(_)) { self.question } else { hint };
-        let r = ui.add_sized(self.size, button).on_hover_text(hint).on_disabled_hover_text(hint);
+        let hold_hint = format!("Press and hold for {secs} s (letting go cancels)");
+        let hint = if asking && self.mode == Mode::Hold { &hold_hint } else { hint };
+        let r = ui
+            .push_id(self.id, |ui| {
+                if self.off {
+                    ui.disable();
+                }
+                let look = if asking { Look::asking(t) } else { self.look };
+                look.apply(ui);
+                let text = RichText::new(if asking { prompt } else { self.label });
+                let button = egui::Button::new(text.font(if asking { bold } else { self.font.clone() })).truncate();
+                let r = ui.add_sized(size, button);
+                look.draw_ring(ui, r.rect);
+                let r = if hint.is_empty() { r } else { r.on_hover_text(hint) };
+                r.on_disabled_hover_text(if self.off { DISARMED_ONLY } else { hint })
+            })
+            .inner;
+        // A key held down is one press, not many.
+        let repeated = ui.input(|i| i.events.iter().any(|e| matches!(e, Event::Key { repeat: true, .. })));
+        let clicked = (r.clicked() || self.pressed && r.enabled()) && !s.spent && !repeated;
+        s.spent &= ui.input(|i| i.pointer.any_down());
 
         let mut fire = false;
-        match self.how {
-            How::Twice => {
-                if r.clicked() {
+        match self.mode {
+            Mode::None => fire = clicked,
+            Mode::Double => {
+                if clicked {
                     fire = s.asked.is_some();
                     s.asked = Some(now);
                 }
             }
-            How::Hold(d) => {
-                if s.asked.is_some() && r.is_pointer_button_down_on() {
+            Mode::Hold => {
+                if s.asked.is_some() && r.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down()) {
                     let since = *s.held.get_or_insert(now);
-                    let done = (now - since).as_secs_f32() / d.as_secs_f32();
+                    let done = (now - since).as_secs_f32() / self.hold.as_secs_f32().max(0.001);
                     let bar = r.rect.with_max_x(r.rect.left() + r.rect.width() * done.min(1.0));
-                    ui.painter().rect_filled(bar, 3.0, Color32::from_white_alpha(90));
+                    ui.painter().rect_filled(bar, 3.0, Color32::from_white_alpha(97));
                     fire = done >= 1.0;
                     ui.ctx().request_repaint();
-                } else if r.clicked() || s.held.is_some() {
+                } else if clicked || s.held.is_some() {
                     // Let go too early: it asks on.
-                    s = State { asked: Some(now), held: None };
+                    (s.asked, s.held) = (Some(now), None);
                 }
             }
-            How::Dialog => {
-                if r.clicked() {
+            Mode::Dialog => {
+                if clicked && s.asked.is_none() {
                     s.asked = Some(now);
-                } else if let Some(asked) = s.asked {
-                    let answer = egui::Modal::new(self.id.with("dialog")).show(ui.ctx(), |ui| {
-                        ui.set_min_width(260.0);
-                        ui.label(self.question);
-                        ui.add_space(8.0);
-                        ui.horizontal(|ui| {
-                            // Not by the second click of a double-click.
-                            let t = theme::of(ui.ctx());
-                            let yes = theme::colored(self.label, t.danger_dim, t.danger);
-                            let yes = ui.add_enabled(now - asked > Duration::from_millis(400), yes).clicked();
-                            (yes, ui.button("Cancel").clicked())
-                        })
-                        .inner
-                    });
-                    fire = answer.inner.0;
-                    if answer.inner.1 || answer.should_close() {
-                        s.asked = None;
+                }
+                if let Some(asked) = s.asked {
+                    match self.window(ui.ctx(), t, now - asked) {
+                        Some(true) => fire = true,
+                        Some(false) => s.asked = None,
+                        None => {}
                     }
-                    ui.ctx().request_repaint_after(Duration::from_millis(400));
                 }
             }
         }
         if fire {
-            s = State::default();
+            s = State {
+                spent: self.mode == Mode::Hold,
+                seen: frame,
+                ..State::default()
+            };
         }
-        if let Some(a) = s.asked.filter(|_| self.how != How::Dialog) {
+        if let Some(a) = s.asked.filter(|_| timed) {
             ui.ctx().request_repaint_after(wait.saturating_sub(now - a));
         }
         ui.data_mut(|d| d.insert_temp(self.id, s));
         fire
+    }
+
+    /// Confirm or Cancel; None: not answered yet.
+    fn window(&self, ctx: &egui::Context, t: theme::Theme, open: Duration) -> Option<bool> {
+        let settled = open > SETTLE;
+        if !settled {
+            ctx.request_repaint_after(SETTLE.saturating_sub(open) + Duration::from_millis(10));
+        }
+        let boxed = egui::Frame::popup(&ctx.global_style()).inner_margin(egui::Margin::symmetric(18, 16));
+        let answer = egui::Modal::new(self.id.with("window")).frame(boxed).show(ctx, |ui| {
+            ui.set_width(280.0);
+            ui.label(RichText::new(self.question).font(theme::bold(15.0)));
+            ui.add_space(10.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let cancel = ui.button("Cancel");
+                // Enter and Space cancel, unless the user moves on.
+                if !settled && ctx.memory(|m| m.focused()) != Some(cancel.id) {
+                    cancel.request_focus();
+                }
+                let yes = theme::colored("Confirm", t.danger_dim, t.danger);
+                (ui.add_enabled(settled, yes).clicked(), cancel.clicked())
+            })
+            .inner
+        });
+        let (yes, no) = answer.inner;
+        // Unsettled, a click beside it is the second one of a double click on the button.
+        if yes {
+            Some(true)
+        } else {
+            (no || settled && answer.should_close()).then_some(false)
+        }
     }
 }
 
@@ -208,5 +432,103 @@ mod tests {
         std::thread::sleep(Duration::from_millis(70));
         assert!(f.frame(how, "safe", true, None));
         assert!(!f.frame(how, "safe", true, None), "once");
+    }
+
+    impl Finger {
+        /// One frame of a [`Risky`] in this style, pressing or letting go.
+        fn risky(&mut self, style: Style, armed: bool, down: Option<bool>) -> bool {
+            let at = pos2(40.0, 20.0);
+            let mut events = vec![Event::PointerMoved(at)];
+            events.extend(down.map(|pressed| Event::PointerButton {
+                pos: at,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }));
+            self.time += 0.05;
+            let input = RawInput {
+                events,
+                time: Some(self.time),
+                ..Default::default()
+            };
+            let mut fired = false;
+            let mut out = self.ctx.run_ui(input, |ui| {
+                let b = Risky::new("reboot", 1, "Reboot").style(style).armed(armed).size(egui::vec2(200.0, 60.0));
+                fired |= b.ui(ui, "");
+            });
+            out.textures_delta.clear();
+            fired
+        }
+
+        fn press(&mut self, style: Style, armed: bool) -> bool {
+            self.risky(style, armed, None) | self.risky(style, armed, Some(true)) | self.risky(style, armed, Some(false))
+        }
+    }
+
+    #[test]
+    fn only_while_disarmed() {
+        let mut f = finger();
+        let s = Style {
+            allow_armed: false,
+            ..styles::TWICE
+        };
+        assert!(!f.press(s, false));
+        assert!(!f.press(s, true), "armed since the first click");
+        assert!(!f.press(s, false), "and that click counts no more");
+        assert!(f.press(s, false));
+        let once = Style { mode: Mode::None, ..s };
+        assert!(!f.press(once, true));
+        assert!(f.press(once, false));
+    }
+
+    #[test]
+    fn asks_only_while_armed() {
+        let mut f = finger();
+        let s = Style {
+            only_armed: true,
+            ..styles::TWICE
+        };
+        assert!(f.press(s, false));
+        assert!(!f.press(s, true));
+        assert!(f.press(s, true));
+    }
+
+    #[test]
+    fn letting_go_after_a_hold_is_no_click() {
+        let mut f = finger();
+        let s = Style {
+            mode: Mode::Hold,
+            hold_ms: 40,
+            ..styles::TWICE
+        };
+        assert!(!f.press(s, true));
+        assert!(!f.risky(s, true, Some(true)));
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(f.risky(s, true, None));
+        assert!(!f.risky(s, true, Some(false)));
+        assert!(!f.risky(s, true, Some(true)), "not asked: holding does nothing");
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(!f.risky(s, true, None));
+    }
+
+    #[test]
+    fn out_of_sight_it_stops_asking() {
+        let mut f = finger();
+        assert!(!f.press(styles::TWICE, true));
+        f.click(How::Twice, "something else");
+        assert!(!f.press(styles::TWICE, true));
+    }
+
+    #[test]
+    fn a_window_is_not_answered_by_the_same_click() {
+        let mut f = finger();
+        let s = Style {
+            mode: Mode::Dialog,
+            ..styles::TWICE
+        };
+        assert!(!f.press(s, true));
+        for _ in 0..3 {
+            assert!(!f.press(s, true));
+        }
     }
 }

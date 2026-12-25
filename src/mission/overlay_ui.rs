@@ -143,7 +143,7 @@ pub(super) fn remove_button(ui: &mut Ui, id: egui::Id, hint: &str) -> bool {
         id,
         label: "✕",
         question: "Remove?",
-        how: How::Twice,
+        how: How::As("delete"),
         fill: t.bg_raised,
         border: t.border,
         size: vec2(68.0, 20.0),

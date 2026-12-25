@@ -9,6 +9,7 @@ mod param_docs;
 mod spoken;
 mod theme_page;
 
+use crate::confirm_editor::Confirmations;
 use crate::services::Page;
 use crate::settings::Key;
 use crate::setup_screen::{Group, SetupScreen, page};
@@ -29,6 +30,12 @@ fn groups() -> Vec<Group> {
                     Page::Controls,
                 ),
                 page("logic", "Logic Functions", "When … then …: HUD text, speech, sounds, commands", Page::Logic).find("automation rules conditions"),
+                page(
+                    "confirm",
+                    "Confirmations",
+                    "How every risky button asks: click twice, hold, window…",
+                    Confirmations,
+                ),
             ],
         },
         Group {

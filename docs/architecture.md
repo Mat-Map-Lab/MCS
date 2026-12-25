@@ -47,9 +47,10 @@ src/                    the app
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   registry.rs           every panel there is
   settings.rs, theme.rs, units.rs, coords.rs   saved settings, colors, display units, positions
-  confirm.rs, toast.rs, draw.rs   parts used everywhere (and `draw::testing::Hand` for tests)
+  confirm.rs, confirm_styles.rs, confirm_editor.rs   risky buttons, how each asks, the page to choose it
+  button_color.rs, toast.rs, draw.rs   parts used everywhere (and `draw::testing::Hand` for tests)
   connection.rs, telemetry.rs, actions.rs, messages.rs   connecting, watching the Hub, sending commands
-  hud.rs, readouts.rs, health.rs, motion.rs   the flight panels
+  hud.rs, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   gpu.rs, markers.rs, cache.rs, tiles.rs, terrain.rs, terrain_gpu.rs, heights.rs   drawing maps
   plan.rs, mission_ui.rs, mission/   the plan, its panel, and what follows from it

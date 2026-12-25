@@ -263,15 +263,31 @@ pub fn button(ui: &mut Ui, text: &str, look: Look, why_not: Option<&str>, hint: 
     r.clicked()
 }
 
-/// A risky button: click, then click again (the default of every one on these pages). It has
-/// room for its question from the start. `id`: what it does to what, so that an answer is never
-/// for something else than was asked.
+/// A risky button that has no row on SETTINGS > Confirmations: click, then click again.
 pub fn ask(ui: &mut Ui, id: impl egui::AsIdSalt, label: &str, question: &str, look: Look, why_not: Option<&str>, hint: &str) -> bool {
-    ask_at(ui, id, label, question, look, why_not, hint).0
+    ask_at(ui, "", id, label, question, look, why_not, hint).0
 }
 
-/// [`ask`], and where the button is.
-pub fn ask_at(ui: &mut Ui, id: impl egui::AsIdSalt, label: &str, question: &str, look: Look, why_not: Option<&str>, hint: &str) -> (bool, egui::Rect) {
+/// A risky button. `key`: its row on SETTINGS > Confirmations, which says how it asks. It has room
+/// for its question from the start. `id`: what it does to what, so that an answer is never for
+/// something else than was asked.
+#[expect(clippy::too_many_arguments, reason = "as `ask`")]
+pub fn ask_as(ui: &mut Ui, key: &'static str, id: impl egui::AsIdSalt, label: &str, question: &str, look: Look, why_not: Option<&str>, hint: &str) -> bool {
+    ask_at(ui, key, id, label, question, look, why_not, hint).0
+}
+
+/// [`ask_as`], and where the button is.
+#[expect(clippy::too_many_arguments, reason = "as `ask`")]
+pub fn ask_at(
+    ui: &mut Ui,
+    key: &'static str,
+    id: impl egui::AsIdSalt,
+    label: &str,
+    question: &str,
+    look: Look,
+    why_not: Option<&str>,
+    hint: &str,
+) -> (bool, egui::Rect) {
     let (fill, border) = look.colors(theme::of(ui.ctx()));
     let font = theme::bold(ui.style().text_styles[&egui::TextStyle::Button].size);
     let width = |ui: &Ui, s: &str| ui.painter().layout_no_wrap(s.to_owned(), font.clone(), Color32::WHITE).size().x;
@@ -281,7 +297,7 @@ pub fn ask_at(ui: &mut Ui, id: impl egui::AsIdSalt, label: &str, question: &str,
         id: Id::unique("setup confirm").with(id),
         label,
         question,
-        how: How::Twice,
+        how: How::As(key),
         fill,
         border,
         size,

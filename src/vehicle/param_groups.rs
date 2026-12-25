@@ -59,7 +59,7 @@ impl ParamGroups {
                         id: ui.scope_id().with(("delete", current, name)),
                         label: "Delete group",
                         question: &format!("Delete \"{name}\"?"),
-                        how: How::Twice,
+                        how: How::As("delete"),
                         fill: t.danger_dim,
                         border: t.danger,
                         size: vec2(150.0, 26.0),

@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use eframe::egui::{self, Button, Color32, RichText, Stroke, Ui, Vec2, Visuals, vec2};
 use egui_tiles::{Container, LinearDir, SimplificationOptions, TabState, Tabs, Tile, TileId, Tiles, Tree, UiResponse};
 
-use crate::dock::{Dock, Kept, Pane, Panel, Place, Screen};
+use crate::dock::{Dock, Pane, Panel, Place, Screen};
 use crate::maps::is_map;
 use crate::registry::{Group, Room};
 use crate::theme::{self, Theme};
@@ -128,7 +128,6 @@ pub enum Act {
 
 pub struct Behavior<'a, F> {
     draw: &'a mut F,
-    kept: &'a mut Kept,
     /// What it is for, and the screen itself.
     kind: (Screen, Screen),
     titles: &'a BTreeMap<Pane, String>,
@@ -145,11 +144,10 @@ pub struct Behavior<'a, F> {
     theme: Theme,
 }
 
-impl<'a, F: FnMut(&mut Ui, &Place, &mut Kept)> Behavior<'a, F> {
-    pub fn new(ctx: &egui::Context, draw: &'a mut F, kept: &'a mut Kept, kind: (Screen, Screen), titles: &'a BTreeMap<Pane, String>, locked: bool) -> Self {
+impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
+    pub fn new(ctx: &egui::Context, draw: &'a mut F, kind: (Screen, Screen), titles: &'a BTreeMap<Pane, String>, locked: bool) -> Self {
         Self {
             draw,
-            kept,
             kind,
             titles,
             groups: HashMap::new(),
@@ -268,7 +266,7 @@ impl<'a, F: FnMut(&mut Ui, &Place, &mut Kept)> Behavior<'a, F> {
     }
 }
 
-impl<F: FnMut(&mut Ui, &Place, &mut Kept)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
+impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
     fn pane_ui(&mut self, ui: &mut Ui, _id: TileId, p: &mut Pane) -> UiResponse {
         if self.elsewhere.contains(&p.panel) {
             ui.painter().rect_filled(ui.max_rect(), 0.0, self.theme.bg_panel);
@@ -281,7 +279,7 @@ impl<F: FnMut(&mut Ui, &Place, &mut Kept)> egui_tiles::Behavior<Pane> for Behavi
             kind: self.kind.0,
             screen: self.kind.1,
         };
-        (self.draw)(ui, &at, self.kept);
+        (self.draw)(ui, &at);
         UiResponse::None
     }
 
@@ -465,14 +463,14 @@ pub fn resized(tiles: &mut Tiles<Pane>, id: TileId, old: Vec2, new: Vec2) {
 
 impl Dock {
     /// Draw the screen's panels, each in its place, and the windows of all screens, with `draw`.
-    pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place, &mut Kept)) {
+    pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place)) {
         if self.screen.is_tiled() {
             self.screen_ui(ui, &mut draw);
         }
         self.windows(ui.ctx(), draw);
     }
 
-    fn screen_ui(&mut self, ui: &mut Ui, draw: &mut impl FnMut(&mut Ui, &Place, &mut Kept)) {
+    fn screen_ui(&mut self, ui: &mut Ui, draw: &mut impl FnMut(&mut Ui, &Place)) {
         let (screen, kind) = (self.screen, self.kind());
         let resettable = !matches!(screen, Screen::User(_));
         let label = self.label(screen).to_string();
@@ -486,7 +484,7 @@ impl Dock {
         let titles = titles(tree);
         // Not `tree`: what the panels keep is drawn with.
         let mut tree = std::mem::replace(tree, Tree::empty(screen.tree_id()));
-        let mut b = Behavior::new(ui.ctx(), draw, &mut self.kept, (kind, screen), &titles, self.locked);
+        let mut b = Behavior::new(ui.ctx(), draw, (kind, screen), &titles, self.locked);
         b.elsewhere = elsewhere;
         b.groups = groups(&tree);
         b.tabs = self.tabs;
@@ -509,7 +507,7 @@ impl Dock {
             Act::Close(t) => self.close(s, t),
             Act::CloseOthers(t) => {
                 let gone = close_others(self.tree_of(s), t);
-                self.kept.forget(&gone);
+                crate::screens::forget(&gone);
             }
             Act::PopOut(t) => self.pop_out(s, t),
             Act::Add(p, group) => self.add(p, group),
@@ -528,7 +526,7 @@ impl Dock {
 
     pub(crate) fn close(&mut self, s: Screen, tile: TileId) {
         let gone = self.tree_of(s).remove_recursively(tile);
-        self.kept.forget(&gone);
+        crate::screens::forget(&gone);
     }
 
     /// Show a tab of the screen shown, in its window if it is popped out.
@@ -562,7 +560,7 @@ impl Dock {
 
     /// Another copy, with the settings `from` has.
     fn add_copy(&mut self, p: Panel, from: &str, group: Option<TileId>, of: Option<Pane>) {
-        let pane = self.kept.another(p, from);
+        let pane = crate::screens::another(p, from);
         self.insert(pane, group, of);
     }
 
@@ -607,7 +605,7 @@ pub fn insert(tree: &mut Tree<Pane>, pane: Pane, group: Option<TileId>) {
 }
 
 /// A screen without panels, or with all of them in windows.
-fn empty<F: FnMut(&mut Ui, &Place, &mut Kept)>(ui: &mut Ui, b: &mut Behavior<'_, F>, label: &str, away: bool) {
+fn empty<F: FnMut(&mut Ui, &Place)>(ui: &mut Ui, b: &mut Behavior<'_, F>, label: &str, away: bool) {
     ui.painter().rect_filled(ui.max_rect(), 0.0, b.theme.bg);
     ui.vertical_centered(|ui| {
         ui.add_space(ui.available_height() * 0.4);
@@ -633,18 +631,20 @@ mod tests {
     #[test]
     fn copies_are_numbered_and_have_their_own_settings() {
         let mut d = Dock::new(None);
-        d.kept.quick.columns = 5;
         d.add(Panel::Quick, None);
-        d.kept.quick.columns = 1;
         d.add(Panel::Quick, None);
         let named = titles(d.tree());
         let quick: Vec<(&Pane, &String)> = named.iter().filter(|p| p.0.panel == Panel::Quick).collect();
         assert_eq!(quick.iter().map(|q| q.1.as_str()).collect::<Vec<_>>(), ["Quick", "Quick 2", "Quick 3"]);
         let second = quick[1].0.copy.clone();
-        assert_eq!((d.kept.quick(&second).columns, d.kept.quicks.len()), (5, 2));
+        let of = |copy: &str| crate::settings::Key::<u32>::new("quick.test", || 2).at(copy);
+        of(&second).set(&5);
+        let third = crate::screens::another(Panel::Quick, &second).copy;
+        assert_eq!((of(&second).get(), of(&third).get()), (5, 5));
         let tile = panes(d.tree()).into_iter().find(|p| p.1.copy == second).unwrap().0;
         d.close(Screen::Flight, tile);
-        assert_eq!(d.kept.quicks.len(), 1);
+        assert!(!of(&second).is_saved() && of(&third).is_saved());
+        crate::settings::forget_panel(&third);
         d.add(Panel::Actions, None);
         assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1, "one of a kind");
     }

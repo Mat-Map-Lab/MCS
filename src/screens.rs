@@ -122,7 +122,7 @@ impl Dock {
                     let egui_tiles::Tile::Pane(p) = t else { continue };
                     let old = p.clone();
                     if !p.copy.is_empty() {
-                        *p = self.kept.another(p.panel, &p.copy);
+                        *p = another(p.panel, &p.copy);
                     }
                     if crate::maps::is_map(p.panel) {
                         self.opened.push(((screen, p.clone()), Some((from, old))));
@@ -189,7 +189,7 @@ impl Dock {
         self.popouts.retain(|p| p.screen != s);
         if let Some(t) = self.trees.remove(&s) {
             for (_, p) in tiling::panes(&t).into_iter().filter(|p| !p.1.copy.is_empty()) {
-                self.kept.forget_panel(&p.copy);
+                crate::settings::forget_panel(&p.copy);
             }
         }
         // Its first maps' (map_view.rs).
@@ -234,37 +234,19 @@ impl Dock {
     }
 }
 
-impl crate::dock::Kept {
-    /// What a copy of a panel keeps, for another copy.
-    pub(crate) fn copy_panel(&mut self, p: Panel, from: &str, to: &str) {
-        if p == Panel::Quick {
-            let q = self.quick(from).clone();
-            self.quicks.insert(to.into(), q);
+/// A new copy of a panel, with the settings `from` has.
+pub(crate) fn another(panel: Panel, from: &str) -> crate::dock::Pane {
+    let copy = tiling::new_copy();
+    crate::settings::copy_panel(from, &copy);
+    crate::dock::Pane { panel, copy }
+}
+
+/// These were closed: what their copies kept goes with them.
+pub(crate) fn forget(gone: &[egui_tiles::Tile<crate::dock::Pane>]) {
+    for t in gone {
+        if let egui_tiles::Tile::Pane(p) = t {
+            crate::settings::forget_panel(&p.copy);
         }
-        crate::settings::copy_panel(from, to);
-    }
-
-    /// A new copy, with the settings `from` has.
-    pub(crate) fn another(&mut self, panel: Panel, from: &str) -> crate::dock::Pane {
-        let copy = tiling::new_copy();
-        self.copy_panel(panel, from, &copy);
-        crate::dock::Pane { panel, copy }
-    }
-
-    /// These were closed: what their copies kept goes with them.
-    pub(crate) fn forget(&mut self, gone: &[egui_tiles::Tile<crate::dock::Pane>]) {
-        for t in gone {
-            if let egui_tiles::Tile::Pane(p) = t
-                && !p.copy.is_empty()
-            {
-                self.forget_panel(&p.copy);
-            }
-        }
-    }
-
-    fn forget_panel(&mut self, copy: &str) {
-        self.quicks.remove(copy);
-        crate::settings::forget_panel(copy);
     }
 }
 

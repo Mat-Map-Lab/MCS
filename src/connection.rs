@@ -180,8 +180,8 @@ impl Connection {
                 let b = Confirm {
                     id: Id::unique("disconnect"),
                     label: "DISCONNECT",
-                    question: "Disconnect?",
-                    how: How::Twice,
+                    question: "DISCONNECT?",
+                    how: How::As("disconnect"),
                     fill: t.disconnect_bg,
                     border: t.accent_dim,
                     size,

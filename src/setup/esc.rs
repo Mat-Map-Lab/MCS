@@ -17,7 +17,7 @@ use super::esc_cal::{
     COPTER_CAL_AUTO, COPTER_CAL_DISABLED, COPTER_CAL_NONE, End, Live, MANUAL_MODE, NoCal, Progress, PwmKind, QUAD_CAL_FULL, QUAD_CAL_STICK, Step, advance,
     is_throttle, pwm_end, pwm_kind, step, uncalibrated_output,
 };
-use super::kit::{Look, ask, banner as colored, button, live, wide};
+use super::kit::{Look, ask_as, banner as colored, button, live, wide};
 use crate::setup_screen::{Cx, Level};
 use crate::theme;
 use crate::vehicle::kit::{self, Field, Runner};
@@ -218,7 +218,16 @@ impl EscCalibration {
             let off = why.or(pending.map(|_| "Already set"));
             let hint = "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on";
             let id = ("escCalibration", "copter", self.of);
-            if ask(ui, id, "Calibrate at next start", "Props off? Set it?", Look::Danger, off, hint) {
+            if ask_as(
+                ui,
+                "escCalibration",
+                id,
+                "Calibrate at next start",
+                "Props off? Set it?",
+                Look::Danger,
+                off,
+                hint,
+            ) {
                 self.copter = Some(Instant::now());
                 cx.params.write("ESC_CALIBRATION", COPTER_CAL_AUTO);
             }
@@ -297,7 +306,7 @@ impl EscCalibration {
             ] {
                 let off = why.or((set == Some(value)).then_some(hint));
                 let id = ("escCalibration", label, self.of);
-                if ask(ui, id, label, "Props off?", Look::Danger, off, hint) {
+                if ask_as(ui, "escCalibration", id, label, "Props off?", Look::Danger, off, hint) {
                     self.quad = Some(Instant::now());
                     cx.params.write("Q_ESC_CAL", value);
                 }
@@ -520,14 +529,23 @@ impl Hand {
             }
             Step::Safety => {
                 let hint = "Or press the safety switch on the vehicle";
-                if ask(ui, ("servosLive", sysid), "Make servos live", "Make servos live?", Look::Plain, None, hint) {
+                if ask_as(
+                    ui,
+                    "servosLive",
+                    ("servosLive", sysid),
+                    "Make servos live",
+                    "Make servos live?",
+                    Look::Plain,
+                    None,
+                    hint,
+                ) {
                     c.run("Servos active (safety off)", move |hub| {
                         hub.command_by_number(sysid, 176, [128.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
                     });
                 }
             }
             Step::Arm => {
-                if ask(ui, ("arm", sysid), "Arm", "Confirm Arm?", Look::Danger, None, "") {
+                if ask_as(ui, "arm", ("arm", sysid), "Arm", "Confirm Arm?", Look::Danger, None, "") {
                     c.run("Arm", move |hub| hub.arm(sysid, true, false));
                 }
             }
@@ -536,7 +554,7 @@ impl Hand {
                     self.progress.battery = true;
                 }
             }
-            Step::Check if ask(ui, ("disarm", sysid), "Disarm", "Confirm Disarm?", Look::Plain, None, "") => {
+            Step::Check if ask_as(ui, "disarm", ("disarm", sysid), "Disarm", "Confirm Disarm?", Look::Plain, None, "") => {
                 c.run("Disarm", move |hub| hub.arm(sysid, false, false));
             }
             _ => {}

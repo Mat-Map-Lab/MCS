@@ -6,7 +6,7 @@
 use eframe::egui::{self, Vec2, ViewportBuilder, ViewportCommand, ViewportId, WindowLevel, vec2};
 use egui_tiles::{Container, Tabs, Tile, TileId, Tree};
 
-use crate::dock::{Dock, Kept, Pane, Panel, Place, Screen};
+use crate::dock::{Dock, Pane, Panel, Place, Screen};
 use crate::tiling::{self, Act, Behavior};
 
 pub struct Popout {
@@ -165,23 +165,23 @@ impl Dock {
             Act::Pin => p.on_top = !p.on_top,
             Act::Close(t) => {
                 let gone = p.tree.remove_recursively(t);
-                self.kept.forget(&gone);
+                crate::screens::forget(&gone);
             }
             Act::CloseOthers(t) => {
                 let gone = tiling::close_others(&mut p.tree, t);
-                self.kept.forget(&gone);
+                crate::screens::forget(&gone);
             }
             Act::Settled(t) => tiling::activate(&mut p.tree, t),
             Act::Add(panel, group) => {
                 let first = !open.contains(&panel.into());
-                let pane = if first { panel.into() } else { self.kept.another(panel, "") };
+                let pane = if first { panel.into() } else { crate::screens::another(panel, "") };
                 opened = Some((pane.clone(), beside));
                 tiling::insert(&mut p.tree, pane, group);
             }
             Act::Copy(t) => {
                 let group = p.tree.tiles.parent_of(t);
                 if let Some(from) = p.tree.tiles.get_pane(&t).cloned() {
-                    let pane = self.kept.another(from.panel, &from.copy);
+                    let pane = crate::screens::another(from.panel, &from.copy);
                     opened = Some((pane.clone(), Some(from)));
                     tiling::insert(&mut p.tree, pane, group);
                 }
@@ -204,7 +204,7 @@ impl Dock {
         }
     }
 
-    pub(crate) fn windows(&mut self, ctx: &egui::Context, mut draw: impl FnMut(&mut egui::Ui, &Place, &mut Kept)) {
+    pub(crate) fn windows(&mut self, ctx: &egui::Context, mut draw: impl FnMut(&mut egui::Ui, &Place)) {
         let mut closed = Vec::new();
         for i in 0..self.popouts.len() {
             let screen = self.popouts[i].screen;
@@ -228,10 +228,9 @@ impl Dock {
                 ctx.send_viewport_cmd_to(id, ViewportCommand::Minimized(false));
                 ctx.send_viewport_cmd_to(id, ViewportCommand::Focus);
             }
-            let kept = &mut self.kept;
             let locked = self.locked;
             let acts = ctx.show_viewport_immediate(id, builder, |ui, _| {
-                let mut b = Behavior::new(ui.ctx(), &mut draw, kept, (kind, screen), &titles, locked);
+                let mut b = Behavior::new(ui.ctx(), &mut draw, (kind, screen), &titles, locked);
                 b.window = Some(p.on_top);
                 b.groups = tiling::groups(&p.tree);
                 p.tree.ui(&mut b, ui);

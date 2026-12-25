@@ -15,7 +15,7 @@ use eframe::egui::{self, Align2, Color32, Context, FontId, Rect, RichText, Sense
 use mcs_vehicle::calibration::SetupCommand;
 use mcs_vehicle::modes::Firmware;
 
-use super::kit::{Job, Look, ask, ask_at, button, live, wide};
+use super::kit::{Job, Look, ask_as, ask_at, button, live, wide};
 use super::motor_drive::{Drive, SETTLE, TIMEOUT};
 use super::motor_layout::{Get, Layout, Spin, class_name, frame_params, layout, letter, motor_count};
 use crate::setup_screen::Cx;
@@ -401,7 +401,7 @@ impl MotorTest {
                     let id = ("motorTest", sysid, order, throttle.to_bits(), each.to_bits());
                     let hint = format!("Spin motor {l} at {throttle} % for {each} s");
                     let (text, question) = (format!("Spin {}", now.motor(order)), format!("Spin {l}? Props off?"));
-                    let (spin, at) = ask_at(ui, id, &text, &question, Look::Plain, why, &hint);
+                    let (spin, at) = ask_at(ui, "motorTest", id, &text, &question, Look::Plain, why, &hint);
                     if spin {
                         go = Some((order, 1));
                     }
@@ -415,7 +415,7 @@ impl MotorTest {
                 let why = why.or((count == 0).then_some(""));
                 let id = ("motorTestAll", sysid, throttle.to_bits(), each.to_bits());
                 let hint = format!("Each motor in turn from A, {each} s each (the autopilot spins one motor at a time)");
-                if ask(ui, id, "Spin all in sequence", "Spin all? Props off?", Look::Danger, why, &hint) {
+                if ask_as(ui, "motorTestAll", id, "Spin all in sequence", "Spin all? Props off?", Look::Danger, why, &hint) {
                     go = Some((1, count));
                 }
                 let off = live(cx).is_none() || self.stopping.busy();
@@ -489,7 +489,7 @@ impl MotorTest {
                 let id = ("manual throttle", v.map(|v| v.sysid), self.motor, min);
                 let question = format!("Drive {}? Props off?", names(self.motor));
                 let hint = format!("Start at {min} µs; the slider then sets the motor's output");
-                if ask(ui, id, "Start manual throttle", &question, Look::Danger, why, &hint)
+                if ask_as(ui, "motorTest", id, "Start manual throttle", &question, Look::Danger, why, &hint)
                     && let Some(v) = v
                 {
                     self.since.get_or_insert_with(Instant::now);

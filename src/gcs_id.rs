@@ -43,7 +43,7 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
                     id: at.with((label, to)),
                     label,
                     question: "Change id?",
-                    how: How::Twice,
+                    how: How::As("gcsSysid"),
                     fill: t.bg_raised,
                     border: t.border,
                     size: vec2(90.0, 24.0),

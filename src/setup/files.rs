@@ -829,7 +829,16 @@ impl Files {
             };
             let hint = "Delete the selection from the vehicle (folders only when empty)";
             let off = (!act_ok || s.sel.is_empty()).then_some(hint);
-            if kit::ask(ui, ("ftp delete", self.delete_key(s)), "Delete", &question, Look::Danger, off, hint) {
+            if kit::ask_as(
+                ui,
+                "ftpDelete",
+                ("ftp delete", self.delete_key(s)),
+                "Delete",
+                &question,
+                Look::Danger,
+                off,
+                hint,
+            ) {
                 act = Some(Act::Delete(s.sel.clone()));
             }
             act = go.map(Act::Go).or(act.take());
@@ -1260,7 +1269,7 @@ impl Files {
                 id: Id::unique("ftp menu delete").with(self.delete_key(s)),
                 label: &label,
                 question: &question,
-                how: How::Twice,
+                how: How::As("ftpDelete"),
                 fill: Color32::TRANSPARENT,
                 border: Color32::TRANSPARENT,
                 size: vec2(ui.available_width(), ui.spacing().interact_size.y),

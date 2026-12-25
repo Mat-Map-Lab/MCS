@@ -12,7 +12,6 @@ use serde_json::Value;
 use crate::connection::Chosen;
 use crate::maps::MapId;
 use crate::popout::Popout;
-use crate::readouts::Quick;
 pub use crate::registry::Panel;
 use crate::screens::Entry;
 use crate::tiling;
@@ -140,7 +139,7 @@ impl Screen {
         let root = match self {
             Self::Flight => {
                 let hud = tabs(&mut tiles, &[Panel::Hud]);
-                let below = tabs(&mut tiles, &[Panel::Quick, Panel::Actions, Panel::Messages, Panel::Status, Panel::Waypoints]);
+                let below = tabs(&mut tiles, &BELOW_HUD);
                 let left = split(&mut tiles, LinearDir::Vertical, (hud, 0.5), (below, 0.5));
                 let map = tabs(&mut tiles, &[Panel::Map, Panel::Parameters, Panel::ParamGroups]);
                 split(&mut tiles, LinearDir::Horizontal, (left, 0.33), (map, 0.67))
@@ -184,6 +183,18 @@ impl Screen {
     }
 }
 
+/// FLIGHT's tabs below the HUD.
+const BELOW_HUD: [Panel; 8] = [
+    Panel::Quick,
+    Panel::Actions,
+    Panel::Messages,
+    Panel::Status,
+    Panel::Waypoints,
+    Panel::LogPlayback,
+    Panel::DataGraph,
+    Panel::Imu,
+];
+
 fn split(tiles: &mut Tiles<Pane>, dir: LinearDir, a: (TileId, f32), b: (TileId, f32)) -> TileId {
     let mut l = Linear::new(dir, vec![a.0, b.0]);
     l.shares.set_share(a.0, a.1);
@@ -195,20 +206,7 @@ fn split(tiles: &mut Tiles<Pane>, dir: LinearDir, a: (TileId, f32), b: (TileId, 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Kept {
-    pub quick: Quick,
-    /// Of Quick's other copies.
-    pub quicks: BTreeMap<String, Quick>,
     pub link: Chosen,
-}
-
-impl Kept {
-    /// A copy starts as the first one is.
-    pub fn quick(&mut self, copy: &str) -> &mut Quick {
-        if copy.is_empty() {
-            return &mut self.quick;
-        }
-        self.quicks.entry(copy.into()).or_insert_with(|| self.quick.clone())
-    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -232,8 +230,8 @@ struct Saved {
     offered: u32,
 }
 
-/// 1: the Mission Graph beside the Mission panel.
-const OFFERED: u32 = 1;
+/// 1: the Mission Graph beside the Mission panel. 2: Log Playback and the graphs on FLIGHT.
+const OFFERED: u32 = 2;
 
 /// The Mission Graph beside the table, where MISSION is still as it was before there was one.
 fn offer_graph(tree: &mut Tree<Pane>) {
@@ -245,6 +243,22 @@ fn offer_graph(tree: &mut Tree<Pane>) {
     {
         let graph = tree.tiles.insert_pane(Panel::MissionGraph.into());
         split_off(tree, host, graph, LinearDir::Horizontal, 0.5);
+    }
+}
+
+/// The last of [`BELOW_HUD`], hidden behind the tab shown, where FLIGHT has the others.
+fn offer_graphs(tree: &mut Tree<Pane>) {
+    let panes = tiling::panes(tree);
+    let of = |p: Panel| panes.iter().find(|(_, pane)| pane.panel == p).map(|(tile, _)| *tile);
+    let beside = [Panel::Status, Panel::Quick, Panel::Messages, Panel::Actions].into_iter().find_map(of);
+    let Some(host) = beside.and_then(|t| tree.tiles.parent_of(t)) else { return };
+    for p in [Panel::LogPlayback, Panel::DataGraph, Panel::Imu] {
+        if of(p).is_none() {
+            let pane = tree.tiles.insert_pane(p.into());
+            if let Some(Tile::Container(c)) = tree.tiles.get_mut(host) {
+                c.add_child(pane);
+            }
+        }
     }
 }
 
@@ -372,6 +386,9 @@ impl Dock {
                     if s.offered < 1 && screen == Screen::Mission {
                         offer_graph(&mut tree);
                     }
+                    if s.offered < 2 && screen == Screen::Flight {
+                        offer_graphs(&mut tree);
+                    }
                     dock.trees.insert(screen, tree);
                 }
             }
@@ -381,10 +398,6 @@ impl Dock {
             }
             (dock.locked, dock.window) = (s.locked, s.window);
             dock.kept = serde_json::from_value(s.kept).unwrap_or_default();
-            if !dock.kept.quick.is_usable() {
-                dock.kept.quick = Quick::default();
-            }
-            dock.kept.quicks.retain(|_, q| q.is_usable());
         }
         dock
     }
@@ -541,11 +554,11 @@ mod tests {
         d.screen = Screen::Mission;
         d.toggle(Panel::Quick);
         d.locked = true;
-        d.kept.quick.columns = 3;
+        d.kept.link.port = 7;
         d.save();
         let mut again = Dock::new(Some(file.clone()));
         assert!(again.screen == Screen::Mission && again.is_open(Panel::Quick) && again.locked);
-        assert_eq!(again.kept.quick.columns, 3);
+        assert_eq!(again.kept.link.port, 7);
         again.screen = Screen::Flight;
         assert!(!again.is_open(Panel::Quick) && again.is_open(Panel::Hud));
         again.toggle(Panel::Quick);
@@ -565,7 +578,7 @@ mod tests {
         d.toggle(Panel::MissionGraph);
         d.save();
         assert!(!Dock::new(Some(file.clone())).is_open(Panel::MissionGraph), "closed by the user");
-        let old = std::fs::read_to_string(&file).unwrap().replace("\"offered\":1", "\"offered\":0");
+        let old = std::fs::read_to_string(&file).unwrap().replace("\"offered\":2", "\"offered\":0");
         std::fs::write(&file, old).unwrap();
         let mut d = Dock::new(Some(file.clone()));
         assert!(d.is_open(Panel::MissionGraph) && d.is_open(Panel::Waypoints) && d.is_open(Panel::PlanMap));

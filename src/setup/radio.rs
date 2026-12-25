@@ -11,7 +11,7 @@ use eframe::egui::{self, Align2, Color32, Context, Margin, Rect, RichText, Sense
 use mcs_vehicle::calibration::{DsmProtocol, SetupCommand};
 use mcs_vehicle::modes::Firmware;
 
-use super::kit::{Job, Look, ask, button, live, param_check, wide};
+use super::kit::{Job, Look, ask_as, button, live, param_check, wide};
 use super::radio_cal::{AXES, Capture, DIRECTION, MAX_RC, RCMAP, Row, SLOTS, mode_params, plan, pwm_of, remap, slot, stick, throttle_failsafe};
 use crate::settings::Key;
 use crate::setup_screen::Cx;
@@ -307,7 +307,7 @@ impl Radio {
                 ] {
                     let why = kit::blocked(cx).or(self.bind.is_busy().then_some(hint));
                     let id = ("spektrumBind", sysid, label);
-                    if ask(ui, id, label, "Bind now?", Look::Plain, why, hint)
+                    if ask_as(ui, "spektrumBind", id, label, "Bind now?", Look::Plain, why, hint)
                         && let Some(sysid) = sysid
                     {
                         self.binding = Some(label);

@@ -10,7 +10,8 @@ use mcs_vehicle::vehicle::VehicleState;
 use super::guided::{Target, Targets};
 use super::{MapCx, MapUi};
 use crate::actions::{Commands, FRAMES};
-use crate::confirm::{Confirm, How};
+use crate::button_color::Look;
+use crate::confirm::{Confirm, How, Risky};
 use crate::plan::RELATIVE;
 use crate::settings::Key;
 use crate::theme;
@@ -73,7 +74,7 @@ impl MapUi {
                 id: egui::Id::unique(("fly to here", sysid, at.0.to_bits(), at.1.to_bits())),
                 label: "Fly To Here",
                 question: "Fly here? Click again",
-                how: How::Twice,
+                how: How::As("flyToHere"),
                 fill: t.accent_dim,
                 border: t.accent,
                 size: egui::vec2(ui.available_width(), 26.0),
@@ -176,9 +177,13 @@ impl AskAlt {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let ready = (self.alt.is_some() || typing) && why.is_none();
-                let fly = ui.add_enabled(ready, egui::Button::new("Fly").min_size(egui::vec2(80.0, 26.0)));
-                let fly = fly.on_disabled_hover_text(why.unwrap_or("Type an altitude"));
-                if (fly.clicked() || (enter && ready))
+                let of = cx.vehicle.map(|v| v.sysid);
+                let fly = Risky::new("flyToHereAlt", ("fly to here alt", of), "Fly")
+                    .look(Look::primary(theme::of(ui.ctx())))
+                    .size(egui::vec2(96.0, 26.0))
+                    .pressed(enter);
+                let hint = why.unwrap_or(if ready { "" } else { "Type an altitude" });
+                if ui.add_enabled_ui(ready, |ui| fly.ui(ui, hint)).inner
                     && let (Some(alt), Some(v)) = (self.alt, cx.vehicle)
                 {
                     fly_to(ctx, cx.commands, targets, v.sysid, self.at, alt as f32, self.frame);

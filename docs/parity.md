@@ -15,7 +15,7 @@ Last gone through: 2026-12-24, at `9aa1447f`.
 
 ## Next, in this order
 
-1. The rest of "Flight": confirmation styles, tuning and its graphs, the full Actions panel. *In progress.*
+1. The rest of "Flight": the full Actions panel, then video. *In progress.*
 2. ~~The plan kept between runs, then Mission Graph.~~ Done.
 3. **Old settings, layouts and screens brought over at first start.** Without it every user who updates
    notices. See "Saved data".
@@ -42,15 +42,16 @@ on the PC the work was done on: what they hold comes to this branch piece by pie
 
 | Feature | State | Reference |
 |---|---|---|
-| HUD, Quick, Status, Messages | Done, basic; not compared detail by detail | `src/panels/{hud,quick,status,messages}/` |
+| HUD | Done, basic; not compared detail by detail | `src/panels/hud/` |
+| Quick, Status, Messages | Done. Quick keeps the React app's keys (`quick.*`) | `src/panels/{quick,status,messages}/` |
 | Actions panel | First version. Missing: the full grid, presets, its editor, users' own buttons, the joystick tile | `src/panels/actions/`, `src/layout/ActionsLayoutEditor.tsx` |
 | HUD layout editor, presets, tapes, horizon, AOA zones, own items | Missing (`parity/hud`) | `src/layout/Hud*.tsx`, `TapesEditor.tsx`, `HorizonEditor.tsx`, `AoaZonesEditor.tsx`, `UserItemEditor.tsx` |
 | Video panel and video behind the HUD, Synthetic Vision | Missing | `src/panels/video/`, #296 |
-| Data graphs, Gyro / Accel, Link Stats | Missing | `src/panels/{tuning,linkStats}/` |
-| Pre-arm, EKF and vibration panels | Missing as panels; `src/health.rs` has the parts | `src/panels/registry.ts` |
-| Confirmation styles per button | Missing: styles are fixed | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
+| Data Graph, Gyro / Accel, Link Stats | Done (`src/plots/`, `src/link_stats.rs`), against a fake vehicle. Not tried: a telemetry radio's report, 10 minutes of samples on a slow PC. New in FLIGHT's default tabs with Log Playback, as before | `src/panels/{tuning,linkStats}/`, #122, #178 |
+| Pre-arm, EKF and vibration panels | Done, from the panel menu. Clicking the HUD's Not Ready / EKF / VIBE doesn't open them yet | `src/panels/registry.ts`, `HudPopups.tsx` |
+| Confirmation styles per button | Done: SETTINGS > Confirmations (`src/confirm_styles.rs`, `src/confirm_editor.rs`) | `src/layout/ConfirmationsEditor.tsx`, `src/shell/confirmStyles.ts` |
 | `.tlog` recording, on by default, and its setting | Done (`src/tlog.rs`), against a fake vehicle only; Browse, Show and changing the folder not clicked. As before, closing MCS while connected leaves the log in the logs folder's top level; disconnecting files it by vehicle | `src/system/TlogSetting.tsx`, #101 |
-| Log chip in the top bar | Missing | `src/shell/LogChip.tsx` |
+| Log chip in the top bar | Done | `src/shell/LogChip.tsx` |
 
 ## Mission
 
@@ -100,7 +101,7 @@ from the opposite one.
 | Parameters, groups, failsafes, battery, servo output, preflight, hardware ID | Done | `src/vehicle/` |
 | Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
 | Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
-| Tuning page, PID Tuning and PID Graph panels | Missing; need the graphs of "Flight" first | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
+| Tuning page, PID Tuning and PID Graph panels | Done against a fake Plane and Copter; Rover, Sub and QuadPlane layouts not looked at | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
 | OSD | Missing (`parity/setup`; `src/setup/osd.rs` is an empty stub) | `OsdSetup.tsx`, `osd.ts` |
 | Serial passthrough | Missing (`src/setup/passthrough.rs` is an empty stub); `mcs_vehicle::serial_passthrough` has the logic | `Passthrough.tsx` |
 

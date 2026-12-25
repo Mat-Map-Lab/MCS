@@ -1,0 +1,657 @@
+//! The Gyro / Accel panel (src/panels/tuning/ImuPanel.tsx, imu.ts): every onboard gyro and
+//! accelerometer together, one graph per axis, with how far each is from the others.
+//!
+//! "ArduPilot check" compares them by ArduPilot's own pre-arm rule ("Gyros inconsistent" / "Accels
+//! inconsistent"): each sample, not an average, against the primary IMU's as one vector; gyros
+//! within 5 °/s; accelerometers within ARMING_ACCTHRESH, three times that for the third IMU, the Z
+//! part of the difference halved; it passes once every sample has agreed for 10 s.
+//! <https://ardupilot.org/plane/docs/parameters.html#arming-accthresh>
+
+use std::sync::Arc;
+
+use eframe::egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
+use mcs_vehicle::hub::Hub;
+
+use super::{Buffer, Feed, GAP, Line, View, controls, key, line_color, note, plot};
+use crate::settings::Key;
+use crate::theme;
+
+/// As many as MAVLink has messages for (RAW_IMU, SCALED_IMU2, SCALED_IMU3).
+const IMUS: usize = 3;
+const AXES: [&str; 3] = ["X", "Y", "Z"];
+const LANE: f32 = 96.0;
+/// The numbers are averages over this long, ms: vibration shakes every sensor differently.
+const AVERAGE: f64 = 5000.0;
+/// The Differences graph's averaging, ms.
+const SMOOTH: f64 = 1000.0;
+/// How long every sample must agree before ArduPilot's check passes, ms.
+const CONSISTENT: f64 = 10_000.0;
+/// ARMING_ACCTHRESH's default, m/s².
+const ACC_THRESH: f64 = 0.75;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Sensor {
+    Gyro,
+    Acc,
+}
+
+use Sensor::{Acc, Gyro};
+
+impl Sensor {
+    const ALL: [Self; 2] = [Gyro, Acc];
+
+    fn name(self) -> &'static str {
+        if self == Gyro { "Gyro" } else { "Accel" }
+    }
+
+    fn unit(self) -> &'static str {
+        if self == Gyro { "°/s" } else { "m/s²" }
+    }
+
+    /// The smallest range a graph spans.
+    fn least(self) -> f64 {
+        if self == Gyro { 0.5 } else { 0.2 }
+    }
+
+    /// A steady difference worth a look: about what ArduPilot allows.
+    fn limit(self) -> f64 {
+        if self == Gyro { 5.0 } else { ACC_THRESH }
+    }
+
+    /// ArduPilot's limit for IMU `i`; `acc`: ARMING_ACCTHRESH.
+    fn check_limit(self, i: usize, acc: f64) -> f64 {
+        match self {
+            Gyro => self.limit(),
+            Acc if i >= 2 => acc * 3.0,
+            Acc => acc,
+        }
+    }
+
+    /// A value's id in the crate's sources.rs.
+    fn id(self, imu: usize, axis: usize) -> String {
+        let sensor = if self == Gyro { "Gyro" } else { "Acc" };
+        format!("imu{}{sensor}{}", imu + 1, AXES[axis])
+    }
+}
+
+/// One axis' samples, by IMU.
+type Three<'a> = [Option<&'a Buffer>; IMUS];
+
+struct Compared {
+    /// Each IMU's average; None: it sends none.
+    means: [Option<f64>; IMUS],
+    /// Each one's difference from the middle one.
+    off: [Option<f64>; IMUS],
+    /// Between the highest and the lowest.
+    spread: Option<f64>,
+    /// The one that disagrees most, when it can be told: that takes three.
+    odd: Option<usize>,
+}
+
+/// The middle value: one bad sensor of three doesn't move it, as it would an average. Of two,
+/// halfway between.
+fn median(v: &mut [f64]) -> f64 {
+    v.sort_by(f64::total_cmp);
+    (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.0
+}
+
+fn compare(axis: Three, at: f64) -> Compared {
+    let means = axis.map(|b| b?.mean(at, AVERAGE));
+    let mut known: Vec<f64> = means.iter().flatten().copied().collect();
+    if known.len() < 2 {
+        let none = [None; IMUS];
+        return Compared {
+            means,
+            off: none,
+            spread: None,
+            odd: None,
+        };
+    }
+    let middle = median(&mut known);
+    let off = means.map(|m| Some(m? - middle));
+    let size = |i: usize| off[i].map_or(-1.0, f64::abs);
+    let most = (0..IMUS).fold(0, |a, b| if size(b) > size(a) { b } else { a });
+    Compared {
+        means,
+        off,
+        spread: Some(known[known.len() - 1] - known[0]),
+        odd: (known.len() > 2).then_some(most),
+    }
+}
+
+/// The IMU ArduPilot compares the others with: its first usable one, taken to be the first that
+/// sends (MAVLink doesn't say).
+fn primary(axis: Three) -> Option<usize> {
+    axis.iter().position(Option::is_some)
+}
+
+/// Each IMU's difference from the primary after `from`, sample by sample, as the length ArduPilot
+/// measures. The primary, and an IMU that sends nothing, get none.
+fn check_differences(axes: [Three; 3], sensor: Sensor, from: f64) -> [Buffer; IMUS] {
+    let primary = primary(axes[0]);
+    std::array::from_fn(|me| {
+        let mut out = Buffer::default();
+        let Some(p) = primary.filter(|p| *p != me) else { return out };
+        let pair = axes.map(|a| Some((a[me]?, a[p]?)));
+        let [Some(x), Some(y), Some(z)] = pair else { return out };
+        let pair = [x, y, z];
+        let mut at = pair.map(|(_, theirs)| theirs.after(from - GAP));
+        for k in x.0.after(from)..x.0.t.len() {
+            let t = x.0.t[k];
+            let mut sum = 0.0;
+            let mut ok = true;
+            for (a, (mine, theirs)) in pair.into_iter().enumerate() {
+                // The three axes come in one message, so they share their times.
+                let j = if mine.t.get(k) == Some(&t) {
+                    k
+                } else {
+                    mine.nearest(t, mine.after(t).saturating_sub(1))
+                };
+                at[a] = theirs.nearest(t, at[a].min(theirs.t.len() - 1));
+                ok &= (mine.t[j] - t).abs() <= GAP && (theirs.t[at[a]] - t).abs() <= GAP;
+                let d = mine.v[j] - theirs.v[at[a]];
+                let d = if sensor == Acc && a == 2 { d / 2.0 } else { d };
+                sum += d * d;
+            }
+            if ok {
+                out.push(t, sum.sqrt());
+            }
+        }
+        out
+    })
+}
+
+/// A moment, the limit used, the samples' epoch.
+type Moment = (f64, f64, Option<u32>);
+
+struct Check {
+    /// Each IMU's largest difference in the 10 s before the moment; None: not compared.
+    peak: [Option<f64>; IMUS],
+    /// While failing: ms until it passes if every sample agrees from now on.
+    passes_in: Option<f64>,
+}
+
+/// What ArduPilot's check says at `at`.
+fn check_at(differences: &[Buffer; IMUS], sensor: Sensor, acc: f64, at: f64) -> Check {
+    let mut last_fail: Option<f64> = None;
+    let peak = std::array::from_fn(|i| {
+        let b = &differences[i];
+        let mut most = None;
+        for k in b.after(at - CONSISTENT)..b.after(at) {
+            most = Some(b.v[k].max(most.unwrap_or(0.0)));
+            if b.v[k] > sensor.check_limit(i, acc) {
+                last_fail = Some(b.t[k].max(last_fail.unwrap_or(f64::MIN)));
+            }
+        }
+        most
+    });
+    Check {
+        peak,
+        passes_in: last_fail.map(|t| CONSISTENT - (at - t)),
+    }
+}
+
+/// Each sample's difference from the primary on one axis, after `from` (the primary: zero).
+fn from_primary(axis: Three, from: f64) -> [Buffer; IMUS] {
+    let theirs = primary(axis).and_then(|p| axis[p]);
+    axis.map(|mine| {
+        let mut out = Buffer::default();
+        let (Some(mine), Some(theirs)) = (mine, theirs) else { return out };
+        let mut j = theirs.after(from - GAP).min(theirs.t.len() - 1);
+        for k in mine.after(from)..mine.t.len() {
+            j = theirs.nearest(mine.t[k], j);
+            if (theirs.t[j] - mine.t[k]).abs() <= GAP {
+                out.push(mine.t[k], mine.v[k] - theirs.v[j]);
+            }
+        }
+        out
+    })
+}
+
+/// Each sample after `from`, averaged with the second before it.
+fn smooth(b: &Buffer, from: f64) -> Buffer {
+    let mut out = Buffer::default();
+    let start = b.after(from - SMOOTH);
+    let mut first = start;
+    let mut sum = 0.0;
+    for k in start..b.t.len() {
+        sum += b.v[k];
+        while b.t[first] <= b.t[k] - SMOOTH {
+            sum -= b.v[first];
+            first += 1;
+        }
+        if b.t[k] > from {
+            out.push(b.t[k], sum / (k - first + 1) as f64);
+        }
+    }
+    out
+}
+
+/// Each sensor's difference from the middle one, after `from`.
+fn from_middle(axis: Three, from: f64) -> [Buffer; IMUS] {
+    // The others' samples nearest in time may be a little older.
+    let all = axis.map(|b| b.map(|b| smooth(b, from - GAP)).unwrap_or_default());
+    std::array::from_fn(|me| {
+        let mut out = Buffer::default();
+        let mut others: Vec<(&Buffer, usize)> = Vec::new();
+        others.extend(all.iter().enumerate().filter(|(i, b)| *i != me && !b.is_empty()).map(|(_, b)| (b, 0)));
+        let mine = &all[me];
+        for k in mine.after(from)..mine.t.len() {
+            let t = mine.t[k];
+            let mut values = vec![mine.v[k]];
+            for (b, i) in &mut others {
+                *i = b.nearest(t, *i);
+                if (b.t[*i] - t).abs() <= GAP {
+                    values.push(b.v[*i]);
+                }
+            }
+            if values.len() > 1 {
+                out.push(t, mine.v[k] - median(&mut values));
+            }
+        }
+        out
+    })
+}
+
+/// One axis' differences over time. Only the newest are worked out anew at each drawing.
+#[derive(Default)]
+struct Differences {
+    /// What they were worked out for: the samples' epoch, the way, the primary.
+    of: (Option<u32>, bool, Option<usize>),
+    lines: [Buffer; IMUS],
+    now: f64,
+}
+
+impl Differences {
+    fn update(&mut self, axis: Three, check: bool, feed: &Feed) {
+        let of = (feed.epoch, check, primary(axis));
+        if self.of != of {
+            *self = Self {
+                of,
+                now: f64::NEG_INFINITY,
+                ..Self::default()
+            };
+        }
+        if self.now == feed.now {
+            return;
+        }
+        // A sample nearer in time may have come for the last ones.
+        let from = self.now - GAP;
+        self.now = feed.now;
+        let new = if check { from_primary(axis, from) } else { from_middle(axis, from) };
+        for (line, new) in self.lines.iter_mut().zip(new) {
+            line.cut_after(from);
+            new.t.into_iter().zip(new.v).for_each(|(t, v)| line.push(t, v));
+            line.trim(feed.now - super::HISTORY);
+        }
+    }
+}
+
+const WINDOW: Key<u32> = Key::new("imu.window", || 30);
+const RATE: Key<u16> = Key::new("imu.rate", || 0);
+/// "readings" or "differences"
+const VIEW: Key<String> = Key::new("imu.view", || "readings".into());
+const CHECK: Key<bool> = Key::new("imu.apCheck", || true);
+
+struct Kept {
+    seconds: u32,
+    rate: u16,
+    /// Graph each one's difference, not its readings.
+    differences: bool,
+    check: bool,
+}
+
+const CHECK_HINT: &str = "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").
+
+Unticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.
+
+Ticked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.
+
+MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log.";
+
+#[derive(Default)]
+pub struct Imu {
+    feed: Feed,
+    view: View,
+    /// Gyros then accelerometers, by axis.
+    differences: [[Differences; 3]; 2],
+    /// As of this moment and with this ARMING_ACCTHRESH, gyros then accelerometers.
+    checked: Option<(Moment, [Check; 2])>,
+}
+
+fn signed(v: f64, decimals: usize) -> String {
+    let size = format!("{:.decimals$}", v.abs());
+    let zero = size.bytes().all(|b| matches!(b, b'0' | b'.'));
+    let sign = if zero {
+        ""
+    } else if v < 0.0 {
+        "−"
+    } else {
+        "+"
+    };
+    format!("{sign}{size}")
+}
+
+fn axis_of(feed: &Feed, sensor: Sensor, axis: usize) -> Three<'_> {
+    std::array::from_fn(|imu| feed.get(&sensor.id(imu, axis)))
+}
+
+impl Imu {
+    pub fn close(&mut self) {
+        self.feed.close();
+    }
+
+    /// `acc`: the vehicle's ARMING_ACCTHRESH, when its parameters were read.
+    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, acc: Option<f64>) {
+        let mut kept = Kept {
+            seconds: WINDOW.get(),
+            rate: RATE.get(),
+            differences: VIEW.get() == "differences",
+            check: CHECK.get(),
+        };
+        self.draw(ui, hub, sysid, acc, &mut kept);
+        WINDOW.set(&kept.seconds);
+        RATE.set(&kept.rate);
+        VIEW.set(&if kept.differences { "differences" } else { "readings" }.into());
+        CHECK.set(&kept.check);
+    }
+
+    fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, acc: Option<f64>, kept: &mut Kept) {
+        ui.horizontal_wrapped(|ui| {
+            let hint = if kept.check {
+                "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+            } else {
+                "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+            };
+            let name = |d: bool| if d { "Differences" } else { "Readings" };
+            let list = egui::ComboBox::from_id_salt("graphed").width(96.0).selected_text(name(kept.differences));
+            let r = list.show_ui(ui, |ui| {
+                for d in [false, true] {
+                    ui.selectable_value(&mut kept.differences, d, name(d));
+                }
+            });
+            r.response.on_hover_text(hint);
+            ui.checkbox(&mut kept.check, "ArduPilot check").on_hover_text(CHECK_HINT);
+            controls(ui, &mut kept.seconds, &mut kept.rate, hub.playback().is_some(), &mut self.view);
+        });
+        ui.separator();
+        let ids: Vec<String> = (0..IMUS)
+            .flat_map(|n| Sensor::ALL.into_iter().flat_map(move |s| (0..3).map(move |a| s.id(n, a))))
+            .collect();
+        self.feed.read(ui.ctx(), hub, sysid, &ids, kept.rate);
+        self.view.begin(&self.feed, kept.seconds);
+        if kept.check {
+            self.check_line(ui, acc);
+        }
+        let rest = ui.available_rect_before_wrap();
+        let (body, foot) = rest.split_top_bottom_at_y(rest.bottom() - 20.0);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| self.grid(ui, kept));
+        note(ui, foot, &self.note(kept.check, hub.is_connected()));
+        self.view.end(ui.ctx());
+    }
+
+    fn grid(&mut self, ui: &mut Ui, kept: &Kept) {
+        let height = (ui.available_height() / 3.0).max(LANE);
+        ui.spacing_mut().item_spacing.y = 0.0;
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            for axis in 0..3 {
+                let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+                let (left, right) = row.split_left_right_at_fraction(0.5);
+                for (sensor, rect) in Sensor::ALL.into_iter().zip([left, right]) {
+                    self.graph(ui, kept, sensor, axis, rect);
+                }
+            }
+        });
+    }
+
+    /// One axis of the gyros, or of the accelerometers.
+    fn graph(&mut self, ui: &mut Ui, kept: &Kept, sensor: Sensor, axis: usize, rect: Rect) {
+        let t = theme::of(ui.ctx());
+        let samples = axis_of(&self.feed, sensor, axis);
+        let differences = &mut self.differences[sensor as usize][axis];
+        if kept.differences {
+            differences.update(samples, kept.check, &self.feed);
+        }
+        let at = self.view.moment();
+        // Ticked: the sample at the moment, not an average, and its difference from the primary's.
+        let compared = (!kept.check).then(|| compare(samples, at));
+        let theirs = primary(samples).and_then(|p| samples[p]?.at(at));
+        let of = |i: usize| match &compared {
+            Some(c) => (c.means[i], c.off[i]),
+            None => {
+                let v = samples[i].and_then(|b| b.at(at));
+                (v, v.zip(theirs).map(|(v, p)| v - p))
+            }
+        };
+        let (name, unit) = (sensor.name(), sensor.unit());
+        let builder = egui::UiBuilder::new().max_rect(rect).id_salt((name, axis));
+        // Not allocated: one too narrow for its texts doesn't widen the rows below it.
+        let mut child = ui.new_child(builder);
+        child.shrink_clip_rect(rect);
+        {
+            let ui = &mut child;
+            // On as many lines as it takes.
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                ui.spacing_mut().interact_size.y = 18.0;
+                let mut title = egui::text::LayoutJob::default();
+                let normal = egui::FontId::proportional(t.font_size);
+                let format = |font, color| egui::TextFormat::simple(font, color);
+                title.append(&format!("{name} {}", AXES[axis]), 0.0, format(theme::semibold(t.font_size), t.text));
+                title.append(unit, 6.0, format(normal, t.text_muted));
+                ui.add(egui::Label::new(title).extend());
+                for i in 0..IMUS {
+                    let (Some(value), from) = of(i) else { continue };
+                    let shown = match (kept.differences, from) {
+                        (false, _) => format!("{value:.2}"),
+                        (true, Some(d)) => signed(d, 2),
+                        (true, None) => "--".into(),
+                    };
+                    let mut hint = format!("IMU {}: {value:.3} {unit}", i + 1);
+                    if let Some(d) = from {
+                        let what = if kept.check { "primary" } else { "middle" };
+                        hint += &format!(", {} from the {what}", signed(d, 3));
+                    }
+                    key(ui, line_color(t, i), &(i + 1).to_string(), &shown, "").on_hover_text(hint);
+                }
+                let Some((spread, odd)) = compared.as_ref().and_then(|c| Some((c.spread?, c.odd))) else {
+                    return;
+                };
+                let high = spread > sensor.limit();
+                let mut text = format!("spread {spread:.2}");
+                if high {
+                    text = format!("⚠ {text}");
+                    if let Some(i) = odd {
+                        text += &format!(" (IMU {})", i + 1);
+                    }
+                }
+                let text = RichText::new(text).color(if high { t.warn } else { t.text_muted });
+                let hint = format!("Between the highest and the lowest. ⚠ above {} {unit}", sensor.limit());
+                // At the right where it fits.
+                let text = egui::WidgetText::from(text).into_galley(ui, Some(TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
+                let left = ui.available_size_before_wrap().x - text.size().x - ui.spacing().item_spacing.x;
+                if left > 0.0 {
+                    ui.add_space(left);
+                }
+                ui.add(egui::Label::new(text)).on_hover_text(hint);
+            });
+            let lines: [Line; IMUS] = std::array::from_fn(|i| Line {
+                samples: if kept.differences { Some(&differences.lines[i]) } else { samples[i] },
+                color: line_color(t, i),
+                factor: 1.0,
+            });
+            plot(ui, &mut self.view, &lines, sensor.least(), axis == 2);
+        }
+    }
+
+    /// What ArduPilot's pre-arm check would say at the moment shown.
+    fn check_line(&mut self, ui: &mut Ui, known: Option<f64>) {
+        let at = self.view.moment();
+        let acc = known.unwrap_or(ACC_THRESH);
+        let of = (at, acc, self.feed.epoch);
+        if self.checked.as_ref().is_none_or(|(was, _)| *was != of) {
+            let results = Sensor::ALL.map(|s| {
+                let axes = std::array::from_fn(|a| axis_of(&self.feed, s, a));
+                check_at(&check_differences(axes, s, at - CONSISTENT), s, acc, at)
+            });
+            self.checked = Some((of, results));
+        }
+        let Some((_, results)) = &self.checked else { return };
+        let t = theme::of(ui.ctx());
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            for (sensor, r) in Sensor::ALL.into_iter().zip(results) {
+                let name = sensor.name();
+                if r.peak.iter().all(Option::is_none) {
+                    ui.weak(format!("{name}s: nothing to compare"));
+                    continue;
+                }
+                let first = primary(axis_of(&self.feed, sensor, 0)).map_or("?".into(), |p| (p + 1).to_string());
+                let mut hint = format!(
+                    "Each IMU's largest difference from the primary (IMU {first}) in the last 10 s, against ArduPilot's limit, {}.",
+                    sensor.unit()
+                );
+                if sensor == Acc {
+                    hint += &match known {
+                        Some(v) => format!(" ARMING_ACCTHRESH {v} m/s², from the vehicle."),
+                        None => format!(" ARMING_ACCTHRESH not read from the vehicle: its default, {ACC_THRESH} m/s², is used."),
+                    };
+                }
+                let font = |high: bool| {
+                    if high {
+                        theme::semibold(t.font_size)
+                    } else {
+                        egui::FontId::proportional(t.font_size)
+                    }
+                };
+                let color = |high: bool| if high { t.warn } else { t.text };
+                let mut job = egui::text::LayoutJob::default();
+                let mut add = |text: &str, font, c: Color32| {
+                    let space = if job.is_empty() { 0.0 } else { 10.0 };
+                    job.append(text, space, egui::TextFormat::simple(font, c));
+                };
+                let failing = r.passes_in.is_some();
+                let word = if failing {
+                    format!("⚠ {name}s inconsistent")
+                } else {
+                    format!("✓ {name}s consistent")
+                };
+                add(&word, theme::bold(t.font_size), color(failing));
+                for (i, p) in r.peak.iter().enumerate() {
+                    let Some(p) = p else { continue };
+                    let limit = sensor.check_limit(i, acc);
+                    let high = *p > limit;
+                    add(&format!("{}: {p:.2} / {limit:.2}", i + 1), font(high), color(high));
+                }
+                if let Some(ms) = r.passes_in {
+                    let text = format!("passes {} s after they agree", (ms / 1000.0).ceil());
+                    add(&text, font(false), t.text_muted);
+                }
+                // Each sensor's on a line of its own rather than broken in two, where it fits on one.
+                let full = ui.max_rect().width();
+                let galley = ui.painter().layout_job(job.clone());
+                let label = if galley.size().x <= full {
+                    egui::Label::new(galley)
+                } else {
+                    egui::Label::new(job)
+                };
+                ui.add(label).on_hover_text(hint);
+            }
+        });
+        ui.separator();
+    }
+
+    /// What the numbers are, and what can't be told.
+    fn note(&self, check: bool, connected: bool) -> String {
+        if !connected {
+            return "Not connected.".into();
+        }
+        let heard: Vec<usize> = (0..IMUS).filter(|i| self.feed.get(&Gyro.id(*i, 0)).is_some()).collect();
+        match heard[..] {
+            [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
+            [only] => format!("The vehicle reports only IMU {}: nothing to compare it with.", only + 1),
+            _ if check => "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.".into(),
+            [_, _] => "1, 2, 3: the IMUs. Numbers are averages over 5 s. With two, which one is wrong can't be told from this alone.".into(),
+            _ => "1, 2, 3: the IMUs. Numbers are averages over 5 s.".into(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::steady;
+    use super::*;
+
+    fn all(v: f64) -> Buffer {
+        steady(v, 0, 20_000, 100)
+    }
+
+    #[test]
+    fn tells_which_of_three_disagrees() {
+        let [a, b, c] = [1.0, 1.2, 7.0].map(all);
+        let r = compare([Some(&a), Some(&b), Some(&c)], 10_000.0);
+        assert!((r.spread.unwrap() - 6.0).abs() < 1e-9 && r.odd == Some(2));
+        assert!((r.off[2].unwrap() - 5.8).abs() < 1e-9 && (r.off[0].unwrap() + 0.2).abs() < 1e-9);
+        let r = compare([Some(&a), Some(&c), None], 10_000.0);
+        assert_eq!((r.off, r.odd), ([Some(-3.0), Some(3.0), None], None));
+        assert!(compare([Some(&a), None, None], 10_000.0).spread.is_none());
+    }
+
+    #[test]
+    fn the_check_halves_z_and_holds_a_failure_for_10_s() {
+        let (zero, one, mut spike) = (all(0.0), all(1.0), Buffer::default());
+        for i in 0..=200 {
+            spike.push(f64::from(i) * 100.0, if i == 100 { 6.0 } else { 0.0 });
+        }
+        // Accelerometers 1 m/s² apart on Z alone: half of it counts.
+        let same = [Some(&zero), Some(&zero), None];
+        let d = check_differences([same, same, [Some(&zero), Some(&one), None]], Acc, 0.0);
+        let r = check_at(&d, Acc, ACC_THRESH, 20_000.0);
+        assert!(r.peak == [None, Some(0.5), None] && r.passes_in.is_none());
+        let d = check_differences([[Some(&zero), Some(&spike), None], same, same], Gyro, 0.0);
+        assert!(check_at(&d, Gyro, ACC_THRESH, 9_900.0).passes_in.is_none());
+        assert_eq!(check_at(&d, Gyro, ACC_THRESH, 12_000.0).passes_in, Some(8_000.0));
+        assert!(check_at(&d, Gyro, ACC_THRESH, 20_001.0).passes_in.is_none());
+        assert_eq!(Acc.check_limit(2, ACC_THRESH), 2.25);
+    }
+
+    /// Worked out a little at a time, they are what they are when worked out at once.
+    #[test]
+    fn differences_grow_as_if_made_at_once() {
+        let wave = |every: usize, by: f64| {
+            let mut b = Buffer::default();
+            (0..60_000).step_by(every).for_each(|t| b.push(t as f64, (t as f64 / 900.0).sin() * by));
+            b
+        };
+        let whole = [wave(100, 1.0), wave(70, 2.0), wave(330, 3.0)];
+        let until = |end: f64| {
+            let mut b = whole.clone();
+            b.iter_mut().for_each(|b| b.cut_after(end));
+            b
+        };
+        for check in [true, false] {
+            let mut grown = Differences::default();
+            for step in 1..=60 {
+                let now = f64::from(step) * 1000.0;
+                let part = until(now);
+                let feed = Feed {
+                    now,
+                    epoch: Some(1),
+                    ..Default::default()
+                };
+                grown.update(part.each_ref().map(Some), check, &feed);
+            }
+            let axis = whole.each_ref().map(Some);
+            let once = if check { from_primary(axis, -1e9) } else { from_middle(axis, -1e9) };
+            for (a, b) in grown.lines.iter().zip(&once) {
+                assert_eq!(a.t, b.t);
+                assert!(a.v.iter().zip(&b.v).all(|(a, b)| (a - b).abs() < 1e-9));
+            }
+        }
+    }
+
+    #[test]
+    fn signs() {
+        assert_eq!([signed(-0.004, 2), signed(1.0, 2), signed(-1.0, 1)], ["0.00", "+1.00", "−1.0"]);
+    }
+}

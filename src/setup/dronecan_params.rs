@@ -16,7 +16,7 @@ use mcs_vehicle::params::{parse_param_file, write_param_file};
 use super::dronecan_host::{Host, View};
 use super::dronecan_look::{self as look, button, head, head_right};
 use super::dronecan_text::{self as text, Difference, Edits, count, node_label};
-use super::kit::{Job, Look, ask, toolbar};
+use super::kit::{Job, Look, ask_as, toolbar};
 use crate::{theme, toast};
 
 #[derive(Default)]
@@ -425,7 +425,16 @@ impl Params {
         }
         let hint = "Erase the node's saved parameters: it starts with its defaults after a restart";
         let id = ("dronecan reset", node, self.epoch);
-        if ask(ui, id, "Reset to defaults", "Erase them?", Look::Danger, (!on).then_some(hint), hint) {
+        if ask_as(
+            ui,
+            "canParamsReset",
+            id,
+            "Reset to defaults",
+            "Erase them?",
+            Look::Danger,
+            (!on).then_some(hint),
+            hint,
+        ) {
             self.opcode(&ctx, now, node_or_0, false);
         }
         ui.separator();

@@ -130,14 +130,14 @@ fn text(ui: &mut Ui, s: impl Into<String>) -> Response {
     ui.label(RichText::new(s).size(12.0))
 }
 
-/// A button that changes the base or deletes: a second click does it.
-fn confirm(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, enabled: bool, labels: [&str; 2], width: f32, hint: &str) -> bool {
+/// A button that changes the base or deletes.
+fn confirm(ui: &mut Ui, key: &'static str, id: impl std::hash::Hash + std::fmt::Debug, enabled: bool, labels: [&str; 2], width: f32, hint: &str) -> bool {
     let t = theme::of(ui.ctx());
     let c = Confirm {
         id: Id::unique(("rtk confirm", id)),
         label: labels[0],
         question: labels[1],
-        how: How::Twice,
+        how: How::As(key),
         fill: t.bg_raised,
         border: t.border,
         size: vec2(width, 24.0),
@@ -475,7 +475,7 @@ impl RtkInject {
                 "Connect the base GPS first"
             };
             let labels = ["Restart survey-in", "Restart it?"];
-            if confirm(ui, "survey-in", can && self.work.is_none(), labels, 136.0, hint) {
+            if confirm(ui, "rtkBase", "survey-in", can && self.work.is_none(), labels, 136.0, hint) {
                 self.restart_survey_in(ui.ctx());
             }
         });
@@ -558,12 +558,12 @@ impl RtkInject {
                         } else {
                             "Connect the base GPS first"
                         };
-                        if confirm(ui, ("use", &p.id), can && self.work.is_none(), ["Use", "Use it?"], USE - 12.0, hint) {
+                        if confirm(ui, "rtkBase", ("use", &p.id), can && self.work.is_none(), ["Use", "Use it?"], USE - 12.0, hint) {
                             chosen = Some(p.position.clone());
                         }
                     }
                     _ => {
-                        if confirm(ui, ("remove", &p.id), true, ["Remove", "Remove it?"], REMOVE - 12.0, "") {
+                        if confirm(ui, "delete", ("remove", &p.id), true, ["Remove", "Remove it?"], REMOVE - 12.0, "") {
                             removed = Some(p.id.clone());
                         }
                     }

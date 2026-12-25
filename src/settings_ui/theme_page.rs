@@ -128,7 +128,7 @@ impl ThemeSection {
                         id: Id::unique("delete-theme").with(&now.name),
                         label: "Delete preset",
                         question: "Delete it?",
-                        how: How::Twice,
+                        how: How::As("delete"),
                         fill: t.bg_raised,
                         border: t.border,
                         size: vec2(110.0, 24.0),

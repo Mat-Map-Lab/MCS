@@ -1,61 +1,86 @@
 //! The Quick and Status panels: the vehicle's readouts (`mcs_vehicle::readouts`), big or as a list.
 
-use eframe::egui::{self, Align2, Color32, FontId, Sense, Stroke, Vec2, pos2, vec2};
+use eframe::egui::{self, Align2, Color32, FontId, Popup, PopupCloseBehavior, Sense, Stroke, Vec2, pos2, vec2};
 use mcs_vehicle::readouts::{READOUTS, ReadoutDef, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
-use serde::{Deserialize, Serialize};
 
-use crate::theme;
+use crate::settings::Key;
+use crate::theme::{self, Theme};
 use crate::units::{self, Units};
 
 /// The app's Quick colors.
 const COLORS: [u32; 6] = [0xe8e05a, 0x6fd3ff, 0xff9a5a, 0x9cff6f, 0xff7ad9, 0xc9a6ff];
+/// Offered by "Change color…" after those.
+const MORE_COLORS: [u32; 6] = [0xffffff, 0xff5a5a, 0x5aff9c, 0x5a8cff, 0xffd700, 0xa0a0a0];
 const FIELDS: [&str; 6] = ["altRel", "groundspeed", "wpDist", "yaw", "climb", "distHome"];
-const MOST: usize = 24;
+const MAX_COLUMNS: usize = 6;
+const MAX_ROWS: usize = 12;
+/// A row is never lower: the grid scrolls instead.
+const MIN_ROW: f32 = 44.0;
+const GAP: f32 = 4.0;
+/// Sized as if at least this long, so "0" isn't huge and "9.5" → "10.5" doesn't jump.
+const MIN_VALUE_CHARS: usize = 4;
+const MIN_LABEL_CHARS: usize = 12;
+const UNKNOWN: &str = "--";
 
-#[derive(Clone, Serialize, Deserialize)]
-pub struct Field {
-    pub id: String,
-    /// 0xRRGGBB
-    pub color: u32,
+/// Can be more than the grid shows: a smaller grid keeps what its hidden boxes had.
+const FIELD_IDS: Key<Vec<String>> = Key::new("quick.fields", || FIELDS.map(String::from).to_vec());
+const COLUMNS: Key<usize> = Key::new("quick.columns", || 2);
+const ROWS: Key<usize> = Key::new("quick.rows", || 0);
+/// "#rrggbb" by box; null: the box's default.
+const FIELD_COLORS: Key<Vec<Option<String>>> = Key::new("quick.colors", Vec::new);
+/// Percent of the size that fits.
+const SCALE: Key<usize> = Key::new("quick.textScale", || 100);
+
+#[derive(Clone, PartialEq)]
+struct Field {
+    id: String,
+    /// 0xRRGGBB; none: the box's default.
+    color: Option<u32>,
 }
 
-/// What Quick shows; kept with the layout.
-#[derive(Clone, Serialize, Deserialize)]
-pub struct Quick {
-    pub fields: Vec<Field>,
-    pub columns: usize,
-    pub text_size: f32,
+/// What a copy of Quick shows.
+#[derive(Clone, PartialEq)]
+struct Quick {
+    fields: Vec<Field>,
+    columns: usize,
+    rows: usize,
+    /// Percent.
+    scale: usize,
+    editing: bool,
 }
 
-impl Default for Quick {
-    fn default() -> Self {
-        let fields = FIELDS.iter().zip(COLORS).map(|(id, color)| Field { id: (*id).into(), color });
-        Self {
-            fields: fields.collect(),
-            columns: 2,
-            text_size: 1.0,
-        }
-    }
+/// The Quick panel.
+pub fn quick(ui: &mut egui::Ui, v: Option<&VehicleState>, copy: &str) {
+    let id = ui.scope_id().with("editing");
+    let mut q = Quick::load(copy);
+    q.editing = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    let was = q.clone();
+    q.ui(ui, v);
+    ui.data_mut(|d| d.insert_temp(id, q.editing));
+    q.save(copy, &was);
 }
 
-fn def(id: &str) -> Option<&'static ReadoutDef> {
-    READOUTS.iter().find(|d| d.id == id)
+fn field(id: &str) -> Field {
+    Field { id: id.into(), color: None }
+}
+
+fn def(id: &str) -> &'static ReadoutDef {
+    READOUTS.iter().find(|d| d.id == id).unwrap_or(&READOUTS[0])
 }
 
 fn unit(d: &ReadoutDef, u: &Units) -> &'static str {
     d.quantity.map_or(d.unit.unwrap_or(""), |q| u.label(q))
 }
 
-/// The value as shown; "–" while unknown.
 fn shown(d: &ReadoutDef, v: Option<&VehicleState>, u: &Units) -> String {
     match v.and_then(|v| v.readouts.get(d.id)) {
-        Some(ReadoutValue::Number(n)) => match d.quantity {
+        Some(ReadoutValue::Number(n)) if n.is_finite() => match d.quantity {
             Some(q) => u.number(q, *n, d.decimals.into()),
             None => units::fixed(*n, d.decimals.into()),
         },
         Some(ReadoutValue::Text(s)) => s.clone(),
-        None => "–".into(),
+        _ => UNKNOWN.into(),
     }
 }
 
@@ -67,113 +92,353 @@ fn readable(rgb: u32, light: bool) -> Color32 {
     Color32::from_rgb(dim(r), dim(g), dim(b))
 }
 
+/// The right-click menu's pages: its items, or the small editor one of them opens in its place.
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Items,
+    Color,
+    AnyColor,
+    Count,
+    Size,
+}
+
 impl Quick {
-    pub fn is_usable(&self) -> bool {
-        (1..=MOST).contains(&self.fields.len()) && (1..=6).contains(&self.columns) && (0.5..=2.0).contains(&self.text_size)
+    fn load(copy: &str) -> Self {
+        let color = |c: &Option<String>| u32::from_str_radix(c.as_ref()?.strip_prefix('#')?, 16).ok().filter(|c| *c <= 0xff_ffff);
+        let colors: Vec<_> = FIELD_COLORS.get_at(copy).iter().map(color).collect();
+        let ids = FIELD_IDS.get_at(copy).into_iter().take(MAX_COLUMNS * MAX_ROWS).enumerate();
+        let fields: Vec<_> = ids
+            .map(|(i, id)| Field {
+                id,
+                color: colors.get(i).copied().flatten(),
+            })
+            .collect();
+        let columns = COLUMNS.get_at(copy).clamp(1, MAX_COLUMNS);
+        // Not saved: as many as the readouts need.
+        let rows = match ROWS.get_at(copy) {
+            0 => fields.len().div_ceil(columns),
+            n => n,
+        };
+        let mut q = Self {
+            fields,
+            columns,
+            rows: rows.clamp(1, MAX_ROWS),
+            scale: SCALE.get_at(copy).clamp(50, 200),
+            editing: false,
+        };
+        q.fill_to(q.columns * q.rows);
+        q
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui, v: Option<&VehicleState>) {
-        let t = theme::of(ui.ctx());
-        let u = units::of(ui.ctx());
-        let rows = self.fields.len().div_ceil(self.columns);
-        let area = ui.available_rect_before_wrap();
-        let cell = vec2(area.width() / self.columns as f32, area.height() / rows as f32);
-        for i in 0..self.fields.len() {
-            let at = area.min + vec2((i % self.columns) as f32 * cell.x, (i / self.columns) as f32 * cell.y);
-            let rect = egui::Rect::from_min_size(at, cell);
-            let r = ui.interact(rect, ui.scope_id().with(("quick", i)), Sense::click());
-            let f = &self.fields[i];
-            let (label, value) = match def(&f.id) {
-                Some(d) if unit(d, &u).is_empty() => (d.label.to_string(), shown(d, v, &u)),
-                Some(d) => (format!("{} ({})", d.label, unit(d, &u)), shown(d, v, &u)),
-                None => (f.id.clone(), "–".into()),
-            };
-            draw(ui, rect.shrink(2.0), &label, &value, readable(f.color, t.light), self.text_size, t.text_muted);
-            r.context_menu(|ui| self.menu(ui, i));
+    fn save(&self, copy: &str, was: &Self) {
+        if self.fields != was.fields {
+            FIELD_IDS.at(copy).set(&self.fields.iter().map(|f| f.id.clone()).collect());
+            let text = |f: &Field| f.color.map(|c| format!("#{c:06x}"));
+            FIELD_COLORS.at(copy).set(&self.fields.iter().map(text).collect());
+        }
+        for (key, now, was) in [
+            (COLUMNS, self.columns, was.columns),
+            (ROWS, self.rows, was.rows),
+            (SCALE, self.scale, was.scale),
+        ] {
+            if now != was {
+                key.at(copy).set(&now);
+            }
         }
     }
 
-    fn menu(&mut self, ui: &mut egui::Ui, i: usize) {
-        let Some(f) = self.fields.get_mut(i) else { return };
-        ui.menu_button("Readout", |ui| {
-            egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-                for d in READOUTS {
-                    if ui.selectable_label(d.id == f.id, d.label).clicked() {
-                        f.id = d.id.into();
-                        ui.close();
+    /// Grow the list to `count`, new boxes taking readouts not in it yet.
+    fn fill_to(&mut self, count: usize) {
+        while self.fields.len() < count {
+            let unused = READOUTS.iter().find(|d| self.fields.iter().all(|f| f.id != d.id));
+            let id = unused.map_or(FIELDS[self.fields.len() % FIELDS.len()], |d| d.id);
+            self.fields.push(field(id));
+        }
+    }
+
+    fn reset_readouts(&mut self) {
+        let colors: Vec<_> = self.fields.iter().map(|f| f.color).collect();
+        self.fields = FIELDS.iter().map(|id| field(id)).collect();
+        self.fill_to(self.columns * self.rows);
+        for (f, c) in self.fields.iter_mut().zip(colors) {
+            f.color = c;
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, v: Option<&VehicleState>) {
+        let t = theme::of(ui.ctx());
+        // Under everything: a right-click between the boxes counts too.
+        let panel = ui.interact(ui.max_rect(), ui.scope_id().with("quick"), Sense::click());
+        ui.horizontal(|ui| {
+            let mut pencil = egui::Button::new("✎").min_size(vec2(28.0, 24.0));
+            if self.editing {
+                pencil = pencil.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
+            }
+            if ui.add(pencil).on_hover_text("Choose readouts").clicked() {
+                self.editing = !self.editing;
+            }
+            if self.editing && ui.button("Reset readouts").clicked() {
+                self.reset_readouts();
+            }
+        });
+        let u = units::of(ui.ctx());
+        let label = |d: &ReadoutDef| match unit(d, &u) {
+            "" => d.label.chars().count(),
+            u => d.label.chars().count() + u.chars().count() + 3,
+        };
+        let count = self.columns * self.rows;
+        // Every label is sized for the longest one, so labels side by side match.
+        let longest = self.fields[..count].iter().map(|f| label(def(&f.id))).max().unwrap_or(0).max(MIN_LABEL_CHARS);
+        let mut boxes = Vec::with_capacity(count);
+        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            let (columns, rows) = (self.columns as f32, self.rows as f32);
+            let high = (ui.available_height() - GAP * (rows - 1.0)) / rows;
+            let cell = vec2((ui.available_width() - GAP * (columns - 1.0)) / columns, high.floor().max(MIN_ROW));
+            let all = vec2(ui.available_width(), (cell.y + GAP) * rows - GAP);
+            let (area, _) = ui.allocate_exact_size(all, Sense::hover());
+            for i in 0..count {
+                let at = vec2((i % self.columns) as f32, (i / self.columns) as f32) * (cell + Vec2::splat(GAP));
+                let rect = egui::Rect::from_min_size(area.min + at, cell);
+                boxes.push(rect);
+                if ui.is_rect_visible(rect) {
+                    self.draw(ui, rect, i, longest, v, t);
+                }
+            }
+        });
+        self.menu(ui, &panel, &boxes);
+    }
+
+    fn color(&self, i: usize) -> u32 {
+        self.fields[i].color.unwrap_or(COLORS[i % COLORS.len()])
+    }
+
+    /// One box: label over number, as large as its height allows and its text's length fits.
+    fn draw(&mut self, ui: &mut egui::Ui, rect: egui::Rect, i: usize, label_chars: usize, v: Option<&VehicleState>, t: Theme) {
+        let d = def(&self.fields[i].id);
+        let u = units::of(ui.ctx());
+        let line = if t.light { t.row_line } else { Color32::from_rgb(0x33, 0x37, 0x3c) };
+        ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, line));
+        let inside = rect.shrink2(vec2(4.0, 2.0));
+        let (w, h, scale) = (inside.width(), inside.height(), self.scale as f32 / 100.0);
+        let value = shown(d, v, &u);
+        let fits = |per: f32, chars: usize| per * w / chars as f32 * scale.min(1.0);
+        // Whole sizes: each one is a set of glyphs of its own on the GPU.
+        let small = (0.14 * h * scale).min(0.28 * h).min(fits(1.65, label_chars)).max(10.0).round();
+        let chars = value.chars().count().max(MIN_VALUE_CHARS);
+        let big = (0.56 * h * scale).min(0.72 * h).min(fits(1.48, chars)).max(14.0).round();
+        let p = ui.painter_at(rect);
+        let value = p.layout_no_wrap(value, theme::bold(big), readable(self.color(i), t.light));
+        let (label_high, value_high) = (if self.editing { 24.0 } else { 1.2 * small }, 1.1 * big);
+        let top = inside.center().y - (label_high + value_high) / 2.0;
+        let x = rect.center().x;
+        if self.editing {
+            let size = vec2(w.min(150.0), label_high);
+            let at = egui::Rect::from_center_size(pos2(x, top + label_high / 2.0), size);
+            ui.scope_builder(egui::UiBuilder::new().max_rect(at).id_salt(("choose", i)), |ui| {
+                choose(ui, &mut self.fields[i].id, at.width());
+            });
+        } else {
+            let mut job = egui::text::LayoutJob::simple_singleline(d.label.into(), FontId::proportional(small), t.text);
+            if !unit(d, &u).is_empty() {
+                let format = egui::TextFormat::simple(FontId::proportional((0.9 * small).round()), t.text);
+                job.append(&format!("({})", unit(d, &u)), 0.25 * small, format);
+            }
+            let label = p.layout_job(job);
+            p.galley(pos2(x - label.size().x / 2.0, top + (label_high - label.size().y) / 2.0), label, t.text);
+        }
+        let y = top + label_high + (value_high - value.size().y) / 2.0;
+        p.galley(pos2(x - value.size().x / 2.0, y), value, t.text);
+    }
+
+    fn menu(&mut self, ui: &mut egui::Ui, panel: &egui::Response, boxes: &[egui::Rect]) {
+        let id = panel.id.with("menu");
+        // The boxes only hover, so the panel under them gets the click.
+        if panel.secondary_clicked() {
+            let at = panel.interact_pointer_pos().unwrap_or_default();
+            let cell = boxes.iter().position(|r| r.contains(at));
+            ui.data_mut(|d| d.insert_temp(id, (Page::Items, cell)));
+        }
+        let (mut page, cell) = ui.data(|d| d.get_temp::<(Page, Option<usize>)>(id)).unwrap_or((Page::Items, None));
+        let cell = cell.filter(|i| *i < self.fields.len());
+        Popup::context_menu(panel)
+            .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+            .show(|ui| match (page, cell) {
+                (Page::Color | Page::AnyColor, Some(i)) => {
+                    let now = self.color(i);
+                    match pick_color(ui, now, &mut page) {
+                        Some(Picked::Color(c)) => self.fields[i].color = Some(c),
+                        Some(Picked::Default) => self.fields[i].color = None,
+                        None => {}
+                    }
+                }
+                (Page::Count, _) => {
+                    let (mut columns, mut rows) = (self.columns, self.rows);
+                    stepper(ui, "Columns", &mut columns, 1, 1..=MAX_COLUMNS, ["Fewer columns", "More columns"]);
+                    stepper(ui, "Rows", &mut rows, 1, 1..=MAX_ROWS, ["Fewer rows", "More rows"]);
+                    (self.columns, self.rows) = (columns, rows);
+                    self.fill_to(columns * rows);
+                }
+                (Page::Size, _) => {
+                    stepper(ui, "Text size %", &mut self.scale, 10, 50..=200, ["Smaller text", "Larger text"]);
+                }
+                _ => {
+                    let items = [("Change color…", Page::Color), ("Set view count…", Page::Count), ("Text size…", Page::Size)];
+                    for (text, to) in items.into_iter().skip(usize::from(cell.is_none())) {
+                        if ui.button(text).clicked() {
+                            page = to;
+                        }
                     }
                 }
             });
-        });
-        ui.horizontal(|ui| {
-            ui.label("Color");
-            for c in COLORS {
-                let (rect, r) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
-                let edge = if c == f.color { Color32::WHITE } else { Color32::BLACK };
-                ui.painter()
-                    .rect(rect, 3.0, readable(c, false), Stroke::new(1.5, edge), egui::StrokeKind::Inside);
-                if r.clicked() {
-                    f.color = c;
-                }
-            }
-        });
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.label("Readouts");
-            let mut n = self.fields.len();
-            if ui.add(egui::DragValue::new(&mut n).range(1..=MOST)).changed() {
-                let unused: Vec<_> = READOUTS.iter().filter(|d| self.fields.iter().all(|f| f.id != d.id)).collect();
-                let mut unused = unused.into_iter();
-                while self.fields.len() < n {
-                    let Some(d) = unused.next() else { break };
-                    let color = COLORS[self.fields.len() % COLORS.len()];
-                    self.fields.push(Field { id: d.id.into(), color });
-                }
-                self.fields.truncate(n);
-            }
-            ui.label("Columns");
-            ui.add(egui::DragValue::new(&mut self.columns).range(1..=6));
-        });
-        ui.add(egui::Slider::new(&mut self.text_size, 0.5..=2.0).text("Text size"));
-        if ui.button("Reset").clicked() {
-            *self = Self::default();
-            ui.close();
-        }
+        ui.data_mut(|d| d.insert_temp(id, (page, cell)));
     }
 }
 
-fn draw(ui: &egui::Ui, rect: egui::Rect, label: &str, value: &str, color: Color32, scale: f32, muted: Color32) {
-    let p = ui.painter_at(rect);
-    let (w, h) = (rect.width(), rect.height());
-    let chars = |s: &str, least: usize| s.chars().count().max(least) as f32;
-    // Whole sizes: each one is a set of glyphs of its own on the GPU.
-    let small = (0.14 * h).min(1.65 * w / chars(label, 12)).max(10.0).round();
-    let big = ((0.56 * h).min(1.48 * w / chars(value, 4)) * scale).max(14.0).round();
-    let label = p.layout_no_wrap(label.into(), FontId::proportional(small), muted);
-    let value = p.layout_no_wrap(value.into(), theme::bold(big), color);
-    let top = rect.center().y - (label.size().y + value.size().y) / 2.0;
-    let x = |g: &egui::Galley| rect.center().x - g.size().x / 2.0;
-    let below = top + label.size().y;
-    p.galley(pos2(x(&label), top), label, muted);
-    p.galley(pos2(x(&value), below), value, color);
+/// The readout a box shows, with a search box over the list.
+fn choose(ui: &mut egui::Ui, id: &mut String, width: f32) {
+    let search = ui.scope_id().with("search");
+    let r = egui::ComboBox::from_id_salt("readout")
+        .selected_text(def(id).label)
+        .width(width)
+        .truncate()
+        .height(360.0)
+        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+        .show_ui(ui, |ui| {
+            ui.set_min_width(180.0);
+            let mut text: String = ui.data(|d| d.get_temp(search)).unwrap_or_default();
+            let edit = ui.add(egui::TextEdit::singleline(&mut text).hint_text("Search").desired_width(f32::INFINITY));
+            if ui.memory(|m| m.focused().is_none()) {
+                edit.request_focus();
+            }
+            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            for (i, d) in found(&text).enumerate() {
+                if ui.selectable_label(d.id == id, d.label).clicked() || (enter && i == 0 && !text.is_empty()) {
+                    *id = d.id.into();
+                    ui.close();
+                }
+            }
+            ui.data_mut(|d| d.insert_temp(search, text));
+        });
+    if r.inner.is_none() {
+        ui.data_mut(|d| d.remove::<String>(search));
+    }
+}
+
+/// The readouts whose name has this text in it.
+fn found(text: &str) -> impl Iterator<Item = &'static ReadoutDef> {
+    let text = text.trim().to_lowercase();
+    READOUTS.iter().filter(move |d| d.label.to_lowercase().contains(&text))
+}
+
+enum Picked {
+    Color(u32),
+    Default,
+}
+
+/// Ready-made swatches, any color, or back to the default.
+fn pick_color(ui: &mut egui::Ui, now: u32, page: &mut Page) -> Option<Picked> {
+    let mut picked = None;
+    ui.set_max_width(180.0);
+    ui.spacing_mut().item_spacing = Vec2::splat(6.0);
+    for row in [COLORS, MORE_COLORS] {
+        ui.horizontal(|ui| {
+            for c in row {
+                let (rect, r) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+                let edge = match () {
+                    () if c == now => ui.visuals().text_color(),
+                    () if r.hovered() => Color32::from_gray(0x88),
+                    () => Color32::TRANSPARENT,
+                };
+                let line = Stroke::new(2.0, edge);
+                ui.painter().rect(rect, 4.0, readable(c, false), line, egui::StrokeKind::Inside);
+                if r.on_hover_text(format!("#{c:06x}")).clicked() {
+                    picked = Some(Picked::Color(c));
+                }
+            }
+        });
+    }
+    ui.horizontal(|ui| {
+        let any = *page == Page::AnyColor;
+        if ui.add(framed(ui, "Custom").selected(any)).on_hover_text("Any color").clicked() {
+            *page = if any { Page::Color } else { Page::AnyColor };
+        }
+        if ui.add(framed(ui, "Default")).clicked() {
+            picked = Some(Picked::Default);
+        }
+    });
+    if *page == Page::AnyColor {
+        let mut c = readable(now, false);
+        // In place, not in a popup of its own: a click in that one would close the menu.
+        if egui::color_picker::color_picker_color32(ui, &mut c, egui::color_picker::Alpha::Opaque) {
+            picked = Some(Picked::Color(u32::from_be_bytes([0, c.r(), c.g(), c.b()])));
+        }
+    }
+    picked
+}
+
+/// A button that looks like one in a menu too.
+fn framed<'a>(ui: &egui::Ui, text: &'a str) -> egui::Button<'a> {
+    let t = theme::of(ui.ctx());
+    egui::Button::new(text).fill(t.bg_raised).stroke(Stroke::new(1.0, t.border))
+}
+
+fn stepper(ui: &mut egui::Ui, label: &str, n: &mut usize, step: usize, range: std::ops::RangeInclusive<usize>, hints: [&str; 2]) {
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(vec2(80.0, 24.0), Sense::hover());
+        let at = rect.left_center() + vec2(4.0, 0.0);
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        ui.painter().text(at, Align2::LEFT_CENTER, label, font, ui.visuals().text_color());
+        let button = framed(ui, "−").min_size(vec2(26.0, 24.0));
+        if ui.add_enabled(*n > *range.start(), button).on_hover_text(hints[0]).clicked() {
+            *n = n.saturating_sub(step).max(*range.start());
+        }
+        ui.add_sized([52.0, 24.0], egui::DragValue::new(n).range(range.clone()));
+        let button = framed(ui, "+").min_size(vec2(26.0, 24.0));
+        if ui.add_enabled(*n < *range.end(), button).on_hover_text(hints[1]).clicked() {
+            *n = (*n + step).min(*range.end());
+        }
+    });
 }
 
 /// The Status panel: every readout.
 pub fn status(ui: &mut egui::Ui, v: Option<&VehicleState>) {
     const ROW: f32 = 22.0;
+    const BETWEEN: f32 = 18.0;
     let t = theme::of(ui.ctx());
+    let Some(v) = v else {
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.add_space(10.0);
+            ui.label(egui::RichText::new("No vehicle connected.").color(t.text_muted));
+        });
+        return;
+    };
     let u = units::of(ui.ctx());
     ui.spacing_mut().item_spacing.y = 0.0;
-    egui::ScrollArea::vertical().auto_shrink(false).show_rows(ui, ROW, READOUTS.len(), |ui, rows| {
-        for d in &READOUTS[rows] {
-            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-            let p = ui.painter_at(rect);
-            p.hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, t.row_line));
-            let font = FontId::proportional(t.font_size);
-            let at = |f: f32| pos2(rect.left() + 4.0 + rect.width() * f, rect.center().y);
-            p.text(at(0.0), Align2::LEFT_CENTER, d.label, font.clone(), t.text_muted);
-            p.text(at(0.8), Align2::RIGHT_CENTER, shown(d, v, &u), theme::bold(t.font_size), t.text);
-            p.text(at(0.82), Align2::LEFT_CENTER, unit(d, &u), font, t.text_muted);
+    let columns = if ui.available_width() >= 2.0 * 220.0 + BETWEEN { 2 } else { 1 };
+    let rows = READOUTS.len().div_ceil(columns);
+    egui::ScrollArea::vertical().auto_shrink(false).show_rows(ui, ROW, rows, |ui, visible| {
+        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * visible.len() as f32), Sense::hover());
+        let width = (area.width() - BETWEEN * (columns - 1) as f32) / columns as f32;
+        let p = ui.painter();
+        for (n, row) in visible.enumerate() {
+            for c in 0..columns {
+                let Some(d) = READOUTS.get(c * rows + row) else { continue };
+                let at = area.min + vec2((width + BETWEEN) * c as f32, ROW * n as f32);
+                let r = egui::Rect::from_min_size(at, vec2(width, ROW));
+                p.hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, t.row_line));
+                let font = FontId::proportional(t.font_size);
+                let y = r.center().y;
+                p.text(pos2(r.left(), y), Align2::LEFT_CENTER, d.label, font.clone(), t.text_muted);
+                p.text(
+                    pos2(r.right() - 50.0, y),
+                    Align2::RIGHT_CENTER,
+                    shown(d, Some(v), &u),
+                    theme::semibold(t.font_size),
+                    t.text,
+                );
+                p.text(pos2(r.right() - 44.0, y), Align2::LEFT_CENTER, unit(d, &u), font, t.text_muted);
+            }
         }
     });
 }
@@ -184,8 +449,43 @@ mod tests {
 
     #[test]
     fn the_default_readouts_exist() {
-        let q = Quick::default();
-        assert!(q.is_usable() && q.fields.iter().all(|f| def(&f.id).is_some()));
-        assert_eq!(shown(def("altRel").unwrap(), None, &units::METRIC), "–");
+        let q = Quick::load("a copy nobody has");
+        assert!(q.fields.iter().zip(FIELDS).all(|(f, id)| f.id == id && READOUTS.iter().any(|d| d.id == id)));
+        assert_eq!((q.fields.len(), q.columns, q.rows, q.scale), (6, 2, 3, 100));
+        assert_eq!(shown(def("altRel"), None, &units::METRIC), "--");
+    }
+
+    /// The keys and values the React app wrote.
+    #[test]
+    fn saved_boxes_load_and_are_saved() {
+        let copy = "quick-test";
+        FIELD_IDS.at(copy).set(&["yaw", "climb", "altRel"].map(String::from).to_vec());
+        FIELD_COLORS.at(copy).set(&vec![Some("#00000a".into()), None]);
+        let mut q = Quick::load(copy);
+        assert_eq!((q.rows, q.fields.len()), (2, 4));
+        assert_eq!((q.fields[0].id.as_str(), q.fields[0].color, q.fields[1].color), ("yaw", Some(10), None));
+        let was = q.clone();
+        q.fields[1].color = Some(0xff_ffff);
+        (q.columns, q.scale) = (1, 150);
+        q.save(copy, &was);
+        assert!(!ROWS.at(copy).is_saved(), "only what was changed");
+        let again = Quick::load(copy);
+        assert_eq!((again.columns, again.rows, again.scale, again.fields[1].color), (1, 4, 150, Some(0xff_ffff)));
+        crate::settings::forget_panel(copy);
+    }
+
+    #[test]
+    fn a_smaller_grid_keeps_what_its_hidden_boxes_had() {
+        let mut q = Quick::load("a copy nobody has");
+        q.fields[5] = Field {
+            id: "yaw".into(),
+            color: Some(7),
+        };
+        (q.columns, q.rows) = (4, 2);
+        q.fill_to(8);
+        assert_eq!((q.fields.len(), q.fields[5].id.as_str(), q.fields[5].color), (8, "yaw", Some(7)));
+        assert!(q.fields[6].id != q.fields[7].id);
+        q.reset_readouts();
+        assert_eq!((q.fields.len(), q.fields[5].id.as_str(), q.fields[5].color), (8, "distHome", Some(7)));
     }
 }

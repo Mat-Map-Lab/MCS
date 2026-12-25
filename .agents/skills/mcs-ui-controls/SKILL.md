@@ -9,8 +9,9 @@ User requirements that hold on every panel and page.
 
 - **Buttons never change size when clicked:** one that grows moves away from the cursor. `Confirm` asks
   inside its own size; give a label that changes (a count, progress) room for its widest text.
-- **Risky buttons ask first:** `Confirm` (`src/confirm.rs`): `Twice` (the default), `Hold` (safing the
-  servos, 3 s) or `Dialog`. Its `id` names the vehicle and the command, so an answer is never for
+- **Risky buttons ask first:** `Risky` (`src/confirm.rs`; `Confirm` with `How::As` for one drawn another
+  way), in the way the user chose on SETTINGS > Confirmations. A new one is a line in `CONFIRMABLE`
+  (`src/confirm_styles.rs`), with its default: click twice, hold or a window. Its id names the vehicle and the command, so an answer is never for
   something else than was asked. The conditions (same vehicle and link, disarmed) are checked again
   just before the command is sent. Setup pages: `kit::ask` (`src/setup/kit.rs`).
 - **Questions from work on a thread:** `Params::ask`; logic functions and plugins ask through

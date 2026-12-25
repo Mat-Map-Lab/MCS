@@ -6,9 +6,12 @@
 mod about;
 pub mod actions;
 pub mod bench;
+pub mod button_color;
 pub mod cache;
 pub mod camera;
 pub mod confirm;
+mod confirm_editor;
+pub mod confirm_styles;
 pub mod connection;
 pub mod coords;
 pub mod data_dir;
@@ -22,6 +25,7 @@ pub mod heights;
 pub mod hud;
 pub mod keep_awake;
 pub mod line;
+pub mod link_stats;
 pub mod map_edit;
 pub mod map_ui;
 pub mod map_view;
@@ -35,6 +39,7 @@ pub mod motion;
 pub mod net_ui;
 pub mod params;
 pub mod plan;
+pub mod plots;
 pub mod popout;
 pub mod readouts;
 pub mod registry;
@@ -192,6 +197,9 @@ struct App {
     params: Params,
     connection: Connection,
     messages: Messages,
+    live: plots::Panels,
+    prearm: health::Prearm,
+    vibe: health::Vibe,
     hud: Hud,
     actions: Actions,
     services: Services,
@@ -242,6 +250,10 @@ struct App {
     last_frame: std::time::Instant,
     draw_always: bool,
     window_title: String,
+}
+
+fn scrolled(ui: &mut egui::Ui, draw: impl FnOnce(&mut egui::Ui)) {
+    egui::ScrollArea::vertical().auto_shrink(false).show(ui, draw);
 }
 
 impl App {
@@ -339,6 +351,9 @@ impl App {
             params,
             commands,
             connection,
+            live: plots::Panels::default(),
+            prearm: health::Prearm::default(),
+            vibe: health::Vibe::default(),
             hud: Hud::default(),
             actions: Actions::default(),
             debug: debug::Debug::default(),
@@ -534,6 +549,10 @@ impl App {
             snapshot,
             failed,
             messages,
+            live,
+            prearm,
+            vibe,
+            vehicle_pages,
             hud,
             actions,
             debug,
@@ -566,13 +585,15 @@ impl App {
         };
         // Closed and opened again, it gets another chance.
         failed.retain(|p| dock.holds(p));
+        live.keep(|panel, copy| dock.holds(&Pane { panel, copy: copy.into() }));
         maps.begin(ui.ctx(), dock);
         let before = plan.revision;
         if !dock.shows(Panel::LogMap) {
             review.map.rest();
         }
         let main = ui.ctx().viewport_id();
-        dock.ui(ui, |ui, at, kept| {
+        let mut fix = None;
+        dock.ui(ui, |ui, at| {
             let p = at.panel;
             let pane = Pane {
                 panel: p,
@@ -589,6 +610,8 @@ impl App {
             // One broken panel doesn't take the window along.
             let drawn = catch_unwind(AssertUnwindSafe(|| match p {
                 Panel::Parameters => shared.tree.borrow_mut().ui(ui, params, &params.view()),
+                Panel::PidTuning => vehicle::tuning::panel(ui, params, &params.view(), &at.copy),
+                Panel::PidGraph => shared.pid_graph.borrow_mut().panel(ui, params, &params.view()),
                 Panel::ParamGroups => shared.groups.borrow_mut().ui(ui, params, &params.view()),
                 Panel::Map | Panel::PlanMap => {
                     if ui.rect_contains_pointer(ui.max_rect()) {
@@ -622,9 +645,18 @@ impl App {
                     ui.painter().rect_filled(ui.max_rect(), 0.0, t.bg_panel);
                     ui.spacing_mut().item_spacing.y = 4.0;
                     egui::Frame::new().inner_margin(6.0).show(ui, |ui| match p {
-                        Panel::Quick => kept.quick(&at.copy).ui(ui, v),
+                        Panel::Quick => readouts::quick(ui, v, &at.copy),
                         Panel::Status => readouts::status(ui, v),
                         Panel::Messages => messages.ui(ui),
+                        Panel::DataGraph => live.data(&at.copy).ui(ui, &commands.hub, snapshot.as_ref(), v, &at.copy),
+                        Panel::LinkStats => live.link(&at.copy).ui(ui, &commands.hub, &at.copy),
+                        Panel::Prearm => scrolled(ui, |ui| fix = prearm.ui(ui, v, messages, &commands.hub, vehicle_pages)),
+                        Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),
+                        Panel::Vibe => scrolled(ui, |ui| vibe.ui(ui, v)),
+                        Panel::Imu => {
+                            let acc = params.view().first(&["ARMING_ACCTHRESH"]).map(|p| p.value);
+                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), acc);
+                        }
                         Panel::Actions => actions.ui(ui, v, v.and_then(|v| mission.on_vehicle(v.sysid, MissionKind::Mission)), commands),
                         Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan),
                         Panel::Joystick => {
@@ -644,7 +676,14 @@ impl App {
                         Panel::Inspector => debug.inspector(ui, commands),
                         Panel::SystemLog => debug.system_log(ui),
                         // Drawn above, up to the edges.
-                        Panel::Map | Panel::PlanMap | Panel::MissionGraph | Panel::Hud | Panel::Parameters | Panel::ParamGroups => {}
+                        Panel::Map
+                        | Panel::PlanMap
+                        | Panel::MissionGraph
+                        | Panel::Hud
+                        | Panel::Parameters
+                        | Panel::ParamGroups
+                        | Panel::PidTuning
+                        | Panel::PidGraph => {}
                         Panel::LogMap | Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => {}
                     });
                 }
@@ -660,6 +699,10 @@ impl App {
             ui.ctx().request_repaint();
         }
         self.maps.end();
+        if let Some(id) = fix {
+            self.vehicle.open(id);
+            self.dock.screen = Screen::Vehicle;
+        }
         // A click on a vehicle.
         self.selected = self.maps.world.selected;
         // What follows from the plan (its lines, legs, checks) was worked out before this change, and
@@ -810,6 +853,8 @@ impl eframe::App for App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
+        let armed = self.snapshot.as_ref().is_some_and(|s| s.vehicles.iter().any(|v| v.armed));
+        confirm_styles::share(&ctx, armed);
         self.messages.poll();
         self.review.review.poll();
         motion::follow(self.review.review.playback.as_ref(), std::time::Instant::now());

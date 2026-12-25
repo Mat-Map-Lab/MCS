@@ -459,7 +459,7 @@ pub fn delete(ui: &mut Ui, id: &str, hint: &str) -> bool {
         id: egui::Id::unique(("delete logic", id)),
         label: "Delete",
         question: "Delete it?",
-        how: crate::confirm::How::Twice,
+        how: crate::confirm::How::As("delete"),
         fill: t.bg_raised,
         border: t.border,
         size: vec2(90.0, 24.0),

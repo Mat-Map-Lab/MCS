@@ -68,6 +68,12 @@ impl<T: Clone + PartialEq + Serialize + DeserializeOwned + Send + Sync + 'static
         }
     }
 
+    /// This copy's value; the first copy's until it has its own.
+    pub fn get_at(&self, copy: &str) -> T {
+        let own = self.at(copy);
+        if own.is_saved() { own.get() } else { self.get() }
+    }
+
     /// Whether the user ever chose it.
     pub fn is_saved(&self) -> bool {
         lock().values.contains_key(&*self.name)

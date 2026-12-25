@@ -215,17 +215,27 @@ pub fn section<R>(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui) -> R) -> 
 
 /// With something beside its title.
 pub fn section_with<R>(ui: &mut Ui, title: &str, beside: impl FnOnce(&mut Ui), body: impl FnOnce(&mut Ui) -> R) -> R {
+    let head = |ui: &mut Ui| {
+        ui.label(RichText::new(title).font(theme::bold(13.0)));
+        beside(ui);
+    };
+    framed(ui, title, head, |ui| {
+        ui.add_space(4.0);
+        body(ui)
+    })
+}
+
+/// A section with a title line of its own making.
+pub fn framed<R>(ui: &mut Ui, id: &str, head: impl FnOnce(&mut Ui), body: impl FnOnce(&mut Ui) -> R) -> R {
     let t = theme::of(ui.ctx());
     let frame = Frame::new().fill(t.bg_panel).stroke(Stroke::new(1.0, t.border)).corner_radius(4.0);
-    let r = ui.push_id(title, |ui| {
+    let r = ui.push_id(id, |ui| {
         frame.inner_margin(Margin::symmetric(12, 8)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
-                ui.label(RichText::new(title).font(theme::bold(13.0)));
-                beside(ui);
+                head(ui);
             });
-            ui.add_space(4.0);
             body(ui)
         })
     });
@@ -262,6 +272,7 @@ pub struct Field<'a> {
     bits: bool,
     show_value: bool,
     enabled: bool,
+    twin: Option<&'a str>,
 }
 
 impl<'a> Field<'a> {
@@ -276,6 +287,7 @@ impl<'a> Field<'a> {
             bits: false,
             show_value: false,
             enabled: true,
+            twin: None,
         }
     }
 
@@ -333,6 +345,20 @@ impl<'a> Field<'a> {
         self
     }
 
+    /// Another parameter that gets the same value whenever this one is written.
+    #[must_use]
+    pub fn twin(mut self, name: Option<&'a str>) -> Self {
+        self.twin = name;
+        self
+    }
+
+    fn write(&self, params: &Params, v: f64) {
+        match self.twin {
+            None => params.write(self.name, v),
+            Some(twin) => params.write_together(vec![(self.name.into(), v), (twin.into(), v)]),
+        }
+    }
+
     pub fn ui(self, ui: &mut Ui, params: &Params, p: &View) {
         let name = self.name;
         let t = theme::of(ui.ctx());
@@ -374,7 +400,7 @@ impl<'a> Field<'a> {
                         }
                         let named = |v: f64, l: &str| if self.show_value { format!("{l} - {v}") } else { l.to_string() };
                         if let Some(v) = grid::choose(ui, name, m, value, 180.0, named) {
-                            params.write(name, v);
+                            self.write(params, v);
                         }
                     });
                 }
@@ -385,7 +411,7 @@ impl<'a> Field<'a> {
                     let (r, new) = b.look(look).read_only(!on).ui(ui);
                     r.on_hover_text(&hint);
                     if let Some(v) = new {
-                        params.write(name, v);
+                        self.write(params, v);
                     }
                 }
             }
@@ -505,7 +531,7 @@ impl Runner {
                 id: ui.scope_id().with(("reboot", v.map(|v| v.sysid))),
                 label: "⟳ Reboot autopilot",
                 question: "Reboot now?",
-                how: How::Twice,
+                how: How::As("reboot"),
                 fill: t.danger_dim,
                 border: t.danger,
                 size: vec2(150.0, 26.0),

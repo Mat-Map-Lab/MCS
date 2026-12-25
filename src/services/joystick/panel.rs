@@ -26,14 +26,14 @@ const DETECT_TRAVEL: f32 = 0.5;
 /// How long Detect waits for a move.
 const DETECT: Duration = Duration::from_secs(15);
 
-/// The way the app's `joystickOn` asks: click twice.
+/// Asks as `joystickOn` does.
 pub fn turn_on_button(ui: &mut Ui, sysid: u8, label: &str, hint: &str, look: (egui::Color32, egui::Color32), size: egui::Vec2) -> bool {
     let b = Confirm {
         // A confirmation started for one vehicle never turns it on for another one.
         id: Id::unique("joystick on").with((sysid, label)),
         label,
         question: "Drive with the joystick?",
-        how: How::Twice,
+        how: How::As("joystickOn"),
         fill: look.0,
         border: look.1,
         size,
@@ -454,7 +454,7 @@ impl Panel {
                     id: Id::unique("joystick reset").with(preset_label(preset)),
                     label: "Reset to MCS's default",
                     question: "Reset this setup?",
-                    how: How::Twice,
+                    how: How::As("delete"),
                     fill: rows.t.bg_raised,
                     border: rows.t.border,
                     size: vec2(180.0, 24.0),
