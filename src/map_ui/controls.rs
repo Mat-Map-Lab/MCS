@@ -189,7 +189,7 @@ impl MapView {
         let (none, hint) = match &self.log {
             Some(l) => (l.extent.is_empty(), "Zoom to the log's tracks"),
             None => {
-                let hint = "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, ground stations)";
+                let hint = "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)";
                 (
                     self.to_fit(plan, cx).is_empty(),
                     if flight {
@@ -214,11 +214,12 @@ impl MapView {
         }
         if self.over.layers_open {
             let top = ui.min_rect().bottom() - VIEW;
-            self.layers_panel(ui, rect, top, plan.mode(), &w.offer);
+            let of = if self.flight { cx.shown.of_vehicle } else { cx.shown.of_plan };
+            self.layers_panel(ui, rect, top, plan.mode(), &w.offer, of.expected.off);
         }
     }
 
-    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer) {
+    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, no_path: Option<&str>) {
         const WIDTH: f32 = 250.0;
         // Beside its button; higher when there is no room below.
         let right = rect.right() - EDGE - VIEW - 6.0;
@@ -245,7 +246,7 @@ impl MapView {
                 .show(ui, |ui| {
                     ui.set_width(area.width() - 22.0);
                     let content = egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
-                        self.layers_content(ui, mode, offer);
+                        self.layers_content(ui, mode, offer, no_path);
                     });
                     // Its whole height, scrolled or not.
                     content.content_size.y + 18.0
@@ -259,7 +260,8 @@ impl MapView {
         }
     }
 
-    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer) {
+    /// `no_path`: why there is no expected path.
+    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer, no_path: Option<&str>) {
         let three_d = self.three_d.is_some();
         let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
         let was = hidden.clone();
@@ -272,7 +274,10 @@ impl MapView {
         }
         match &self.log {
             Some(log) => log.layers(ui),
-            None if three_d => self.layers_3d(ui, mode, &mut hidden),
+            None if three_d => {
+                self.layers_3d(ui, mode, &mut hidden);
+                self.expected_switch(ui, no_path);
+            }
             None => {
                 crate::mission::layers::ui(ui, self.role(), mode, &mut hidden);
                 if self.flight {
@@ -281,7 +286,8 @@ impl MapView {
                         l.ui(ui, &mut hidden);
                     }
                 }
-                self.start_switch(ui, if self.flight { Swatch::Blank } else { Swatch::None });
+                self.start_switch(ui, Swatch::Blank);
+                self.expected_switch(ui, no_path);
             }
         }
         if hidden != was {
@@ -334,6 +340,15 @@ impl MapView {
         }
         self.start_switch(ui, Swatch::Blank);
         crate::mission::layers::overlays_3d(ui, hidden);
+    }
+
+    fn expected_switch(&self, ui: &mut Ui, no_path: Option<&str>) {
+        let key = &self.keys.three_d.expected;
+        let mut on = key.get();
+        if crate::mission::layers::expected_path(ui, &mut on, no_path) {
+            key.set(&on);
+            ui.ctx().request_repaint();
+        }
     }
 
     fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {

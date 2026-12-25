@@ -8,7 +8,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 `crates/mcs-vehicle/src/`: `link.rs` (transports, reader and GCS heartbeat threads, `LinkConfig`),
 `hub.rs` (owns the link, per-vehicle state, commands, events), `vehicle.rs` (`VehicleState`: telemetry
 in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (watches the Hub),
-`src/connection.rs` (the top bar), `src/actions.rs` (`Commands`).
+`src/connection.rs` (the top bar), `src/actions/` (`Commands`).
 
 ## Rules
 - **Data flows one way:** link thread → `Hub` → `telemetry.rs` → a repaint. The window never waits on the

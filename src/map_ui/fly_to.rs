@@ -160,7 +160,7 @@ impl AskAlt {
                 egui::ComboBox::from_id_salt("fly frame")
                     .selected_text(frame_name(self.frame))
                     .show_ui(ui, |ui| {
-                        for (id, name) in FRAMES {
+                        for (id, name, _) in FRAMES {
                             if ui.selectable_value(&mut self.frame, id, name).changed() && !self.typed {
                                 self.alt = whole(altitude(cx.vehicle, id));
                             }

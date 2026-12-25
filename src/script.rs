@@ -1,6 +1,6 @@
 //! `--do STEPS`: clicks and typing given on the command line, to try the window and take pictures
 //! of it without touching this PC's mouse. Steps, a third of a second apart, separated by spaces:
-//! `click:X,Y`, `right:X,Y`, `drag:X,Y,X2,Y2`, `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
+//! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `drag:X,Y,X2,Y2`, `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
 //! `key:Enter`, `wait:MS`. X and Y in points.
 
 use std::collections::VecDeque;
@@ -35,6 +35,10 @@ impl Script {
                     let b = if what == "right" { PointerButton::Secondary } else { PointerButton::Primary };
                     let p = at(0)?;
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (60, button(p, b, false))]);
+                }
+                "hold" => {
+                    let (p, b, ms) = (at(0)?, PointerButton::Primary, *n.get(2)? as u64);
+                    steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (ms, button(p, b, false))]);
                 }
                 "drag" => {
                     let (a, b) = (at(0)?, at(2)?);

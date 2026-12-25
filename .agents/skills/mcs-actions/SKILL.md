@@ -5,7 +5,8 @@ description: "Use when changing the Actions panel: arm / mode / waypoint / speed
 
 # The Actions panel and Fly To Here
 
-`src/actions.rs`: `Commands` (sending, for the whole app) and the panel, a grid of tiles.
+`src/actions/`: `Commands` (sending, for the whole app; `mod.rs`), the grid and its presets (`grid.rs`), the
+tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions tab).
 `src/map_ui/fly_to.rs`, `src/map_ui/guided.rs`: Fly To Here and its pin.
 
 - **Commands** go out on a thread each (`Commands::run`) and say in Messages what was sent or why not.
@@ -13,11 +14,13 @@ description: "Use when changing the Actions panel: arm / mode / waypoint / speed
 - **The grid is arranged only on a SETTINGS page, never on the panel (user requirement).** Rows are a
   normal button high and never grow (big stretched buttons were rejected); a panel too short
   shrinks them, so there is no scroll bar.
+- **Presets** are by vehicle type; Main has every type no other preset has. The user's own buttons and
+  switches and Joystick On / Off are tiles too; deleting a button takes its tiles off every preset.
+- **A new tile:** a `Kind` (saved by name: never rename one), a line in `TILE_DEFS`, its drawing in `tiles.rs`.
 - **Risky buttons ask** (`mcs-ui-controls`). **Force is for one command:** sending Arm / Disarm clears
   it, accepted or not.
 - **Restart mission** goes to the first item: 1 on ArduPilot, 0 on PX4 (`first_item`).
-- **Do Action's list:** `DO_ACTIONS`; the same commands are in `src/services/logic/common.rs`: change
-  both.
+- **Do Action's list** is the logic functions': `COMMON` (`src/services/logic/common.rs`).
 - **Change Altitude** is MISSION_ITEM_INT with `current = 3` (ArduPilot's "altitude change only"),
   answered by MISSION_ACK, so it takes the mission transfer lock (`Commands.transfer`).
 - **Change Speed** is DO_CHANGE_SPEED; ArduPlane takes it only in Auto / Guided (FAILED otherwise).

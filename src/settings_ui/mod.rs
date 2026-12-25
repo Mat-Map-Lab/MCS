@@ -10,6 +10,7 @@ mod spoken;
 mod theme_page;
 mod tile_servers;
 
+use crate::actions::editor::Editor;
 use crate::confirm_editor::Confirmations;
 use crate::services::Page;
 use crate::settings::Key;
@@ -31,6 +32,13 @@ fn groups() -> Vec<Group> {
                     Page::Controls,
                 ),
                 page("logic", "Logic Functions", "When … then …: HUD text, speech, sounds, commands", Page::Logic).find("automation rules conditions"),
+                page(
+                    "actions",
+                    "Actions tab",
+                    "The tab's button grid (lockable); how its buttons confirm",
+                    Editor::default(),
+                )
+                .find("layout tiles presets"),
                 page(
                     "confirm",
                     "Confirmations",

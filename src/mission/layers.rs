@@ -3,7 +3,7 @@
 
 use eframe::egui::{Color32, Ui};
 
-use super::draw::{PLAN, VEHICLE};
+use super::draw::{EXPECTED, PLAN, VEHICLE};
 use crate::map_ui::layers::{self, Layer, Swatch, section};
 use crate::plan::Mode;
 
@@ -112,6 +112,8 @@ pub struct Drawn {
     pub marks: bool,
     /// The markers at the waypoints.
     pub waypoints: bool,
+    /// The expected path: a setting of its own.
+    pub expected: bool,
 }
 
 /// In 3D one switch is for both groups' lists (Map3dPanel.tsx).
@@ -155,6 +157,7 @@ pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> D
         overlays: OVERLAYS_3D.shown(hidden) || editing("kml"),
         marks: WARNINGS.shown(hidden),
         waypoints,
+        expected: false,
     }
 }
 
@@ -183,6 +186,24 @@ pub fn ui_3d(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, wayp
     changed
 }
 
+/// `off`: why there can't be an expected path.
+pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
+    const HELP: &str = "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
+    let mut shown = *on && off.is_none();
+    let changed = ui.add_enabled_ui(off.is_none(), |ui| {
+        let r = layers::switch(ui, &mut shown, "Expected path", Swatch::Color(EXPECTED), HELP);
+        match off {
+            Some(why) => r.on_disabled_hover_text(format!("{why} {HELP}")),
+            None => r,
+        }
+        .changed()
+    });
+    if changed.inner {
+        *on = shown;
+    }
+    changed.inner
+}
+
 pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
     OVERLAYS_3D.ui(ui, hidden);
 }
@@ -199,6 +220,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
             // It was flown already.
             marks: false,
             waypoints: true,
+            expected: false,
         };
     }
     let flight = role == Role::Flight;
@@ -211,14 +233,14 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         overlays: !flight && on(&OVERLAYS),
         marks: true,
         waypoints: true,
+        expected: false,
     }
 }
 
 /// Whether it was switched.
 fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: Mode, hidden: &mut Vec<String>) {
     let locked = !flight && edited(mode).contains(&l.id);
-    // Of "On this map" on a Mission Map none has a color.
-    let swatch = if l.id == OVERLAYS.id { Swatch::None } else { Swatch::of(l.color) };
+    let swatch = Swatch::of(l.color);
     ui.add_enabled_ui(!locked, |ui| {
         let mut on = locked || is_on(l, flight, hidden);
         if layers::switch(ui, &mut on, l.label, swatch, l.hint).on_disabled_hover_text(EDITED).changed() {

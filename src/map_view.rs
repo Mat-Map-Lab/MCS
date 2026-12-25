@@ -165,6 +165,8 @@ pub(crate) struct Keys3d {
     pub fog: Key<bool>,
     pub ground: Key<String>,
     pub waypoints: Key<bool>,
+    /// The expected path: in 2D too.
+    pub expected: Key<bool>,
 }
 
 impl Keys3d {
@@ -175,6 +177,7 @@ impl Keys3d {
             fog: layers::FOG.at(copy),
             ground: layers::GROUND.at(copy),
             waypoints: layers::WAYPOINTS.at(copy),
+            expected: layers::EXPECTED.at(copy),
         }
     }
 
@@ -184,6 +187,7 @@ impl Keys3d {
         self.fog.set(&other.fog.get());
         self.ground.set(&other.ground.get());
         self.waypoints.set(&other.waypoints.get());
+        self.expected.set(&other.expected.get());
     }
 
     /// Colors by height in place of the map.
@@ -854,7 +858,8 @@ impl MapView {
             rect,
             ppp,
         };
-        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        let mut shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
         if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
             ui.ctx().request_repaint();
         }
@@ -1011,7 +1016,8 @@ impl MapView {
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
         let hidden = self.keys.three_d.hidden.get();
         let waypoints = self.keys.three_d.waypoints.get();
-        let shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
+        let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
+        shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
         more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);

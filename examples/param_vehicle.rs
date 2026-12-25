@@ -298,6 +298,7 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, state: &Mutex<Stat
                 }
             }
             MavMessage::COMMAND_LONG(c) => {
+                println!("{:?} {} {} {}", c.command, c.param1, c.param2, c.param3);
                 let mut s = state.lock().unwrap();
                 match c.command {
                     MavCmd::MAV_CMD_COMPONENT_ARM_DISARM => s.armed = c.param1 > 0.5,

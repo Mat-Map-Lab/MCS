@@ -22,13 +22,14 @@ use mcs_mission::kml::{AltitudeMode, Shape};
 use mcs_mission::missionfile::{LockAttr, Survey};
 
 use self::lists::Emphasis;
-use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind};
+use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind, Tight};
 use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler, triangles};
 use crate::camera::{TILE_PX, world};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
+use crate::mission::expected_path::{ExpectedPath, tight_label};
 use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
@@ -42,6 +43,7 @@ use crate::mission::survey_rows::{block_start, path_of};
 use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
 use crate::plan::{ABSOLUTE, PathPoint, Plan, TERRAIN, Uid};
 use crate::theme::{self, Theme};
+use crate::units::{self, Quantity, Units};
 
 const fn rgb(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
@@ -58,6 +60,8 @@ const ACCEPT: Color32 = rgb(0x7fd0ff);
 const STALK: Color32 = rgb(0xffe14d);
 /// 3D: points of the path closer (m) to it than this are left out.
 const FLOWN_OFF_M: f64 = 0.2;
+/// The expected path: map data, the same in every theme.
+pub const EXPECTED: Color32 = rgb(0xd933bf);
 const LOCK: Color32 = rgb(0xc084fc);
 const INCLUSION: Color32 = rgb(0x3ddc84);
 const EXCLUSION: Color32 = rgb(0xff453a);
@@ -97,6 +101,8 @@ pub struct Show {
     pub marks: bool,
     /// The waypoints' markers, with their lines to the ground in 3D.
     pub waypoints: bool,
+    /// What the aircraft is expected to fly of the mission, whether that is shown or not.
+    pub expected: bool,
 }
 
 impl Default for Show {
@@ -111,6 +117,7 @@ impl Default for Show {
             runways: true,
             marks: true,
             waypoints: true,
+            expected: false,
         }
     }
 }
@@ -126,13 +133,14 @@ enum P {
     Locked,
     Path,
     Extra,
+    Expected,
     Runways,
     /// No lines of their own: the path's points; tags and marks.
     Geometry,
     Pins,
     Marks,
 }
-const PARTS: usize = 12;
+const PARTS: usize = 13;
 
 #[derive(Default)]
 struct Part {
@@ -200,6 +208,7 @@ struct Now<'a> {
     /// World units per screen point, at the zoom level lines' dashes are cut for.
     px: f64,
     theme: Theme,
+    units: Units,
 }
 
 pub struct PlanLayer {
@@ -234,12 +243,15 @@ pub struct PlanLayer {
     runway_pins: Vec<Pin>,
     /// Where a held waypoint's distance to its runway is written: its number, m.
     distances: Vec<(At, usize, f64)>,
+    /// The loiters too tight for the aircraft.
+    tight: Vec<Tight>,
+    expected_of: Option<Arc<ExpectedPath>>,
     marks: Vec<Mark>,
     marks_of: Option<Arc<GroundCheckResult>>,
     /// The next piece of ground to look at again.
     look: usize,
-    /// Pixels per point and the theme, as last painted with.
-    seen: Cell<(f32, Theme)>,
+    /// Pixels per point, the theme and the units, as last painted with.
+    seen: Cell<(f32, Theme, Units)>,
     /// What the last frame drew that has a hover text.
     hits: RefCell<Vec<(Rect, Hit)>>,
     scratch: RefCell<paint::Scratch>,
@@ -271,10 +283,12 @@ impl Default for PlanLayer {
             pins: Vec::new(),
             runway_pins: Vec::new(),
             distances: Vec::new(),
+            tight: Vec::new(),
+            expected_of: None,
             marks: Vec::new(),
             marks_of: None,
             look: 0,
-            seen: Cell::new((1.0, theme::DEFAULT)),
+            seen: Cell::new((1.0, theme::DEFAULT, units::METRIC)),
             hits: RefCell::default(),
             scratch: RefCell::default(),
         }
@@ -320,7 +334,7 @@ impl PlanLayer {
     pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, zoom: f64, heights: Option<&Heights>) -> bool {
         self.three_d = heights.is_some();
         self.on_vehicle = on_vehicle;
-        let (ppp, theme) = self.seen.get();
+        let (ppp, theme, units) = self.seen.get();
         // Dashes are cut again every half zoom level, not in every frame of zooming.
         let level = (zoom * 2.0).round();
         let now = Now {
@@ -331,6 +345,7 @@ impl PlanLayer {
             heights,
             px: f64::from(ppp) / (TILE_PX * (level / 2.0).exp2()),
             theme,
+            units,
         };
         if let Some(h) = heights {
             self.look_at_ground(h);
@@ -367,6 +382,16 @@ impl PlanLayer {
         self.part(P::Path, key((g, self.emphasis[0], of(quiet[0], zoomed))), &now, Self::path);
         self.part(P::Extra, key((g, of(!a.extra.is_empty(), zoomed))), &now, Self::extra);
 
+        // Not worked out before a map asks for it.
+        let asked = self.show.expected && a.expected.want();
+        let expected = a.expected.latest().filter(|_| self.show.expected);
+        if self.expected_of.as_ref().map(Arc::as_ptr) != expected.as_ref().map(Arc::as_ptr) {
+            self.expected_of = expected;
+            self.parts[P::Expected as usize].of = None;
+        }
+        let in_units = [Quantity::Dist, Quantity::Speed].map(|q| units.format(q, 1000.0, 1));
+        self.part(P::Expected, key((self.three_d, in_units)), &now, Self::expected);
+
         let drawing = plan.runway_drawing.map(|p| (p.0.to_bits(), p.1.to_bits()));
         let z = of(!plan.runways().is_empty(), zoomed);
         self.part(P::Runways, key((all, mission, drawing, DIMS.get(), z)), &now, Self::runways);
@@ -377,7 +402,7 @@ impl PlanLayer {
             self.parts[P::Marks as usize].of = None;
         }
         self.part(P::Marks, key((all, mission)), &now, Self::marks);
-        self.parts.iter().any(|p| p.stale)
+        asked || self.parts.iter().any(|p| p.stale)
     }
 
     /// Make a part again if it isn't `of` this.
@@ -613,6 +638,32 @@ impl PlanLayer {
             line(JUMP.gamma_multiply(0.95), WIDTH, [3.0, 6.0]),
         ];
         all.into_iter().flatten().collect()
+    }
+
+    /// What the aircraft is expected to fly, over the mission's line.
+    fn expected(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        const WIDTH: f32 = 2.5;
+        self.tight.clear();
+        let Some(path) = &self.expected_of else { return Vec::new() };
+        let z = |z: f64| if self.three_d { z as f32 } else { 0.0 };
+        let mut pen = Pen::default();
+        for line in &path.lines {
+            let places: Vec<LatLon> = line.iter().map(|p| p.0).collect();
+            pen.piece(continuous(&places).into_iter().zip(line).map(|(p, (_, alt))| at(p, z(*alt))));
+        }
+        for l in &path.tight {
+            let (text, title) = tight_label(l, &now.units);
+            self.tight.push(Tight {
+                at: at(l.at.0, z(l.at.1)),
+                text,
+                title,
+            });
+        }
+        let line = |color, width| track(now.gpu, color, width, &pen.points);
+        [line(casing(1.0), WIDTH + CASING), line(EXPECTED.gamma_multiply(0.95), WIDTH)]
+            .into_iter()
+            .flatten()
+            .collect()
     }
 
     fn radii(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
@@ -1045,6 +1096,7 @@ impl PlanLayer {
         match self.hit(pos)? {
             Hit::Label(i) => self.labels.get(i).map(|l| l.title.as_str()),
             Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
+            Hit::Tight(i) => self.tight.get(i).map(|l| l.title.as_str()),
             Hit::Fence(i) => self.fence_pins.get(i).map(|p| p.title.as_str()),
             Hit::Survey(i) => self.survey_pins.get(i).map(|p| p.title.as_str()),
             Hit::Runway(i) => self.runway_pins.get(i).map(|p| p.title.as_str()),

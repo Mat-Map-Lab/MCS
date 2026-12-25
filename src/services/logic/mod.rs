@@ -8,7 +8,7 @@
 
 mod asks;
 pub mod button;
-mod common;
+pub(crate) mod common;
 mod controls;
 mod functions;
 mod import;

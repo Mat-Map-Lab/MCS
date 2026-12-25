@@ -187,3 +187,60 @@ fn legs_over_the_ground() {
     let leg = over_ground(&line, 100.0, 50.0, 200.0, &floor);
     assert!(leg.len() > 20 && leg[0].1 == 100.0 && leg[leg.len() - 1].1 == 200.0);
 }
+
+/// Asked for by the map, worked out aside, drawn over the path, gone with its switch.
+#[test]
+fn the_expected_path_follows_its_switch() {
+    const PARAMS: [(&str, f64); 4] = [
+        ("AIRSPEED_CRUISE", 20.0),
+        ("TECS_CLMB_MAX", 5.0),
+        ("TECS_SINK_MAX", 5.0),
+        ("ROLL_LIMIT_DEG", 45.0),
+    ];
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::PLANE;
+    let mut tight = item(17, 40.01, -87.0, 0.0);
+    tight.param3 = 15.0;
+    list(&mut plan, MissionKind::Mission, vec![item(16, 40.005, -87.0, 0.0), tight]);
+    let c = Camera::at(40.01, -87.0, 14.0);
+    b.frame(&plan, c, None);
+    let without = b.layer.tracks().count();
+
+    b.layer.show.expected = true;
+    let update = |b: &mut Bench, loaded: bool| {
+        let heights = b.a.heights().clone();
+        let mission = || crate::mission::expected_path::Mission {
+            home: plan.home().cloned(),
+            rows: plan.rows().to_vec(),
+            jumps: Vec::new(),
+            loiters: b.a.loiters.clone(),
+            rally: Vec::new(),
+        };
+        let param = |n: &str| PARAMS.iter().find(|p| loaded && p.0 == n).map(|p| p.1);
+        let (family, revision) = (plan.family, b.a.revision);
+        b.a.expected.update(family, loaded, &param, revision, &heights, &b.ctx, mission);
+        b.layer.sync(&b.gpu, &plan, &b.a, false, c.zoom, None)
+    };
+    assert!(update(&mut b, true), "one more frame: nothing asked for it yet");
+    let start = Instant::now();
+    while b.layer.expected_of.is_none() && start.elapsed() < Duration::from_secs(20) {
+        assert!(!update(&mut b, true), "its thread wakes the window");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(b.layer.tracks().count(), without + 2);
+    let [label] = &b.layer.tight[..] else { panic!("one is too tight") };
+    assert_eq!(label.text, "Too tight: min ~41 m");
+    assert!(
+        label
+            .title
+            .starts_with("Item 2: a 15 m circle is tighter than this aircraft turns: about 41 m at 20 m/s and its 45° bank limit")
+    );
+    update(&mut b, false);
+    assert_eq!(b.layer.tracks().count(), without, "no parameters, no path");
+    update(&mut b, true);
+    assert_eq!(b.layer.tracks().count(), without + 2);
+    b.layer.show.expected = false;
+    update(&mut b, true);
+    assert_eq!(b.layer.tracks().count(), without);
+}
