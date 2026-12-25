@@ -76,7 +76,7 @@ wgpu = { version = "30", default-features = false, features = ["webgl"] }
 # Speech, sounds, keeping the PC awake, video (Media Foundation: no decoder is bundled). The
 # version the GPU library already brings.
 [target."cfg(windows)".dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
