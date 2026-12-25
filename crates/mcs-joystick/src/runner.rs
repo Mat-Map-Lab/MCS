@@ -5,7 +5,7 @@
 //! failsafe):
 //! - Off when MCS starts. Turned on only for one vehicle on one link, with a valid setup that has
 //!   the vehicle's RC ranges and fits the device, the device present and heard, and every bound
-//!   axis at rest.
+//!   axis read and at rest.
 //! - Off by itself when the device goes, a send fails (the link changed or closed, the vehicle
 //!   isn't heard: the sender decides), the setup changes, a button set to "Joystick off" is
 //!   pressed, or the loop panics.
@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::mapping::{ButtonAction, JoystickConfig, Output, OutputKind, Readings};
+use crate::mapping::{AxisBinding, ButtonAction, JoystickConfig, Output, OutputKind, Readings};
 use crate::pad::{PadInfo, PadSource, device_name};
 
 /// How often the device is read.
@@ -229,6 +229,12 @@ impl Core {
             events.extend(self.stop(StopReason::PadLost, detail, now));
             return events;
         }
+        // Unplugged and back since the last look: what it hasn't told since isn't "centered".
+        if let Some(b) = active.config.unread(&self.latest) {
+            let detail = format!("{} was unplugged and plugged in again", self.name(&b.device));
+            events.extend(self.stop(StopReason::PadLost, detail, now));
+            return events;
+        }
         let button_name = |id: &str, i: u16| self.info(id).map_or_else(|| format!("button {}", u32::from(i) + 1), |d| d.button_name(i));
         let mut off = None;
         for (id, i, down) in changed {
@@ -304,12 +310,18 @@ impl Core {
         if let Some(d) = c.devices().into_iter().find(|d| !self.latest.contains_key(d)) {
             return Err(format!("MCS hasn't heard from {} yet: move a stick or press a button on it", self.name(&d)));
         }
-        c.ready()?;
-        if let Some(b) = c.not_at_rest(&self.latest) {
-            let name = self.info(&b.device).map_or_else(
+        let axis_name = |b: &AxisBinding| {
+            self.info(&b.device).map_or_else(
                 || format!("axis {}", u32::from(b.input) + 1),
                 |d| format!("{} {}", d.name, d.axis_name(b.input)),
-            );
+            )
+        };
+        if let Some(b) = c.unread(&self.latest) {
+            return Err(format!("MCS hasn't heard from {} yet: move it", axis_name(b)));
+        }
+        c.ready()?;
+        if let Some(b) = c.not_at_rest(&self.latest) {
+            let name = axis_name(b);
             return Err(if b.lever {
                 format!("put {name} at idle first (if its idle is the other end, tick Reverse)")
             } else {
@@ -870,7 +882,11 @@ mod tests {
             if let Some(i) = held {
                 buttons[i] = true;
             }
-            PadState { axes: axes.to_vec(), buttons }
+            PadState {
+                axes: axes.to_vec(),
+                buttons,
+                ..Default::default()
+            }
         };
         // Z (the throttle lever) at idle (-1), the stick centered.
         pads.plug(vkb.clone(), Some(state([0.0, 0.0, -1.0, 0.0], None)));
@@ -914,6 +930,7 @@ mod tests {
         let at = |axes: Vec<f32>, buttons: usize| PadState {
             axes,
             buttons: vec![false; buttons],
+            ..Default::default()
         };
         let pads = FakePads::default();
         pads.plug(stick.clone(), Some(at(vec![0.0, 0.0], 1)));
@@ -945,6 +962,62 @@ mod tests {
             "{off:?}"
         );
         assert_eq!(channels(&sent.lock().unwrap().last().unwrap().1), [0; 8], "released");
+    }
+
+    /// A device with its axes in two reports, heard only in the first: an axis it hasn't told isn't
+    /// centered, neither at the start nor after it was plugged in again.
+    #[test]
+    fn an_axis_not_read_yet_isnt_at_rest() {
+        use AxisKind::*;
+        const HOTAS: &str = "hid:231d:0300";
+        let info = pad_info(HOTAS.into(), "Hotas".into(), &[X, Y, Z, Rz], &[], 0);
+        let at = |unread: &[u8]| PadState {
+            axes: vec![0.0, 0.0, if unread.contains(&2) { 0.0 } else { -1.0 }, 0.0],
+            unread: unread.to_vec(),
+            ..Default::default()
+        };
+        let pads = FakePads::default();
+        pads.plug(info.clone(), Some(at(&[2, 3])));
+        let (sender, sent) = recorder();
+        let mut c = Core::new(Box::new(pads.clone()), sender);
+        let mut cfg = JoystickConfig::preset(JoystickPreset::Copter, std::slice::from_ref(&info));
+        for b in &mut cfg.axes {
+            b.range = Some(R);
+        }
+        let t0 = Instant::now();
+        c.set_config(Some(cfg.clone()), t0);
+        let refused = |c: &mut Core, t| c.start(T, OutputKind::RcOverride, t).unwrap_err();
+        let e = refused(&mut c, t0);
+        assert_eq!(e, "MCS hasn't heard from Hotas Z axis yet: move it");
+        pads.set(HOTAS, at(&[3]));
+        let e = refused(&mut c, t0);
+        assert!(e.contains("Z rotation (twist)"), "{e}");
+        assert!(sent.lock().unwrap().is_empty());
+        pads.set(HOTAS, at(&[]));
+        c.start(T, OutputKind::RcOverride, t0).unwrap();
+        c.tick(t0 + POLL_PERIOD);
+        assert!(c.is_on());
+
+        // Unplugged and plugged in again between two looks: off, released, and not on again until
+        // every axis is read again.
+        pads.unplug(HOTAS);
+        pads.plug(info.clone(), Some(at(&[2, 3])));
+        let off = c.tick(t0 + POLL_PERIOD * 2);
+        assert!(
+            matches!(&off[..], [JoystickEvent::Stopped { reason: StopReason::PadLost, detail, .. }] if detail == "Hotas was unplugged and plugged in again"),
+            "{off:?}"
+        );
+        assert_eq!(channels(&sent.lock().unwrap().last().unwrap().1), [0; 8], "released");
+        assert!(refused(&mut c, t0 + POLL_PERIOD * 3).contains("Z axis"));
+        pads.set(HOTAS, at(&[]));
+        c.start(T, OutputKind::RcOverride, t0 + POLL_PERIOD * 4).unwrap();
+
+        // An axis nothing is bound to may stay unread.
+        c.stop(StopReason::User, String::new(), t0 + POLL_PERIOD * 5);
+        cfg.axes.retain(|b| b.input != 3);
+        c.set_config(Some(cfg), t0 + POLL_PERIOD * 5);
+        pads.set(HOTAS, at(&[3]));
+        c.start(T, OutputKind::RcOverride, t0 + POLL_PERIOD * 6).unwrap();
     }
 
     #[test]

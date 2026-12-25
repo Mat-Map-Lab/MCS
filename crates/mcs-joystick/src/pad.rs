@@ -154,12 +154,21 @@ pub struct PadState {
     pub axes: Vec<f32>,
     /// Held, by [`PadInfo::buttons`] index.
     pub buttons: Vec<bool>,
+    /// The axes the device hasn't told yet, by index: their value in `axes` means nothing. A HID
+    /// device may send its axes in several reports, each only when something in it moves.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<u8>,
 }
 
 impl PadState {
     /// An axis (0 when the device has no such axis).
     pub fn axis(&self, i: u8) -> f32 {
         self.axes.get(i as usize).copied().unwrap_or(0.0)
+    }
+
+    /// Whether the device has told this axis.
+    pub fn is_read(&self, i: u8) -> bool {
+        usize::from(i) < self.axes.len() && !self.unread.contains(&i)
     }
 
     pub fn pressed(&self, i: u16) -> bool {
@@ -176,6 +185,7 @@ impl PadState {
         PadState {
             axes: vec![sticks[0], sticks[1], sticks[2], sticks[3], t[0], t[1]],
             buttons,
+            unread: Vec::new(),
         }
     }
 }
@@ -296,6 +306,7 @@ impl XInput {
                 trigger(g.bRightTrigger),
             ],
             buttons: buttons_from_xinput(g.wButtons),
+            unread: Vec::new(),
         })
     }
 

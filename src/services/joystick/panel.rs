@@ -745,7 +745,7 @@ mod tests {
         let at = |a: [f32; 3], b: f32| {
             let pad = |axes: &[f32]| PadState {
                 axes: axes.to_vec(),
-                buttons: vec![],
+                ..Default::default()
             };
             Readings::from([("a".into(), pad(&a)), ("b".into(), pad(&[b]))])
         };

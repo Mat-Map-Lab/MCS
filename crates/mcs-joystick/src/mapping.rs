@@ -385,6 +385,11 @@ impl JoystickConfig {
         Ok(())
     }
 
+    /// The first axis its device hasn't told yet (or whose device isn't there), if any.
+    pub fn unread(&self, pads: &Readings) -> Option<&AxisBinding> {
+        self.axes.iter().find(|b| !pads.get(&b.device).is_some_and(|p| p.is_read(b.input)))
+    }
+
     /// The first axis that isn't at rest (stick centered, lever at idle), if any.
     pub fn not_at_rest<'a>(&'a self, pads: &Readings) -> Option<&'a AxisBinding> {
         self.axes
@@ -726,13 +731,14 @@ mod tests {
                 PadState {
                     axes: vec![0.0; 7],
                     buttons: vec![false; 6],
+                    ..Default::default()
                 },
             ),
             (
                 m.clone(),
                 PadState {
                     axes: vec![-1.0, -1.0, 1.0],
-                    buttons: vec![],
+                    ..Default::default()
                 },
             ),
             (
@@ -740,6 +746,7 @@ mod tests {
                 PadState {
                     axes: vec![0.0, 0.0],
                     buttons: vec![false; 3],
+                    ..Default::default()
                 },
             ),
         ]);
