@@ -82,7 +82,7 @@ from the opposite one.
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
 | "Pause logic functions" in playback, on by default | Done (`src/services/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
 | Playback Graph | Done: it is the Log Graph panel, on any screen, as before. Paging along and going to a moment are tested with a made-up log | `PlaybackGraph.tsx`, `timeline.ts` |
-| "Download via MAVLink…" in Review | Done (`src/setup/logs.rs`): Log Graph's start page, Log Playback and the LOG menu, beside MAVFTP, all with one list; against a fake vehicle. From a popped-out window it opens in the main one | `src/vehicle/VehicleLogsButton.tsx` |
+| "Download via MAVLink…" in Review | Done (`crates/ui/mcs-setup/src/setup/logs.rs`): Log Graph's start page, Log Playback and the LOG menu, beside MAVFTP, all with one list; against a fake vehicle. From a popped-out window it opens in the main one | `crates/ui/mcs-setup/src/vehicle/VehicleLogsButton.tsx` |
 | Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/review/on_map.rs`) | `src/panels/map/` |
 | Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
 
@@ -90,12 +90,12 @@ from the opposite one.
 
 | Feature | State | Reference |
 |---|---|---|
-| Parameters, groups, failsafes, battery, servo output, preflight, hardware ID | Done | `src/vehicle/` |
-| Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `src/vehicle/` |
-| Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `src/vehicle/` |
+| Parameters, groups, failsafes, battery, servo output, preflight, hardware ID | Done | `crates/ui/mcs-setup/src/vehicle/` |
+| Accelerometer, compass, radio, ESC calibration, motor test | Done against a fake vehicle only | `crates/ui/mcs-setup/src/vehicle/` |
+| Install Firmware, DroneCAN, MAVFTP | Done against fakes only | `crates/ui/mcs-setup/src/vehicle/` |
 | Tuning page, PID Tuning and PID Graph panels | Done against a fake Plane and Copter; Rover, Sub and QuadPlane layouts not looked at | `Tuning.tsx`, `TuningPanels.tsx`, `PidLiveGraph.tsx` |
-| OSD | Done (`src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle. Which OSD shows which item, screens, grids and warnings follow ArduPilot's wiki and parameter documentation. No document gives how wide an item is, that the horizon and compass are centered on their position, nor the sidebars' size: these are guesses, and the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
-| Serial passthrough | Done (`src/setup/passthrough.rs`, `passthrough_host.rs`), only with a fake over 127.0.0.1: never over USB, nor with a device behind it. What it changed is kept in the same `passthrough.json`, so either app puts it back | `Passthrough.tsx` |
+| OSD | Done (`crates/ui/mcs-setup/src/setup/osd.rs`, `osd_items.rs`) against a fake vehicle. Which OSD shows which item, screens, grids and warnings follow ArduPilot's wiki and parameter documentation. No document gives how wide an item is, that the horizon and compass are centered on their position, nor the sidebars' size: these are guesses, and the preview was never compared with a real OSD | `OsdSetup.tsx`, `osd.ts` |
+| Serial passthrough | Done (`crates/ui/mcs-setup/src/setup/passthrough.rs`, `passthrough_host.rs`), only with a fake over 127.0.0.1: never over USB, nor with a device behind it. What it changed is kept in the same `passthrough.json`, so either app puts it back | `Passthrough.tsx` |
 
 ## Settings and the rest
 

@@ -12,8 +12,8 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 - **A panel:** one line in `panels!` (`src/registry.rs`: its top explains the columns) and its arm in
   `App::panels` (`src/lib.rs`). The id is saved in layouts: never rename it.
 - **A page:** a struct implementing `setup_screen::Body` and one `page(..)` line in `groups` of
-  `src/vehicle/mod.rs` (the aircraft) or `src/settings_ui/mod.rs` (this program); never mix the two.
-  What pages are made of: `src/vehicle/kit.rs`, `section` / `note` / `check` in `setup_screen.rs` of `mcs-pages`.
+  `crates/ui/mcs-setup/src/vehicle/mod.rs` (the aircraft) or `src/settings_ui/mod.rs` (this program); never mix the two.
+  What pages are made of: `vehicle/kit.rs`, `section` / `note` / `check` in `setup_screen.rs`.
 - Nothing is listed before it works: no dead buttons or empty pages.
 - `src/lib.rs`, `src/dock.rs`, `src/registry.rs` are everybody's: small edits, your work in a module.
 

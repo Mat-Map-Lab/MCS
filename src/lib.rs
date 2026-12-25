@@ -12,6 +12,7 @@ pub use mcs_pages::{messages, params, setup_screen, tlog};
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
+pub use mcs_setup::{gcs_id, health, setup, vehicle};
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
 #[cfg(not(target_arch = "wasm32"))]
 pub use mcs_video_ui as video;
@@ -25,9 +26,7 @@ pub mod data_dir;
 pub mod debug;
 pub mod dock;
 mod edit_menu;
-pub mod gcs_id;
 pub mod guard;
-pub mod health;
 pub mod hud;
 pub mod keep_awake;
 pub mod link_stats;
@@ -52,7 +51,6 @@ pub mod screens;
 pub mod script;
 pub mod services;
 pub mod settings_ui;
-pub mod setup;
 pub mod sim;
 pub mod speech;
 pub mod spoken;
@@ -60,7 +58,6 @@ pub mod telemetry;
 pub mod tile_drop;
 pub mod tiling;
 mod top_bar;
-pub mod vehicle;
 #[cfg(target_arch = "wasm32")]
 #[path = "no_video.rs"]
 pub mod video;

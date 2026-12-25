@@ -29,6 +29,7 @@ mcs-platform = { path = "crates/mcs-platform" }
 mcs-plugin = { path = "crates/mcs-plugin" }
 mcs-render = { path = "crates/ui/mcs-render" }
 mcs-rtk = { path = "crates/mcs-rtk" }
+mcs-setup = { path = "crates/ui/mcs-setup" }
 mcs-ui = { path = "crates/ui/mcs-ui" }
 mcs-util = { path = "crates/mcs-util" }
 mcs-ulog = { path = "crates/mcs-ulog" }

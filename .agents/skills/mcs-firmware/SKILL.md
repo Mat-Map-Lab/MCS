@@ -6,7 +6,7 @@ description: "Use when changing firmware flashing: the mcs-firmware crate (.apj 
 # Flashing flight controllers
 
 One implementation, two front ends: `crates/mcs-firmware` does everything; the app
-(`src/setup/firmware.rs` the page, `src/setup/flash.rs` its work) and `mcs-flash` (arguments and
+(`crates/ui/mcs-setup/src/setup/firmware.rs` the page, `crates/ui/mcs-setup/src/setup/flash.rs` its work) and `mcs-flash` (arguments and
 printing only) call it. Each protocol's sources are in the doc comment of `bootloader.rs` and
 `dfu.rs`; take any change from them, never from memory.
 
@@ -23,7 +23,7 @@ printing only) call it. Each protocol's sources are in the doc comment of `bootl
 - A connected vehicle is restarted into its bootloader only when disarmed and on a serial link,
   through `Hub::take_over_link` (which also stops auto-reconnect taking the port).
 - The page looks at no port or USB device before the user confirmed. All it reaches goes through
-  `Outside` (`src/setup/flash.rs`), so that tests can't touch hardware.
+  `Outside` (`crates/ui/mcs-setup/src/setup/flash.rs`), so that tests can't touch hardware.
 
 ## Bootloaders (tested in `crates/mcs-firmware/tests/dfu.rs`)
 - A running ArduPilot updates its own: `SetupCommand::FlashBootloader` (MAV_CMD_FLASH_BOOTLOADER,
