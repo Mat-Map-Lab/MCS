@@ -9,9 +9,10 @@
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mcs_util::sync::lock;
 use mcs_vehicle::dronecan::dsdl::{self, Registry};
 use mcs_vehicle::dronecan::iface::{self, CanPort, MavCan, Mcast, Slcan};
 use mcs_vehicle::dronecan::passthrough::{CanPassthroughKind, CanPassthroughState, Passthrough};
@@ -159,10 +160,6 @@ pub struct Host {
     params_cancel: Mutex<Arc<AtomicBool>>,
     update_cancel: AtomicBool,
     updating: AtomicBool,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Work nobody waits for.

@@ -27,7 +27,7 @@ use mcs_vehicle::modes::Firmware;
 use self::link::Shared;
 pub use self::link::{Link, hud_texts, of};
 use self::model::{Choice, screen_of};
-use super::{Env, Planned, sound, speech, widgets};
+use super::{Env, Planned, sound, widgets};
 use crate::actions::Commands;
 use crate::dock::Screen;
 use crate::messages::Inbox;
@@ -35,6 +35,7 @@ use crate::mission_ui::MissionPanel;
 use crate::params::Params;
 use crate::plan::Plan;
 use crate::settings::Key;
+use crate::speech;
 use crate::toast;
 use crate::units;
 

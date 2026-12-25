@@ -188,7 +188,7 @@ impl ThemeSection {
             crate::connection::away_asking(ask, &ctx, move |picked| {
                 let Some(path) = picked else { return };
                 let text = serde_json::to_string_pretty(&file).unwrap_or_default();
-                match crate::dock::write_whole(&path, text.as_bytes()) {
+                match mcs_util::file::write_whole(&path, text.as_bytes()) {
                     Ok(()) => toast::info(&to, format!("Saved to {}.", path.file_name().unwrap_or_default().to_string_lossy())),
                     Err(e) => toast::bad(&to, format!("Not saved: {e}")),
                 }

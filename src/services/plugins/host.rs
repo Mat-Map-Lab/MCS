@@ -5,13 +5,14 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mcs_logic::runner::Logic;
 use mcs_plugin::pages::Pages;
 use mcs_plugin::registry::{PluginInfo, Registry};
 use mcs_plugin::run::Supervisor;
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 
 use super::drawings::Drawings;
@@ -21,10 +22,6 @@ use crate::services::Planned;
 
 /// How long closing the window waits for services to end by themselves.
 const STOP_WAIT: Duration = Duration::from_millis(700);
-
-pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// Locks: `services` is held while a program starts, so the UI thread never takes it. The others
 /// are only held to read or change what they hold.

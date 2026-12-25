@@ -11,8 +11,8 @@ use mcs_vehicle::readouts::{Quantity, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
 use serde::{Deserialize, Serialize};
 
-use crate::services::speech::{self, Source, Voice};
 use crate::settings::Key;
+use crate::speech::{self, Source, Voice};
 use crate::units::{self, Units};
 
 pub const ALERTS: Key<Alerts> = Key::new("speech.alerts.v1", Alerts::default);

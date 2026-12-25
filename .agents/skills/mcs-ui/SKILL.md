@@ -27,7 +27,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 
 ## Never block a frame
 - Files, dialogs, network, serial and anything waiting for the vehicle run in a
-  `services::job::Job` (one result), `Commands::run` (a vehicle command, answer in Messages) or
+  `crate::job::Job` (one result), `Commands::run` (a vehicle command, answer in Messages) or
   `Params::away`. The thread calls `ctx.request_repaint()` when done; UI code only looks.
 - A frame is drawn only when something happens: what changes by itself asks with
   `request_repaint_after`. Nothing may repaint all the time.

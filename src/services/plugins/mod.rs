@@ -24,13 +24,14 @@ use eframe::egui::{self, Align2, Button, Color32, FontId, Frame, Label, Margin, 
 use mcs_logic::runner::Logic;
 use mcs_plugin::manifest::{PluginInput, PluginManifest, PluginPermission, PluginUi};
 use mcs_plugin::registry::PluginInfo;
+use mcs_util::sync::lock;
 
-use super::job::Job;
 use super::{Env, Planned, widgets};
 use crate::actions::Commands;
+use crate::job::Job;
 use crate::theme::{self, Theme};
 use drawings::Drawings;
-use host::{Act, Host, Outside, lock};
+use host::{Act, Host, Outside};
 use params::Editor;
 use run::By;
 use service::State;
@@ -47,7 +48,7 @@ pub struct Plugins {
     selected: Option<String>,
     /// Typed wrong, so not saved.
     problem: Option<String>,
-    picking: Option<Job<Option<PathBuf>>>,
+    picking: Job<Option<PathBuf>>,
     editor: Editor,
     /// In the panels, by plugin.
     pending: HashMap<String, view_ui::Pending>,
@@ -77,7 +78,7 @@ impl Plugins {
             drawings,
             selected: None,
             problem: None,
-            picking: None,
+            picking: Job::default(),
             editor: Editor::default(),
             pending: HashMap::new(),
             shown: None,
@@ -96,7 +97,7 @@ impl Plugins {
                 ctx.open_url(egui::OpenUrl::new_tab(url));
             }
         }
-        if let Some(Some(dir)) = Job::take(&mut self.picking) {
+        if let Some(Ok(Some(dir))) = self.picking.take() {
             self.act(move |h| {
                 let info = h.registry.add(&dir)?;
                 h.show_added(&info.dir);
@@ -166,13 +167,13 @@ impl Plugins {
         ui.label(RichText::new("PLUGINS").font(theme::bold(11.0)).color(t.text_muted));
         let wide = vec2(ui.available_width(), 26.0);
         let hint = "A plugin you add is turned on: only add programs you trust";
-        let add = ui.add_enabled(self.picking.is_none(), Button::new("Add plugin folder…").min_size(wide));
+        let add = ui.add_enabled(!self.picking.busy(), Button::new("Add plugin folder…").min_size(wide));
         if add.on_hover_text(hint).clicked() {
-            self.picking = Some(Job::start(ui.ctx(), || {
-                crate::platform::FileDialog::new()
+            self.picking.start(ui.ctx(), "plugin folder", || {
+                Ok(crate::platform::FileDialog::new()
                     .set_title("The plugin's folder (with its mcs-plugin.json)")
-                    .pick_folder()
-            }));
+                    .pick_folder())
+            });
         }
         ui.add_space(4.0);
         let room = (ui.available_height() - 34.0).max(40.0);

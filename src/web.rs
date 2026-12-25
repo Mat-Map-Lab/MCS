@@ -14,7 +14,7 @@ use crate::dock::Dock;
 use crate::messages::Inbox;
 use crate::params::docs;
 use crate::platform::{self, Next, Worker};
-use crate::{App, Options, Sources, gpu_setup, layout_file};
+use crate::{App, Options, Sources, gpu_setup};
 
 /// Opens in the page and returns at once: the browser draws from then on.
 #[expect(clippy::unnecessary_wraps, reason = "as the desktop's")]
@@ -29,7 +29,7 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
     wasm_bindgen_futures::spawn_local(async move {
         let Some(canvas) = canvas() else { return };
         let runner = eframe::WebRunner::new();
-        let dock = Dock::new(layout_file());
+        let dock = Dock::new(crate::settings::layout_file());
         let create =
             move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> { Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?)) };
         let started = runner.start(canvas, web, Box::new(create)).await;

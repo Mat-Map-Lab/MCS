@@ -15,9 +15,10 @@ use eframe::egui::{self, Align2, Color32, Context, FontId, Rect, RichText, Sense
 use mcs_vehicle::calibration::SetupCommand;
 use mcs_vehicle::modes::Firmware;
 
-use super::kit::{Job, Look, ask_as, ask_at, button, live, wide};
+use super::kit::{Look, ask_as, ask_at, button, live, wide};
 use super::motor_drive::{Drive, SETTLE, TIMEOUT};
 use super::motor_layout::{Get, Layout, Spin, class_name, frame_params, layout, letter, motor_count};
+use crate::job::Job;
 use crate::setup_screen::Cx;
 use crate::theme::{self, Theme};
 use crate::toast;

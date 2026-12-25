@@ -183,7 +183,7 @@ static WRITING: Mutex<()> = Mutex::new(());
 pub fn flush() {
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let Some((file, text)) = lock().take() else { return };
-    if let Err(e) = crate::dock::write_whole(&file, text.as_bytes()) {
+    if let Err(e) = mcs_util::file::write_whole(&file, text.as_bytes()) {
         log::warn!("settings not saved in {}: {e}", file.display());
     }
 }
@@ -217,11 +217,20 @@ pub fn open(file: &Path) -> bool {
 pub fn file() -> Option<PathBuf> {
     let own = std::env::var_os("MCS_NATIVE_SETTINGS").map(PathBuf::from);
     own.or_else(|| {
-        let layout = crate::layout_file()?;
+        let layout = layout_file()?;
         Some(taken_over(
             layout.with_file_name("settings.json"),
             &layout.with_file_name("native-settings.json"),
         ))
+    })
+}
+
+/// Where the panels were left. `MCS_NATIVE_LAYOUT` names another file (tests).
+pub(crate) fn layout_file() -> Option<PathBuf> {
+    let own = std::env::var_os("MCS_NATIVE_LAYOUT").map(PathBuf::from);
+    own.or_else(|| {
+        let dir = mcs_util::app_dir::app_dir()?;
+        Some(taken_over(dir.join("layout.json"), &dir.join("native-layout.json")))
     })
 }
 
@@ -274,7 +283,7 @@ mod tests {
         let mut s = Store::load(file.clone());
         s.put("a", Some(3.into()));
         let (to, text) = s.take().unwrap();
-        crate::dock::write_whole(&to, text.as_bytes()).unwrap();
+        mcs_util::file::write_whole(&to, text.as_bytes()).unwrap();
         assert!(s.take().is_none(), "nothing new to write");
         let mut again = Store::load(file.clone());
         assert_eq!(again.get::<u32>("a"), Some(3));

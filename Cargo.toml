@@ -18,6 +18,7 @@ publish = false
 [dependencies]
 mcs-dataflash = { path = "crates/mcs-dataflash" }
 mcs-firmware = { path = "crates/mcs-firmware", features = ["net"] }
+mcs-geo = { path = "crates/mcs-geo" }
 mcs-joystick = { path = "crates/mcs-joystick" }
 mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
@@ -171,6 +172,8 @@ xdg-desktop-portal = "*"
 [profile.dev.package."*"]
 opt-level = 3
 [profile.dev.package.mcs-map]
+opt-level = 3
+[profile.dev.package.mcs-geo]
 opt-level = 3
 [profile.dev.package.mcs-dataflash]
 opt-level = 3

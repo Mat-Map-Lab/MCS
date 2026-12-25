@@ -2228,6 +2228,7 @@ dependencies = [
  "log",
  "mcs-dataflash",
  "mcs-firmware",
+ "mcs-geo",
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
@@ -2299,6 +2300,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-geo"
+version = "0.1.0"
+
+[[package]]
 name = "mcs-joystick"
 version = "0.1.0"
 dependencies = [
@@ -2325,6 +2330,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "log",
+ "mcs-geo",
  "mcs-net",
  "mcs-util",
  "mcs-web-std",
@@ -2416,6 +2422,7 @@ dependencies = [
  "mavlink",
  "mcs-dataflash",
  "mcs-firmware",
+ "mcs-geo",
  "mcs-mission",
  "mcs-net",
  "mcs-ulog",

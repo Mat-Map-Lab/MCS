@@ -453,11 +453,7 @@ fn parse_links(html: &str, base: &str) -> Vec<String> {
 
 /// Write through a `.part` file, so Mission Planner (or a lookup) never reads half a file.
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".part");
-    let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, bytes).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    mcs_util::file::write_whole(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The terrain folder inside a Mission Planner-style data folder: `<data>\srtm`.

@@ -16,7 +16,8 @@ use mcs_vehicle::params::{parse_param_file, write_param_file};
 use super::dronecan_host::{Host, View};
 use super::dronecan_look::{self as look, button, head, head_right};
 use super::dronecan_text::{self as text, Difference, Edits, count, node_label};
-use super::kit::{Job, Look, ask_as, toolbar};
+use super::kit::{Look, ask_as, toolbar};
+use crate::job::Job;
 use crate::{theme, toast};
 
 #[derive(Default)]

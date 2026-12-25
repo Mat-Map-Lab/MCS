@@ -1,19 +1,16 @@
 //! Works out what follows from the plan on a thread of its own: only ever the newest request.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use crate::platform::{self, Next};
+use mcs_util::sync::lock;
 
 struct Job<R, T> {
     /// The newest one, not started yet.
     next: Option<R>,
     done: Option<Arc<T>>,
     worker: Option<platform::Worker>,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Its thread starts with the first request, and ends when this is dropped.

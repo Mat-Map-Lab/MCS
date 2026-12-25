@@ -25,6 +25,7 @@ use serde::Serialize;
 use crate::srtm::{Terrain, tile_name};
 use crate::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 use crate::terrain_tiles::{self, Heights, TileAnswer, TileKey};
+use mcs_geo::{EARTH_M, distance_m};
 
 /// The layer name its tiles are asked for under (`mcstile://localhost/TerrainHeatmap/z/x/y`).
 pub const LAYER: &str = "TerrainHeatmap";
@@ -102,7 +103,6 @@ impl Radius3d {
         it.next().is_none().then_some(((lat, lon), radius))
     }
 }
-const EARTH_RADIUS_M: f64 = 6_371_000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
 pub(crate) const TILE_PX: usize = 256;
@@ -309,35 +309,6 @@ impl TerrainHeatmap {
         (known || focus.is_some()).then(|| png_rgb(TILE_PX, TILE_PX, &rgb))
     }
 
-    /// The 3D views' ground on tile `z/x/y` around `focus`, for drawing over the terrain (contour
-    /// lines): `(height, distance from focus)` at each pixel's center and one pixel beyond each
-    /// edge, `(TILE_PX + 2)²` values, rows north → south. Read as [`Self::tile_3d`] reads it (at
-    /// most [`MAX_LEVEL`]'s detail; deeper levels are the same ground, finer), but ground that is
-    /// not known is `None`, not the plane, and nothing is faded. `None` when the whole tile is
-    /// beyond `radius`, below [`MIN_LEVEL_3D`] or `focus` is not a point.
-    pub(crate) fn ground_3d(&self, focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> Option<Vec<(Option<f64>, f64)>> {
-        if !(MIN_LEVEL_3D..=22).contains(&z) || x >= 1 << z || y >= 1 << z || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
-            return None;
-        }
-        if beyond_3d(focus, radius, z, x, y) {
-            return None;
-        }
-        let world = (TILE_PX as f64) * f64::from(1u32 << z);
-        let edge = 0..TILE_PX + 2;
-        let at = |i: usize, first: u32| (f64::from(first) * TILE_PX as f64 + i as f64 - 0.5) / world;
-        let lons: Vec<f64> = edge.clone().map(|c| wrap_lon(at(c, x) * 360.0 - 180.0)).collect();
-        let lats: Vec<f64> = edge.map(|r| mercator_lat(at(r, y))).collect();
-        let mut seen = self.seen_3d(z.min(MAX_LEVEL));
-        let mut out = Vec::with_capacity(lats.len() * lons.len());
-        for &lat in &lats {
-            for &lon in &lons {
-                let d = distance_m(focus, (lat, lon));
-                out.push(((d < radius.m()).then(|| self.height_in(&mut seen, lat, lon)).flatten(), d));
-            }
-        }
-        Some(out)
-    }
-
     /// The lowest and highest ground in a view (degrees; `west` may be below -180 or `east`
     /// above 180 after panning around the world), sampled on a grid at the detail of tile
     /// `level` (the one the map shows, so its tiles' grids are reused). Squares in the view not
@@ -383,7 +354,7 @@ impl TerrainHeatmap {
         };
         if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
             let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
-            let dlat = (radius.m() / EARTH_RADIUS_M).to_degrees();
+            let dlat = (radius.m() / EARTH_M).to_degrees();
             let dlon = dlat / lat.to_radians().cos();
             self.sample_range(
                 &mut out,
@@ -777,14 +748,6 @@ fn beyond_3d(focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> boo
     distance_m(focus, (focus.0.clamp(south, north), focus.1.clamp(west, east))) > radius.m()
 }
 
-/// Great-circle distance between two (lat, lon) points, m.
-fn distance_m(a: (f64, f64), b: (f64, f64)) -> f64 {
-    let (la1, la2) = (a.0.to_radians(), b.0.to_radians());
-    let (dla, dlo) = (la2 - la1, (b.1 - a.1).to_radians());
-    let h = (dla / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlo / 2.0).sin().powi(2);
-    2.0 * EARTH_RADIUS_M * h.sqrt().min(1.0).asin()
-}
-
 /// Mapzen Terrarium: height + 32768 = R·256 + G + B/256.
 fn terrarium(h: f64) -> [u8; 3] {
     let v = (h + 32768.0).clamp(0.0, 65535.0 + 255.0 / 256.0);
@@ -794,18 +757,8 @@ fn terrarium(h: f64) -> [u8; 3] {
 
 /// An 8-bit RGB PNG (no filtering, fast deflate: these never leave the PC).
 fn png_rgb(width: usize, height: usize, rgb: &[u8]) -> Vec<u8> {
-    png(width, height, 3, rgb)
-}
-
-/// An 8-bit RGBA PNG (straight alpha), as [`png_rgb`].
-pub(crate) fn png_rgba(width: usize, height: usize, rgba: &[u8]) -> Vec<u8> {
-    png(width, height, 4, rgba)
-}
-
-/// `channels`: 3 (RGB) or 4 (RGBA).
-fn png(width: usize, height: usize, channels: usize, pixels: &[u8]) -> Vec<u8> {
-    let mut raw = Vec::with_capacity((width * channels + 1) * height);
-    for row in pixels.chunks_exact(width * channels) {
+    let mut raw = Vec::with_capacity((width * 3 + 1) * height);
+    for row in rgb.chunks_exact(width * 3) {
         raw.push(0);
         raw.extend_from_slice(row);
     }
@@ -815,8 +768,8 @@ fn png(width: usize, height: usize, channels: usize, pixels: &[u8]) -> Vec<u8> {
     let mut ihdr = Vec::with_capacity(13);
     ihdr.extend_from_slice(&(width as u32).to_be_bytes());
     ihdr.extend_from_slice(&(height as u32).to_be_bytes());
-    // 8 bits, RGB (2) or RGBA (6), deflate, no filter method, no interlace.
-    ihdr.extend_from_slice(&[8, if channels == 4 { 6 } else { 2 }, 0, 0, 0]);
+    // 8 bits, RGB (2), deflate, no filter method, no interlace.
+    ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
     let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
     for (kind, data) in [(b"IHDR", &ihdr[..]), (b"IDAT", &idat[..]), (b"IEND", &[][..])] {
         out.extend_from_slice(&(data.len() as u32).to_be_bytes());

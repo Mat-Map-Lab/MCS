@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use mcs_logic::runner::{Logic, LogicEvent, LogicOptions};
 use mcs_plugin::manifest::PluginPermission;
+use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
@@ -18,7 +19,7 @@ use serde_json::{Value, json};
 
 use super::command;
 use super::drawings::Drawings;
-use super::host::{Host, Outside, lock};
+use super::host::{Host, Outside};
 use super::{run, service};
 use crate::services::Planned;
 
@@ -373,7 +374,7 @@ fn plugins(b: &Bench) -> super::Plugins {
         drawings: b.host.drawings.clone(),
         selected: None,
         problem: None,
-        picking: None,
+        picking: Default::default(),
         editor: super::Editor::default(),
         pending: std::collections::HashMap::new(),
         shown: None,

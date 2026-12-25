@@ -2,14 +2,12 @@
 //! corrections, the relay to other ground stations, plugins. They work on threads of their own;
 //! the window only shows and sets them.
 
-pub mod job;
 pub mod joystick;
 pub mod logic;
 pub mod plugins;
 pub mod relay;
 pub mod rtk;
 pub mod sound;
-pub mod speech;
 pub mod store;
 pub mod transfer;
 pub mod widgets;
@@ -85,11 +83,6 @@ pub fn open_page(ctx: &egui::Context, page: Page) {
 /// The page asked for, once.
 pub fn take_open_page(ctx: &egui::Context) -> Option<Page> {
     ctx.data_mut(|d| d.remove_temp::<Option<Page>>(egui::Id::unique("open service page"))).flatten()
-}
-
-/// No sounds and no speech (`MCS_QUIET`): trial runs on a PC somebody works at.
-pub fn quiet() -> bool {
-    std::env::var_os("MCS_QUIET").is_some()
 }
 
 /// PLAN's mission as services on other threads may ask for it.

@@ -2,10 +2,11 @@
 //! (a rule of MCS). The arrangement is kept between runs.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use eframe::egui::{self, Vec2};
 use egui_tiles::{Container, Linear, LinearDir, Tile, TileId, Tiles, Tree};
+use mcs_util::file::write_whole;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
@@ -536,17 +537,6 @@ impl Dock {
             self.saved = text;
         }
     }
-}
-
-/// Write a file so that it is never left half written.
-pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let mut part = path.as_os_str().to_owned();
-    part.push(".part");
-    std::fs::write(&part, bytes)?;
-    std::fs::rename(&part, path)
 }
 
 #[cfg(test)]

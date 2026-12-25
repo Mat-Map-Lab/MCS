@@ -227,7 +227,7 @@ fn typed_then_connect() {
     let mut w = Window::new();
     w.click("TCP");
     w.click("Connect");
-    w.until("the refusal", |w| w.rtk.work.is_none());
+    w.until("the refusal", |w| !w.rtk.work.busy());
     assert!(!w.rtk.is_connected());
     let base = TcpListener::bind("127.0.0.1:0").unwrap();
     w.rtk.settings.tcp.port = base.local_addr().unwrap().port();
@@ -265,5 +265,5 @@ fn a_surveyed_position_is_saved_and_removed() {
     // No serial port is open: the base refuses, and says so.
     w.click("Use");
     w.click("Use it?");
-    w.until("the answer", |w| w.rtk.work.is_none());
+    w.until("the answer", |w| !w.rtk.work.busy());
 }

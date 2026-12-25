@@ -136,12 +136,7 @@ fn js_round(x: f64) -> f64 {
 
 /// Great-circle distance in meters (as the UI's `distanceM`).
 pub fn distance_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
-    const R: f64 = 6_371_000.0;
-    let rad = std::f64::consts::PI / 180.0;
-    let d_lat = (lat2 - lat1) * rad;
-    let d_lon = (lon2 - lon1) * rad;
-    let a = (d_lat / 2.0).sin().powi(2) + (lat1 * rad).cos() * (lat2 * rad).cos() * (d_lon / 2.0).sin().powi(2);
-    2.0 * R * a.sqrt().min(1.0).asin()
+    mcs_geo::distance_m((lat1, lon1), (lat2, lon2))
 }
 
 /// One readout's value now, `None` when unknown.

@@ -24,6 +24,11 @@ pub use imp::{Worker, confirm, edition, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
 
+/// No sounds and no speech (`MCS_QUIET`): trial runs on a PC somebody works at.
+pub fn quiet() -> bool {
+    std::env::var_os("MCS_QUIET").is_some()
+}
+
 /// A user's file as messages name it: a page doesn't know its folder.
 pub fn shown(path: &Path) -> String {
     match path.file_name() {

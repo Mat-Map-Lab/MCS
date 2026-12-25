@@ -86,7 +86,7 @@ impl State {
 
 /// Say it; false when it was skipped (a repeat, too many waiting).
 pub fn say(text: &str, source: Source) -> bool {
-    if super::quiet() || !crate::platform::DESKTOP {
+    if crate::platform::quiet() || !crate::platform::DESKTOP {
         return false;
     }
     let s = speech();

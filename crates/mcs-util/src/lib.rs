@@ -8,7 +8,9 @@
 extern crate mcs_web_std as std;
 
 pub mod app_dir;
+pub mod file;
 pub mod job;
 pub mod local_time;
 pub mod log_throttle;
+pub mod sync;
 pub mod zip;

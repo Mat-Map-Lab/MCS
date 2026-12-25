@@ -83,7 +83,7 @@ fn wav(kind: &str) -> Vec<u8> {
 
 /// Play "chime", "alert" or "alarm". Returns at once.
 pub fn play(kind: &str) {
-    if super::quiet() {
+    if crate::platform::quiet() {
         return;
     }
     // Kept for good: Windows reads the sound while it plays.
