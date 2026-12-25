@@ -15,7 +15,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
   `mcs-map` never depend on each other: `docs/architecture.md` ("Which crate a module goes in"), `crates/mcs-net/tests/crate_layers.rs`, review.
 - Never crash, never block: files, network, serial and waits run off the UI thread; link callbacks and
   panels in `catch_unwind`, `panic = "unwind"`: `mcs-ui`, `mcs-vehicle-link`, review.
-- Everything internal is SI; convert only where shown or typed (`src/units.rs`); parameters are never
+- Everything internal is SI; convert only where shown or typed (`crates/ui/mcs-ui/src/units.rs`); parameters are never
   converted: `mcs-ui-controls`, review.
 - UI text is plain American English in the code (translations come in a later release); never respell
   what isn't ours or is stored: review.
@@ -24,7 +24,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
 - MCS never reads the full parameter list on its own; full reads and writes ask first while armed:
   `mcs-params`.
 - No floating windows; buttons never resize when clicked; risky buttons ask first
-  (`src/confirm.rs`); the layout lock holds; colors come from the theme: `mcs-ui-controls`,
+  (`crates/ui/mcs-ui/src/confirm.rs`); the layout lock holds; colors come from the theme: `mcs-ui-controls`,
   `mcs-ui-shell`, review.
 - A feature shown or edited on several pages offers the same settings on each (one shared editor), all
   pages in one change: `mcs-features`, review.

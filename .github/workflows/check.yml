@@ -123,7 +123,7 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
 
   # The web planner and the web demo (src/web.rs): everything the app uses must compile there too.
-  # What a browser can't do goes through src/platform/, not around it.
+  # What a browser can't do goes through crates/mcs-platform/, not around it.
   browser:
     name: Compiles for the browser
     needs: changes

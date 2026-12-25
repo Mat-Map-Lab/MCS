@@ -4,9 +4,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use eframe::egui::text::{LayoutJob, TextFormat, TextWrapping};
-use eframe::egui::text_selection::LabelSelectionState;
-use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Galley, Id, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2};
+use egui::text::{LayoutJob, TextFormat, TextWrapping};
+use egui::text_selection::LabelSelectionState;
+use egui::{Align2, Color32, CursorIcon, FontId, Galley, Id, Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::theme::{self, Theme};
 
@@ -171,10 +171,10 @@ pub fn line_height(size: f32) -> f32 {
     (size * 1.35).round()
 }
 
-/// A panel used as a person would, without a window.
-#[cfg(test)]
+/// A panel used as a person would, without a window: for tests. Always there, not behind a feature: Cargo
+/// would compile this crate twice for it.
 pub mod testing {
-    use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, Rect, Shape, Ui};
+    use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Shape, Ui};
 
     pub struct Hand {
         pub ctx: egui::Context,

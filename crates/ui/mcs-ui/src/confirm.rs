@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32, Event, FontId, Id, RichText, TextStyle, Ui, Vec2, vec2};
+use egui::{Color32, Event, FontId, Id, RichText, TextStyle, Ui, Vec2, vec2};
 
 use crate::button_color::Look;
 use crate::confirm_styles::{self as styles, Mode, Style};
@@ -361,7 +361,7 @@ impl Ask<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{Event, Modifiers, PointerButton, RawInput, pos2};
+    use egui::{Event, Modifiers, PointerButton, RawInput, pos2};
 
     struct Finger {
         ctx: egui::Context,
