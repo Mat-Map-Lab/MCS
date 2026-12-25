@@ -15,10 +15,10 @@ window of its own; and one with a page in the browser. Each has a helper file (`
 
 A plugin can do these things, in any combination:
 
-- **Run** when the user clicks _Run now_. MCS can give it the PLAN mission and SRTM terrain, and
+- **Run** when the user clicks _Run now_. MCS can give it the planned mission and SRTM terrain, and
   shows its output lines as progress. When it finishes, MCS can show the result it wrote.
 - **Run as a service:** keep running beside MCS and exchange JSON messages with it:
-  - get telemetry and the PLAN mission;
+  - get telemetry and the planned mission;
   - draw on the maps;
   - send vehicle commands;
   - show something and hear what the user does with it.
@@ -122,14 +122,14 @@ These environment variables are set:
 Each `{name}` in `args` is filled in. An argument that is exactly one placeholder is left out
 when the value is empty, or when it is a flag that is off.
 
-| Placeholder    |                                                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------- |
-| `{plugin}`     | The plugin's folder.                                                                                  |
-| `{run}`        | The run folder. The run writes its result here. Runs only.                                            |
-| `{job}`        | `job.json` in the run folder: everything below as JSON. Runs only.                                    |
-| `{mission}`    | The PLAN mission as a Mission Planner `.waypoints` file (`QGC WPL 110`). Needs `inputs: ["mission"]`. |
-| `{terrainDir}` | MCS's SRTM folder (`.hgt` tiles), filled for the mission's area. Needs `inputs: ["terrain"]`.         |
-| `{<param id>}` | A param's value. A flag that is on becomes its `arg`.                                                 |
+| Placeholder    |                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `{plugin}`     | The plugin's folder.                                                                                     |
+| `{run}`        | The run folder. The run writes its result here. Runs only.                                               |
+| `{job}`        | `job.json` in the run folder: everything below as JSON. Runs only.                                       |
+| `{mission}`    | The planned mission as a Mission Planner `.waypoints` file (`QGC WPL 110`). Needs `inputs: ["mission"]`. |
+| `{terrainDir}` | MCS's SRTM folder (`.hgt` tiles), filled for the mission's area. Needs `inputs: ["terrain"]`.            |
+| `{<param id>}` | A param's value. A flag that is on becomes its `arg`.                                                    |
 
 `job.json` has `protocol`, `plugin`, `run`, `params`, and when asked for: `mission` (the file),
 `home` (`lat`, `lon`, `altM`), `terrainDir` and `terrainHasOcean`.
@@ -177,7 +177,7 @@ standard input and reads its standard output. Write a whole line and flush it.
 | --------------- | ------------------------------------------------------------------------------------------------------- |
 | `hello`         | First message: `protocol`, `plugin` (its id), `granted` (the permissions given), `params` (values, SI). |
 | `telemetry`     | `vehicles`: every vehicle's state, at the rate subscribed. Newest only: a slow reader skips frames.     |
-| `mission`       | `mission`: the PLAN mission whenever it changes, unsaved edits included. `null` when there is none.     |
+| `mission`       | `mission`: the planned mission whenever it changes, unsaved edits included. `null` when there is none.  |
 | `uiAction`      | `id`, `revision`, `value`: what the user did in its [panel](#a-panel).                                  |
 | `show`          | The user clicked _Open window_: open [its window](#a-window-of-its-own) or bring it to the front.       |
 | `pageOpened`    | One of its [pages](#pages-in-the-browser) was opened and knows nothing yet.                             |
@@ -404,16 +404,16 @@ plugin; with no answer in 20 s it isn't sent. In SETTINGS > Plugins the user can
 **Arm and disarm always ask.** Write your plugin so that "not sent" is a normal outcome.
 
 A plugin can have at most 4 commands waiting, for the user or the vehicle; more are refused.
-Reading or writing a mission from a plugin never changes the PLAN screen.
+Reading or writing a mission from a plugin never changes the MISSION screen.
 
 ## Permissions
 
-| Permission  | Lets it                                            |
-| ----------- | -------------------------------------------------- |
-| `telemetry` | Subscribe to every vehicle's state (≤ 10 Hz).      |
-| `mission`   | Subscribe to the PLAN mission as it is edited.     |
-| `map`       | Draw shapes and markers on the PLAN and DATA maps. |
-| `command`   | Send vehicle commands; see above.                  |
+| Permission  | Lets it                                                 |
+| ----------- | ------------------------------------------------------- |
+| `telemetry` | Subscribe to every vehicle's state (≤ 10 Hz).           |
+| `mission`   | Subscribe to the planned mission as it is edited.       |
+| `map`       | Draw shapes and markers on the MISSION and FLIGHT maps. |
+| `command`   | Send vehicle commands; see above.                       |
 
 The manifest asks for permissions, and the user grants them one by one. A message that needs a
 permission it wasn't granted is refused (`refused`). Check `granted` in `hello` and tell

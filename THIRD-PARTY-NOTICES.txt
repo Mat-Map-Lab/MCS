@@ -666,7 +666,7 @@ getrandom 0.3.4 (Rust crate)
   Source: https://github.com/rust-random/getrandom
   License files: LICENSE-APACHE [T112], LICENSE-MIT [T114]
 
-getrandom 0.4.3 (Rust crate)
+getrandom 0.4.4 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/rust-random/getrandom
   License files: LICENSE-APACHE [T112], LICENSE-MIT [T115]

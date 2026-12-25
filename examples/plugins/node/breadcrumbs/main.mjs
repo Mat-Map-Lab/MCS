@@ -51,7 +51,7 @@ function service() {
 
   mcs.on("hello", (m) => {
     maxPoints = m.params.trackLength ?? maxPoints;
-    if (!m.granted.includes("telemetry")) return mcs.status("Needs the telemetry permission (SYSTEM > Plugins)");
+    if (!m.granted.includes("telemetry")) return mcs.status("Needs the telemetry permission (SETTINGS > Plugins)");
     mcs.send({ type: "subscribe", topics: ["telemetry"], hz: 2 });
     mcs.status("Waiting for a vehicle");
     show();
