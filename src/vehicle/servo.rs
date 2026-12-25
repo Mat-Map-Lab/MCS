@@ -437,7 +437,7 @@ fn arrows_ui(ui: &mut Ui, r: Rect, step: f64) -> f64 {
         }
         let fill = match (b.is_pointer_button_down_on(), b.hovered()) {
             (true, _) => t.accent_dim,
-            (_, true) => t.hover(),
+            (_, true) => t.button_hover(),
             _ => t.bg_raised,
         };
         ui.painter().rect(r, 0.0, fill, Stroke::new(1.0, t.border), StrokeKind::Inside);

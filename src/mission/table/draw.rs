@@ -274,7 +274,13 @@ impl Table {
                     for (i, text) in ["↑", "↓", "✕"].into_iter().enumerate() {
                         let b = action(cell, i);
                         let on = spot == Some(Spot::Action(line, i));
-                        p.rect(b, 3.0, if on { t.hover() } else { t.bg_raised }, Stroke::new(1.0, t.border), StrokeKind::Inside);
+                        p.rect(
+                            b,
+                            3.0,
+                            if on { t.button_hover() } else { t.bg_raised },
+                            Stroke::new(1.0, t.border),
+                            StrokeKind::Inside,
+                        );
                         p.text(b.center(), Align2::CENTER_CENTER, text, font.clone(), t.text);
                     }
                 }
@@ -391,7 +397,13 @@ impl Table {
         room.text(pos2(x, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(FONT), t.text_muted);
         for (i, b) in buttons.into_iter().enumerate().filter(|_| v.is_some()) {
             let on = matches!(spot, Some(Spot::Survey(_, at)) if at == i);
-            p.rect(b, 3.0, if on { t.hover() } else { t.bg_raised }, Stroke::new(1.0, t.border), StrokeKind::Inside);
+            p.rect(
+                b,
+                3.0,
+                if on { t.button_hover() } else { t.bg_raised },
+                Stroke::new(1.0, t.border),
+                StrokeKind::Inside,
+            );
             p.text(b.center(), Align2::CENTER_CENTER, SURVEY_BUTTONS[i].0, FontId::proportional(FONT), t.text);
         }
     }
@@ -629,7 +641,7 @@ impl Table {
                 p.rect(
                     b,
                     3.0,
-                    if on_it { t.hover() } else { t.bg_raised },
+                    if on_it { t.button_hover() } else { t.bg_raised },
                     Stroke::new(1.0, t.border),
                     StrokeKind::Inside,
                 );

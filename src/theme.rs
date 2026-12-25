@@ -161,13 +161,19 @@ pub fn apply_saved(ctx: &Context) {
 }
 
 impl Theme {
-    /// Faint highlight of what is pointed at (`--hover`).
+    /// Faint highlight of what is pointed at (`--hover`): see-through, over what is there already.
+    /// A button's whole background is `button_hover`.
     pub fn hover(&self) -> Color32 {
         if self.light {
             Color32::from_black_alpha(18)
         } else {
             Color32::from_white_alpha(13)
         }
+    }
+
+    /// The background of a button pointed at: nothing shows through it.
+    pub fn button_hover(&self) -> Color32 {
+        self.bg_raised.blend(self.hover())
     }
 }
 
@@ -308,6 +314,13 @@ mod tests {
         let keys = "bg bg-panel bg-raised bg-input bg-bar topbar-top topbar-bottom text text-muted border row-line accent accent-dim danger danger-dim \
                     danger-text warn mcs-accent jump loiter survey los-overlap chip led-off connect-bg disconnect-bg";
         assert!(VARS.iter().map(|v| v.key).eq(keys.split_whitespace()));
+    }
+
+    #[test]
+    fn nothing_shows_through_a_button_pointed_at() {
+        for t in [DEFAULT, SUNLIGHT] {
+            assert!(t.button_hover().is_opaque() && t.button_hover() != t.bg_raised);
+        }
     }
 
     #[test]

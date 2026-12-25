@@ -25,7 +25,7 @@ fn plate(ui: &mut Ui, size: egui::Vec2, on: bool, hint: &str) -> (Rect, Response
     let back = if on {
         t.accent_dim
     } else if r.hovered() {
-        t.hover()
+        t.button_hover()
     } else {
         t.bg_panel.gamma_multiply(0.92)
     };
@@ -56,7 +56,7 @@ pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint
     let (color, back) = colors.unwrap_or((t.text, t.accent_dim));
     let (fill, edge) = match (on, r.hovered()) {
         (true, _) => (back, if colors.is_some() { color } else { t.accent }),
-        (false, true) => (t.hover(), t.border),
+        (false, true) => (t.button_hover(), t.border),
         _ => (Color32::TRANSPARENT, Color32::TRANSPARENT),
     };
     ui.painter().rect(at, 3.0, fill, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
