@@ -38,11 +38,6 @@ closer to download it. The zoom level is the number under the **+** and **−** 
 - Right-click the map and choose **Jump to…** to go to typed coordinates: decimal degrees,
   degrees-minutes-seconds, UTM or MGRS.
 
-::: tip
-With **Follow** on and the vehicle moving, zoom with the mouse wheel. The **+** and **−** buttons may
-do nothing until you turn **Follow** off.
-:::
-
 ## The Layers panel
 
 Press the **Layers** button (the stack of sheets, last in the column at the top right).

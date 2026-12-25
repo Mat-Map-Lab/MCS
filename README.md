@@ -6,10 +6,11 @@ Mission Planner so it feels familiar.
 **Status:** early development, made for Windows; Linux packages and a macOS app are built too,
 untested and without the simulator. Working screens:
 
-- **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
-  live graphs of any telemetry value (Tuning) and of every onboard gyro and accelerometer compared,
+- **FLIGHT:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
+  live graphs of any telemetry value (Data Graph) and of every onboard gyro and accelerometer compared,
   serial / UDP / TCP connections, multiple vehicles.
-- **PLAN:** mission, fence and rally editor with read/write to the vehicle and `.waypoints` files.
+- **MISSION:** mission, fence and rally editor with read/write to the vehicle; plans are saved as
+  `.mission` files.
 - **VEHICLE:** the aircraft: a preflight check, calibrations, servo output, failsafes, battery
   monitor, motor test, full parameter tree, parameter groups, MAVFTP file browser.
 - **SETTINGS:** this program: buttons and switches, logic functions, HUD (with your own text and
@@ -59,7 +60,7 @@ No vehicle handy? Run the built-in simulator in a second terminal:
 cargo run -p mcs-vehicle --example sim_vehicle
 ```
 
-## Planning missions (PLAN)
+## Planning missions (MISSION)
 
 - **Home** (map toolbar): click the map to put the plan's home there, on the ground.
 - **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
@@ -74,17 +75,18 @@ cargo run -p mcs-vehicle --example sim_vehicle
 - A **+n** badge on a row means it holds values its command doesn't use on this vehicle (hover
   to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
-  armed). **Load file / Save file** use Mission Planner's `.waypoints` format.
+  armed). **Load / Save** use `.mission` files, which hold the whole plan. Load also opens Mission
+  Planner's `.waypoints` files, and **Export** writes them.
 - **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
 - A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
   within 60 seconds; after that, press **CONNECT**. **RECONNECTING** meanwhile, click it to stop
   (SETTINGS > General turns this off).
-- When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
-  PLAN if you aren't already editing something).
+- When a vehicle connects, its mission is read automatically and shown on the FLIGHT map (and on
+  MISSION if you aren't already editing something).
 
 ### Fence and rally points
 
-The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on PLAN and the DATA
+The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on MISSION and the FLIGHT
 screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
 
 - **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
@@ -96,9 +98,10 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
   **inclusion zone** or **exclusion zone** (its polygons join the fence), or **overlay**: drawn on
   both maps as fixed lines for reference, never sent to the vehicle and never in the way of
   editing. **Overlay** mode (next to Rally) lists them: show / hide, line color, name, zoom, remove.
-- **Read / Write / Load / Save** act on the list being edited. Files use Mission Planner's
-  `.waypoints` format; a fence or rally file loaded in another mode goes to its own list.
-- The vehicle's fence and rally points are read on connect and drawn on the DATA map. The vehicle
+- **Read / Write** act on the list being edited, **Load / Save** on the whole plan. **Export** can
+  write one list in Mission Planner's `.waypoints` format; a fence or rally file loaded in another
+  mode goes to its own list.
+- The vehicle's fence and rally points are read on connect and drawn on the FLIGHT map. The vehicle
   only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
 
 ## Simulator (SIMULATE)
@@ -143,7 +146,7 @@ How often they are checked, and what that costs:
 A plugin is a program in any language, such as an `.exe` or a Python or Node script, that MCS
 starts beside itself. A plugin can:
 
-- run on the PLAN mission and terrain;
+- run on the MISSION plan and terrain;
 - follow telemetry;
 - draw on the maps;
 - show a panel in MCS, a window of its own or a page in your browser;
@@ -154,7 +157,7 @@ examples in [examples/plugins/](examples/plugins/).
 
 ## Customizing
 
-- Drag panel tabs to rearrange the DATA screen, as in VS Code: drop in the middle of a panel to add
+- Drag panel tabs to rearrange the FLIGHT screen, as in VS Code: drop in the middle of a panel to add
   a tab, near an edge to split it. **⇱** pops a panel out into its own window. The layout is saved
   automatically. **Reset layout** (top bar, click twice) closes pop-out windows and restores
   the default arrangement on every screen.
