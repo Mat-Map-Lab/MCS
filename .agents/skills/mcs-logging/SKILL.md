@@ -41,4 +41,4 @@ target says where it came from).
   `eprintln!`: a release build has no console of its own.
 - Panics of every thread, by the panic hook (`log_panics`), flushed at once.
 - What the vehicle said, and answers to commands, belong in Messages (`Inbox::say`,
-  `src/messages.rs`); what came of the user's click is a toast (`mcs-ui-controls`). Not here.
+  `crates/ui/mcs-pages/src/messages.rs`); what came of the user's click is a toast (`mcs-ui-controls`). Not here.

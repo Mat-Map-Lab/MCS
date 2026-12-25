@@ -616,8 +616,13 @@ impl Imu {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::steady;
     use super::*;
+
+    fn steady(v: f64, from: i32, to: i32, every: usize) -> Buffer {
+        let mut b = Buffer::default();
+        (from..=to).step_by(every).for_each(|t| b.push(t.into(), v));
+        b
+    }
 
     fn all(v: f64) -> Buffer {
         steady(v, 0, 20_000, 100)
@@ -716,11 +721,8 @@ mod tests {
             for step in 1..=60 {
                 let now = f64::from(step) * 1000.0;
                 let part = until(now);
-                let feed = Feed {
-                    now,
-                    epoch: Some(1),
-                    ..Default::default()
-                };
+                let mut feed = Feed::default();
+                (feed.now, feed.epoch) = (now, Some(1));
                 grown.update(part.each_ref().map(Some), check, &feed);
             }
             let axis = whole.each_ref().map(Some);

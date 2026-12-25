@@ -13,7 +13,8 @@ use crate::confirm::Risky;
 use crate::confirm_styles;
 use crate::confirm_styles::{CONFIRMABLE, Mode, Place, STYLES, Sample, Style, TWICE};
 use crate::services::logic;
-use crate::setup_screen::{Body, Cx};
+use crate::settings_ui::{Cx, Lent};
+use crate::setup_screen::Body;
 use crate::theme::{self, Theme};
 
 const HOLD_CHOICES: [u32; 10] = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10_000];
@@ -26,7 +27,7 @@ const ONLY_ARMED: &str = "Ask only while armed: checked, the button asks only wh
 /// The page of every button that asks.
 pub struct Confirmations;
 
-impl Body for Confirmations {
+impl Body<Lent> for Confirmations {
     fn ui(&mut self, ui: &mut Ui, _: &mut Cx<'_>) {
         page(ui);
     }

@@ -11,6 +11,14 @@ use egui::{Align2, Color32, CursorIcon, FontId, Galley, Id, Pos2, Rect, Response
 
 use crate::theme::{self, Theme};
 
+/// In a row that wraps: go to the next line unless this much room is left (egui does it for
+/// single widgets only).
+pub fn wrap(ui: &mut Ui, width: f32) {
+    if ui.layout().main_wrap() && ui.available_size_before_wrap().x < width {
+        ui.end_row();
+    }
+}
+
 /// Muted text at the end of a toolbar.
 pub fn at_end(ui: &mut Ui, t: Theme, text: String) -> egui::Response {
     let right = egui::Layout::right_to_left(egui::Align::Center);

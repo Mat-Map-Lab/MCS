@@ -31,6 +31,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
@@ -58,11 +59,11 @@ src/                    the app
   screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   registry.rs           every panel there is
   confirm_editor.rs     the page to choose how each risky button asks
-  connection.rs, telemetry.rs, actions/, messages.rs   connecting, watching the Hub, sending commands
+  connection.rs, telemetry.rs, actions/   connecting, watching the Hub, the Actions tab
   hud/, readouts.rs, health.rs, motion.rs, link_stats.rs, plots/   the flight panels; live graphs
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
-  params/, vehicle/, setup/   parameters; the VEHICLE pages: settings, and what acts on hardware
+  vehicle/, setup/      the VEHICLE pages: settings, and what acts on hardware
   review/, sim/, debug/   flight logs; the simulator; the system log and link panels
   web.rs                the page's start, in a browser
   settings_ui/          the SETTINGS pages
@@ -77,6 +78,11 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/toast.rs, draw.rs, job.rs   toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
+crates/ui/mcs-pages/   what pages and panels share; the app has it under its old paths (`crate::params`)
+  src/params/           `Params`: the list read from the vehicle, edits, docs, reading and writing
+  src/setup_screen.rs   the frame of SETTINGS and VEHICLE, and `Cx`: what a page may use
+  src/commands.rs, transfer.rs, messages.rs   sending commands, one mission transfer at a time; Messages
+  src/graph.rs, tlog.rs   what draws a live graph; the folder telemetry logs are recorded in
 crates/ui/mcs-video-ui/   the Video panel; the app has it as `crate::video` (a browser has `src/no_video.rs`)
   src/lib.rs, form.rs, source.rs   the panel, the form of a stream, the user's streams
   src/player.rs, play.rs, mf.rs   the players, once for all that show a stream; Windows (Media Foundation) decodes

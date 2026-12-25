@@ -122,7 +122,7 @@ impl Params {
         self.away("param-docs", move |me| {
             let set = {
                 // The web demo brings its vehicle's.
-                let online = crate::platform::edition() != crate::platform::Edition::Demo;
+                let online = mcs_platform::edition() != mcs_platform::Edition::Demo;
                 param_meta::load(fw, version.as_ref(), &folder(), online)
             };
             let mut s = me.state();

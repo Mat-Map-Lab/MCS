@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 use mcs_vehicle::hub::Hub;
 
-use crate::settings::Key;
+use mcs_platform::settings::Key;
 
 pub const RECORD: Key<bool> = Key::new("tlog.record", || true);
 /// The folder chosen; empty: [`default_dir`].
@@ -22,7 +22,7 @@ pub fn start(hub: &Hub, trial: bool) {
 
 /// Put the choice in force, from the next connection on.
 pub fn apply(hub: &Hub) {
-    hub.set_log_dir((crate::platform::DESKTOP && RECORD.get()).then(folder));
+    hub.set_log_dir((mcs_platform::DESKTOP && RECORD.get()).then(folder));
 }
 
 /// Where logs go, or would if they were recorded.

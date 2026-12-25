@@ -2232,6 +2232,7 @@ dependencies = [
  "mcs-map",
  "mcs-mission",
  "mcs-net",
+ "mcs-pages",
  "mcs-planner",
  "mcs-platform",
  "mcs-plugin",
@@ -2364,6 +2365,22 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "mcs-pages"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "log",
+ "mcs-net",
+ "mcs-platform",
+ "mcs-ui",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "windows",
 ]
 
 [[package]]

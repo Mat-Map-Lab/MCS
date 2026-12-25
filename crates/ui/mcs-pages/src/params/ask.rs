@@ -5,10 +5,10 @@ use std::collections::VecDeque;
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, RichText};
+use egui::{self, RichText};
 
 use super::Params;
-use crate::theme;
+use mcs_ui::theme;
 
 type Answer = Box<dyn FnOnce(&Params, bool) + Send>;
 
@@ -58,7 +58,7 @@ impl Params {
 
     /// Say what went wrong, in a toast.
     pub fn problem(&self, text: impl Into<String>) {
-        crate::toast::bad(&self.0.ctx, text);
+        mcs_ui::toast::bad(&self.0.ctx, text);
     }
 
     /// The dialogs. Once per frame, after the panels.

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::params::{self, ParamSet, ParamSource};
 
-use crate::platform;
+use mcs_platform as platform;
 
 use super::{Component, LOG_SOURCE, List, Params, Shown, State};
 

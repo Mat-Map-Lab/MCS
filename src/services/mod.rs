@@ -9,7 +9,6 @@ pub mod relay;
 pub mod rtk;
 pub mod sound;
 pub mod store;
-pub mod transfer;
 pub mod widgets;
 
 use std::sync::{Arc, Mutex, PoisonError};
@@ -24,7 +23,9 @@ use crate::dock::Screen;
 use crate::mission_ui::MissionPanel;
 use crate::params::Params;
 use crate::plan::Plan;
-use crate::setup_screen::{Body, Cx};
+use crate::settings_ui::{Cx, Lent};
+use crate::setup_screen::Body;
+pub use mcs_pages::transfer;
 
 /// What the services see of the app in one frame.
 #[derive(Clone, Copy)]
@@ -57,7 +58,7 @@ impl Page {
     }
 }
 
-impl Body for Page {
+impl Body<Lent> for Page {
     fn ui(&mut self, ui: &mut egui::Ui, cx: &mut Cx<'_>) {
         let env = Env {
             commands: cx.commands,

@@ -15,28 +15,38 @@
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{self, Align, Color32, CornerRadius, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::vehicle::VehicleState;
 
-use crate::actions::Commands;
-use crate::dock::Dock;
+use crate::Commands;
 use crate::messages::Messages;
 use crate::params::{Params, View};
-use crate::services::Services;
-use crate::settings::Key;
-use crate::theme;
+use mcs_platform::settings::Key;
+use mcs_ui::theme;
 
-/// What a page may use. Add to it what your pages need (lib.rs fills it in).
-pub struct Cx<'a> {
+/// What a program lends its pages beyond what all have, by its own types: MCS lends SETTINGS its
+/// services and its dock. VEHICLE's pages get `()`: nothing.
+pub trait Lends: 'static {
+    type Services;
+    type Dock;
+}
+
+impl Lends for () {
+    type Services = ();
+    type Dock = ();
+}
+
+/// What a page may use. Add to it what your pages need (the app's lib.rs fills it in).
+pub struct Cx<'a, L: Lends = ()> {
     pub commands: &'a Commands,
     pub snapshot: Option<&'a Snapshot>,
     /// The selected vehicle.
     pub vehicle: Option<&'a VehicleState>,
-    /// None in the tests of pages that don't use them.
-    pub services: Option<&'a mut Services>,
-    /// The screens and panels, to read; None in those tests.
-    pub dock: Option<&'a Dock>,
+    /// None where nothing is lent.
+    pub services: Option<&'a mut L::Services>,
+    /// The screens and panels, to read.
+    pub dock: Option<&'a L::Dock>,
     pub messages: &'a Messages,
     pub params: &'a Params,
     /// The parameters as they are now.
@@ -47,6 +57,24 @@ pub struct Cx<'a> {
     pub open: Option<&'static str>,
 }
 
+impl<'a> Cx<'a> {
+    /// The same, and what the program lends.
+    pub fn lend<L: Lends>(self, services: &'a mut L::Services, dock: &'a L::Dock) -> Cx<'a, L> {
+        Cx {
+            commands: self.commands,
+            snapshot: self.snapshot,
+            vehicle: self.vehicle,
+            services: Some(services),
+            dock: Some(dock),
+            messages: self.messages,
+            params: self.params,
+            p: self.p,
+            pages: self.pages,
+            open: self.open,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Level {
     Ok,
@@ -54,11 +82,11 @@ pub enum Level {
     Off,
 }
 
-pub trait Body {
-    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>);
+pub trait Body<L: Lends = ()> {
+    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_, L>);
 
     /// A mark beside the page's name, and what it says (VEHICLE: set up or not).
-    fn status(&self, _cx: &Cx<'_>) -> Option<(Level, String)> {
+    fn status(&self, _cx: &Cx<'_, L>) -> Option<(Level, String)> {
         None
     }
 
@@ -68,22 +96,22 @@ pub trait Body {
     }
 }
 
-impl<F: FnMut(&mut Ui, &mut Cx<'_>)> Body for F {
-    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+impl<L: Lends, F: FnMut(&mut Ui, &mut Cx<'_, L>)> Body<L> for F {
+    fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_, L>) {
         self(ui, cx);
     }
 }
 
-pub struct Page {
+pub struct Page<L: Lends = ()> {
     pub id: &'static str,
     label: &'static str,
     description: &'static str,
     keywords: &'static str,
-    body: Box<dyn Body>,
+    body: Box<dyn Body<L>>,
 }
 
 /// `id`: what is saved, and what others open the page by.
-pub fn page(id: &'static str, label: &'static str, description: &'static str, body: impl Body + 'static) -> Page {
+pub fn page<L: Lends>(id: &'static str, label: &'static str, description: &'static str, body: impl Body<L> + 'static) -> Page<L> {
     Page {
         id,
         label,
@@ -93,7 +121,7 @@ pub fn page(id: &'static str, label: &'static str, description: &'static str, bo
     }
 }
 
-impl Page {
+impl<L: Lends> Page<L> {
     /// More words Find looks for.
     #[must_use]
     pub fn find(mut self, words: &'static str) -> Self {
@@ -102,12 +130,12 @@ impl Page {
     }
 }
 
-pub struct Group {
+pub struct Group<L: Lends = ()> {
     pub label: &'static str,
-    pub pages: Vec<Page>,
+    pub pages: Vec<Page<L>>,
 }
 
-pub struct SetupScreen {
+pub struct SetupScreen<L: Lends = ()> {
     title: &'static str,
     /// What the screen changes.
     pub subject: String,
@@ -115,14 +143,14 @@ pub struct SetupScreen {
     color: fn(&theme::Theme) -> Color32,
     /// The chosen page's id.
     current: Key<String>,
-    pub groups: Vec<Group>,
+    pub groups: Vec<Group<L>>,
     find: String,
     /// Pages that broke, until opened again.
     failed: BTreeSet<&'static str>,
 }
 
 /// 0 best; None: not found. Every word is somewhere, the name before the rest.
-fn rank(p: &Page, group: &str, find: &str) -> Option<usize> {
+fn rank<L: Lends>(p: &Page<L>, group: &str, find: &str) -> Option<usize> {
     let (label, find) = (p.label.to_lowercase(), find.trim().to_lowercase());
     let rest = format!("{} {} {}", group, p.description, p.keywords).to_lowercase();
     if label.starts_with(&find) {
@@ -135,8 +163,8 @@ fn rank(p: &Page, group: &str, find: &str) -> Option<usize> {
     words.iter().all(|w| label.contains(w) || rest.contains(w)).then_some(2)
 }
 
-impl SetupScreen {
-    pub fn new(title: &'static str, subject: &'static str, color: fn(&theme::Theme) -> Color32, current: Key<String>, groups: Vec<Group>) -> Self {
+impl<L: Lends> SetupScreen<L> {
+    pub fn new(title: &'static str, subject: &'static str, color: fn(&theme::Theme) -> Color32, current: Key<String>, groups: Vec<Group<L>>) -> Self {
         Self {
             title,
             subject: subject.into(),
@@ -162,7 +190,7 @@ impl SetupScreen {
         self.find.clear();
     }
 
-    pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+    pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_, L>) {
         const NAV: f32 = 210.0;
         let t = theme::of(ui.ctx());
         let color = (self.color)(&t);
@@ -186,7 +214,7 @@ impl SetupScreen {
         ui.scope_builder(main, |ui| self.page(ui, cx, current));
     }
 
-    fn nav(&mut self, ui: &mut Ui, cx: &Cx<'_>, current: &'static str, color: Color32) -> Option<&'static str> {
+    fn nav(&mut self, ui: &mut Ui, cx: &Cx<'_, L>, current: &'static str, color: Color32) -> Option<&'static str> {
         let t = theme::of(ui.ctx());
         let mut chosen = None;
         ui.spacing_mut().item_spacing.y = 0.0;
@@ -243,7 +271,7 @@ impl SetupScreen {
         chosen
     }
 
-    fn page(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, current: &'static str) {
+    fn page(&mut self, ui: &mut Ui, cx: &mut Cx<'_, L>, current: &'static str) {
         let t = theme::of(ui.ctx());
         let Some(p) = self.groups.iter_mut().flat_map(|g| &mut g.pages).find(|p| p.id == current) else {
             return;
@@ -293,7 +321,7 @@ fn mark(t: &theme::Theme, level: Level) -> (&'static str, Color32) {
     }
 }
 
-fn row(ui: &mut Ui, p: &Page, cx: &Cx<'_>, on: bool, color: Color32) -> bool {
+fn row<L: Lends>(ui: &mut Ui, p: &Page<L>, cx: &Cx<'_, L>, on: bool, color: Color32) -> bool {
     let t = theme::of(ui.ctx());
     let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 25.0), Sense::click());
     let status = p.body.status(cx);
