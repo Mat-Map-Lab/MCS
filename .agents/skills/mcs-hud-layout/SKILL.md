@@ -23,6 +23,8 @@ sized from the HUD's size, so it looks the same at any size. Port looks and plac
   horizon and AOA zones in `style.rs`, the user's own items in `items.rs`.
 - **The editor** (SETTINGS > AHRS / HUD, `editor/`) draws the same `Scene`; a new element needs a value in its
   made-up plane (`editor/sample.rs`), a new look a control in `editor/fields.rs`.
+- **What it is drawn over** is each copy's own (`background.rs`, `hud.background`). Without a picture or a
+  scene there it draws its own horizon: the attitude is always in view.
 - **AOA gauge:** Mission Planner's, from ArduPilot's AOA_SSA, zones at 0 / 15.6 / 25° (`style::ZONES`); there
   is no AOA_CRIT parameter in ArduPilot.
 - **Messages** shown on it: the latest severe one, a few seconds (`hud::MESSAGE`).

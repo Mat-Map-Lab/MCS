@@ -309,8 +309,12 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         let pane = tiles.get_pane(&id).cloned();
         let siblings = self.groups.values().find(|g| g.iter().any(|t| t.0 == id)).map_or(1, Vec::len);
         r.context_menu(|ui| {
-            let (title, multi) = pane.map_or(("", false), |p| (p.panel.title(), p.panel.is_multi()));
+            let (title, multi) = pane.as_ref().map_or(("", false), |p| (p.panel.title(), p.panel.is_multi()));
             self.tab_menu(ui, id, title, multi, siblings < 2);
+            if let Some(p) = pane.as_ref().filter(|p| p.panel == Panel::Hud) {
+                ui.separator();
+                crate::hud::background::menu(ui, &p.copy);
+            }
         });
         r
     }

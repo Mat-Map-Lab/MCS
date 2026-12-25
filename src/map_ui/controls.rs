@@ -94,7 +94,7 @@ fn side_for(count: f32, high: f32) -> f32 {
     (room / count - GAP).clamp(18.0, VIEW)
 }
 
-fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
+pub(crate) fn view(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
     let (r, response, color) = plate(ui, Vec2::splat(side(ui)), on, hint);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     icons::paint(ui.painter(), r.shrink(r.width() * 0.19), icon, color);

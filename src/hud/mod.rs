@@ -2,6 +2,7 @@
 //! ([`items`]), and how the tapes, the horizon and the gauge look ([`tapes`], [`style`]). The
 //! attitude is carried on between messages, so the horizon turns smoothly at any rate they come in.
 
+pub mod background;
 pub mod draw;
 pub mod editor;
 pub mod items;
@@ -64,6 +65,7 @@ pub struct Hud {
 #[derive(Clone, Copy, PartialEq)]
 enum Behind {
     Horizon,
+    Picture,
     /// A view with these angles.
     View([f64; 3]),
 }
@@ -109,10 +111,20 @@ impl Hud {
     /// The panel; the detail clicked on it, if one was.
     pub fn ui(&self, ui: &mut egui::Ui, at: &Place, v: Option<&VehicleState>, message: Option<&Message>) -> Option<Panel> {
         let (rect, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
+        self.at(ui, at, rect);
+        self.show(ui, rect, v, message, Behind::Horizon)
+    }
+
+    /// The panel's place: the editor's preview is as large as the first one on FLIGHT.
+    fn at(&self, ui: &egui::Ui, at: &Place, rect: Rect) {
         if at.copy.is_empty() && at.screen == Screen::Flight {
             ui.ctx().data_mut(|d| d.insert_temp(main_size(), rect.size()));
         }
-        self.show(ui, rect, v, message, Behind::Horizon)
+    }
+
+    /// Over a picture (`there`: while there is one), which doesn't turn with it.
+    fn over_picture(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, there: bool) -> Option<Panel> {
+        self.show(ui, rect, v, message, if there { Behind::Picture } else { Behind::Horizon })
     }
 
     /// Over the 3D view out of the vehicle, turned as that is. Without `v` it has its attitude only.
@@ -158,13 +170,13 @@ impl Hud {
         let now = Instant::now();
         let smooth = motion::hud_smoothing();
         let (angles, attitude_only) = match behind {
-            Behind::Horizon => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
+            Behind::Horizon | Behind::Picture => (self.motion.shown_smooth(now, smooth).map_or([0.0; 3], |p| p.angles), false),
             Behind::View(angles) => (angles, v.is_none()),
         };
         let angles = angles.map(|a| a as f32);
         let mut heading = v.map_or(if attitude_only { angles[2].rem_euclid(360.0) } else { 0.0 }, |v| v.heading);
         let mut path = v.and_then(|v| v.flight_path);
-        let mut moving = smooth && behind == Behind::Horizon && self.motion.changing(now);
+        let mut moving = smooth && !matches!(behind, Behind::View(_)) && self.motion.changing(now);
         if smooth && v.is_some() {
             let rate = motion::playback_rate();
             let mut s = self.smooth.borrow_mut();

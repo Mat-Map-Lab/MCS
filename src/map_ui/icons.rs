@@ -28,6 +28,7 @@ const W: f32 = 1.6;
 
 pub const PLUS: Icon = &[Line("M4 9h10M9 4v10", 1.8)];
 pub const MINUS: Icon = &[Line("M4 9h10", 1.8)];
+pub const CROP: Icon = &[Line("M4.5 1.5v10.5a1.5 1.5 0 0 0 1.5 1.5h10.5M1.5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v10.5", 1.5)];
 pub const LAYERS: Icon = &[
     Line("M9 2.5 16 6.5 9 10.5 2 6.5Z", W),
     Line("M2 9.5 9 13.5 16 9.5", W),

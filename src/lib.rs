@@ -705,7 +705,11 @@ impl App {
                 }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud => {
-                    if let Some(p) = hud.ui(ui, at, v, message.as_ref()) {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let over = hud::background::over_video(hud, &mut video.players, ui, at, v, message.as_ref());
+                    #[cfg(target_arch = "wasm32")]
+                    let over = None;
+                    if let Some(p) = over.unwrap_or_else(|| hud.ui(ui, at, v, message.as_ref())) {
                         hud::open(ui.ctx(), p);
                     }
                 }
@@ -976,6 +980,10 @@ impl eframe::App for App {
         if let Some(p) = services::take_open_page(&ctx) {
             self.dock.screen = Screen::Settings;
             self.settings.open(p.id());
+        }
+        if hud::background::take_streams(&ctx) {
+            self.dock.screen = Screen::Settings;
+            self.settings.open("video");
         }
         self.services.poll(env, &mut self.plan, &mut self.mission, &mut self.dock.screen, &ctx);
         // Only where the plan is seen: Delete must not reach it from another screen.
