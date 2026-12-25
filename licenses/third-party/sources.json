@@ -2,60 +2,119 @@
   "about": "License texts for dependencies whose published package has no license file. Each was taken from the exact source named in 'from'; scripts/third-party-notices.mjs uses a folder only for the package versions listed, and reports a package again when its version changes.",
   "folders": {
     "dfu-core": {
-      "packages": { "dfu-core": "0.11.1" },
+      "packages": {
+        "dfu-core": "0.11.1"
+      },
       "from": "https://www.apache.org/licenses/LICENSE-2.0.txt. dfu-core states \"MIT OR Apache-2.0\" (Cargo.toml, README.md) but has no license file in the package or in its repository, https://github.com/dfu-rs/dfu-core at 2066a83235a265d02a2d5c8e04559eb4a641a798 (the commit it was published from, .cargo_vcs_info.json); MCS takes it under Apache-2.0, whose text needs no copyright line"
     },
     "mavlink": {
-      "packages": { "mavlink": "0.21.0", "mavlink-core": "0.21.0", "mavlink-bindgen": "0.21.0" },
+      "packages": {
+        "mavlink": "0.21.0",
+        "mavlink-core": "0.21.0",
+        "mavlink-bindgen": "0.21.0"
+      },
       "from": "https://github.com/mavlink/rust-mavlink/tree/19795337a9c9634b2bebd4100cf5c10f56d340f5 (the commit the crates were published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE"
-    },
-    "webview2-com": {
-      "packages": { "webview2-com": "0.39.1", "webview2-com-sys": "0.39.1", "webview2-com-macros": "0.8.1" },
-      "from": "https://github.com/wravery/webview2-rs/blob/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE (webview2-com, webview2-com-sys; identical at dffa41a8a46d3f5565eefbff2de57d38d399f158, webview2-com-macros)"
-    },
-    "alloc-stdlib": {
-      "packages": { "alloc-stdlib": "0.3.0" },
-      "from": "https://github.com/dropbox/rust-alloc-no-stdlib/blob/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE"
-    },
-    "selectors": {
-      "packages": { "selectors": "0.41.0" },
-      "from": "https://www.mozilla.org/media/MPL/2.0/index.txt (the repository, https://github.com/servo/stylo at 34d25f741765a0bdb894f8271852e633299352d8, has no license file; its source files state MPL 2.0)"
-    },
-    "dlopen2": {
-      "packages": { "dlopen2": "0.8.2", "dlopen2_derive": "0.4.3" },
-      "from": "https://github.com/OpenByteDev/dlopen2/blob/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE (the commit both crates were published from, .cargo_vcs_info.json)"
     },
     "objc2": {
       "packages": {
         "objc2": "0.6.5",
         "objc2-encode": "4.1.0",
-        "objc2-exception-helper": "0.1.1",
         "objc2-foundation": "0.3.2",
         "objc2-app-kit": "0.3.2",
         "objc2-core-foundation": "0.3.2",
         "objc2-quartz-core": "0.3.2",
         "objc2-uniform-type-identifiers": "0.3.2",
-        "objc2-web-kit": "0.3.2",
         "block2": "0.6.2",
-        "dispatch2": "0.3.1"
+        "dispatch2": "0.3.1",
+        "objc2-core-graphics": "0.3.2",
+        "objc2-metal": "0.3.2"
       },
       "from": "LICENSE.md: https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md (the same file, blob 540ae4c8, at every commit these crates were published from, .cargo_vcs_info.json: 7b1abfd7, 8d214f54, d7d2fa23, b4167b58, 8852b424). It names the licenses but holds no text and no copyright line; every one of these crates offers MIT, whose text LICENSE-MIT is from the link LICENSE.md gives, https://opensource.org/license/MIT (macOS build only)"
     },
-    "murmurhash-js": {
-      "packages": { "murmurhash-js": "1.0.0" },
-      "from": "The 'License (MIT)' section of README.md in the published murmurhash-js 1.0.0 package, copied verbatim"
-    },
     "retina": {
-      "packages": { "retina": "0.4.22" },
+      "packages": {
+        "retina": "0.4.22"
+      },
       "from": "https://github.com/scottlamb/retina/tree/2b6b7fe0a6f6a5bf69d5e9c8d4fd785ccd090873 (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-MIT.txt, LICENSE-APACHE.txt"
     },
     "mp4ra-rust": {
-      "packages": { "mp4ra-rust": "0.6.0" },
+      "packages": {
+        "mp4ra-rust": "0.6.0"
+      },
       "from": "https://github.com/dholroyd/mp4ra-rust/tree/3fc2d3a508b7867f3aa981ca902b24260fb0223f (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE"
     },
     "hex-slice": {
-      "packages": { "hex-slice": "0.1.4" },
+      "packages": {
+        "hex-slice": "0.1.4"
+      },
       "from": "https://opensource.org/license/MIT (the text of objc2/LICENSE-MIT). hex-slice states \"MIT\" (Cargo.toml, author Ceri Storey) but has no license file in the package, and its repository, https://github.com/cstorey/hex-slice, no longer exists"
+    },
+    "egui": {
+      "packages": {
+        "ecolor": "0.38.1",
+        "eframe": "0.38.1",
+        "egui": "0.38.1",
+        "egui_extras": "0.38.1",
+        "egui-wgpu": "0.38.1",
+        "egui-winit": "0.38.1",
+        "emath": "0.38.1",
+        "epaint": "0.38.1",
+        "epaint_default_fonts": "0.38.1"
+      },
+      "from": "https://github.com/emilk/egui/tree/4c9460b644b27168d16fdadf646f4390aab2250f (the commit the crates were published from, .cargo_vcs_info.json): LICENSE-APACHE, LICENSE-MIT. The fonts have their own licenses, which are in epaint_default_fonts itself"
+    },
+    "egui_tiles": {
+      "packages": {
+        "egui_tiles": "0.19.0"
+      },
+      "from": "https://github.com/rerun-io/egui_crates/tree/5e68f409fbfecca16dc3f298918a08d6c9cb9a71 (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-APACHE, LICENSE-MIT"
+    },
+    "accesskit": {
+      "packages": {
+        "accesskit": "0.25.2"
+      },
+      "from": "https://github.com/AccessKit/accesskit/tree/f3026222559c7f5f46d8f25cb7404de68eb149f0 (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-APACHE, LICENSE-MIT, LICENSE.chromium"
+    },
+    "profiling": {
+      "packages": {
+        "profiling": "1.0.18"
+      },
+      "from": "https://github.com/aclysma/profiling/tree/8271551172eb6fa4cba47369aedd93790c623df9 (the commit the crate was published from, .cargo_vcs_info.json): LICENSE-APACHE, LICENSE-MIT"
+    },
+    "spirv": {
+      "packages": {
+        "spirv": "0.4.0+sdk-1.4.341.0"
+      },
+      "from": "https://github.com/gfx-rs/rspirv/blob/8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4/LICENSE (the commit the crate was published from, .cargo_vcs_info.json)"
+    },
+    "clipboard-win": {
+      "packages": {
+        "clipboard-win": "5.5.1"
+      },
+      "from": "https://github.com/DoumanAsh/clipboard-win/blob/f5c82a7986ab40b61fc11969cdc10a243e73c175/LICENSE (the commit the crate was published from, .cargo_vcs_info.json)"
+    },
+    "enum-map": {
+      "packages": {
+        "enum-map": "3.1.0",
+        "enum-map-derive": "1.0.1"
+      },
+      "from": "https://codeberg.org/sugar700/enum-map/src/commit/a09d924a4afde4e2864a1df7b1438a5e6cdf3e7e/LICENSES (the commit enum-map was published from, .cargo_vcs_info.json; the same files at ccf562d340723530d54f7bdfeb1782b4ded803a7, enum-map-derive's): Apache-2.0.txt, MIT.txt. The copyright lines are in the crates' source files: 2017 - 2023 Luna Borowska and others"
+    },
+    "objc2-0.5": {
+      "packages": {
+        "objc2": "0.5.3",
+        "objc-sys": "0.3.5",
+        "block2": "0.5.1",
+        "objc2-app-kit": "0.2.2",
+        "objc2-foundation": "0.2.2"
+      },
+      "from": "https://github.com/madsmtm/objc2/blob/5237cbf081d04ef75a1f6a207b4018e7c1ae7438/LICENSE.txt (the same file, blob e9ab3bab, at every commit these crates were published from, .cargo_vcs_info.json: 5237cbf0, 4fc083f1, e282618b) (macOS build only)"
+    },
+    "dispatch": {
+      "packages": {
+        "dispatch": "0.2.0"
+      },
+      "from": "https://opensource.org/license/MIT (the text of objc2/LICENSE-MIT). dispatch states \"MIT\" (Cargo.toml, author Steven Sheldon) but has no license file in the package or in its repository, https://github.com/SSheldon/rust-dispatch at 82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748 (the commit it was published from, .cargo_vcs_info.json) (macOS build only)"
     }
   }
 }

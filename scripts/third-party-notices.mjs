@@ -44,6 +44,18 @@ function licenseFiles(dir) {
   return names.sort().map((n) => ({ name: n, text: fs.readFileSync(path.join(dir, n), "utf8").replace(/\r\n/g, "\n").trimEnd() }));
 }
 
+// License files a crate keeps in a folder of its own: the fonts egui comes with, each under another
+// license than egui.
+const NESTED = { epaint_default_fonts: "fonts" };
+const nested = (name, dir) =>
+  !NESTED[name]
+    ? []
+    : fs
+        .readdirSync(path.join(dir, NESTED[name]))
+        .filter((n) => n.endsWith(".txt"))
+        .sort()
+        .map((n) => ({ name: `${NESTED[name]}/${n}`, text: fs.readFileSync(path.join(dir, NESTED[name], n), "utf8").replace(/\r\n/g, "\n").trimEnd() }));
+
 // Rust: the crates `cargo tree` builds for the released targets (normal dependencies only): the
 // Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml.
 const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"];
@@ -68,19 +80,29 @@ const rust = meta.packages
     license: p.license ?? (p.license_file ? `see ${p.license_file}` : "not stated"),
     url: p.repository ?? "",
     files: licenseFiles(path.dirname(p.manifest_path)),
+    nested: nested(p.name, path.dirname(p.manifest_path)),
   }));
 
 // Packages published without a license file: the texts in licenses/third-party/, each taken from
 // the exact source its sources.json names, used only for the versions listed there.
 const EXTRA = path.join(ROOT, "licenses", "third-party");
 const extra = JSON.parse(fs.readFileSync(path.join(EXTRA, "sources.json"), "utf8")).folders;
+// A package used in two versions has a folder for each.
+const used = new Set();
 for (const p of rust) {
-  if (p.files.length) continue;
   const hit = Object.entries(extra).find(([, f]) => f.packages[p.name] === p.version);
-  if (!hit) continue;
-  p.files = licenseFiles(path.join(EXTRA, hit[0]));
-  p.from = hit[1].from;
+  if (hit && !p.files.length) {
+    p.files = licenseFiles(path.join(EXTRA, hit[0]));
+    p.from = hit[1].from;
+    used.add(`${p.name} ${p.version}`);
+  }
+  p.files.push(...p.nested);
 }
+const unused = Object.entries(extra).flatMap(([folder, f]) =>
+  Object.entries(f.packages)
+    .filter(([name, version]) => !used.has(`${name} ${version}`))
+    .map(([name, version]) => `${name} ${version} (${folder})`),
+);
 
 // Data files compiled into MCS from other projects: each folder's SOURCE.txt names the source
 // (a commit URL) and the license; its license file is copied verbatim like a package's.
@@ -114,7 +136,7 @@ const out = [
   "It is built with the third-party packages listed below, each under its own license.",
   "Each package's license files are reproduced verbatim in the second part, as",
   "[T<n>] (a text shared by several packages is printed once).",
-  "It lists the packages of both the Windows and the Linux build; each build",
+  "It lists the packages of the Windows, Linux and macOS builds; each build",
   "contains the ones its platform uses. Every package ships this file and LICENSE",
   "with the program.",
   "The ArduPilot SITL simulators shipped with the Windows installer have their own",
@@ -154,4 +176,5 @@ if (process.argv.includes("--check")) {
     `${all.length} packages (${rust.length} Rust, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
   );
 }
+for (const u of unused) console.log(`  not used any more, remove it from licenses/third-party/sources.json: ${u}`);
 for (const p of missing) console.log(`  no license file: ${p.name} ${p.version} (${p.license})`);
