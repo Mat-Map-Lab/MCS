@@ -22,7 +22,7 @@ user's build can't do yet, or that a known bug breaks.
 
 ## Pictures
 - The guide's pictures are still the earlier app's; the scripts that took them are gone with it. New
-  ones: `drive-mcs`, a release build, the page's own name for the file, in
+  ones: `drive-mcs`, the page's own name for the file, in
   `site/docs/guide/images/<page>/`.
 - Open map sources only; `--fake-tiles` has no place in a guide.
 - **Nothing private.** Look at every picture for user names, computer names, paths, network

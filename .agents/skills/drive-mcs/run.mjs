@@ -53,6 +53,11 @@ const exe = (...p) => {
   console.error(`not built: ${path.relative(root, file)} (cargo build, cargo build --example NAME)`);
   process.exit(1);
 };
+// sim_vehicle sends to 14550, Mission Planner's port, unless told otherwise.
+if (vehicle?.[0] === "sim_vehicle" && !process.env.MCS_SIM_TARGET) {
+  console.error("sim_vehicle needs MCS_SIM_TARGET=127.0.0.1:<port>, not 14550");
+  process.exit(2);
+}
 const app = exe("mcs");
 const out = fs.openSync(at("vehicle.txt"), "w");
 const fake = vehicle && spawn(exe("examples", vehicle[0]), vehicle.slice(1), { env, stdio: ["ignore", out, out] });

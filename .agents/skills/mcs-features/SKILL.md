@@ -6,11 +6,12 @@ description: "Use before adding any new feature (ArduPilot / Mission Planner beh
 # A new feature, and a feature on several pages
 
 ## 0. Behavior from the docs, not memory (user requirement)
-How ArduPilot or Mission Planner behaves (parameter meanings, defaults, units, failsafe stages
-and timings, mode logic, protocol and file formats) is looked up before it is coded: ardupilot.org
-(the vehicle's pages and parameter list), Mission Planner's docs, the parameter dictionary. Cite
-the page in a code comment; where the docs are silent or disagree, say so in the PR. Basic actions
-(arm, a mode change, a plain parameter write) need no lookup.
+How ArduPilot or Mission Planner behaves (parameter meanings, defaults, units, failsafe stages and
+timings, mode logic, protocol and file formats) is looked up before it is coded (failsafes written
+from memory were wrong in three places, PR #147): ardupilot.org (the vehicle's pages and parameter
+list), Mission Planner's docs, the parameter dictionary. Cite the page in a code comment; where the
+docs are silent or disagree, say so in the PR. Basic actions (arm, a mode change, a plain parameter
+write) need no lookup.
 
 What MCS itself did before the Rust UI (texts, defaults, saved formats) is in the tag
 `react-reference`: `git show react-reference:src/…`. Port from it; don't guess. **Why** it did so is in
@@ -23,7 +24,7 @@ What was asked for there still holds; the tag's code is newer than a PR's text. 
 
 ## 1. Map the surfaces before writing code
 User requirement: a thing the user can adjust offers the **same** settings everywhere it can be
-adjusted. A partial copy is a bug.
+adjusted. A partial copy is a bug (PR #68: custom buttons had half their settings on one page).
 
 List every place the thing appears, then every setting it has, as a table in the plan and the
 PR description (surfaces × settings, each cell: edits / shows / links / n/a):

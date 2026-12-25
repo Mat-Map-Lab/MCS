@@ -43,8 +43,8 @@ Planner's).
 - `examples/setup_vehicle.rs`: calibrations, motor test, RC input.
 - `examples/mission_vehicle.rs`: keeps a mission, fence and rally points.
 - `crates/mcs-vehicle/examples/sim_vehicle.rs`: a flying plane or copter with files, logs, DroneCAN
-  nodes and ADS-B, but no parameters. Its target is the variable `MCS_SIM_TARGET=127.0.0.1:14760`,
-  without which it sends to 14550.
+  nodes and ADS-B, but no parameters. Its target is the variable `MCS_SIM_TARGET=127.0.0.1:14760`;
+  without it, it would send to 14550, so `run.mjs` refuses.
 
 ## 4. Look at the pictures
 Read every one before using it. All windows of MCS are drawn into the one picture.

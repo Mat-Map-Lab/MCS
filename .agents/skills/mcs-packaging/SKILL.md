@@ -18,7 +18,8 @@ description: "Use when changing the installer, the portable zip, the Linux / mac
 ## Packages
 `node scripts/package.mjs [nsis|portable|deb|rpm|dmg]` builds the `dist` profile and makes this system's
 packages in `target/package/`. Each has `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and the command-line
-tools (`mcs-firmware`). The version is `Cargo.toml`'s (`scripts/set-version.mjs`).
+tools (`mcs-firmware`). Don't build them to check a change: a PR that touches packaging has them built
+by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-version.mjs`).
 - **Windows installer** (`packaging/windows/installer.nsi`, our own NSIS script). It upgrades the
   earlier Tauri-made MCS in place: uninstall entry, registry keys, folders, shortcuts, the
   `.mission` type and app id must not change, or a PC ends up with two. `%LOCALAPPDATA%\MCS` holds the
@@ -26,8 +27,11 @@ tools (`mcs-firmware`). The version is `Cargo.toml`'s (`scripts/set-version.mjs`
 - The "Map and terrain data" page records `Software\MCS` `DataFolder` (`mcs-map-data`).
 - **No map tiles or terrain** (user decision).
 - **Portable zip:** starts offline (`mcs-policy.json`).
-- **Linux** (.deb, .rpm; `[package.metadata]` in `Cargo.toml`; no AppImage) and **macOS** (a .dmg per CPU, ad
-  hoc signed): no simulators, so no source packages.
+- **Linux** (.deb, .rpm; `[package.metadata]` in `Cargo.toml`; no AppImage): the program is
+  `/usr/lib/MCS/mcs`, its command `mcs-gcs`, because `/usr/bin/mcs` is Mono's C# compiler: a package must
+  never own that file. `packaging/linux/test.sh` tries an installed one in CI.
+- **macOS** (a .dmg per CPU, ad hoc signed): builds are paused for now. Neither has simulators, so
+  no source packages.
 
 ## Bundled SITL (Windows)
 - Stable ArduPlane / ArduCopter / ArduRover, fetched by `scripts/fetch-sitl.mjs` into

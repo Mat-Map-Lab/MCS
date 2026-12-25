@@ -38,6 +38,7 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
   never sends the vehicle messages of its own.
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
+- The Hub records when given a folder; the app gives none yet (see `src/review/start.rs`).
 - Mission Planner's format, by default in Documents\MCS\logs (`MCS_TLOG_DIR` for trial runs). Link
   threads only encode; a writer thread writes.
 - Playback is a link (`LinkConfig::Tlog`) through the same Hub path, so panels work unchanged; a .bin
