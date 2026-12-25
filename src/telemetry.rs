@@ -56,6 +56,11 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
         // The link, and the jumps in the log played on it.
         let run = |link| (link, hub.playback().map(|p| p.status().epoch));
         let before = hub.playback().map(|p| p.status().epoch);
+        // Nothing new: not worth copying every vehicle's state for, some 200 times a second.
+        let unchanged = |&(version, run, at): &(u64, _, Instant)| run == (hub.link_id(), before) && version == hub.version() && at.elapsed() < AT_LEAST;
+        if last.as_ref().is_some_and(unchanged) {
+            return next;
+        }
         let snapshot = hub.snapshot();
         let run = run(snapshot.link);
         if run.1 != before {
@@ -97,5 +102,37 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
         drop(slot);
         wake();
         next
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    use super::*;
+
+    #[test]
+    fn only_a_new_state_wakes_the_ui_and_one_now_and_then() {
+        let hub = Arc::new(Hub::new(|_| {}));
+        let woken = Arc::new(AtomicU32::new(0));
+        let latest = Arc::new(Mutex::new(None));
+        let mut look = watch(hub.clone(), latest.clone(), {
+            let woken = woken.clone();
+            move || _ = woken.fetch_add(1, Ordering::Relaxed)
+        });
+        let start = Instant::now();
+        look();
+        look();
+        if start.elapsed() < AT_LEAST {
+            assert_eq!(woken.load(Ordering::Relaxed), 1);
+        }
+        let before = woken.load(Ordering::Relaxed);
+        hub.watch_sources(Vec::new()); // a new version
+        look();
+        assert_eq!(woken.load(Ordering::Relaxed), before + 1);
+        assert_eq!(latest.lock().unwrap().as_ref().unwrap().snapshot.version, hub.version());
+        std::thread::sleep(AT_LEAST);
+        look();
+        assert_eq!(woken.load(Ordering::Relaxed), before + 2);
     }
 }
