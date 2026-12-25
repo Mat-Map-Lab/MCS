@@ -132,6 +132,27 @@ impl Ask {
     }
 }
 
+/// The file's folder in Explorer, with the file selected. Waits for Explorer: not on the UI thread.
+#[cfg(windows)]
+pub fn reveal(file: &std::path::Path) -> std::io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    // Explorer opens some other folder when it can't find the file.
+    std::fs::metadata(file)?;
+    let file = std::path::absolute(file)?;
+    // Its own quoting: "/select," stays outside. Its exit code says nothing.
+    std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{}\"", file.display()))
+        .status()
+        .map(drop)
+}
+
+/// The file's folder.
+#[cfg(not(windows))]
+pub fn reveal(file: &std::path::Path) -> std::io::Result<()> {
+    let folder = file.parent().unwrap_or(std::path::Path::new("."));
+    std::process::Command::new("xdg-open").arg(folder).status().map(drop)
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::mpsc::{Receiver, channel};

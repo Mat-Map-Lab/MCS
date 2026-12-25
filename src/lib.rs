@@ -13,6 +13,7 @@ pub use mcs_pages::{messages, motion, params, registry, setup_screen, tlog, tran
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
 pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
+pub use mcs_review as review;
 use mcs_services::confirm_editor;
 pub use mcs_services::{self as services, actions, sim, speech, spoken};
 pub use mcs_setup::{gcs_id, health, setup, vehicle};
@@ -29,6 +30,7 @@ pub mod dock;
 mod edit_menu;
 pub mod guard;
 pub mod keep_awake;
+pub mod log_map;
 pub mod map_edit;
 pub mod map_ui;
 pub mod map_view;
@@ -41,7 +43,6 @@ pub mod old_app;
 pub mod on_screen;
 pub mod popout;
 pub mod profile;
-pub mod review;
 pub mod screens;
 pub mod script;
 pub mod settings_ui;
@@ -227,6 +228,7 @@ struct App {
     services: Services,
     debug: debug::Debug,
     review: review::LogPanels,
+    log_map: log_map::LogMap,
     sim: sim::Sim,
     /// The vehicle the panels show, and commands go to.
     selected: Option<u8>,
@@ -404,6 +406,7 @@ impl App {
             actions: Actions::default(),
             debug: debug::Debug::default(),
             review,
+            log_map: log_map::LogMap::default(),
             sim,
             selected: None,
             on_vehicle: Plan::default(),
@@ -707,6 +710,7 @@ impl App {
             actions,
             debug,
             review,
+            log_map,
             sim,
             on_vehicle,
             of_plan,
@@ -748,7 +752,7 @@ impl App {
         maps.begin(ui.ctx(), dock);
         let before = plan.revision;
         if !dock.shows(Panel::LogMap) {
-            review.map.rest();
+            log_map.rest();
         }
         let main = ui.ctx().viewport_id();
         let mut fix = None;
@@ -795,8 +799,8 @@ impl App {
                 }
                 Panel::Video => video.ui(ui, &at.copy),
                 Panel::LogMap => {
-                    review.map.take_overlays(plan);
-                    review.map.ui(ui, &mut review.review, maps, &cx);
+                    log_map.take_overlays(plan);
+                    log_map.ui(ui, &mut review.review, maps, &cx);
                 }
                 Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
                 Panel::Hud if hud::background::is_synthetic(&at.copy) => {

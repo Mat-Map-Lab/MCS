@@ -2234,6 +2234,7 @@ dependencies = [
  "mcs-planner",
  "mcs-platform",
  "mcs-render",
+ "mcs-review",
  "mcs-rtk",
  "mcs-services",
  "mcs-setup",
@@ -2460,6 +2461,26 @@ dependencies = [
  "mcs-ui",
  "mcs-vehicle",
  "mcs-web-std",
+]
+
+[[package]]
+name = "mcs-review"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "log",
+ "mcs-dataflash",
+ "mcs-mission",
+ "mcs-pages",
+ "mcs-platform",
+ "mcs-setup",
+ "mcs-ui",
+ "mcs-ulog",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

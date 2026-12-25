@@ -80,10 +80,10 @@ from the opposite one.
 |---|---|---|
 | Tracks in log playback: a jump back cuts them there, one ahead leaves a gap | Done (`src/map_world.rs`); seen with a made-up `.tlog` | `track.ts` |
 | Log graph, map, parameters, messages, playback for `.bin`, `.tlog`, `.ulg` | Done; only opened with made-up logs | `src/logReview/` |
-| "Pause logic functions" in playback, on by default | Done (`crates/ui/mcs-services/src/logic/`, `src/review/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
+| "Pause logic functions" in playback, on by default | Done (`crates/ui/mcs-services/src/logic/`, `crates/ui/mcs-review/src/playback.rs`); running them on a log is tested in `mcs-logic` only | `src/panels/tlog/PlaybackControls.tsx` |
 | Playback Graph | Done: it is the Log Graph panel, on any screen, as before. Paging along and going to a moment are tested with a made-up log | `PlaybackGraph.tsx`, `timeline.ts` |
 | "Download via MAVLink…" in Review | Done (`crates/ui/mcs-setup/src/setup/logs.rs`): Log Graph's start page, Log Playback and the LOG menu, beside MAVFTP, all with one list; against a fake vehicle. From a popped-out window it opens in the main one | `crates/ui/mcs-setup/src/vehicle/VehicleLogsButton.tsx` |
-| Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/review/on_map.rs`) | `src/panels/map/` |
+| Log Map: waypoints, terrain warnings and overlay files, each with a switch | Done (`src/log_map.rs`) | `src/panels/map/` |
 | Simulator, its log, start flag | Done; never run with real SITL or RealFlight | `src/panels/sim/` |
 
 ## Vehicle

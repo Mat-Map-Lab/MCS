@@ -3,17 +3,17 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use eframe::egui::text::{LayoutJob, TextFormat};
-use eframe::egui::{self, Align, Align2, Button, ComboBox, FontId, Frame, Label, Layout, Rect, RichText, ScrollArea, Sense, Slider, Stroke, Ui, pos2, vec2};
+use egui::text::{LayoutJob, TextFormat};
+use egui::{self, Align, Align2, Button, ComboBox, FontId, Frame, Label, Layout, Rect, RichText, ScrollArea, Sense, Slider, Stroke, Ui, pos2, vec2};
 use mcs_vehicle::playback::PlaybackStatus;
 
 use super::Review;
 use super::start::{date_time, page, recording, tools};
 use super::state::count;
 use super::summary::file_name;
-use crate::motion::PLAYBACK_SMOOTHING;
-use crate::services::logic::PAUSE_IN_PLAYBACK;
-use crate::theme::{self, Theme};
+use mcs_pages::playback::PAUSE_IN_PLAYBACK;
+use mcs_pages::playback::PLAYBACK_SMOOTHING;
+use mcs_ui::theme::{self, Theme};
 
 const SPEEDS: [f64; 8] = [0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0];
 const SKIP_BACK: f64 = 10.0;
@@ -261,12 +261,12 @@ fn clock(s: f64) -> String {
 mod tests {
     use std::sync::Arc;
 
-    use eframe::egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape};
+    use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Shape};
     use mcs_vehicle::hub::Hub;
 
     use super::*;
-    use crate::messages::Inbox;
-    use crate::review::synth;
+    use crate::synth;
+    use mcs_pages::messages::Inbox;
 
     #[test]
     fn times_and_speeds() {

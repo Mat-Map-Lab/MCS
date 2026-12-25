@@ -6,11 +6,6 @@
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewPath};
 
-use super::menu::{MenuAt, passes};
-use super::messages::SEVERITY_NAMES;
-use super::state::{Bookmark, LEVELS, Level, MESSAGES, MISSION, Review, event_text, fmt_time, item_label, level_of};
-use super::summary::{LogFormat, Summary};
-use super::{line_color, nearest_on};
 use crate::camera::{Camera, lat_lon, world};
 use crate::map_edit::Shown;
 use crate::map_ui::controls::tool;
@@ -22,6 +17,11 @@ use crate::maps::Maps;
 use crate::mission::analysis::{Analysis, Rally};
 use crate::motion::Pose;
 use crate::plan::Plan;
+use crate::review::menu::{MenuAt, passes};
+use crate::review::messages::SEVERITY_NAMES;
+use crate::review::state::{Bookmark, LEVELS, Level, MESSAGES, MISSION, Review, event_text, fmt_time, item_label, level_of};
+use crate::review::summary::{LogFormat, Summary};
+use crate::review::{line_color, nearest_on};
 use crate::settings::Key;
 use crate::terrain::{Orbit, meters_per_world};
 use crate::theme::{self, Theme};
@@ -38,7 +38,7 @@ const MAX_TIP: usize = 6;
 const HIDDEN: Key<Vec<String>> = Key::new("omniMap.reviewHidden", Vec::new);
 
 /// Whether the Log Map shows this layer.
-pub(crate) fn shown(id: &str) -> bool {
+pub fn shown(id: &str) -> bool {
     !HIDDEN.get().iter().any(|h| h == id)
 }
 
@@ -85,7 +85,13 @@ impl LogLayers {
         if !self.tracks.is_empty() {
             section(ui, "Log tracks");
             for l in &self.tracks {
-                own(ui, &l.id, &l.label, Some(l.color), &format!("{} points", super::state::count(l.points as u64)));
+                own(
+                    ui,
+                    &l.id,
+                    &l.label,
+                    Some(l.color),
+                    &format!("{} points", crate::review::state::count(l.points as u64)),
+                );
             }
         }
         section(ui, "On this map");

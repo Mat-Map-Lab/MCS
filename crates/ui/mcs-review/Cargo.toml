@@ -1,0 +1,25 @@
+[package]
+name = "mcs-review"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS's REVIEW panels: a flight log's graph, fields, parameters and messages, its search and summary, and playback"
+
+[dependencies]
+mcs-dataflash = { path = "../../mcs-dataflash" }
+mcs-mission = { path = "../../mcs-mission" }
+mcs-pages = { path = "../mcs-pages" }
+mcs-platform = { path = "../../mcs-platform" }
+mcs-setup = { path = "../mcs-setup" }
+mcs-ui = { path = "../mcs-ui" }
+mcs-ulog = { path = "../../mcs-ulog" }
+mcs-util = { path = "../../mcs-util" }
+mcs-vehicle = { path = "../../mcs-vehicle" }
+egui = { version = "0.38.1", default-features = false }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../../mcs-web-std" }

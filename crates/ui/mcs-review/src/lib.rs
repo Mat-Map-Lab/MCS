@@ -1,29 +1,32 @@
 //! REVIEW: a flight log from disk, in the log panels (src/logReview): its graph and fields, its
-//! map, parameters and messages, and the log played back as if live. One log for all of them.
+//! parameters and messages, and the log played back as if live. One log for all of them; its map is
+//! the app's (`src/log_map.rs`), with the other maps.
+
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
 
 mod fields;
 mod graph;
-mod menu;
-mod messages;
-pub mod on_map;
+pub mod menu;
+pub mod messages;
 mod params;
 mod playback;
 mod search;
 mod series;
 mod start;
 pub mod state;
-mod summary;
+pub mod summary;
 pub mod synth;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use eframe::egui::{self, Color32, Pos2, Ui, Vec2};
+use egui::{self, Color32, Pos2, Ui, Vec2};
 use mcs_vehicle::hub::Hub;
 
-use crate::dock::Panel;
-use crate::messages::Inbox;
-use crate::theme::{self, Theme};
+use mcs_pages::messages::Inbox;
+use mcs_pages::registry::Panel;
+use mcs_ui::theme::{self, Theme};
 pub use state::Review;
 
 pub struct LogPanels {
@@ -33,7 +36,6 @@ pub struct LogPanels {
     params: params::ParamsPanel,
     messages: messages::MessagesPanel,
     playback: playback::PlaybackPanel,
-    pub map: on_map::LogMap,
 }
 
 impl LogPanels {
@@ -45,7 +47,6 @@ impl LogPanels {
             params: params::ParamsPanel::default(),
             messages: messages::MessagesPanel::default(),
             playback: playback::PlaybackPanel::default(),
-            map: on_map::LogMap::default(),
         }
     }
 
@@ -78,7 +79,7 @@ pub fn line_color(t: &Theme, i: usize) -> Color32 {
 }
 
 /// How far `p` is from the line a-b, and how far along it (0-1) the nearest point is.
-fn nearest_on(a: Pos2, b: Pos2, p: Pos2) -> (f32, f32) {
+pub fn nearest_on(a: Pos2, b: Pos2, p: Pos2) -> (f32, f32) {
     let d = b - a;
     let f = if d == Vec2::ZERO {
         0.0

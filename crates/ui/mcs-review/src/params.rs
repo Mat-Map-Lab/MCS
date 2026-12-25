@@ -4,15 +4,15 @@
 
 use std::collections::{HashMap, HashSet};
 
-use eframe::egui::{self, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
+use egui::{self, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::ReviewParam;
 use mcs_vehicle::param_meta::MetaSet;
 
 use super::Review;
 use super::state::fmt_value;
-use crate::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
-use crate::params::natural;
-use crate::theme::{self, Theme};
+use mcs_pages::params::natural;
+use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
+use mcs_ui::theme::{self, Theme};
 
 const TREE: f32 = 200.0;
 /// After each cell.
@@ -320,11 +320,11 @@ impl ParamsPanel {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::PointerButton::Primary;
+    use egui::PointerButton::Primary;
 
     use super::super::testing::open_log;
     use super::*;
-    use crate::draw::testing::Hand;
+    use mcs_ui::draw::testing::Hand;
 
     #[test]
     fn grouped_by_prefix_where_two_share_it() {

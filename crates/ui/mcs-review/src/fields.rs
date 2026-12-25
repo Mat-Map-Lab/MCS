@@ -4,13 +4,13 @@
 
 use std::collections::HashSet;
 
-use eframe::egui::{self, CursorIcon, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{self, CursorIcon, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::search::{self, MessageHit};
 use super::state::{Axis, count};
 use super::{Review, line_color};
-use crate::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
-use crate::theme::{self, Theme};
+use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
+use mcs_ui::theme::{self, Theme};
 
 const PAD: f32 = 8.0;
 const GAP: f32 = 6.0;
@@ -230,11 +230,11 @@ fn message_row(ui: &Ui, t: Theme, r: Rect, name: &str, open: bool) {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::PointerButton::{Primary, Secondary};
+    use egui::PointerButton::{Primary, Secondary};
 
     use super::super::testing::open_log;
     use super::*;
-    use crate::draw::testing::Hand;
+    use mcs_ui::draw::testing::Hand;
 
     #[test]
     fn clicks_plot_on_the_left_or_the_right_and_take_off() {
