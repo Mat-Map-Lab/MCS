@@ -436,15 +436,15 @@ mod tests {
         assert!(page.starts_with("HTTP/1.1 200") && page.ends_with("<p>hello</p>"), "{page}");
         assert!(page.contains("default-src 'none'") && page.contains("frame-ancestors 'none'"));
         assert!(b.get(&format!("/{secret}/mcs.js"), &host).starts_with("HTTP/1.1 200"));
-        for (path, host) in [
-            (path, "evil.example:80"),
-            ("/page/page.html", &host),
-            ("/", &host),
-            (&format!("/{secret}/page/../secret.txt"), &host),
-            (&format!("/{secret}/run/page.html"), &host),
-            (&format!("/{secret}/page/"), &host),
+        for (what, path, host) in [
+            ("a name that leads here", path, "evil.example:80"),
+            ("no secret", "/page/page.html", &host),
+            ("nothing", "/", &host),
+            ("out of the folder", &format!("/{secret}/page/../secret.txt"), &host),
+            ("a folder it doesn't have", &format!("/{secret}/run/page.html"), &host),
+            ("a list of the folder", &format!("/{secret}/page/"), &host),
         ] {
-            assert!(b.get(path, host).starts_with("HTTP/1.1 404"), "{path} at {host}");
+            assert!(b.get(path, host).starts_with("HTTP/1.1 404"), "{what}");
         }
     }
 
