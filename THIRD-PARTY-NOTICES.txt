@@ -1696,6 +1696,11 @@ wgpu-types 30.0.2 (Rust crate)
   Source: https://github.com/gfx-rs/wgpu
   License files: LICENSE.APACHE [T44], LICENSE.MIT [T136]
 
+windows 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows 0.62.2 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
@@ -1706,7 +1711,17 @@ windows_x86_64_msvc 0.52.6 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-collections 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-collections 0.3.2 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-core 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
@@ -1716,12 +1731,27 @@ windows-core 0.62.2 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-future 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-future 0.3.2 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-implement 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-implement 0.60.2 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-interface 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
@@ -1741,12 +1771,32 @@ windows-link 0.2.1 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-numerics 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-numerics 0.3.1 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-reference 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-result 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-result 0.4.1 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-strings 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
@@ -1776,7 +1826,17 @@ windows-targets 0.52.6 (Rust crate)
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
 
+windows-threading 0.101.0 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
 windows-threading 0.2.1 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/microsoft/windows-rs
+  License files: license-apache-2.0 [T219], license-mit [T220]
+
+windows-time 0.101.0 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/microsoft/windows-rs
   License files: license-apache-2.0 [T219], license-mit [T220]
