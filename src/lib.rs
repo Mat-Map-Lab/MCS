@@ -839,8 +839,9 @@ impl App {
                         Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),
                         Panel::Vibe => scrolled(ui, |ui| vibe.ui(ui, v)),
                         Panel::Imu => {
-                            let acc = params.view().first(&["ARMING_ACCTHRESH"]).map(|p| p.value);
-                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), acc);
+                            let view = params.view();
+                            let param = |name: &str| view.first(&[name]).map(|p| p.value);
+                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), &param);
                         }
                         Panel::Actions => {
                             let cx = actions::Cx {
