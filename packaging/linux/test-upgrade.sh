@@ -1,10 +1,10 @@
 #!/bin/sh
 # Tests a Linux package as somebody who has MCS 0.10.0, the last with the old program, updates to it:
 # it replaces it, leaves nothing of it behind and keeps the user's files; then Mono installs beside
-# it, and MCS starts (test.sh). Only for a throwaway container, as root (build.yml):
-#   sh packaging/linux/test-upgrade.sh <new .deb or .rpm> <picture to write>
+# it, and MCS shows what it should (test.sh; needs Node). Only for a throwaway container, as root (build.yml):
+#   sh packaging/linux/test-upgrade.sh <new .deb or .rpm> <folder for the pictures>
 set -eu
-new="$1" picture="$2"
+new="$1" pictures="$2"
 here=$(dirname "$0")
 [ -f /.dockerenv ] || { echo "only for a container: it installs and replaces MCS"; exit 1; }
 release=https://github.com/Mat-Map-Lab/MCS/releases/download/v0.10.0
@@ -56,4 +56,4 @@ test -f /usr/share/applications/MCS.desktop
 for f in $mine; do [ "$(cat "$f")" = kept ] || { echo "changed: $f"; exit 1; }; done
 
 add "$mono"
-sh "$here/test.sh" "$picture"
+sh "$here/test.sh" "$pictures"

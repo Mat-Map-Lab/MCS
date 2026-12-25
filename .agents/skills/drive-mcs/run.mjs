@@ -8,6 +8,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { ownFiles } from "../../../scripts/own-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const argv = process.argv.slice(2);
@@ -27,26 +28,9 @@ if (own.length !== 1 || own[0].startsWith("--")) {
   process.exit(2);
 }
 const dir = path.resolve(own[0]);
-for (const d of ["data", "logs", "services", "docs", "plugins", "sitl"]) fs.mkdirSync(path.join(dir, d), { recursive: true });
-fs.writeFileSync(path.join(dir, "network.json"), online ? "{}" : '{"state":"off"}');
+fs.mkdirSync(dir, { recursive: true });
 const at = (f) => path.join(dir, f);
-const env = {
-  ...process.env,
-  MCS_QUIET: "1",
-  MCS_NETWORK_FILE: at("network.json"),
-  MCS_NATIVE_LAYOUT: at("layout.json"),
-  MCS_NATIVE_SETTINGS: at("settings.json"),
-  MCS_NATIVE_LOG: at("mcs.log"),
-  MCS_LOGIC_FILE: at("logic.json"),
-  MCS_PLAN_FILE: at("plan.mission"),
-  MCS_PASSTHROUGH_FILE: at("passthrough.json"),
-  MCS_DATA_DIR: at("data"),
-  MCS_TLOG_DIR: at("logs"),
-  MCS_SERVICES_DIR: at("services"),
-  MCS_PARAM_DOCS_DIR: at("docs"),
-  MCS_PLUGIN_HOME: at("plugins"),
-  MCS_SITL_DIR: at("sitl"),
-};
+const env = { ...process.env, ...ownFiles(dir, online) };
 const exe = (...p) => {
   const file = path.join(built, ...p) + (process.platform === "win32" ? ".exe" : "");
   if (fs.existsSync(file)) return file;

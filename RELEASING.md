@@ -37,10 +37,13 @@ fails.
    - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s;
    - tests the packages, on GitHub only. Windows (`packaging/windows/test.ps1`): 0.10.0, the last
      release with the old installer, then the new one over it: one MCS stays, with the user's files
-     untouched; it starts and draws its window; it uninstalls; the portable one starts. Linux
+     untouched; it uninstalls; the portable one runs too. Linux
      (`packaging/linux/test.sh`, `test-upgrade.sh`): both packages update 0.10.0 with nothing left
-     behind, install beside Mono and start, on Ubuntu and Fedora.
-     The pictures of the windows are the run's artifacts. A failure stops the release here, like a
+     behind and install beside Mono, on Ubuntu and Fedora. Each is then looked at
+     (`scripts/try-screens.mjs`): every screen by its texts, a vehicle, a plan and a log, on Windows also
+     the bundled simulator; a missing text, a panel that stopped working, a symbol no font has or an
+     error in the log fails it.
+     The pictures of the windows and their texts are the run's artifacts. A failure stops the release here, like a
      failed build; dry runs, nightlies and pull requests that change the packaging test too;
    - attests the installer, the portable zip and the Linux packages
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
