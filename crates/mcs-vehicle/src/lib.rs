@@ -44,6 +44,7 @@ pub mod serial_passthrough;
 pub mod sitl;
 pub mod sources;
 pub mod terrain;
+mod texts;
 pub mod tlog;
 pub mod tlog_review;
 pub mod ulog_playback;

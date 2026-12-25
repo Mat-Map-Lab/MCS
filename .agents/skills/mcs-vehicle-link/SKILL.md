@@ -19,6 +19,7 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
   `panic = "unwind"`. Panics are in the system log (`mcs-logging`).
 - GCS identity: system id 255 (the user's choice: `link::gcs_sysid()`, never a literal), component 190.
   Its one editor: `src/gcs_id.rs`.
+- Long texts come in pieces: use the Hub's `pass_on`, not STATUSTEXT.
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before it has
   a position).
