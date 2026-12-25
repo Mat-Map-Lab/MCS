@@ -10,6 +10,12 @@ struct Scene {
     zenith: vec4f,
     // half size (px), z0, the horizon's height on screen (-1 bottom, 1 top)
     misc: vec4f,
+    // on or off: fog, grid; the contours' interval (m; 0 none); colors by height
+    look: vec4f,
+    // lowest and highest ground (m); physical px per point
+    relief: vec4f,
+    // the pivot past a major grid line (east, north), major lines per meter east, tan(latitude)
+    grid: vec4f,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var images: texture_2d_array<f32>;
@@ -42,6 +48,8 @@ struct GroundOut {
     @location(2) world: vec3f,
     @location(3) normal: vec3f,
     @location(4) @interpolate(flat) slots: vec2i,
+    // height (m), whether it is known
+    @location(5) ground: vec2f,
 }
 
 // A grid of 64 x 64 cells with a skirt around it, which hides the cracks between pieces of
@@ -54,12 +62,14 @@ fn ground_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(
     let xy = mix(rect.xy, rect.zw, t);
     var h = scene.edge.x;
     var normal = vec3f(0.0, 0.0, 1.0);
+    var known = 0.0;
     if height.w >= 0.0 {
         let slot = i32(height.w);
         let uv = height.xy + t * height.z;
         let ease = 1.0 - smoothstep(scene.edge.y - scene.edge.z, scene.edge.y, length(xy));
         h = mix(h, ground(uv, slot), ease);
         let p = vec2i(uv * TILE);
+        known = select(0.0, 1.0, textureLoad(heights, clamp(p, vec2i(0), vec2i(255)), slot, 0).r >= 21700.0 / 65280.0);
         let step = 2.0 * (rect.z - rect.x) / (height.z * TILE);
         let dx = texel(p + vec2i(1, 0), slot) - texel(p - vec2i(1, 0), slot);
         let dy = texel(p - vec2i(0, 1), slot) - texel(p + vec2i(0, 1), slot);
@@ -76,6 +86,7 @@ fn ground_vs(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(
     out.uv1 = image1.xy + t * image1.z;
     out.normal = normal;
     out.slots = vec2i(i32(image0.w), i32(image1.w));
+    out.ground = vec2f(h, known);
     return out;
 }
 
@@ -94,6 +105,37 @@ fn sky(up: f32) -> vec3f {
     return mix(scene.horizon.rgb, scene.zenith.rgb, smoothstep(0.0, 1.2, up));
 }
 
+// Low green, tan, brown, white: from the lowest to the highest ground around.
+fn relief(h: f32) -> vec3f {
+    var stops = array<vec3f, 6>(
+        vec3f(94.0, 140.0, 74.0), vec3f(160.0, 186.0, 102.0), vec3f(226.0, 214.0, 145.0),
+        vec3f(196.0, 150.0, 94.0), vec3f(150.0, 104.0, 72.0), vec3f(245.0, 243.0, 240.0));
+    let t = clamp((h - scene.relief.x) / (scene.relief.y - scene.relief.x), 0.0, 1.0) * 5.0;
+    let i = min(i32(t), 4);
+    return mix(stops[i], stops[i + 1], t - f32(i)) / 255.0;
+}
+
+// How much of a pixel a line covers whose middle is `d` px away.
+fn covers(d: f32, half_width: f32) -> f32 {
+    return clamp(half_width + 0.5 - d, 0.0, 1.0);
+}
+
+// A contour every `step` m through ground `h` that rises `slope` m per pixel; where they crowd they
+// fade out, so cliffs never turn black.
+fn contour(h: f32, slope: f32, step: f32, half_width: f32) -> f32 {
+    let crowd = 4.0 * scene.relief.z;
+    let d = abs(h - round(h / step) * step) / slope;
+    return covers(d, half_width) * clamp((step / slope - crowd / 2.0) / (crowd / 2.0), 0.0, 1.0);
+}
+
+// The line nearest to `u` of those at whole numbers, `w`: how much of a cell a pixel is.
+fn grid_lines(u: vec2f, w: vec2f, half_width: f32) -> f32 {
+    let d = abs(u - round(u)) / max(w, vec2f(1e-9));
+    let apart = 1.0 / max(w, vec2f(1e-9));
+    let few = smoothstep(vec2f(8.0), vec2f(24.0), apart / scene.relief.z);
+    return max(covers(d.x, half_width) * few.x, covers(d.y, half_width) * few.y);
+}
+
 @fragment
 fn ground_fs(in: GroundOut) -> @location(0) vec4f {
     // Outside the branches: derivatives need every pixel to take the same way.
@@ -101,7 +143,15 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
     let dy0 = dpdy(in.uv0);
     let dx1 = dpdx(in.uv1);
     let dy1 = dpdy(in.uv1);
-    var color = vec3f(0.24);
+    let y = in.world.y / 6378137.0;
+    let north = (y - 0.5 * scene.grid.w * y * y) * 6378.166;
+    let cell = scene.grid.xy + vec2f(in.world.x * scene.grid.z, north);
+    let cell_px = vec2f(length(vec2f(dpdx(cell.x), dpdy(cell.x))), length(vec2f(dpdx(cell.y), dpdy(cell.y))));
+    let slope = length(vec2f(dpdx(in.ground.x), dpdy(in.ground.x)));
+    var color = vec3f(0.29, 0.29, 0.28);
+    if scene.look.w > 0.0 && in.ground.y > 0.5 {
+        color = relief(in.ground.x);
+    }
     if in.slots.x >= 0 {
         let c = image(in.uv0, dx0, dy0, in.slots.x);
         color = c.rgb + color * (1.0 - c.a);
@@ -114,8 +164,24 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
     let sun = normalize(vec3f(-1.0, 1.0, 1.4));
     let light = dot(normalize(in.normal), sun) / sun.z;
     color *= clamp(0.55 + 0.45 * light, 0.35, 1.3);
-    let d = distance(in.world, scene.eye.xyz);
-    let fog = smoothstep(scene.edge.w * 0.3, scene.edge.w * 0.95, d);
+    // The lines end where the terrain eases into the plane: that slope isn't the ground's.
+    let inside = 1.0 - smoothstep(scene.edge.y - scene.edge.z, scene.edge.y, length(in.world.xy));
+    let px = scene.relief.z;
+    if scene.look.z > 0.0 && slope > 1e-6 {
+        let major = contour(in.ground.x, slope, scene.look.z * 5.0, 0.9 * px) * 0.85;
+        let minor = contour(in.ground.x, slope, scene.look.z, 0.5 * px) * 0.55;
+        color = mix(color, vec3f(48.0, 32.0, 18.0) / 255.0, max(major, minor) * inside * in.ground.y);
+    }
+    if scene.look.y > 0.0 {
+        let minor = vec2f(grid_lines(cell * 5.0, cell_px * 5.0, 1.1 * px), grid_lines(cell * 5.0, cell_px * 5.0, 0.5 * px)) * 0.7;
+        let major = vec2f(grid_lines(cell, cell_px, 1.7 * px), grid_lines(cell, cell_px, 0.8 * px)) * 0.9;
+        let lines = max(minor, major) * inside;
+        color = mix(color, vec3f(0.0), lines.x * 0.3);
+        color = mix(color, vec3f(1.0), lines.y);
+    }
+    let d = distance(in.world, scene.eye.xyz) / scene.edge.w;
+    // Without fog only the far end of the plane goes over into the sky.
+    let fog = mix(smoothstep(0.7, 0.97, d), smoothstep(0.03, 0.5, d), scene.look.x);
     return vec4f(mix(color, scene.horizon.rgb, fog), 1.0);
 }
 
@@ -232,27 +298,32 @@ fn line_core_fs(in: LineOut) -> @location(0) vec4f {
     return line.color;
 }
 
-// Vehicles: a paper plane, nose along +y.
+// Vehicles: the model of their class (vehicle_models.rs), x forward, y right, z down, 1 long.
 struct VehicleOut {
     @builtin(position) pos: vec4f,
-    @location(0) color: vec4f,
+    @location(0) color: vec3f,
 }
 
 @vertex
-fn vehicle_vs(@builtin(vertex_index) i: u32, @location(0) at: vec4f, @location(1) right: vec4f, @location(2) ahead: vec4f, @location(3) color: vec4f) -> VehicleOut {
-    var points = array<vec3f, 12>(
-        vec3f(0.0, 1.0, 0.0), vec3f(-0.7, -0.8, 0.05), vec3f(0.0, -0.45, 0.16),
-        vec3f(0.0, 1.0, 0.0), vec3f(0.0, -0.45, 0.16), vec3f(0.7, -0.8, 0.05),
-        vec3f(0.0, 1.0, 0.0), vec3f(0.0, -0.45, -0.18), vec3f(-0.7, -0.8, 0.05),
-        vec3f(0.0, 1.0, 0.0), vec3f(0.7, -0.8, 0.05), vec3f(0.0, -0.45, -0.18));
-    var shade = array<f32, 4>(1.0, 0.8, 0.5, 0.4);
+fn vehicle_vs(
+    @location(0) at: vec4f, @location(1) right: vec4f, @location(2) ahead: vec4f, @location(3) tint: vec4f,
+    @location(4) corner: vec3f, @location(5) normal: vec3f, @location(6) color: vec3f,
+) -> VehicleOut {
     let up = cross(right.xyz, ahead.xyz);
-    let p = points[i] * at.w;
-    let world = at.xyz + right.xyz * p.x + ahead.xyz * p.y + up * p.z;
-    return VehicleOut(scene.view_proj * vec4f(world, 1.0), vec4f(color.rgb * shade[i / 3u], 1.0));
+    let world = at.xyz + (ahead.xyz * corner.x + right.xyz * corner.y - up * corner.z) * at.w;
+    // From above, a little from the north-east; either side of a face may be seen.
+    let light = normalize(vec3f(0.3, 0.35, 1.0));
+    let lit = 0.45 + 0.55 * abs(dot(ahead.xyz * normal.x + right.xyz * normal.y - up * normal.z, light));
+    return VehicleOut(scene.view_proj * vec4f(world, 1.0), mix(color, tint.rgb, tint.a) * lit);
 }
 
 @fragment
 fn vehicle_fs(in: VehicleOut) -> @location(0) vec4f {
-    return in.color;
+    return vec4f(in.color, 1.0);
+}
+
+// Behind the terrain it is still seen, faintly.
+@fragment
+fn vehicle_behind_fs(in: VehicleOut) -> @location(0) vec4f {
+    return vec4f(in.color, 1.0) * 0.35;
 }

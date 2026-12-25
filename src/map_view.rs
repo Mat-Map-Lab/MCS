@@ -21,9 +21,10 @@ use crate::plan::Plan;
 use crate::review::on_map::LogLayers;
 use crate::settings::Key;
 use crate::sim::flag::StartFlag;
-use crate::terrain::{Frame, MAX_DIST, MIN_DIST, Orbit, Terrain3d};
+use crate::terrain::{Frame, Look, MAX_DIST, MIN_DIST, Orbit, Terrain3d};
 use crate::terrain_gpu::{GpuAltitudes, VehicleInstance};
 use crate::tiles::{MapLayer, MapType, TileKey};
+use crate::units::{self, Quantity, Units};
 
 /// Levels above the shown one that are loaded first, to stand in for it.
 const COARSE_BY: u8 = 3;
@@ -76,6 +77,53 @@ pub(crate) struct Keys {
     map_type: Key<String>,
     /// While it shows a flight, and while the plan is edited on it.
     pub hidden: [Key<Vec<String>>; 2],
+    pub three_d: Keys3d,
+}
+
+/// The 3D view's settings.
+pub(crate) struct Keys3d {
+    pub hidden: Key<Vec<String>>,
+    pub exaggeration: Key<f64>,
+    pub fog: Key<bool>,
+    pub ground: Key<String>,
+    pub waypoints: Key<bool>,
+}
+
+impl Keys3d {
+    fn at(copy: &str) -> Self {
+        Self {
+            hidden: layers::HIDDEN_3D.at(copy),
+            exaggeration: layers::EXAGGERATION.at(copy),
+            fog: layers::FOG.at(copy),
+            ground: layers::GROUND.at(copy),
+            waypoints: layers::WAYPOINTS.at(copy),
+        }
+    }
+
+    fn start_as(&self, other: &Self) {
+        self.hidden.set(&other.hidden.get());
+        self.exaggeration.set(&other.exaggeration.get());
+        self.fog.set(&other.fog.get());
+        self.ground.set(&other.ground.get());
+        self.waypoints.set(&other.waypoints.get());
+    }
+
+    /// Colors by height in place of the map.
+    pub fn elevation(&self) -> bool {
+        self.ground.get() != "map"
+    }
+
+    fn look(&self, units: &Units) -> Look {
+        let hidden = self.hidden.get();
+        Look {
+            exaggeration: self.exaggeration.get().clamp(1.0, 10.0),
+            fog: self.fog.get(),
+            grid: layers::GRID.shown(&hidden),
+            contours: layers::CONTOURS.shown(&hidden),
+            elevation: self.elevation(),
+            alt_unit: units.convert(Quantity::Alt, 1.0),
+        }
+    }
 }
 
 impl Keys {
@@ -93,6 +141,7 @@ impl Keys {
             keys.orbit.set(&first.orbit.get());
             keys.map_type.set(&first.map_type.get());
             (0..2).for_each(|i| keys.hidden[i].set(&first.hidden[i].get()));
+            keys.three_d.start_as(&first.three_d);
         }
         keys
     }
@@ -109,6 +158,7 @@ impl Keys {
             orbit: ORBITS[i].at(copy),
             map_type: TYPES[i].at(copy),
             hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
+            three_d: Keys3d::at(copy),
         }
     }
 }
@@ -230,6 +280,7 @@ impl MapView {
         self.set_map_type(other.map_type);
         self.set_follow((other.flight || other.planning) && other.follow);
         (0..2).for_each(|i| self.keys.hidden[i].set(&other.keys.hidden[i].get()));
+        self.keys.three_d.start_as(&other.keys.three_d);
         self.save();
     }
 
@@ -755,6 +806,7 @@ impl MapView {
         let followed = self.followed(w, now);
         let Some(mut view_3d) = self.three_d.take() else { return };
         let t = &mut view_3d;
+        t.look = self.keys.three_d.look(&units::of(ui.ctx()));
         let mut editing = false;
         // On the markers as they were drawn last: what the user aimed at.
         if let Some(frame) = self.frame {
@@ -808,7 +860,9 @@ impl MapView {
             ground: &|_| None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
-        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        let hidden = self.keys.three_d.hidden.get();
+        let waypoints = self.keys.three_d.waypoints.get();
+        let shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
         more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -821,19 +875,45 @@ impl MapView {
 
         let mut instances = Vec::new();
         let mut labels = Vec::new();
+        let mut rays = Vec::new();
         let live = self.log.is_none();
+        let tracks = self.flight && layers::TRAIL.shown(&hidden);
         for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
             let Some(pose) = v.motion.shown(now) else { continue };
             more |= v.motion.moving(now);
             let color = vehicles::color(v.connected, Some(*id) == selected);
-            instances.push(vehicle_instance(&frame, &pose, color));
-            labels.extend(screen(world(pose.lat, pose.lon), pose.alt).map(|p| (p, *id)));
+            let at = world(pose.lat, pose.lon);
+            let lost = if v.connected { Color32::TRANSPARENT } else { color };
+            instances.push((v.class, vehicle_instance(&frame, &pose, lost, ppp)));
+            labels.extend(screen(at, pose.alt).map(|p| (p, *id, color)));
+            if self.log.is_none()
+                && let Some(ground) = t.heights.ground(at)
+            {
+                rays.push((frame.local(at, pose.alt), frame.local(at, f64::from(ground)), 1.5, DROP));
+            }
+            // As long as on the 2D map: about 200 points at the vehicle.
+            let mut ray = |to: f64, color| {
+                let from = frame.local(at, pose.alt);
+                let (s, c) = to.to_radians().sin_cos();
+                let long = m_per_px(&frame, from) * 200.0 * ppp;
+                rays.push((from, [from[0] + s * long, from[1] + c * long, from[2]], 3.0, color));
+            };
+            if self.flight && layers::HEADING.shown(&hidden) {
+                ray(pose.angles[2], vehicles::HEADING);
+            }
+            if self.flight
+                && layers::BEARING.shown(&hidden)
+                && v.nav.is_some()
+                && let Some(to) = v.bearing.at(&pose, now)
+            {
+                ray(to, vehicles::BEARING);
+            }
         }
         for track in w
             .vehicles
             .values_mut()
             .map(|v| &mut v.track)
-            .filter(|_| self.flight)
+            .filter(|_| tracks)
             .chain(w.lines.iter_mut().filter(|_| live))
             .chain(&mut self.lines)
             .chain(self.mission.tracks_mut())
@@ -844,13 +924,13 @@ impl MapView {
             .lines
             .iter()
             .filter(|_| live)
-            .chain(w.vehicles.values().map(|v| &v.track).filter(|_| self.flight))
+            .chain(w.vehicles.values().map(|v| &v.track).filter(|_| tracks))
             .chain(&self.lines)
             .chain(self.mission.tracks())
             .map(|t| (&t.line, &t.gpu_alts));
         let edge = t.edge();
         let painter = ui.painter_at(rect);
-        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, &t.chunks, &instances, lines));
+        painter.add(t.gpu.paint(rect, ppp as f32, &frame, edge, t.looks(), &t.chunks, &mut instances, lines));
         let view = View {
             camera: self.camera,
             rect,
@@ -864,8 +944,26 @@ impl MapView {
         if let Some(p) = start_at {
             self.sim_start.paint(&painter, p);
         }
-        for (p, id) in labels {
-            painter.text(p + egui::vec2(14.0, -14.0), Align2::LEFT_BOTTOM, id, FontId::proportional(13.0), Color32::WHITE);
+        if self.flight && layers::GUIDED.shown(&hidden) {
+            let radius = cx.params.view();
+            for (id, target) in w.targets.list() {
+                let circle = cx.vehicle.filter(|v| v.sysid == id).and_then(|_| guided::loiter(&radius));
+                let place = |lat, lon| {
+                    let at = world(lat, lon);
+                    screen(at, f64::from(t.heights.ground(at)?))
+                };
+                guided::paint(&painter, &target, circle, place);
+            }
+        }
+        for (from, to, width, color) in rays {
+            if let Some((a, b)) = frame.project(from).zip(frame.project(to)) {
+                let point = |p: [f64; 2]| rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32);
+                painter.line_segment([point(a.0), point(b.0)], Stroke::new(width, color));
+            }
+        }
+        // Which is which, where there are several.
+        for (p, id, color) in labels.iter().filter(|_| labels.len() > 1) {
+            painter.text(*p + egui::vec2(26.0, -14.0), Align2::LEFT_BOTTOM, id, FontId::proportional(13.0), *color);
         }
         self.three_d = Some(view_3d);
         if more {
@@ -876,7 +974,9 @@ impl MapView {
     /// Whose pictures and heights are shown.
     fn credits(&self) -> String {
         let terrain = self.three_d.as_ref().map(|_| crate::heights::LAYERS).unwrap_or_default();
-        let all = self.map_type.layers().iter().chain(terrain).map(|l| l.attribution);
+        let elevation = self.three_d.is_some() && self.keys.three_d.elevation();
+        let map = if elevation { &[] } else { self.map_type.layers() };
+        let all = map.iter().chain(terrain).map(|l| l.attribution);
         all.collect::<Vec<_>>().join(" | ")
     }
 
@@ -992,12 +1092,20 @@ fn zoom_levels(ui: &egui::Ui) -> f64 {
     f64::from(scroll) / 120.0 + f64::from(pinch).log2()
 }
 
-/// Turned as it flies, and never smaller than can be seen.
-fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32) -> VehicleInstance {
-    const LEAST_PX: f64 = 16.0;
-    let at = frame.local(world(pose.lat, pose.lon), pose.alt);
+/// From a vehicle down to the ground.
+const DROP: Color32 = Color32::from_rgba_premultiplied(0x99, 0x82, 0x0f, 0x99);
+
+/// Meters in a physical pixel at a drawn point.
+fn m_per_px(frame: &Frame, at: [f64; 3]) -> f64 {
     let away = (0..3).map(|i| (at[i] - frame.eye[i]).powi(2)).sum::<f64>().sqrt();
-    let m_per_px = away / f64::from(frame.view_proj_focal()) / (frame.size_px[1] / 2.0);
+    away / f64::from(frame.view_proj_focal()) / (frame.size_px[1] / 2.0)
+}
+
+/// Turned as it flies, and as large from everywhere. `color`: over the model's own.
+fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32, ppp: f64) -> VehicleInstance {
+    /// Its length, points.
+    const LONG: f64 = 44.0;
+    let at = frame.local(world(pose.lat, pose.lon), pose.alt);
     let [(sr, cr), (sp, cp), (sy, cy)] = pose.angles.map(|a| a.to_radians().sin_cos());
     let ahead = [sy * cp, cy * cp, sp];
     let level = [cy, -sy, 0.0];
@@ -1006,7 +1114,7 @@ fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32) -> VehicleInstan
     let right: [f64; 3] = std::array::from_fn(|i| level[i] * cr - up[i] * sr);
     let four = |v: [f64; 3], w: f64| [v[0] as f32, v[1] as f32, v[2] as f32, w as f32];
     VehicleInstance {
-        at: four(at, (LEAST_PX * m_per_px).max(2.0)),
+        at: four(at, LONG * ppp * m_per_px(frame, at)),
         right: four(right, 0.0),
         ahead: four(ahead, 0.0),
         color: color.to_array().map(|c| f32::from(c) / 255.0),

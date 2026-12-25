@@ -213,9 +213,108 @@ fn look(eye: [f64; 3], target: [f64; 3], bearing: f64, aspect: f64) -> (Mat4, [f
     (m, right, up)
 }
 
+/// How the terrain is drawn (the Layers panel's Terrain section).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Look {
+    pub exaggeration: f64,
+    /// Haze toward the horizon.
+    pub fog: bool,
+    pub grid: bool,
+    pub contours: bool,
+    /// Colors by height in place of the map.
+    pub elevation: bool,
+    /// The unit contours are round in: this many to a meter.
+    pub alt_unit: f64,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            exaggeration: 1.0,
+            fog: false,
+            grid: false,
+            contours: false,
+            elevation: false,
+            alt_unit: 1.0,
+        }
+    }
+}
+
+/// Every this many m a grid line; each 5th is a major one.
+const GRID_M: f64 = 200.0;
+const MAJOR_EVERY: f64 = 5.0;
+
+/// Where the grid's major lines are, for the shader: how far the pivot is past one (east, north; in
+/// major cells), cells per meter east, tan(latitude). The lines are at whole steps from the
+/// equator and the prime meridian (the step east at the whole degree of latitude), so they stay
+/// where they are as the pivot moves.
+fn grid(pivot: [f64; 2]) -> [f32; 4] {
+    const M_PER_DEG: f64 = 111_320.0;
+    let (lat, lon) = lat_lon(pivot);
+    let cell = GRID_M * MAJOR_EVERY;
+    let per_deg = M_PER_DEG * lat.round().to_radians().cos() / cell;
+    let north = lat * M_PER_DEG / cell;
+    [
+        (lon * per_deg).rem_euclid(1.0) as f32,
+        north.rem_euclid(1.0) as f32,
+        (360.0 / meters_per_world(pivot) * per_deg) as f32,
+        lat.to_radians().tan() as f32,
+    ]
+}
+
+/// The contour interval, m, for ground from `min` to `max` m: the smallest round number (1, 2, 2.5
+/// or 5 x a power of ten) in the altitude unit (`unit` to a meter) that gives at most 25 levels
+/// and isn't under 10 m, where the lines would follow the noise in the heights.
+fn contour_interval((min, max): (f64, f64), unit: f64) -> f64 {
+    const FINEST_M: f64 = 10.0;
+    const LEVELS: f64 = 25.0;
+    let want = ((max - min) / LEVELS).max(FINEST_M) * unit;
+    let power = 10f64.powf(want.log10().floor());
+    let round = [1.0, 2.0, 2.5, 5.0, 10.0].into_iter().find(|m| m * power >= want * (1.0 - 1e-9));
+    round.unwrap_or(10.0) * power / unit
+}
+
+/// The lowest and highest ground around the pivot, looked up again when it moved or more of the
+/// ground is known.
+#[derive(Default)]
+struct Range {
+    /// Of which pivot, radius and ground.
+    of: Option<([f64; 2], f64, u64)>,
+    at: Option<std::time::Instant>,
+    found: Option<(f64, f64)>,
+}
+
+impl Range {
+    /// True: to be called again soon.
+    fn update(&mut self, heights: &Heights, pivot: [f64; 2], radius: f64) -> bool {
+        const SIDE: i32 = 48;
+        const EVERY: std::time::Duration = std::time::Duration::from_millis(500);
+        let k = meters_per_world(pivot);
+        let near = |p: [f64; 2]| (p[0] - pivot[0]).hypot(p[1] - pivot[1]) * k < radius / 20.0;
+        if self.of.is_some_and(|(p, r, n)| near(p) && r == radius && n == heights.revision()) {
+            return false;
+        }
+        if self.at.is_some_and(|t| t.elapsed() < EVERY) {
+            return true;
+        }
+        let step = 2.0 / f64::from(SIDE);
+        let offset = |i: i32| (f64::from(i) + 0.5) * step - 1.0;
+        let points = (0..SIDE * SIDE)
+            .map(|i| (offset(i % SIDE), offset(i / SIDE)))
+            .filter(|(x, y)| x.hypot(*y) < 1.0);
+        let known = points.filter_map(|(x, y)| heights.ground([pivot[0] + x * radius / k, pivot[1] + y * radius / k]));
+        let (lo, hi) = known.fold((f32::MAX, f32::MIN), |(lo, hi), h| (lo.min(h), hi.max(h)));
+        self.found = (lo <= hi).then_some((f64::from(lo), f64::from(hi)));
+        self.of = Some((pivot, radius, heights.revision()));
+        self.at = Some(std::time::Instant::now());
+        false
+    }
+}
+
 pub struct Terrain3d {
     pub orbit: Orbit,
-    pub exaggeration: f64,
+    pub look: Look,
+    range: Range,
     /// Terrain is drawn this far around the pivot, m; a plane beyond.
     pub radius_m: f64,
     source: Arc<dyn HeightSource>,
@@ -246,7 +345,8 @@ impl Terrain3d {
         let heights_gpu = TileCache::new(atlas, source.clone().as_tiles(), 4, wake);
         Self {
             orbit,
-            exaggeration: 1.0,
+            look: Look::default(),
+            range: Range::default(),
             radius_m: mcs_map::terrain_heatmap::RADIUS_3D_M,
             revision: source.revision(),
             source,
@@ -280,6 +380,8 @@ impl Terrain3d {
         let held = &self.heights_gpu;
         self.heights.trim(HEIGHT_SLOTS as usize * 5 / 4, |k| held.holds(k));
 
+        more |= self.range.update(&self.heights, self.orbit.pivot, self.radius_m);
+
         let ground = self.heights.ground(self.orbit.pivot).map(f64::from);
         let ease = |from: f64, to: f64, seconds: f64| {
             let next = from + (to - from) * (1.0 - (-dt / seconds).exp());
@@ -301,6 +403,7 @@ impl Terrain3d {
         let frame = self.frame(size_px);
         self.chunks.clear();
         let mut wanted = Wanted::default();
+        let layers = if self.look.elevation { &[] } else { layers };
         self.split_from_roots(&frame, images, layers, &mut wanted);
         images.want(&mut in_order(wanted.images));
         self.heights_gpu.want(&mut in_order(wanted.heights));
@@ -311,18 +414,18 @@ impl Terrain3d {
     fn frame(&self, size_px: [f64; 2]) -> Frame {
         let o = &self.orbit;
         let meters = meters_per_world(o.pivot);
-        let z0 = o.alt * self.exaggeration;
+        let z0 = o.alt * self.look.exaggeration;
         let mut eye = o.eye();
         // Never under the ground.
         let under = [o.pivot[0] + eye[0] / meters, o.pivot[1] - eye[1] / meters];
         if let Some(g) = self.heights.ground(under) {
-            eye[2] = eye[2].max(f64::from(g) * self.exaggeration - z0 + CLEARANCE_M);
+            eye[2] = eye[2].max(f64::from(g) * self.look.exaggeration - z0 + CLEARANCE_M);
         }
         let (view_proj, right, up) = look(eye, [0.0; 3], o.bearing, size_px[0] / size_px[1].max(1.0));
         Frame {
             origin: o.pivot,
             meters,
-            exaggeration: self.exaggeration,
+            exaggeration: self.look.exaggeration,
             z0,
             view_proj,
             eye,
@@ -330,6 +433,25 @@ impl Terrain3d {
             up,
             size_px,
         }
+    }
+
+    /// The contours' interval, m; None: no ground known yet.
+    pub fn contours(&self) -> Option<f64> {
+        self.range.found.map(|r| contour_interval(r, self.look.alt_unit))
+    }
+
+    /// For the shader: (fog, grid, contour interval, colors by height) and (lowest, highest ground),
+    /// and the grid's place.
+    pub fn looks(&self) -> [[f32; 4]; 3] {
+        let on = |b: bool| f32::from(u8::from(b));
+        let l = &self.look;
+        let interval = self.contours().filter(|_| l.contours).unwrap_or(0.0);
+        let (lo, hi) = self.range.found.unwrap_or_default();
+        [
+            [on(l.fog), on(l.grid), interval as f32, on(l.elevation && self.range.found.is_some())],
+            [lo as f32, hi.max(lo + 1.0) as f32, 0.0, 0.0],
+            grid(self.orbit.pivot),
+        ]
     }
 
     /// Fog, plane and edge for the shader: (plane height, radius, its fade, far).
@@ -496,6 +618,38 @@ mod tests {
             bearing,
             tilt,
             dist: 5000.0,
+        }
+    }
+
+    #[test]
+    fn contours_are_round_in_the_users_unit() {
+        const FT: f64 = 1.0 / 0.3048;
+        let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} {b}");
+        near(contour_interval((0.0, 50.0), 1.0), 10.0);
+        near(contour_interval((100.0, 1100.0), 1.0), 50.0);
+        near(contour_interval((0.0, 600.0), 1.0), 25.0);
+        near(contour_interval((0.0, 50.0), FT) * FT, 50.0);
+        near(contour_interval((0.0, 700.0), FT) * FT, 100.0);
+        near(contour_interval((0.0, 2000.0), FT) * FT, 500.0);
+    }
+
+    /// The same lines wherever they are looked at from.
+    #[test]
+    fn the_grid_stays_as_the_pivot_moves() {
+        let line = |pivot: [f64; 2], p: [f64; 2]| {
+            let g = grid(pivot).map(f64::from);
+            let k = meters_per_world(pivot);
+            let (east, north) = ((p[0] - pivot[0]) * k, (pivot[1] - p[1]) * k);
+            // As the shader does.
+            let y = north / 6_378_137.0;
+            let lat = y - 0.5 * g[3] * y * y;
+            [g[0] + east * g[2], g[1] + lat * 6_378.166]
+        };
+        let p = world(36.2, -112.3);
+        let (a, b) = (line(world(36.1, -112.1), p), line(world(36.25, -112.35), p));
+        for (a, b) in a.into_iter().zip(b) {
+            let d = (a - b).rem_euclid(1.0);
+            assert!(d.min(1.0 - d) < 0.01, "{a} {b}");
         }
     }
 

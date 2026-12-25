@@ -223,6 +223,7 @@ fn height(p: &[u8]) -> Option<f32> {
 #[derive(Default)]
 pub struct Heights {
     grids: HashMap<TileKey, Grid>,
+    revision: u64,
 }
 
 impl Heights {
@@ -230,6 +231,12 @@ impl Heights {
         let known = rgba.as_chunks::<4>().0.iter().filter_map(|p| height(p));
         let (min, max) = known.fold((f32::MAX, f32::MIN), |(lo, hi), h| (lo.min(h), hi.max(h)));
         self.grids.insert(key, Grid { rgba, min, max });
+        self.revision += 1;
+    }
+
+    /// Another one: more ground is known.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// Forget the tiles `held` says the GPU no longer has.

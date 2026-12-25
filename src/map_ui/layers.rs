@@ -2,16 +2,26 @@
 //! dataLayers.ts). The setting lists the hidden ones, so a layer added later starts shown; one
 //! that starts hidden is listed as "+id" once switched on.
 
-use eframe::egui::{Color32, Ui, vec2};
+use eframe::egui::{self, Color32, Response, Sense, Stroke, Ui, pos2, vec2};
 
 use super::{guided, vehicles};
 use crate::settings::Key;
+use crate::theme;
 
 /// Of a Flight Map, and of a Mission Map.
 pub const HIDDEN: [Key<Vec<String>>; 2] = [Key::new("omniMap.flightHidden", Vec::new), Key::new("omniMap.planHidden", Vec::new)];
 /// How many points of a vehicle's track are kept.
 pub const TRACK_LENGTH: Key<usize> = Key::new("map.trackLength", || 500);
 const LENGTHS: [usize; 8] = [50, 200, 500, 1000, 2000, 5000, 10_000, 20_000];
+
+/// The 3D view's own settings (src/panels/map3d/Map3dPanel.tsx).
+pub const HIDDEN_3D: Key<Vec<String>> = Key::new("map3d.hidden", Vec::new);
+pub const EXAGGERATION: Key<f64> = Key::new("map3d.exaggeration", || 3.0);
+pub const EXAGGERATIONS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 5.0];
+pub const FOG: Key<bool> = Key::new("map3d.fog", || false);
+/// What covers the terrain: "elevation" (colors by height) or "map".
+pub const GROUND: Key<String> = Key::new("map3d.ground", || "elevation".into());
+pub const WAYPOINTS: Key<bool> = Key::new("map3d.waypoints", || true);
 
 pub struct Layer {
     pub id: &'static str,
@@ -47,6 +57,22 @@ pub const GUIDED: Layer = layer(
     "Where the vehicle was sent with Fly To Here, while it is in Guided",
 );
 
+pub const GRID: Layer = layer(
+    "grid",
+    "Grid",
+    Some(Color32::WHITE),
+    "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless",
+);
+/// Its label has the interval.
+pub const CONTOURS: Layer = layer(
+    "contours",
+    "Contours",
+    Some(Color32::from_rgb(48, 32, 18)),
+    "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle",
+);
+/// The 3D view's track, as it saves it.
+pub const TRAIL: Layer = Layer { id: "trail", ..TRACK };
+
 impl Layer {
     /// `list`: the map's setting.
     pub fn shown(&self, list: &[String]) -> bool {
@@ -68,24 +94,135 @@ impl Layer {
 
     /// Its switch, with the color it is drawn in.
     pub fn ui(&self, ui: &mut Ui, list: &mut Vec<String>) {
-        ui.horizontal(|ui| {
-            let mut on = self.shown(list);
-            if ui.checkbox(&mut on, self.label).on_hover_text(self.hint).changed() {
-                self.show(list, on);
-            }
-            if let Some(c) = self.color {
-                let (r, _) = ui.allocate_exact_size(vec2(16.0, 14.0), eframe::egui::Sense::hover());
-                ui.painter().hline(r.x_range(), r.center().y, eframe::egui::Stroke::new(3.0, c));
-            }
-        });
+        self.ui_as(ui, list, self.label);
+    }
+
+    pub fn ui_as(&self, ui: &mut Ui, list: &mut Vec<String>, label: &str) {
+        let mut on = self.shown(list);
+        if switch(ui, &mut on, label, Swatch::of(self.color), self.hint).changed() {
+            self.show(list, on);
+        }
     }
 }
 
-pub fn track_length(ui: &mut Ui) {
+/// Between a switch and its label.
+#[derive(Clone, Copy)]
+pub enum Swatch {
+    /// The color the layer is drawn in.
+    Color(Color32),
+    /// Its section's other layers have one: the labels stay in line.
+    Blank,
+    /// No layer of its section has one.
+    None,
+}
+
+impl Swatch {
+    pub fn of(color: Option<Color32>) -> Self {
+        color.map_or(Self::Blank, Self::Color)
+    }
+}
+
+/// A row of the panel: the box, the layer's color, its name (styles.css, .layer-toggle).
+pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, swatch: Swatch, hint: &str) -> Response {
+    const BOX: f32 = 13.0;
+    const SWATCH: egui::Vec2 = vec2(14.0, 3.0);
+    const GAP: f32 = 6.0;
+    let t = theme::of(ui.ctx());
+    let text = if ui.is_enabled() { t.text } else { t.text_muted };
+    let galley = ui.painter().layout_no_wrap(label.into(), egui::TextStyle::Body.resolve(ui.style()), text);
+    let from = BOX + GAP + if matches!(swatch, Swatch::None) { 0.0 } else { SWATCH.x + GAP };
+    let (r, mut response) = ui.allocate_exact_size(vec2(from + galley.size().x, galley.size().y.max(18.0)), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), *on, label));
+    let p = ui.painter();
+    let square = egui::Rect::from_center_size(pos2(r.left() + BOX / 2.0, r.center().y), vec2(BOX, BOX));
+    let (back, edge) = match (*on, response.hovered() || response.has_focus()) {
+        (true, _) => (t.accent, t.accent),
+        (false, true) => (t.bg_input, t.accent),
+        (false, false) => (t.bg_input, t.text_muted),
+    };
+    let fade = if ui.is_enabled() { 1.0 } else { 0.5 };
+    p.rect(
+        square,
+        2.5,
+        back.gamma_multiply(fade),
+        Stroke::new(1.0, edge.gamma_multiply(fade)),
+        egui::StrokeKind::Inside,
+    );
+    if *on {
+        let at = |x: f32, y: f32| square.min + vec2(x, y);
+        p.add(egui::Shape::line(vec![at(3.0, 6.8), at(5.5, 9.3), at(10.0, 3.8)], Stroke::new(2.0, t.bg)));
+    }
+    if let Swatch::Color(c) = swatch {
+        p.rect_filled(
+            egui::Rect::from_center_size(pos2(square.right() + GAP + SWATCH.x / 2.0, r.center().y), SWATCH),
+            1.0,
+            c,
+        );
+    }
+    p.galley(pos2(r.left() + from, r.center().y - galley.size().y / 2.0), galley, text);
+    response.on_hover_text(hint)
+}
+
+/// The heading of a section, under a line when another is above it.
+pub fn section(ui: &mut Ui, text: &str) {
+    let t = theme::of(ui.ctx());
+    if ui.min_rect().height() > 0.0 {
+        ui.add_space(5.0);
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+        ui.painter().hline(r.x_range(), r.center().y, Stroke::new(1.0, t.border));
+        ui.add_space(3.0);
+    }
+    ui.label(egui::RichText::new(text.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
+}
+
+/// A setting with its name at the left; `control` fills the rest of the row.
+pub fn field<R>(ui: &mut Ui, name: &str, control: impl FnOnce(&mut Ui) -> R) -> R {
+    const NAME: f32 = 82.0;
+    let muted = theme::of(ui.ctx()).text_muted;
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(NAME, ui.spacing().interact_size.y), Sense::hover());
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, name, font, muted);
+        control(ui)
+    })
+    .inner
+}
+
+/// A drop-down filling its row; true when another was chosen.
+pub fn choose<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[T], name: impl Fn(T) -> String, hint: &str) -> bool {
+    let before = *now;
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(name(*now))
+        .width(ui.available_width())
+        .truncate()
+        .show_ui(ui, |ui| {
+            for v in all {
+                ui.selectable_value(now, *v, name(*v));
+            }
+        })
+        .response
+        .on_hover_text(hint);
+    *now != before
+}
+
+/// The track's switch, its length at the right of the row.
+pub fn track(ui: &mut Ui, layer: &Layer, list: &mut Vec<String>) {
+    ui.horizontal(|ui| {
+        layer.ui(ui, list);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), track_length);
+    });
+}
+
+fn track_length(ui: &mut Ui) {
     let mut n = TRACK_LENGTH.get();
-    eframe::egui::ComboBox::from_id_salt("track length")
-        .selected_text(format!("{n} pts"))
-        .width(90.0)
+    let small = |text: String| egui::RichText::new(text).size(11.0);
+    egui::ComboBox::from_id_salt("track length")
+        .selected_text(small(format!("{n} pts")))
+        .width(80.0)
         .show_ui(ui, |ui| {
             for l in LENGTHS {
                 if ui.selectable_value(&mut n, l, format!("{l} pts")).clicked() {

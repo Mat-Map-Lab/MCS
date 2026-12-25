@@ -1,10 +1,10 @@
 //! What of the plan and of the vehicle's lists a map shows, by the switches in its Layers panel
 //! (src/panels/map/listLayers.ts and PlanMode.tsx). The list being edited is always drawn.
 
-use eframe::egui::{self, Color32, Ui};
+use eframe::egui::{Color32, Ui};
 
 use super::draw::{PLAN, VEHICLE};
-use crate::map_ui::layers::Layer;
+use crate::map_ui::layers::{self, Layer, Swatch, section};
 use crate::plan::Mode;
 
 const fn list(id: &'static str, label: &'static str, color: Option<Color32>, hint: &'static str) -> Layer {
@@ -110,6 +110,81 @@ pub struct Drawn {
     pub overlays: bool,
     /// Warnings where the mission comes near the ground.
     pub marks: bool,
+    /// The markers at the waypoints.
+    pub waypoints: bool,
+}
+
+/// In 3D one switch is for both groups' lists (Map3dPanel.tsx).
+const IN_3D: [Layer; 3] = [
+    list(
+        "mission",
+        "Mission",
+        Some(VEHICLE),
+        "The missions' paths at their altitudes: the selected vehicle's, and the plan's where it differs",
+    ),
+    list(
+        "fence",
+        "Fence",
+        Some(Color32::from_rgb(0x3d, 0xdc, 0x84)),
+        "The geofence on the ground: inclusion areas green, exclusion areas red",
+    ),
+    list("rally", "Rally points", None, "The rally points"),
+];
+const WARNINGS: Layer = list(
+    "groundCheck",
+    "Terrain warnings",
+    None,
+    "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why.",
+);
+const OVERLAYS_3D: Layer = list("kml", "Overlays", None, "The overlay files (MISSION > Overlay)");
+
+/// What the 3D view draws. `hidden`: its own setting.
+pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> Drawn {
+    if role == Role::Log {
+        return shown(role, mode, hidden);
+    }
+    let editing = |id: &str| role == Role::Plan && edited(mode).contains(&id);
+    Drawn {
+        lists: std::array::from_fn(|i| {
+            let on = IN_3D[i].shown(hidden);
+            [on, on || editing(OF_PLAN[i].id)]
+        }),
+        surveys: role == Role::Plan,
+        runways: role == Role::Plan,
+        gcs: role == Role::Plan,
+        overlays: OVERLAYS_3D.shown(hidden) || editing("kml"),
+        marks: WARNINGS.shown(hidden),
+        waypoints,
+    }
+}
+
+/// The 3D view's switches for the lists. True: `waypoints` was switched.
+pub fn ui_3d(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, waypoints: &mut bool) -> bool {
+    let mut changed = false;
+    for (l, plan) in IN_3D.iter().zip(&OF_PLAN) {
+        let locked = role == Role::Plan && edited(mode).contains(&plan.id);
+        // In the color of what this map is for.
+        let color = if role == Role::Plan { plan.color.or(l.color) } else { l.color };
+        let mut on = locked || l.shown(hidden);
+        ui.add_enabled_ui(!locked, |ui| {
+            if layers::switch(ui, &mut on, l.label, Swatch::of(color), l.hint)
+                .on_disabled_hover_text(EDITED)
+                .changed()
+            {
+                l.show(hidden, on);
+            }
+        });
+        if l.id == "mission" {
+            let hint = "Numbered markers at the waypoints, each on a line down to the ground";
+            changed = layers::switch(ui, waypoints, "Waypoints", Swatch::Blank, hint).changed();
+            WARNINGS.ui(ui, hidden);
+        }
+    }
+    changed
+}
+
+pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
+    OVERLAYS_3D.ui(ui, hidden);
 }
 
 /// `hidden`: the map's own setting.
@@ -123,6 +198,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
             overlays: false,
             // It was flown already.
             marks: false,
+            waypoints: true,
         };
     }
     let flight = role == Role::Flight;
@@ -134,28 +210,26 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         gcs: !flight && on(&STATIONS),
         overlays: !flight && on(&OVERLAYS),
         marks: true,
+        waypoints: true,
     }
 }
 
 /// Whether it was switched.
 fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: Mode, hidden: &mut Vec<String>) {
     let locked = !flight && edited(mode).contains(&l.id);
-    ui.horizontal(|ui| {
+    // Of "On this map" on a Mission Map none has a color.
+    let swatch = if l.id == OVERLAYS.id { Swatch::None } else { Swatch::of(l.color) };
+    ui.add_enabled_ui(!locked, |ui| {
         let mut on = locked || is_on(l, flight, hidden);
-        let r = ui.add_enabled(!locked, egui::Checkbox::new(&mut on, l.label));
-        if r.on_hover_text(l.hint).on_disabled_hover_text(EDITED).changed() {
+        if layers::switch(ui, &mut on, l.label, swatch, l.hint).on_disabled_hover_text(EDITED).changed() {
             switch(l, flight, on, hidden);
             ui.ctx().request_repaint();
-        }
-        if let Some(c) = l.color {
-            let (r, _) = ui.allocate_exact_size(egui::vec2(16.0, 14.0), egui::Sense::hover());
-            ui.painter().hline(r.x_range(), r.center().y, egui::Stroke::new(3.0, c));
         }
     });
 }
 
-/// The switches in the Layers panel. `title`: draws a section's heading.
-pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, title: impl Fn(&mut Ui, &str)) {
+/// The switches in the Layers panel, in 2D.
+pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>) {
     let flight = role != Role::Plan;
     let sections = if flight {
         [("On vehicle", &ON_VEHICLE[..]), ("Plan", &OF_PLAN[..])]
@@ -163,7 +237,7 @@ pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, title: 
         [("Plan", &OF_PLAN[..]), ("On vehicle", &ON_VEHICLE[..])]
     };
     for (name, layers) in sections {
-        title(ui, name);
+        section(ui, name);
         layers.iter().for_each(|l| row(ui, l, flight, mode, hidden));
         if !flight && name == "Plan" {
             row(ui, &SURVEYS, flight, mode, hidden);
@@ -171,7 +245,7 @@ pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, title: 
             row(ui, &STATIONS, flight, mode, hidden);
         }
     }
-    title(ui, "On this map");
+    section(ui, "On this map");
     if !flight {
         row(ui, &OVERLAYS, flight, mode, hidden);
     }
@@ -191,6 +265,16 @@ mod tests {
         switch(&ON_VEHICLE[0], false, false, &mut hidden);
         switch(&OF_PLAN[2], false, false, &mut hidden);
         assert_eq!(hidden, ["prally"]);
+    }
+
+    #[test]
+    fn in_3d_one_switch_is_for_both_groups() {
+        let hidden = ["mission".to_owned(), "groundCheck".into()];
+        let d = shown_3d(Role::Flight, Mode::Mission, &hidden, false);
+        assert_eq!(d.lists, [[false; 2], [true; 2], [true; 2]]);
+        assert!(!d.marks && !d.waypoints && d.overlays && !d.surveys);
+        let d = shown_3d(Role::Plan, Mode::Mission, &hidden, true);
+        assert_eq!(d.lists[0], [false, true], "edited: always drawn");
     }
 
     /// The Flight Map starts with both groups on, the Mission Map without the vehicle's.

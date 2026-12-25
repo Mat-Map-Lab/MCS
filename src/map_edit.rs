@@ -264,7 +264,7 @@ impl MissionLayer {
             [l.show.mission, l.show.fence, l.show.rally] = lists.map(|x| x.0);
             (l.show.surveys, l.show.gcs, l.show.overlays) = (!theirs && shown.surveys, !theirs && shown.gcs, !theirs && shown.overlays);
             l.show.runways = !theirs && self.editing && shown.runways;
-            l.show.marks = shown.marks;
+            (l.show.marks, l.show.waypoints) = (shown.marks, shown.waypoints);
             // Changed since in this frame: with the next one, when what follows from it is known.
             if a.is_of(p) {
                 more |= l.sync(gpu, p, a, theirs, zoom, heights);
@@ -416,8 +416,11 @@ impl MissionLayer {
 
     /// Place what can be taken hold of on the screen.
     pub fn place(&mut self, space: &Space<'_>) {
+        let waypoints = self.layers[1].show.waypoints;
         for g in self.grips.iter_mut().chain(&mut self.theirs) {
-            g.screen = (space.screen)(g.world, g.alt);
+            // Not drawn: nothing to take hold of either.
+            let hidden = !waypoints && matches!(g.hit, Hit::Home | Hit::Row(_));
+            g.screen = (space.screen)(g.world, g.alt).filter(|_| !hidden);
         }
     }
 

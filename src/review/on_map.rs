@@ -14,6 +14,7 @@ use super::{line_color, nearest_on};
 use crate::camera::{Camera, world};
 use crate::map_edit::Shown;
 use crate::map_ui::controls::tool;
+use crate::map_ui::layers::{self, Swatch, section};
 use crate::map_ui::{MapCx, icons, seen};
 use crate::map_view::MapView;
 use crate::map_world::MapWorld;
@@ -67,7 +68,7 @@ impl LogLayers {
         }
     }
 
-    pub fn layers(&self, ui: &mut Ui, title: impl Fn(&mut Ui, &str)) {
+    pub fn layers(&self, ui: &mut Ui) {
         let t = theme::of(ui.ctx());
         let own = |ui: &mut Ui, id: &str, label: &str, color: Option<Color32>, hint: &str| {
             let mut on = shown(id);
@@ -81,12 +82,12 @@ impl LogLayers {
             }
         };
         if !self.tracks.is_empty() {
-            title(ui, "Log tracks");
+            section(ui, "Log tracks");
             for l in &self.tracks {
                 own(ui, &l.id, &l.label, Some(l.color), &format!("{} points", super::state::count(l.points as u64)));
             }
         }
-        title(ui, "On this map");
+        section(ui, "On this map");
         let mut mission = MISSION.get();
         let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph";
         if switch(ui, &mut mission, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint) {
@@ -112,15 +113,7 @@ impl LogLayers {
 }
 
 fn switch(ui: &mut Ui, on: &mut bool, label: &str, color: Option<Color32>, hint: &str) -> bool {
-    ui.horizontal(|ui| {
-        let changed = ui.checkbox(on, label).on_hover_text(hint).changed();
-        if let Some(c) = color {
-            let (r, _) = ui.allocate_exact_size(vec2(16.0, 14.0), egui::Sense::hover());
-            ui.painter().hline(r.x_range(), r.center().y, Stroke::new(3.0, c));
-        }
-        changed
-    })
-    .inner
+    layers::switch(ui, on, label, Swatch::of(color), hint).changed()
 }
 
 /// A track of the log, in the map's coordinates.

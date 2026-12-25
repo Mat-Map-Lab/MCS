@@ -64,6 +64,7 @@ pub mod toast;
 mod top_bar;
 pub mod units;
 pub mod vehicle;
+pub mod vehicle_models;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};

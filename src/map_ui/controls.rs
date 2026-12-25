@@ -3,8 +3,9 @@
 
 use eframe::egui::{self, Color32, CornerRadius, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 
+use super::MapCx;
 use super::icons::{self, Icon};
-use super::{MapCx, layers};
+use super::layers::{self, Swatch, section};
 use crate::map_view::MapView;
 use crate::map_world::MapWorld;
 use crate::mission::layers::Role;
@@ -12,6 +13,7 @@ use crate::plan::{Mode, Plan};
 use crate::terrain::{MAX_DIST, MIN_DIST};
 use crate::theme;
 use crate::tiles::MapType;
+use crate::units::{self, Quantity};
 
 pub const TOOL: egui::Vec2 = vec2(58.0, 42.0);
 const VIEW: f32 = 29.0;
@@ -215,10 +217,16 @@ impl MapView {
             egui::Frame::new()
                 .fill(t.bg_panel)
                 .stroke(Stroke::new(1.0, t.border))
-                .corner_radius(6.0)
-                .inner_margin(8.0)
+                .corner_radius(4.0)
+                .shadow(egui::Shadow {
+                    offset: [0, 4],
+                    blur: 14,
+                    spread: 0,
+                    color: Color32::from_black_alpha(115),
+                })
+                .inner_margin(egui::Margin::symmetric(10, 8))
                 .show(ui, |ui| {
-                    ui.set_width(area.width() - 18.0);
+                    ui.set_width(area.width() - 22.0);
                     egui::ScrollArea::vertical().max_height(area.height() - 18.0).show(ui, |ui| {
                         self.layers_content(ui, mode);
                     });
@@ -233,45 +241,89 @@ impl MapView {
     }
 
     fn layers_content(&mut self, ui: &mut Ui, mode: Mode) {
-        let title = |ui: &mut Ui, text: &str| {
-            ui.add_space(2.0);
-            ui.label(egui::RichText::new(text.to_uppercase()).font(theme::bold(11.0)).weak());
-        };
-        ui.horizontal(|ui| {
-            title(ui, "Base map");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.small_button("✕").on_hover_text("Close").clicked() {
-                    self.over.layers_open = false;
+        let three_d = self.three_d.is_some();
+        let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
+        let was = hidden.clone();
+        if three_d {
+            self.terrain_section(ui, &mut hidden);
+        }
+        if !three_d || !self.keys.three_d.elevation() {
+            section(ui, "Base map");
+            layers::field(ui, "Map", |ui| {
+                let mut now = self.map_type();
+                if layers::choose(ui, "base map", &mut now, &MapType::ALL, |m| m.name().into(), "") {
+                    self.set_map_type(now);
                 }
             });
+        }
+        match &self.log {
+            Some(log) => log.layers(ui),
+            None if three_d => self.layers_3d(ui, mode, &mut hidden),
+            None => {
+                crate::mission::layers::ui(ui, self.role(), mode, &mut hidden);
+                if self.flight {
+                    layers::track(ui, &layers::TRACK, &mut hidden);
+                    for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
+                        l.ui(ui, &mut hidden);
+                    }
+                }
+                self.start_switch(ui, if self.flight { Swatch::Blank } else { Swatch::None });
+            }
+        }
+        if hidden != was {
+            let key = if three_d { &self.keys.three_d.hidden } else { self.hidden() };
+            key.set(&hidden);
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn terrain_section(&self, ui: &mut Ui, hidden: &mut Vec<String>) {
+        let Some(t) = &self.three_d else { return };
+        let keys = &self.keys.three_d;
+        section(ui, "Terrain");
+        layers::field(ui, "Ground", |ui| {
+            let mut map = !keys.elevation();
+            let name = |map: bool| if map { "Map" } else { "Elevation colors" }.to_owned();
+            let hint = "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)";
+            if layers::choose(ui, "ground", &mut map, &[false, true], name, hint) {
+                keys.ground.set(&if map { "map" } else { "elevation" }.into());
+            }
         });
-        for m in MapType::ALL {
-            if ui.radio(self.map_type() == m, m.name()).clicked() {
-                self.set_map_type(m);
+        layers::field(ui, "Exaggeration", |ui| {
+            let mut now = keys.exaggeration.get();
+            let hint = "How much taller the terrain is drawn than it is";
+            if layers::choose(ui, "exaggeration", &mut now, &layers::EXAGGERATIONS, |x| format!("{x}×"), hint) {
+                keys.exaggeration.set(&now);
             }
+        });
+        let mut fog = keys.fog.get();
+        if layers::switch(ui, &mut fog, "Fog", Swatch::Blank, "Haze toward the horizon").changed() {
+            keys.fog.set(&fog);
         }
-        if let Some(t) = &mut self.three_d {
-            ui.add(egui::Slider::new(&mut t.exaggeration, 1.0..=5.0).text("Exaggeration"));
+        layers::GRID.ui(ui, hidden);
+        let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
+        let label = step.map_or("Contours".into(), |s| format!("Contours ({s})"));
+        layers::CONTOURS.ui_as(ui, hidden, &label);
+    }
+
+    fn layers_3d(&mut self, ui: &mut Ui, mode: Mode, hidden: &mut Vec<String>) {
+        section(ui, "On this map");
+        let mut waypoints = self.keys.three_d.waypoints.get();
+        if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {
+            self.keys.three_d.waypoints.set(&waypoints);
         }
-        let mut hidden = self.hidden().get();
-        crate::mission::layers::ui(ui, self.role(), mode, &mut hidden, title);
         if self.flight {
-            ui.horizontal(|ui| {
-                layers::TRACK.ui(ui, &mut hidden);
-                layers::track_length(ui);
-            });
+            layers::track(ui, &layers::TRAIL, hidden);
             for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
-                l.ui(ui, &mut hidden);
+                l.ui(ui, hidden);
             }
         }
-        if self.log.is_none() {
-            self.hidden().set(&hidden);
-        }
-        if let Some(log) = &self.log {
-            log.layers(ui, title);
-            return;
-        }
-        ui.checkbox(&mut self.sim_start.shown, "Simulator start")
-            .on_hover_text("Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)");
+        self.start_switch(ui, Swatch::Blank);
+        crate::mission::layers::overlays_3d(ui, hidden);
+    }
+
+    fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {
+        let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
+        layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
     }
 }

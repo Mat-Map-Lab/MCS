@@ -94,6 +94,8 @@ pub struct Show {
     pub runways: bool,
     /// Where the mission comes near the ground.
     pub marks: bool,
+    /// The waypoints' markers, with their lines to the ground in 3D.
+    pub waypoints: bool,
 }
 
 impl Default for Show {
@@ -107,6 +109,7 @@ impl Default for Show {
             gcs: true,
             runways: true,
             marks: true,
+            waypoints: true,
         }
     }
 }
@@ -555,7 +558,7 @@ impl PlanLayer {
                 });
             }
         }
-        if !self.three_d {
+        if !self.three_d || !self.show.waypoints {
             return Vec::new();
         }
         // Down to the ground from each marker.
