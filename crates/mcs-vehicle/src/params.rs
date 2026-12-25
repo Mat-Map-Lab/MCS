@@ -58,6 +58,9 @@ pub enum ParamSource {
 const LIST_IDLE: Duration = Duration::from_millis(1500);
 const SET_TIMEOUT: Duration = Duration::from_millis(1500);
 const RETRIES: usize = 3;
+/// How often a wait for an answer looks whether its link is still open.
+const LINK_CHECK: Duration = Duration::from_millis(100);
+const LINK_CHANGED: &str = "the link changed";
 
 // ---------------------------------------------------------------------------------------------
 // Value encoding
@@ -189,12 +192,21 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
             Some(value) // no separate default: the value is the default
         };
         last = name.clone();
-        params.push(Param { name, value, ptype: mav as u8, default });
+        params.push(Param {
+            name,
+            value,
+            ptype: mav as u8,
+            default,
+        });
     }
     if params.len() != num_params {
         return Err(format!("param.pck: expected {num_params} parameters, found {}", params.len()));
     }
-    Ok(ParamSet { params, has_defaults: with_defaults, via: ParamSource::Ftp })
+    Ok(ParamSet {
+        params,
+        has_defaults: with_defaults,
+        via: ParamSource::Ftp,
+    })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -204,21 +216,25 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
 /// Read every parameter from a component of system `sysid` (None: its autopilot; another
 /// component, e.g. an ADS-B receiver or an mLRS radio, gets the list protocol only).
 /// `progress(done, total)`. While a telemetry log plays: the values the log shows the component
-/// had at the moment shown (none when the log has none).
+/// had at the moment shown (none when the log has none). It fails once the link it began on closes.
 pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
+    let link = hub.link_id();
     let autopilot = hub.is_autopilot(sysid, compid);
     let (compid, fw) = hub.component_target(sysid, compid)?;
     if let Some(player) = hub.playback() {
         return Ok(player.params(sysid, compid));
     }
     if autopilot && fw != Firmware::Px4 {
-        let (link, started) = (hub.link_id(), Instant::now());
+        let started = Instant::now();
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
             if total > 0 {
                 progress(done, total);
             }
         });
+        if hub.link_id() != link {
+            return Err(LINK_CHANGED.into());
+        }
         match ftp.and_then(|bytes| unpack_pck(&bytes)) {
             Ok(set) if !set.params.is_empty() => {
                 // No PARAM_VALUE went by: tell the GCS relay what was read, as those would have.
@@ -229,7 +245,7 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
             Err(e) => log::info!("parameters over FTP unavailable ({e}); using the parameter list protocol"),
         }
     }
-    download_list(hub, sysid, compid, fw, progress)
+    download_list(hub, link, sysid, compid, fw, progress)
 }
 
 /// A list read over MAVFTP as the PARAM_VALUEs the list protocol would have sent (numbered in
@@ -242,36 +258,65 @@ fn as_param_values(fw: Firmware, params: &[Param]) -> Vec<apm::PARAM_VALUE_DATA>
         .enumerate()
         .map(|(i, p)| {
             let t = MavParamType::from_u8(p.ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
-            apm::PARAM_VALUE_DATA { param_value: encode_value(fw, p.value, t), param_count: count, param_index: i as u16, param_id: p.name.as_str().into(), param_type: t }
+            apm::PARAM_VALUE_DATA {
+                param_value: encode_value(fw, p.value, t),
+                param_count: count,
+                param_index: i as u16,
+                param_id: p.name.as_str().into(),
+                param_type: t,
+            }
         })
         .collect()
 }
 
 /// Download with the classic parameter protocol only (no FTP, so no defaults).
 pub fn download_without_ftp(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
+    let link = hub.link_id();
     let (compid, fw) = hub.component_target(sysid, compid)?;
-    download_list(hub, sysid, compid, fw, progress)
+    download_list(hub, link, sysid, compid, fw, progress)
 }
 
-fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progress) -> Result<ParamSet, String> {
-    let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
-        h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::PARAM_VALUE(_))
-    });
+/// On link `link` only: the next one may bring another vehicle, with the same ids even.
+fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, progress: Progress) -> Result<ParamSet, String> {
+    let sub =
+        hub.subscribe(move |h: &MavHeader, m: &MavMessage| h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::PARAM_VALUE(_)));
+    // The next PARAM_VALUE, or None after `wait`.
+    let next = |wait: Duration| {
+        let until = Instant::now() + wait;
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            let m = sub.recv_timeout(left.min(LINK_CHECK));
+            if hub.link_id() != link {
+                return Err(LINK_CHANGED.to_string());
+            }
+            match m {
+                Some((_, MavMessage::PARAM_VALUE(p))) => return Ok(Some(p)),
+                _ if Instant::now() >= until => return Ok(None),
+                _ => {}
+            }
+        }
+    };
     let mut got: BTreeMap<u16, Param> = BTreeMap::new();
     let mut total: Option<usize> = None;
 
-    let list = MavMessage::PARAM_REQUEST_LIST(apm::PARAM_REQUEST_LIST_DATA { target_system: sysid, target_component: compid });
+    let list = MavMessage::PARAM_REQUEST_LIST(apm::PARAM_REQUEST_LIST_DATA {
+        target_system: sysid,
+        target_component: compid,
+    });
     let take = |p: &apm::PARAM_VALUE_DATA, got: &mut BTreeMap<u16, Param>, total: &mut Option<usize>| {
         if p.param_index == u16::MAX {
             return; // unsolicited change, not part of the list
         }
         *total = Some(p.param_count as usize);
-        got.insert(p.param_index, Param {
-            name: id_str(&p.param_id),
-            value: decode_value(fw, p.param_value, p.param_type),
-            ptype: p.param_type as u8,
-            default: None,
-        });
+        got.insert(
+            p.param_index,
+            Param {
+                name: id_str(&p.param_id),
+                value: decode_value(fw, p.param_value, p.param_type),
+                ptype: p.param_type as u8,
+                default: None,
+            },
+        );
     };
 
     // The initial stream.
@@ -279,10 +324,10 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
         if attempt > 0 && !got.is_empty() {
             break;
         }
-        hub.send(&list)?;
+        hub.send_on(link, &list)?;
         let mut idle = Instant::now() + LIST_IDLE;
         while let Some(left) = idle.checked_duration_since(Instant::now()) {
-            let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(left) else { break };
+            let Some(p) = next(left)? else { break };
             take(&p, &mut got, &mut total);
             idle = Instant::now() + LIST_IDLE;
             if let Some(t) = total {
@@ -293,7 +338,9 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
             }
         }
     }
-    let Some(total) = total else { return Err("no parameters received from the vehicle".into()) };
+    let Some(total) = total else {
+        return Err("no parameters received from the vehicle".into());
+    };
 
     // Fill gaps one index at a time (a few rounds; radios drop packets).
     for _ in 0..10 {
@@ -303,16 +350,19 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
         }
         for chunk in missing.chunks(10) {
             for &i in chunk {
-                hub.send(&MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
-                    param_index: i as i16,
-                    target_system: sysid,
-                    target_component: compid,
-                    param_id: "".into(),
-                }))?;
+                hub.send_on(
+                    link,
+                    &MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
+                        param_index: i as i16,
+                        target_system: sysid,
+                        target_component: compid,
+                        param_id: "".into(),
+                    }),
+                )?;
             }
             let deadline = Instant::now() + SET_TIMEOUT;
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-                let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(left) else { break };
+                let Some(p) = next(left)? else { break };
                 take(&p, &mut got, &mut Some(total));
                 progress(got.len(), total);
                 if chunk.iter().all(|i| got.contains_key(i)) {
@@ -324,7 +374,11 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
     if got.len() < total {
         return Err(format!("received {} of {total} parameters; try Refresh", got.len()));
     }
-    Ok(ParamSet { params: got.into_values().collect(), has_defaults: false, via: ParamSource::List })
+    Ok(ParamSet {
+        params: got.into_values().collect(),
+        has_defaults: false,
+        via: ParamSource::List,
+    })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -404,7 +458,13 @@ pub fn set(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, valu
 pub fn set_blind(hub: &Hub, sysid: u8, name: &str, value: f64, ptype: u8) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let t = param_type(ptype);
-    let msg = MavMessage::PARAM_SET(apm::PARAM_SET_DATA { param_value: encode_value(fw, value, t), target_system: sysid, target_component: compid, param_id: name.into(), param_type: t });
+    let msg = MavMessage::PARAM_SET(apm::PARAM_SET_DATA {
+        param_value: encode_value(fw, value, t),
+        target_system: sysid,
+        target_component: compid,
+        param_id: name.into(),
+        param_type: t,
+    });
     hub.send(&msg)
 }
 
@@ -433,7 +493,11 @@ pub fn parse_param_file(text: &str) -> Result<Vec<(String, f64)>, String> {
         }
         let cols: Vec<&str> = line.split([',', ' ', '\t']).filter(|s| !s.is_empty()).collect();
         let qgc = cols.len() >= 5 && cols[0].parse::<u8>().is_ok() && cols[1].parse::<u8>().is_ok();
-        let (name, value) = if qgc { (cols[2], cols[3]) } else if cols.len() >= 2 { (cols[0], cols[1]) } else {
+        let (name, value) = if qgc {
+            (cols[2], cols[3])
+        } else if cols.len() >= 2 {
+            (cols[0], cols[1])
+        } else {
             return Err(format!("line {}: expected NAME,VALUE", i + 1));
         };
         if !valid_name(name) {
@@ -488,22 +552,27 @@ mod tests {
 
     #[test]
     fn unpacks_param_pck_with_shared_prefixes_and_defaults() {
-        let data = pck(true, &[
-            ("ARSPD_TYPE", 1, &[2], Some(&[1])),
-            ("ARSPD_USE", 1, &[1], None),
-            ("ARSPD_FBW_MAX", 4, &25.5f32.to_le_bytes(), Some(&22.0f32.to_le_bytes())),
-            ("LOG_BITMASK", 3, &65535i32.to_le_bytes(), None),
-        ]);
+        let data = pck(
+            true,
+            &[
+                ("ARSPD_TYPE", 1, &[2], Some(&[1])),
+                ("ARSPD_USE", 1, &[1], None),
+                ("ARSPD_FBW_MAX", 4, &25.5f32.to_le_bytes(), Some(&22.0f32.to_le_bytes())),
+                ("LOG_BITMASK", 3, &65535i32.to_le_bytes(), None),
+            ],
+        );
         let set = unpack_pck(&data).unwrap();
         assert!(set.has_defaults);
-        let got: Vec<(&str, f64, Option<f64>, u8)> =
-            set.params.iter().map(|p| (p.name.as_str(), p.value, p.default, p.ptype)).collect();
-        assert_eq!(got, vec![
-            ("ARSPD_TYPE", 2.0, Some(1.0), MavParamType::MAV_PARAM_TYPE_INT8 as u8),
-            ("ARSPD_USE", 1.0, Some(1.0), MavParamType::MAV_PARAM_TYPE_INT8 as u8),
-            ("ARSPD_FBW_MAX", 25.5, Some(22.0), MavParamType::MAV_PARAM_TYPE_REAL32 as u8),
-            ("LOG_BITMASK", 65535.0, Some(65535.0), MavParamType::MAV_PARAM_TYPE_INT32 as u8),
-        ]);
+        let got: Vec<(&str, f64, Option<f64>, u8)> = set.params.iter().map(|p| (p.name.as_str(), p.value, p.default, p.ptype)).collect();
+        assert_eq!(
+            got,
+            vec![
+                ("ARSPD_TYPE", 2.0, Some(1.0), MavParamType::MAV_PARAM_TYPE_INT8 as u8),
+                ("ARSPD_USE", 1.0, Some(1.0), MavParamType::MAV_PARAM_TYPE_INT8 as u8),
+                ("ARSPD_FBW_MAX", 25.5, Some(22.0), MavParamType::MAV_PARAM_TYPE_REAL32 as u8),
+                ("LOG_BITMASK", 65535.0, Some(65535.0), MavParamType::MAV_PARAM_TYPE_INT32 as u8),
+            ]
+        );
     }
 
     #[test]
@@ -527,11 +596,10 @@ mod tests {
     #[test]
     fn reads_mission_planner_and_qgc_param_files() {
         let mp = "# comment\nARSPD_TYPE,2\nRTL_ALTITUDE 100.5\n\nLOG_BITMASK\t65535\n";
-        assert_eq!(parse_param_file(mp).unwrap(), vec![
-            ("ARSPD_TYPE".into(), 2.0),
-            ("RTL_ALTITUDE".into(), 100.5),
-            ("LOG_BITMASK".into(), 65535.0),
-        ]);
+        assert_eq!(
+            parse_param_file(mp).unwrap(),
+            vec![("ARSPD_TYPE".into(), 2.0), ("RTL_ALTITUDE".into(), 100.5), ("LOG_BITMASK".into(), 65535.0),]
+        );
         let qgc = "# Vehicle-Id\tComponent-Id\tName\tValue\tType\n1\t1\tARSPD_TYPE\t2\t2\n1\t1\tTRIM_THROTTLE\t45.0\t9\n";
         assert_eq!(parse_param_file(qgc).unwrap(), vec![("ARSPD_TYPE".into(), 2.0), ("TRIM_THROTTLE".into(), 45.0)]);
         assert!(parse_param_file("lowercase,1\n").is_err());

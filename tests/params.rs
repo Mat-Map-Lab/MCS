@@ -20,20 +20,25 @@ fn connect(armed: bool, slow: bool) -> (Arc<Hub>, Params) {
     unsafe { std::env::set_var("MCS_PARAM_DOCS_DIR", docs) };
     mcs_net::config::set_state(mcs_net::config::NetworkState::Off).unwrap();
     let hub = Arc::new(Hub::new(|_| {}));
+    join(&hub, 7, armed, slow);
+    let params = Params::new(hub.clone(), Inbox::default(), &Context::default());
+    (hub, params)
+}
+
+/// A new link, with vehicle `sysid` on it.
+fn join(hub: &Hub, sysid: u8, armed: bool, slow: bool) {
     let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     hub.connect(LinkConfig::UdpIn { port, local_only: true }).unwrap();
     std::thread::spawn(move || {
         fake::run(Fake {
             target: format!("127.0.0.1:{port}"),
-            sysid: 7,
+            sysid,
             copter: false,
             params: parse(FEW),
             armed,
             slow,
         });
     });
-    let params = Params::new(hub.clone(), Inbox::default(), &Context::default());
-    (hub, params)
 }
 
 /// Drive the store as the window does until `done`.
@@ -108,4 +113,23 @@ fn armed_waits_and_reading_can_be_stopped() {
     let v = until(&hub, &p, true, |v| v.loading.is_none());
     assert_eq!(v.error.as_deref(), Some("Reading cancelled"));
     assert!(v.list.params.is_empty() && v.waiting_for_disarm.is_none());
+}
+
+/// A read left behind when its link closed holds up no read on the next one, and says nothing.
+#[test]
+fn the_next_vehicle_is_read_after_a_disconnect_during_a_read() {
+    let (hub, p) = connect(false, true);
+    until(&hub, &p, true, |v| v.loading.is_some_and(|l| l.0 > 2));
+    hub.disconnect();
+    join(&hub, 9, false, false);
+    let v = until(&hub, &p, true, |v| v.editable() || v.error.is_some());
+    assert_eq!(v.list.of.map(|c| c.sysid), Some(9), "{:?}", v.error);
+    assert_eq!(v.list.params.len(), parse(FEW).len());
+    let start = Instant::now();
+    let v = until(&hub, &p, true, |_| start.elapsed() > Duration::from_secs(1));
+    assert!(
+        v.error.is_none() && v.loading.is_none() && v.list.of.map(|c| c.sysid) == Some(9),
+        "{:?}",
+        v.error
+    );
 }
