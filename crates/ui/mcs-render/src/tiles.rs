@@ -325,7 +325,7 @@ struct Shared {
 pub struct Loader {
     shared: Arc<Shared>,
     #[cfg(target_arch = "wasm32")]
-    worker: crate::platform::Worker,
+    worker: mcs_platform::Worker,
     done: Receiver<LoadedTile>,
 }
 
@@ -342,7 +342,7 @@ impl Loader {
         let (tx, done) = channel();
         let on_loaded: Arc<dyn Fn() + Send + Sync> = Arc::new(on_loaded);
         #[cfg(target_arch = "wasm32")]
-        let worker = crate::platform::Worker::start("tiles", in_page(shared.clone(), source, workers, tx, on_loaded));
+        let worker = mcs_platform::Worker::start("tiles", in_page(shared.clone(), source, workers, tx, on_loaded));
         #[cfg(not(target_arch = "wasm32"))]
         for i in 0..workers {
             let (shared, source, tx, on_loaded) = (shared.clone(), source.clone(), tx.clone(), on_loaded.clone());
@@ -429,8 +429,8 @@ fn in_page(
     most: usize,
     tx: Sender<LoadedTile>,
     on_loaded: Arc<dyn Fn() + Send + Sync>,
-) -> impl FnMut() -> crate::platform::Next + Send + 'static {
-    use crate::platform::Next;
+) -> impl FnMut() -> mcs_platform::Next + Send + 'static {
+    use mcs_platform::Next;
     const AGAIN: Duration = Duration::from_millis(20);
     let mut waiting = std::collections::VecDeque::new();
     let mut looked_at = 0;
@@ -522,7 +522,7 @@ mod tests {
     fn loads_what_is_wanted() {
         let loader = Loader::new(Arc::new(FakeTiles::new(Duration::ZERO)), 2, || {});
         let generation = loader.start_over();
-        let layer = crate::map_ui::sources::CHART.number();
+        let layer = crate::heights::LAYERS[0].number();
         let key = TileKey { layer, z: 3, x: 1, y: 2 };
         loader.want(&mut vec![key]);
         let t = loader.done.recv_timeout(Duration::from_secs(20)).expect("a tile");

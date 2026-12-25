@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use eframe::egui_wgpu::RenderState;
+use egui_wgpu::RenderState;
 
 use crate::cache::{Part, TileCache};
 use crate::camera::{Camera, lat_lon};
@@ -423,10 +423,11 @@ impl Terrain3d {
     }
 
     /// Lay out one frame. `followed`: the altitude to orbit (a vehicle's), else the ground's.
+    /// `radius_m`: how far around it terrain is shown.
     /// Returns the frame and whether another is needed soon.
-    pub fn lay_out(&mut self, images: &mut TileCache, layers: &[Shown], size_px: [f64; 2], followed: Option<f64>, dt: f64) -> (Frame, bool) {
+    pub fn lay_out(&mut self, images: &mut TileCache, layers: &[Shown], size_px: [f64; 2], followed: Option<f64>, radius_m: f64, dt: f64) -> (Frame, bool) {
         let (lat, lon) = lat_lon(self.orbit.pivot);
-        self.radius_m = crate::data_dir::radius_3d();
+        self.radius_m = radius_m;
         self.source.look_at(lat, lon, self.radius_m);
         let revision = self.source.revision();
         if revision != self.revision {

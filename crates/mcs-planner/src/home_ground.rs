@@ -6,9 +6,9 @@ use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
+use mcs_map::terrain_source::GroundSource;
 
 use crate::Wake;
-use crate::ground_check::GroundSource;
 use crate::plan::{GroundAsked, Plan};
 use mcs_platform::{Next, Worker};
 

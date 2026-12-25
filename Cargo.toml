@@ -26,6 +26,7 @@ mcs-net = { path = "crates/mcs-net" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
 mcs-plugin = { path = "crates/mcs-plugin" }
+mcs-render = { path = "crates/ui/mcs-render" }
 mcs-rtk = { path = "crates/mcs-rtk" }
 mcs-ui = { path = "crates/ui/mcs-ui" }
 mcs-util = { path = "crates/mcs-util" }

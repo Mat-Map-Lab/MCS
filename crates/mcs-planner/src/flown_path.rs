@@ -297,7 +297,7 @@ mod tests {
     }
 
     struct NoGround;
-    impl crate::ground_check::GroundSource for NoGround {
+    impl mcs_map::terrain_source::GroundSource for NoGround {
         fn lookup(&self, _: f64, _: f64) -> mcs_map::srtm::Terrain {
             mcs_map::srtm::Terrain::Missing
         }

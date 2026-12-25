@@ -6,8 +6,7 @@
 //! depth buffer, made when it first opens, and shares only data ([`TileAtlas`], the loader).
 
 use bytemuck::{Pod, Zeroable};
-use eframe::egui;
-use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, RenderState, wgpu};
+use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, wgpu};
 
 use crate::line::{GpuLine, UNITS, split};
 use crate::tiles::TILE;
@@ -151,8 +150,8 @@ pub struct LinePipelines {
 
 /// The 2D maps' pipelines, one for all of them.
 pub struct MapGpu {
-    pub(crate) device: wgpu::Device,
-    pub(crate) queue: wgpu::Queue,
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
     tile_pipeline: wgpu::RenderPipeline,
     relief_pipeline: wgpu::RenderPipeline,
     lines: LinePipelines,

@@ -5,9 +5,9 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
 
 # Drawing maps with wgpu (wgpu 30, inside egui's pass)
 
-`docs/frontend.md` ("How it draws") is the overview. Files: `src/gpu.rs` (2D: `MapGpu` pipelines,
-`TileAtlas`, `ViewGpu` per map), `src/markers.rs`, `src/terrain_gpu.rs` (3D), `src/cache.rs` (which tiles are
-on the GPU), `src/map_world.rs` (what maps share), `src/maps.rs` (one `MapView` per open map).
+`docs/frontend.md` ("How it draws") is the overview. Files, in `crates/ui/mcs-render/src/`:
+`gpu.rs` (2D: `MapGpu` pipelines, `TileAtlas`, `ViewGpu` per map), `markers.rs`, `terrain_gpu.rs` (3D),
+`cache.rs` (which tiles are on the GPU); in the app: `src/map_world.rs` (what maps share), `src/maps.rs` (one `MapView` per open map).
 
 ## Rules
 - **What many maps show is loaded and uploaded once**: tiles, tracks and markers live in `MapWorld`;
@@ -16,7 +16,7 @@ on the GPU), `src/map_world.rs` (what maps share), `src/maps.rs` (one `MapView` 
   dropped when it closes.
 - **Moving a map changes a uniform, not a buffer.** Points are uploaded when they change and widened
   into lines by the shader; markers are one instanced call.
-- **Precision:** world coordinates are web mercator 0-1 in `f64` (`src/camera.rs`); only offsets from the
+- **Precision:** world coordinates are web mercator 0-1 in `f64` (`camera.rs`); only offsets from the
   view's center go to the GPU as `f32`.
 - **WebGL2 is the floor**, for the browser build: no compute, no storage buffers or textures;
   uniform offsets are multiples of 256; limits come from `gpu::device_limits`. A line set drawn with

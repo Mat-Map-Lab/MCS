@@ -37,7 +37,7 @@ Refused (429, radar 403): the gate backs off (`mcs-network`). Radar is old by na
   `terrain_source.rs`; the other set may fill gaps, per use, off by default. Plugins always get SRTM.
 - Lookups never block: they answer "downloading", and are asked again later. No height is shown as
   0: unknown is unknown.
-- The app reads heights through `HeightSource` (`src/heights.rs`), which also feeds the 3D view from
+- The app reads heights through `HeightSource` (`crates/ui/mcs-render/src/heights.rs`), which also feeds the 3D view from
   Terrarium tiles.
 - Memory: an LRU with the user's limit (`terrain.memoryMb`).
 
