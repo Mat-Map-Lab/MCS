@@ -401,7 +401,7 @@ impl App {
     /// The vehicle's firmware and board after MCS's own version, as Mission Planner has them.
     fn title(&mut self, ctx: &egui::Context) {
         let v = selected(self.snapshot.as_ref(), self.selected);
-        let app = format!("MCS - Mission Control System V{}{} (native)", about::VERSION, about::commit());
+        let app = format!("MCS - Mission Control System V{}{}", about::VERSION, about::commit());
         let title = vehicle_ident(v).map_or(app.clone(), |i| format!("{app} - {i}"));
         if title != self.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));

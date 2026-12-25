@@ -256,7 +256,7 @@ pub fn install() {
     }
     log_panics();
     log::info!(
-        "MCS native {} starting ({} {})",
+        "MCS {} starting ({} {})",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH

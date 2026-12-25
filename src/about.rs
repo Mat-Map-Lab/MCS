@@ -41,7 +41,7 @@ pub fn ui(ctx: &Context) {
             let head = |s: &str| RichText::new(s.to_string()).color(t.text_muted);
             ui.label(head("Version"));
             ui.horizontal(|ui| {
-                ui.label(format!("{VERSION} (native)"));
+                ui.label(VERSION);
                 match option_env!("MCS_COMMIT") {
                     Some(c) => link(ui, &format!("commit {}", c.get(..7).unwrap_or(c)), &format!("{REPO}/commit/{c}")),
                     None => {
