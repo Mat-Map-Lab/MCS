@@ -1388,6 +1388,7 @@ impl Table {
                 // Taken already: leaving the field doesn't take it again.
                 e.initial.clone_from(&e.text);
                 e.typed = false;
+                units::select_all(ui.ctx(), e.id);
             }
         }
     }
@@ -1425,12 +1426,6 @@ impl Table {
             let back = i.consume_key(egui::Modifiers::SHIFT, egui::Key::Tab);
             (back || i.consume_key(egui::Modifiers::NONE, egui::Key::Tab)).then_some(back)
         });
-        if e.new {
-            let all = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(e.text.chars().count()));
-            let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
-            state.cursor.set_char_range(Some(all));
-            state.store(ui.ctx(), id);
-        }
         let hint = match e.format {
             Some(Format::Dms) => r#"41°51'33.8"N 87°36'30.6"W"#,
             Some(Format::Utm) => "16T 449494 4634344",
@@ -1450,6 +1445,7 @@ impl Table {
         }
         if std::mem::take(&mut e.new) {
             response.request_focus();
+            units::select_all(ui.ctx(), id);
             return;
         }
         if let Some(back) = tab {

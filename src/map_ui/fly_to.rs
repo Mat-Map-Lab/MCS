@@ -153,7 +153,7 @@ impl AskAlt {
                 self.opened = true;
                 if !self.focused {
                     r.request_focus();
-                    super::jump::select_all(ctx, r.id);
+                    crate::units::select_all(ctx, r.id);
                     self.focused = r.has_focus();
                 }
                 egui::ComboBox::from_id_salt("fly frame")

@@ -119,6 +119,9 @@ impl Number<'_> {
             empty: self.empty.unwrap_or_default(),
         };
         let (r, mut new) = cell.ui(ui, |text| parse(text, self.valid));
+        if r.gained_focus() {
+            crate::units::select_all(ui.ctx(), self.id);
+        }
         if self.empty.is_none() {
             new = new.filter(Option::is_some);
         }

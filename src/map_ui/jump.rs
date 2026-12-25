@@ -29,7 +29,7 @@ impl Jump {
             let r = ui.add(edit);
             if first {
                 r.request_focus();
-                select_all(ctx, r.id);
+                crate::units::select_all(ctx, r.id);
             }
             *wrong &= !r.changed();
             if *wrong {
@@ -56,12 +56,4 @@ impl Jump {
         }
         (!(cancel || answer.should_close()), None)
     }
-}
-
-/// Typing then replaces what is there.
-pub fn select_all(ctx: &egui::Context, id: egui::Id) {
-    use egui::text::{CCursor, CCursorRange};
-    let mut s = egui::TextEdit::load_state(ctx, id).unwrap_or_default();
-    s.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(1000))));
-    s.store(ctx, id);
 }

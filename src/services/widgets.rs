@@ -45,7 +45,11 @@ pub fn draft(ui: &mut Ui, salt: impl egui::AsIdSalt, value: &str, width: f32, hi
 /// A number typed in full, taken like [`draft`]; not a number: the old one stays.
 pub fn number(ui: &mut Ui, salt: impl egui::AsIdSalt, value: f64, width: f32) -> Option<f64> {
     let shown = mcs_logic::model::js_number_text(value);
-    let text = draft(ui, salt, &shown, width, "").1?;
+    let (r, text) = draft(ui, salt, &shown, width, "");
+    if r.gained_focus() {
+        crate::units::select_all(ui.ctx(), r.id);
+    }
+    let text = text?;
     text.trim().replace(',', ".").parse::<f64>().ok().filter(|n| n.is_finite())
 }
 

@@ -304,6 +304,9 @@ impl Input {
         let mut r = ui.add(field);
         // Its own mark is each letter typed.
         r.flags.remove(egui::response::Flags::CHANGED);
+        if r.gained_focus() {
+            select_all(ui.ctx(), id);
+        }
         if r.has_focus() {
             let mut new = None;
             if let Some((step, scaled)) = self.wheel.filter(|_| r.contains_pointer()) {
@@ -316,6 +319,7 @@ impl Input {
                     let v = self.q.map_or(to, |q| units.to_si(q, to)).clamp(self.range.0, self.range.1);
                     text = trimmed(convert(v), self.decimals);
                     new = Some(v);
+                    select_all(ui.ctx(), id);
                     ui.ctx().request_repaint();
                 }
             }
@@ -338,6 +342,15 @@ impl Input {
         };
         (r, new)
     }
+}
+
+/// All of a text field selected: typing then replaces what is there. Call it after the field was
+/// drawn and has the focus; a selection made before is dropped.
+pub fn select_all(ctx: &egui::Context, id: egui::Id) {
+    use egui::text::{CCursor, CCursorRange};
+    let mut s = egui::TextEdit::load_state(ctx, id).unwrap_or_default();
+    s.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(1000))));
+    s.store(ctx, id);
 }
 
 /// This frame's ticks of the mouse wheel (up?), taken from the page: it doesn't scroll.
@@ -441,5 +454,40 @@ mod tests {
         assert!(!frame(vec![all, Event::Text("300".into())], false).0, "not while typing");
         let (changed, now) = frame(vec![press(K::Enter)], false);
         assert!(changed && (now - 91.44).abs() < 1e-9, "{now}");
+    }
+    #[test]
+    fn a_field_clicked_is_typed_over() {
+        let ctx = egui::Context::default();
+        let (mut v, mut at, mut time) = (100.0, egui::Pos2::ZERO, 0.0);
+        let mut frame = |make: &dyn Fn(egui::Pos2) -> Vec<Event>| {
+            time += 0.02;
+            let input = RawInput {
+                time: Some(time),
+                events: make(at),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| at = Input::plain().ui(ui, "n", &mut v).rect.center());
+            out.textures_delta.clear();
+            v
+        };
+        let button = |pos, pressed| Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        frame(&|_| vec![]);
+        frame(&|at| vec![Event::PointerMoved(at)]);
+        frame(&|at| vec![button(at, true)]);
+        frame(&|at| vec![button(at, false)]);
+        frame(&|_| vec![Event::Text("7".into())]);
+        let enter = Event::Key {
+            key: K::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        assert_eq!(frame(&|_| vec![enter.clone()]), 7.0);
     }
 }
