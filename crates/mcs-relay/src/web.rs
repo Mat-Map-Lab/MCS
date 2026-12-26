@@ -286,7 +286,11 @@ impl Request {
         self.header("accept-encoding").is_some_and(|all| {
             all.split(',').any(|one| {
                 let (name, q) = one.split_once(';').unwrap_or((one, ""));
-                let q = q.trim().strip_prefix("q=").and_then(|q| q.parse::<f32>().ok());
+                let q = q
+                    .trim()
+                    .strip_prefix(['q', 'Q'])
+                    .and_then(|q| q.strip_prefix('='))
+                    .and_then(|q| q.parse::<f32>().ok());
                 name.trim().eq_ignore_ascii_case("br") && q != Some(0.0)
             })
         })
@@ -678,7 +682,7 @@ mod tests {
             Request::parse(raw.as_bytes()).unwrap().unwrap().takes_brotli()
         };
         assert!(takes("gzip, deflate, br, zstd") && takes("br;q=0.5"));
-        assert!(!takes("gzip, deflate") && !takes("gzip, br;q=0"));
+        assert!(!takes("gzip, deflate") && !takes("gzip, br;q=0") && !takes("br;Q=0"));
         assert!(Request::parse(b"GET / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n").is_none());
     }
 }
