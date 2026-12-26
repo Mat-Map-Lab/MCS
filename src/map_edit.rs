@@ -178,6 +178,8 @@ enum Drag {
         corner: usize,
         off: LatLon,
         last: Option<LatLon>,
+        /// The mission's revision the corner's number is of: undone or loaded meanwhile, the drag ends.
+        of: u64,
     },
     Station(u32, LatLon),
     Runway(u32, End, LatLon),
@@ -269,10 +271,8 @@ impl MissionLayer {
         self.lists
             .update(self.editing, shown.lists, s.vehicle, s.read, plan, a.revision, &|n| a.param(n));
         let mut more = false;
-        for (i, (p, a)) in [(s.vehicle, s.of_vehicle), (plan, s.of_plan)].into_iter().enumerate() {
-            let theirs = i == 0;
+        for ((p, a, theirs), l) in [(s.vehicle, s.of_vehicle, true), (plan, s.of_plan, false)].into_iter().zip(&mut self.layers) {
             let lists = self.lists.of(theirs);
-            let l = &mut self.layers[i];
             l.emphasis = lists.map(|x| x.1);
             [l.show.mission, l.show.fence, l.show.rally] = lists.map(|x| x.0);
             (l.show.surveys, l.show.gcs, l.show.overlays) = (!theirs && shown.surveys, !theirs && shown.gcs, !theirs && shown.overlays);
@@ -370,21 +370,21 @@ impl MissionLayer {
     /// Each leg's `+`, halfway along it: not inside a survey, whose rows come from its settings.
     fn leg_plusses(&mut self, plan: &Plan, a: &Analysis) {
         let survey = |h: Hit| match h {
-            Hit::Row(r) => plan.rows()[r].survey,
+            Hit::Row(r) => plan.rows().get(r).and_then(|r| r.survey),
             _ => None,
         };
-        for w in self.grips.windows(2) {
-            let Hit::Row(row) = w[1].hit else { continue };
-            if survey(w[0].hit).is_some() && survey(w[0].hit) == survey(w[1].hit) {
+        for [from, to] in self.grips.array_windows() {
+            let Hit::Row(row) = to.hit else { continue };
+            if survey(from.hit).is_some() && survey(from.hit) == survey(to.hit) {
                 continue;
             }
-            let line = leg_points(w[0].at, w[1].at, a.curves.get(&row).map(Vec::as_slice));
+            let line = leg_points(from.at, to.at, a.curves.get(&row).map(Vec::as_slice));
             let Some((middle, _)) = along_line(&line, 0.5) else { continue };
             self.plusses.push(Plus {
                 hit: Hit::Plus(row),
                 world: world(middle.0, middle.1),
-                alt: (w[0].alt + w[1].alt) / 2.0,
-                ends: [(w[0].world, w[0].alt), (w[1].world, w[1].alt)],
+                alt: (from.alt + to.alt) / 2.0,
+                ends: [(from.world, from.alt), (to.world, to.alt)],
             });
         }
     }
@@ -404,27 +404,25 @@ impl MissionLayer {
         };
         let show = self.layers[1].show;
         if show.fence {
-            let rows = plan.doc(MissionKind::Fence).rows();
             let mut start = 0;
-            for i in 0..rows.len() {
-                if i > 0 && rows[i].poly != rows[i - 1].poly {
-                    start = i;
+            for part in plan.doc(MissionKind::Fence).rows().chunk_by(|a, b| a.poly == b.poly) {
+                let next = part.iter().cycle().skip(1);
+                for (k, (a, b)) in part.iter().zip(next).enumerate().filter(|(_, (a, _))| a.poly.is_some()) {
+                    // Closed only once it is an area.
+                    if k + 1 < part.len() || k >= 2 {
+                        edge(Hit::FencePlus(start + k), a.at(), b.at());
+                    }
                 }
-                let ends = rows[i].poly.is_some() && rows.get(i + 1).is_none_or(|n| n.poly != rows[i].poly);
-                let next = if ends { start } else { i + 1 };
-                // Closed only once it is an area.
-                if rows[i].poly.is_some() && (!ends || i - start >= 2) {
-                    edge(Hit::FencePlus(i), rows[i].at(), rows[next].at());
-                }
+                start += part.len();
             }
         }
         let survey = plan.survey.and_then(|id| plan.survey_of(id));
         if let Some(v) = survey.filter(|v| show.surveys && v.circle.is_none()) {
             let p: Vec<LatLon> = survey_handles(v).iter().map(|p| (p[0], p[1])).collect();
             let closed = v.line.is_none() && p.len() >= 3;
-            for i in 0..p.len() {
+            for (i, (a, b)) in p.iter().zip(p.iter().cycle().skip(1)).enumerate() {
                 if i + 1 < p.len() || closed {
-                    edge(Hit::SurveyPlus(v.id, i), p[i], p[(i + 1) % p.len()]);
+                    edge(Hit::SurveyPlus(v.id, i), *a, *b);
                 }
             }
         }
@@ -623,6 +621,7 @@ impl MissionLayer {
                     corner: after + 1,
                     off: none,
                     last: None,
+                    of: plan.doc(MissionKind::Mission).revision,
                 })
             }
             _ => None,
@@ -676,7 +675,14 @@ impl MissionLayer {
             }
             Hit::Survey(id, corner) => {
                 show_list(plan, Mode::Survey);
-                Some(Drag::Survey { id, corner, off, last: None })
+                let of = plan.doc(MissionKind::Mission).revision;
+                Some(Drag::Survey {
+                    id,
+                    corner,
+                    off,
+                    last: None,
+                    of,
+                })
             }
             Hit::Station(id) => {
                 show_list(plan, Mode::Gcs);
@@ -715,7 +721,7 @@ impl MissionLayer {
             }
             Drag::Radius(uid) => {
                 let doc = plan.doc(MissionKind::Fence);
-                let center = doc.row_of(*uid).map(|i| doc.rows()[i].at());
+                let center = doc.row_of(*uid).and_then(|i| doc.rows().get(i)).map(|r| r.at());
                 if let Some((c, at)) = center.zip(ground) {
                     // Whole meters, tenths for a small one.
                     let r = distance_m(c, at).max(1.0);
@@ -723,7 +729,11 @@ impl MissionLayer {
                     plan.update(MissionKind::Fence, *uid, Some(live), |it| it.param1 = r);
                 }
             }
-            Drag::Survey { id, corner, off, last } => {
+            Drag::Survey { id, corner, off, last, of } => {
+                if plan.doc(MissionKind::Mission).revision != *of {
+                    self.drag = None;
+                    return;
+                }
                 *last = to(off).or(*last);
                 let long = plan.rows().iter().filter(|r| r.survey == Some(*id)).count() > LIVE_POINTS;
                 // One of many waypoints is made again only when let go.
@@ -731,6 +741,7 @@ impl MissionLayer {
                     plan.edit_survey(*id, Some(live), |v| {
                         survey_rows::move_handle(v, *corner, [at.0, at.1]);
                     });
+                    *of = plan.doc(MissionKind::Mission).revision;
                 }
             }
             Drag::Station(id, off) => {
@@ -781,10 +792,9 @@ impl MissionLayer {
                 plan.select_many(k, uids, true);
             }
         }
-        let n = plan.selected_counts();
-        let most = (0..3).rev().max_by_key(|i| n[*i]).unwrap_or(0);
-        if n[most] > 0 {
-            show_list(plan, KINDS[most].into());
+        let most = KINDS.into_iter().zip(plan.selected_counts()).rev().max_by_key(|(_, n)| *n);
+        if let Some((k, _)) = most.filter(|(_, n)| *n > 0) {
+            show_list(plan, k.into());
         }
     }
 
@@ -869,7 +879,7 @@ impl MissionLayer {
 pub fn select_leg(plan: &mut Plan, row: usize, add: bool) {
     let path = plan.path();
     let Some(k) = path.iter().position(|p| p.row == Some(row)) else { return };
-    let ends = path[k.saturating_sub(1)..=k].iter().filter_map(|p| p.row);
+    let ends = path.get(k.saturating_sub(1)..=k).into_iter().flatten().filter_map(|p| p.row);
     let uids: Vec<Uid> = ends.map(|r| plan.uid(r)).collect();
     let only = uids.first().copied().filter(|_| uids.len() == 1 && !add);
     plan.select_many(MissionKind::Mission, uids, add);
@@ -884,7 +894,7 @@ fn waypoints(plan: &Plan, three_d: bool, ground: &dyn Fn(f64, f64) -> Option<f64
             return 0.0;
         }
         let own = match row {
-            Some(r) => plan.alt_drawn(&plan.rows()[r].item, ground),
+            Some(r) => plan.rows().get(r).and_then(|r| plan.alt_drawn(&r.item, ground)),
             None => plan.home().map(|h| h.z).filter(|z| *z != 0.0),
         };
         own.or_else(|| ground(at.0, at.1)).unwrap_or(0.0)
@@ -964,11 +974,50 @@ fn outline(painter: &Painter, points: Vec<Pos2>) {
 /// Whether a point is inside a loop drawn on the screen.
 fn inside(line: &[Pos2], p: Pos2) -> bool {
     let mut odd = false;
-    for i in 0..line.len() {
-        let (a, b) = (line[i], line[(i + 1) % line.len()]);
+    for (a, b) in line.iter().zip(line.iter().cycle().skip(1)) {
         if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
             odd = !odd;
         }
     }
     odd
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The corner a drag put in is undone while it is held: the drag ends, and moves no other one.
+    #[test]
+    fn a_corners_drag_ends_when_the_plan_changes_meanwhile() {
+        let mut plan = Plan::default();
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        let v = survey_rows::new_survey(plan.surveys(), area.clone(), 100.0, 3);
+        let id = v.id;
+        plan.edit_surveys(None, |all| all.push(v));
+        let drag = Drag::Survey {
+            id,
+            corner: 1,
+            off: (0.0, 0.0),
+            last: None,
+            of: plan.doc(MissionKind::Mission).revision,
+        };
+        let mut layer = MissionLayer {
+            drag: Some(drag),
+            ..Default::default()
+        };
+        let mut to = |plan: &mut Plan, lat: f64| {
+            let space = Space {
+                rect: Rect::EVERYTHING,
+                screen: &|_, _| None,
+                ground: &|_| Some((lat, -87.003)),
+            };
+            layer.dragged(plan, &space, Pos2::ZERO, false, false);
+        };
+        to(&mut plan, 41.099);
+        to(&mut plan, 41.098);
+        assert_eq!(plan.surveys()[0].area[1], [41.098, -87.003], "its own changes don't end it");
+        plan.undo(MissionKind::Mission);
+        to(&mut plan, 41.097);
+        assert_eq!(plan.surveys()[0].area, area);
+    }
 }

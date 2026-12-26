@@ -267,8 +267,9 @@ fn colors(ui: &mut Ui, now: &Named) {
     let (t, mut new) = (now.theme(), now.theme());
     let columns = ((ui.available_width() / 276.0) as usize).max(1);
     for group in VARS.chunk_by(|a, b| a.group == b.group) {
+        let Some(first) = group.first() else { continue };
         ui.add_space(10.0);
-        ui.label(RichText::new(group[0].group).font(theme::semibold(t.font_size)));
+        ui.label(RichText::new(first.group).font(theme::semibold(t.font_size)));
         crate::setup_screen::rule(ui);
         for line in group.chunks(columns) {
             ui.horizontal(|ui| {

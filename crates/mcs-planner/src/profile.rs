@@ -55,9 +55,9 @@ pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine],
     }
     let mut s0 = 0.0;
     for v in flown_visits(home, rows, jumps, loiters, vehicle) {
-        let it = &rows[v.to].item;
+        let Some(it) = rows.get(v.to).map(|r| &r.item) else { continue };
         // Home counts as on the ground (the vehicle takes off from it).
-        let from_ground = v.from.is_none_or(|f| is_ground_end(rows[f].item.command));
+        let from_ground = v.from.is_none_or(|f| rows.get(f).is_some_and(|r| is_ground_end(r.item.command)));
         let slope_drop = match v.rtl {
             true => !v.b.hold && v.b.frame != TERRAIN,
             false => !is_ground_end(it.command) && !from_ground && it.frame != TERRAIN,
@@ -162,21 +162,24 @@ fn route_ground(legs: &[RouteLeg], ground: &dyn Fn(LatLon) -> GroundAt, near: &d
         }
     };
     let known: Vec<Option<f64>> = samples.iter().enumerate().map(&mut look).collect();
+    let height = |k: usize| Some((samples.get(k)?.0, (*known.get(k)?)?));
     let mut out = known.clone();
     // The known samples either side of each pending one; both only ever move forward.
     let (mut before, mut after, mut seen) = (None, 0, 0);
     for n in pending {
         while seen < n {
-            before = known[seen].map(|h| (samples[seen].0, h)).or(before);
+            before = height(seen).or(before);
             seen += 1;
         }
         after = after.max(n);
-        while after < known.len() && known[after].is_none() {
+        while known.get(after) == Some(&None) {
             after += 1;
         }
-        let next = known.get(after).copied().flatten().map(|h| (samples[after].0, h));
-        out[n] = match (before, next) {
-            (Some((s0, h0)), Some((s1, h1))) if s1 > s0 => Some(h0 + (h1 - h0) * (samples[n].0 - s0) / (s1 - s0)),
+        let (Some(out), Some((s, _))) = (out.get_mut(n), samples.get(n)) else {
+            continue;
+        };
+        *out = match (before, height(after)) {
+            (Some((s0, h0)), Some((s1, h1))) if s1 > s0 => Some(h0 + (h1 - h0) * (s - s0) / (s1 - s0)),
             (a, b) => a.or(b).map(|(_, h)| h),
         };
     }
@@ -194,10 +197,9 @@ pub fn route_profile(
 ) -> RouteProfile {
     let (g, status) = route_ground(&legs, ground, near);
     let mut points: Vec<ProfilePoint> = Vec::with_capacity(g.len());
-    let mut from = 0;
+    let mut g = g.into_iter();
     for (li, leg) in legs.iter().enumerate() {
-        let lg = &g[from..from + leg.samples.len()];
-        from += leg.samples.len();
+        let lg: Vec<Option<f64>> = leg.samples.iter().map(|_| g.next().flatten()).collect();
         // A held approach is flown at its start's altitude: only the ground there matters.
         let placed = match leg.b.hold {
             true => leg.a.frame != TERRAIN || lg.first().is_some_and(Option::is_some),
@@ -216,15 +218,15 @@ pub fn route_profile(
         // A leg's first sample is the last one's end: kept only for the first leg, or where the
         // altitude jumps there (a plane taking a small descent at once): a step, not a slope.
         let prev = points.last().map(|p| p.alt);
-        for (k, q) in leg.samples.iter().enumerate() {
-            let alt = z.as_ref().map(|z| z[k]);
+        for (k, (q, ground)) in leg.samples.iter().zip(lg).enumerate() {
+            let alt = z.as_ref().and_then(|z| z.get(k).copied());
             if k == 0 && prev.is_some_and(|p| p.zip(alt).is_none_or(|(p, a)| (a - p).abs() < 1e-6)) {
                 continue;
             }
             points.push(ProfilePoint {
                 s: leg.s0 + q.s,
                 at: q.at,
-                ground: lg[k],
+                ground,
                 alt,
                 leg: li,
             });
@@ -245,7 +247,7 @@ pub fn route_profile(
     };
     // A loiter's waypoint is where the leg in reaches it; its turn is to the leg leaving the circle.
     for (li, leg) in legs.iter().enumerate().filter(|(_, l)| !l.lap) {
-        let next = legs[li + 1..].iter().find(|l| !l.lap);
+        let next = legs.iter().skip(li + 1).find(|l| !l.lap);
         waypoints.push(ProfileWaypoint {
             row: Some(leg.to),
             s: leg.s0 + leg.length(),
@@ -275,41 +277,45 @@ impl RouteProfile {
     pub fn climb_angles(&self) -> Vec<Option<f64>> {
         let pts = &self.points;
         let mut out = vec![None; pts.len()];
+        let known = |k: usize| pts.get(k).filter(|p| p.alt.is_some());
         let mut end = 0;
         for (li, leg) in self.legs.iter().enumerate() {
+            let ours = |k: usize| pts.get(k).is_some_and(|p| p.leg == li);
             // From its own first point where the altitude steps there, else the last one's end.
             let mut start = end;
-            let next_is_ours = pts.get(start + 1).is_some_and(|p| p.leg == li && p.s == pts[start].s);
-            if next_is_ours && pts[start].leg != li {
+            let steps = pts.get(start).zip(pts.get(start + 1)).is_some_and(|(p, next)| next.s == p.s);
+            if steps && ours(start + 1) && !ours(start) {
                 start += 1;
             }
             end = start;
-            while pts.get(end + 1).is_some_and(|p| p.leg == li) {
+            while ours(end + 1) {
                 end += 1;
             }
             if !leg.sloped || pts.is_empty() {
                 continue;
             }
             let half = SLOPE_WINDOW_M / 2.0;
-            for k in if pts[start].leg == li { start } else { start + 1 }..=end {
-                let Some(_) = pts[k].alt else { continue };
-                let (mut i, mut j) = (k, k);
-                while i > start && pts[i - 1].alt.is_some() && pts[k].s - pts[i - 1].s <= half {
-                    i -= 1;
+            for k in if ours(start) { start } else { start + 1 }..=end {
+                let (Some(p), Some(out)) = (known(k), out.get_mut(k)) else { continue };
+                let before = |i: usize| i.checked_sub(1).filter(|i| *i >= start).and_then(|i| Some((i, known(i)?)));
+                let after = |j: usize| Some(j + 1).filter(|j| *j <= end).and_then(|j| Some((j, known(j)?)));
+                let (mut from, mut to) = ((k, p), (k, p));
+                while let Some(q) = before(from.0).filter(|q| p.s - q.1.s <= half) {
+                    from = q;
                 }
-                while j < end && pts[j + 1].alt.is_some() && pts[j + 1].s - pts[k].s <= half {
-                    j += 1;
+                while let Some(q) = after(to.0).filter(|q| q.1.s - p.s <= half) {
+                    to = q;
                 }
                 // Samples farther apart than the window (a long leg's): the neighbor.
-                if i == j {
-                    if i > start && pts[i - 1].alt.is_some() {
-                        i -= 1;
-                    } else if j < end && pts[j + 1].alt.is_some() {
-                        j += 1;
+                if from.0 == to.0 {
+                    if let Some(q) = before(k) {
+                        from = q;
+                    } else if let Some(q) = after(k) {
+                        to = q;
                     }
                 }
-                let ds = pts[j].s - pts[i].s;
-                out[k] = pts[j].alt.zip(pts[i].alt).filter(|_| ds > 0.0).map(|(b, a)| (b - a).atan2(ds).to_degrees());
+                let ds = to.1.s - from.1.s;
+                *out = to.1.alt.zip(from.1.alt).filter(|_| ds > 0.0).map(|(b, a)| (b - a).atan2(ds).to_degrees());
             }
         }
         out

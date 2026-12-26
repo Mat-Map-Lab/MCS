@@ -285,8 +285,8 @@ fn link_severity(bin: &mut [ReviewText], tlog: &[TlogText]) -> usize {
     let (mut next, mut matched) = (0, 0);
     for t in bin.iter_mut().filter(|t| t.severity.is_none()) {
         let end = (next + LINK_LOOKAHEAD).min(tlog.len());
-        if let Some(j) = (next..end).find(|&j| tlog[j].text == t.text) {
-            t.severity = Some(tlog[j].severity);
+        if let Some((j, same)) = tlog.iter().enumerate().take(end).skip(next).find(|(_, x)| x.text == t.text) {
+            t.severity = Some(same.severity);
             next = j + 1;
             matched += 1;
         }
@@ -416,9 +416,9 @@ const TLOG_TAIL: u64 = 64 << 10;
 /// The stretch may start mid-record, so every place is tried.
 fn last_record_time(buf: &[u8], from: u64) -> Option<u64> {
     const DAY_US: u64 = 86_400_000_000;
-    (0..buf.len().saturating_sub(8))
-        .filter(|&i| matches!(buf[i + 8], 0xFD | 0xFE))
-        .map(|i| u64::from_be_bytes(buf[i..i + 8].try_into().unwrap()))
+    buf.array_windows::<9>()
+        .filter(|w| matches!(w[8], 0xFD | 0xFE))
+        .map(|[time @ .., _]| u64::from_be_bytes(*time))
         .filter(|&t| t >= from && t - from <= DAY_US)
         .max()
 }

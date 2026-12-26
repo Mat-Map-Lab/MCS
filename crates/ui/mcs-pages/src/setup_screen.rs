@@ -12,8 +12,8 @@
 //! Another screen makes its own [`SetupScreen`] with its groups. For the look of what is on a
 //! page: [`section`], [`note`], [`check`], [`choice`], [`status`].
 
-use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::Instant;
 
 use egui::{self, Align, Color32, CornerRadius, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 use mcs_vehicle::hub::Snapshot;
@@ -24,6 +24,8 @@ use crate::messages::Messages;
 use crate::params::{Params, View};
 use mcs_platform::settings::Key;
 use mcs_ui::theme;
+use mcs_ui::toast;
+use mcs_ui::tries::{Tries, in_its_place, restarted};
 
 /// What a program lends its pages beyond what all have, by its own types: MCS lends SETTINGS its
 /// services and its dock. VEHICLE's pages get `()`: nothing.
@@ -163,8 +165,8 @@ pub struct SetupScreen<L: Lends = ()> {
     current: Key<String>,
     pub groups: Vec<Group<L>>,
     find: String,
-    /// Pages that broke, until opened again.
-    failed: BTreeSet<&'static str>,
+    /// Pages that broke: tried again by themselves, or when opened again.
+    failed: Tries<&'static str>,
 }
 
 /// 0 best; None: not found. Every word is somewhere, the name before the rest.
@@ -190,7 +192,7 @@ impl<L: Lends> SetupScreen<L> {
             current,
             groups: groups.into_iter().filter(|g| !g.pages.is_empty()).collect(),
             find: String::new(),
-            failed: BTreeSet::new(),
+            failed: Tries::default(),
         }
     }
 
@@ -306,8 +308,12 @@ impl<L: Lends> SetupScreen<L> {
         });
         let line = ui.cursor().top();
         ui.painter().hline(ui.max_rect().x_range(), line - 0.5, Stroke::new(1.0, t.border));
-        if self.failed.contains(current) {
-            ui.centered_and_justified(|ui| ui.label("This page stopped working. Choose it again to reopen it."));
+        let (name, frame) = (format!("The {} page", p.label), ui.ctx().cumulative_frame_nr());
+        if !self.failed.may_run(&current, Instant::now(), frame) {
+            if in_its_place(ui, &name, self.failed.is_off(&current)) {
+                self.failed.forget(&current);
+                ui.ctx().request_repaint();
+            }
             return;
         }
         let scrolls = p.body.scrolls();
@@ -326,7 +332,13 @@ impl<L: Lends> SetupScreen<L> {
         }));
         if drawn.is_err() {
             log::error!("the {current} page panicked");
-            self.failed.insert(current);
+            egui::Popup::close_all(ui.ctx());
+            if let Some(wait) = self.failed.failed(current, Instant::now(), frame) {
+                toast::bad(ui.ctx(), restarted(&name, false, wait));
+                ui.ctx().request_repaint_after(wait);
+            } else {
+                ui.ctx().request_repaint();
+            }
         }
     }
 }
@@ -433,7 +445,11 @@ fn described(ui: &mut Ui, mark: impl egui::Widget, title: &str, about: &str) -> 
             let text = ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.add_space(3.0);
-                let size = ui.style().text_styles[&egui::TextStyle::Body].size;
+                let size = ui
+                    .style()
+                    .text_styles
+                    .get(&egui::TextStyle::Body)
+                    .map_or(theme::of(ui.ctx()).font_size, |f| f.size);
                 let name = egui::Label::new(RichText::new(title).font(theme::bold(size))).selectable(false);
                 ui.add(name);
                 if !about.is_empty() {

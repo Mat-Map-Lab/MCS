@@ -64,13 +64,15 @@ pub fn survey_in(min_duration_s: u32, accuracy_m: f64) -> Vec<u8> {
 /// longitude: it is what a survey-in gives, so a saved survey goes back exactly.
 pub fn fixed(pos: [f64; 3], accuracy_m: f64) -> Vec<u8> {
     let mut p = tmode3(2);
-    for (i, v) in pos.iter().enumerate() {
-        // cm in ecefX (I4) plus 0.1 mm in ecefXHP (I1, -99..99): value = cm + HP / 100.
+    // cm in ecefX (I4) plus 0.1 mm in ecefXHP (I1, -99..99): value = cm + HP / 100.
+    let [(x, x_hp), (y, y_hp), (z, z_hp)] = pos.map(|v| {
         let tenths = (v * 10_000.0).round() as i64;
-        let (cm, hp) = (tenths / 100, tenths % 100);
-        p[4 + 4 * i..8 + 4 * i].copy_from_slice(&(cm as i32).to_le_bytes());
-        p[16 + i] = hp as i8 as u8;
-    }
+        (((tenths / 100) as i32).to_le_bytes(), (tenths % 100) as i8 as u8)
+    });
+    p[4..8].copy_from_slice(&x);
+    p[8..12].copy_from_slice(&y);
+    p[12..16].copy_from_slice(&z);
+    p[16..19].copy_from_slice(&[x_hp, y_hp, z_hp]);
     p[20..24].copy_from_slice(&tenths_of_mm(accuracy_m).to_le_bytes());
     ubx_frame(CLASS_CFG, CFG_TMODE3, &p)
 }
@@ -107,19 +109,21 @@ pub struct SurveyIn {
     pub active: bool,
 }
 
+fn four(b: &[u8], at: usize) -> Option<[u8; 4]> {
+    b.get(at..at + 4)?.try_into().ok()
+}
+
 pub fn parse_survey_in(payload: &[u8]) -> Option<SurveyIn> {
-    if payload.len() < 40 {
-        return None;
-    }
-    let u4 = |o: usize| u32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
-    let i4 = |o: usize| i32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
+    let payload = payload.first_chunk::<40>()?;
+    let u4 = |o: usize| four(payload, o).map(u32::from_le_bytes);
+    let i4 = |o: usize| four(payload, o).map(i32::from_le_bytes);
     // meanX (cm) + 0.01 * meanXHP (0.1 mm).
-    let axis = |i: usize| (i4(12 + 4 * i) as f64 + 0.01 * payload[24 + i] as i8 as f64) / 100.0;
+    let axis = |i: usize| Some((i4(12 + 4 * i)? as f64 + 0.01 * *payload.get(24 + i)? as i8 as f64) / 100.0);
     Some(SurveyIn {
-        duration_s: u4(8),
-        mean: [axis(0), axis(1), axis(2)],
-        accuracy_m: u4(28) as f64 / 10_000.0,
-        observations: u4(32),
+        duration_s: u4(8)?,
+        mean: [axis(0)?, axis(1)?, axis(2)?],
+        accuracy_m: u4(28)? as f64 / 10_000.0,
+        observations: u4(32)?,
         valid: payload[36] == 1,
         active: payload[37] == 1,
     })
@@ -145,24 +149,22 @@ pub struct Pvt {
 
 /// None when the message is short or flags3's invalidLlh says the position isn't valid.
 pub fn parse_pvt(payload: &[u8]) -> Option<Pvt> {
-    if payload.len() < 92 {
-        return None;
-    }
-    let u4 = |o: usize| u32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
-    let i4 = |o: usize| i32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
+    let payload = payload.first_chunk::<92>()?;
+    let u4 = |o: usize| four(payload, o).map(u32::from_le_bytes);
+    let i4 = |o: usize| four(payload, o).map(i32::from_le_bytes);
     let flags3 = u16::from_le_bytes([payload[78], payload[79]]);
     if flags3 & 1 == 1 {
         return None;
     }
     Some(Pvt {
-        itow_ms: u4(0),
+        itow_ms: u4(0)?,
         fix_type: payload[20],
         fix_ok: payload[21] & 1 == 1,
         satellites: payload[23],
-        lon: i4(24) as f64 * 1e-7,
-        lat: i4(28) as f64 * 1e-7,
-        height_m: i4(32) as f64 / 1000.0,
-        h_acc_m: u4(40) as f64 / 1000.0,
+        lon: i4(24)? as f64 * 1e-7,
+        lat: i4(28)? as f64 * 1e-7,
+        height_m: i4(32)? as f64 / 1000.0,
+        h_acc_m: u4(40)? as f64 / 1000.0,
     })
 }
 

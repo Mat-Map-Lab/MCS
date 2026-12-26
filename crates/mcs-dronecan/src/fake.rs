@@ -4,7 +4,7 @@
 //! a node id, it first asks for one with dynamic node id allocation.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -96,10 +96,11 @@ struct Node {
 
 impl Node {
     fn send_msg(&mut self, name: &str, v: &Value) {
-        let ti = self.reg.index_of(name).unwrap();
-        let t = &self.reg.types[ti];
-        let payload = codec::encode(self.reg, ti, false, v, false);
-        let id = CanId::message(16, t.dtid.unwrap(), self.id);
+        let Some(ti) = self.reg.index_of(name) else { return };
+        let Ok(t) = self.reg.at(ti) else { return };
+        let Some(dtid) = t.dtid else { return };
+        let Ok(payload) = codec::encode(self.reg, ti, false, v, false) else { return };
+        let id = CanId::message(16, dtid, self.id);
         let id = if self.id == 0 {
             // Anonymous: discriminator from the payload's CRC, type id low 2 bits.
             CanId {
@@ -116,10 +117,13 @@ impl Node {
     }
 
     fn send_svc(&mut self, name: &str, request: bool, dest: u8, tid: u8, v: &Value) {
-        let ti = self.reg.index_of(name).unwrap();
-        let t = &self.reg.types[ti];
-        let payload = codec::encode(self.reg, ti, !request, v, false);
-        let id = CanId::service(16, t.dtid.unwrap() as u8, request, self.id, dest);
+        let Some(ti) = self.reg.index_of(name) else { return };
+        let Ok(t) = self.reg.at(ti) else { return };
+        let Some(dtid) = t.dtid else { return };
+        let Ok(payload) = codec::encode(self.reg, ti, !request, v, false) else {
+            return;
+        };
+        let id = CanId::service(16, dtid as u8, request, self.id, dest);
         for f in split(id.raw(), tid, &payload, t.crc_base) {
             let _ = self.port.send(&f);
         }
@@ -186,7 +190,7 @@ impl Node {
             }
             "uavcan.protocol.param.GetSet" => {
                 let pname = v.get("name").and_then(Value::as_text).unwrap_or_default();
-                let mut params = self.params.lock().unwrap();
+                let mut params = self.params.lock().unwrap_or_else(PoisonError::into_inner);
                 let idx = if pname.is_empty() {
                     v.get("index").and_then(Value::as_u64).map(|i| i as usize)
                 } else {
@@ -211,12 +215,12 @@ impl Node {
             }
             "uavcan.protocol.param.ExecuteOpcode" => {
                 let op = v.get("opcode").and_then(Value::as_u64).unwrap_or(9);
-                let mut l = self.log.lock().unwrap();
+                let mut l = self.log.lock().unwrap_or_else(PoisonError::into_inner);
                 match op {
                     0 => l.saved += 1,
                     1 => {
                         l.erased += 1;
-                        for p in self.params.lock().unwrap().iter_mut() {
+                        for p in self.params.lock().unwrap_or_else(PoisonError::into_inner).iter_mut() {
                             p.value = p.default.clone();
                         }
                     }
@@ -229,7 +233,7 @@ impl Node {
                 let ok = v.get("magic_number").and_then(Value::as_u64) == Some(super::session::RESTART_MAGIC);
                 self.send_svc(name, false, src, tid, &Value::record([("ok", Value::Bool(ok))]));
                 if ok {
-                    self.log.lock().unwrap().restarts += 1;
+                    self.log.lock().unwrap_or_else(PoisonError::into_inner).restarts += 1;
                     self.started = Instant::now();
                 }
             }
@@ -271,7 +275,7 @@ impl Node {
         if data.len() < 256 {
             let image = std::mem::take(got);
             self.crc = super::update::image_crc(&image).unwrap_or(0);
-            self.log.lock().unwrap().firmware = Some(image);
+            self.log.lock().unwrap_or_else(PoisonError::into_inner).firmware = Some(image);
             self.fw = None;
             self.mode = 0;
             self.started = Instant::now();
@@ -348,7 +352,7 @@ impl FakeNode {
                     let reg = n.reg;
                     let c = if t.id.service { reg.service(t.id.type_id) } else { reg.message(t.id.type_id) };
                     let Some(c) = c else { continue };
-                    let ti = reg.index_of(&c.full_name).unwrap();
+                    let Some(ti) = reg.index_of(&c.full_name) else { continue };
                     let Ok(p) = t.checked_payload(c.crc_base) else { continue };
                     let Ok(v) = codec::decode(reg, ti, t.id.service && !t.id.request, p, false) else {
                         continue;
@@ -361,10 +365,10 @@ impl FakeNode {
                         let given = v.get("node_id").and_then(Value::as_u64).unwrap_or(0) as u8;
                         if got.len() == 16 && given != 0 {
                             n.id = given;
-                            n.log.lock().unwrap().node_id = given;
+                            n.log.lock().unwrap_or_else(PoisonError::into_inner).node_id = given;
                         } else {
                             dna_stage = got.len();
-                            let part = &uid[got.len()..(got.len() + 6).min(16)];
+                            let part = uid.get(got.len()..(got.len() + 6).min(16)).unwrap_or_default();
                             let v = Value::record([
                                 ("node_id", Value::UInt(wanted as u64)),
                                 ("first_part_of_unique_id", Value::Bool(false)),

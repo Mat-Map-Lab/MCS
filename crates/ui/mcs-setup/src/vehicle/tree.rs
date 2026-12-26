@@ -12,6 +12,7 @@ use super::names::{self, Node};
 use mcs_pages::params::{CompareRow, FAVORITES, GROUPS, Params, View, groups, number};
 use mcs_platform::settings::Key;
 use mcs_ui::theme::{self, Theme};
+use mcs_ui::toast;
 
 /// As the user dragged it; None: as wide as its names.
 const TREE_WIDTH: Key<Option<f32>> = Key::new("params.treeWidth", || None);
@@ -46,7 +47,7 @@ pub struct ParamTree {
     rows_of: Option<(u64, Filter, Vec<String>, Vec<String>)>,
     selected: Option<String>,
     renaming: Option<Rename>,
-    found: Arc<Mutex<Option<Vec<CompareRow>>>>,
+    found: Arc<Mutex<Option<Compare>>>,
     compare: Option<Compare>,
 }
 
@@ -78,6 +79,8 @@ impl Rename {
 
 struct Compare {
     rows: Vec<CompareRow>,
+    /// The list compared with: another vehicle's, or read again, it no longer counts.
+    of: u64,
     take: BTreeSet<usize>,
 }
 
@@ -130,9 +133,11 @@ fn line_under(ui: &Ui) {
 
 impl ParamTree {
     pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View) {
-        if let Some(rows) = self.found.lock().unwrap_or_else(PoisonError::into_inner).take() {
-            let take = (0..rows.len()).filter(|i| rows[*i].current.is_some()).collect();
-            self.compare = Some(Compare { rows, take });
+        if let Some(found) = self.found.lock().unwrap_or_else(PoisonError::into_inner).take() {
+            self.compare = Some(found);
+        }
+        if self.compare.take_if(|c| c.of != p.list.generation).is_some() {
+            toast::warn(ui.ctx(), "The parameter list changed: compare the file again.");
         }
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         egui::Frame::new().inner_margin(Margin::symmetric(8, 6)).show(ui, |ui| {
@@ -205,7 +210,10 @@ impl ParamTree {
         }
         if button(ui, any && !busy, "Compare Params", "Compare with a .param file and pick values to take") {
             let found = self.found.clone();
-            params.ask_compare(move |rows| *found.lock().unwrap_or_else(PoisonError::into_inner) = Some(rows));
+            params.ask_compare(move |rows, of| {
+                let take = known(&rows);
+                *found.lock().unwrap_or_else(PoisonError::into_inner) = Some(Compare { rows, of, take });
+            });
         }
         let hint = "Save to the autopilot's permanent storage (ArduPilot already does this on every write)";
         if button(ui, p.from_link() && !busy, "Commit Params", hint) {
@@ -340,7 +348,7 @@ impl ParamTree {
                 .id_salt("prefixes")
                 .auto_shrink(false)
                 .show_rows(ui, TREE_ROW, rows.len(), |ui, seen| {
-                    for (n, depth) in &rows[seen] {
+                    for (n, depth) in rows.get(seen).unwrap_or_default() {
                         let mark = match (n.children.is_empty(), self.open.contains(&n.prefix)) {
                             (true, _) => "",
                             (_, true) => "▾",
@@ -420,7 +428,7 @@ impl ParamTree {
             let most = ui.ctx().content_rect().height() * 0.6;
             ScrollArea::vertical().max_height(most).show_rows(ui, 24.0, n, |ui, seen| {
                 for i in seen {
-                    let x = &c.rows[i];
+                    let Some(x) = c.rows.get(i) else { break };
                     let has = x.current.is_some();
                     let current = x.current.map_or("not on vehicle".into(), |v| number(v, false));
                     let color = if has { t.text } else { t.text_muted };
@@ -441,7 +449,7 @@ impl ParamTree {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if ui.button("All").clicked() {
-                    c.take = (0..n).filter(|i| c.rows[*i].current.is_some()).collect();
+                    c.take = known(&c.rows);
                 }
                 if ui.button("None").clicked() {
                     c.take.clear();
@@ -458,14 +466,19 @@ impl ParamTree {
             .inner
         });
         if r.inner.0 {
-            for i in &c.take {
-                params.set_pending(&c.rows[*i].name, c.rows[*i].file);
+            for x in c.take.iter().filter_map(|i| c.rows.get(*i)) {
+                params.set_pending(&x.name, x.file);
             }
         }
         if r.inner.0 || r.inner.1 || r.should_close() {
             self.compare = None;
         }
     }
+}
+
+/// The places of the rows that this vehicle has.
+fn known(rows: &[CompareRow]) -> BTreeSet<usize> {
+    rows.iter().enumerate().filter(|(_, r)| r.current.is_some()).map(|(i, _)| i).collect()
 }
 
 fn flatten<'a>(n: &'a Node, depth: usize, open: &BTreeSet<String>, out: &mut Vec<(&'a Node, usize)>) {

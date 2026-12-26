@@ -879,7 +879,8 @@ fn send(
     let mut target = target;
     let first = target.clone();
     let agent = if not_this_pc { outside_agent() } else { agent() };
-    for hop in 0..=MAX_REDIRECTS {
+    let mut hop = 0;
+    loop {
         let Some(authority) = authority_of(&target) else {
             return Err(NetError::BadUrl);
         };
@@ -946,6 +947,7 @@ fn send(
                 return refused(r);
             }
             target = next;
+            hop += 1;
             continue;
         }
         if status >= 300 {
@@ -963,7 +965,6 @@ fn send(
         resp.extensions_mut().insert(AnsweredBy(target));
         return Ok(resp);
     }
-    unreachable!("the last hop returns")
 }
 
 /// Redirects followed for one request.
@@ -976,18 +977,17 @@ fn resolve_location(base: &str, location: &str) -> Option<String> {
     if lower.starts_with("https://") || lower.starts_with("http://") {
         return Some(location.to_string());
     }
-    let scheme_end = base.find("://")? + 3;
-    let scheme = &base[..scheme_end - 3];
+    let (scheme, after) = base.split_once("://")?;
     if let Some(rest) = location.strip_prefix("//") {
         return Some(format!("{scheme}://{rest}"));
     }
-    let path_start = base[scheme_end..].find(['/', '?', '#']).map_or(base.len(), |i| scheme_end + i);
-    let origin = &base[..path_start];
+    let (host, after) = after.split_at_checked(after.find(['/', '?', '#']).unwrap_or(after.len()))?;
+    let origin = format!("{scheme}://{host}");
     if location.starts_with('/') {
         return Some(format!("{origin}{location}"));
     }
-    let path = base[path_start..].split(['?', '#']).next().unwrap_or("");
-    let dir = path.rfind('/').map_or("/", |i| &path[..=i]);
+    let path = after.split(['?', '#']).next().unwrap_or("");
+    let dir = path.rfind('/').and_then(|i| path.get(..=i)).unwrap_or("/");
     if location.starts_with(['?', '#']) {
         return Some(format!("{origin}{path}{location}"));
     }

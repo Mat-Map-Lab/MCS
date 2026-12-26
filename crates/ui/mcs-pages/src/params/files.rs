@@ -51,14 +51,15 @@ impl Params {
         });
     }
 
-    /// Ask for a file; `found` gets how it differs from the values shown.
-    pub fn ask_compare(&self, found: impl FnOnce(Vec<CompareRow>) + Send + 'static) {
+    /// Ask for a file; `found` gets how it differs from the values shown, and the
+    /// `generation` of the list they are of.
+    pub fn ask_compare(&self, found: impl FnOnce(Vec<CompareRow>, u64) + Send + 'static) {
         self.away_asking(dialog().open(), "param-file", |me, path| {
             let Some(path) = path else { return };
             match read(&path) {
                 Ok(entries) => {
                     let v = me.view();
-                    found(compare(&v.list, &v.pending, entries));
+                    found(compare(&v.list, &v.pending, entries), v.list.generation);
                 }
                 Err(e) => me.tell("Parameters", e),
             }

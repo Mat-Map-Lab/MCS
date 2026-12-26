@@ -139,7 +139,7 @@ impl Picker {
                     ui.label(RichText::new("Nothing matches.").small().weak());
                 }
                 egui::ScrollArea::vertical().auto_shrink(false).show_rows(ui, ROW, rows.len(), |ui, range| {
-                    for row in &rows[range] {
+                    for row in rows.get(range).unwrap_or_default() {
                         let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
                         let text = |x: f32, s: &str, font, color| {
                             let at = egui::pos2(rect.left() + x, rect.center().y);

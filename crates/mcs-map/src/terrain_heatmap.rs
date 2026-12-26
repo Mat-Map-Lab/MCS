@@ -18,7 +18,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Serialize;
 
@@ -446,7 +446,7 @@ impl TerrainHeatmap {
                 let (h, pending) = match self.sources.tiles().tile(p.key, seen.fetch) {
                     TileAnswer::Ready(h) => (Some(h), false),
                     TileAnswer::Downloading => {
-                        self.state.lock().unwrap().pending_tiles.insert(p.key);
+                        self.state.lock().unwrap_or_else(PoisonError::into_inner).pending_tiles.insert(p.key);
                         (None, true)
                     }
                     TileAnswer::Missing | TileAnswer::Offline => (None, false),
@@ -457,7 +457,7 @@ impl TerrainHeatmap {
         };
         match heights {
             Some(h) => {
-                let v = h.at(p.y as usize, p.x as usize);
+                let Some(v) = h.at(p.y as usize, p.x as usize) else { return Px::Gap };
                 Px::Height(if v < terrain_tiles::SEA_BELOW { 0.0 } else { f64::from(v) })
             }
             None if pending => Px::Pending,
@@ -474,7 +474,7 @@ impl TerrainHeatmap {
         let srtm = self.sources.srtm();
         let dir = srtm.dir();
         {
-            let mut st = self.state.lock().unwrap();
+            let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             follow_dir(&mut st, &dir);
             st.tick += 1;
             let tick = st.tick;
@@ -489,7 +489,7 @@ impl TerrainHeatmap {
         // Read outside the lock: other tiles keep drawing meanwhile.
         if let Ok(bytes) = std::fs::read(hgt_path(&dir, sq)) {
             let grid = thin(&bytes, k).map(Arc::new);
-            let mut st = self.state.lock().unwrap();
+            let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             if st.dir != dir {
                 return Cover::Unknown; // the folder changed meanwhile
             }
@@ -504,7 +504,7 @@ impl TerrainHeatmap {
             Terrain::Ocean => Cover::Ocean,
             // Height: the file arrived just now; the next range() sees it and reloads.
             Terrain::Downloading | Terrain::Height(_) => {
-                self.state.lock().unwrap().pending.insert(sq);
+                self.state.lock().unwrap_or_else(PoisonError::into_inner).pending.insert(sq);
                 Cover::Pending
             }
             Terrain::Missing | Terrain::Offline => Cover::Unknown,
@@ -518,7 +518,7 @@ impl TerrainHeatmap {
         let srtm = self.sources.srtm();
         let dir = srtm.dir();
         let (pending, pending_tiles): (Vec<Square>, Vec<TileKey>) = {
-            let st = self.state.lock().unwrap();
+            let st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             (st.pending.iter().copied().collect(), st.pending_tiles.iter().copied().collect())
         };
         let settled: Vec<Square> = pending
@@ -533,7 +533,7 @@ impl TerrainHeatmap {
             .into_iter()
             .filter(|&key| !matches!(tiles.tile(key, false), TileAnswer::Downloading))
             .collect();
-        let mut st = self.state.lock().unwrap();
+        let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         follow_dir(&mut st, &dir);
         let before = st.pending.len() + st.pending_tiles.len();
         st.pending.retain(|sq| !settled.contains(sq));
@@ -546,7 +546,7 @@ impl TerrainHeatmap {
 
     /// Terrain the overlay waits for.
     fn waiting(&self) -> bool {
-        let st = self.state.lock().unwrap();
+        let st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         !st.pending.is_empty() || !st.pending_tiles.is_empty()
     }
 }
@@ -616,12 +616,8 @@ fn thin(bytes: &[u8], k: u32) -> Option<Grid> {
     }
     let out = (size - 1) / step + 1;
     let mut data = Vec::with_capacity(out * out);
-    for r in 0..out {
-        let row = r * step * size;
-        for c in 0..out {
-            let i = (row + c * step) * 2;
-            data.push(i16::from_be_bytes([bytes[i], bytes[i + 1]]));
-        }
+    for row in bytes.as_chunks().0.chunks_exact(size).step_by(step) {
+        data.extend(row.iter().step_by(step).map(|b| i16::from_be_bytes(*b)));
     }
     // Every 2nd column is kept when thinned, so doubled columns only matter at full detail.
     let doubled = step == 1 && doubled_columns(&data, out);
@@ -634,11 +630,11 @@ fn thin(bytes: &[u8], k: u32) -> Option<Grid> {
 /// same both ways). Every pair makes a step that the hill shading draws as a vertical stripe.
 fn doubled_columns(data: &[i16], size: usize) -> bool {
     let (mut east, mut north) = (0usize, 0usize);
-    for r in (0..size - 1).step_by(7) {
-        for c in 0..size - 1 {
-            let v = data[r * size + c];
-            east += usize::from(v == data[r * size + c + 1]);
-            north += usize::from(v == data[(r + 1) * size + c]);
+    let rows = data.chunks_exact(size);
+    for (row, next) in rows.clone().zip(rows.skip(1)).step_by(7) {
+        for ([v, right], below) in row.array_windows().zip(next) {
+            east += usize::from(v == right);
+            north += usize::from(v == below);
         }
     }
     let samples = size.div_ceil(7) * (size - 1);
@@ -650,15 +646,15 @@ impl Grid {
     /// along the row ([1, 2, 1] / 4), which turns each pair's step into a ramp; never on the
     /// square's east and west edges, which the neighboring squares share.
     fn value(&self, r: usize, c: usize) -> Option<f64> {
-        let at = |c: usize| self.data[r * self.size + c];
-        let v = at(c);
+        let at = |c: usize| self.data.get(r * self.size + c).copied();
+        let v = at(c)?;
         if v == VOID {
             return None;
         }
         if !self.doubled || c == 0 || c == self.size - 1 {
             return Some(f64::from(v));
         }
-        let (w, e) = (at(c - 1), at(c + 1));
+        let (w, e) = (at(c - 1)?, at(c + 1)?);
         if w == VOID || e == VOID {
             return Some(f64::from(v));
         }

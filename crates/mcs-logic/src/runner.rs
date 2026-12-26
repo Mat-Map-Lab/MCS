@@ -273,8 +273,9 @@ impl Logic {
         let thread = std::thread::Builder::new()
             .name("logic".into())
             .spawn(move || i.run())
-            .expect("spawn the logic thread");
-        Self { inner, thread: Some(thread) }
+            .map_err(|e| (inner.ui)(message(format!("Logic functions don't run, no thread for them: {e}"), 3)))
+            .ok();
+        Self { inner, thread }
     }
 
     pub fn snapshot(&self) -> LogicSnapshot {

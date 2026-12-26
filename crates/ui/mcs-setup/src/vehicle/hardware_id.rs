@@ -150,7 +150,16 @@ fn decode(id: u32) -> Device {
 
 /// AP_HAL::Device::BusType.
 fn bus_name(kind: u8) -> &'static str {
-    ["Unknown", "I2C", "SPI", "DroneCAN", "SITL", "MSP", "Serial", "QSPI"][usize::from(kind & 7)]
+    match kind & 7 {
+        1 => "I2C",
+        2 => "SPI",
+        3 => "DroneCAN",
+        4 => "SITL",
+        5 => "MSP",
+        6 => "Serial",
+        7 => "QSPI",
+        _ => "Unknown",
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]

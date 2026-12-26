@@ -657,7 +657,7 @@ fn fields(ui: &mut Ui, cx: &Cx<'_>, all: &[(String, &str)]) {
     let is_bits = |f: &&(String, &str)| f.0 == "OSD_OPTIONS" && kit::is_bitmask(cx.p, &f.0);
     let (bits, plain): (Vec<_>, Vec<_>) = all.iter().filter(there).partition(is_bits);
     kit::columns(ui, 340.0, plain.len(), |ui, i| {
-        let (name, label) = plain[i];
+        let Some((name, label)) = plain.get(i) else { return };
         Field::new(name).label(label).label_width(LABEL).ui(ui, cx.params, cx.p);
     });
     for (name, label) in bits {

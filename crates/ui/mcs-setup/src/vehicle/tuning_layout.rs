@@ -76,6 +76,13 @@ struct Def {
     starts: &'static [&'static str],
 }
 
+impl Def {
+    /// What `~` stands for.
+    fn kind(&self, vtol: bool) -> &'static str {
+        if vtol { self.on[1] } else { self.on[0] }
+    }
+}
+
 const NONE: Def = Def {
     id: "",
     on: ["", ""],
@@ -490,7 +497,7 @@ pub struct Section {
 /// The names of a `Def`, written out for this vehicle.
 fn names(d: &Def, vtol: bool, text: &str) -> Vec<String> {
     let old = if vtol { "Q_WP_" } else { "WPNAV_" };
-    let full = |n: &str| n.replace('~', d.on[usize::from(vtol)]).replace('^', old);
+    let full = |n: &str| n.replace('~', d.kind(vtol)).replace('^', old);
     text.split(' ').filter(|n| !n.is_empty()).map(full).collect()
 }
 
@@ -511,7 +518,7 @@ fn grid(d: &Def, vtol: bool, has: &HashSet<&str>) -> Option<Grid> {
     let any = |r: &(&str, Vec<Option<String>>)| r.1.iter().any(Option::is_some);
     let linked = d.linked && all.iter().take(2).all(any);
     let rows: Vec<_> = all.into_iter().filter(any).collect();
-    let used: Vec<bool> = (0..terms.len()).map(|c| rows.iter().any(|r| r.1[c].is_some())).collect();
+    let used: Vec<bool> = (0..terms.len()).map(|c| rows.iter().any(|r| r.1.get(c).is_some_and(Option::is_some))).collect();
     let kept = |cells: Vec<Option<String>>| cells.into_iter().zip(&used).filter(|c| *c.1).map(|c| c.0).collect();
     let rows: Vec<_> = rows.into_iter().map(|(title, cells)| (title, kept(cells))).collect();
     let columns = terms.iter().zip(&used).filter(|c| *c.1).map(|c| c.0).collect();
@@ -539,7 +546,7 @@ fn section(d: &Def, vtol: bool, has: &HashSet<&str>) -> Option<Section> {
         }
     }
     (grid.is_some() || !fields.is_empty()).then(|| Section {
-        id: d.id.replace('~', d.on[usize::from(vtol)]),
+        id: d.id.replace('~', d.kind(vtol)),
         title: if vtol { format!("VTOL {}", d.title) } else { d.title.into() },
         blurb: d.blurb,
         doc: format!("https://ardupilot.org/{}", if vtol { QUADPLANE_GUIDE } else { d.doc }),

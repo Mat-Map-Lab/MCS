@@ -56,7 +56,7 @@ impl FakePassthrough {
     }
 
     pub fn get(&self, name: &str) -> f32 {
-        self.params[name]
+        self.params.get(name).copied().unwrap_or(f32::NAN)
     }
 
     /// The port MCS is on carries passthrough, not MAVLink.

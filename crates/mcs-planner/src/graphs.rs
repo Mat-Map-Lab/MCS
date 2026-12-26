@@ -252,12 +252,10 @@ pub fn nice_ticks(lo: f64, hi: f64, target: f64) -> Vec<f64> {
     let raw = (hi - lo) / target.max(1.0);
     let mag = 10f64.powf(raw.log10().floor());
     let steps = [0.5, 1.0, 2.0, 5.0, 10.0].map(|m| m * mag);
-    let mut n = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len() - 1);
+    let least = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len() - 1);
     // Rounding the step up can leave a single tick: at least two (one step) across the range.
-    while n > 0 && (hi - lo) / steps[n] < 2.0 {
-        n -= 1;
-    }
-    let step = steps[n];
+    let fits = |s: &&f64| (hi - lo) / **s >= 2.0;
+    let step = *steps.iter().take(least + 1).rfind(fits).unwrap_or(&steps[0]);
     let first = (lo / step).ceil();
     let count = ((hi / step + 1e-9).floor() - first).clamp(-1.0, 1000.0) as i32;
     (0..=count).map(|k| (first + f64::from(k)) * step).filter(|v| v.is_finite()).collect()
@@ -321,7 +319,7 @@ fn leg_points(p: &RouteProfile) -> Vec<Range<usize>> {
     let mut out = vec![0..0; p.legs.len()];
     let mut k = 0;
     for own in p.points.chunk_by(|a, b| a.leg == b.leg) {
-        if let Some(r) = out.get_mut(own[0].leg) {
+        if let Some(r) = own.first().and_then(|p| out.get_mut(p.leg)) {
             *r = k..k + own.len();
         }
         k += own.len();
@@ -333,27 +331,30 @@ fn leg_points(p: &RouteProfile) -> Vec<Range<usize>> {
 /// it is about that passes near it (in a loop flown twice: on both; a loiter's: each lap; a
 /// DO_JUMP's: the jump). Marks with no place (no terrain data) are left out.
 pub fn route_marks(p: &RouteProfile, marks: &Marks) -> Vec<RouteMark> {
-    let own = leg_points(p);
-    // The legs each row's marks may be about: (a lap, the row).
-    let mut about: HashMap<(bool, usize), Vec<usize>> = HashMap::new();
-    for (li, l) in p.legs.iter().enumerate() {
-        about.entry((l.lap, l.jump.unwrap_or(l.to))).or_default().push(li);
+    // The legs each row's marks may be about, with their points: (a lap, the row).
+    type Leg<'a> = (&'a RouteLeg, Range<usize>);
+    let mut about: HashMap<(bool, usize), Vec<Leg>> = HashMap::new();
+    for (l, own) in p.legs.iter().zip(leg_points(p)) {
+        about.entry((l.lap, l.jump.unwrap_or(l.to))).or_default().push((l, own));
     }
     let mut out = Vec::new();
     for (row, mark) in marks.iter().flat_map(|(row, ms)| ms.iter().map(|m| (*row, m))) {
         let Some(at) = mark.at else { continue };
         let lap = mark.kind == MarkKind::Loiter;
         let cos = at.0.to_radians().cos();
-        for &li in about.get(&(lap, row)).into_iter().flatten() {
-            let (leg, mut pts) = (&p.legs[li], own[li].clone());
-            let Some(first) = p.points[pts.clone()].first() else { continue };
+        for (leg, own) in about.get(&(lap, row)).into_iter().flatten() {
+            let mut pts = own.clone();
+            let Some(first) = p.points.get(own.clone()).and_then(<[_]>::first) else {
+                continue;
+            };
             // A leg's first sample is dropped where it is the leg before's last: that point is this
             // leg's start too.
-            if first.s - leg.s0 > 1e-6 && pts.start > 0 && (p.points[pts.start - 1].s - leg.s0).abs() < 1e-6 {
-                pts.start -= 1;
+            let before = pts.start.checked_sub(1).filter(|_| first.s - leg.s0 > 1e-6);
+            if let Some(k) = before.filter(|k| p.points.get(*k).is_some_and(|q| (q.s - leg.s0).abs() < 1e-6)) {
+                pts.start = k;
             }
             let off = |k: usize| {
-                let q = p.points[k].at;
+                let Some(q) = p.points.get(k).map(|q| q.at) else { return f64::INFINITY };
                 // The short way round across the antimeridian.
                 let dlon = (q.1 - at.1 + 540.0).rem_euclid(360.0) - 180.0;
                 (q.0 - at.0).hypot(dlon * cos)
@@ -476,7 +477,7 @@ impl Shown {
     pub fn point_at(&self, s: f64) -> Option<usize> {
         let pts = &self.profile.points;
         let after = pts.partition_point(|p| p.s < s);
-        let off = |k: &usize| (pts[*k].s - s).abs();
+        let off = |k: &usize| pts.get(*k).map_or(f64::INFINITY, |p| (p.s - s).abs());
         [after.checked_sub(1), Some(after)]
             .into_iter()
             .flatten()

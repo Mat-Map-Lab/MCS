@@ -141,7 +141,7 @@ fn component_name(compid: u8, mav_type: Option<apm::MavType>) -> String {
 type LinkSlot = Arc<Mutex<Option<Arc<Link>>>>;
 
 fn current(slot: &LinkSlot) -> Option<Arc<Link>> {
-    slot.lock().unwrap().clone()
+    slot.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
 /// A link as its own threads reach it: empty until it is installed, and never the next one, which
@@ -283,14 +283,18 @@ impl Subscription {
 
 impl Drop for Subscription {
     fn drop(&mut self) {
-        self.shared.subscribers.lock().unwrap().retain(|s| s.id != self.id);
+        self.shared
+            .subscribers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|s| s.id != self.id);
     }
 }
 
 /// Record and announce a link state change.
 fn emit_link(shared: &Shared, mut status: LinkStatus) {
     status.link = shared.link_id.load(Ordering::SeqCst);
-    let was_connected = std::mem::replace(&mut *shared.link_status.lock().unwrap(), status.clone()).connected;
+    let was_connected = std::mem::replace(&mut *shared.link_status.lock().unwrap_or_else(PoisonError::into_inner), status.clone()).connected;
     match (&status.connected, &status.error) {
         (true, _) => log::info!("connected: {}", status.description),
         (false, Some(e)) => log::warn!("link {} lost: {e}", status.description),
@@ -303,16 +307,16 @@ fn emit_link(shared: &Shared, mut status: LinkStatus) {
 
 /// Forget everything learned from the link (it closed, or a log played jumped elsewhere).
 fn clear_state(shared: &Shared) {
-    shared.vehicles.write().unwrap().clear();
-    shared.streams_requested.lock().unwrap().clear();
-    shared.version_requested.lock().unwrap().clear();
-    shared.param_requested.lock().unwrap().clear();
-    shared.missions.lock().unwrap().clear();
-    shared.texts.lock().unwrap().clear();
-    shared.recent_texts.lock().unwrap().clear();
-    shared.traffic.lock().unwrap().clear();
-    shared.components.lock().unwrap().clear();
-    shared.sources.lock().unwrap().clear();
+    shared.vehicles.write().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.streams_requested.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.version_requested.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.param_requested.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.missions.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.texts.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.recent_texts.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.traffic.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.components.lock().unwrap_or_else(PoisonError::into_inner).clear();
+    shared.sources.lock().unwrap_or_else(PoisonError::into_inner).clear();
     shared.graphs.clear();
     shared.terrain.reset();
     shared.relay.clear();
@@ -321,7 +325,7 @@ fn clear_state(shared: &Shared) {
 
 /// Something was heard on the link open now.
 fn heard_any(shared: &Shared) -> bool {
-    !shared.components.lock().unwrap().is_empty()
+    !shared.components.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
 }
 
 /// Where a link being opened is: its reader runs before it is announced.
@@ -425,17 +429,17 @@ impl Hub {
     /// Record a telemetry log of every link opened from now on into `dir` (None: don't). A log
     /// being recorded goes on until its link closes.
     pub fn set_log_dir(&self, dir: Option<PathBuf>) {
-        *self.log_dir.lock().unwrap() = dir;
+        *self.log_dir.lock().unwrap_or_else(PoisonError::into_inner) = dir;
     }
 
     /// The folder telemetry logs are recorded into (None: not recording).
     pub fn log_dir(&self) -> Option<PathBuf> {
-        self.log_dir.lock().unwrap().clone()
+        self.log_dir.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// The telemetry log being recorded now.
     pub fn recording(&self) -> Option<PathBuf> {
-        self.recorder.lock().unwrap().as_ref().map(|r| r.path())
+        self.recorder.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|r| r.path())
     }
 
     /// The log being played back, when the link is one.
@@ -445,7 +449,7 @@ impl Hub {
 
     /// Start a telemetry log for a link that is opening, if logs are recorded.
     fn start_recording(&self) -> Option<Arc<Recorder>> {
-        let dir = self.log_dir.lock().unwrap().clone()?;
+        let dir = self.log_dir.lock().unwrap_or_else(PoisonError::into_inner).clone()?;
         match Recorder::create(&dir, &mcs_util::local_time::now().file_stamp()) {
             Ok(r) => {
                 log::info!("recording a telemetry log");
@@ -466,12 +470,14 @@ impl Hub {
 
     /// Close the telemetry log being recorded, filed under the vehicle it recorded.
     fn finish_recording(&self) {
-        let Some(rec) = self.recorder.lock().unwrap().take() else { return };
+        let Some(rec) = self.recorder.lock().unwrap_or_else(PoisonError::into_inner).take() else {
+            return;
+        };
         let vehicle = self
             .shared
             .vehicles
             .read()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .values()
             .next()
             .map(|v| (component_name(v.compid, num_traits::FromPrimitive::from_u8(v.mav_type)), v.sysid));
@@ -497,11 +503,18 @@ impl Hub {
     /// from it. Ignored when `link` ([`Hub::link_id`] before the read) is no longer the open one.
     /// `started`: when the read began; a value the vehicle reported after that is kept.
     pub fn remember_params(&self, link: u64, started: Instant, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
-        let slot = self.link.lock().unwrap();
+        let slot = self.link.lock().unwrap_or_else(PoisonError::into_inner);
         if self.shared.link_id.load(Ordering::SeqCst) == link && slot.is_some() {
             // The values telemetry uses (they came by no PARAM_VALUE the vehicle state saw).
             let mut changed = false;
-            if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid).filter(|v| v.compid == compid) {
+            if let Some(v) = self
+                .shared
+                .vehicles
+                .write()
+                .unwrap_or_else(PoisonError::into_inner)
+                .get_mut(&sysid)
+                .filter(|v| v.compid == compid)
+            {
                 for p in &values {
                     let value = params::decode_value(v.firmware, p.param_value, p.param_type);
                     changed |= v.apply_param_observed(&params::id_str(&p.param_id), value, started);
@@ -549,7 +562,12 @@ impl Hub {
         self.connect_if(
             config,
             |hub| {
-                let vehicle = hub.link.lock().unwrap().as_ref().is_some_and(|l| !l.config.is_playback());
+                let vehicle = hub
+                    .link
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .as_ref()
+                    .is_some_and(|l| !l.config.is_playback());
                 if vehicle || hub.reconnect.waiting().is_some() {
                     return Err(NO_LOG_OVER_A_VEHICLE.into());
                 }
@@ -669,9 +687,9 @@ impl Hub {
                     handle_message(&shared, &mine, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
-                    let rest = shared.texts.lock().unwrap().rest();
+                    let rest = shared.texts.lock().unwrap_or_else(PoisonError::into_inner).rest();
                     pass_on(&shared, rest);
-                    let mut opening = opening_for_cb.lock().unwrap();
+                    let mut opening = opening_for_cb.lock().unwrap_or_else(PoisonError::into_inner);
                     match *opening {
                         Opening::Announced => lost_for_cb(err),
                         _ => *opening = Opening::Failed(err),
@@ -681,7 +699,7 @@ impl Hub {
                     stats_restart.clear();
                     clear_state(&shared)
                 }
-                LinkEvent::History(h, m) => shared.sources.lock().unwrap().history(&h, &m),
+                LinkEvent::History(h, m) => shared.sources.lock().unwrap_or_else(PoisonError::into_inner).history(&h, &m),
             },
             Arc::new(move |h, m| {
                 if let Some(r) = &rec_out {
@@ -713,14 +731,14 @@ impl Hub {
 
         {
             let link = Arc::new(link);
-            let mut slot = self.link.lock().unwrap();
+            let mut slot = self.link.lock().unwrap_or_else(PoisonError::into_inner);
             let _ = own_link.set(Arc::downgrade(&link));
             *slot = Some(link);
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
             self.switches.fetch_add(1, Ordering::SeqCst);
         }
-        *self.recorder.lock().unwrap() = recorder;
-        let mut opening = opening.lock().unwrap();
+        *self.recorder.lock().unwrap_or_else(PoisonError::into_inner) = recorder;
+        let mut opening = opening.lock().unwrap_or_else(PoisonError::into_inner);
         emit_link(
             &self.shared,
             LinkStatus {
@@ -740,12 +758,12 @@ impl Hub {
 
     /// Current link state (for a UI that (re)starts and missed earlier events).
     pub fn link_status(&self) -> LinkStatus {
-        self.shared.link_status.lock().unwrap().clone()
+        self.shared.link_status.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// The settings of the link open now (DroneCAN's SLCAN takes over its serial port).
     pub fn link_config(&self) -> Option<LinkConfig> {
-        self.link.lock().unwrap().as_ref().map(|l| l.config.clone())
+        self.link.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|l| l.config.clone())
     }
 
     /// Close the link, or stop waiting for one that dropped. Takes about [`CLOSE_WAIT`] at most,
@@ -758,7 +776,7 @@ impl Hub {
     /// `f` runs just before MCS closes the open link (disconnect, a new link, SITL stopped),
     /// while it still works.
     pub fn on_link_closing(&self, f: impl Fn() + Send + Sync + 'static) {
-        *self.closing.lock().unwrap() = Some(Arc::new(f));
+        *self.closing.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(f));
     }
 
     /// Hand the open link's port to something else (DroneCAN's SLCAN through the autopilot): the
@@ -786,7 +804,7 @@ impl Hub {
 
     /// The closing hook, if a link is open.
     fn closing_hook(&self) -> Option<Arc<dyn Fn() + Send + Sync>> {
-        current(&self.link).and_then(|_| self.closing.lock().unwrap().clone())
+        current(&self.link).and_then(|_| self.closing.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
     /// Run `f` with the open link's id, with no connect or disconnect in between (they wait):
@@ -811,7 +829,7 @@ impl Hub {
         }
         let waited_for = self.reconnect.take();
         let old = {
-            let mut slot = self.link.lock().unwrap();
+            let mut slot = self.link.lock().unwrap_or_else(PoisonError::into_inner);
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
             slot.take()
         };
@@ -884,7 +902,7 @@ impl Hub {
             }
             let Some(lost) = self.reconnect.waiting() else { return };
             // Close the link that dropped: its port can't come back while a handle to it is open.
-            let dead = self.link.lock().unwrap().take();
+            let dead = self.link.lock().unwrap_or_else(PoisonError::into_inner).take();
             if let Some(link) = dead {
                 link.close(CLOSE_WAIT);
                 self.finish_recording();
@@ -954,7 +972,7 @@ impl Hub {
             return None;
         }
         let (id, config) = {
-            let slot = self.link.lock().unwrap();
+            let slot = self.link.lock().unwrap_or_else(PoisonError::into_inner);
             (self.link_id(), slot.as_ref()?.config.clone())
         };
         let gone = matches!(config, LinkConfig::Serial { .. }) && self.link_status().connected && !reconnect::port_present(&config);
@@ -981,7 +999,7 @@ impl Hub {
     }
 
     pub fn is_connected(&self) -> bool {
-        self.link.lock().unwrap().is_some()
+        self.link.lock().unwrap_or_else(PoisonError::into_inner).is_some()
     }
 
     /// The version a [`Self::snapshot`] taken now would carry: cheap, to look whether one is worth taking.
@@ -991,7 +1009,7 @@ impl Hub {
 
     pub fn snapshot(&self) -> Snapshot {
         let player = self.playback(); // before the vehicles' lock: one lock at a time
-        let vehicles = self.shared.vehicles.read().unwrap();
+        let vehicles = self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner);
         // With the vehicles' lock held: they are forgotten after a link closes and before the next
         // one opens (each a new id), so they are never given the next link's.
         let link = self.link_id();
@@ -999,7 +1017,7 @@ impl Hub {
             .shared
             .components
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .filter(|&(&(_, compid), &t)| compid != GCS_COMPID && t != Some(apm::MavType::MAV_TYPE_GCS))
             .map(|(&(sysid, compid), &t)| LinkComponent {
@@ -1026,13 +1044,13 @@ impl Hub {
         if let Some(p) = player {
             in_log_time(&mut v, p, LogClock::Shown);
         }
-        self.shared.sources.lock().unwrap().fill(&mut v); // last: it reads the targets
+        self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner).fill(&mut v); // last: it reads the targets
         v
     }
 
     /// The extra sources (crate::sources) snapshots carry from now on: the ones the UI shows.
     pub fn watch_sources(&self, ids: Vec<String>) {
-        self.shared.sources.lock().unwrap().watch(ids);
+        self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner).watch(ids);
         self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -1045,29 +1063,35 @@ impl Hub {
 
     /// Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT).
     pub fn named_values(&self, sysid: u8) -> Vec<String> {
-        self.shared.sources.lock().unwrap().named(sysid)
+        self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner).named(sysid)
     }
 
     /// ADS-B traffic heard in the last minute (aircraft not heard since are forgotten here).
     pub fn traffic(&self) -> Vec<AdsbAircraft> {
-        self.shared.traffic.lock().unwrap().current(Instant::now())
+        self.shared.traffic.lock().unwrap_or_else(PoisonError::into_inner).current(Instant::now())
     }
 
     /// System ids of the vehicles on the link, in order.
     pub fn vehicle_ids(&self) -> Vec<u8> {
-        self.shared.vehicles.read().unwrap().keys().copied().collect()
+        self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner).keys().copied().collect()
     }
 
     /// One vehicle's state as a snapshot would carry it.
     pub fn vehicle_snapshot(&self, sysid: u8) -> Option<VehicleState> {
         let player = self.playback();
-        let v = self.shared.vehicles.read().unwrap().get(&sysid).map(VehicleState::snapshot);
+        let v = self
+            .shared
+            .vehicles
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&sysid)
+            .map(VehicleState::snapshot);
         v.map(|v| self.finish_snapshot(v, player.as_deref()))
     }
 
     /// Text messages (STATUSTEXT) from a vehicle that arrived within `within`, newest first.
     pub fn recent_texts(&self, sysid: u8, within: Duration) -> Vec<String> {
-        let texts = self.shared.recent_texts.lock().unwrap();
+        let texts = self.shared.recent_texts.lock().unwrap_or_else(PoisonError::into_inner);
         texts
             .iter()
             .rev()
@@ -1080,18 +1104,18 @@ impl Hub {
     /// Note the mission now on a vehicle (after reading or writing it): logic functions'
     /// "mission command" input.
     pub fn remember_mission(&self, sysid: u8, commands: Vec<u16>) {
-        self.shared.missions.lock().unwrap().insert(sysid, commands);
+        self.shared.missions.lock().unwrap_or_else(PoisonError::into_inner).insert(sysid, commands);
     }
 
     /// Take this before reading what [`Hub::remember_fence`] / [`Hub::remember_param`] note: a
     /// link change or a jump in a played log meanwhile makes them do nothing.
     pub fn sources_epoch(&self) -> u64 {
-        self.shared.sources.lock().unwrap().epoch()
+        self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner).epoch()
     }
 
     /// Note the geofence now on a vehicle (after reading or writing it): the distance to it.
     pub fn remember_fence(&self, epoch: u64, sysid: u8, items: &[mcs_mission::MissionItem]) {
-        let mut sources = self.shared.sources.lock().unwrap();
+        let mut sources = self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner);
         if sources.epoch() == epoch {
             sources.fence(sysid, items);
         }
@@ -1099,7 +1123,7 @@ impl Hub {
 
     /// Note a parameter read while a log plays (one from a vehicle is heard as it arrives).
     pub fn remember_param(&self, epoch: u64, sysid: u8, name: &str, value: f64) {
-        let mut sources = self.shared.sources.lock().unwrap();
+        let mut sources = self.shared.sources.lock().unwrap_or_else(PoisonError::into_inner);
         if sources.epoch() == epoch {
             sources.param(sysid, name, value);
         }
@@ -1114,14 +1138,20 @@ impl Hub {
         } else {
             current_wp.checked_sub(1)
         }?;
-        self.shared.missions.lock().unwrap().get(&sysid)?.get(index as usize).copied()
+        self.shared
+            .missions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&sysid)?
+            .get(index as usize)
+            .copied()
     }
 
     /// Receive copies of incoming messages for which `filter` returns true.
     pub fn subscribe(&self, filter: impl Fn(&MavHeader, &MavMessage) -> bool + Send + 'static) -> Subscription {
         let (tx, rx) = mpsc::channel();
         let id = self.shared.next_sub_id.fetch_add(1, Ordering::Relaxed);
-        self.shared.subscribers.lock().unwrap().push(Subscriber {
+        self.shared.subscribers.lock().unwrap_or_else(PoisonError::into_inner).push(Subscriber {
             id,
             filter: Box::new(filter),
             tx,
@@ -1138,7 +1168,7 @@ impl Hub {
         self.shared
             .vehicles
             .read()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .get(&sysid)
             .map(|v| (v.compid, v.firmware))
             .ok_or_else(|| format!("no vehicle with system id {sysid}"))
@@ -1152,7 +1182,7 @@ impl Hub {
         match compid {
             None => autopilot,
             Some(c) if autopilot.as_ref().is_ok_and(|(ap, _)| *ap == c) => autopilot,
-            Some(c) if self.shared.components.lock().unwrap().contains_key(&(sysid, c)) => Ok((c, Firmware::Unknown)),
+            Some(c) if self.shared.components.lock().unwrap_or_else(PoisonError::into_inner).contains_key(&(sysid, c)) => Ok((c, Firmware::Unknown)),
             Some(c) => Err(format!("no component {c} on system {sysid}")),
         }
     }
@@ -1167,17 +1197,27 @@ impl Hub {
 
     /// The vehicle's home position, if it has reported one.
     pub fn vehicle_home(&self, sysid: u8) -> Option<crate::vehicle::Home> {
-        self.shared.vehicles.read().unwrap().get(&sysid).and_then(|v| v.home)
+        self.shared
+            .vehicles
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&sysid)
+            .and_then(|v| v.home)
     }
 
     /// Whether the vehicle is armed, as last heard (false: no such vehicle).
     pub fn is_armed(&self, sysid: u8) -> bool {
-        self.shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.armed)
+        self.shared
+            .vehicles
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&sysid)
+            .is_some_and(|v| v.armed)
     }
 
     /// The folder of a vehicle's logs inside the logs folder, where its telemetry logs go too.
     pub fn vehicle_log_folder(&self, sysid: u8) -> Result<PathBuf, String> {
-        let vehicles = self.shared.vehicles.read().unwrap();
+        let vehicles = self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner);
         let v = vehicles.get(&sysid).ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
         Ok(crate::tlog::vehicle_folder(
             &component_name(v.compid, num_traits::FromPrimitive::from_u8(v.mav_type)),
@@ -1189,7 +1229,7 @@ impl Hub {
         self.shared
             .vehicles
             .read()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .get(&sysid)
             .map(|v| v.firmware)
             .unwrap_or(Firmware::Unknown)
@@ -1338,7 +1378,7 @@ impl Hub {
     #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
     pub fn setup_command(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
         let (compid, firmware, armed, accel) = {
-            let vehicles = self.shared.vehicles.read().unwrap();
+            let vehicles = self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner);
             let v = vehicles.get(&sysid).ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
             (v.compid, v.firmware, v.armed, v.accel_cal)
         };
@@ -1350,7 +1390,9 @@ impl Hub {
         }
         let Some((cmd, p)) = command.command_long() else {
             // RcFast: ArduPilot's RC_CHANNELS stream rate (PX4 streams them already).
-            let SetupCommand::RcFast { fast } = command else { unreachable!() };
+            let SetupCommand::RcFast { fast } = command else {
+                return Err("MCS has no message for this command".into());
+            };
             if firmware == Firmware::Px4 {
                 return Ok("accepted".into());
             }
@@ -1370,7 +1412,7 @@ impl Hub {
             _ => Some(SetupWaiting::take(&self.shared.setup_waiting, (sysid, cmd as u32))?),
         };
         let set_accel = |step: Option<AccelCalStep>| {
-            if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {
+            if let Some(v) = self.shared.vehicles.write().unwrap_or_else(PoisonError::into_inner).get_mut(&sysid) {
                 v.accel_cal = step;
             }
             self.shared.version.fetch_add(1, Ordering::Relaxed);
@@ -1390,7 +1432,7 @@ impl Hub {
         match (command, &result) {
             (SetupCommand::AccelFull, Err(_)) => set_accel(accel),
             (SetupCommand::AccelPosition { position }, Ok(_)) => {
-                let mut vehicles = self.shared.vehicles.write().unwrap();
+                let mut vehicles = self.shared.vehicles.write().unwrap_or_else(PoisonError::into_inner);
                 if let Some(v) = vehicles.get_mut(&sysid) {
                     // Unless the autopilot already moved on.
                     if v.accel_cal == Some(AccelCalStep::Place { position }) {
@@ -1409,7 +1451,7 @@ impl Hub {
     }
 
     fn clear_mag_cal(&self, sysid: u8) {
-        if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {
+        if let Some(v) = self.shared.vehicles.write().unwrap_or_else(PoisonError::into_inner).get_mut(&sysid) {
             v.mag_cal.clear();
         }
         self.shared.version.fetch_add(1, Ordering::Relaxed);
@@ -1446,7 +1488,7 @@ impl Hub {
     pub fn send_on(&self, link_id: u64, msg: &MavMessage) -> Result<(), String> {
         let link = {
             // The id changes under the slot's lock, so this is the link it names.
-            let slot = self.link.lock().unwrap();
+            let slot = self.link.lock().unwrap_or_else(PoisonError::into_inner);
             if self.link_id() != link_id {
                 return Err("the link changed".into());
             }
@@ -1467,7 +1509,7 @@ impl Hub {
         if self.link_id() != link_id {
             return Err("the link changed".into());
         }
-        match self.shared.vehicles.read().unwrap().get(&sysid) {
+        match self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner).get(&sysid) {
             Some(v) if release || v.heartbeat_age_ms() < vehicle::HEARTBEAT_TIMEOUT_MS => Ok(v.compid),
             Some(_) => Err(format!("vehicle {sysid} isn't heard (no heartbeat)")),
             None => Err(format!("no vehicle with system id {sysid}")),
@@ -1622,15 +1664,21 @@ fn in_log_time(v: &mut VehicleState, p: &Player, at: LogClock) {
 fn pass_on(shared: &Shared, texts: Vec<Text>) {
     for t in texts {
         {
-            let mut recent = shared.recent_texts.lock().unwrap();
+            let mut recent = shared.recent_texts.lock().unwrap_or_else(PoisonError::into_inner);
             recent.push_back((t.sysid, Instant::now(), t.text.clone()));
             while recent.front().is_some_and(|(_, at, _)| at.elapsed() > RECENT_TEXTS_KEEP) || recent.len() > 256 {
                 recent.pop_front();
             }
         }
-        if let Some(v) = shared.vehicles.write().unwrap().get_mut(&t.sysid).filter(|v| v.compid == t.compid) {
+        if let Some(v) = shared
+            .vehicles
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get_mut(&t.sysid)
+            .filter(|v| v.compid == t.compid)
+        {
             v.heard_text(&t.text);
-            shared.sources.lock().unwrap().text(t.sysid, t.severity, &t.text);
+            shared.sources.lock().unwrap_or_else(PoisonError::into_inner).text(t.sysid, t.severity, &t.text);
             shared.version.fetch_add(1, Ordering::Relaxed);
         }
         (shared.sink)(HubEvent::StatusText(StatusText {
@@ -1644,7 +1692,7 @@ fn pass_on(shared: &Shared, texts: Vec<Text>) {
 
 /// Pass on the texts whose next piece was lost, `now_ms` on the messages' clock.
 fn pass_on_overdue(shared: &Shared, now_ms: f64) {
-    let overdue = shared.texts.lock().unwrap().overdue(now_ms);
+    let overdue = shared.texts.lock().unwrap_or_else(PoisonError::into_inner).overdue(now_ms);
     pass_on(shared, overdue);
 }
 
@@ -1659,7 +1707,7 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
             MavMessage::HEARTBEAT(hb) => Some(hb.mavtype),
             _ => None,
         };
-        let mut components = shared.components.lock().unwrap();
+        let mut components = shared.components.lock().unwrap_or_else(PoisonError::into_inner);
         let known = components.get(&(sysid, h.component_id)).copied();
         if known.is_none() || (mav_type.is_some() && known != Some(mav_type)) {
             components.insert((sysid, h.component_id), mav_type.or(known.flatten()));
@@ -1668,7 +1716,7 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     }
 
     {
-        let subs = shared.subscribers.lock().unwrap();
+        let subs = shared.subscribers.lock().unwrap_or_else(PoisonError::into_inner);
         for s in subs.iter() {
             if (s.filter)(h, m) {
                 let _ = s.tx.send((*h, m.clone()));
@@ -1690,11 +1738,15 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     // Status text and command acks are interesting from any component of a vehicle.
     match m {
         MavMessage::STATUSTEXT(st) => {
-            let whole = shared.texts.lock().unwrap().add((sysid, h.component_id), st, at.unwrap_or(0.0));
+            let whole = shared
+                .texts
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .add((sysid, h.component_id), st, at.unwrap_or(0.0));
             pass_on(shared, whole);
         }
         // Traffic from the vehicle's ADS-B receiver, whichever component forwards it.
-        MavMessage::ADSB_VEHICLE(a) => shared.traffic.lock().unwrap().update(a, sysid, Instant::now()),
+        MavMessage::ADSB_VEHICLE(a) => shared.traffic.lock().unwrap_or_else(PoisonError::into_inner).update(a, sysid, Instant::now()),
         MavMessage::COMMAND_ACK(ack) => {
             (shared.sink)(HubEvent::CommandAck(CommandAck {
                 sysid,
@@ -1725,7 +1777,7 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     let mut rebooted = false;
     let mut next_rate = None;
     {
-        let mut vehicles = shared.vehicles.write().unwrap();
+        let mut vehicles = shared.vehicles.write().unwrap_or_else(PoisonError::into_inner);
         if let MavMessage::HEARTBEAT(hb) = m {
             if vehicle::is_vehicle_heartbeat(hb) && !vehicles.contains_key(&sysid) {
                 vehicles.insert(sysid, VehicleState::new(sysid, h.component_id));
@@ -1745,7 +1797,7 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
             if v.compid == h.component_id {
                 v.count_packet(h.sequence);
                 v.update(h, m);
-                let mut sources = shared.sources.lock().unwrap();
+                let mut sources = shared.sources.lock().unwrap_or_else(PoisonError::into_inner);
                 sources.record(v, m);
                 if let Some(at) = at {
                     shared.graphs.record(sysid, m, at, |id| sources.number(id, v, || snapshot(v)));
@@ -1778,7 +1830,12 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
                 if matches!(m, MavMessage::HEARTBEAT(_)) && (follow_log || v.wants_synthetic_airspeed_param()) {
                     need_param = Some(v.compid);
                 }
-            } else if shared.sources.lock().unwrap().record_gimbal(sysid, h.component_id, m) {
+            } else if shared
+                .sources
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .record_gimbal(sysid, h.component_id, m)
+            {
                 shared.version.fetch_add(1, Ordering::Relaxed);
             }
         }
@@ -1793,7 +1850,7 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     if rebooted {
         // Its parameters may have changed: ask again, with fresh tries.
         log::info!("vehicle {sysid} restarted (time since boot went back); reading TECS_SYNAIRSPEED again");
-        shared.param_requested.lock().unwrap().remove(&sysid);
+        shared.param_requested.lock().unwrap_or_else(PoisonError::into_inner).remove(&sysid);
     }
 
     if let Some((compid, (msg, hz))) = next_rate {
@@ -1808,7 +1865,12 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     if let MavMessage::TERRAIN_REQUEST(r) = m
         && !playback
     {
-        let autopilot = shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.compid == h.component_id);
+        let autopilot = shared
+            .vehicles
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&sysid)
+            .is_some_and(|v| v.compid == h.component_id);
         if autopilot && shared.terrain.request(sysid, r) {
             start_terrain_sender(shared, link);
         }
@@ -1837,7 +1899,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, link: &OwnLink, sysid: u8, 
             let changed = shared
                 .vehicles
                 .write()
-                .unwrap()
+                .unwrap_or_else(PoisonError::into_inner)
                 .get_mut(&sysid)
                 .is_some_and(|v| v.apply_param(vehicle::TECS_SYNAIRSPEED, value));
             if changed {
@@ -1847,7 +1909,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, link: &OwnLink, sysid: u8, 
         return;
     }
     {
-        let mut req = shared.param_requested.lock().unwrap();
+        let mut req = shared.param_requested.lock().unwrap_or_else(PoisonError::into_inner);
         let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
         if entry.1 >= VERSION_TRIES || entry.0.elapsed() < VERSION_RETRY {
             return;
@@ -1856,7 +1918,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, link: &OwnLink, sysid: u8, 
     }
     let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect): don't count this try.
-        if let Some(e) = shared.param_requested.lock().unwrap().get_mut(&sysid) {
+        if let Some(e) = shared.param_requested.lock().unwrap_or_else(PoisonError::into_inner).get_mut(&sysid) {
             e.1 -= 1;
         }
         return;
@@ -1877,7 +1939,7 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, link: &OwnLink, sysid: u8, 
 #[allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES: still the only way for firmware before 2019
 fn maybe_request_version(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8, fw: Firmware) {
     let first_try = {
-        let mut req = shared.version_requested.lock().unwrap();
+        let mut req = shared.version_requested.lock().unwrap_or_else(PoisonError::into_inner);
         let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
         if entry.1 >= VERSION_TRIES || entry.0.elapsed() < VERSION_RETRY {
             return;
@@ -1887,7 +1949,7 @@ fn maybe_request_version(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8,
     };
     let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect): don't count this try.
-        if let Some(e) = shared.version_requested.lock().unwrap().get_mut(&sysid) {
+        if let Some(e) = shared.version_requested.lock().unwrap_or_else(PoisonError::into_inner).get_mut(&sysid) {
             e.1 -= 1;
         }
         return;
@@ -1918,7 +1980,7 @@ fn maybe_request_streams(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8,
         return;
     }
     {
-        let mut req = shared.streams_requested.lock().unwrap();
+        let mut req = shared.streams_requested.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(t) = req.get(&sysid) {
             if t.elapsed() < STREAM_RETRY {
                 return;
@@ -1938,7 +2000,7 @@ fn maybe_request_streams(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8,
     ];
     let Some(link) = own(link) else {
         // Link not stored yet (first packets of a connect); try again on the next heartbeat.
-        shared.streams_requested.lock().unwrap().remove(&sysid);
+        shared.streams_requested.lock().unwrap_or_else(PoisonError::into_inner).remove(&sysid);
         return;
     };
     for (stream, hz) in rates {
@@ -1952,4 +2014,29 @@ fn maybe_request_streams(shared: &Shared, link: &OwnLink, sysid: u8, compid: u8,
     }
     // HOME_POSITION isn't in any stream; ask for it once.
     let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_GET_HOME_POSITION, [0.0; 7]));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A panic while a message is handled is caught, and the link goes on: what was locked then must
+    /// be of use after it.
+    #[test]
+    fn the_hub_outlives_a_panic_with_its_locks_held() {
+        let hub = Arc::new(Hub::new(|_| {}));
+        let h = hub.clone();
+        let panicked = std::thread::spawn(move || {
+            let _vehicles = h.shared.vehicles.write();
+            let _status = h.shared.link_status.lock();
+            let _components = h.shared.components.lock();
+            let _subscribers = h.shared.subscribers.lock();
+            let _link = h.link.lock();
+            panic!("made up");
+        });
+        assert!(panicked.join().is_err() && hub.shared.vehicles.is_poisoned());
+        assert!(hub.snapshot().vehicles.is_empty());
+        assert!(!hub.link_status().connected && hub.link_config().is_none());
+        hub.disconnect();
+    }
 }

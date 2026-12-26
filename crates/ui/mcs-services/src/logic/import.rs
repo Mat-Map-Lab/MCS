@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use super::model::{is_known, new_id};
 
 /// One function and what it uses.
-pub fn export_one(r: &LogicRule, controls: &[LogicControl]) -> String {
+pub fn export_one(r: &LogicRule, controls: &[LogicControl]) -> Result<String, String> {
     let watched = r.conditions.iter().filter_map(|c| c.input.strip_prefix("ctrl:").map(String::from));
     let set = r.actions.iter().filter(|a| a.kind == ActionKind::SetSwitch).map(|a| a.text("control"));
     let used: BTreeSet<String> = watched.chain(set).collect();
@@ -70,7 +70,8 @@ impl Ids {
     fn actions(&self, of: &[Value], lost: &mut Vec<String>) -> Vec<Action> {
         let one = |v: &Value| {
             let mut v = v.clone();
-            v["id"] = self.inner(&v);
+            let id = self.inner(&v);
+            v.as_object_mut()?.insert("id".into(), id);
             let mut a: Action = serde_json::from_value(v).ok()?;
             if a.kind == ActionKind::SetSwitch
                 && let Some(new) = self.controls.get(&a.text("control"))
@@ -141,8 +142,12 @@ fn read(v: &Value, new: bool) -> Imported {
         let mut conditions = Vec::new();
         for c in list(r, "conditions") {
             let mut c = c.clone();
-            c["id"] = ids.inner(&c);
-            c["input"] = ids.input(&text(&c, "input")).into();
+            let (id, input) = (ids.inner(&c), ids.input(&text(&c, "input")).into());
+            // One that isn't an object can't be read below.
+            if let Some(c) = c.as_object_mut() {
+                c.insert("id".into(), id);
+                c.insert("input".into(), input);
+            }
             match serde_json::from_value::<Condition>(c.clone()) {
                 Ok(c) => conditions.push(c),
                 Err(_) => lost.push(format!("operator \"{}\"", text(&c, "op"))),
@@ -188,13 +193,23 @@ mod tests {
     #[test]
     fn a_copy_uses_its_own_buttons() {
         let (r, controls) = (EXAMPLES[12].make)();
-        let i = import(&export_one(&r, &controls)).unwrap();
+        let i = import(&export_one(&r, &controls).unwrap()).unwrap();
         assert!(i.lost.is_empty() && i.rules.len() == 1 && i.controls.len() == 1);
         assert!(i.rules[0].id != r.id && i.controls[0].id != controls[0].id);
         assert_eq!(i.rules[0].conditions[0].input, format!("ctrl:{}", i.controls[0].id));
         assert_eq!(i.rules[0].actions.len(), 3);
         let unrelated = LogicControl::new("x", "X", ControlType::Button);
-        assert_eq!(import(&export_one(&r, &[unrelated])).unwrap().controls.len(), 0);
+        assert_eq!(import(&export_one(&r, &[unrelated]).unwrap()).unwrap().controls.len(), 0);
+    }
+
+    /// In a file written or damaged by hand.
+    #[test]
+    fn conditions_and_actions_that_are_no_objects_are_left_out() {
+        let file = r#"{ "format": "mcs-logic-functions", "version": 1, "controls": [],
+            "rules": [{ "id": "a", "name": "A", "conditions": [5, "x", null], "actions": [5, [], null] }] }"#;
+        let i = import(file).unwrap();
+        assert!(i.rules[0].conditions.is_empty() && i.rules[0].actions.is_empty());
+        assert_eq!(i.lost[0].1.len(), 6);
     }
 
     #[test]

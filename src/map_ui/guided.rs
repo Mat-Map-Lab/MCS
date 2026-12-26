@@ -97,20 +97,20 @@ pub fn dashed_ring(p: &Painter, ring: &[Pos2], color: Color32, chevrons: bool) {
     let stroke = Stroke::new(2.0, color.gamma_multiply(0.95));
     let mut to_next = 45.0;
     let mut run = Vec::new();
-    for s in ring.windows(2) {
+    for &[a, b] in ring.array_windows() {
         // Zoomed far in, only the part in view is cut into dashes.
-        if !Rect::from_two_pos(s[0], s[1]).intersects(seen) {
+        if !Rect::from_two_pos(a, b).intersects(seen) {
             p.extend(Shape::dashed_line(&std::mem::take(&mut run), stroke, 6.0, 4.0));
             continue;
         }
         if run.is_empty() {
-            run.push(s[0]);
+            run.push(a);
         }
-        run.push(s[1]);
-        let along = s[1] - s[0];
+        run.push(b);
+        let along = b - a;
         let length = along.length();
         while chevrons && to_next < length {
-            chevron(p, s[0] + along * (to_next / length), along / length, color);
+            chevron(p, a + along * (to_next / length), along / length, color);
             to_next += 90.0;
         }
         to_next -= length;

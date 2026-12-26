@@ -90,34 +90,37 @@ fn arc(c: Xy, r: f64, from: Xy, angle: f64, hand: f64, n: usize) -> impl Iterato
 pub(super) fn racetrack(way: &[Xy], radius: f64, hand: f64) -> (Vec<Xy>, Vec<Stop>) {
     let none = (Vec::new(), Vec::new());
     let r = loiter_radius_flown(radius);
-    if way.len() < 2 || length_of(way) < 0.01 || r.is_nan() || r <= 0.0 {
+    let [a, .., b] = way else { return none };
+    if length_of(way) < 0.01 || r.is_nan() || r <= 0.0 {
         return none;
     }
-    let (a, b) = (way[0], way[way.len() - 1]);
     let home = reversed(way);
     // Each leg moved to the left of its way (clockwise; right counter-clockwise).
     let (out, back) = (offset_line(way, hand * r), offset_line(&home, hand * r));
     // Each leg must start and end on its loiters' circles, where it touches them: a bend too sharp
     // or too near an end for the radius takes away the leg's own first or last stretch.
     let touches = |leg: &[Xy], along: &[Xy]| {
-        let n = along.len();
+        let ([first, .., last], [a, after, ..], [.., before, b]) = (leg, along, along) else {
+            return false;
+        };
         let beside = |p: Xy, a: Xy, u: Xy| dist(p, add(a, mul(left(u), hand * r))) < 0.01;
-        leg.len() >= 2
-            && beside(leg[0], along[0], unit(sub(along[1], along[0])))
-            && beside(leg[leg.len() - 1], along[n - 1], unit(sub(along[n - 1], along[n - 2])))
+        beside(*first, *a, unit(sub(*after, *a))) && beside(*last, *b, unit(sub(*b, *before)))
     };
     if !touches(&out, way) || !touches(&back, &home) {
         return none;
     }
-    let stop = |center, into: &[Xy], leg: &[Xy]| Stop {
-        center,
-        entry: into[into.len() - 1],
-        exit: leg[0],
+    let ([out_from, out_via @ .., out_to], [back_from, back_via @ .., back_to]) = (out.as_slice(), back.as_slice()) else {
+        return none;
+    };
+    let stop = |center: &Xy, entry: &Xy, exit: &Xy, via: &[Xy]| Stop {
+        center: *center,
+        entry: *entry,
+        exit: *exit,
         turns: 0.5,
         hand,
-        via: leg[1..leg.len() - 1].to_vec(),
+        via: via.to_vec(),
     };
-    let stops = vec![stop(a, &back, &out), stop(b, &out, &back)];
+    let stops = vec![stop(a, back_to, out_from, out_via), stop(b, out_to, back_from, back_via)];
     let n = points_round(r, r).div_ceil(2);
     let mut pts = Vec::new();
     for s in &stops {
@@ -125,7 +128,7 @@ pub(super) fn racetrack(way: &[Xy], radius: f64, hand: f64) -> (Vec<Xy>, Vec<Sto
         pts.extend(arc(s.center, r, s.entry, PI, hand, n));
         pts.extend(&s.via);
     }
-    pts.push(stops[0].entry);
+    pts.push(*back_to);
     (pts, stops)
 }
 
@@ -400,15 +403,15 @@ pub fn loop_items(stops: &[Stop], lead: &[Point], width: f64, mk: &Maker, from: 
         let f = Frame::at(&[stop.center]);
         f.lat_lon(mul(f.xy(stop.entry), radius / wide))
     };
-    let entry = |k: usize| {
-        let bends = if k > 0 { &stops[k - 1].via[..] } else { lead };
-        let before = match bends.last() {
-            Some(p) => Some(Round::point(*p)),
-            None if k > 0 => Some(Round::circle(stops[k - 1].center, radius, hand)),
-            None => from.filter(|_| s.tangent_entry).map(Round::point),
+    let entry = |last: Option<&Stop>, stop: &Stop| {
+        let bends = last.map_or(lead, |l| &l.via);
+        let before = match (bends.last(), last) {
+            (Some(p), _) => Some(Round::point(*p)),
+            (None, Some(l)) => Some(Round::circle(l.center, radius, hand)),
+            (None, None) => from.filter(|_| s.tangent_entry).map(Round::point),
         };
-        let on = before.and_then(|b| tangent_point(b, Round::circle(stops[k].center, radius, hand)));
-        on.unwrap_or_else(|| beside(&stops[k]))
+        let on = before.and_then(|b| tangent_point(b, Round::circle(stop.center, radius, hand)));
+        on.unwrap_or_else(|| beside(stop))
     };
     // Straight on from the last loop, its heading beside the line.
     let f = Frame::at(&[last.center]);
@@ -423,7 +426,7 @@ pub fn loop_items(stops: &[Stop], lead: &[Point], width: f64, mk: &Maker, from: 
             (None, None) => Round::point(end),
         };
         let exit = tangent_point(next, Round::circle(stop.center, radius, -hand)).unwrap_or_else(|| beside(stop));
-        let entry = entry(k);
+        let entry = entry(k.checked_sub(1).and_then(|k| stops.get(k)), stop);
         let part = arc_between(stop.center, entry, exit, hand);
         let flown = if part < LEAST_LOOP { 1.0 + part } else { part };
         let turns = (((flown - LOOP_MARGIN) * 100.0).round() / 100.0).min(1.0);
@@ -662,7 +665,7 @@ fn line_turn(a: &[Xy], b: &[Xy], tightest: f64) -> Option<LineTurn> {
     if dot(u, along_line(b, 0.0).1) > -0.96 {
         return None;
     }
-    let to = sub(b[0], end);
+    let to = sub(*b.first()?, end);
     let right = [u[1], -u[0]];
     let hand = if dot(to, right) < 0.0 { -1.0 } else { 1.0 };
     let side = mul(right, hand);
@@ -715,13 +718,15 @@ pub fn line_items(lines: &[Vec<Point>], mk: &Maker, tightest: f64) -> Vec<Missio
     let near = |p: Xy| mk.enter(f.lat_lon(p), 2.0 * LINE_LEAD);
     let mut items = Vec::new();
     let mut turned = false;
-    for (k, line) in lines.iter().enumerate() {
-        let [first, rest @ ..] = &line[..] else { continue };
-        items.push(if turned { near(xy[k][0]) } else { mk.at(*first) });
-        let turn = xy.get(k + 1).and_then(|next| line_turn(&xy[k], next, tightest));
+    for (k, (line, line_xy)) in lines.iter().zip(&xy).enumerate() {
+        let ([first, rest @ ..], [first_xy, ..]) = (line.as_slice(), line_xy.as_slice()) else {
+            continue;
+        };
+        items.push(if turned { near(*first_xy) } else { mk.at(*first) });
+        let turn = xy.get(k + 1).and_then(|next| line_turn(line_xy, next, tightest));
         turned = turn.is_some();
         let kept = if turned { rest.len().saturating_sub(1) } else { rest.len() };
-        items.extend(rest[..kept].iter().map(|p| mk.at(*p)));
+        items.extend(rest.iter().take(kept).map(|p| mk.at(*p)));
         if let Some(t) = turn {
             items.push(near(t.leave));
             items.extend(t.enter.map(near));

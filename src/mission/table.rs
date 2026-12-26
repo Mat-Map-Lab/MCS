@@ -91,7 +91,10 @@ impl Col {
             Self::Command => "command",
             Self::Polygon => "polygon",
             Self::Field(f) => f,
-            Self::Raw(n) => ["P1", "P2", "P3", "P4"][usize::from(n.clamp(1, 4)) - 1],
+            Self::Raw(0 | 1) => "P1",
+            Self::Raw(2) => "P2",
+            Self::Raw(3) => "P3",
+            Self::Raw(_) => "P4",
             Self::Lat => "lat",
             Self::Lon => "lon",
             Self::Pos => "pos",
@@ -382,7 +385,7 @@ fn main_row(rows: &[Item], r: &Range<usize>) -> usize {
 
 /// The selected rows, without the waypoints of tangent entries: those are their loiters' rows.
 fn chosen(plan: &Plan) -> BTreeSet<Uid> {
-    let entry = |u: &Uid| plan.row_of(*u).is_some_and(|i| plan.rows()[i].entry_point);
+    let entry = |u: &Uid| plan.row_of(*u).and_then(|i| plan.rows().get(i)).is_some_and(|r| r.entry_point);
     plan.selected().iter().copied().filter(|u| !entry(u)).collect()
 }
 
@@ -401,8 +404,11 @@ pub fn selected_legs(plan: &Plan, legs: &[Option<geo::Leg>]) -> BTreeSet<usize> 
             if let Some(row) = picked.first().and_then(|u| plan.row_of(*u)) {
                 legs_at(legs, Some(row), &mut out);
                 // The leg in goes to its tangent entry's waypoint.
-                if row > 0 && plan.rows()[row].tangent_entry && plan.rows()[row - 1].entry_point {
-                    out.insert(row - 1);
+                if let Some(before) = row.checked_sub(1)
+                    && plan.rows().get(row).is_some_and(|r| r.tangent_entry)
+                    && plan.rows().get(before).is_some_and(|r| r.entry_point)
+                {
+                    out.insert(before);
                 }
             }
         }
@@ -424,11 +430,8 @@ fn legs_at(legs: &[Option<geo::Leg>], row: Option<usize>, out: &mut BTreeSet<usi
         out.insert(r);
     }
     let start = row.map_or(0, |r| r + 1);
-    out.extend(
-        (start..legs.len())
-            .find(|i| legs[*i].is_some())
-            .filter(|i| legs[*i].is_some_and(|l| l.from == row)),
-    );
+    let next = legs.iter().enumerate().skip(start).find_map(|(i, l)| Some((i, (*l)?)));
+    out.extend(next.filter(|(_, l)| l.from == row).map(|(i, _)| i));
 }
 
 fn key_hash(of: impl Hash) -> u64 {
@@ -441,9 +444,10 @@ fn key_hash(of: impl Hash) -> u64 {
 /// waypoints held on its approach, and their climb angle on its glide path.
 fn set_by<'a>(plan: &'a Plan, i: usize, attr: LockAttr, legs: &[Option<geo::Leg>]) -> Option<&'a Runway> {
     let rows = plan.rows();
-    let r = plan.runway_of(rows.get(i)?.runway?)?;
+    let row = rows.get(i)?;
+    let r = plan.runway_of(row.runway?)?;
     let from = legs.get(i).copied().flatten()?.from?;
-    if !matches!(attr, LockAttr::Bearing | LockAttr::Aoc) || rows[i].locks.contains(&attr) || rows.get(from)?.runway != Some(r.id) {
+    if !matches!(attr, LockAttr::Bearing | LockAttr::Aoc) || row.locks.contains(&attr) || rows.get(from)?.runway != Some(r.id) {
         return None;
     }
     if attr == LockAttr::Bearing {
@@ -508,7 +512,9 @@ impl Facts {
         }
         let mut line_of = vec![0; rows.len()];
         for r in list_rows(rows) {
-            line_of[r.clone()].fill(lines.len());
+            if let Some(of) = line_of.get_mut(r.clone()) {
+                of.fill(lines.len());
+            }
             lines.push(Line::Items(r));
         }
         let mut polygons = HashMap::new();
@@ -534,8 +540,9 @@ impl Facts {
         let locks = if mission {
             let all = [LockAttr::Pos, LockAttr::Alt, LockAttr::Dist, LockAttr::Bearing, LockAttr::Aoc];
             let count = |l| {
-                let can = (0..rows.len()).filter(|i| plan.can_lock(*i, l, &legs) && set_by(plan, *i, l, &legs).is_none());
-                can.fold((l, 0, 0), |(l, n, of), i| (l, n + usize::from(rows[i].locks.contains(&l)), of + 1))
+                let can = |i: &usize| plan.can_lock(*i, l, &legs) && set_by(plan, *i, l, &legs).is_none();
+                let can = rows.iter().enumerate().filter(|(i, _)| can(i));
+                can.fold((l, 0, 0), |(l, n, of), (_, r)| (l, n + usize::from(r.locks.contains(&l)), of + 1))
             };
             all.map(count).to_vec()
         } else {
@@ -585,7 +592,7 @@ impl Cx<'_> {
     /// where the plane's terrain following is off. The text, its tooltip, faint, too steep.
     fn terrain_angle(&self, i: usize, rows: &[Item]) -> (String, String, bool, bool) {
         let s = self.ground.legs.get(&i);
-        let limits = self.a.limits.as_ref().filter(|_| leg_is_sloped(&rows[i].item));
+        let limits = self.a.limits.as_ref().filter(|_| rows.get(i).is_some_and(|r| leg_is_sloped(&r.item)));
         let (angle, mut say, faint, steep);
         if let Some(off) = self.a.terrain_off.as_ref().filter(|t| t.plane) {
             angle = s.and_then(|s| s.above_home_angle);
@@ -630,7 +637,8 @@ impl Cx<'_> {
 
     /// Why a leg's own angle is marked.
     fn too_steep(&self, i: usize, rows: &[Item]) -> Option<String> {
-        let leg = self.leg(i).filter(|l| !l.terrain && leg_is_sloped(&rows[i].item))?;
+        let row = rows.get(i)?;
+        let leg = self.leg(i).filter(|l| !l.terrain && leg_is_sloped(&row.item))?;
         steep_leg(leg.angle, self.a.limits.as_ref())
     }
 
@@ -770,8 +778,8 @@ impl Cx<'_> {
             return None;
         }
         let rows = plan.rows();
-        let survey = rows[r.start].survey.is_some();
-        let jumps = plan::mapping(rows[main_row(rows, r)].item.command, "jumpTo", self.family).is_some();
+        let survey = rows.get(r.start)?.survey.is_some();
+        let jumps = plan::mapping(rows.get(main_row(rows, r))?.item.command, "jumpTo", self.family).is_some();
         if !(col == Col::Alt && !jumps || col == Col::Field("jumpTo") && jumps) {
             return None;
         }
@@ -801,7 +809,7 @@ impl Cx<'_> {
     /// A Terrain altitude the connected vehicle won't follow.
     fn frame_off(&self, plan: &Plan, r: &Range<usize>) -> Option<&'static str> {
         let rows = plan.doc(self.kind).rows();
-        let it = &rows[main_row(rows, r)];
+        let it = rows.get(main_row(rows, r))?;
         let frame = match it.survey {
             Some(id) => plan.survey_of(id).map(|v| v.settings.frame),
             None => has_alt(it).then_some(it.item.frame),
@@ -837,7 +845,8 @@ impl Cx<'_> {
             return None;
         };
         let i = main_row(plan.rows(), r);
-        plan.can_lock(i, l, &self.facts.legs).then(|| plan.rows()[i].locks.contains(&l))
+        let row = plan.rows().get(i)?;
+        plan.can_lock(i, l, &self.facts.legs).then(|| row.locks.contains(&l))
     }
 
     /// Why a leg's value can't be changed: a runway sets it.
@@ -1042,7 +1051,8 @@ impl Cx<'_> {
                 _ => false,
             };
         };
-        let Some(it) = plan.doc(self.kind).row_of(uid).map(|i| plan.doc(self.kind).rows()[i].clone()) else {
+        let doc = plan.doc(self.kind);
+        let Some(it) = doc.row_of(uid).and_then(|i| doc.rows().get(i)).cloned() else {
             return false;
         };
         if let Some(attr) = col.leg_attr() {
@@ -1218,8 +1228,10 @@ impl Geometry {
 }
 
 impl Table {
-    /// The whole of it, in the room there is.
-    pub fn ui(&mut self, ui: &mut Ui, plan: &mut Plan, kind: MissionKind, a: &Analysis) {
+    /// What everything is drawn from, for the plan as it is now. It has places in the list of rows,
+    /// and an edit may change how many there are (a survey's altitude, a tangent entry): after one,
+    /// take a new one. Costs nothing while the plan is the same.
+    fn cx<'a>(&mut self, ui: &Ui, plan: &Plan, kind: MissionKind, a: &'a Analysis) -> Cx<'a> {
         let units = units::of(ui.ctx());
         let raw = RAW.at(&self.copy).get();
         let revision = plan.doc(kind).revision;
@@ -1237,20 +1249,28 @@ impl Table {
                 f
             }
         };
-        let cx = Cx {
+        Cx {
             kind,
             family: plan.family,
             units,
             a,
             ground: a.ground(),
             facts,
-        };
-        self.fit(ui, plan, &cx);
+        }
+    }
+
+    /// The whole of it, in the room there is.
+    pub fn ui(&mut self, ui: &mut Ui, plan: &mut Plan, kind: MissionKind, a: &Analysis) {
         if self.multi.as_ref().is_some_and(|m| m.1 != *plan.doc(kind).selected()) {
             // Selected elsewhere (the map): what was typed is for the rows marked till now.
+            let cx = self.cx(ui, plan, kind, a);
             self.finish(ui, plan, &cx, false);
             self.multi = None;
         }
+        self.wheel(ui, plan, kind, a);
+        // After what changes the plan before it is drawn.
+        let cx = self.cx(ui, plan, kind, a);
+        self.fit(ui, plan, &cx);
 
         let widths = WIDTHS.at(&self.copy).get();
         let mut x = 0.0;
@@ -1274,7 +1294,6 @@ impl Table {
         let to = anchor.filter(|a| self.seen != Some(*a)).and_then(|a| cx.line_of(plan, Key::Row(a)));
         self.seen = anchor;
 
-        self.wheel(ui, plan, &cx);
         egui::ScrollArea::both().id_salt("rows").auto_shrink(false).show_viewport(ui, |ui, _| {
             let origin = ui.max_rect().min;
             ui.allocate_rect(Rect::from_min_size(origin, vec2(x, height)), Sense::hover());
@@ -1294,11 +1313,14 @@ impl Table {
             if empty {
                 empty_text(ui, kind, pos2(g.clip.left() + 14.0, g.top(lines) + 14.0), g.clip.width() - 28.0);
             }
+            let cx = self.cx(ui, plan, kind, a);
             self.head(ui, plan, &cx, &g);
         });
+        let cx = self.cx(ui, plan, kind, a);
         self.pick_ui(ui, plan, &cx);
         if self.edit.as_ref().is_some_and(|e| !e.drawn) {
             // Scrolled out of view, or its row is gone.
+            let cx = self.cx(ui, plan, kind, a);
             self.finish(ui, plan, &cx, false);
         }
     }
@@ -1355,8 +1377,8 @@ impl Table {
                     Body::Text(t) if *col == Col::Idx => {
                         let hidden = match line {
                             Line::Items(r) => {
-                                let it = &plan.doc(cx.kind).rows()[r.end - 1];
-                                it.survey.is_none() && !cx.hidden(it).is_empty()
+                                let last = plan.doc(cx.kind).rows().get(r.clone()).and_then(<[_]>::last);
+                                last.is_some_and(|it| it.survey.is_none() && !cx.hidden(it).is_empty())
                             }
                             _ => false,
                         };
@@ -1397,7 +1419,7 @@ impl Table {
         for uid in uids {
             // As it is now: an altitude solved round locks may have moved it.
             let doc = plan.doc(cx.kind);
-            let Some(i) = doc.row_of(uid).filter(|i| !is_made(&doc.rows()[*i])) else {
+            let Some(i) = doc.row_of(uid).filter(|i| doc.rows().get(*i).is_some_and(|r| !is_made(r))) else {
                 continue;
             };
             let value = match cx.body(plan, &Line::Items(i..i + 1), col) {
@@ -1415,6 +1437,7 @@ impl Table {
 
     fn start(&mut self, ui: &Ui, plan: &mut Plan, cx: &Cx<'_>, key: Key, col: Col, format: Option<Format>) {
         self.finish(ui, plan, cx, false);
+        let cx = &self.cx(ui, plan, cx.kind, cx.a);
         let Some(line) = cx.line_of(plan, key).and_then(|l| cx.facts.lines.get(l)) else {
             return;
         };
@@ -1466,7 +1489,7 @@ impl Table {
     }
 
     /// The wheel over the number being edited steps it; the table doesn't scroll.
-    fn wheel(&mut self, ui: &Ui, plan: &mut Plan, cx: &Cx<'_>) {
+    fn wheel(&mut self, ui: &Ui, plan: &mut Plan, kind: MissionKind, a: &Analysis) {
         let Some(e) = self.edit.as_ref().filter(|e| e.format.is_none() && !e.new) else {
             return;
         };
@@ -1478,6 +1501,7 @@ impl Table {
         let ticks = units::wheel_ticks(ui);
         let now = ui.input(|i| i.time);
         for (up, m) in ticks {
+            let cx = &self.cx(ui, plan, kind, a);
             let Some(line) = cx.line_of(plan, key).and_then(|l| cx.facts.lines.get(l)) else {
                 return;
             };
@@ -1566,6 +1590,7 @@ impl Table {
         }
         if let Some(back) = tab {
             self.finish(ui, plan, cx, false);
+            let cx = &self.cx(ui, plan, cx.kind, cx.a);
             if let Some((key, col)) = self.next(plan, cx, key, col, back) {
                 self.start(ui, plan, cx, key, col, None);
             }
@@ -1583,8 +1608,9 @@ impl Table {
         loop {
             at = if back { at.checked_sub(1)? } else { at + 1 };
             let line = lines.get(at / n)?;
-            if matches!(cx.body(plan, line, cols[at % n]), Body::Number(_) | Body::Position(_)) {
-                return Some((cx.key_of(plan, line)?, cols[at % n]));
+            let col = *cols.get(at % n)?;
+            if matches!(cx.body(plan, line, col), Body::Number(_) | Body::Position(_)) {
+                return Some((cx.key_of(plan, line)?, col));
             }
         }
     }
@@ -1595,7 +1621,7 @@ fn position_of(plan: &Plan, kind: MissionKind, key: Key) -> geo::LatLon {
         Key::Home => plan.home().map_or((0.0, 0.0), |h| (h.x, h.y)),
         Key::Row(uid) => {
             let doc = plan.doc(kind);
-            doc.row_of(uid).map_or((0.0, 0.0), |i| doc.rows()[i].at())
+            doc.row_of(uid).and_then(|i| doc.rows().get(i)).map_or((0.0, 0.0), |r| r.at())
         }
     }
 }

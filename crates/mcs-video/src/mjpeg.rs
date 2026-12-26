@@ -93,11 +93,11 @@ impl<R: BufRead> Parts<R> {
             }
             // The dashes may be part of the boundary's real name ("----name").
             if let Some(name) = self.end.get(4..)
-                && part.ends_with(name)
+                && let Some(before) = part.strip_suffix(name)
             {
-                let dashes = part[..part.len() - name.len()].iter().rev().take_while(|b| **b == b'-').count();
-                let start = part.len() - name.len() - dashes;
-                if dashes >= 2 && part[..start].ends_with(b"\r\n") {
+                let dashes = before.iter().rev().take_while(|b| **b == b'-').count();
+                let start = before.len() - dashes;
+                if dashes >= 2 && before.get(..start).is_some_and(|b| b.ends_with(b"\r\n")) {
                     part.truncate(start - 2);
                     return Ok(part);
                 }

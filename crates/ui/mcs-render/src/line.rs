@@ -91,11 +91,12 @@ impl Points {
             from = 0;
         }
         let Some(b) = &self.buffer else { return };
-        let mut bytes = Vec::with_capacity(self.list.len() - from + 2);
+        let Some(new) = self.list.get(from..) else { return };
+        let mut bytes = Vec::with_capacity(new.len() + 2);
         if from == 0 {
             bytes.push(NOWHERE);
         }
-        bytes.extend_from_slice(&self.list[from..]);
+        bytes.extend_from_slice(new);
         bytes.push(NOWHERE);
         let at = if from == 0 { 0 } else { from as u64 + 1 };
         gpu.queue.write_buffer(b, at * 8, bytemuck::cast_slice(&bytes));
@@ -211,9 +212,10 @@ impl GpuLine {
             return;
         }
         self.points.send(gpu, from);
-        for (i, from) in self.coarser(from).into_iter().enumerate() {
-            if from < self.levels[i].points.list.len() {
-                self.levels[i].points.send(gpu, from);
+        let had = self.coarser(from);
+        for (l, from) in self.levels.iter_mut().zip(had) {
+            if from < l.points.list.len() {
+                l.points.send(gpu, from);
             }
         }
     }
@@ -232,7 +234,7 @@ impl GpuLine {
             }));
         }
         let first = self.dropped + from as u64;
-        let mut new: Vec<(Fixed, u64)> = self.points.list[from..].iter().copied().zip(first..).collect();
+        let mut new: Vec<(Fixed, u64)> = self.points.list.iter().skip(from).copied().zip(first..).collect();
         let mut had = Vec::with_capacity(self.levels.len());
         for l in &mut self.levels {
             had.push(l.points.list.len());

@@ -124,7 +124,7 @@ pub fn to_utm(lat: f64, lon: f64) -> Option<Utm> {
         xi += a * (k * xi0).sin() * (k * eta0).cosh();
         eta += a * (k * xi0).cos() * (k * eta0).sinh();
     }
-    let band = BANDS[(((lat + 80.0) / 8.0).floor() as usize).min(19)];
+    let band = *BANDS.get((((lat + 80.0) / 8.0).floor() as usize).min(19))?;
     Some(Utm {
         zone,
         band: band.into(),
@@ -160,37 +160,40 @@ pub fn from_utm(zone: u32, north: bool, easting: f64, northing: f64) -> (f64, f6
 /// "16T DM 47953 34134": 1 m, truncated as MGRS does.
 pub fn to_mgrs(lat: f64, lon: f64) -> Option<String> {
     let u = to_utm(lat, lon)?;
-    let column = COLUMNS[(u.zone as usize - 1) % 3].get(((u.easting / 1e5) as usize).checked_sub(1)?)?;
+    let column = COLUMNS
+        .get((u.zone as usize).checked_sub(1)? % 3)?
+        .get(((u.easting / 1e5) as usize).checked_sub(1)?)?;
     let shift = if u.zone.is_multiple_of(2) { 5 } else { 0 };
-    let row = ROWS[((u.northing / 1e5) as usize + shift) % 20];
+    let row = ROWS.get(((u.northing / 1e5) as usize + shift) % 20)?;
     let rest = |v: f64| (v % 1e5) as u32;
-    let (column, row) = (char::from(*column), char::from(row));
+    let (column, row) = (char::from(*column), char::from(*row));
     Some(format!("{}{} {column}{row} {:05} {:05}", u.zone, u.band, rest(u.easting), rest(u.northing)))
 }
 
 fn split_zone(text: &str) -> Option<(u32, u8, &str)> {
     let digits = text.bytes().take_while(u8::is_ascii_digit).count();
-    let zone = text.get(..digits).filter(|d| (1..=2).contains(&d.len()))?.parse().ok()?;
-    let rest = text[digits..].trim_start();
+    let (zone, rest) = text.split_at_checked(digits).filter(|(d, _)| (1..=2).contains(&d.len()))?;
+    let (zone, rest) = (zone.parse().ok()?, rest.trim_start());
     let band = rest.bytes().next().filter(|b| BANDS.contains(b))?;
-    (1..=60).contains(&zone).then_some((zone, band, &rest[1..]))
+    (1..=60).contains(&zone).then_some((zone, band, rest.get(1..)?))
 }
 
 /// The southwest corner of the square it names; 1 to 5 pairs of digits, spaces allowed.
 fn parse_mgrs(text: &str) -> Option<(f64, f64)> {
     let clean: String = text.to_uppercase().split_whitespace().collect();
     let (zone, band, rest) = split_zone(&clean)?;
-    let b = rest.as_bytes();
+    let [first, second, ..] = rest.as_bytes() else { return None };
     let digits = rest
         .get(2..)
         .filter(|d| d.len() % 2 == 0 && d.len() <= 10 && d.bytes().all(|c| c.is_ascii_digit()))?;
-    let column = COLUMNS[(zone as usize - 1) % 3].iter().position(|c| *c == b[0])?;
-    let row = ROWS.iter().position(|c| *c == b[1])?;
+    let column = COLUMNS.get((zone as usize).checked_sub(1)? % 3)?.iter().position(|c| c == first)?;
+    let row = ROWS.iter().position(|c| c == second)?;
     let half = digits.len() / 2;
+    let (east, north) = digits.split_at_checked(half)?;
     let part = |s: &str| s.parse::<f64>().unwrap_or(0.0) * 10f64.powi(5 - half as i32);
-    let e = (column + 1) as f64 * 1e5 + part(&digits[..half]);
+    let e = (column + 1) as f64 * 1e5 + part(east);
     let shift = if zone.is_multiple_of(2) { 5 } else { 0 };
-    let mut n = ((row + 20 - shift) % 20) as f64 * 1e5 + part(&digits[half..]);
+    let mut n = ((row + 20 - shift) % 20) as f64 * 1e5 + part(north);
     // The row letters repeat every 2000 km: the first northing at or above the band's south edge.
     let south = -80.0 + BANDS.iter().position(|c| *c == band)? as f64 * 8.0;
     let least = to_utm(south, meridian(zone))?.northing;
@@ -240,22 +243,32 @@ fn parse_dms(text: &str) -> Option<(f64, f64)> {
     }
     let tokens: Vec<&str> = spaced.split_whitespace().collect();
     let letter = |t: &str| t.bytes().next().filter(|c| b"NSEW".contains(c));
-    let letters: Vec<usize> = (0..tokens.len()).filter(|i| letter(tokens[*i]).is_some()).collect();
+    let letters: Vec<usize> = tokens.iter().enumerate().filter(|(_, t)| letter(t).is_some()).map(|(i, _)| i).collect();
     let halves: [(Option<u8>, &[&str]); 2] = match letters[..] {
         [] if tokens.len().is_multiple_of(2) => {
             let (a, b) = tokens.split_at(tokens.len() / 2);
             [(None, a), (None, b)]
         }
-        [0, b] => [(letter(tokens[0]), &tokens[1..b]), (letter(tokens[b]), &tokens[b + 1..])],
-        [a, b] if b + 1 == tokens.len() => [(letter(tokens[a]), &tokens[..a]), (letter(tokens[b]), &tokens[a + 1..b])],
+        [0, b] => {
+            let (one, two) = tokens.split_at_checked(b)?;
+            let ((h1, one), (h2, two)) = (one.split_first()?, two.split_first()?);
+            [(letter(h1), one), (letter(h2), two)]
+        }
+        [a, b] if b + 1 == tokens.len() => {
+            let (h2, rest) = tokens.split_last()?;
+            let (one, two) = rest.split_at_checked(a)?;
+            let (h1, two) = two.split_first()?;
+            [(letter(h1), one), (letter(h2), two)]
+        }
         _ => return None,
     };
     let value = |(hemi, numbers): (Option<u8>, &[&str])| {
         let (first, rest) = numbers.split_first().filter(|n| n.1.len() <= 2)?;
+        let (_, whole) = numbers.split_last()?;
         let bare = first.trim_start_matches(['-', '+']);
         // Only the degrees may carry a sign (and not with a letter), only the last a fraction.
         let signed = first.len() - bare.len();
-        if signed > 1 || (signed == 1 && hemi.is_some()) || numbers[..rest.len()].iter().any(|n| n.contains('.')) {
+        if signed > 1 || (signed == 1 && hemi.is_some()) || whole.iter().any(|n| n.contains('.')) {
             return None;
         }
         let d = plain(bare)?;

@@ -40,13 +40,14 @@ pub fn mission_jumps(home: Option<&MissionItem>, rows: &[Item], family: u8, firs
             return None; // not an item in this mission
         }
         let target_index = target as usize;
-        let from_row = rows[..index].iter().rposition(|r| has_position(&r.item));
-        let to_row = target_index + rows[target_index..].iter().position(|r| has_position(&r.item))?;
+        let placed = |(_, r): &(usize, &Item)| has_position(&r.item);
+        let from = rows.iter().enumerate().take(index).rfind(placed);
+        let (to_row, to) = rows.iter().enumerate().skip(target_index).find(placed)?;
         Some(JumpLine {
             index,
-            from: at(from_row.map_or_else(|| home_set(home), |r| Some(&rows[r].item))?),
-            to: at(&rows[to_row].item),
-            from_row,
+            from: at(from.map_or_else(|| home_set(home), |(_, r)| Some(&r.item))?),
+            to: at(&to.item),
+            from_row: from.map(|(i, _)| i),
             to_row,
             target_index,
             repeat: get_field(&row.item, "repeat", family).unwrap_or(0.0),

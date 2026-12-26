@@ -98,6 +98,10 @@ jobs:
       - name: Clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --workspace --locked --all-targets --no-deps -- -D warnings
+      # Without the tests, which may (CONTRIBUTING.md, 4).
+      - name: Nothing that can panic
+        if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --locked --lib --bins --no-deps -- -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::unreachable -D clippy::todo -D clippy::unimplemented -D clippy::indexing_slicing -D clippy::string_slice
 
   rust:
     name: Rust (${{ matrix.name }})
@@ -137,7 +141,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo check --locked -p mcs --target wasm32-unknown-unknown
+      # Checks as cargo check does, and that nothing there can panic: Lint doesn't see this code.
+      # With our other crates (no --no-deps): some of theirs is for the browser only.
+      - run: cargo clippy --locked -p mcs --lib --bins --target wasm32-unknown-unknown -- -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::unreachable -D clippy::todo -D clippy::unimplemented -D clippy::indexing_slicing -D clippy::string_slice
 
   # A PR that changes the packaging, or a run that asks for it: every package, built and installed. Releases and nightlies call
   # build.yml themselves.

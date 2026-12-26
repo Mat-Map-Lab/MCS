@@ -347,9 +347,10 @@ impl MotorTest {
         // Side by side, the diagram as large as it gets.
         ui.set_max_width(ui.available_width().min(1200.0));
         ui.columns(2, |c| {
-            frame(&mut c[0]);
-            self.tests(&mut c[1], cx, &now, spinning);
-            self.manual(&mut c[1], cx, &now);
+            let [left, right] = c else { return };
+            frame(left);
+            self.tests(right, cx, &now, spinning);
+            self.manual(right, cx, &now);
         });
     }
 
@@ -564,13 +565,13 @@ const PROP: f32 = 22.0;
 /// Where each motor is drawn (the center is 0, 0; y down): of two at one place, side by side.
 fn places(l: &Layout) -> Vec<egui::Vec2> {
     let mut at: Vec<egui::Vec2> = Vec::new();
-    for (i, m) in l.motors.iter().enumerate() {
-        let twin = l.motors[..i].iter().position(|o| (o.x - m.x).hypot(o.y - m.y) < 0.01);
+    for m in &l.motors {
+        let twin = at.iter_mut().zip(&l.motors).find(|(_, o)| (o.x - m.x).hypot(o.y - m.y) < 0.01);
         let mut here = vec2(m.x, -m.y) * R;
-        if let Some(twin) = twin {
+        if let Some((twin, _)) = twin {
             // Apart along the arm's perpendicular.
             let off = vec2(-m.y, -m.x) / m.x.hypot(m.y).max(0.01) * PROP * 1.05;
-            at[twin] -= off;
+            *twin -= off;
             here += off;
         }
         at.push(here);

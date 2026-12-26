@@ -255,7 +255,8 @@ pub(crate) fn read_tree(id: egui::Id, v: Value, mission: bool) -> Option<Tree<Pa
     all.into_iter().for_each(|t| tree.tiles.set_visible(t, true));
     panes.sort_by(|a, b| a.1.cmp(&b.1));
     for (i, (tile, p)) in panes.iter().enumerate() {
-        let again = i > 0 && (panes[i - 1].1 == *p || (!p.panel.is_multi() && panes[i - 1].1.panel == p.panel));
+        let before = i.checked_sub(1).and_then(|b| panes.get(b));
+        let again = before.is_some_and(|(_, b)| b == p || (!p.panel.is_multi() && b.panel == p.panel));
         if again || p.copy == UNKNOWN || !p.panel.is_in(platform::edition()) {
             tree.remove_recursively(*tile);
         }

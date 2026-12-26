@@ -110,7 +110,9 @@ impl Writer {
     pub fn append_here(&mut self) {
         // Header 16, message header 3, both flag fields 16.
         let at = (self.out.len() as u64).to_le_bytes();
-        self.out[35..43].copy_from_slice(&at);
+        for (to, from) in self.out.iter_mut().skip(35).zip(at) {
+            *to = from;
+        }
     }
 
     pub fn finish(self) -> Vec<u8> {

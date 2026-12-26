@@ -138,8 +138,9 @@ impl Form {
             (&mut w.username, &mut w.password)
         };
         ui.columns(2, |c| {
-            enter |= field(&mut c[0], "User name (if needed)", username, "", false);
-            enter |= field(&mut c[1], "Password", password, "", true);
+            let [left, right] = c else { return };
+            enter |= field(left, "User name (if needed)", username, "", false);
+            enter |= field(right, "Password", password, "", true);
         });
         enter
     }

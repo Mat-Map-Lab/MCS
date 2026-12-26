@@ -173,10 +173,14 @@ impl Radio {
         let mut body = |ui: &mut Ui| {
             ui.set_max_width(columns as f32 * 480.0);
             ui.columns(columns, |c| {
-                self.steps(&mut c[0], cx, &t, pwm, plan.as_deref());
-                self.spektrum(&mut c[1 % columns], cx, &t);
-                if let Some(mode) = mode {
-                    modes(&mut c[2 % columns], cx, &t, mode, pwm);
+                if let Some(ui) = c.first_mut() {
+                    self.steps(ui, cx, &t, pwm, plan.as_deref());
+                }
+                if let Some(ui) = c.get_mut(1 % columns) {
+                    self.spektrum(ui, cx, &t);
+                }
+                if let (Some(mode), Some(ui)) = (mode, c.get_mut(2 % columns)) {
+                    modes(ui, cx, &t, mode, pwm);
                 }
             });
         };
@@ -347,7 +351,7 @@ impl Radio {
             }
             ui.end_row();
             for &ch in channels {
-                let moved_at = self.last[usize::from(ch) - 1].1;
+                let moved_at = usize::from(ch).checked_sub(1).and_then(|i| self.last.get(i)?.1);
                 let r = ui.label(RichText::new(ch.to_string()).font(theme::bold(t.font_size)));
                 if moved_at.is_some_and(|at| at.elapsed() < Duration::from_millis(600)) {
                     let line = r.rect.expand2(vec2(5.0, 5.0));
@@ -399,9 +403,12 @@ pub fn step(ui: &mut Ui, t: &Theme, title: &str, add: impl FnOnce(&mut Ui)) {
 }
 
 fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
+    let Some((axis_name, direction)) = AXES.get(axis).zip(DIRECTION.get(axis)) else {
+        return;
+    };
     let on = cx.p.editable() && RCMAP.iter().all(|n| cx.p.param(n).is_some());
     let r = ui.add_enabled_ui(on, |ui| {
-        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(AXES[axis]).width(180.0);
+        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(*axis_name).width(180.0);
         list.show_ui(ui, |ui| {
             for (a, name) in AXES.into_iter().enumerate() {
                 if ui.selectable_label(a == axis, name).clicked() && a != axis {
@@ -411,8 +418,7 @@ fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
         });
     });
     r.response.on_hover_text(format!(
-        "{}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply).",
-        DIRECTION[axis]
+        "{direction}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
     ));
 }
 

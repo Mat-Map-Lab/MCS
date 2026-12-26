@@ -62,8 +62,10 @@ pub fn shortest_stops(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>
             way: vec![0; n],
         };
     }
-    if n <= EXACT_MAX {
-        return held_karp(stops, start, end);
+    if n <= EXACT_MAX
+        && let Some(route) = held_karp(stops, start, end)
+    {
+        return route;
     }
     let mut order = nearest(stops, start);
     // Waypoints only: the same both ways around, so a moved run may also be turned.
@@ -74,10 +76,12 @@ pub fn shortest_stops(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>
     }
     // Reorder with each stop's way fixed (moves checked in constant time), then pick the best ways
     // for the new order; again until neither helps.
-    let (mut length, mut way) = ways_for(stops, &order, start, end);
+    let Some((mut length, mut way)) = ways_for(stops, &order, start, end) else {
+        return Route { order, way: vec![0; n] };
+    };
     for _ in 0..20 {
         improve(&mut order, stops, &way, start, end, false);
-        let next = ways_for(stops, &order, start, end);
+        let Some(next) = ways_for(stops, &order, start, end) else { break };
         let gain = length - next.0;
         (length, way) = next;
         if gain < GAIN {
@@ -87,30 +91,34 @@ pub fn shortest_stops(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>
     Route { order, way }
 }
 
-/// Total length of start → the stops in `route`'s order, each flown its way → end.
+/// Total length of start → the stops in `route`'s order, each flown its way → end. Infinite for a
+/// route that isn't one of these stops.
 pub fn stops_length(stops: &[Stop], route: &Route, start: Option<LatLon>, end: Option<LatLon>) -> f64 {
     let (mut total, mut at) = (0.0, start);
     for &k in &route.order {
-        let w = &stops[k][route.way[k]];
+        let way = stops.get(k).zip(route.way.get(k)).and_then(|(s, w)| s.get(*w));
+        let Some(w) = way else { return f64::INFINITY };
         total += between(at, Some(w.entry)) + w.length;
         at = Some(w.exit);
     }
     total + between(at, end)
 }
 
-/// Total length of start → order… → end.
+/// Total length of start → order… → end. Infinite for an order that isn't one of these points.
 pub fn path_length(points: &[LatLon], order: &[usize], start: Option<LatLon>, end: Option<LatLon>) -> f64 {
-    let seq: Vec<LatLon> = start.into_iter().chain(order.iter().map(|i| points[*i])).chain(end).collect();
-    seq.windows(2).map(|w| distance_m(w[0], w[1])).sum()
+    let order: Option<Vec<LatLon>> = order.iter().map(|i| points.get(*i).copied()).collect();
+    let Some(order) = order else { return f64::INFINITY };
+    let seq: Vec<LatLon> = start.into_iter().chain(order).chain(end).collect();
+    seq.array_windows().map(|[a, b]| distance_m(*a, *b)).sum()
 }
 
 /// Exact: the shortest way to have flown each set of stops, by the last one and its way.
-fn held_karp(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>) -> Route {
-    // Every (stop, way), numbered; base[k] is stop k's first.
-    let mut base = Vec::new();
+fn held_karp(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>) -> Option<Route> {
+    // Every (stop, way), numbered; own[k] are stop k's.
+    let mut own = Vec::new();
     let mut ways = Vec::new();
     for (k, s) in stops.iter().enumerate() {
-        base.push(ways.len());
+        own.push(ways.len()..ways.len() + s.len());
         ways.extend(s.iter().map(|w| (k, w)));
     }
     let v = ways.len();
@@ -123,41 +131,47 @@ fn held_karp(stops: &[Stop], start: Option<LatLon>, end: Option<LatLon>) -> Rout
     let mut cost = vec![f64::INFINITY; full * v];
     let mut from = vec![NONE; full * v];
     for (b, (k, w)) in ways.iter().enumerate() {
-        cost[(1 << k) * v + b] = between(start, Some(w.entry)) + w.length;
+        *cost.get_mut((1 << k) * v + b)? = between(start, Some(w.entry)) + w.length;
     }
     for mask in 1..full {
-        for a in 0..v {
-            let c = cost[mask * v + a];
-            if c == f64::INFINITY {
+        // A set with one stop more comes after this one.
+        let (done, later) = cost.split_at_mut_checked((mask + 1) * v)?;
+        for (a, (c, d)) in done.get(mask * v..)?.iter().zip(d.chunks_exact(v)).enumerate() {
+            if *c == f64::INFINITY {
                 continue;
             }
-            for (k, s) in stops.iter().enumerate().filter(|(k, _)| mask & (1 << k) == 0) {
+            for (k, own) in own.iter().enumerate().filter(|(k, _)| mask & (1 << k) == 0) {
                 let next = (mask | (1 << k)) * v;
-                for b in base[k]..base[k] + s.len() {
-                    let nc = c + d[a * v + b];
-                    if nc < cost[next + b] {
-                        (cost[next + b], from[next + b]) = (nc, a);
+                let costs = later.get_mut(next - done.len() + own.start..)?;
+                let froms = from.get_mut(next + own.start..)?;
+                for ((cost, from), d) in costs.iter_mut().zip(froms).zip(d.get(own.clone())?) {
+                    let nc = c + d;
+                    if nc < *cost {
+                        (*cost, *from) = (nc, a);
                     }
                 }
             }
         }
     }
-    let total = |a: usize| cost[(full - 1) * v + a] + between(Some(ways[a].1.exit), end);
-    let mut a = (0..v).fold(0, |best, a| if total(a) < total(best) { a } else { best });
+    let whole = cost.get((full - 1) * v..)?.iter().zip(&ways);
+    let totals = whole.map(|(c, (_, w))| c + between(Some(w.exit), end));
+    let (mut a, _) = totals
+        .enumerate()
+        .fold((0, f64::INFINITY), |best, (a, total)| if total < best.1 { (a, total) } else { best });
     let mut route = Route {
         order: Vec::new(),
         way: vec![0; stops.len()],
     };
     let mut mask = full - 1;
     while a != NONE {
-        let k = ways[a].0;
+        let k = ways.get(a)?.0;
         route.order.push(k);
-        route.way[k] = a - base[k];
-        a = from[mask * v + a];
+        *route.way.get_mut(k)? = a.checked_sub(own.get(k)?.start)?;
+        a = *from.get(mask * v + a)?;
         mask &= !(1 << k);
     }
     route.order.reverse();
-    route
+    Some(route)
 }
 
 /// Always on to the nearest stop left.
@@ -165,18 +179,19 @@ fn nearest(stops: &[Stop], start: Option<LatLon>) -> Vec<usize> {
     let mut left: Vec<usize> = (0..stops.len()).collect();
     let mut order = Vec::with_capacity(left.len());
     let mut at = start;
-    while !left.is_empty() {
-        let (mut best, mut best_d) = ((0, stops[left[0]][0]), f64::INFINITY);
+    while let Some(first) = left.first() {
+        let first = stops.get(*first).and_then(|s| s.first());
+        let (mut best, mut best_d) = ((0, first), f64::INFINITY);
         for (i, k) in left.iter().enumerate() {
-            for w in &stops[*k] {
+            for w in stops.get(*k).into_iter().flatten() {
                 let d = between(at, Some(w.entry)) + w.length;
                 if d < best_d {
-                    (best, best_d) = ((i, *w), d);
+                    (best, best_d) = ((i, Some(w)), d);
                 }
             }
         }
         order.push(left.remove(best.0));
-        at = Some(best.1.exit);
+        at = best.1.map(|w| w.exit);
     }
     order
 }
@@ -185,36 +200,53 @@ fn nearest(stops: &[Stop], start: Option<LatLon>) -> Vec<usize> {
 /// `way`. The distance between two stops may not be the same both ways around, so a reversed run is
 /// costed by prefix sums of both directions. `turn`: also try moved runs turned around.
 fn improve(order: &mut Vec<usize>, stops: &[Stop], way: &[usize], start: Option<LatLon>, end: Option<LatLon>, turn: bool) {
+    if let Some(better) = improved(order, stops, way, start, end, turn) {
+        *order = better;
+    }
+}
+
+/// None: `order` and `way` aren't these stops'.
+fn improved(order: &[usize], stops: &[Stop], way: &[usize], start: Option<LatLon>, end: Option<LatLon>, turn: bool) -> Option<Vec<usize>> {
     // Nodes 0..n are the stops, n the start, n + 1 the end.
     let n = stops.len();
     let size = n + 2;
-    let node = |k: usize| stops.get(k).map(|s| s[way[k]]);
+    if order.len() != n || way.len() != n {
+        return None;
+    }
+    let ways: Vec<Way> = stops.iter().zip(way).map(|(s, w)| s.get(*w).copied()).collect::<Option<_>>()?;
+    let node = |k: usize| ways.get(k);
     let exit = |k: usize| if k == n { start } else { node(k).map(|w| w.exit) };
     let entry = |k: usize| if k == n + 1 { end } else { node(k).map(|w| w.entry) };
     let table: Vec<f64> = (0..size * size).map(|i| between(exit(i / size), entry(i % size))).collect();
-    let d = |a: usize, b: usize| table[a * size + b];
+    // From the i-th to the j-th of an order.
+    let d = |r: &[usize], i: usize, j: usize| table.get(r.get(i)? * size + r.get(j)?).copied();
     let mut r = Vec::with_capacity(size);
     r.push(n);
-    r.append(order);
+    r.extend(order);
     r.push(n + 1);
     // sums[i]: the legs up to r[i] flown forward, and the same flown backward.
     let mut sums = vec![(0.0, 0.0); size];
     let sum_up = |sums: &mut [(f64, f64)], r: &[usize]| {
-        for i in 1..size {
-            sums[i] = (sums[i - 1].0 + d(r[i - 1], r[i]), sums[i - 1].1 + d(r[i], r[i - 1]));
+        let (mut forward, mut backward) = (0.0, 0.0);
+        for (i, sum) in sums.iter_mut().enumerate().skip(1) {
+            forward += d(r, i - 1, i)?;
+            backward += d(r, i, i - 1)?;
+            *sum = (forward, backward);
         }
+        Some(())
     };
-    sum_up(&mut sums, &r);
+    sum_up(&mut sums, &r)?;
     for _ in 0..MAX_PASSES {
         let mut better = false;
         for i in 1..size - 2 {
             for k in i + 1..size - 1 {
                 // Reverse r[i..=k].
-                let inside = sums[k].1 - sums[i].1 - (sums[k].0 - sums[i].0);
-                let ends = d(r[i - 1], r[k]) + d(r[i], r[k + 1]) - d(r[i - 1], r[i]) - d(r[k], r[k + 1]);
+                let (from, to) = (sums.get(i)?, sums.get(k)?);
+                let inside = to.1 - from.1 - (to.0 - from.0);
+                let ends = d(&r, i - 1, k)? + d(&r, i, k + 1)? - d(&r, i - 1, i)? - d(&r, k, k + 1)?;
                 if ends + inside < -GAIN {
-                    r[i..=k].reverse();
-                    sum_up(&mut sums, &r);
+                    r.get_mut(i..=k)?.reverse();
+                    sum_up(&mut sums, &r)?;
                     better = true;
                 }
             }
@@ -222,24 +254,25 @@ fn improve(order: &mut Vec<usize>, stops: &[Stop], way: &[usize], start: Option<
         for len in 1..=3 {
             for i in 1..size - len {
                 let j = i + len - 1; // the run r[i..=j]
-                let cut = d(r[i - 1], r[j + 1]) - d(r[i - 1], r[i]) - d(r[j], r[j + 1]);
+                let cut = d(&r, i - 1, j + 1)? - d(&r, i - 1, i)? - d(&r, j, j + 1)?;
                 // Put it between r[p] and r[p + 1].
                 for p in (0..i - 1).chain(j + 1..size - 1) {
-                    let gap = d(r[p], r[p + 1]);
-                    let as_is = d(r[p], r[i]) + d(r[j], r[p + 1]) - gap;
-                    let turned = if turn { d(r[p], r[j]) + d(r[i], r[p + 1]) - gap } else { f64::INFINITY };
+                    let gap = d(&r, p, p + 1)?;
+                    let as_is = d(&r, p, i)? + d(&r, j, p + 1)? - gap;
+                    let turned = if turn { d(&r, p, j)? + d(&r, i, p + 1)? - gap } else { f64::INFINITY };
                     if cut + as_is.min(turned) >= -GAIN {
                         continue;
                     }
                     if turned < as_is {
-                        r[i..=j].reverse();
+                        r.get_mut(i..=j)?.reverse();
                     }
+                    // Both hold the run itself, `len` long.
                     if p < i {
-                        r[p + 1..=j].rotate_right(len);
+                        r.get_mut(p + 1..=j)?.rotate_right(len);
                     } else {
-                        r[i..=p].rotate_left(len);
+                        r.get_mut(i..=p)?.rotate_left(len);
                     }
-                    sum_up(&mut sums, &r);
+                    sum_up(&mut sums, &r)?;
                     better = true;
                     break;
                 }
@@ -249,36 +282,37 @@ fn improve(order: &mut Vec<usize>, stops: &[Stop], way: &[usize], start: Option<
             break;
         }
     }
-    order.extend_from_slice(&r[1..size - 1]);
+    r.get(1..=n).map(<[usize]>::to_vec)
 }
 
-/// The best way for each stop with the stops in this order, and the length then.
-fn ways_for(stops: &[Stop], order: &[usize], start: Option<LatLon>, end: Option<LatLon>) -> (f64, Vec<usize>) {
+/// The best way for each stop with the stops in this order, and the length then. None: it isn't an
+/// order of these stops.
+fn ways_for(stops: &[Stop], order: &[usize], start: Option<LatLon>, end: Option<LatLon>) -> Option<(f64, Vec<usize>)> {
     let least = |costs: &mut dyn Iterator<Item = f64>| {
         costs
             .enumerate()
             .fold((f64::INFINITY, 0), |best, (i, c)| if c < best.0 { (c, i) } else { best })
     };
-    let mut cost: Vec<f64> = stops[order[0]].iter().map(|w| between(start, Some(w.entry)) + w.length).collect();
+    let mut cost: Vec<f64> = stops.get(*order.first()?)?.iter().map(|w| between(start, Some(w.entry)) + w.length).collect();
     // For each later stop, by its way: the best way of the one before it.
     let mut back: Vec<Vec<usize>> = Vec::new();
-    for pair in order.windows(2) {
-        let before = &stops[pair[0]];
+    for [before, k] in order.array_windows() {
+        let before = stops.get(*before)?;
         let to = |w: &Way| least(&mut before.iter().zip(&cost).map(|(p, c)| c + between(Some(p.exit), Some(w.entry)) + w.length));
-        let (next, from) = stops[pair[1]].iter().map(to).unzip();
+        let (next, from) = stops.get(*k)?.iter().map(to).unzip();
         cost = next;
         back.push(from);
     }
-    let last = &stops[order[order.len() - 1]];
+    let last = stops.get(*order.last()?)?;
     let (length, mut b) = least(&mut last.iter().zip(&cost).map(|(w, c)| c + between(Some(w.exit), end)));
     let mut way = vec![0; stops.len()];
     for (i, k) in order.iter().enumerate().rev() {
-        way[*k] = b;
+        *way.get_mut(*k)? = b;
         if i > 0 {
-            b = back[i - 1][b];
+            b = *back.get(i - 1)?.get(b)?;
         }
     }
-    (length, way)
+    Some((length, way))
 }
 
 #[cfg(test)]

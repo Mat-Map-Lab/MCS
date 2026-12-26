@@ -25,7 +25,7 @@ use std::io::{BufWriter, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -436,7 +436,7 @@ pub struct Tap {
 
 impl Drop for Tap {
     fn drop(&mut self) {
-        self.inner.taps.lock().unwrap().retain(|(i, _)| *i != self.id);
+        self.inner.taps.lock().unwrap_or_else(PoisonError::into_inner).retain(|(i, _)| *i != self.id);
     }
 }
 
@@ -515,18 +515,18 @@ impl Session {
     /// Stop the threads and close the port.
     pub fn stop(&self) {
         self.inner.running.store(false, Ordering::Relaxed);
-        for t in self.threads.lock().unwrap().drain(..) {
+        for t in self.threads.lock().unwrap_or_else(PoisonError::into_inner).drain(..) {
             let _ = t.join();
         }
         self.inner.port.close();
-        if let Some(mut l) = self.inner.log.lock().unwrap().take() {
+        if let Some(mut l) = self.inner.log.lock().unwrap_or_else(PoisonError::into_inner).take() {
             let _ = l.flush();
         }
     }
 
     pub fn state(&self) -> DroneCanState {
         let i = &self.inner;
-        let s = i.state.lock().unwrap();
+        let s = i.state.lock().unwrap_or_else(PoisonError::into_inner);
         let now = Instant::now();
         DroneCanState {
             connected: i.running.load(Ordering::Relaxed),
@@ -556,15 +556,16 @@ impl Session {
 
     /// Every message type heard, by node.
     pub fn inspector(&self) -> Vec<CanMessageEntry> {
-        let s = self.inner.state.lock().unwrap();
+        let s = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner);
         let now = Instant::now();
         let mut v: Vec<CanMessageEntry> = s
             .inspector
             .iter()
             .filter(|((_, _, _, inst), _)| *inst == 0)
-            .map(|((node, ti, kind, _), e)| CanMessageEntry {
+            .filter_map(|(key, e)| Some((key, e, self.inner.reg.types.get(key.1)?)))
+            .map(|((node, _, kind, _), e, ty)| CanMessageEntry {
                 node: *node,
-                type_name: self.inner.reg.types[*ti].full_name.clone(),
+                type_name: ty.full_name.clone(),
                 kind: *kind,
                 type_id: e.type_id,
                 peer: e.peer,
@@ -581,9 +582,9 @@ impl Session {
     pub fn inspect(&self, node: u8, type_name: &str, kind: CanTransferKind) -> Option<CanInspect> {
         let reg = self.inner.reg;
         let ti = reg.index_of(type_name)?;
-        let s = self.inner.state.lock().unwrap();
+        let s = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner);
         let e = s.inspector.get(&(node, ti, kind, 0))?;
-        let t = &reg.types[e.type_index];
+        let t = reg.types.get(e.type_index)?;
         let sec = if t.kind == Kind::Service { t.section(e.response) } else { &t.request };
         Some(CanInspect {
             fields: fields_of(reg, sec, &e.value),
@@ -596,7 +597,7 @@ impl Session {
         let (Some(cs), Some(st)) = (reg.index_of("dronecan.protocol.CanStats"), reg.index_of("dronecan.protocol.Stats")) else {
             return Vec::new();
         };
-        let s = self.inner.state.lock().unwrap();
+        let s = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner);
         let mut rows: Vec<CanStatsRow> = s
             .inspector
             .iter()
@@ -619,7 +620,7 @@ impl Session {
     pub fn tap(&self) -> Tap {
         let (tx, rx) = mpsc::channel();
         let id = self.inner.next_tap.fetch_add(1, Ordering::Relaxed);
-        self.inner.taps.lock().unwrap().push((id, tx));
+        self.inner.taps.lock().unwrap_or_else(PoisonError::into_inner).push((id, tx));
         Tap {
             id,
             rx,
@@ -640,7 +641,7 @@ impl Session {
     /// Every parameter of `node` (GetSet by index until it answers an empty name).
     pub fn read_params(&self, node: u8, cancel: &AtomicBool) -> Result<Vec<CanParam>, String> {
         let mut out = Vec::new();
-        self.inner.state.lock().unwrap().param_read = Some(CanParamProgress { node, done: 0 });
+        self.inner.state.lock().unwrap_or_else(PoisonError::into_inner).param_read = Some(CanParamProgress { node, done: 0 });
         let result = (|| {
             for index in 0..=8191u16 {
                 if cancel.load(Ordering::Relaxed) {
@@ -656,13 +657,13 @@ impl Session {
                     return Ok(());
                 }
                 out.push(p);
-                if let Some(pr) = self.inner.state.lock().unwrap().param_read.as_mut() {
+                if let Some(pr) = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner).param_read.as_mut() {
                     pr.done = index + 1;
                 }
             }
             Ok(())
         })();
-        self.inner.state.lock().unwrap().param_read = None;
+        self.inner.state.lock().unwrap_or_else(PoisonError::into_inner).param_read = None;
         result.map(|_| out)
     }
 
@@ -706,12 +707,17 @@ impl Session {
 
     /// Serve `data` as `path` to file.Read / file.GetInfo requests.
     pub fn serve_file(&self, path: &str, data: Arc<Vec<u8>>) {
-        self.inner.state.lock().unwrap().files.insert(path.to_string(), FileServed { data });
+        self.inner
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .files
+            .insert(path.to_string(), FileServed { data });
     }
 
     /// Report an update's progress; a new one (Starting, or none) forgets the reads seen.
     pub fn set_update(&self, u: Option<CanUpdateState>) {
-        let mut s = self.inner.state.lock().unwrap();
+        let mut s = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner);
         if u.as_ref().is_none_or(|u| u.phase == CanUpdatePhase::Starting) {
             s.update_reads = None;
         }
@@ -719,12 +725,12 @@ impl Session {
     }
 
     pub fn set_updates_available(&self, m: HashMap<u8, String>) {
-        self.inner.state.lock().unwrap().updates_available = m;
+        self.inner.state.lock().unwrap_or_else(PoisonError::into_inner).updates_available = m;
     }
 
     /// (name, hardware version, software commit) of each node that has answered GetNodeInfo.
     pub fn node_infos(&self) -> Vec<(u8, String, String, Option<u32>)> {
-        let s = self.inner.state.lock().unwrap();
+        let s = self.inner.state.lock().unwrap_or_else(PoisonError::into_inner);
         s.nodes
             .values()
             .filter_map(|e| Some((e.node.id, e.node.name.clone()?, e.node.hw_version.clone().unwrap_or_default(), e.vcs_commit)))
@@ -732,12 +738,18 @@ impl Session {
     }
 
     pub fn node(&self, id: u8) -> Option<(CanNode, Option<u64>)> {
-        self.inner.state.lock().unwrap().nodes.get(&id).map(|e| (e.node.clone(), e.image_crc))
+        self.inner
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .nodes
+            .get(&id)
+            .map(|e| (e.node.clone(), e.image_crc))
     }
 
     /// The update reads seen: node, bytes read so far, when the last read came.
     pub fn update_reads(&self) -> Option<(u8, u64, Instant)> {
-        self.inner.state.lock().unwrap().update_reads
+        self.inner.state.lock().unwrap_or_else(PoisonError::into_inner).update_reads
     }
 
     /// Ask a node for its GetNodeInfo again.
@@ -752,7 +764,7 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        if !self.threads.lock().unwrap().is_empty() {
+        if !self.threads.lock().unwrap_or_else(PoisonError::into_inner).is_empty() {
             self.stop();
         }
     }
@@ -823,15 +835,12 @@ fn field_of(reg: &Registry, name: &str, ty: Option<&Ty>, v: &Value, sec: &Sectio
         children: Vec::new(),
     };
     match (v, ty) {
-        (Value::Struct(_) | Value::Union(..), Some(Ty::Compound(c))) => {
-            let inner = &reg.types[*c].request;
-            InspectField {
-                name: name.to_string(),
-                value: None,
-                number: None,
-                children: fields_of(reg, inner, v),
-            }
-        }
+        (Value::Struct(_) | Value::Union(..), Some(Ty::Compound(c))) => InspectField {
+            name: name.to_string(),
+            value: None,
+            number: None,
+            children: reg.types.get(*c).map(|t| fields_of(reg, &t.request, v)).unwrap_or_default(),
+        },
         (Value::Array(items), Some(Ty::Array { elem, .. })) => {
             if let Some(t) = printable(v) {
                 return leaf(format!("{t:?}"), None);
@@ -848,7 +857,7 @@ fn field_of(reg: &Registry, name: &str, ty: Option<&Ty>, v: &Value, sec: &Sectio
                             name: format!("[{i}]"),
                             value: None,
                             number: None,
-                            children: fields_of(reg, &reg.types[*c].request, it),
+                            children: reg.types.get(*c).map(|t| fields_of(reg, &t.request, it)).unwrap_or_default(),
                         })
                         .collect(),
                 },
@@ -869,8 +878,9 @@ fn field_of(reg: &Registry, name: &str, ty: Option<&Ty>, v: &Value, sec: &Sectio
             // A constant of this section named after the field: NodeStatus' HEALTH_OK for health.
             if let Some(x) = number {
                 let prefix = format!("{}_", name.to_uppercase());
-                if let Some(c) = sec.constants.iter().find(|c| c.name.starts_with(&prefix) && c.value == x) {
-                    text = format!("{text} ({})", &c.name[prefix.len()..]);
+                let mut names = sec.constants.iter().filter(|c| c.value == x).map(|c| c.name.as_str());
+                if let Some(name) = names.find_map(|name| name.strip_prefix(prefix.as_str())) {
+                    text = format!("{text} ({name})");
                 }
             }
             leaf(text, number)
@@ -884,7 +894,7 @@ impl Inner {
     }
 
     fn write_log(&self, f: &CanFrame) {
-        if let Some(l) = self.log.lock().unwrap().as_mut() {
+        if let Some(l) = self.log.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
             let _ = l.write_all(slcan_line(f).as_bytes());
             let _ = l.write_all(b"\r");
         }
@@ -900,7 +910,7 @@ impl Inner {
     }
 
     fn next_tid(&self, service: bool, type_id: u16, dest: u8) -> u8 {
-        let mut t = self.tids.lock().unwrap();
+        let mut t = self.tids.lock().unwrap_or_else(PoisonError::into_inner);
         let e = t.entry((service, type_id, dest)).or_insert(0);
         let v = *e;
         *e = (v + 1) & 0x1F;
@@ -909,23 +919,23 @@ impl Inner {
 
     fn type_of(&self, name: &str) -> Result<(usize, u16), String> {
         let i = self.reg.index_of(name).ok_or_else(|| format!("unknown DroneCAN type {name}"))?;
-        let id = self.reg.types[i].dtid.ok_or_else(|| format!("{name} has no data type id"))?;
+        let id = self.reg.at(i)?.dtid.ok_or_else(|| format!("{name} has no data type id"))?;
         Ok((i, id))
     }
 
     fn broadcast(&self, name: &str, value: &Value) -> Result<(), String> {
         let (ti, dtid) = self.type_of(name)?;
-        let t = &self.reg.types[ti];
-        let payload = codec::encode(self.reg, ti, false, value, false);
+        let t = self.reg.at(ti)?;
+        let payload = codec::encode(self.reg, ti, false, value, false)?;
         let tid = self.next_tid(false, dtid, 0);
         let id = CanId::message(PRIORITY, dtid, self.opts.local_node).raw();
         self.send_frames(&split(id, tid, &payload, t.crc_base))
     }
 
     fn send_service(&self, ti: usize, request: bool, dest: u8, tid: u8, priority: u8, value: &Value) -> Result<(), String> {
-        let t = &self.reg.types[ti];
+        let t = self.reg.at(ti)?;
         let dtid = t.dtid.unwrap_or(0);
-        let payload = codec::encode(self.reg, ti, !request, value, false);
+        let payload = codec::encode(self.reg, ti, !request, value, false)?;
         let id = CanId::service(priority, dtid as u8, request, self.opts.local_node, dest).raw();
         self.send_frames(&split(id, tid, &payload, t.crc_base))
     }
@@ -949,10 +959,16 @@ impl Inner {
         for _ in 0..tries.max(1) {
             let tid = self.next_tid(true, dtid, node);
             let (tx, rx) = mpsc::channel();
-            self.waiters.lock().unwrap().push(Waiter { node, service: dtid, tid, tx });
+            self.waiters
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(Waiter { node, service: dtid, tid, tx });
             let sent = self.send_service(ti, true, node, tid, PRIORITY, request);
             let got = if sent.is_ok() { rx.recv_timeout(timeout).ok() } else { None };
-            self.waiters.lock().unwrap().retain(|w| !(w.node == node && w.service == dtid && w.tid == tid));
+            self.waiters
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .retain(|w| !(w.node == node && w.service == dtid && w.tid == tid));
             sent?;
             if let Some(v) = got {
                 return Ok(v);
@@ -977,7 +993,7 @@ impl Inner {
                 Ok(None) => {}
                 Err(e) => {
                     log::warn!("DroneCAN: {}: {e}", self.opts.description);
-                    self.state.lock().unwrap().error = Some(format!("Connection lost: {e}"));
+                    self.state.lock().unwrap_or_else(PoisonError::into_inner).error = Some(format!("Connection lost: {e}"));
                     self.running.store(false, Ordering::Relaxed);
                 }
             }
@@ -1012,7 +1028,7 @@ impl Inner {
         // Nodes whose info is missing: ask (again every 3 s); every 10 s refresh one node.
         let mut ask = Vec::new();
         {
-            let mut s = self.state.lock().unwrap();
+            let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             s.reassembler.prune(Instant::now());
             let ids: Vec<u8> = s.nodes.keys().copied().collect();
             for e in s.nodes.values_mut() {
@@ -1025,8 +1041,8 @@ impl Inner {
             if round.is_multiple_of(10) && !ids.is_empty() {
                 let i = s.info_round % ids.len();
                 s.info_round += 1;
-                if !ask.contains(&ids[i]) {
-                    ask.push(ids[i]);
+                if let Some(id) = ids.get(i).filter(|id| !ask.contains(id)) {
+                    ask.push(*id);
                 }
             }
         }
@@ -1041,7 +1057,7 @@ impl Inner {
         if id.source == self.opts.local_node && id.source != 0 {
             return;
         }
-        let t = self.state.lock().unwrap().reassembler.push(f);
+        let t = self.state.lock().unwrap_or_else(PoisonError::into_inner).reassembler.push(f);
         if let Some(t) = t {
             self.on_transfer(t);
         }
@@ -1059,7 +1075,7 @@ impl Inner {
         }
         .and_then(|c| reg.index_of(&c.full_name));
         let Some(ti) = ti else { return };
-        let ty = &reg.types[ti];
+        let Ok(ty) = reg.at(ti) else { return };
         let response = t.id.service && !t.id.request;
         let value = match t.checked_payload(ty.crc_base).and_then(|p| codec::decode(reg, ti, response, p, t.fd)) {
             Ok(v) => v,
@@ -1078,7 +1094,7 @@ impl Inner {
         };
         self.record(&t, ti, kind, &value);
         {
-            let taps = self.taps.lock().unwrap();
+            let taps = self.taps.lock().unwrap_or_else(PoisonError::into_inner);
             for (_, tx) in taps.iter() {
                 let _ = tx.send((t.id.source, ty.full_name.clone(), value.clone()));
             }
@@ -1095,7 +1111,7 @@ impl Inner {
             _ => {}
         }
         if kind == CanTransferKind::Response && to_us {
-            let mut w = self.waiters.lock().unwrap();
+            let mut w = self.waiters.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(pos) = w
                 .iter()
                 .position(|w| w.node == t.id.source && w.service == t.id.type_id && w.tid == t.transfer_id)
@@ -1113,11 +1129,11 @@ impl Inner {
         // CanStats comes once per interface: one entry each (instance = interface + 1); the main
         // entry (instance 0) holds the latest of any.
         let mut keys = vec![(t.id.source, ti, kind, 0u8)];
-        if reg.types[ti].full_name == "dronecan.protocol.CanStats" {
+        if reg.at(ti).is_ok_and(|t| t.full_name == "dronecan.protocol.CanStats") {
             let iface = value.get("interface").and_then(Value::as_u64).unwrap_or(0) as u8;
             keys.push((t.id.source, ti, kind, iface.saturating_add(1)));
         }
-        let mut s = self.state.lock().unwrap();
+        let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         for key in keys {
             let e = s.inspector.entry(key).or_insert_with(|| InspectEntry {
                 type_index: ti,
@@ -1151,7 +1167,7 @@ impl Inner {
         }
         let health = CanHealth::from(v.get("health").and_then(Value::as_u64).unwrap_or(0));
         let mode = CanMode::from(v.get("mode").and_then(Value::as_u64).unwrap_or(0));
-        let mut s = self.state.lock().unwrap();
+        let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let new = !s.nodes.contains_key(&src);
         let e = s.nodes.entry(src).or_insert_with(|| NodeEntry {
             node: CanNode {
@@ -1191,7 +1207,7 @@ impl Inner {
     }
 
     fn on_node_info(&self, src: u8, v: &Value) {
-        let mut s = self.state.lock().unwrap();
+        let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         let uid = v.path("hardware_version.unique_id").and_then(Value::as_bytes);
         if let Some(uid) = &uid {
             s.dna.allocated.insert(src, uid.clone());
@@ -1242,7 +1258,10 @@ impl Inner {
             ),
             (
                 "software_version",
-                Value::record([("major", Value::UInt(version[0])), ("minor", Value::UInt(*version.get(1).unwrap_or(&0)))]),
+                Value::record([
+                    ("major", Value::UInt(*version.first().unwrap_or(&0))),
+                    ("minor", Value::UInt(*version.get(1).unwrap_or(&0))),
+                ]),
             ),
             ("hardware_version", Value::record([("unique_id", Value::bytes(&uid))])),
             ("name", Value::bytes(b"io.github.mat-map-lab.mcs")),
@@ -1264,7 +1283,7 @@ impl Inner {
             text: v.get("text").and_then(Value::as_text).unwrap_or_default(),
             at: self.now_s(),
         };
-        let mut s = self.state.lock().unwrap();
+        let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         s.log.push_back(e);
         if s.log.len() > LOG_KEEP {
             s.log.pop_front();
@@ -1279,7 +1298,7 @@ impl Inner {
         let part = v.get("unique_id").and_then(Value::as_bytes).unwrap_or_default();
         let wanted = v.get("node_id").and_then(Value::as_u64).unwrap_or(0) as u8;
         let reply = {
-            let mut s = self.state.lock().unwrap();
+            let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             let stale = s.dna.last.is_some_and(|l| l.elapsed() > Duration::from_millis(1000));
             if stale {
                 s.dna.pending.clear();
@@ -1335,12 +1354,12 @@ impl Inner {
         let path = v.path("path.path").and_then(Value::as_text).unwrap_or_default();
         let offset = v.get("offset").and_then(Value::as_u64).unwrap_or(0);
         let (resp, read) = {
-            let mut s = self.state.lock().unwrap();
+            let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             match s.files.get(&path).map(|f| f.data.clone()) {
                 Some(data) => {
                     let start = (offset as usize).min(data.len());
                     let end = (start + READ_CHUNK).min(data.len());
-                    let chunk = &data[start..end];
+                    let chunk = data.get(start..end).unwrap_or_default();
                     if s.update.as_ref().is_some_and(|u| u.node == t.id.source) {
                         let got = offset + chunk.len() as u64;
                         let best = s.update_reads.map(|(_, b, _)| b).unwrap_or(0).max(got);
@@ -1365,7 +1384,7 @@ impl Inner {
             return;
         };
         let path = v.path("path.path").and_then(Value::as_text).unwrap_or_default();
-        let size = self.state.lock().unwrap().files.get(&path).map(|f| f.data.len());
+        let size = self.state.lock().unwrap_or_else(PoisonError::into_inner).files.get(&path).map(|f| f.data.len());
         let resp = match size {
             // FLAG_FILE | FLAG_READABLE
             Some(n) => Value::record([

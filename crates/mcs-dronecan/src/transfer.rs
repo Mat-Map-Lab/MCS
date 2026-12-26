@@ -122,7 +122,7 @@ const FD_LENGTHS: [usize; 7] = [12, 16, 20, 24, 32, 48, 64];
 pub fn dlc_to_len(dlc: u8) -> usize {
     match dlc {
         0..=8 => dlc as usize,
-        9..=15 => FD_LENGTHS[dlc as usize - 9],
+        9..=15 => FD_LENGTHS.get(dlc as usize - 9).copied().unwrap_or(64),
         _ => 64,
     }
 }
@@ -178,15 +178,15 @@ impl Received {
         if !self.multi {
             return Ok(&self.payload);
         }
-        if self.payload.len() < 2 {
+        let Some((want, body)) = self.payload.split_first_chunk() else {
             return Err("transfer too short".into());
-        }
-        let want = u16::from_le_bytes([self.payload[0], self.payload[1]]);
-        let got = crc16(crc_base, &self.payload[2..]);
+        };
+        let want = u16::from_le_bytes(*want);
+        let got = crc16(crc_base, body);
         if want != got {
             return Err(format!("transfer CRC mismatch ({want:04X} vs {got:04X})"));
         }
-        Ok(&self.payload[2..])
+        Ok(body)
     }
 }
 
@@ -263,7 +263,7 @@ impl Reassembler {
             return None;
         }
         if end {
-            let p = self.partial.remove(&key).unwrap();
+            let p = self.partial.remove(&key)?;
             return Some(Received {
                 id: CanId::parse(id),
                 transfer_id: tid,

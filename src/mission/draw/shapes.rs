@@ -81,15 +81,14 @@ const MAX_DASHES: f64 = 120_000.0;
 
 /// `line` (pieces between gaps, each starting the pattern anew) cut into dashes.
 pub fn dashed(line: &[At], d: Dash) -> Vec<At> {
-    let total: f64 = line.windows(2).map(|w| length(&w[0], &w[1])).sum();
+    let total: f64 = line.array_windows().map(|[a, b]| length(a, b)).sum();
     if d.period.is_nan() || d.period <= 0.0 || d.to <= d.from || total / d.period > MAX_DASHES {
         return line.to_vec();
     }
     let mut pen = Pen::default();
     // How far along the piece the segment starts.
     let mut s = 0.0;
-    for w in line.windows(2) {
-        let (a, b) = (&w[0], &w[1]);
+    for [a, b] in line.array_windows() {
         if !finite(a) || !finite(b) {
             pen.lift();
             s = 0.0;
@@ -134,23 +133,29 @@ pub fn simpler(line: &[At], by: f64) -> Vec<At> {
         return line.to_vec();
     }
     let mut keep = vec![false; n];
-    (keep[0], keep[n - 1]) = (true, true);
+    if let [first, .., last] = keep.as_mut_slice() {
+        (*first, *last) = (true, true);
+    }
     let mut todo = vec![(0, n - 1)];
     while let Some((i, j)) = todo.pop() {
-        let (a, b) = (line[i].0, line[j].0);
+        let (Some(&(a, low)), Some(&(b, high))) = (line.get(i), line.get(j)) else {
+            continue;
+        };
         let (dx, dy) = (east(a[0], b[0]), b[1] - a[1]);
         let l2 = dx * dx + dy * dy;
         let away = |p: &At| {
             let (x, y) = (east(a[0], p.0[0]), p.0[1] - a[1]);
             let t = if l2 > 0.0 { ((x * dx + y * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
-            let up = f64::from(p.1) - f64::from(line[i].1) - f64::from(line[j].1 - line[i].1) * t;
+            let up = f64::from(p.1) - f64::from(low) - f64::from(high - low) * t;
             (x - dx * t).hypot(y - dy * t).max(up.abs() * per_meter(0.0))
         };
-        let far = (i + 1..j).map(|k| (k, away(&line[k]))).max_by(|p, q| p.1.total_cmp(&q.1));
+        let between = line.iter().enumerate().take(j).skip(i + 1);
+        let far = between.map(|(k, p)| (k, away(p))).max_by(|p, q| p.1.total_cmp(&q.1));
         if let Some((k, d)) = far
             && d > by
+            && let Some(kept) = keep.get_mut(k)
         {
-            keep[k] = true;
+            *kept = true;
             todo.extend([(i, k), (k, j)]);
         }
     }
@@ -226,7 +231,9 @@ pub fn fence_shapes(rows: &[Item]) -> FenceShapes {
                 });
                 out.polygons.len() - 1
             });
-            out.polygons[k].corners.push((row, it.at()));
+            if let Some(p) = out.polygons.get_mut(k) {
+                p.corners.push((row, it.at()));
+            }
         } else if is_circle(command) {
             out.circles.push((row, inclusion, it.at(), it.item.param1.abs()));
         } else if command == cmd::RETURN {
@@ -243,8 +250,8 @@ pub fn ring(corners: impl IntoIterator<Item = LatLon>) -> Vec<LatLon> {
         let lon = out.first().map_or(p.1, |f| unwrap_lon(f.1, p.1));
         out.push((p.0, lon));
     }
-    if out.len() > 1 {
-        out.push(out[0]);
+    if let [first, _, ..] = out[..] {
+        out.push(first);
     }
     out
 }
@@ -270,7 +277,7 @@ pub fn triangles(polygon: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
     if p.len() < 3 {
         return Vec::new();
     }
-    let area: f64 = (0..p.len()).map(|i| cross([0.0; 2], p[i], p[(i + 1) % p.len()])).sum();
+    let area: f64 = p.iter().zip(p.iter().cycle().skip(1)).map(|(a, b)| cross([0.0; 2], *a, *b)).sum();
     if area < 0.0 {
         p.reverse();
     }
@@ -279,7 +286,9 @@ pub fn triangles(polygon: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
     while p.len() > 3 {
         let n = p.len();
         i %= n;
-        let (a, b, c) = (p[(i + n - 1) % n], p[i], p[(i + 1) % n]);
+        let (Some(&a), Some(&b), Some(&c)) = (p.get((i + n - 1) % n), p.get(i), p.get((i + 1) % n)) else {
+            break;
+        };
         let inside = |q: &[f64; 2]| *q != a && *q != b && *q != c && cross(a, b, *q) >= 0.0 && cross(b, c, *q) >= 0.0 && cross(c, a, *q) >= 0.0;
         let turn = cross(a, b, c);
         let ear = turn > 0.0 && !p.iter().any(inside);
@@ -296,7 +305,9 @@ pub fn triangles(polygon: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
             tried += 1;
         }
     }
-    out.push([p[0], p[1], p[2]]);
+    if let [a, b, c] = p[..] {
+        out.push([a, b, c]);
+    }
     for t in &mut out {
         for q in t {
             *q = [q[0] + o[0], q[1] + o[1]];
@@ -310,16 +321,16 @@ pub fn triangles(polygon: &[[f64; 2]]) -> Vec<[[f64; 2]; 3]> {
 pub fn finer(mut todo: Vec<[[f64; 2]; 3]>, side: f64, most: usize) -> Vec<[[f64; 2]; 3]> {
     let mut out = Vec::new();
     while let Some(t) = todo.pop() {
-        let l = |i: usize| {
-            let (a, b) = (t[i], t[(i + 1) % 3]);
-            (a[0] - b[0]).hypot(a[1] - b[1])
-        };
-        let k = (0..3).max_by(|a, b| l(*a).total_cmp(&l(*b))).unwrap_or(0);
-        if l(k).is_nan() || l(k) <= side || out.len() + todo.len() >= most {
+        let [a, b, c] = t;
+        let l = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        // Turned so that its longest side is from `a` to `b`.
+        let turned = [(l(a, b), [a, b, c]), (l(b, c), [b, c, a]), (l(c, a), [c, a, b])];
+        let longest = turned.into_iter().max_by(|a, b| a.0.total_cmp(&b.0));
+        let (longest, [a, b, c]) = longest.unwrap_or(turned[0]);
+        if longest.is_nan() || longest <= side || out.len() + todo.len() >= most {
             out.push(t);
             continue;
         }
-        let (a, b, c) = (t[k], t[(k + 1) % 3], t[(k + 2) % 3]);
         let m = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
         todo.extend([[a, m, c], [m, b, c]]);
     }

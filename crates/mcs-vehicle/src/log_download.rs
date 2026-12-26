@@ -334,13 +334,15 @@ impl<'a> LogDownload<'a> {
                 continue;
             }
             t.take(&d)?;
-            let Some(i) = asked.iter().position(|(ofs, _)| *ofs == d.ofs) else { continue };
+            let Some((i, sent)) = asked.iter().enumerate().find_map(|(i, (ofs, at))| (*ofs == d.ofs).then_some((i, *at))) else {
+                continue;
+            };
             // How long the vehicle takes per request: from answer to answer, while more wait.
             if let Some(at) = answered {
                 t.pace.answered(at.elapsed());
             }
             answered = (asked.len() > i + 1).then(Instant::now);
-            let sample = asked[i].1.elapsed();
+            let sample = sent.elapsed();
             rtt = Some(rtt.map_or(sample, |r| (r * 7 + sample) / 8));
             window = if i == 0 {
                 (window + 1.0 / window).min(WINDOW_MAX)
@@ -407,16 +409,13 @@ impl Pace {
     /// between them included, than its missing packets asked for one by one.
     fn stretch(&self, gaps: &[(u32, u32)]) -> Option<(u32, u32)> {
         let request = self.request.as_secs_f64();
-        let mut i = 0;
-        while i < gaps.len() {
-            let (start, mut end) = gaps[i];
+        let mut gaps = gaps.iter().copied().peekable();
+        while let Some((start, mut end)) = gaps.next() {
             let mut packets = (end - start).div_ceil(CHUNK);
-            i += 1;
             // On to the next gap while what is between takes less than a request does.
-            while i < gaps.len() && (gaps[i].0 - end) as f64 / self.rate < request {
-                end = gaps[i].1;
-                packets += (gaps[i].1 - gaps[i].0).div_ceil(CHUNK);
-                i += 1;
+            while let Some((from, to)) = gaps.next_if(|gap| (gap.0 - end) as f64 / self.rate < request) {
+                end = to;
+                packets += (to - from).div_ceil(CHUNK);
             }
             if packets as f64 * request > self.start.as_secs_f64() + (end - start) as f64 / self.rate {
                 return Some((start, end));
@@ -478,7 +477,8 @@ impl<'a, W: Write + Seek> Transfer<'a, W> {
             if self.at != d.ofs {
                 self.out.seek(SeekFrom::Start(d.ofs as u64)).map_err(|e| e.to_string())?;
             }
-            self.out.write_all(&d.data[..n as usize]).map_err(|e| e.to_string())?;
+            let bytes = d.data.get(..n as usize).ok_or("a log packet with a wrong size")?;
+            self.out.write_all(bytes).map_err(|e| e.to_string())?;
             self.at = end;
             self.last_new = Instant::now();
             if self.reported.is_none_or(|r| r.elapsed() >= SLICE) {

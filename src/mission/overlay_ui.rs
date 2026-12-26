@@ -155,11 +155,11 @@ pub(super) fn remove_button(ui: &mut Ui, id: egui::Id, hint: &str) -> bool {
 fn describe(shapes: &[Shape]) -> String {
     let mut n = [0; 3];
     for s in shapes {
-        n[match s {
-            Shape::Polygon { .. } => 0,
-            Shape::Line { .. } => 1,
-            Shape::Point { .. } => 2,
-        }] += 1;
+        *match s {
+            Shape::Polygon { .. } => &mut n[0],
+            Shape::Line { .. } => &mut n[1],
+            Shape::Point { .. } => &mut n[2],
+        } += 1;
     }
     let names = [("polygon", "polygons"), ("line", "lines"), ("point", "points")];
     let all: Vec<String> = n

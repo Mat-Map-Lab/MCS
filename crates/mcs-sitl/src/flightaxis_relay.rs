@@ -131,7 +131,7 @@ impl Watch {
         if self.stop.load(Ordering::Relaxed) {
             return None;
         }
-        let skipped = self.throttles[trouble as usize].allow()?;
+        let skipped = self.throttles.get(trouble as usize)?.allow()?;
         let line = format!("RealFlight relay: {text}{}", mcs_util::log_throttle::skipped_note(skipped));
         log::warn!("{line}");
         Some(line)
@@ -405,7 +405,7 @@ fn read_message(s: &mut impl Read) -> io::Result<Vec<u8>> {
     let mut chunk = [0u8; 8 * 1024];
     loop {
         if let Some((head, body_at)) = header_end(&buf) {
-            let len = content_length(&buf[..head]).unwrap_or(0);
+            let len = buf.get(..head).and_then(content_length).unwrap_or(0);
             if body_at + len > MAX_MESSAGE {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "message too large"));
             }
@@ -421,7 +421,7 @@ fn read_message(s: &mut impl Read) -> io::Result<Vec<u8>> {
         if n == 0 {
             return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "closed before the whole message"));
         }
-        buf.extend_from_slice(&chunk[..n]);
+        buf.extend(chunk.iter().take(n));
     }
 }
 
@@ -441,8 +441,8 @@ fn content_length(head: &[u8]) -> Option<usize> {
 /// for a reply that carries no state (the other SOAP calls), passed on as it is.
 fn turn_reply(reply: &[u8], turn: &Turn) -> Option<Vec<u8>> {
     let head_end = find(reply, b"\r\n\r\n")?;
-    let head = std::str::from_utf8(&reply[..head_end]).ok()?;
-    let body = std::str::from_utf8(&reply[head_end + 4..]).ok()?;
+    let head = std::str::from_utf8(reply.get(..head_end)?).ok()?;
+    let body = std::str::from_utf8(reply.get(head_end + 4..)?).ok()?;
     let state = State::read(body)?;
     let angle = {
         let mut a = turn.angle.lock().unwrap_or_else(|e| e.into_inner());
@@ -459,7 +459,7 @@ fn turn_reply(reply: &[u8], turn: &Turn) -> Option<Vec<u8>> {
         }
         a.unwrap_or(0.0)
     };
-    let body = state.turned(body, angle);
+    let body = state.turned(body, angle)?;
     let head: Vec<String> = head
         .split("\r\n")
         .map(|l| match l.split_once(':') {
@@ -474,8 +474,8 @@ fn turn_reply(reply: &[u8], turn: &Turn) -> Option<Vec<u8>> {
 fn value_at(body: &str, tag: &str) -> Option<(usize, usize, f64)> {
     let open = format!("<{tag}>");
     let start = body.find(&open)? + open.len();
-    let end = start + body[start..].find('<')?;
-    let v = body[start..end].trim().parse().ok()?;
+    let end = start + body.get(start..)?.find('<')?;
+    let v = body.get(start..end)?.trim().parse().ok()?;
     Some((start, end, v))
 }
 
@@ -504,8 +504,8 @@ impl State {
         let q = [v(QW)?, v(QY)?, v(QX)?, -v(QZ)?];
         // "true" / "false" (SITL reads both as 1 / 0).
         let reset = body
-            .find(&format!("<{RESET}>"))
-            .is_some_and(|i| body[i + RESET.len() + 2..].trim_start().starts_with("true"));
+            .split_once(&format!("<{RESET}>"))
+            .is_some_and(|(_, value)| value.trim_start().starts_with("true"));
         Some(Self { q, reset })
     }
 
@@ -515,8 +515,9 @@ impl State {
         (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z)).to_degrees()
     }
 
-    /// `body` with its world turned by `angle` (radians, clockwise seen from above).
-    fn turned(&self, body: &str, angle: f64) -> String {
+    /// `body` with its world turned by `angle` (radians, clockwise seen from above). None: a value
+    /// inside another one, which no whole reply has.
+    fn turned(&self, body: &str, angle: f64) -> Option<String> {
         let (s2, c2) = (angle / 2.0).sin_cos();
         let [w, x, y, z] = self.q;
         // The turn about down, before the body's attitude: (c, 0, 0, s) ⊗ q.
@@ -548,12 +549,12 @@ impl State {
         let mut out = String::with_capacity(body.len() + 64);
         let mut at = 0;
         for (a, b, v) in edits {
-            out.push_str(&body[at..a]);
+            out.push_str(body.get(at..a)?);
             out.push_str(&v.to_string());
             at = b;
         }
-        out.push_str(&body[at..]);
-        out
+        out.push_str(body.get(at..)?);
+        Some(out)
     }
 }
 

@@ -157,7 +157,7 @@ impl Fields {
                 value: Some((value, wide)),
             });
             // The whole row is as high as its highest.
-            for c in &mut cells[first..] {
+            for c in cells.iter_mut().skip(first) {
                 c.rect.set_height(height);
             }
             column += if wide { columns } else { 1.0 };

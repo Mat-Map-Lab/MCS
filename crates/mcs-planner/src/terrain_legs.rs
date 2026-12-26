@@ -118,31 +118,31 @@ pub fn curve_samples(curve: &[LatLon]) -> Vec<Sample> {
     let (Some(&first), Some(&last)) = (curve.first(), curve.last()) else {
         return Vec::new();
     };
-    let mut len = vec![0.0];
-    for w in curve.windows(2) {
-        len.push(len[len.len() - 1] + distance_m(w[0], w[1]));
-    }
-    let fine = curve.len() - 1;
-    if fine == 0 {
+    let whole: f64 = curve.array_windows().map(|[p, q]| distance_m(*p, *q)).fold(0.0, |sum, d| sum + d);
+    let mut steps = curve.array_windows();
+    let Some([mut p, mut q]) = steps.next().copied() else {
         return vec![Sample { at: first, s: 0.0 }];
-    }
-    let n = (len[fine] / SAMPLE_M).ceil().clamp(1.0, MAX_SAMPLES) as usize;
-    let mut j = 0;
+    };
+    // Along the curve to p and to q.
+    let (mut from, mut to) = (0.0, distance_m(p, q));
+    let n = (whole / SAMPLE_M).ceil().clamp(1.0, MAX_SAMPLES) as usize;
     let mut out: Vec<Sample> = Vec::with_capacity(n + 1);
     for k in 0..=n {
-        let s = len[fine] * k as f64 / n as f64;
-        while j < fine - 1 && len[j + 1] < s {
-            j += 1;
+        let s = whole * k as f64 / n as f64;
+        while to < s
+            && let Some(step) = steps.next()
+        {
+            [p, q] = *step;
+            (from, to) = (to, to + distance_m(p, q));
         }
-        let f = if len[j + 1] > len[j] { (s - len[j]) / (len[j + 1] - len[j]) } else { 0.0 };
-        let (p, q) = (curve[j], curve[j + 1]);
-        out.push(Sample {
-            at: snap((p.0 + (q.0 - p.0) * f, p.1 + wrap_lon(q.1 - p.1) * f)),
-            s,
-        });
+        let f = if to > from { (s - from) / (to - from) } else { 0.0 };
+        let at = match k {
+            0 => first,
+            k if k == n => last,
+            _ => snap((p.0 + (q.0 - p.0) * f, p.1 + wrap_lon(q.1 - p.1) * f)),
+        };
+        out.push(Sample { at, s });
     }
-    out[0].at = first;
-    out[n].at = last;
     out
 }
 
@@ -184,17 +184,17 @@ pub struct Slopes {
 }
 
 pub fn leg_slopes(samples: &[Sample], z: &[f64]) -> Slopes {
-    let n = samples.len().min(z.len()).saturating_sub(1);
-    let slope = |i: usize, j: usize| (z[j] - z[i]).atan2(samples[j].s - samples[i].s).to_degrees();
-    if n == 0 {
+    let flown: Vec<(f64, f64)> = samples.iter().zip(z).map(|(q, z)| (q.s, *z)).collect();
+    let slope = |a: &(f64, f64), b: &(f64, f64)| (b.1 - a.1).atan2(b.0 - a.0).to_degrees();
+    let [first, .., last] = flown.as_slice() else {
         return Slopes {
             angle: 0.0,
             climb: 0.0,
             descent: 0.0,
         };
-    }
-    let angle = slope(0, n);
-    if samples[n].s <= SLOPE_WINDOW_M {
+    };
+    let angle = slope(first, last);
+    if last.0 <= SLOPE_WINDOW_M {
         return Slopes {
             angle,
             climb: angle.max(0.0),
@@ -202,14 +202,14 @@ pub fn leg_slopes(samples: &[Sample], z: &[f64]) -> Slopes {
         };
     }
     let (mut climb, mut descent, mut j) = (0f64, 0f64, 0);
-    for i in 0..n {
-        while j < n && samples[j].s - samples[i].s < SLOPE_WINDOW_M {
+    for a in &flown {
+        while flown.get(j).is_some_and(|b| b.0 - a.0 < SLOPE_WINDOW_M) {
             j += 1;
         }
-        if samples[j].s - samples[i].s < SLOPE_WINDOW_M {
+        let Some(b) = flown.get(j) else {
             break; // the rest is shorter than the window
-        }
-        let g = slope(i, j);
+        };
+        let g = slope(a, b);
         (climb, descent) = (climb.max(g), descent.max(-g));
     }
     Slopes { angle, climb, descent }
@@ -260,16 +260,12 @@ pub fn lowest_clearance(samples: &[Sample], z: &[f64], ground: &[Option<f64>], c
         bearing: None,
     };
     let (q, m) = known.iter().copied().reduce(|a, b| if b.1 < a.1 { b } else { a })?;
-    let below = |k: usize| known[k].1 < 0.0;
-    let all_below = closed && (0..known.len()).all(below);
-    let starts = |k: &usize| {
-        let before = match k {
-            0 => closed.then(|| known.len() - 1),
-            k => Some(k - 1),
-        };
-        below(*k) && (before.is_none_or(|p| !below(p)) || (all_below && *k == 0))
-    };
-    let impacts = (0..known.len()).filter(starts).map(|k| spot(known[k].0)).collect();
+    let below = |(_, m): &(&Sample, f64)| *m < 0.0;
+    // Round a circle that is all below the ground: the one stretch starts at the first sample.
+    let all_below = known.iter().all(below);
+    let mut was_below = closed && !all_below && known.last().is_some_and(below);
+    let mut starts = |k: &(&Sample, f64)| !std::mem::replace(&mut was_below, below(k)) && below(k);
+    let impacts = known.iter().filter(|k| starts(k)).map(|k| spot(k.0)).collect();
     Some(Clearance { m, lowest: spot(q), impacts })
 }
 
@@ -476,11 +472,13 @@ pub fn rtl_target(from: LatLon, home: &LegEnd, v: &VehicleModel) -> (LegEnd, Opt
         _ => (0.0, 1.0),
     };
     let set = v.rally.iter().enumerate().filter(|(_, r)| r.item.x != 0.0 || r.item.y != 0.0);
-    let nearest = set.map(|(k, r)| (k, distance_m(from, (r.item.x, r.item.y)))).min_by(|a, b| a.1.total_cmp(&b.1));
+    let nearest = set
+        .map(|(k, r)| ((k, r), distance_m(from, (r.item.x, r.item.y))))
+        .min_by(|a, b| a.1.total_cmp(&b.1));
     let limit = (v.param)("RALLY_LIMIT_KM").unwrap_or(limit_km) * 1000.0;
     let incl_home = (v.param)("RALLY_INCL_HOME").unwrap_or(incl_home) != 0.0;
     match nearest {
-        Some((k, d)) if !(limit > 0.0 && d > limit || incl_home && d >= distance_m(from, home.at)) => (LegEnd::of(&v.rally[k].item), Some(k)),
+        Some(((k, r), d)) if !(limit > 0.0 && d > limit || incl_home && d >= distance_m(from, home.at)) => (LegEnd::of(&r.item), Some(k)),
         _ => (*home, None),
     }
 }
@@ -685,8 +683,8 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
 
 /// A copter's spline waypoints: the leg to each is a curve, aimed on toward the leg after it.
 fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
-    let is_spline = |v: &Visit| !v.rtl && rows[v.to].item.command == SPLINE_WAYPOINT;
-    let through = |row: Option<usize>| row.is_some_and(|r| flown_through(&rows[r].item));
+    let is_spline = |v: &Visit| !v.rtl && rows.get(v.to).is_some_and(|r| r.item.command == SPLINE_WAYPOINT);
+    let through = |row: Option<usize>| row.and_then(|r| rows.get(r)).is_some_and(|r| flown_through(&r.item));
     let end = |e: &LegEnd, spline, through| SplineEnd {
         at: e.at,
         spline,
@@ -694,13 +692,10 @@ fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
         terrain: e.frame == TERRAIN,
     };
     for k in 0..legs.len() {
-        let v = &legs[k];
-        if !is_spline(v) {
-            continue;
-        }
+        let Some(v) = legs.get(k).filter(|v| is_spline(v)) else { continue };
         // The legs flown one after another. Not into the leg after a RETURN_TO_LAUNCH: that has no
         // location to aim at, so a spline before it stops there.
-        let before = k.checked_sub(1).map(|p| &legs[p]).filter(|p| p.leave.at == v.a.at);
+        let before = k.checked_sub(1).and_then(|p| legs.get(p)).filter(|p| p.leave.at == v.a.at);
         let after = legs.get(k + 1).filter(|n| !n.rtl && n.a.at == v.leave.at);
         let mut ends = Vec::with_capacity(4);
         ends.extend(before.map(|p| end(&p.a, false, false)));
@@ -708,7 +703,9 @@ fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
         ends.push(end(&v.b, true, through(Some(v.to))));
         ends.extend(after.map(|n| end(&n.b, is_spline(n), false)));
         let curve = spline_curve(&ends, if before.is_some() { 2 } else { 1 });
-        legs[k].curve = curve.map(|c| curve_samples(&c));
+        if let Some(v) = legs.get_mut(k) {
+            v.curve = curve.map(|c| curve_samples(&c));
+        }
     }
 }
 
@@ -717,8 +714,8 @@ fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
 pub fn reached_rows(home: Option<&MissionItem>, rows: &[Item], visits: &[Visit]) -> BTreeSet<usize> {
     let mut out: BTreeSet<usize> = visits.iter().map(|v| v.to).collect();
     if home_set(home).is_none() {
-        let first = rows.iter().position(|r| has_position(&r.item) || r.item.command == RTL);
-        out.extend(first.filter(|i| rows[*i].item.command != RTL));
+        let first = rows.iter().enumerate().find(|(_, r)| has_position(&r.item) || r.item.command == RTL);
+        out.extend(first.filter(|(_, r)| r.item.command != RTL).map(|(i, _)| i));
     }
     out
 }
@@ -831,6 +828,9 @@ pub fn legs_of(rows: &[Item], visits: &[Visit], check: bool) -> Vec<Want> {
     let mut seen = HashSet::new();
     let mut had = HashSet::new();
     let mut out = Vec::new();
+    // A row that isn't there counts as a waypoint, so its legs are checked against the ground.
+    const WAYPOINT: u16 = 16;
+    let command = |r: usize| rows.get(r).map_or(WAYPOINT, |r| r.item.command);
     let key = |e: &LegEnd| (e.at.0.to_bits(), e.at.1.to_bits(), e.alt.to_bits(), e.frame, e.hold);
     for v in visits {
         let to = v.jump.unwrap_or(v.to);
@@ -839,8 +839,8 @@ pub fn legs_of(rows: &[Item], visits: &[Visit], check: bool) -> Vec<Want> {
             continue;
         }
         let extra = !had.insert(to);
-        let from = v.from.map(|f| rows[f].item.command);
-        let target = rows[v.to].item.command;
+        let from = v.from.map(command);
+        let target = command(v.to);
         // A leg flown level at a held altitude doesn't follow the ground, whatever its frame.
         let follows = !v.b.hold && v.b.frame == TERRAIN;
         let terrain = v.a.frame == TERRAIN || v.b.frame == TERRAIN;
@@ -1133,6 +1133,7 @@ pub mod fixtures {
         item(16, 40.0, -87.0, 200.0, ABSOLUTE).item
     }
 
+    #[allow(clippy::indexing_slicing)] // only tests use it
     pub fn jump(rows: &[Item], index: usize, from: usize, to: usize) -> JumpLine {
         let at = |r: usize| (rows[r].item.x, rows[r].item.y);
         JumpLine {
@@ -1147,6 +1148,7 @@ pub mod fixtures {
     }
 
     /// A clockwise circle around a row.
+    #[allow(clippy::indexing_slicing)] // only tests use it
     pub fn circle(rows: &[Item], index: usize, radius: f64) -> RadiusCircle {
         let at = (rows[index].item.x, rows[index].item.y);
         RadiusCircle {

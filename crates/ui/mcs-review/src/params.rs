@@ -33,8 +33,9 @@ struct Group {
 fn groups(names: &[&str], prefix: &str) -> Vec<Group> {
     let mut found: HashMap<&str, Vec<&str>> = HashMap::new();
     for n in names {
-        if let Some(i) = n[prefix.len()..].find('_') {
-            found.entry(&n[..=prefix.len() + i]).or_default().push(n);
+        let end = n.strip_prefix(prefix).and_then(|rest| rest.find('_'));
+        if let Some(longer) = end.and_then(|i| n.get(..=prefix.len() + i)) {
+            found.entry(longer).or_default().push(n);
         }
     }
     let mut out: Vec<Group> = found
@@ -145,7 +146,7 @@ impl ParamsPanel {
         let (mut chosen, mut folded) = (None, None);
         let scroll = egui::ScrollArea::vertical().id_salt("groups").auto_shrink(false);
         scroll.show_rows(ui, row, shown.len(), |ui, range| {
-            for (g, depth) in &shown[range] {
+            for (g, depth) in shown.get(range).unwrap_or_default() {
                 let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), row), Sense::click());
                 let response = response.on_hover_cursor(CursorIcon::PointingHand);
                 if g.prefix == self.prefix {
@@ -221,13 +222,12 @@ impl ParamsPanel {
         let passes = |p: &ReviewParam| {
             p.name.starts_with(&asked.prefix) && p.name.contains(&asked.filter) && (!asked.changed_only || p.first.is_some() || not_default(p))
         };
-        let mut shown: Vec<usize> = (0..params.len()).filter(|i| passes(&params[*i])).collect();
-        shown.sort_by(|a, b| natural(&params[*a].name, &params[*b].name));
+        let mut shown: Vec<_> = params.iter().enumerate().filter(|(_, p)| passes(p)).collect();
+        shown.sort_by(|a, b| natural(&a.1.name, &b.1.name));
         let b = Breaker::new(ui, FontId::proportional(t.font_size));
         self.widths = ["Name", "Value", "Default", "Units"].map(|s| b.width(s));
         self.rows.clear();
-        for param in shown {
-            let p = &params[param];
+        for (param, p) in shown {
             let meta = docs.and_then(|d| d.params.get(&p.name));
             let row = Row {
                 param,
@@ -249,7 +249,7 @@ impl ParamsPanel {
         let room = (width - self.widths.iter().sum::<f32>() - GAP).max(DESCRIPTION);
         let mut top = self.head(t);
         for row in &mut self.rows {
-            let meta = docs.and_then(|d| d.params.get(&params[row.param].name));
+            let meta = docs.and_then(|d| d.params.get(&params.get(row.param)?.name));
             row.description = b.broken(meta.map_or("", |m| &m.description), room);
             row.top = top;
             row.height = line_count(&row.description) as f32 * line_height(t.font_size) + 5.0;
@@ -269,14 +269,17 @@ impl ParamsPanel {
         let at = ui.min_rect().min;
         let left = at.x + PAD;
         let font = FontId::proportional(t.font_size);
-        let mut x = [left; 5];
-        for i in 0..4 {
-            x[i + 1] = x[i] + self.widths[i];
+        let [name, value, default, units] = self.widths;
+        let mut x = [left, name, value, default, units];
+        let mut end = 0.0;
+        for x in &mut x {
+            end += *x;
+            *x = end;
         }
-        let cell = |r: Rect, i: usize, text: &str, color: Color32| {
+        let cell = |r: Rect, x: f32, text: &str, color: Color32| {
             let g = line(ui, text, font.clone(), color, f32::INFINITY);
-            let end = x[i] + g.size().x;
-            put(ui, r.translate(vec2(0.0, -0.5)), x[i], g);
+            let end = x + g.size().x;
+            put(ui, r.translate(vec2(0.0, -0.5)), x, g);
             end
         };
         let rule = |r: Rect| {
@@ -285,22 +288,22 @@ impl ParamsPanel {
         };
         let head = span(at, width, 4.0, self.head(t) - 4.0);
         rule(head);
-        for (i, name) in ["Name", "Value", "Default", "Units", "Description"].into_iter().enumerate() {
-            cell(head, i, name, t.text_muted);
+        for (x, name) in x.into_iter().zip(["Name", "Value", "Default", "Units", "Description"]) {
+            cell(head, x, name, t.text_muted);
         }
         let from = self.rows.partition_point(|r| r.top + r.height < view.top());
-        for row in self.rows[from..].iter().take_while(|r| r.top <= view.bottom()) {
-            let p = &params[row.param];
+        for row in self.rows.iter().skip(from).take_while(|r| r.top <= view.bottom()) {
+            let Some(p) = params.get(row.param) else { continue };
             let meta = docs.and_then(|d| d.params.get(&p.name));
             let r = span(at, width, row.top, row.height);
             rule(r);
-            let end = cell(r, 0, &p.name, if not_default(p) { t.accent } else { t.text });
+            let end = cell(r, x[0], &p.name, if not_default(p) { t.accent } else { t.text });
             if let Some(m) = meta.filter(|m| !m.display_name.is_empty()) {
                 let name = r.with_min_x(x[0]).with_max_x(end);
                 ui.interact(name, ui.scope_id().with((row.param, "name")), Sense::hover())
                     .on_hover_text(&m.display_name);
             }
-            let end = cell(r, 1, &row.value, t.text);
+            let end = cell(r, x[1], &row.value, t.text);
             if !row.was.is_empty() {
                 let g = line(ui, &row.was, font.clone(), t.warn, f32::INFINITY);
                 let was = r.with_min_x(end).with_max_x(end + g.size().x);
@@ -308,8 +311,8 @@ impl ParamsPanel {
                 ui.interact(was, ui.scope_id().with((row.param, "was")), Sense::hover())
                     .on_hover_text("Changed during the log");
             }
-            cell(r, 2, &row.default, t.text);
-            cell(r, 3, meta.map_or("", |m| &m.units), t.text);
+            cell(r, x[2], &row.default, t.text);
+            cell(r, x[3], meta.map_or("", |m| &m.units), t.text);
             if !row.description.is_empty() {
                 let g = block(ui, &row.description, font.clone(), t.text_muted);
                 ui.painter().galley(pos2(x[4], r.top() + 2.0), g, t.text_muted);

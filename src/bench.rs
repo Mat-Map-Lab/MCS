@@ -85,7 +85,9 @@ impl Bench {
         if self.step >= scenes.len() * tracks.len() {
             return false;
         }
-        let (scene, track) = (scenes[self.step % scenes.len()], tracks[self.step / scenes.len()]);
+        let (Some(&scene), Some(&track)) = (scenes.get(self.step % scenes.len()), tracks.get(self.step / scenes.len())) else {
+            return false;
+        };
         map.set_three_d(self.kind == Kind::ThreeD, shared, ctx);
         let started = *self.started.get_or_insert_with(|| {
             shared.clear_lines();

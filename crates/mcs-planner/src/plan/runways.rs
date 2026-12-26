@@ -30,9 +30,9 @@ fn is_land(command: u16) -> bool {
 
 /// The runway end whose approach held row `i` is on: the nearer one; for a landing, whose aim point
 /// may be anywhere on the runway, the one it is flown to from the waypoint before it.
-pub fn held_end(r: &Runway, rows: &[Item], i: usize) -> End {
-    let before = || rows[..i].iter().rev().find(|x| has_position(&x.item) && !is_land(x.item.command));
-    let from = Some(&rows[i]).filter(|x| !is_land(x.item.command)).or_else(before).unwrap_or(&rows[i]);
+fn held_end(r: &Runway, rows: &[Item], (i, row): (usize, &Item)) -> End {
+    let before = || rows.iter().take(i).rfind(|x| has_position(&x.item) && !is_land(x.item.command));
+    let from = Some(row).filter(|x| !is_land(x.item.command)).or_else(before).unwrap_or(row);
     runway::end_at(r, from.at())
 }
 
@@ -76,10 +76,11 @@ pub struct OnGlide {
 
 /// None: its altitude is free.
 fn glide_at(r: &Runway, home: Option<&MissionItem>, rows: &[Item], i: usize) -> Option<OnGlide> {
-    let end = held_end(r, rows, i);
-    let g = glide_for(r, end, home, rows[i].item.frame)?;
+    let row = rows.get(i)?;
+    let end = held_end(r, rows, (i, row));
+    let g = glide_for(r, end, home, row.item.frame)?;
     let dir = if end == 0 { 1.0 } else { -1.0 };
-    let before = dir * (g.at - runway::along(r, rows[i].at()));
+    let before = dir * (g.at - runway::along(r, row.at()));
     Some(OnGlide {
         end,
         alt: g.alt + g.tan * before.max(0.0),
@@ -89,11 +90,11 @@ fn glide_at(r: &Runway, home: Option<&MissionItem>, rows: &[Item], i: usize) -> 
 
 /// The line row `i` is held on, for the solver.
 pub(super) fn line_of(s: &State, i: usize) -> Option<Line> {
-    let row = &s.rows[i];
+    let row = s.rows.get(i)?;
     let r = s.runways.iter().find(|r| Some(r.id) == row.runway)?;
     let home = s.home.as_ref().map(|h| &h.item);
     // Nearer one end or the other; a landing is on its own end's path wherever it is.
-    let split = match held_end(r, &s.rows, i) {
+    let split = match held_end(r, &s.rows, (i, row)) {
         _ if !is_land(row.item.command) => runway::length(r) / 2.0,
         0 => f64::INFINITY,
         _ => f64::NEG_INFINITY,
@@ -118,11 +119,11 @@ pub(super) fn drop_ties(rows: &mut [Item]) {
 
 /// Where held row `i` goes when it is put on runway `r`: a landing to its aim point, any other to
 /// the nearest point of the approach (from where it is).
-fn held_target(r: &Runway, rows: &[Item], i: usize) -> LatLon {
-    if is_land(rows[i].item.command) {
-        runway::aim_point(r, held_end(r, rows, i))
+fn held_target(r: &Runway, rows: &[Item], (i, row): (usize, &Item)) -> LatLon {
+    if is_land(row.item.command) {
+        runway::aim_point(r, held_end(r, rows, (i, row)))
     } else {
-        rows[i].at()
+        row.at()
     }
 }
 
@@ -149,12 +150,12 @@ pub(super) fn settle_glide(s: &mut State) {
         return;
     }
     let home = s.home.as_ref().map(|h| &h.item);
-    let off = |i: &usize| {
-        let r = s.runways.iter().find(|r| Some(r.id) == s.rows[*i].runway).filter(|_| can_hold(&s.rows[*i]));
+    let off = |(i, row): &(usize, &Item)| {
+        let r = s.runways.iter().find(|r| Some(r.id) == row.runway).filter(|_| can_hold(row));
         r.and_then(|r| glide_at(r, home, &s.rows, *i))
-            .is_some_and(|g| (s.rows[*i].item.z - g.alt).abs() > GLIDE_OFF_M)
+            .is_some_and(|g| (row.item.z - g.alt).abs() > GLIDE_OFF_M)
     };
-    let to: Vec<(Uid, LatLon)> = (0..s.rows.len()).filter(off).map(|i| (s.rows[i].uid, s.rows[i].at())).collect();
+    let to: Vec<(Uid, LatLon)> = s.rows.iter().enumerate().filter(off).map(|(_, r)| (r.uid, r.at())).collect();
     if !to.is_empty()
         && let Some((rows, _)) = send(s, &to)
     {
@@ -196,9 +197,9 @@ pub(super) fn settle_landings(s: &mut State, before: &State) -> bool {
     let to: Vec<(Uid, LatLon)> = uids
         .into_iter()
         .filter_map(|uid| {
-            let i = s.rows.iter().position(|r| r.uid == uid)?;
-            let r = s.runways.iter().find(|r| Some(r.id) == s.rows[i].runway)?;
-            Some((uid, held_target(r, &s.rows, i)))
+            let held = s.rows.iter().enumerate().find(|(_, r)| r.uid == uid)?;
+            let r = s.runways.iter().find(|r| Some(r.id) == held.1.runway)?;
+            Some((uid, held_target(r, &s.rows, held)))
         })
         .collect();
     if to.is_empty() {
@@ -238,13 +239,14 @@ impl Plan {
     /// The waypoints held on a runway's approaches.
     pub fn held_on(&self, r: &Runway) -> Vec<Held> {
         let rows = self.rows();
-        let on = |i: &usize| rows[*i].runway == Some(r.id) && can_hold(&rows[*i]);
-        (0..rows.len())
+        let on = |(_, row): &(usize, &Item)| row.runway == Some(r.id) && can_hold(row);
+        rows.iter()
+            .enumerate()
             .filter(on)
-            .map(|i| Held {
-                at: rows[i].at(),
+            .map(|(i, row)| Held {
+                at: row.at(),
                 n: i + 1,
-                end: held_end(r, rows, i),
+                end: held_end(r, rows, (i, row)),
             })
             .collect()
     }
@@ -254,7 +256,8 @@ impl Plan {
     pub(super) fn refused_at(&self, key: Option<Uid>) -> String {
         let path: Vec<&Item> = self.rows().iter().filter(|r| has_position(&r.item)).collect();
         let at = path.iter().position(|r| Some(r.uid) == key);
-        let held = at.and_then(|i| path[i].runway.or(i.checked_sub(1).and_then(|i| path[i].runway)));
+        let runway = |i: usize| path.get(i).and_then(|r| r.runway);
+        let held = at.and_then(|i| runway(i).or_else(|| runway(i.checked_sub(1)?)));
         match held.and_then(|id| self.runway_of(id)) {
             None => REFUSED.into(),
             Some(r) => format!(
@@ -287,11 +290,11 @@ impl Plan {
     /// approach, each as far from the end it is nearer to as it was. None: the locks don't allow it.
     fn with_runway(&self, next: &Runway) -> Option<(Vec<Runway>, Vec<Item>, bool)> {
         let mut s = self.mission.state.clone();
-        let Some(k) = s.runways.iter().position(|r| r.id == next.id) else {
+        let Some(old) = s.runways.iter_mut().find(|r| r.id == next.id) else {
             s.runways.push(next.clone());
             return Some((s.runways, s.rows, false));
         };
-        let old = std::mem::replace(&mut s.runways[k], next.clone());
+        let old = std::mem::replace(old, next.clone());
         let named = Runway {
             name: next.name.clone(),
             ..old.clone()
@@ -300,17 +303,17 @@ impl Plan {
             return Some((s.runways, s.rows, false));
         }
         let longer = runway::length(next) - runway::length(&old);
-        let target = |i: usize| {
-            let (at, end) = (s.rows[i].at(), held_end(&old, &s.rows, i));
+        let target = |(i, row): (usize, &Item)| {
+            let (at, end) = (row.at(), held_end(&old, &s.rows, (i, row)));
             // A landing at the aim point goes with it; one moved off it by hand goes as the others do.
-            if is_land(s.rows[i].item.command) && geo::distance_m(runway::aim_point(&old, end), at) < 1.0 {
+            if is_land(row.item.command) && geo::distance_m(runway::aim_point(&old, end), at) < 1.0 {
                 return runway::aim_point(next, end);
             }
             let past = if runway::end_at(&old, at) == 1 { longer } else { 0.0 };
             runway::on_centerline(next, runway::along(&old, at) + past)
         };
-        let held = (0..s.rows.len()).filter(|i| s.rows[*i].runway == Some(next.id) && can_hold(&s.rows[*i]));
-        let to: Vec<(Uid, LatLon)> = held.map(|i| (s.rows[i].uid, target(i))).collect();
+        let held = s.rows.iter().enumerate().filter(|(_, row)| row.runway == Some(next.id) && can_hold(row));
+        let to: Vec<(Uid, LatLon)> = held.map(|(i, row)| (row.uid, target((i, row)))).collect();
         if to.is_empty() {
             return Some((s.runways, s.rows, false));
         }
@@ -486,18 +489,18 @@ impl Plan {
             return false;
         }
         let mut s = self.mission.state.clone();
-        let changed: Vec<usize> = (0..s.rows.len())
-            .filter(|i| uids.contains(&s.rows[*i].uid) && can_hold(&s.rows[*i]) && s.rows[*i].runway != id)
-            .collect();
+        let mut changed: BTreeSet<Uid> = BTreeSet::new();
+        for row in s.rows.iter_mut().filter(|r| uids.contains(&r.uid) && can_hold(r) && r.runway != id) {
+            row.runway = id;
+            changed.insert(row.uid);
+        }
         if changed.is_empty() {
             return true;
         }
-        for i in &changed {
-            s.rows[*i].runway = id;
-        }
         let mut moved = false;
         if let Some(r) = &runway {
-            let to: Vec<(Uid, LatLon)> = changed.iter().map(|i| (s.rows[*i].uid, held_target(r, &s.rows, *i))).collect();
+            let held = s.rows.iter().enumerate().filter(|(_, row)| changed.contains(&row.uid));
+            let to: Vec<(Uid, LatLon)> = held.map(|(i, row)| (row.uid, held_target(r, &s.rows, (i, row)))).collect();
             match send(&s, &to) {
                 Some((rows, m)) => (s.rows, moved) = (rows, m),
                 None => {
@@ -517,9 +520,11 @@ impl Plan {
     fn glide_note(&mut self, id: u32) {
         let Some(r) = self.runway_of(id) else { return };
         let rows = self.rows();
-        let held: Vec<(u8, RunwayApproach)> = (0..rows.len())
-            .filter(|i| rows[*i].runway == Some(id) && can_hold(&rows[*i]))
-            .map(|i| (rows[i].item.frame, runway::approach(r, held_end(r, rows, i))))
+        let held: Vec<(u8, RunwayApproach)> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.runway == Some(id) && can_hold(row))
+            .map(|(i, row)| (row.item.frame, runway::approach(r, held_end(r, rows, (i, row)))))
             .filter(|(_, a)| a.angle.is_some())
             .collect();
         let relative = |f: u8| f == RELATIVE;

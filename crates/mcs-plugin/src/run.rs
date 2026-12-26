@@ -86,8 +86,8 @@ impl Supervisor {
         // Bounded: a plugin that prints faster than we read blocks on its own pipe, not MCS.
         let (tx, rx) = mpsc::sync_channel::<(Stream, String)>(256);
         let readers = [
-            child.stdout.take().map(|p| spawn_reader(p, Stream::Stdout, MAX_LINE, tx.clone())),
-            child.stderr.take().map(|p| spawn_reader(p, Stream::Stderr, MAX_LINE, tx.clone())),
+            child.stdout.take().and_then(|p| spawn_reader(p, Stream::Stdout, MAX_LINE, tx.clone())),
+            child.stderr.take().and_then(|p| spawn_reader(p, Stream::Stderr, MAX_LINE, tx.clone())),
         ];
         drop(tx);
 
@@ -168,13 +168,15 @@ fn drain(rx: &Receiver<(Stream, String)>, on_line: &mut impl FnMut(Stream, &str)
     }
 }
 
-pub(crate) fn spawn_reader(pipe: impl Read + Send + 'static, stream: Stream, cap: usize, tx: SyncSender<(Stream, String)>) -> thread::JoinHandle<()> {
+/// None: no thread to be had; what the plugin prints is not read, and its pipe is closed.
+pub(crate) fn spawn_reader(pipe: impl Read + Send + 'static, stream: Stream, cap: usize, tx: SyncSender<(Stream, String)>) -> Option<thread::JoinHandle<()>> {
     thread::Builder::new()
         .name("plugin-output".into())
         .spawn(move || {
             let _ = read_lines(pipe, cap, |line| tx.send((stream, line)).is_ok());
         })
-        .expect("spawn plugin output reader")
+        .map_err(|e| log::error!("could not read a plugin's output: {e}"))
+        .ok()
 }
 
 /// Splits `pipe` into lines at `\n` or `\r` (progress lines rewrite themselves with `\r`), each
@@ -194,7 +196,7 @@ fn read_lines(mut pipe: impl Read, cap: usize, mut emit: impl FnMut(String) -> b
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         };
-        for &b in &buf[..n] {
+        for &b in buf.iter().take(n) {
             if b == b'\n' || b == b'\r' {
                 if !flush(&mut line, &mut emit) {
                     return Ok(());

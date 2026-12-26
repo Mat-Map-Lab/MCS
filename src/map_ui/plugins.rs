@@ -73,7 +73,8 @@ fn joined(rings: &[Vec<[f64; 2]>]) -> Vec<[f64; 2]> {
             continue;
         };
         h.rotate_left(k);
-        let back = [h[0], all[i]];
+        let (Some(first), Some(from)) = (h.first(), all.get(i)) else { continue };
+        let back = [*first, *from];
         all.splice(i + 1..i + 1, h.into_iter().chain(back));
     }
     all

@@ -39,8 +39,12 @@ impl Bench {
         unsafe { std::env::set_var("MCS_PARAM_DOCS_DIR", std::env::temp_dir().join("mcs-native-no-docs")) };
         let _ = mcs_net::config::set_state(mcs_net::config::NetworkState::Off);
         let hub = Arc::new(Hub::new(|_| {}));
-        let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-        hub.connect(LinkConfig::UdpIn { port, local_only: true }).unwrap();
+        // Another test may take the free port found before the hub does: then another one.
+        let connected = (0..20).find_map(|_| {
+            let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+            hub.connect(LinkConfig::UdpIn { port, local_only: true }).ok().map(|_| port)
+        });
+        let port = connected.expect("a free port");
         let world = Arc::new(Mutex::new(World::new(copter, params)));
         let w = world.clone();
         std::thread::spawn(move || run(&format!("127.0.0.1:{port}"), &w));

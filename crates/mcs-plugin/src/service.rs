@@ -33,7 +33,7 @@ use std::io::Write;
 use std::process::{Child, ChildStdin};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -196,7 +196,10 @@ impl Supervisor {
         on_exit: impl FnOnce(Option<i32>) + Send + 'static,
     ) -> Result<Service, String> {
         let mut child = self.spawn(spec, true)?;
-        let stdin = child.stdin.take().expect("stdin piped");
+        let Some(stdin) = child.stdin.take() else {
+            run::kill(&mut child);
+            return Err("the plugin's input could not be opened".into());
+        };
         let (tx, rx) = mpsc::sync_channel::<(Stream, String)>(256);
         if let Some(p) = child.stdout.take() {
             run::spawn_reader(p, Stream::Stdout, MAX_MESSAGE, tx.clone());
@@ -226,7 +229,7 @@ impl Supervisor {
                     match rx.recv_timeout(Duration::from_millis(200)) {
                         Ok((stream, line)) => on_line(stream, line),
                         Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                            let exited = d.child.lock().unwrap().try_wait();
+                            let exited = d.child.lock().unwrap_or_else(PoisonError::into_inner).try_wait();
                             match exited {
                                 Ok(Some(status)) => break status.code(),
                                 Ok(None) => {}
@@ -250,14 +253,14 @@ impl Supervisor {
 }
 
 fn close(inner: &Inner) {
-    inner.out.lock().unwrap().closed = true;
+    inner.out.lock().unwrap_or_else(PoisonError::into_inner).closed = true;
     inner.wake.notify_all();
 }
 
 fn write_loop(inner: &Inner, mut stdin: ChildStdin) {
     loop {
         let line = {
-            let mut out = inner.out.lock().unwrap();
+            let mut out = inner.out.lock().unwrap_or_else(PoisonError::into_inner);
             loop {
                 if let Some(l) = out.queue.pop_front() {
                     break Some(l);
@@ -268,7 +271,7 @@ fn write_loop(inner: &Inner, mut stdin: ChildStdin) {
                 if out.closed {
                     break None;
                 }
-                out = inner.wake.wait(out).unwrap();
+                out = inner.wake.wait(out).unwrap_or_else(PoisonError::into_inner);
             }
         };
         let Some(line) = line else { break };
@@ -287,7 +290,7 @@ fn write_loop(inner: &Inner, mut stdin: ChildStdin) {
 impl Service {
     /// Queue a message for it (never waits; the oldest is dropped when it isn't reading).
     pub fn send(&self, msg: &serde_json::Value) {
-        let mut out = self.inner.out.lock().unwrap();
+        let mut out = self.inner.out.lock().unwrap_or_else(PoisonError::into_inner);
         if out.closed {
             return;
         }
@@ -302,7 +305,7 @@ impl Service {
 
     /// The newest message on `topic`, replacing one not sent yet.
     pub fn set_latest(&self, topic: Topic, msg: &serde_json::Value) {
-        let mut out = self.inner.out.lock().unwrap();
+        let mut out = self.inner.out.lock().unwrap_or_else(PoisonError::into_inner);
         if out.closed {
             return;
         }
@@ -313,7 +316,7 @@ impl Service {
 
     /// Messages dropped because it wasn't reading.
     pub fn dropped(&self) -> u64 {
-        self.inner.out.lock().unwrap().dropped
+        self.inner.out.lock().unwrap_or_else(PoisonError::into_inner).dropped
     }
 
     pub fn running(&self) -> bool {
@@ -334,7 +337,7 @@ impl Service {
                 thread::sleep(Duration::from_millis(50));
             }
             if !inner.exited.load(Ordering::SeqCst) {
-                run::kill(&mut inner.child.lock().unwrap());
+                run::kill(&mut inner.child.lock().unwrap_or_else(PoisonError::into_inner));
             }
         });
     }

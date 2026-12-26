@@ -511,9 +511,9 @@ fn build_actions() -> Vec<ActionDef> {
     let mut command_defaults = vec![("command", Number(0.0))];
     const P: [&str; 7] = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
     const PL: [&str; 7] = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"];
-    for i in 0..7 {
-        command_params.push(number_param(P[i], PL[i], 52));
-        command_defaults.push((P[i], Number(0.0)));
+    for (id, label) in P.into_iter().zip(PL) {
+        command_params.push(number_param(id, label, 52));
+        command_defaults.push((id, Number(0.0)));
     }
     vec![
         ActionDef {
@@ -632,7 +632,19 @@ pub fn actions() -> &'static [ActionDef] {
 }
 
 pub fn action(kind: ActionKind) -> &'static ActionDef {
-    actions().iter().find(|a| a.kind == kind).expect("every ActionKind is in the catalog (tested)")
+    /// For a kind missing in the catalog (a test checks that none is): the vehicle's, and always asks.
+    static UNKNOWN: ActionDef = ActionDef {
+        kind: ActionKind::HudText,
+        label: String::new(),
+        group: ActionGroup::Vehicle,
+        while_active: false,
+        vehicle: true,
+        never_ask: false,
+        always_ask: true,
+        params: Vec::new(),
+        defaults: BTreeMap::new(),
+    };
+    actions().iter().find(|a| a.kind == kind).unwrap_or(&UNKNOWN)
 }
 
 /// Does this action ask Send / Don't send before it runs (in a function with `confirm`)?

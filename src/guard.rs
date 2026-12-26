@@ -1,11 +1,12 @@
 //! What keeps one broken part of the window from ending MCS, and the vehicle's link with it: each
 //! part of a frame outside the panels is caught when it panics, tried again at once, after 2 s and
-//! after 5 s (as the earlier app reloaded its page), then left off.
+//! after 5 s (as the earlier app reloaded its page), then left off (`mcs_ui::tries`, which the
+//! panels and the pages use too).
 //!
 //! A part tried again starts from the next frame, which has none of this one's clicks and keys, and
 //! what a part takes to do is taken before it is done: so nothing is sent or written twice.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
 
@@ -15,6 +16,7 @@ use crate::App;
 use crate::dock::{Panel, Screen};
 use crate::theme;
 use crate::toast;
+use mcs_ui::tries::{Tries, restarted};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
@@ -108,60 +110,23 @@ impl Part {
     }
 }
 
-/// Before the next try, by how often it failed; more often, and it is left off.
-const WAITS: [Duration; 3] = [Duration::ZERO, Duration::from_secs(2), Duration::from_secs(5)];
-/// Without a failure for this long, it counts from the start again.
-const FORGET: Duration = Duration::from_secs(300);
-
-#[derive(Debug, Clone, Copy)]
-struct Failed {
-    times: usize,
-    last: Instant,
-    /// Never twice in a frame: a frame drawn again has the same clicks.
-    frame: u64,
-    /// The line saying that it is off was closed.
-    read: bool,
-}
-
 #[derive(Default)]
 pub struct Guards {
-    failed: BTreeMap<Part, Failed>,
+    failed: Tries<Part>,
+    /// The line saying that it is off was closed.
+    read: BTreeSet<Part>,
 }
 
 impl Guards {
     pub fn may_run(&mut self, part: Part, now: Instant, frame: u64) -> bool {
-        let Some(f) = self.failed.get(&part) else { return true };
-        let since = now.saturating_duration_since(f.last);
-        match WAITS.get(f.times - 1) {
-            None => false,
-            Some(_) if since >= FORGET => {
-                self.failed.remove(&part);
-                true
-            }
-            Some(wait) => f.frame != frame && since >= *wait,
-        }
+        self.failed.may_run(&part, now, frame)
     }
 
     /// It panicked: what to say, and when it is tried again (never: None).
     fn note(&mut self, part: Part, now: Instant, frame: u64) -> (String, Option<Duration>) {
-        let new = Failed {
-            times: 0,
-            last: now,
-            frame,
-            read: false,
-        };
-        let f = self.failed.entry(part).or_insert(new);
-        (f.times, f.last, f.frame) = (f.times + 1, now, frame);
-        let ((name, many), wait) = (part.name(), WAITS.get(f.times - 1).copied());
-        let text = match wait {
-            None => off_text(part),
-            Some(Duration::ZERO) => {
-                let was = if many { "were" } else { "was" };
-                format!("{name} stopped working and {was} started again. If you just clicked something there, check whether it was done: it is not done again.")
-            }
-            Some(w) => format!("{name} stopped working again. Next try in {} s.", w.as_secs()),
-        };
-        (text, wait)
+        let wait = self.failed.failed(part, now, frame);
+        let (name, many) = part.name();
+        (wait.map_or_else(|| off_text(part), |w| restarted(&name, many, w)), wait)
     }
 
     pub fn failed(&mut self, part: Part, ctx: &Context) {
@@ -179,17 +144,18 @@ impl Guards {
 
     /// The layouts were reset: what broke may be gone.
     pub fn layouts_reset(&mut self) {
-        self.failed.retain(|p, _| !matches!(p, Part::Layout(_)));
+        self.failed.retain(|p| !matches!(p, Part::Layout(_)));
+        self.read.retain(|p| !matches!(p, Part::Layout(_)));
     }
 
     /// Those left off for good.
     pub fn off(&self) -> impl Iterator<Item = Part> + '_ {
-        self.failed.iter().filter(|(_, f)| f.times > WAITS.len()).map(|(p, _)| *p)
+        self.failed.off().copied()
     }
 
     /// Over the panels: what is off, until it is read. In colors of its own: the theme may be what broke.
     pub fn lines(&mut self, ui: &mut Ui) {
-        let said: Vec<Part> = self.off().filter(|p| !self.failed[p].read).collect();
+        let said: Vec<Part> = self.off().filter(|p| !self.read.contains(p)).collect();
         for part in said {
             let frame = egui::Frame::new()
                 .fill(Color32::from_rgb(0x5a, 0x1d, 0x1d))
@@ -199,8 +165,8 @@ impl Guards {
                 ui.horizontal(|ui| {
                     let hide = ui.button("Hide").clicked();
                     ui.label(RichText::new(off_text(part)).color(Color32::WHITE));
-                    if hide && let Some(f) = self.failed.get_mut(&part) {
-                        f.read = true;
+                    if hide {
+                        self.read.insert(part);
                     }
                 });
             });
@@ -216,6 +182,7 @@ fn off_text(part: Part) -> String {
 
 /// To try this out, in a debug build: `MCS_BREAK=top_bar`, or `=top_bar:2` for the first two times
 /// only; `layout` and `pages` are any screen's.
+#[allow(clippy::panic)] // what it is for
 fn break_on_purpose(part: Part) {
     if !cfg!(debug_assertions) {
         return;
@@ -317,6 +284,8 @@ impl App {
 
 #[cfg(test)]
 mod tests {
+    use mcs_ui::tries::FORGET;
+
     use super::*;
 
     #[test]

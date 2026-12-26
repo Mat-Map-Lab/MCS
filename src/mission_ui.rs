@@ -81,9 +81,13 @@ impl Target {
     }
 }
 
-/// One of three texts, by list.
-fn by_kind(k: MissionKind, texts: [&'static str; 3]) -> &'static str {
-    texts[index(k)]
+/// One of three, by list.
+fn by_kind<T>(k: MissionKind, [mission, fence, rally]: [T; 3]) -> T {
+    match k {
+        MissionKind::Mission => mission,
+        MissionKind::Fence => fence,
+        MissionKind::Rally => rally,
+    }
 }
 
 fn index(k: MissionKind) -> usize {
@@ -151,7 +155,7 @@ struct Job {
 
 impl Job {
     fn at(&self) -> [usize; 2] {
-        [0, 1].map(|i| self.progress[i].load(Ordering::Relaxed))
+        self.progress.each_ref().map(|n| n.load(Ordering::Relaxed))
     }
 }
 
@@ -212,8 +216,9 @@ fn start_asking(
         }
         let wake = Wake(ctx);
         let result = work(path, &|n, of| {
-            at[0].store(n, Ordering::Relaxed);
-            at[1].store(of, Ordering::Relaxed);
+            let [done, all] = &*at;
+            done.store(n, Ordering::Relaxed);
+            all.store(of, Ordering::Relaxed);
             wake.0.request_repaint();
         });
         let _ = tx.send(result);
@@ -420,13 +425,13 @@ impl MissionPanel {
     }
 
     pub fn keep(&mut self, sysid: u8, k: MissionKind, m: Mission) {
-        self.on_vehicles.entry(sysid).or_default()[index(k)] = Some(m);
+        *by_kind(k, self.on_vehicles.entry(sysid).or_default().each_mut()) = Some(m);
         self.vehicles_revision += 1;
     }
 
     /// The list this vehicle has, once read.
     pub fn on_vehicle(&self, sysid: u8, k: MissionKind) -> Option<&Mission> {
-        self.on_vehicles.get(&sysid)?[index(k)].as_ref()
+        by_kind(k, self.on_vehicles.get(&sysid)?.each_ref()).as_ref()
     }
 
     /// Read the lists of each vehicle that appears (as the app does; parameters never).
@@ -927,7 +932,7 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
         let widths: Vec<f32> = TABS.iter().zip(counts).map(|(tab, n)| size(ui, tab.1, n)).collect();
         let (all, _) = ui.allocate_exact_size(vec2(widths.iter().sum(), height), Sense::hover());
         let mut x = all.left();
-        for (i, ((mode, text, hint), w)) in TABS.into_iter().zip(widths).enumerate() {
+        for (i, (((mode, text, hint), w), count)) in TABS.into_iter().zip(widths).zip(counts).enumerate() {
             let r = egui::Rect::from_min_size(egui::pos2(x, all.top()), vec2(w, height));
             x += w;
             let active = plan.mode() == mode;
@@ -963,16 +968,12 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let ink = if active { Color32::BLACK } else { t.text };
             let font = if active { theme::bold(13.0) } else { egui::FontId::proportional(13.0) };
             let label = p.layout_no_wrap(text.into(), font, ink);
-            let from = if counts[i] > 0 {
-                r.left() + 10.0
-            } else {
-                r.center().x - label.size().x / 2.0
-            };
+            let from = if count > 0 { r.left() + 10.0 } else { r.center().x - label.size().x / 2.0 };
             let at = egui::pos2(from, r.center().y - label.size().y / 2.0);
             let after = at.x + label.size().x + 4.0;
             p.galley(at, label, ink);
-            if counts[i] > 0 {
-                let n = p.layout_no_wrap(counts[i].to_string(), theme::bold(10.0), ink);
+            if count > 0 {
+                let n = p.layout_no_wrap(count.to_string(), theme::bold(10.0), ink);
                 let pill = egui::Rect::from_center_size(egui::pos2(after + n.size().x / 2.0 + 4.0, r.center().y), n.size() + vec2(8.0, 2.0));
                 let back = if active {
                     Color32::from_black_alpha(50)
@@ -1162,7 +1163,7 @@ fn fence_summary(plan: &Plan) -> (String, usize) {
     for r in plan.doc(MissionKind::Fence).rows() {
         let inclusion = plan::is_inclusion(r.item.command);
         if plan::is_circle(r.item.command) {
-            circles[usize::from(!inclusion)] += 1;
+            *if inclusion { &mut circles[0] } else { &mut circles[1] } += 1;
         } else if let Some(p) = r.poly {
             polygons.entry(p).or_insert((inclusion, 0)).1 += 1;
         } else {

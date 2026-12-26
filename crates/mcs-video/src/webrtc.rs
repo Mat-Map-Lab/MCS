@@ -205,7 +205,13 @@ fn only_sets(codec: Codec, data: &[u8]) -> bool {
         Codec::H265 => (head >> 1) & 0x3f < 32,
         _ => true,
     };
-    let mut heads = data.windows(4).filter(|w| w[..3] == [0, 0, 1]).map(|w| w[3]).peekable();
+    let mut heads = data
+        .array_windows()
+        .filter_map(|w| match w {
+            [0, 0, 1, head] => Some(*head),
+            _ => None,
+        })
+        .peekable();
     heads.peek().is_some() && !heads.any(picture)
 }
 
@@ -300,7 +306,9 @@ async fn media_loop(session: &Session, rtc: &mut Rtc, sockets: &[UdpSocket], mid
             // An answer that a port is closed, or something that isn't WebRTC.
             Ok(None) => {}
             Ok(Some((destination, source, len))) => {
-                let Ok(contents) = buf[..len].try_into() else { continue };
+                let Some(Ok(contents)) = buf.get(..len).map(TryInto::try_into) else {
+                    continue;
+                };
                 let packet = Receive {
                     proto: Protocol::Udp,
                     source,
@@ -320,8 +328,9 @@ async fn next(sockets: &[UdpSocket], buf: &mut [u8]) -> Option<(SocketAddr, Sock
     }
     let ready = sockets.iter().map(|s| Box::pin(s.readable()));
     let (_, i, _) = futures_util::future::select_all(ready).await;
-    let (len, from) = sockets[i].try_recv_from(buf).ok()?;
-    Some((sockets[i].local_addr().ok()?, from, len))
+    let socket = sockets.get(i)?;
+    let (len, from) = socket.try_recv_from(buf).ok()?;
+    Some((socket.local_addr().ok()?, from, len))
 }
 
 #[cfg(test)]

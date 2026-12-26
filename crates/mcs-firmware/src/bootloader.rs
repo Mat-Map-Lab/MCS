@@ -187,11 +187,14 @@ impl<'a> Bootloader<'a> {
 
     fn recv(&mut self, buf: &mut [u8], timeout: Duration) -> Result<(), Error> {
         self.port.set_timeout(timeout)?;
-        let mut got = 0;
-        while got < buf.len() {
-            match self.port.read(&mut buf[got..]) {
+        let mut left = buf;
+        while !left.is_empty() {
+            match self.port.read(left) {
                 Ok(0) => return Err(Error::Disconnected),
-                Ok(n) => got += n,
+                Ok(n) => {
+                    let after = std::mem::take(&mut left).get_mut(n..);
+                    left = after.ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
+                }
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) => return Err(e.into()),
             }
@@ -321,7 +324,7 @@ pub fn check_fit(apj: &Apj, board: &BoardInfo) -> Result<(), String> {
     }
     // The first word is the application's vector (its stack pointer): erased flash there is no
     // firmware the bootloader can start, though its CRC would match after the erase.
-    if apj.image.len() < 4 || apj.image[..4] == [0xFF; 4] {
+    if apj.image.first_chunk().is_none_or(|word| *word == [0xFF; 4]) {
         return Err("This firmware's image does not start with a program (its first word is empty).".into());
     }
     let size = padded_image(&apj.image).len();

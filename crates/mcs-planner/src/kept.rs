@@ -148,8 +148,8 @@ impl Kept {
                 while let Ok(newer) = plans.try_recv() {
                     plan = newer;
                 }
-                let text = missionfile::write(&plan, generator);
-                let error = write_synced(&file, text.as_bytes()).err();
+                let written = missionfile::write(&plan, generator).map(|text| write_synced(&file, text.as_bytes()).map_err(|e| e.to_string()));
+                let error = written.and_then(|r| r).err();
                 // Said once until it works again.
                 if error.is_some() != said {
                     said = error.is_some();

@@ -133,22 +133,30 @@ fn at_year(lat: f64, lon: f64, year: f64, alt_m: f64) -> f64 {
     let sin = phi_c.cos().max(1e-10);
 
     // Schmidt semi-normalized Legendre functions, and their derivatives by colatitude.
-    let mut leg = [[0.0f64; DEGREE + 1]; DEGREE + 1];
-    let mut der = [[0.0f64; DEGREE + 1]; DEGREE + 1];
-    leg[0][0] = 1.0;
-    for n in 1..=DEGREE {
+    // By degree, then order; each row is made from the two before it.
+    let mut functions = [[(0.0f64, 0.0f64); DEGREE + 1]; DEGREE + 1];
+    functions[0][0] = (1.0, 0.0);
+    let (mut two, mut one) = ([(0.0, 0.0); DEGREE + 1], functions[0]);
+    // The row before's last one, of order n - 1.
+    let mut last = (1.0, 0.0);
+    for (n, row) in functions.iter_mut().enumerate().skip(1) {
         let nf = n as f64;
-        for m in 0..n {
+        for (m, (now, ((leg1, der1), (leg2, der2)))) in row.iter_mut().zip(one.into_iter().zip(two)).enumerate().take(n + 1) {
+            if m == n {
+                let k = if n == 1 { 1.0 } else { ((2.0 * nf - 1.0) / (2.0 * nf)).sqrt() };
+                *now = (k * sin * last.0, k * (sin * last.1 + cos * last.0));
+                last = *now;
+                break;
+            }
             let mf = m as f64;
             let k = (nf * nf - mf * mf).sqrt();
             let back = ((nf - 1.0).powi(2) - mf * mf).max(0.0).sqrt();
-            let (two, two_d) = if n >= 2 { (leg[n - 2][m], der[n - 2][m]) } else { (0.0, 0.0) };
-            leg[n][m] = ((2.0 * nf - 1.0) * cos * leg[n - 1][m] - back * two) / k;
-            der[n][m] = ((2.0 * nf - 1.0) * (cos * der[n - 1][m] - sin * leg[n - 1][m]) - back * two_d) / k;
+            *now = (
+                ((2.0 * nf - 1.0) * cos * leg1 - back * leg2) / k,
+                ((2.0 * nf - 1.0) * (cos * der1 - sin * leg1) - back * der2) / k,
+            );
         }
-        let k = if n == 1 { 1.0 } else { ((2.0 * nf - 1.0) / (2.0 * nf)).sqrt() };
-        leg[n][n] = k * sin * leg[n - 1][n - 1];
-        der[n][n] = k * (sin * der[n - 1][n - 1] + cos * leg[n - 1][n - 1]);
+        (two, one) = (one, *row);
     }
 
     // The field on the sphere: north, east, down.
@@ -157,12 +165,15 @@ fn at_year(lat: f64, lon: f64, year: f64, alt_m: f64) -> f64 {
         let v: Vec<f64> = line.split_whitespace().filter_map(|x| x.parse().ok()).collect();
         let [nf, mf, g0, h0, dg, dh] = v[..] else { continue };
         let (n, m) = (nf as usize, mf as usize);
+        let Some(&(leg, der)) = functions.get(n).and_then(|row| row.get(m)) else {
+            continue;
+        };
         let (g, h) = (g0 + t * dg, h0 + t * dh);
         let scale = (SPHERE / r).powi(n as i32 + 2);
         let (s, c) = (mf * lon.to_radians()).sin_cos();
-        north += scale * (g * c + h * s) * der[n][m];
-        east += scale * mf * (g * s - h * c) * leg[n][m] / sin;
-        down -= scale * (nf + 1.0) * (g * c + h * s) * leg[n][m];
+        north += scale * (g * c + h * s) * der;
+        east += scale * mf * (g * s - h * c) * leg / sin;
+        down -= scale * (nf + 1.0) * (g * c + h * s) * leg;
     }
     // Level with the ellipsoid.
     let tilt = phi_c - phi;

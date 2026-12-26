@@ -117,7 +117,10 @@ impl Response {
         for (name, value) in &self.headers {
             out.push_str(&format!("{name}: {value}\r\n"));
         }
-        out.push_str(&format!("Content-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", self.body.len()));
+        out.push_str(&format!(
+            "Content-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+            self.body.len()
+        ));
         let mut bytes = out.into_bytes();
         if !self.head_only {
             bytes.extend_from_slice(&self.body);
@@ -158,7 +161,11 @@ pub fn respond(method: &str, target: &str, root: &Path) -> Response {
         return Response::text(404, "Not Found");
     };
     // Hashed build output never changes under its name; everything else is checked each time.
-    let cache = if segments.iter().any(|s| s == "assets") { "public, max-age=31536000, immutable" } else { "no-cache" };
+    let cache = if segments.iter().any(|s| s == "assets") {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
     Response {
         status: 200,
         headers: vec![("Content-Type", content_type(&file).into()), ("Cache-Control", cache.into())],
@@ -178,17 +185,14 @@ fn safe_segments(path: &str) -> Option<Vec<String>> {
 
 /// `%xx` decoded; None for a bad escape or text that isn't UTF-8.
 fn percent_decode(s: &str) -> Option<String> {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' {
-            let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
-            out.push(u8::from_str_radix(hex, 16).ok()?);
-            i += 3;
+    let mut out = Vec::with_capacity(s.len());
+    let mut bytes = s.bytes();
+    while let Some(b) = bytes.next() {
+        if b == b'%' {
+            let hex = [bytes.next()?, bytes.next()?];
+            out.push(u8::from_str_radix(std::str::from_utf8(&hex).ok()?, 16).ok()?);
         } else {
-            out.push(bytes[i]);
-            i += 1;
+            out.push(b);
         }
     }
     String::from_utf8(out).ok()
@@ -234,7 +238,10 @@ mod tests {
     fn serves_files_with_their_types() {
         let root = site();
         let r = respond("GET", "/", &root);
-        assert_eq!((r.status, r.header("content-type"), r.body.as_slice()), (200, Some("text/html; charset=utf-8"), b"<!doctype html>".as_slice()));
+        assert_eq!(
+            (r.status, r.header("content-type"), r.body.as_slice()),
+            (200, Some("text/html; charset=utf-8"), b"<!doctype html>".as_slice())
+        );
         assert_eq!(r.header("cache-control"), Some("no-cache"));
         let r = respond("GET", "/assets/mcs_web-1.wasm?x=1", &root);
         assert_eq!((r.status, r.header("content-type")), (200, Some("application/wasm")));
@@ -245,7 +252,15 @@ mod tests {
     #[test]
     fn never_leaves_the_folder_or_shows_hidden_files() {
         let root = site();
-        for t in ["/../Cargo.toml", "/assets/../../x", "/%2e%2e/x", "/.secret", "/a\\..\\b", "/C:/Windows/win.ini", "/missing"] {
+        for t in [
+            "/../Cargo.toml",
+            "/assets/../../x",
+            "/%2e%2e/x",
+            "/.secret",
+            "/a\\..\\b",
+            "/C:/Windows/win.ini",
+            "/missing",
+        ] {
             assert_eq!(respond("GET", t, &root).status, 404, "{t}");
         }
         assert_eq!(respond("GET", "/%zz", &root).status, 400);

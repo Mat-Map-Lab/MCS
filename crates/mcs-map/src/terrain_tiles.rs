@@ -16,7 +16,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::srtm::Terrain;
@@ -50,9 +50,9 @@ pub struct Heights {
 }
 
 impl Heights {
-    /// The height of pixel (`row`, `col`).
-    pub fn at(&self, row: usize, col: usize) -> f32 {
-        self.data[row.min(TILE_PX - 1) * TILE_PX + col.min(TILE_PX - 1)]
+    /// The height of pixel (`row`, `col`), past the edge the edge's; None never in a whole tile.
+    pub fn at(&self, row: usize, col: usize) -> Option<f32> {
+        self.data.get(row.min(TILE_PX - 1) * TILE_PX + col.min(TILE_PX - 1)).copied()
     }
 }
 
@@ -145,19 +145,19 @@ impl TerrainTiles {
     }
 
     pub fn dir(&self) -> PathBuf {
-        self.inner.lock().unwrap().dir.clone()
+        self.inner.lock().unwrap_or_else(PoisonError::into_inner).dir.clone()
     }
 
     /// Read tiles from `dir` from now on (tiles loaded from the old one are dropped, downloads
     /// still waiting for it are canceled, and tiles that could not be saved there may be tried
     /// again at once).
     pub fn set_dir(&self, dir: PathBuf) {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         if inner.dir != dir {
             inner.dir = dir.clone();
             inner.cache.clear();
             inner.bad.clear();
-            let mut f = self.fetch.state.lock().unwrap();
+            let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
             f.dir = dir;
             f.queue.clear();
             f.failed.clear();
@@ -168,7 +168,7 @@ impl TerrainTiles {
     /// Allow downloading missing tiles (MCS is online). Turning it on also ends the pause after
     /// a network failure.
     pub fn set_online(&self, enabled: bool) {
-        let mut f = self.fetch.state.lock().unwrap();
+        let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
         f.enabled = enabled;
         if enabled {
             mcs_net::clear_no_connection(&[mcs_net::Service::TerrainTiles]);
@@ -181,7 +181,7 @@ impl TerrainTiles {
     /// Ask the server again for tiles it didn't have or wouldn't give (its address changed: a
     /// mirror was set or removed).
     pub fn forget_misses(&self) {
-        let mut f = self.fetch.state.lock().unwrap();
+        let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
         f.absent.clear();
         f.failed.clear();
         f.generation += 1;
@@ -190,25 +190,25 @@ impl TerrainTiles {
     /// Drop the downloads waiting their turn (the terrain setting changed: the use that asked
     /// for one may no longer allow Terrain Tiles; a use that still does asks again).
     pub fn cancel_waiting(&self) {
-        self.fetch.state.lock().unwrap().queue.clear();
+        self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner).queue.clear();
     }
 
     /// Tests: tile `key` reads as being downloaded, with no network.
     #[cfg(test)]
     pub(crate) fn pretend_downloading(&self, key: TileKey) {
-        self.fetch.state.lock().unwrap().active.insert(key);
+        self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner).active.insert(key);
     }
 
     /// Tests: tile `key` waits its turn to be downloaded (no worker takes it).
     #[cfg(test)]
     pub(crate) fn pretend_waiting(&self, key: TileKey) {
-        self.fetch.state.lock().unwrap().queue.push_back(key);
+        self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner).queue.push_back(key);
     }
 
     /// Tests: downloads waiting their turn.
     #[cfg(test)]
     pub(crate) fn waiting(&self) -> usize {
-        self.fetch.state.lock().unwrap().queue.len()
+        self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner).queue.len()
     }
 
     /// Goes up each time a downloaded tile has arrived.
@@ -234,9 +234,13 @@ impl TerrainTiles {
                 let (fx, fy) = ((p.x - 0.5).max(0.0), (p.y - 0.5).max(0.0));
                 let (c0, r0) = (fx.floor() as usize, fy.floor() as usize);
                 let (dc, dr) = (fx - c0 as f64, fy - r0 as f64);
-                let v = |r: usize, c: usize| f64::from(h.at(r, c));
-                let top = v(r0, c0) * (1.0 - dc) + v(r0, c0 + 1) * dc;
-                let bottom = v(r0 + 1, c0) * (1.0 - dc) + v(r0 + 1, c0 + 1) * dc;
+                let v = |r: usize, c: usize| h.at(r, c).map(f64::from);
+                let around = (v(r0, c0), v(r0, c0 + 1), v(r0 + 1, c0), v(r0 + 1, c0 + 1));
+                let (Some(nw), Some(ne), Some(sw), Some(se)) = around else {
+                    return Terrain::Missing;
+                };
+                let top = nw * (1.0 - dc) + ne * dc;
+                let bottom = sw * (1.0 - dc) + se * dc;
                 let height = top * (1.0 - dr) + bottom * dr;
                 if height < f64::from(SEA_BELOW) {
                     Terrain::Ocean
@@ -257,7 +261,7 @@ impl TerrainTiles {
             return TileAnswer::Missing;
         }
         let dir = {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
             inner.tick += 1;
             let tick = inner.tick;
             if let Some((h, used)) = inner.cache.get_mut(&key) {
@@ -271,7 +275,7 @@ impl TerrainTiles {
         };
         // Read outside the lock: other lookups go on meanwhile.
         if let Ok(bytes) = std::fs::read(tile_path(&dir, key)) {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
             if inner.dir != dir {
                 return TileAnswer::Missing; // the folder changed meanwhile
             }
@@ -290,7 +294,7 @@ impl TerrainTiles {
             }
             return TileAnswer::Ready(h);
         }
-        let f = self.fetch.state.lock().unwrap();
+        let f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
         if f.queue.contains(&key) || f.active.contains(&key) {
             return TileAnswer::Downloading;
         }
@@ -351,11 +355,13 @@ impl Fetcher {
     fn run(&self) {
         loop {
             let (key, dir, generation) = {
-                let mut f = self.state.lock().unwrap();
-                while f.queue.is_empty() {
-                    f = self.wake.wait(f).unwrap();
-                }
-                let key = f.queue.pop_back().expect("not empty");
+                let mut f = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+                let key = loop {
+                    if let Some(key) = f.queue.pop_back() {
+                        break key;
+                    }
+                    f = self.wake.wait(f).unwrap_or_else(PoisonError::into_inner);
+                };
                 f.active.insert(key);
                 (key, f.dir.clone(), f.generation)
             };
@@ -367,7 +373,7 @@ impl Fetcher {
     fn one(&self, key: TileKey, dir: &Path, generation: u64) -> bool {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, dir, generation)))
             .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
-        let mut f = self.state.lock().unwrap();
+        let mut f = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         f.active.remove(&key);
         // The folder or the server's address changed while downloading: what failed belongs to
         // the old one, and the queue now holds the new one's work.
@@ -414,14 +420,16 @@ impl Fetcher {
             return Err(DownloadError::Local("not a Terrarium PNG".into()));
         }
         let bad = |e: std::io::Error| DownloadError::Local(format!("{}: {e}", path.display()));
-        std::fs::create_dir_all(path.parent().expect("a tile path has a folder")).map_err(bad)?;
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(bad)?;
+        }
         // Through a .part file, so a lookup never reads half a file.
         let mut part = path.as_os_str().to_owned();
         part.push(".part");
         let part = PathBuf::from(part);
         std::fs::write(&part, &bytes).map_err(bad)?;
         // Checked and moved into place under the lock a folder or mirror change takes.
-        let f = self.state.lock().unwrap();
+        let f = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         if f.generation != generation {
             drop(f);
             let _ = std::fs::remove_file(&part);
@@ -494,7 +502,9 @@ fn decode(bytes: &[u8]) -> Option<Heights> {
     let mut data = Vec::with_capacity(TILE_PX * TILE_PX);
     for row in buf.chunks(info.line_size).take(TILE_PX) {
         for p in row.chunks_exact(channels).take(TILE_PX) {
-            data.push(f32::from(p[0]) * 256.0 + f32::from(p[1]) + f32::from(p[2]) / 256.0 - 32768.0);
+            if let [r, g, b, ..] = *p {
+                data.push(f32::from(r) * 256.0 + f32::from(g) + f32::from(b) / 256.0 - 32768.0);
+            }
         }
     }
     (data.len() == TILE_PX * TILE_PX).then_some(Heights { data })

@@ -730,25 +730,27 @@ const THIN_RUN: usize = 500;
 
 /// The line without the points within THIN_M of it (Douglas-Peucker).
 fn thin(line: &[Point]) -> Vec<Point> {
+    let Some(first) = line.first() else { return Vec::new() };
     let place = |p: &Point| {
-        let (n, e) = ne(line[0].0, p.0);
+        let (n, e) = ne(first.0, p.0);
         [n, e, p.1]
     };
     let p: Vec<[f64; 3]> = line.iter().map(place).collect();
     let last = line.len() - 1;
-    let mut keep = vec![false; line.len()];
+    // A single point is no line.
+    let end_of_run = |k: usize| last > 0 && (k == last || k.is_multiple_of(THIN_RUN));
+    let mut keep: Vec<bool> = (0..line.len()).map(end_of_run).collect();
     let mut todo: Vec<(usize, usize)> = (0..last).step_by(THIN_RUN).map(|i| (i, (i + THIN_RUN).min(last))).collect();
-    for (i, j) in &todo {
-        (keep[*i], keep[*j]) = (true, true);
-    }
+
     while let Some((i, j)) = todo.pop() {
         let less = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
         let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        let d = less(p[j], p[i]);
+        let (Some(&from), Some(&to)) = (p.get(i), p.get(j)) else { continue };
+        let d = less(to, from);
         let len2 = dot(d, d);
         let mut worst = (THIN_M, None);
         for (k, q) in p.iter().enumerate().take(j).skip(i + 1) {
-            let q = less(*q, p[i]);
+            let q = less(*q, from);
             let t = if len2 > 0.0 { (dot(q, d) / len2).clamp(0.0, 1.0) } else { 0.0 };
             let off = less(q, d.map(|v| v * t));
             let off = dot(off, off).sqrt();
@@ -756,8 +758,10 @@ fn thin(line: &[Point]) -> Vec<Point> {
                 worst = (off, Some(k));
             }
         }
-        if let Some(k) = worst.1 {
-            keep[k] = true;
+        if let Some(k) = worst.1
+            && let Some(keep) = keep.get_mut(k)
+        {
+            *keep = true;
             todo.extend([(i, k), (k, j)]);
         }
     }
@@ -774,15 +778,15 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         alt: Alt { z: home.z, terrain: false },
     };
     let rows = r.rows;
-    let command = |i: usize| rows[i].item.command;
-    let mut order = sequence(rows, r.jumps);
+    let in_order = sequence(rows, r.jumps).into_iter().map(|i| Some((i, rows.get(i)?)));
+    let mut order: Vec<(usize, &Item)> = in_order.collect::<Option<_>>()?;
     // Those that fly somewhere; the rest (DO_…, delays) don't move the aircraft.
-    order.retain(|i| match command(*i) {
+    order.retain(|(_, r)| match r.item.command {
         DO_CHANGE_SPEED | RTL | TAKEOFF | VTOL_TAKEOFF | CONTINUE_AND_CHANGE_ALT => true,
-        16 | LOITER_UNLIM | LOITER_TURNS | LOITER_TIME | LAND | LOITER_TO_ALT | VTOL_LAND => has_position(&rows[*i].item),
+        16 | LOITER_UNLIM | LOITER_TURNS | LOITER_TIME | LAND | LOITER_TO_ALT | VTOL_LAND => has_position(&r.item),
         _ => false,
     });
-    let flown: Vec<usize> = order.iter().copied().filter(|i| command(*i) != DO_CHANGE_SPEED).collect();
+    let flown: Vec<&Item> = order.iter().map(|(_, r)| *r).filter(|r| r.item.command != DO_CHANGE_SPEED).collect();
     if flown.is_empty() {
         return None;
     }
@@ -792,16 +796,9 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         ABSOLUTE | 5 => Alt { z, terrain: false },
         _ => Alt { z: z + home.z, terrain: false },
     };
-    let place = |i: usize| Target {
-        at: rows[i].at(),
-        alt: alt_of(rows[i].item.z, rows[i].item.frame),
-    };
-    let located = |i: Option<&usize>| {
-        let i = *i?;
-        (has_position(&rows[i].item) && !matches!(command(i), TAKEOFF | VTOL_TAKEOFF)).then(|| rows[i].at())
-    };
+    let located = |r: &&Item| (has_position(&r.item) && !matches!(r.item.command, TAKEOFF | VTOL_TAKEOFF)).then(|| r.at());
     // Off home toward the first place flown to (a takeoff holds the runway's heading, not known).
-    let first = flown.iter().filter_map(|i| located(Some(i))).find(|p| dist(start.at, *p) > 1.0);
+    let first = flown.iter().filter_map(located).find(|p| dist(start.at, *p) > 1.0);
     let mut f = Flight {
         a,
         ground_at: ground,
@@ -844,11 +841,11 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
     // None: where the aircraft is (after a takeoff).
     let mut prev = Some(start);
     let mut n = 0; // into `flown`
-    for i in order {
+    for (i, row) in order {
         if f.spent() {
             break;
         }
-        let it = &rows[i].item;
+        let it = &row.item;
         let field = |name: &str| get_field(it, name, PLANE).filter(|v| v.is_finite()).unwrap_or(0.0);
         if it.command == DO_CHANGE_SPEED {
             let speed = field("speed");
@@ -863,7 +860,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
             continue;
         }
         n += 1;
-        let next = located(flown.get(n));
+        let next = flown.get(n).and_then(located);
         let from = prev.unwrap_or_else(|| f.here());
         let own_alt = alt_of(it.z, it.frame);
         match it.command {
@@ -917,7 +914,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
             _ => {}
         }
 
-        let to = place(i);
+        let to = Target { at: row.at(), alt: own_alt };
         // Already past it (a jump): the leg starts where the aircraft is.
         let leg = if f.along(from.at, to.at).f >= 1.0 { f.here() } else { from };
         if it.command == VTOL_LAND {
@@ -926,7 +923,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
             if let Some(z) = f.fixed(to.alt) {
                 f.vertical(z);
             }
-            if flown.get(n).is_none_or(|i| command(*i) != VTOL_TAKEOFF) {
+            if flown.get(n).is_none_or(|r| r.item.command != VTOL_TAKEOFF) {
                 break;
             }
             prev = None;

@@ -196,8 +196,8 @@ impl State {
         self.start_ms.get_or_insert(at_ms);
     }
 
-    /// The second `at_ms` falls in, made the newest (time going back counts in the newest).
-    fn second(&mut self, at_ms: f64) -> &mut LinkSecond {
+    /// Count in the second `at_ms` falls in, made the newest (time going back counts in the newest).
+    fn second(&mut self, at_ms: f64, count: impl FnOnce(&mut LinkSecond)) {
         let s = sec(at_ms);
         if self.seconds.back().is_none_or(|(last, _)| *last < s) {
             self.seconds.push_back((s, LinkSecond::default()));
@@ -205,7 +205,9 @@ impl State {
                 self.seconds.pop_front();
             }
         }
-        &mut self.seconds.back_mut().expect("just pushed").1
+        if let Some((_, second)) = self.seconds.back_mut() {
+            count(second);
+        }
     }
 }
 
@@ -255,7 +257,14 @@ impl LinkStats {
                 Some((sys.shared(), g))
             }
             None => {
-                st.systems.insert(sysid, System { last_seq: h.sequence, last_compid: h.component_id, ..Default::default() });
+                st.systems.insert(
+                    sysid,
+                    System {
+                        last_seq: h.sequence,
+                        last_compid: h.component_id,
+                        ..Default::default()
+                    },
+                );
                 None
             }
         };
@@ -288,13 +297,16 @@ impl LinkStats {
                     Some((Some(true), g)) => g,
                     _ => 0,
                 };
-                st.senders.insert((sysid, h.component_id), Sender {
-                    last_seq: h.sequence,
-                    packets: 1,
-                    mav_type: None,
-                    lost: u64::from(lost),
-                    recent: VecDeque::from([(s, 1, lost)]),
-                });
+                st.senders.insert(
+                    (sysid, h.component_id),
+                    Sender {
+                        last_seq: h.sequence,
+                        packets: 1,
+                        mav_type: None,
+                        lost: u64::from(lost),
+                        recent: VecDeque::from([(s, 1, lost)]),
+                    },
+                );
                 lost
             }
         };
@@ -312,16 +324,22 @@ impl LinkStats {
         if let MavMessage::RADIO_STATUS(r) = m {
             st.radio = Some((at_ms, r.clone()));
         }
-        let second = st.second(at_ms);
-        second.rx_bytes += bytes;
-        second.rx_packets += 1;
-        second.lost += lost;
-        if let Some(gap) = gap {
-            second.max_gap_ms = Some(second.max_gap_ms.unwrap_or(0).max(gap as u32));
-        }
-        if let MavMessage::RADIO_STATUS(r) = m {
-            second.radio = Some(RadioLevels { rssi: r.rssi, remrssi: r.remrssi, noise: r.noise, remnoise: r.remnoise });
-        }
+        st.second(at_ms, |second| {
+            second.rx_bytes += bytes;
+            second.rx_packets += 1;
+            second.lost += lost;
+            if let Some(gap) = gap {
+                second.max_gap_ms = Some(second.max_gap_ms.unwrap_or(0).max(gap as u32));
+            }
+            if let MavMessage::RADIO_STATUS(r) = m {
+                second.radio = Some(RadioLevels {
+                    rssi: r.rssi,
+                    remrssi: r.remrssi,
+                    noise: r.noise,
+                    remnoise: r.remnoise,
+                });
+            }
+        });
     }
 
     /// Note a message MCS sent at `at_ms`.
@@ -331,15 +349,19 @@ impl LinkStats {
         st.started(at_ms);
         st.tx_bytes += u64::from(bytes);
         st.tx_packets += 1;
-        let second = st.second(at_ms);
-        second.tx_bytes += bytes;
-        second.tx_packets += 1;
+        st.second(at_ms, |second| {
+            second.tx_bytes += bytes;
+            second.tx_packets += 1;
+        });
     }
 
     /// Start counting again (a new link, or a log played from elsewhere): another epoch.
     pub fn clear(&self) {
         let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        *st = State { epoch: st.epoch.wrapping_add(1), ..State::default() };
+        *st = State {
+            epoch: st.epoch.wrapping_add(1),
+            ..State::default()
+        };
     }
 
     /// The user's Reset of the counting `epoch` (the one a panel shows): false, and nothing
@@ -350,7 +372,11 @@ impl LinkStats {
             return false;
         }
         // A closed link stays closed: its clock doesn't start again.
-        *st = State { epoch: st.epoch.wrapping_add(1), closed_ms: st.closed_ms, ..State::default() };
+        *st = State {
+            epoch: st.epoch.wrapping_add(1),
+            closed_ms: st.closed_ms,
+            ..State::default()
+        };
         true
     }
 
@@ -363,7 +389,13 @@ impl LinkStats {
     pub fn snapshot(&self, now_ms: f64) -> LinkStatsSnapshot {
         let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let (epoch, closed) = (st.epoch, st.closed_ms.is_some());
-        let Some(start_ms) = st.start_ms else { return LinkStatsSnapshot { epoch, closed, ..Default::default() } };
+        let Some(start_ms) = st.start_ms else {
+            return LinkStatsSnapshot {
+                epoch,
+                closed,
+                ..Default::default()
+            };
+        };
         let now_ms = st.closed_ms.unwrap_or(now_ms);
         let now_s = sec(now_ms);
         let first_s = sec(start_ms);
@@ -380,10 +412,12 @@ impl LinkStats {
                 _ => LinkSecond::default(),
             });
         }
-        let window = &history[history.len().saturating_sub(RATE_SECONDS as usize)..];
+        let window = history.get(history.len().saturating_sub(RATE_SECONDS as usize)..).unwrap_or_default();
         let span = window.len().max(1) as f32;
         let sum = |f: fn(&LinkSecond) -> u32| window.iter().map(|s| f(s) as f32).sum::<f32>() / span;
-        let (win_rx, win_lost) = window.iter().fold((0u64, 0u64), |(r, l), s| (r + u64::from(s.rx_packets), l + u64::from(s.lost)));
+        let (win_rx, win_lost) = window
+            .iter()
+            .fold((0u64, 0u64), |(r, l), s| (r + u64::from(s.rx_packets), l + u64::from(s.lost)));
 
         let senders = st
             .senders
@@ -406,7 +440,12 @@ impl LinkStats {
         let radio = st.radio.as_ref().map(|(at, r)| {
             let db = |s: u8, n: u8| (f32::from(s) - f32::from(n)) / 1.9;
             LinkRadio {
-                levels: RadioLevels { rssi: r.rssi, remrssi: r.remrssi, noise: r.noise, remnoise: r.remnoise },
+                levels: RadioLevels {
+                    rssi: r.rssi,
+                    remrssi: r.remrssi,
+                    noise: r.noise,
+                    remnoise: r.remnoise,
+                },
                 local_snr_db: db(r.rssi, r.noise),
                 remote_snr_db: db(r.remrssi, r.remnoise),
                 rxerrors: r.rxerrors,
@@ -446,11 +485,18 @@ mod tests {
     use mavlink::dialects::ardupilotmega as apm;
 
     fn hdr(sysid: u32, compid: u8, sequence: u8) -> MavHeader {
-        MavHeader { system_id: sysid, component_id: compid, sequence }
+        MavHeader {
+            system_id: sysid,
+            component_id: compid,
+            sequence,
+        }
     }
 
     fn hb() -> MavMessage {
-        MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype: apm::MavType::MAV_TYPE_QUADROTOR, ..Default::default() })
+        MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+            ..Default::default()
+        })
     }
 
     #[test]
@@ -529,7 +575,14 @@ mod tests {
     #[test]
     fn radio_status_gives_levels_and_snr() {
         let stats = LinkStats::new();
-        let radio = MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA { rssi: 200, remrssi: 181, noise: 10, remnoise: 0, txbuf: 90, ..Default::default() });
+        let radio = MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
+            rssi: 200,
+            remrssi: 181,
+            noise: 10,
+            remnoise: 0,
+            txbuf: 90,
+            ..Default::default()
+        });
         stats.received(&hdr(51, 68, 0), &radio, 200.0);
         let s = stats.snapshot(1200.0);
         let r = s.radio.unwrap();
@@ -567,7 +620,13 @@ mod tests {
         stats.received(&hdr(1, 1, 0), &hb(), 0.0);
         stats.clear();
         let s = stats.snapshot(5000.0);
-        assert_eq!(s, LinkStatsSnapshot { epoch: 1, ..Default::default() });
+        assert_eq!(
+            s,
+            LinkStatsSnapshot {
+                epoch: 1,
+                ..Default::default()
+            }
+        );
     }
 
     #[test]

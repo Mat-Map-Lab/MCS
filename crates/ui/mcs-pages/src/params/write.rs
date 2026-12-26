@@ -366,7 +366,7 @@ fn needs_reboot(name: &str) -> bool {
     let battery = name.strip_prefix("BATT").and_then(|r| r.split_once('_'));
     let battery = battery
         .is_some_and(|(n, what)| (n.is_empty() || matches!(n.as_bytes(), [b'2'..=b'9' | b'A'..=b'G'])) && matches!(what, "MONITOR" | "VOLT_PIN" | "CURR_PIN"));
-    let digit = |r: &str| r.len() == 1 && r.as_bytes()[0].is_ascii_digit();
+    let digit = |r: &str| matches!(r.as_bytes(), [b'0'..=b'9']);
     battery
         || name.strip_prefix("COMPASS_PRIO").and_then(|r| r.strip_suffix("_ID")).is_some_and(digit)
         || name.strip_prefix("COMPASS_USE").is_some_and(|r| r.is_empty() || digit(r))

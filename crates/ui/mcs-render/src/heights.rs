@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
@@ -90,7 +90,7 @@ fn watch(heights: Weak<MapHeights>) -> impl FnMut() -> Next + Send + 'static {
     let mut generation = None;
     move || {
         let Some(h) = heights.upgrade() else { return Next::Stop };
-        let looking = h.looking.lock().unwrap().as_ref().map(|l| (l.view, l.radius_m));
+        let looking = h.looking.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|l| (l.view, l.radius_m));
         if let Some(((lat, lon), radius)) = looking {
             let r = h.heatmap.range_around(lat, lon, Radius3d::new(radius), MIN_LEVEL_3D);
             if generation.replace(r.generation).is_some_and(|g| g != r.generation) {
@@ -103,7 +103,7 @@ fn watch(heights: Weak<MapHeights>) -> impl FnMut() -> Next + Send + 'static {
 
 impl TileSource for MapHeights {
     fn load(&self, _layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
-        let cut = self.looking.lock().unwrap().as_ref()?.cut;
+        let cut = self.looking.lock().unwrap_or_else(PoisonError::into_inner).as_ref()?.cut;
         self.heatmap.tile_3d(cut, Radius3d::new(MAX_RADIUS_3D_M), z, x, y)
     }
 }
@@ -128,7 +128,7 @@ impl GroundSource for MapHeights {
 
 impl HeightSource for MapHeights {
     fn look_at(&self, lat: f64, lon: f64, radius_m: f64) {
-        let mut g = self.looking.lock().unwrap();
+        let mut g = self.looking.lock().unwrap_or_else(PoisonError::into_inner);
         let far = g.as_ref().is_none_or(|l| outgrown(l.cut, (lat, lon), radius_m));
         let cut = match (&*g, far) {
             (Some(l), false) => l.cut,
@@ -226,8 +226,8 @@ struct Grid {
     max: f32,
 }
 
-fn height(p: &[u8]) -> Option<f32> {
-    let h = f32::from(p[0]) * 256.0 + f32::from(p[1]) + f32::from(p[2]) / 256.0 - 32_768.0;
+fn height(&[r, g, b, _]: &[u8; 4]) -> Option<f32> {
+    let h = f32::from(r) * 256.0 + f32::from(g) + f32::from(b) / 256.0 - 32_768.0;
     (h > KNOWN_ABOVE).then_some(h)
 }
 
@@ -242,7 +242,7 @@ pub struct Heights {
 
 impl Heights {
     pub fn insert(&mut self, key: TileKey, rgba: Vec<u8>) {
-        let known = rgba.as_chunks::<4>().0.iter().filter_map(|p| height(p));
+        let known = rgba.as_chunks::<4>().0.iter().filter_map(height);
         let (min, max) = known.fold((f32::MAX, f32::MIN), |(lo, hi), h| (lo.min(h), hi.max(h)));
         self.finest = self.finest.max(key.z);
         self.grids.insert(key, Grid { rgba, min, max });
@@ -281,8 +281,7 @@ impl Heights {
                 y: ty as u32,
             })?;
             let (px, py) = ((tx.fract() * f64::from(TILE)) as usize, (ty.fract() * f64::from(TILE)) as usize);
-            let i = (py * TILE as usize + px) * 4;
-            height(&g.rgba[i..i + 4])
+            g.rgba.as_chunks().0.get(py * TILE as usize + px).and_then(height)
         })
     }
 

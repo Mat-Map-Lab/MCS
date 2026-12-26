@@ -80,7 +80,7 @@ async fn receive(session: &Session, target: Target, transport: RtspTransport, gr
         last_video = tokio::time::Instant::now();
         udp_errors = 0;
         if config.is_none() || frame.has_new_parameters() {
-            let new = match frames.streams()[stream].parameters() {
+            let new = match frames.streams().get(stream).and_then(|s| s.parameters()) {
                 Some(ParametersRef::Video(p)) => config_of(p),
                 // Not sent yet: nothing can be decoded without them.
                 _ => continue,
@@ -140,7 +140,7 @@ async fn start(target: Target, transport: RtspTransport, group: Arc<SessionGroup
     let setup = SetupOptions::default().transport(transport).frame_format(FrameFormat::MP4);
     rtsp.setup(stream, setup).await.map_err(|e| failed(&e))?;
     if udp {
-        let ctx = rtsp.streams()[stream].ctx().map(ToString::to_string).unwrap_or_default();
+        let ctx = rtsp.streams().get(stream).and_then(|s| s.ctx()).map(ToString::to_string).unwrap_or_default();
         check_udp_peer(&host, &ctx)?;
     }
     // Lenient where cameras are known to be sloppy.

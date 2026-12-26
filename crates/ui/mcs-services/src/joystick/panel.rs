@@ -617,7 +617,8 @@ impl Panel {
         let clicked = b.on_hover_text(hint).on_disabled_hover_text(hint).clicked();
         let Some((d, input, lever)) = free.filter(|_| clicked) else { return };
         let all = targets(c.output);
-        let target = all.iter().find(|k| !c.axes.iter().any(|a| a.target == **k)).unwrap_or(&all[0]);
+        let unused = all.iter().find(|k| !c.axes.iter().any(|a| a.target == **k));
+        let Some(target) = unused.or(all.first()) else { return };
         c.axes.push(AxisBinding {
             device: d.id.clone(),
             input,
@@ -657,7 +658,11 @@ impl Panel {
             self.new_button(ui, rows, c);
         });
         match change {
-            Some((i, Some(a))) if i < c.buttons.len() => c.buttons[i].action = a,
+            Some((i, Some(a))) => {
+                if let Some(b) = c.buttons.get_mut(i) {
+                    b.action = a;
+                }
+            }
             Some((i, None)) if i < c.buttons.len() => drop(c.buttons.remove(i)),
             _ => {}
         }

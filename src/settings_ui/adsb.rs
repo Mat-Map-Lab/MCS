@@ -145,19 +145,19 @@ fn icons(ui: &mut Ui, d: &mut Display) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         let all = [
-            (C::Large, "Airliner", 0),
-            (C::Light, "Light", 0),
-            (C::Rotorcraft, "Helicopter", 0),
-            (C::Glider, "Glider", 0),
-            (C::LighterThanAir, "Balloon", 0),
-            (C::Uav, "Drone", 0),
-            (C::Light, "Alert", 1),
+            (C::Large, "Airliner", colors[0]),
+            (C::Light, "Light", colors[0]),
+            (C::Rotorcraft, "Helicopter", colors[0]),
+            (C::Glider, "Glider", colors[0]),
+            (C::LighterThanAir, "Balloon", colors[0]),
+            (C::Uav, "Drone", colors[0]),
+            (C::Light, "Alert", colors[1]),
         ];
         let muted = theme::of(ui.ctx()).text_muted;
-        for (category, name, which) in all {
+        for (category, name, color) in all {
             let (r, _) = ui.allocate_exact_size(vec2(68.0, 84.0), egui::Sense::hover());
             // Turned a little, as on the map.
-            adsb::icon(ui.painter(), r.center_top() + vec2(0.0, 34.0), d, category, 45.0, colors[which]);
+            adsb::icon(ui.painter(), r.center_top() + vec2(0.0, 34.0), d, category, 45.0, color);
             let at = r.center_bottom();
             ui.painter()
                 .text(at, egui::Align2::CENTER_BOTTOM, name, egui::FontId::proportional(12.0), muted);

@@ -127,12 +127,11 @@ pub(crate) const PCK_MAGIC_DEFAULTS: u16 = 0x671c;
 
 pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
     let bad = || "malformed param.pck".to_string();
-    if data.len() < 6 {
+    let Some(&[m0, m1, n0, n1, _, _]) = data.first_chunk() else {
         return Err(bad());
-    }
-    let u16_at = |i: usize| u16::from_le_bytes([data[i], data[i + 1]]);
-    let magic = u16_at(0);
-    let num_params = u16_at(2) as usize;
+    };
+    let magic = u16::from_le_bytes([m0, m1]);
+    let num_params = u16::from_le_bytes([n0, n1]) as usize;
     let with_defaults = match magic {
         PCK_MAGIC => false,
         PCK_MAGIC_DEFAULTS => true,
@@ -142,27 +141,21 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
     let mut last = String::new();
     let mut params = Vec::with_capacity(num_params);
     loop {
-        while p < data.len() && data[p] == 0 {
+        while data.get(p) == Some(&0) {
             p += 1; // padding
         }
-        if p >= data.len() {
-            break;
-        }
-        if p + 2 > data.len() {
-            return Err(bad());
-        }
-        let type_flags = data[p];
-        let lens = data[p + 1];
+        let Some(&type_flags) = data.get(p) else { break };
+        let lens = *data.get(p + 1).ok_or_else(bad)?;
         p += 2;
         let ptype = type_flags & 0x0f;
         let flags = type_flags >> 4;
         let common = (lens & 0x0f) as usize;
         let name_len = ((lens >> 4) & 0x0f) as usize + 1;
-        if common > last.len() || p + name_len > data.len() {
+        let (Some(shared), Some(rest)) = (last.get(..common), data.get(p..p + name_len)) else {
             return Err(bad());
-        }
-        let mut name = last[..common].to_string();
-        name.push_str(&String::from_utf8_lossy(&data[p..p + name_len]));
+        };
+        let mut name = shared.to_string();
+        name.push_str(&String::from_utf8_lossy(rest));
         p += name_len;
         let (size, mav) = match ptype {
             1 => (1, MavParamType::MAV_PARAM_TYPE_INT8),
@@ -174,10 +167,10 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
         let read = |at: usize| -> Option<f64> {
             let b = data.get(at..at + size)?;
             Some(match ptype {
-                1 => b[0] as i8 as f64,
-                2 => i16::from_le_bytes([b[0], b[1]]) as f64,
-                3 => i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64,
-                _ => f32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64,
+                1 => *b.first()? as i8 as f64,
+                2 => i16::from_le_bytes(*b.first_chunk()?) as f64,
+                3 => i32::from_le_bytes(*b.first_chunk()?) as f64,
+                _ => f32::from_le_bytes(*b.first_chunk()?) as f64,
             })
         };
         let value = read(p).ok_or_else(bad)?;
@@ -492,13 +485,11 @@ pub fn parse_param_file(text: &str) -> Result<Vec<(String, f64)>, String> {
             continue;
         }
         let cols: Vec<&str> = line.split([',', ' ', '\t']).filter(|s| !s.is_empty()).collect();
-        let qgc = cols.len() >= 5 && cols[0].parse::<u8>().is_ok() && cols[1].parse::<u8>().is_ok();
-        let (name, value) = if qgc {
-            (cols[2], cols[3])
-        } else if cols.len() >= 2 {
-            (cols[0], cols[1])
-        } else {
-            return Err(format!("line {}: expected NAME,VALUE", i + 1));
+        let (name, value) = match *cols.as_slice() {
+            // QGroundControl's
+            [sysid, compid, name, value, _, ..] if sysid.parse::<u8>().is_ok() && compid.parse::<u8>().is_ok() => (name, value),
+            [name, value, ..] => (name, value),
+            _ => return Err(format!("line {}: expected NAME,VALUE", i + 1)),
         };
         if !valid_name(name) {
             return Err(format!("line {}: invalid parameter name {name:?}", i + 1));
@@ -573,6 +564,18 @@ mod tests {
                 ("LOG_BITMASK", 65535.0, Some(65535.0), MavParamType::MAV_PARAM_TYPE_INT32 as u8),
             ]
         );
+    }
+
+    #[test]
+    fn a_pck_with_damaged_names_is_refused() {
+        // A name byte that is no text becomes a character of 3 bytes; the next name shares 1 of them.
+        let mut d = Vec::new();
+        for n in [PCK_MAGIC, 2, 2] {
+            d.extend_from_slice(&n.to_le_bytes());
+        }
+        d.extend_from_slice(&[1, 0x00, 0xff, 7]);
+        d.extend_from_slice(&[1, 0x01, b'A', 7]);
+        assert!(unpack_pck(&d).is_err());
     }
 
     #[test]

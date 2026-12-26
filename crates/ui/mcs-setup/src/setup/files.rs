@@ -44,9 +44,9 @@ const DANGER_ITEM: Color32 = Color32::from_rgb(0xff, 0x70, 0x70);
 /// The folder above `path` ("/APM/LOGS": "/APM", "@SYS": "/"); None at the root.
 fn parent(path: &str) -> Option<&str> {
     let p = path.trim_end_matches('/');
-    match p.rfind('/') {
+    match p.rsplit_once('/') {
         _ if p.is_empty() => None,
-        Some(i) if i > 0 => Some(&p[..i]),
+        Some((above, _)) if !above.is_empty() => Some(above),
         _ => Some("/"),
     }
 }
@@ -547,8 +547,10 @@ impl Files {
         self.picker.start(ctx, "ftp dialog", move || {
             Ok(dialog().map(|want| {
                 let what = match &want {
-                    Want::Upload(s) if s.len() == 1 => format!("Upload {}", file_name(&s[0])),
-                    Want::Upload(s) => format!("Upload {}", plural(s.len(), "file", "files")),
+                    Want::Upload(s) => match s.as_slice() {
+                        [one] => format!("Upload {}", file_name(one)),
+                        all => format!("Upload {}", plural(all.len(), "file", "files")),
+                    },
                     _ => what,
                 };
                 Step {
@@ -705,7 +707,7 @@ impl Files {
     fn click(&mut self, name: &str, m: Modifiers) {
         let at = |n: &str| self.rows.iter().position(|e| e.name == n);
         if let (true, Some(a), Some(b)) = (m.shift, self.anchor.as_deref().and_then(at), at(name)) {
-            let range = self.rows[a.min(b)..=a.max(b)].iter().map(|e| e.name.clone()).collect();
+            let range = self.rows.iter().take(a.max(b) + 1).skip(a.min(b)).map(|e| e.name.clone()).collect();
             if m.command {
                 self.selected.extend::<BTreeSet<String>>(range);
             } else {
@@ -943,7 +945,8 @@ impl Files {
         ] {
             let r = ui.interact(rect, Id::unique(("ftp sort", hint)), Sense::click()).on_hover_text(hint);
             let arrow = match self.sort {
-                (k, desc) if k == key => [" ▴", " ▾"][usize::from(desc)],
+                (k, false) if k == key => " ▴",
+                (k, true) if k == key => " ▾",
                 _ => "",
             };
             let (align, x) = match key {
@@ -1098,7 +1101,7 @@ impl Files {
         let r = ui.put(rect, field);
         if new {
             // The name without its extension, as Explorer does.
-            let stem = name.rfind('.').filter(|i| *i > 0).map_or(name.as_str(), |i| &name[..i]);
+            let stem = name.rsplit_once('.').map(|(stem, _)| stem).filter(|s| !s.is_empty()).unwrap_or(name.as_str());
             let end = egui::text::CCursor::new(stem.chars().count());
             let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
             state
@@ -1135,9 +1138,10 @@ impl Files {
                 Some(i) => i.saturating_sub(1),
                 None => 0,
             };
-            let name = self.rows[next].name.clone();
-            self.click(&name, Modifiers::NONE);
-            self.scroll_to = Some(next);
+            if let Some(name) = self.rows.get(next).map(|e| e.name.clone()) {
+                self.click(&name, Modifiers::NONE);
+                self.scroll_to = Some(next);
+            }
         }
         if key(Modifiers::NONE, Key::Escape) {
             self.selected.clear();

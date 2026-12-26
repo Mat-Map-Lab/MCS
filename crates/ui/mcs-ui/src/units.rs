@@ -137,14 +137,15 @@ pub fn reset() {
 impl Units {
     #[must_use]
     pub fn with(mut self, q: Quantity, label: &str) -> Self {
-        if let Some((i, u)) = ALL.iter().position(|a| *a == q).zip(choices(q).iter().find(|u| u.label == label)) {
-            self.units[i] = u;
+        let to = self.units.iter_mut().zip(ALL).find(|(_, a)| *a == q);
+        if let Some(((to, _), u)) = to.zip(choices(q).iter().find(|u| u.label == label)) {
+            *to = u;
         }
         self
     }
 
     pub fn unit(&self, q: Quantity) -> &'static Unit {
-        ALL.iter().position(|a| *a == q).map_or(&M, |i| self.units[i])
+        ALL.iter().zip(self.units).find(|(a, _)| **a == q).map_or(&M, |(_, u)| u)
     }
 
     pub fn label(&self, q: Quantity) -> &'static str {
@@ -189,10 +190,9 @@ impl Units {
 /// `n` with these decimals, never "-0.0".
 pub fn fixed(n: f64, decimals: usize) -> String {
     let s = format!("{n:.decimals$}");
-    if s.starts_with('-') && s.bytes().all(|b| matches!(b, b'-' | b'0' | b'.')) {
-        s[1..].into()
-    } else {
-        s
+    match s.strip_prefix('-') {
+        Some(zero) if zero.bytes().all(|b| matches!(b, b'0' | b'.')) => zero.into(),
+        _ => s,
     }
 }
 

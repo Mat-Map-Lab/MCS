@@ -52,6 +52,7 @@ pub struct FakeDfu {
 impl FakeDfu {
     /// A chip with this flash layout (the example in AN3156's dfu-util listing: 4×16 KiB,
     /// 64 KiB, 7×128 KiB), filled with an old program (0x5A).
+    #[allow(clippy::unwrap_used)] // only tests make one
     pub fn new() -> FakeDfu {
         let target = Target::parse("@Internal Flash  /0x08000000/04*016Kg,01*064Kg,07*128Kg", 2048).unwrap();
         let size = target.pages.iter().sum::<u32>() as usize;
@@ -77,7 +78,7 @@ impl FakeDfu {
     /// The flash at `address`.
     pub fn at(&self, address: u32, len: usize) -> &[u8] {
         let o = (address - FLASH_BASE) as usize;
-        &self.flash[o..o + len]
+        self.flash.get(o..o + len).unwrap_or_default()
     }
 
     fn offset(&self, address: u32, len: usize) -> Option<usize> {
@@ -122,7 +123,7 @@ impl FakeDfu {
                     return self.error(Status::ErrErase);
                 }
                 match self.page(a) {
-                    Some((o, n)) => self.flash[o..o + n].fill(0xFF),
+                    Some((o, n)) => self.flash.iter_mut().skip(o).take(n).for_each(|b| *b = 0xFF),
                     None => self.error(Status::ErrTarget),
                 }
             }
@@ -134,9 +135,9 @@ impl FakeDfu {
                 let Some(o) = self.offset(address, len) else {
                     return self.error(Status::ErrTarget);
                 };
-                for (i, b) in self.data.clone().into_iter().enumerate() {
+                for (i, (flash, b)) in self.flash.iter_mut().skip(o).zip(&self.data).enumerate() {
                     let flip = if self.flip_bit_at == Some(o + i) { 1 } else { 0 };
-                    self.flash[o + i] &= b ^ flip;
+                    *flash &= b ^ flip;
                 }
                 self.writes += 1;
                 if self.unplug_after_writes == Some(self.writes) {
@@ -202,7 +203,7 @@ impl Usb for FakeDfu {
                     return Err(STALL.into());
                 };
                 self.state = State::DfuUploadIdle;
-                Ok(self.flash[o..o + len].to_vec())
+                self.flash.get(o..o + len).map(<[u8]>::to_vec).ok_or_else(|| STALL.into())
             }
             _ => Err(STALL.into()),
         }
@@ -221,18 +222,18 @@ impl Usb for FakeDfu {
                 self.pending = if data.is_empty() {
                     Pending::Leave
                 } else if value == 0 {
-                    let address = || u32::from_le_bytes([data[1], data[2], data[3], data[4]]);
-                    match (data[0], data.len()) {
-                        (0x21, 5) => Pending::SetAddress(address()),
-                        (0x41, 5) => {
-                            self.log.push(format!("erase 0x{:08x}", address()));
-                            Pending::Erase(address())
+                    match *data {
+                        [0x21, a, b, c, d] => Pending::SetAddress(u32::from_le_bytes([a, b, c, d])),
+                        [0x41, a, b, c, d] => {
+                            let address = u32::from_le_bytes([a, b, c, d]);
+                            self.log.push(format!("erase 0x{address:08x}"));
+                            Pending::Erase(address)
                         }
-                        (0x41, 1) => {
+                        [0x41] => {
                             self.log.push("mass erase".into());
                             Pending::MassErase
                         }
-                        (0x92, 1) => {
+                        [0x92] => {
                             self.log.push("unprotect".into());
                             return Err(STALL.into());
                         }

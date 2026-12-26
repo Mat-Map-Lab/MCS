@@ -410,7 +410,7 @@ pub fn is_panel_key(key: &str) -> bool {
 }
 
 pub fn all_panel_keys() -> impl Iterator<Item = &'static str> {
-    let of = |(i, m): (usize, &'static Module)| (!MODULES[..i].iter().any(|b| b.id == m.id)).then_some(m.keys);
+    let of = |(i, m): (usize, &'static Module)| (!MODULES.iter().take(i).any(|b| b.id == m.id)).then_some(m.keys);
     MODULES.iter().enumerate().filter_map(of).flatten().copied()
 }
 

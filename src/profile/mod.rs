@@ -529,11 +529,18 @@ fn same_screen(e: &Value, id: &str) -> bool {
     text(e, "id").and_then(|e| screen_of(&e)) == screen_of(id)
 }
 
+/// Set a field of an object; anything else stays as it is.
+fn set(e: &mut Value, key: &str, to: impl Into<Value>) {
+    if let Some(fields) = e.as_object_mut() {
+        fields.insert(key.into(), to.into());
+    }
+}
+
 /// The name, picture and place in the list a profile gives a screen.
 fn rename(e: &mut Value, from: &Value, keys: &[&str]) {
     for k in keys {
         if let Some(v) = text(from, k) {
-            e[*k] = v.into();
+            set(e, k, v);
         }
     }
 }
@@ -637,11 +644,11 @@ impl Plan {
             }
         }
 
-        match at {
-            Some(i) => {
-                rename(&mut screens[i], &entry, &["label", "icon"]);
-                if screens[i].get("builtIn") == Some(&true.into()) {
-                    screens[i]["hidden"] = (entry.get("hidden") == Some(&true.into())).into();
+        match at.and_then(|i| screens.get_mut(i)) {
+            Some(e) => {
+                rename(e, &entry, &["label", "icon"]);
+                if e.get("builtIn") == Some(&true.into()) {
+                    set(e, "hidden", entry.get("hidden") == Some(&true.into()));
                 }
             }
             None => {
@@ -741,12 +748,12 @@ impl Plan {
     fn order(&mut self, screens: &mut [Value], order: &[Value], p: &Profile, chosen: &BTreeSet<String>) {
         let place = |e: &Value| order.iter().position(|o| text(o, "id").is_some_and(|id| same_screen(e, &id)));
         for e in screens.iter_mut() {
-            let Some(from) = place(e).map(|i| &order[i]) else { continue };
+            let Some(from) = place(e).and_then(|i| order.get(i)) else { continue };
             if is_tiled(e) {
                 rename(e, from, &["label", "icon"]);
             }
             if e.get("builtIn") == Some(&true.into()) {
-                e["hidden"] = (from.get("hidden") == Some(&true.into())).into();
+                set(e, "hidden", from.get("hidden") == Some(&true.into()));
             }
         }
         // Stable: the ones it doesn't list stay in their order, after.

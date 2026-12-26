@@ -361,8 +361,8 @@ pub fn load(fw: Firmware, version: Option<&FirmwareVersion>, cache_dir: &Path, o
 pub fn catalog(cache_dir: &Path, online: bool) -> Vec<DocsCatalog> {
     DOCUMENTED
         .iter()
-        .map(|&fw| {
-            let (vehicle, family) = (pdef_vehicle(fw).unwrap(), release_family(fw).unwrap());
+        .filter_map(|&fw| Some((fw, pdef_vehicle(fw)?, release_family(fw)?)))
+        .map(|(fw, vehicle, family)| {
             let cached = cached_releases(cache_dir, family);
             let server = server_releases(cache_dir, family, online);
             let listed = server.is_some();
@@ -429,7 +429,9 @@ pub fn add(cache_dir: &Path, fw: Firmware, version: (u8, u8, u8), xml: &str) -> 
 pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
     let mut out = Vec::new();
     for fw in DOCUMENTED {
-        let (vehicle, family) = (pdef_vehicle(fw).unwrap(), release_family(fw).unwrap());
+        let (Some(vehicle), Some(family)) = (pdef_vehicle(fw), release_family(fw)) else {
+            continue;
+        };
         let mut files: Vec<(Option<String>, PathBuf)> = vec![(None, latest_path(cache_dir, vehicle))];
         files.extend(
             cached_releases(cache_dir, family)
@@ -504,7 +506,9 @@ fn download_release_file(family: &str, r: Release, vehicle: &str, to: &Path) -> 
 }
 
 pub(crate) fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
-    std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| e.to_string())?;
+    if let Some(folder) = to.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    }
     // Its own temporary file (two writers of the same file mustn't truncate each other's).
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -535,13 +539,11 @@ const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 fn base64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for c in bytes.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        let at = |i: usize| u32::from(c.get(i).copied().unwrap_or(0));
+        let n = at(0) << 16 | at(1) << 8 | at(2);
         for i in 0..4 {
-            if i <= c.len() {
-                out.push(B64[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
+            let digit = B64.get((n >> (18 - 6 * i) & 63) as usize).filter(|_| i <= c.len());
+            out.push(digit.map_or('=', |d| char::from(*d)));
         }
     }
     out

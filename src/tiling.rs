@@ -70,7 +70,7 @@ pub fn titles(t: &Tree<Pane>) -> BTreeMap<Pane, String> {
     let mut out = BTreeMap::new();
     for of in all.chunk_by(|a, b| a.panel == b.panel) {
         // Maps of the earlier app are all copies.
-        let first = usize::from(!of[0].copy.is_empty() && !is_map(of[0].panel));
+        let first = usize::from(of.first().is_some_and(|p| !p.copy.is_empty() && !is_map(p.panel)));
         for (i, p) in of.iter().enumerate() {
             // A plugin's, by its name: which one tells copies apart.
             if let Some(name) = (p.panel == Panel::Plugin).then(|| crate::services::plugins::panel::title(&p.copy)).flatten() {
@@ -514,19 +514,18 @@ pub fn resized(tiles: &mut Tiles<Pane>, id: TileId, old: Vec2, new: Vec2) {
         shares.split(&shown, is)
     };
     let mut left = if dir == LinearDir::Horizontal { is - was } else { 0.0 };
+    let rooms: Vec<Room> = shown.iter().map(|c| stretch(tiles, *c)).collect();
     for level in [Room::First, Room::Rest, Room::Last] {
         const LEAST: f32 = 120.0;
-        let at: Vec<usize> = (0..shown.len()).filter(|i| stretch(tiles, shown[*i]) == level).collect();
-        let all: f32 = at.iter().map(|i| after[*i]).sum();
-        if at.is_empty() || all <= 0.0 {
+        let count = rooms.iter().filter(|r| **r == level).count();
+        let all: f32 = rooms.iter().zip(&after).filter(|(r, _)| **r == level).map(|(_, w)| *w).sum();
+        if count == 0 || all <= 0.0 {
             continue;
         }
-        let give = if left < 0.0 {
-            left.max((LEAST * at.len() as f32 - all).min(0.0))
-        } else {
-            left
-        };
-        at.iter().for_each(|i| after[*i] += give * after[*i] / all);
+        let give = if left < 0.0 { left.max((LEAST * count as f32 - all).min(0.0)) } else { left };
+        for (_, w) in rooms.iter().zip(&mut after).filter(|(r, _)| **r == level) {
+            *w += give * *w / all;
+        }
         left -= give;
     }
     if let Some(Tile::Container(Container::Linear(l))) = tiles.get_mut(id) {
@@ -580,22 +579,22 @@ fn keep_hud_shape(tiles: &mut Tiles<Pane>, root: TileId, size: Vec2, shape: f32)
         return;
     };
     let to = (shape * size.y).min(size.x * MOST);
-    let others = |room: Room| {
-        (0..columns.len())
-            .filter(|i| *i != at && stretch(tiles, columns[*i]) == room)
-            .collect::<Vec<_>>()
-    };
-    let Some(give) = [Room::First, Room::Rest, Room::Last].into_iter().map(others).find(|o| !o.is_empty()) else {
-        return;
-    };
-    let had: f32 = give.iter().map(|i| widths[*i]).sum();
-    let left = had + widths[at] - to;
+    // None: the HUD's own.
+    let room = |(i, c): (usize, &TileId)| (i != at).then(|| stretch(tiles, *c));
+    let rooms: Vec<Option<Room>> = columns.iter().enumerate().map(room).collect();
+    let give = [Room::First, Room::Rest, Room::Last].map(Some).into_iter().find(|r| rooms.contains(r));
+    let (Some(give), Some(hud)) = (give, widths.get(at)) else { return };
+    let had: f32 = rooms.iter().zip(&widths).filter(|(r, _)| **r == give).map(|(_, w)| *w).sum();
+    let left = had + hud - to;
     if left <= 0.0 || had <= 0.0 {
         return;
     }
-    let mut now = widths.clone();
-    now[at] = to;
-    give.iter().for_each(|i| now[*i] *= left / had);
+    let width = |(r, w): (&Option<Room>, &f32)| match r {
+        None => to,
+        r if *r == give => w * (left / had),
+        _ => *w,
+    };
+    let now: Vec<f32> = rooms.iter().zip(&widths).map(width).collect();
     if let Some(Tile::Container(Container::Linear(l))) = tiles.get_mut(root) {
         // Hidden ones keep their part of the whole.
         let k = columns.iter().map(|c| l.shares[*c]).sum::<f32>().max(1e-6) / now.iter().sum::<f32>();
@@ -634,7 +633,7 @@ impl Dock {
         let shape = self.hud_shape.get(&screen).copied();
         let tree = self.tree_of(screen);
         if let Some((old, root)) = old.zip(tree.root()) {
-            let shape = shape.or_else(|| hud_column(&tree.tiles, root, old.x).map(|c| c.widths[c.at] / old.y.max(1.0)));
+            let shape = shape.or_else(|| hud_column(&tree.tiles, root, old.x).and_then(|c| Some(c.widths.get(c.at)? / old.y.max(1.0))));
             resized(&mut tree.tiles, root, old, size);
             if let Some(shape) = shape.filter(|_| (old.y - size.y).abs() > 0.5) {
                 keep_hud_shape(&mut tree.tiles, root, size, shape);

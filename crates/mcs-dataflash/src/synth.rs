@@ -56,19 +56,27 @@ const FMTU: u8 = 3;
 
 impl Writer {
     pub fn new() -> Self {
-        Writer { out: Vec::new(), next: 10, units: false }
+        Writer {
+            out: Vec::new(),
+            next: 10,
+            units: false,
+        }
     }
 
+    #[allow(clippy::panic)] // only tests write logs with it
     fn fmt(&mut self, id: u8, name: &str, letters: &str, columns: &str) {
-        let len = 3 + letters.bytes().map(|c| match c {
-            b'b' | b'B' | b'M' => 1,
-            b'h' | b'H' | b'c' | b'C' => 2,
-            b'i' | b'I' | b'f' | b'e' | b'E' | b'L' | b'n' => 4,
-            b'd' | b'q' | b'Q' => 8,
-            b'N' => 16,
-            b'Z' | b'a' => 64,
-            _ => panic!("format letter {c}"),
-        }).sum::<usize>();
+        let len = 3 + letters
+            .bytes()
+            .map(|c| match c {
+                b'b' | b'B' | b'M' => 1,
+                b'h' | b'H' | b'c' | b'C' => 2,
+                b'i' | b'I' | b'f' | b'e' | b'E' | b'L' | b'n' => 4,
+                b'd' | b'q' | b'Q' => 8,
+                b'N' => 16,
+                b'Z' | b'a' => 64,
+                _ => panic!("format letter {c}"),
+            })
+            .sum::<usize>();
         self.out.extend_from_slice(&[0xA3, 0x95, FMT_ID, id, len as u8]);
         text(&mut self.out, name, 4);
         text(&mut self.out, letters, 16);
@@ -81,7 +89,16 @@ impl Writer {
         self.fmt(UNIT, "UNIT", "QbZ", "TimeUS,Id,Label");
         self.fmt(MULT, "MULT", "Qbd", "TimeUS,Id,Mult");
         self.fmt(FMTU, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds");
-        for (id, label) in [('s', "s"), ('d', "deg"), ('m', "m"), ('D', "deglatitude"), ('U', "deglongitude"), ('A', "A"), ('v', "V"), ('n', "m/s")] {
+        for (id, label) in [
+            ('s', "s"),
+            ('d', "deg"),
+            ('m', "m"),
+            ('D', "deglatitude"),
+            ('U', "deglongitude"),
+            ('A', "A"),
+            ('v', "V"),
+            ('n', "m/s"),
+        ] {
             self.msg(UNIT, &[Value::Q(0), Value::SB(id as i8), Value::Z(label)]);
         }
         for (id, m) in [('-', 0.0), ('0', 1.0), ('B', 1e-2), ('C', 1e-3), ('F', 1e-6), ('G', 1e-7)] {

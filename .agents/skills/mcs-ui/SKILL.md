@@ -20,7 +20,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 ## State
 - `One` panels may keep state in `App`. A `Many` panel's state is keyed by `at.screen` **and**
   `at.copy`: a window popped out of one screen is drawn while another screen shows.
-- Saved settings: `settings::Key` (`mcs_platform::settings`), a constant beside its use; `KEY.at(&at.copy)`
+- Saved settings: `settings::Key`, a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
 - Passwords never go in a `Key` (profiles will carry them): `mcs-services`' `store.rs`.
@@ -38,9 +38,9 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   short steps, files the user picks `platform::FileDialog::open` / `save` `.then(..)`. What a page can't do
   is hidden unless `platform::DESKTOP`; a dependency that can't compile there goes in Cargo.toml's
   "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it).
-- A panel that panics is replaced by a message (`App::panels`, pages in
-  `setup_screen.rs`). The rest of a frame is `App::part`s (`src/guard.rs`): new work gets one and
-  takes an order before doing it, so no retry repeats it. No `unwrap` on outside data.
+- After an edit, list places are stale: take new ones, or keep uids.
+- A panel or page that panics is tried again (`mcs_ui::tries`). The rest of a frame is `App::part`s (`src/guard.rs`):
+  new work gets one and takes an order before doing it, so no retry repeats it. No `unwrap` on outside data.
 
 ## egui 0.38 traps
 - Ids: `Id::unique("name")` for one of its kind, `ui.push_id` in loops, `ui.scope_id()` rather than

@@ -160,7 +160,9 @@ const SIZE: f32 = 240.0;
 
 fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
     let Some(s) = track::spread(samples) else { return };
-    let Some(newest) = s.points.last().copied() else { return };
+    let (Some(oldest), Some((newest, older))) = (samples.first(), s.points.split_last()) else {
+        return;
+    };
     let t = theme::of(ui.ctx());
     let (extent, rings) = track::rings(s.max);
     let dist = |m: f64| show::short(m, track::ring_decimals(extent / 10.0));
@@ -191,8 +193,8 @@ fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
         }
         p.circle_filled(c, (s.cep50 * px) as f32, t.accent.gamma_multiply(0.18));
         // Older ones fainter.
-        let (t0, span) = (samples[0].t, (newest.sample.t - samples[0].t).max(0.001));
-        for q in &s.points[..s.points.len() - 1] {
+        let (t0, span) = (oldest.t, (newest.sample.t - oldest.t).max(0.001));
+        for q in older {
             let fresh = 0.25 + 0.75 * ((q.sample.t - t0) / span) as f32;
             p.circle_filled(at(q.e, q.n), 2.5, color(&t, fix_class(q.sample.fix).0).gamma_multiply(fresh));
         }
@@ -230,13 +232,15 @@ const GAP: f64 = 3.0 / SAMPLE_HZ;
 /// The fix band: a run of one class is one piece; a gap in the samples breaks it.
 fn band(samples: &[GpsSample]) -> Vec<(f64, f64, FixClass)> {
     let mut runs: Vec<(f64, f64, FixClass)> = Vec::new();
+    let mut last = f64::NEG_INFINITY;
     for (i, s) in samples.iter().enumerate() {
         let class = fix_class(s.fix).0;
         let to = samples.get(i + 1).map_or(s.t + 1.0 / SAMPLE_HZ, |n| n.t).min(s.t + GAP);
         match runs.last_mut() {
-            Some(run) if run.2 == class && s.t - samples[i - 1].t <= GAP => run.1 = to,
+            Some(run) if run.2 == class && s.t - last <= GAP => run.1 = to,
             _ => runs.push((s.t, to, class)),
         }
+        last = s.t;
     }
     runs
 }

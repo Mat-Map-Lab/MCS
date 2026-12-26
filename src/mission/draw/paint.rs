@@ -163,7 +163,7 @@ impl PlanLayer {
             mesh.colored_vertex(p.unwrap_or(Pos2::new(f32::NAN, f32::NAN)), f.color);
         }
         for t in &f.triangles {
-            if !hidden || t.iter().all(|i| mesh.vertices[*i as usize].pos.is_finite()) {
+            if !hidden || t.iter().all(|i| mesh.vertices.get(*i as usize).is_some_and(|v| v.pos.is_finite())) {
                 mesh.add_triangle(t[0], t[1], t[2]);
             }
         }
@@ -317,7 +317,7 @@ impl PlanLayer {
             }
             let text = painter.layout_no_wrap(l.text.clone(), theme::semibold(11.0), rgb(0xffb870));
             let r = Rect::from_center_size(at, text.size() + vec2(14.0, 4.0));
-            if hits[from..].iter().any(|(h, _)| h.intersects(r)) {
+            if hits.iter().skip(from).any(|(h, _)| h.intersects(r)) {
                 continue;
             }
             let stroke = Stroke::new(1.0, JUMP);
@@ -349,11 +349,8 @@ impl PlanLayer {
             }
         }
         for (p, i) in marks.iter().rev() {
-            let (fill, text) = if self.marks[*i].danger {
-                (t.danger, Color32::WHITE)
-            } else {
-                (t.warn, Color32::BLACK)
-            };
+            let Some(mark) = self.marks.get(*i) else { continue };
+            let (fill, text) = if mark.danger { (t.danger, Color32::WHITE) } else { (t.warn, Color32::BLACK) };
             painter.circle_filled(*p, 9.0, Color32::from_white_alpha(153));
             painter.circle_filled(*p, 8.0, Color32::BLACK);
             painter.circle_filled(*p, 6.0, fill);
@@ -368,7 +365,7 @@ impl PlanLayer {
         // Read from the vehicle: not to be moved.
         let fade = if self.on_vehicle { 0.5 } else { 1.0 };
         // The plan's beside the vehicle's: outlined in dashes, as its lines.
-        let quiet = |list: usize| self.emphasis[list] == Emphasis::Quiet;
+        let [_, fence, rally] = self.emphasis.map(|e| e == Emphasis::Quiet);
         let mut b = Box {
             size: Vec2::splat(12.0),
             round: 2.0,
@@ -381,7 +378,7 @@ impl PlanLayer {
         match pin.kind {
             PinKind::Corner(inclusion) => {
                 let (color, fill) = area(inclusion);
-                (b.border.color, b.fill, b.dashed) = (color, fill, quiet(1));
+                (b.border.color, b.fill, b.dashed) = (color, fill, fence);
                 if pin.selected {
                     (b.fill, b.size) = (Color32::WHITE, Vec2::splat(16.0));
                 }
@@ -396,7 +393,7 @@ impl PlanLayer {
                 (b.size, b.round) = (Vec2::splat(10.0), 5.0);
             }
             PinKind::Return => {
-                (b.size, b.round, b.dashed) = (Vec2::splat(20.0), 3.0, quiet(1));
+                (b.size, b.round, b.dashed) = (Vec2::splat(20.0), 3.0, fence);
                 (b.fill, b.border.color) = (rgb(0xb45309), rgb(0xfbbf24));
                 if pin.selected {
                     (b.fill, b.text, b.size) = (b.border.color, Color32::BLACK, Vec2::splat(23.0));
@@ -404,7 +401,7 @@ impl PlanLayer {
                 return b.paint(painter, p, "R");
             }
             PinKind::Rally => {
-                (b.size, b.round, b.dashed) = (Vec2::splat(22.0), 4.0, quiet(2));
+                (b.size, b.round, b.dashed) = (Vec2::splat(22.0), 4.0, rally);
                 (b.fill, b.border.color, b.text) = (DARK, RALLY, RALLY);
                 if pin.selected {
                     (b.fill, b.text, b.size) = (RALLY, Color32::BLACK, Vec2::splat(25.0));

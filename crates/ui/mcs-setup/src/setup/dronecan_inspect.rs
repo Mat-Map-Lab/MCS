@@ -46,8 +46,9 @@ fn kind(k: CanTransferKind) -> &'static str {
 }
 
 fn field<'a>(fields: &'a [InspectField], path: &[String]) -> Option<&'a InspectField> {
-    let f = fields.iter().find(|f| Some(&f.name) == path.first())?;
-    if path.len() == 1 { Some(f) } else { field(&f.children, &path[1..]) }
+    let (name, rest) = path.split_first()?;
+    let f = fields.iter().find(|f| f.name == *name)?;
+    if rest.is_empty() { Some(f) } else { field(&f.children, rest) }
 }
 
 impl Inspector {

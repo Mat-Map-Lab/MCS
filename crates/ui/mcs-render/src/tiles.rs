@@ -169,8 +169,8 @@ impl TileSource for MapTiles {
         // Drawn by the service at 512 px: the tile above in twice the detail.
         let (up, px, py) = (z.checked_sub(1)?, x / 2, y / 2);
         let bytes = {
-            let of = (px as usize * 5 + py as usize) % self.loading.len();
-            let _one = self.loading[of].lock().unwrap_or_else(PoisonError::into_inner);
+            let of = self.loading.get((px as usize * 5 + py as usize) % self.loading.len());
+            let _one = of.map(|l| l.lock().unwrap_or_else(PoisonError::into_inner));
             self.load(layer, up, px, py)?
         };
         let img = image::load_from_memory(&bytes).ok()?;
@@ -212,9 +212,9 @@ impl FakeTiles {
                     ])
                 });
                 let mut out = Vec::new();
-                image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)
-                    .encode_image(&img)
-                    .expect("encoding to memory");
+                if let Err(e) = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85).encode_image(&img) {
+                    log::warn!("a made-up tile could not be encoded: {e}");
+                }
                 out
             })
             .collect();
@@ -231,7 +231,8 @@ impl TileSource for FakeTiles {
         if layer == "FaaVfrSectional" || layer.contains('@') {
             return fake_overlay(layer, z, x, y);
         }
-        Some(self.jpegs[((x * 7 + y * 13 + z * 3) as usize) % self.jpegs.len()].clone())
+        let n = ((x * 7 + y * 13 + z * 3) as usize).checked_rem(self.jpegs.len())?;
+        self.jpegs.get(n).cloned()
     }
 
     fn loop_status(&self, of: &LoopSource) -> LoopStatus {
@@ -362,7 +363,7 @@ impl Loader {
     }
 
     pub fn start_over(&self) -> u64 {
-        let mut q = self.shared.queue.lock().unwrap();
+        let mut q = self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
         q.generation += 1;
         q.wanted.clear();
         q.busy.clear();
@@ -371,7 +372,7 @@ impl Loader {
 
     /// The tiles missing now, most wanted last. Replaces the earlier list.
     pub fn want(&self, keys: &mut Vec<TileKey>) {
-        let mut q = self.shared.queue.lock().unwrap();
+        let mut q = self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
         keys.retain(|k| !q.busy.contains(k));
         std::mem::swap(&mut q.wanted, keys);
         let n = q.wanted.len();
@@ -386,7 +387,7 @@ impl Loader {
     /// The next finished tile, if any.
     pub fn take(&self) -> Option<LoadedTile> {
         let t = self.done.try_recv().ok()?;
-        let mut q = self.shared.queue.lock().unwrap();
+        let mut q = self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
         if t.generation == q.generation {
             q.busy.remove(&t.key);
         }
@@ -395,14 +396,14 @@ impl Loader {
 
     /// Tiles queued or being loaded.
     pub fn pending(&self) -> usize {
-        let q = self.shared.queue.lock().unwrap();
+        let q = self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
         q.wanted.len() + q.busy.len()
     }
 }
 
 impl Drop for Loader {
     fn drop(&mut self) {
-        self.shared.queue.lock().unwrap().closed = true;
+        self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner).closed = true;
         self.shared.work.notify_all();
     }
 }
@@ -471,7 +472,7 @@ fn in_page(
 fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_loaded: &(dyn Fn() + Send + Sync)) {
     loop {
         let (key, layer, generation) = {
-            let mut q = shared.queue.lock().unwrap();
+            let mut q = shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
             loop {
                 if q.closed {
                     return;
@@ -479,7 +480,7 @@ fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_lo
                 if let Some(next) = q.next() {
                     break next;
                 }
-                q = shared.work.wait(q).unwrap();
+                q = shared.work.wait(q).unwrap_or_else(PoisonError::into_inner);
             }
         };
         // A broken tile must not take a worker down.

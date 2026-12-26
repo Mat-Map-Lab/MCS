@@ -75,8 +75,8 @@ impl Params {
             // 1: the default follows. No name is shortened by the one before.
             out.extend([code | 1 << 4, (name.len() as u8 - 1) << 4]);
             out.extend(name.bytes());
-            out.extend(&bytes(*value)[..size]);
-            out.extend(&bytes(*default)[..size]);
+            out.extend(bytes(*value).iter().take(size));
+            out.extend(bytes(*default).iter().take(size));
         }
         out
     }

@@ -92,7 +92,7 @@ fn add(lines: &mut Vec<Chosen>, id: String) {
 
 /// What a file edited by hand may hold is put right or left out.
 fn clean(lines: &mut Vec<Chosen>) {
-    let fine = |i: usize, l: &Chosen| !l.id.is_empty() && l.color < MOST && lines[..i].iter().all(|o| o.id != l.id && o.color != l.color);
+    let fine = |i: usize, l: &Chosen| !l.id.is_empty() && l.color < MOST && lines.iter().take(i).all(|o| o.id != l.id && o.color != l.color);
     if lines.len() <= MOST && lines.iter().enumerate().all(|(i, l)| fine(i, l)) {
         return;
     }

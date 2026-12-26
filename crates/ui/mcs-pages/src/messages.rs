@@ -247,7 +247,7 @@ impl Row {
     }
 
     fn severity(&self) -> &'static str {
-        SEVERITY[usize::from(self.m.severity.min(7))]
+        SEVERITY.get(usize::from(self.m.severity)).unwrap_or(&SEVERITY[7])
     }
 
     fn line(&self) -> String {
@@ -323,8 +323,9 @@ fn clock(unix_ms: u64) -> String {
         // SAFETY: both live through the call; no locale name means the user's.
         let n = unsafe { GetTimeFormatEx(None, TIME_FORMAT_FLAGS(0), Some(&time), None, Some(&mut text)) };
         // With the zero at its end.
-        if n > 1 {
-            return String::from_utf16_lossy(&text[..n as usize - 1]);
+        let written = usize::try_from(n).ok().and_then(|n| text.get(..n.checked_sub(1)?));
+        if let Some(text) = written.filter(|t| !t.is_empty()) {
+            return String::from_utf16_lossy(text);
         }
     }
     format!("{:02}:{:02}:{:02}", at.hour, at.minute, at.second)

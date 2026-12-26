@@ -181,7 +181,8 @@ fn counterclockwise(poly: &[Xy]) -> Vec<Xy> {
 
 /// The index in `items` nearest `to` by `at`; the first of equals.
 fn nearest<T>(items: &[T], to: Xy, at: impl Fn(&T) -> Xy) -> Option<usize> {
-    (0..items.len()).min_by(|a, b| dist(at(&items[*a]), to).total_cmp(&dist(at(&items[*b]), to)))
+    let far = items.iter().map(|i| dist(at(i), to)).enumerate();
+    far.min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i)
 }
 
 // ---------------------------------------------------------------- areas
@@ -191,7 +192,9 @@ fn clean_area(area: &[Point]) -> Vec<Point> {
     let same = |a: &Point, b: &Point| (a[0] - b[0]).abs() <= 1e-9 && (a[1] - b[1]).abs() <= 1e-9;
     let mut out: Vec<Point> = area.to_vec();
     out.dedup_by(|p, last| same(p, last));
-    while out.len() > 1 && same(&out[0], &out[out.len() - 1]) {
+    while let [first, .., last] = out.as_slice()
+        && same(first, last)
+    {
         out.pop();
     }
     out
@@ -213,7 +216,7 @@ pub fn line_area(l: &SurveyLine) -> Vec<Point> {
     let f = Frame::at(&l.points);
     let line = clean_line(f.all_xy(&l.points));
     if line.len() < 2 {
-        return l.points[..1].to_vec();
+        return l.points.iter().take(1).copied().collect();
     }
     let mut out = offset_line(&line, l.width / 2.0);
     out.extend(offset_line(&line, -l.width / 2.0).into_iter().rev());
@@ -278,31 +281,32 @@ fn offset_line(line: &[Xy], d: f64) -> Vec<Xy> {
         b: Xy,
         u: Xy,
     }
-    let edge = |w: &[Xy]| {
-        let u = unit(sub(w[1], w[0]));
+    let edge = |[a, b]: &[Xy; 2]| {
+        let u = unit(sub(*b, *a));
         let side = mul(left(u), d);
         Edge {
-            a: add(w[0], side),
-            b: add(w[1], side),
+            a: add(*a, side),
+            b: add(*b, side),
             u,
         }
     };
-    let mut edges: Vec<Edge> = line.windows(2).map(edge).collect();
-    loop {
-        let mut ends: Vec<(Xy, Xy)> = edges.iter().map(|e| (e.a, e.b)).collect();
-        for i in 1..edges.len() {
-            let (p, q) = (&edges[i - 1], &edges[i]);
-            let den = cross(p.u, q.u);
-            let parallel = den.abs() < 1e-9;
-            if dot(p.u, q.u) < -0.5 && (den * d < 0.0 || parallel) {
-                ends[i - 1].1 = add(p.b, mul(p.u, d.abs()));
-                ends[i].0 = sub(q.a, mul(q.u, d.abs()));
-            } else {
-                let x = if parallel { q.a } else { add(p.a, mul(p.u, cross(sub(q.a, p.a), q.u) / den)) };
-                ends[i - 1].1 = x;
-                ends[i].0 = x;
-            }
+    // Where one edge ends and the next starts.
+    let bend = |[p, q]: &[Edge; 2]| {
+        let den = cross(p.u, q.u);
+        let parallel = den.abs() < 1e-9;
+        if dot(p.u, q.u) < -0.5 && (den * d < 0.0 || parallel) {
+            (add(p.b, mul(p.u, d.abs())), sub(q.a, mul(q.u, d.abs())))
+        } else {
+            let x = if parallel { q.a } else { add(p.a, mul(p.u, cross(sub(q.a, p.a), q.u) / den)) };
+            (x, x)
         }
+    };
+    let mut edges: Vec<Edge> = line.array_windows().map(edge).collect();
+    loop {
+        let bends: Vec<(Xy, Xy)> = edges.array_windows().map(bend).collect();
+        let starts = edges.first().map(|e| e.a).into_iter().chain(bends.iter().map(|b| b.1));
+        let stops = bends.iter().map(|b| b.0).chain(edges.last().map(|e| e.b));
+        let ends: Vec<(Xy, Xy)> = starts.zip(stops).collect();
         let turned = edges.iter().zip(&ends).position(|(e, (from, to))| dot(sub(*to, *from), e.u) <= 0.0);
         match turned.filter(|_| edges.len() > 1) {
             Some(i) => drop(edges.remove(i)),
@@ -315,11 +319,11 @@ fn offset_line(line: &[Xy], d: f64) -> Vec<Xy> {
 /// straight on.
 fn along_line(line: &[Xy], m: f64) -> (Xy, Xy) {
     let mut rest = m;
-    for (i, w) in line.windows(2).enumerate() {
-        let len = dist(w[0], w[1]);
-        let u = unit(sub(w[1], w[0]));
+    for (i, [a, b]) in line.array_windows().enumerate() {
+        let len = dist(*a, *b);
+        let u = unit(sub(*b, *a));
         if rest <= len || i + 2 == line.len() {
-            return (add(w[0], mul(u, rest)), u);
+            return (add(*a, mul(u, rest)), u);
         }
         rest -= len;
     }
@@ -327,7 +331,7 @@ fn along_line(line: &[Xy], m: f64) -> (Xy, Xy) {
 }
 
 fn length_of(line: &[Xy]) -> f64 {
-    line.windows(2).map(|w| dist(w[0], w[1])).sum()
+    line.array_windows().map(|[a, b]| dist(*a, *b)).sum()
 }
 
 /// Waypoints in the order flown, and how many passes, legs, rings or runs they are.
@@ -432,9 +436,9 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Alon
     let mut steps: Vec<(f64, Vec<Xy>, Option<Xy>)> = at.iter().map(|m| circle(*m)).collect();
     // The line's bends, on the same edge, except one that a loop is too close to.
     let mut m = 0.0;
-    for w in way.windows(3) {
-        m += dist(w[0], w[1]);
-        let (ua, ub) = (unit(sub(w[1], w[0])), unit(sub(w[2], w[1])));
+    for [before, bend, after] in way.array_windows() {
+        m += dist(*before, *bend);
+        let (ua, ub) = (unit(sub(*bend, *before)), unit(sub(*after, *bend)));
         let mid = add(ua, ub);
         let len = mid[0].hypot(mid[1]);
         if len < 0.2 {
@@ -444,7 +448,7 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Alon
         if at.iter().any(|x| (x - m).abs() <= reach + 0.01) {
             continue;
         }
-        steps.push((m, vec![add(w[1], mul(left(mul(mid, 1.0 / len)), hand * (2.0 * r).min(2.0 * r / len)))], None));
+        steps.push((m, vec![add(*bend, mul(left(mul(mid, 1.0 / len)), hand * (2.0 * r).min(2.0 * r / len)))], None));
     }
     steps.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Along {
@@ -453,14 +457,14 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Alon
     };
     for (_, pts, center) in steps {
         match (center, out.loiters.last_mut()) {
-            (Some(center), _) => out.loiters.push(Stop {
+            (Some(center), _) => out.loiters.extend(pts.first().map(|on| Stop {
                 center,
-                entry: pts[0],
-                exit: pts[0],
+                entry: *on,
+                exit: *on,
                 turns: 1.0,
                 hand,
                 via: Vec::new(),
-            }),
+            })),
             (None, Some(l)) => l.via.extend(&pts),
             (None, None) => out.lead.extend(&pts),
         }
@@ -485,7 +489,7 @@ fn drift_with(pattern: &[Xy], speed: f64, drift: f64, moved: impl Fn(f64) -> Xy,
     let closed = dist(first, last) < 1e-6;
     let place = |m: f64| moved(far.map_or(m, |far| m.min(far)));
     for run in 1.. {
-        for p in &pattern[usize::from(run == 1 || closed)..] {
+        for p in pattern.iter().skip(usize::from(run == 1 || closed)) {
             let then = |dt: f64| add(*p, place(drift * (t + dt)));
             // The center can't outrun the vehicle, so there is one time at which both are there.
             let (mut lo, mut hi) = (0.0, dist(then(0.0), at) / (speed - drift));
@@ -624,11 +628,11 @@ impl Grid {
         }
         let order = line_order(lines.len(), if zigzag { 0 } else { skip });
         let ends = |(k, i): (usize, usize)| {
-            let l = lines[i];
+            let l = lines.get(i)?;
             let (a, b) = (self.at(l.u0, l.v), self.at(l.u1, l.v));
-            if flip(k) { [b, a] } else { [a, b] }
+            Some(if flip(k) { [b, a] } else { [a, b] })
         };
-        order.into_iter().enumerate().flat_map(ends).collect()
+        order.into_iter().enumerate().filter_map(ends).flatten().collect()
     }
 }
 
@@ -675,7 +679,10 @@ pub fn start_corner_names(area: &[Point], s: &SurveySettings) -> Vec<&'static st
         return Vec::new();
     };
     // The frame's origin is the area's center.
-    let name = |c: &Corner| NAMES[(c.start[0].atan2(c.start[1]).to_degrees().rem_euclid(360.0) / 45.0).round() as usize % 8];
+    let name = |c: &Corner| {
+        let eighth = (c.start[0].atan2(c.start[1]).to_degrees().rem_euclid(360.0) / 45.0).round() as usize;
+        NAMES.get(eighth % NAMES.len()).copied().unwrap_or_default()
+    };
     g.corners().iter().map(name).collect()
 }
 
@@ -706,10 +713,10 @@ pub fn inset_polygon(poly: &[Xy], d: f64) -> Option<Vec<Xy>> {
         add(a.0, mul(a.1, cross(sub(b.0, a.0), b.1) / den))
     };
     while lines.len() >= 3 {
-        let n = lines.len();
-        let verts: Vec<Xy> = (0..n).map(|i| corner(lines[(i + n - 1) % n], lines[i])).collect();
+        let mut before = *lines.last()?;
+        let verts: Vec<Xy> = lines.iter().map(|l| corner(std::mem::replace(&mut before, *l), *l)).collect();
         // An edge whose ends crossed over has shrunk past nothing: drop it and join its neighbors.
-        let flipped = (0..n).find(|&i| dot(sub(verts[(i + 1) % n], verts[i]), lines[i].1) <= 1e-9);
+        let flipped = edges(&verts).zip(&lines).position(|((p, q), l)| dot(sub(q, p), l.1) <= 1e-9);
         let Some(i) = flipped else {
             let good = signed_area2(&verts) > 1e-6 && !self_intersects(&verts) && inside_by(poly, &verts, d);
             return good.then_some(verts);
@@ -726,7 +733,8 @@ fn segments_cross(a: Xy, b: Xy, c: Xy, d: Xy) -> bool {
         let v = cross(sub(q, p), sub(r, p));
         if v.abs() <= 1e-3 * dist(p, q).max(1.0) { 0 } else { v.signum() as i32 }
     };
-    let within = |p: Xy, q: Xy, r: Xy| (0..2).all(|i| p[i].min(q[i]) - 1e-3 <= r[i] && r[i] <= p[i].max(q[i]) + 1e-3);
+    let between = |p: f64, q: f64, r: f64| p.min(q) - 1e-3 <= r && r <= p.max(q) + 1e-3;
+    let within = |p: Xy, q: Xy, r: Xy| between(p[0], q[0], r[0]) && between(p[1], q[1], r[1]);
     let (o1, o2, o3, o4) = (side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b));
     (o1 != o2 && o3 != o4) || (o1 == 0 && within(a, b, c)) || (o2 == 0 && within(a, b, d)) || (o3 == 0 && within(c, d, a)) || (o4 == 0 && within(c, d, b))
 }
@@ -734,7 +742,10 @@ fn segments_cross(a: Xy, b: Xy, c: Xy, d: Xy) -> bool {
 fn self_intersects(poly: &[Xy]) -> bool {
     let n = poly.len();
     // The first and last edges are neighbors through the closing corner.
-    (0..n).any(|i| (i + 2..n).any(|j| !(i == 0 && j == n - 1) && segments_cross(poly[i], poly[i + 1], poly[j], poly[(j + 1) % n])))
+    edges(poly).enumerate().any(|(i, (a, b))| {
+        let mut others = edges(poly).enumerate().skip(i + 2);
+        others.any(|(j, (c, d))| !(i == 0 && j == n - 1) && segments_cross(a, b, c, d))
+    })
 }
 
 fn to_segment(p: Xy, a: Xy, b: Xy) -> f64 {
@@ -774,8 +785,8 @@ fn fly_rings(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) -> 
         let first = prev.and_then(|p| nearest(ring, p, |q| *q)).unwrap_or(0);
         ring.rotate_left(first);
         pts.extend_from_slice(ring);
-        pts.push(ring[0]);
-        prev = Some(ring[0]);
+        pts.extend(ring.first());
+        prev = ring.first().copied();
     }
     (pts, rings.len())
 }
@@ -805,54 +816,68 @@ fn depth_of(ccw: &[Xy], step: f64) -> f64 {
 /// one turn to the next, and every pass is `spacing` inside the one before it. With many corners it
 /// is a round spiral.
 fn wind_in(poly: &[Xy], spacing: f64, end: f64, start: usize) -> (Vec<Xy>, f64) {
+    /// An edge: its place, the corner it starts at and its direction.
+    #[derive(Clone, Copy)]
+    struct Edge {
+        n: usize,
+        p: Xy,
+        u: Xy,
+    }
     #[derive(Clone, Copy)]
     struct Pass {
-        edge: usize,
+        edge: Edge,
         depth: f64,
         from: Xy,
     }
     let n = poly.len();
     let sign = if signed_area2(poly) > 0.0 { 1.0 } else { -1.0 };
-    let u: Vec<Xy> = edges(poly).map(|(p, q)| unit(sub(q, p))).collect();
-    let on = |i: usize, d: f64| add(poly[i], mul(left(u[i]), sign * d));
+    let sides = edges(poly).enumerate().map(|(n, (p, q))| Edge { n, p, u: unit(sub(q, p)) });
+    let sides: Vec<Edge> = sides.collect();
+    let on = |e: Edge, d: f64| add(e.p, mul(left(e.u), sign * d));
     // Where edge `i` at depth `di` meets edge `j` at `dj` (None: they run back along each other).
-    let meet = |i: usize, di: f64, j: usize, dj: f64| {
-        let den = cross(u[i], u[j]);
+    let meet = |i: Edge, di: f64, j: Edge, dj: f64| {
+        let den = cross(i.u, j.u);
         if den.abs() < 1e-9 {
-            return (dot(u[i], u[j]) > 0.0).then(|| on(j, dj));
+            return (dot(i.u, j.u) > 0.0).then(|| on(j, dj));
         }
-        Some(add(on(i, di), mul(u[i], cross(sub(on(j, dj), on(i, di)), u[j]) / den)))
+        Some(add(on(i, di), mul(i.u, cross(sub(on(j, dj), on(i, di)), j.u) / den)))
     };
     let mut next: Vec<usize> = (0..n).map(|i| (i + 1) % n).collect();
     let mut prev: Vec<usize> = (0..n).map(|i| (i + n - 1) % n).collect();
-    let turn = |i: usize, j: usize| (sign * cross(u[i], u[j]).atan2(dot(u[i], u[j]))).max(0.0);
+    // The edge beside this one, by `next` or `prev`.
+    let beside = |by: &[usize], e: Edge| sides.get(*by.get(e.n)?).copied();
+    let turn = |i: Edge, j: Edge| (sign * cross(i.u, j.u).atan2(dot(i.u, j.u))).max(0.0);
     let mut left_over = n;
-    let mut all: f64 = (0..n).map(|i| turn(i, next[i])).sum();
+    let mut all: f64 = sides.iter().zip(sides.iter().cycle().skip(1)).map(|(i, j)| turn(*i, *j)).sum();
     let mut flown: Vec<Pass> = Vec::new();
+    let Some(&first) = sides.get(start) else { return (Vec::new(), 0.0) };
     let mut at = Pass {
-        edge: start,
+        edge: first,
         depth: 0.0,
-        from: poly[start],
+        from: first.p,
     };
     while flown.len() <= MAX_POINTS {
         let i = at.edge;
-        let j = next[i];
+        let Some(j) = beside(&next, i) else { break };
         let depth = at.depth + spacing * turn(i, j) / all;
         let Some(to) = meet(i, at.depth, j, depth) else { break };
-        if dot(sub(to, at.from), u[i]) <= 1e-6 {
+        if dot(sub(to, at.from), i.u) <= 1e-6 {
             // This edge has shrunk to nothing this deep: the one before it runs on to the one after.
             left_over -= 1;
             if left_over < 3 {
                 break;
             }
-            next[prev[i]] = j;
-            prev[j] = prev[i];
-            all = std::iter::successors(Some(j), |k| Some(next[*k]))
+            let Some(before) = beside(&prev, i) else { break };
+            let (Some(after), Some(back)) = (next.get_mut(before.n), prev.get_mut(j.n)) else {
+                break;
+            };
+            (*after, *back) = (j.n, before.n);
+            all = std::iter::successors(Some(j), |k| beside(&next, *k))
                 .take(left_over)
-                .map(|k| turn(k, next[k]))
+                .filter_map(|k| Some(turn(k, beside(&next, k)?)))
                 .sum();
             at = flown.pop().unwrap_or_else(|| {
-                let from = meet(prev[j], at.depth, j, at.depth).unwrap_or_else(|| on(j, at.depth));
+                let from = meet(before, at.depth, j, at.depth).unwrap_or_else(|| on(j, at.depth));
                 Pass {
                     edge: j,
                     depth: at.depth,
@@ -883,16 +908,21 @@ fn fly_spiral(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) ->
     let wind = |start: usize| wind_in(&outer, s.spacing, end, start);
     let sign = signed_area2(&outer).signum();
     let n = outer.len();
-    let bend = |i: usize| cross(sub(outer[i], outer[(i + n - 1) % n]), sub(outer[(i + 1) % n], outer[i]));
-    let convex: Vec<usize> = (0..n).filter(|&i| sign * bend(i) > 0.0).collect();
-    let near = from.and_then(|p| nearest(&convex, p, |i| outer[*i])).unwrap_or(0);
-    let Some(&near) = convex.get(near) else { return (Vec::new(), 0) };
+    let round = |from: usize| outer.iter().copied().cycle().skip(from);
+    let bends = round(n.saturating_sub(1)).zip(outer.iter().copied()).zip(round(1)).enumerate();
+    // Each corner that bends outward, and its place.
+    let convex: Vec<(usize, Xy)> = bends
+        .filter(|(_, ((before, p), after))| sign * cross(sub(*p, *before), sub(*after, *p)) > 0.0)
+        .map(|(i, ((_, p), _))| (i, p))
+        .collect();
+    let near = from.and_then(|p| nearest(&convex, p, |c| c.1)).unwrap_or(0);
+    let Some(&(near, _)) = convex.get(near) else { return (Vec::new(), 0) };
     let mut best = wind(near);
     if let Some(from) = from.filter(|_| outward) {
         // It starts in the middle, wherever the corner it ends at puts that: at most 16 are tried
         // (an area traced from a KML can have hundreds of corners).
         let first = |w: &(Vec<Xy>, f64)| w.0.last().map_or(f64::INFINITY, |p| dist(*p, from));
-        for &k in convex.iter().step_by(convex.len().div_ceil(16).max(1)) {
+        for &(k, _) in convex.iter().step_by(convex.len().div_ceil(16).max(1)) {
             let w = wind(k);
             if first(&w) < first(&best) {
                 best = w;
@@ -1137,7 +1167,7 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
             // A racetrack's loiters are the strip's width across: no margin.
             let wide = if track { l.width } else { l.width - 2.0 * margin };
             if s.pattern == SurveyPattern::Figure8 {
-                let ends = dist(line[0], line[line.len() - 1]);
+                let ends = line.first().zip(line.last()).map_or(f64::NAN, |(a, b)| dist(*a, *b));
                 if ends.is_nan() || ends <= 2.0 * loiter_radius_flown(wide / 2.0) + 0.01 {
                     return Err("For a figure 8 the line's ends must be more than the turn diameter apart".into());
                 }
@@ -1153,10 +1183,11 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
             (along.pts, along.passes)
         }
         _ => {
-            let circle = along.as_ref().map(|(l, _)| SurveyCircle {
-                lat: l.points[0][0],
-                lon: l.points[0][1],
-                radius: l.width / 2.0,
+            let first = along.as_ref().and_then(|(l, _)| Some((l.points.first()?, l.width)));
+            let circle = first.map(|([lat, lon], width)| SurveyCircle {
+                lat: *lat,
+                lon: *lon,
+                radius: width / 2.0,
             });
             let poly = f.all_xy(&circle.as_ref().map_or(corners, circle_area));
             if signed_area2(&poly).abs() < 1e-6 {
@@ -1178,8 +1209,8 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
     if drifts {
         let toward = heading(s.drift_dir);
         let runs;
-        (pts, runs) = match &along {
-            Some((_, line)) => drift_with(&pts, s.speed, s.drift_speed, |m| sub(along_line(line, m).0, line[0]), Some(length_of(line))),
+        (pts, runs) = match along.as_ref().and_then(|(_, line)| Some((line, *line.first()?))) {
+            Some((line, first)) => drift_with(&pts, s.speed, s.drift_speed, |m| sub(along_line(line, m).0, first), Some(length_of(line))),
             None => drift_with(&pts, s.speed, s.drift_speed, |m| mul(toward, m), None),
         };
         if pts.len() > MAX_POINTS {
@@ -1213,8 +1244,9 @@ fn fly_along(line: &[Xy], s: &SurveySettings, wide: f64, from: Option<Xy>) -> Op
         SurveyStart::Auto if ends_only(s.pattern) => &[0, 2],
         SurveyStart::Auto => &[0, 1, 2, 3],
     };
-    let mut best = fly_line(line, s, wide, starts[0])?;
-    for &k in &starts[1..] {
+    let (&first, others) = starts.split_first()?;
+    let mut best = fly_line(line, s, wide, first)?;
+    for &k in others {
         let Some(from) = from else { break };
         let way = fly_line(line, s, wide, k)?;
         if let (Some(a), Some(b)) = (way.pts.first(), best.pts.first())

@@ -9,6 +9,8 @@
 //!   gets as its status; echoes `page` data back to its page; exits on `stop` or end of input
 //! * `deaf`: a service that never reads its input (MCS must not wait on it)
 
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)] // only tests run it
+
 use std::io::{BufRead, Write};
 
 fn main() {

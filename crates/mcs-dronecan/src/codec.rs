@@ -110,8 +110,10 @@ impl BitWriter {
             if self.bits.is_multiple_of(8) {
                 self.buf.push(0);
             }
-            if (value >> i) & 1 != 0 {
-                *self.buf.last_mut().unwrap() |= 0x80 >> (self.bits % 8);
+            if (value >> i) & 1 != 0
+                && let Some(last) = self.buf.last_mut()
+            {
+                *last |= 0x80 >> (self.bits % 8);
             }
             self.bits += 1;
         }
@@ -142,7 +144,8 @@ impl BitReader<'_> {
         }
         let mut v = 0u64;
         for _ in 0..n {
-            let b = (self.buf[self.bit / 8] >> (7 - self.bit % 8)) & 1;
+            let byte = self.buf.get(self.bit / 8).ok_or("payload too short")?;
+            let b = (byte >> (7 - self.bit % 8)) & 1;
             v = (v << 1) | b as u64;
             self.bit += 1;
         }
@@ -220,24 +223,25 @@ pub fn f32_to_f16(f: f32) -> u16 {
     sign | r as u16
 }
 
-/// Encode a message or one side of a service (`response`) of type `type_index`.
-pub fn encode(reg: &Registry, type_index: usize, response: bool, value: &Value, canfd: bool) -> Vec<u8> {
-    let t = &reg.types[type_index];
+/// Encode a message or one side of a service (`response`) of type `type_index`. Err: a type that
+/// isn't in `reg` (nothing half encoded is sent).
+pub fn encode(reg: &Registry, type_index: usize, response: bool, value: &Value, canfd: bool) -> Result<Vec<u8>, String> {
+    let t = reg.at(type_index)?;
     let sec = if t.kind == Kind::Service { t.section(response) } else { &t.request };
     let mut w = BitWriter { buf: Vec::new(), bits: 0 };
-    encode_section(reg, sec, value, &mut w, !canfd);
-    w.buf
+    encode_section(reg, sec, value, &mut w, !canfd)?;
+    Ok(w.buf)
 }
 
 /// Decode a message or one side of a service. A CAN FD transfer (`canfd`) has no tail arrays.
 pub fn decode(reg: &Registry, type_index: usize, response: bool, payload: &[u8], canfd: bool) -> Result<Value, String> {
-    let t = &reg.types[type_index];
+    let t = reg.at(type_index)?;
     let sec = if t.kind == Kind::Service { t.section(response) } else { &t.request };
     let mut r = BitReader { buf: payload, bit: 0 };
     decode_section(reg, sec, &mut r, !canfd)
 }
 
-fn encode_section(reg: &Registry, sec: &Section, value: &Value, w: &mut BitWriter, tao: bool) {
+fn encode_section(reg: &Registry, sec: &Section, value: &Value, w: &mut BitWriter, tao: bool) -> Result<(), String> {
     if sec.union {
         let named: Vec<&str> = sec.fields.iter().map(|f| f.name.as_deref().unwrap_or("")).collect();
         let (tag, inner) = match value {
@@ -247,15 +251,16 @@ fn encode_section(reg: &Registry, sec: &Section, value: &Value, w: &mut BitWrite
         w.scalar(tag as u64, union_tag_bits(sec.fields.len()));
         if let Some(f) = sec.fields.get(tag) {
             let inner = inner.filter(|_| matches!(value, Value::Union(n, _) if Some(n.as_str()) == f.name.as_deref()));
-            encode_ty(reg, &f.ty, inner, w, tao);
+            encode_ty(reg, &f.ty, inner, w, tao)?;
         }
-        return;
+        return Ok(());
     }
     let last = sec.fields.len().saturating_sub(1);
     for (i, f) in sec.fields.iter().enumerate() {
         let v = f.name.as_deref().and_then(|n| value.get(n));
-        encode_ty(reg, &f.ty, v, w, tao && i == last);
+        encode_ty(reg, &f.ty, v, w, tao && i == last)?;
     }
+    Ok(())
 }
 
 fn encode_prim(p: &Prim, v: Option<&Value>, w: &mut BitWriter) {
@@ -306,36 +311,37 @@ fn encode_prim(p: &Prim, v: Option<&Value>, w: &mut BitWriter) {
     }
 }
 
-fn encode_ty(reg: &Registry, ty: &Ty, v: Option<&Value>, w: &mut BitWriter, tao: bool) {
+fn encode_ty(reg: &Registry, ty: &Ty, v: Option<&Value>, w: &mut BitWriter, tao: bool) -> Result<(), String> {
     match ty {
         Ty::Void(n) => w.put(0, *n as usize),
         Ty::Prim(p) => encode_prim(p, v, w),
         Ty::Array { elem, max, dynamic } => {
             let items: &[Value] = match v {
-                Some(Value::Array(a)) => &a[..a.len().min(*max as usize)],
+                Some(Value::Array(a)) => a.get(..*max as usize).unwrap_or(a),
                 _ => &[],
             };
             if !*dynamic {
                 for i in 0..*max as usize {
-                    encode_ty(reg, elem, items.get(i), w, tao && i + 1 == *max as usize);
+                    encode_ty(reg, elem, items.get(i), w, tao && i + 1 == *max as usize)?;
                 }
             } else if tao && reg.min_bits(elem) >= 8 {
                 for it in items {
-                    encode_ty(reg, elem, Some(it), w, false);
+                    encode_ty(reg, elem, Some(it), w, false)?;
                 }
             } else {
                 w.scalar(items.len() as u64, array_len_bits(*max));
                 let last = items.len().saturating_sub(1);
                 for (i, it) in items.iter().enumerate() {
-                    encode_ty(reg, elem, Some(it), w, tao && i == last);
+                    encode_ty(reg, elem, Some(it), w, tao && i == last)?;
                 }
             }
         }
         Ty::Compound(c) => {
             let empty = Value::Struct(Vec::new());
-            encode_section(reg, &reg.types[*c].request, v.unwrap_or(&empty), w, tao)
+            encode_section(reg, &reg.at(*c)?.request, v.unwrap_or(&empty), w, tao)?;
         }
     }
+    Ok(())
 }
 
 fn decode_section(reg: &Registry, sec: &Section, r: &mut BitReader, tao: bool) -> Result<Value, String> {
@@ -407,7 +413,7 @@ fn decode_ty(reg: &Registry, ty: &Ty, r: &mut BitReader, tao: bool) -> Result<Op
             }
             Value::Array(items)
         }
-        Ty::Compound(c) => decode_section(reg, &reg.types[*c].request, r, tao)?,
+        Ty::Compound(c) => decode_section(reg, &reg.at(*c)?.request, r, tao)?,
     }))
 }
 
@@ -440,7 +446,7 @@ mod tests {
             ("sub_mode", Value::UInt(1)),
             ("vendor_specific_status_code", Value::UInt(0xBEEF)),
         ]);
-        let b = encode(reg(), i, false, &v, false);
+        let b = encode(reg(), i, false, &v, false).unwrap();
         assert_eq!(b, vec![0x04, 0x03, 0x02, 0x01, 0b10_011_001, 0xEF, 0xBE]);
         assert_eq!(decode(reg(), i, false, &b, false).unwrap(), v);
     }
@@ -455,7 +461,7 @@ mod tests {
             ("value", Value::union("integer_value", Value::Int(-2))),
             ("name", Value::bytes(b"AB")),
         ]);
-        let b = encode(reg(), i, false, &v, false);
+        let b = encode(reg(), i, false, &v, false).unwrap();
         // index 0x123: byte 0x23, then 0b00001; tag 1 (integer_value) = 001; int64 -2 LSB first;
         // then "AB" with no length.
         let mut w = BitWriter { buf: Vec::new(), bits: 0 };
@@ -467,7 +473,7 @@ mod tests {
         assert_eq!(b, w.buf);
         assert_eq!(decode(reg(), i, false, &b, false).unwrap(), v);
         // CAN FD: the name carries its 7-bit length.
-        let fd = encode(reg(), i, false, &v, true);
+        let fd = encode(reg(), i, false, &v, true).unwrap();
         assert_eq!(fd.len(), b.len() + 1);
         assert_eq!(decode(reg(), i, false, &fd, true).unwrap(), v);
     }
@@ -482,7 +488,7 @@ mod tests {
             ("min_value", Value::union("empty", Value::empty())),
             ("name", Value::bytes(b"GPS_TYPE")),
         ]);
-        let b = encode(reg(), i, true, &v, false);
+        let b = encode(reg(), i, true, &v, false).unwrap();
         assert_eq!(decode(reg(), i, true, &b, false).unwrap(), v);
     }
 
@@ -521,7 +527,7 @@ mod tests {
             ),
             ("name", Value::bytes(b"org.ardupilot.test")),
         ]);
-        let b = encode(reg(), i, true, &v, false);
+        let b = encode(reg(), i, true, &v, false).unwrap();
         assert_eq!(decode(reg(), i, true, &b, false).unwrap(), v);
         assert_eq!(
             decode(reg(), i, true, &b, false).unwrap().get("name").unwrap().as_text().unwrap(),
@@ -533,7 +539,7 @@ mod tests {
     fn saturation_and_truncation() {
         let i = reg().index_of("uavcan.protocol.NodeStatus").unwrap();
         let v = Value::record([("health", Value::UInt(9)), ("uptime_sec", Value::Int(-5))]);
-        let d = decode(reg(), i, false, &encode(reg(), i, false, &v, false), false).unwrap();
+        let d = decode(reg(), i, false, &encode(reg(), i, false, &v, false).unwrap(), false).unwrap();
         assert_eq!(d.get("health"), Some(&Value::UInt(3)));
         assert_eq!(d.get("uptime_sec"), Some(&Value::UInt(0)));
     }

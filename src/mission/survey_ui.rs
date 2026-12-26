@@ -257,7 +257,7 @@ fn can_loiter(v: &Survey, family: u8) -> bool {
 }
 
 fn length_of(points: &[Point]) -> f64 {
-    points.windows(2).map(|w| distance_m((w[0][0], w[0][1]), (w[1][0], w[1][1]))).sum()
+    points.array_windows().map(|[a, b]| distance_m((a[0], a[1]), (b[0], b[1]))).sum()
 }
 
 impl Facts {
@@ -593,7 +593,7 @@ fn corners_button(ui: &mut Ui, on: bool, line: bool) -> bool {
     };
     let wide = |s: &str| ui.painter().layout_no_wrap(s.into(), FontId::proportional(FONT), t.text).size().x;
     let width = names.map(wide).into_iter().fold(0.0, f32::max) + 2.0 * ui.spacing().button_padding.x + 2.0;
-    let mut text = egui::RichText::new(names[usize::from(on)]);
+    let mut text = egui::RichText::new(if on { names[1] } else { names[0] });
     let mut stroke = Stroke::new(1.0, t.border);
     if on {
         (text, stroke) = (text.color(t.accent), Stroke::new(1.0, t.accent));

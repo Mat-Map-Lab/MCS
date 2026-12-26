@@ -70,7 +70,16 @@ impl Sensor {
     /// A value's id in the crate's sources.rs.
     fn id(self, imu: usize, axis: usize) -> String {
         let sensor = if self == Gyro { "Gyro" } else { "Acc" };
-        format!("imu{}{sensor}{}", imu + 1, AXES[axis])
+        format!("imu{}{sensor}{}", imu + 1, AXES.get(axis).unwrap_or(&"?"))
+    }
+
+    /// This one's of what is kept for gyros then accelerometers.
+    fn of<T>(self, both: &[T; 2]) -> &T {
+        if self == Gyro { &both[0] } else { &both[1] }
+    }
+
+    fn of_mut<T>(self, both: &mut [T; 2]) -> &mut T {
+        if self == Gyro { &mut both[0] } else { &mut both[1] }
     }
 
     /// The parameter that names the sensor: ArduPilot sets it to 0 at start when there is none.
@@ -115,16 +124,17 @@ struct Compared {
 }
 
 /// The middle value: one bad sensor of three doesn't move it, as it would an average. Of two,
-/// halfway between.
-fn median(v: &mut [f64]) -> f64 {
+/// halfway between. They are sorted.
+fn median(v: &mut [f64]) -> Option<f64> {
     v.sort_by(f64::total_cmp);
-    (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.0
+    let (low, high) = (v.get(v.len().checked_sub(1)? / 2)?, v.get(v.len() / 2)?);
+    Some((low + high) / 2.0)
 }
 
 fn compare(axis: Three, at: f64) -> Compared {
     let means = axis.map(|b| b?.mean(at, AVERAGE));
     let mut known: Vec<f64> = means.iter().flatten().copied().collect();
-    if known.len() < 2 {
+    let (Some(middle), [lowest, .., highest]) = (median(&mut known), &known[..]) else {
         let none = [None; IMUS];
         return Compared {
             means,
@@ -132,15 +142,14 @@ fn compare(axis: Three, at: f64) -> Compared {
             spread: None,
             odd: None,
         };
-    }
-    let middle = median(&mut known);
+    };
     let off = means.map(|m| Some(m? - middle));
-    let size = |i: usize| off[i].map_or(-1.0, f64::abs);
-    let most = (0..IMUS).fold(0, |a, b| if size(b) > size(a) { b } else { a });
+    let sizes = off.iter().map(|off| off.map_or(-1.0, f64::abs)).enumerate();
+    let (most, _) = sizes.fold((0, -1.0), |a, b| if b.1 > a.1 { b } else { a });
     Compared {
         means,
         off,
-        spread: Some(known[known.len() - 1] - known[0]),
+        spread: Some(highest - lowest),
         odd: (known.len() > 2).then_some(most),
     }
 }
@@ -158,27 +167,29 @@ fn check_differences(axes: [Three; 3], sensor: Sensor, from: f64) -> [Buffer; IM
     std::array::from_fn(|me| {
         let mut out = Buffer::default();
         let Some(p) = primary.filter(|p| *p != me) else { return out };
-        let pair = axes.map(|a| Some((a[me]?, a[p]?)));
+        let pair = axes.map(|a| Some(((*a.get(me)?)?, (*a.get(p)?)?)));
         let [Some(x), Some(y), Some(z)] = pair else { return out };
         let pair = [x, y, z];
         let mut at = pair.map(|(_, theirs)| theirs.after(from - GAP));
         for (k, &t) in x.0.t.iter().enumerate().skip(x.0.after(from)) {
-            let mut sum = 0.0;
-            let mut ok = true;
-            for (a, (mine, theirs)) in pair.into_iter().enumerate() {
+            // None: a sample is missing on an axis.
+            let mut sum = Some(0.0);
+            for (a, ((mine, theirs), at)) in pair.into_iter().zip(&mut at).enumerate() {
                 // The three axes come in one message, so they share their times.
                 let j = if mine.t.get(k) == Some(&t) {
                     k
                 } else {
                     mine.nearest(t, mine.after(t).saturating_sub(1))
                 };
-                at[a] = theirs.nearest(t, at[a].min(theirs.t.len() - 1));
-                ok &= (mine.t[j] - t).abs() <= GAP && (theirs.t[at[a]] - t).abs() <= GAP;
-                let d = mine.v[j] - theirs.v[at[a]];
-                let d = if sensor == Acc && a == 2 { d / 2.0 } else { d };
-                sum += d * d;
+                *at = theirs.nearest(t, (*at).min(theirs.t.len().saturating_sub(1)));
+                let near = |b: &Buffer, i: usize| b.sample(i).filter(|s| (s.0 - t).abs() <= GAP);
+                sum = sum.zip(near(mine, j)).zip(near(theirs, *at)).map(|((sum, mine), theirs)| {
+                    let d = mine.1 - theirs.1;
+                    let d = if sensor == Acc && a == 2 { d / 2.0 } else { d };
+                    sum + d * d
+                });
             }
-            if ok {
+            if let Some(sum) = sum {
                 out.push(t, sum.sqrt());
             }
         }
@@ -200,12 +211,12 @@ struct Check {
 fn check_at(differences: &[Buffer; IMUS], sensor: Sensor, acc: f64, at: f64) -> Check {
     let mut last_fail: Option<f64> = None;
     let peak = std::array::from_fn(|i| {
-        let b = &differences[i];
+        let b = differences.get(i)?;
         let mut most = None;
-        for k in b.after(at - CONSISTENT)..b.after(at) {
-            most = Some(b.v[k].max(most.unwrap_or(0.0)));
-            if b.v[k] > sensor.check_limit(i, acc) {
-                last_fail = Some(b.t[k].max(last_fail.unwrap_or(f64::MIN)));
+        for (t, v) in b.since(b.after(at - CONSISTENT)).take_while(|s| s.0 <= at) {
+            most = Some(v.max(most.unwrap_or(0.0)));
+            if v > sensor.check_limit(i, acc) {
+                last_fail = Some(t.max(last_fail.unwrap_or(f64::MIN)));
             }
         }
         most
@@ -218,15 +229,15 @@ fn check_at(differences: &[Buffer; IMUS], sensor: Sensor, acc: f64, at: f64) -> 
 
 /// Each sample's difference from the primary on one axis, after `from` (the primary: zero).
 fn from_primary(axis: Three, from: f64) -> [Buffer; IMUS] {
-    let theirs = primary(axis).and_then(|p| axis[p]);
+    let theirs = primary(axis).and_then(|p| *axis.get(p)?);
     axis.map(|mine| {
         let mut out = Buffer::default();
         let (Some(mine), Some(theirs)) = (mine, theirs) else { return out };
-        let mut j = theirs.after(from - GAP).min(theirs.t.len() - 1);
-        for k in mine.after(from)..mine.t.len() {
-            j = theirs.nearest(mine.t[k], j);
-            if (theirs.t[j] - mine.t[k]).abs() <= GAP {
-                out.push(mine.t[k], mine.v[k] - theirs.v[j]);
+        let mut j = theirs.after(from - GAP).min(theirs.t.len().saturating_sub(1));
+        for (t, v) in mine.since(mine.after(from)) {
+            j = theirs.nearest(t, j);
+            if let Some((_, their)) = theirs.sample(j).filter(|s| (s.0 - t).abs() <= GAP) {
+                out.push(t, v - their);
             }
         }
         out
@@ -237,16 +248,18 @@ fn from_primary(axis: Three, from: f64) -> [Buffer; IMUS] {
 fn smooth(b: &Buffer, from: f64) -> Buffer {
     let mut out = Buffer::default();
     let start = b.after(from - SMOOTH);
-    let mut first = start;
-    let mut sum = 0.0;
-    for k in start..b.t.len() {
-        sum += b.v[k];
-        while b.t[first] <= b.t[k] - SMOOTH {
-            sum -= b.v[first];
-            first += 1;
+    // Those in the sum, from the oldest on.
+    let mut summed = b.since(start).peekable();
+    let (mut sum, mut n) = (0.0, 0u32);
+    for (t, v) in b.since(start) {
+        sum += v;
+        n += 1;
+        while let Some((_, old)) = summed.next_if(|s| s.0 <= t - SMOOTH) {
+            sum -= old;
+            n -= 1;
         }
-        if b.t[k] > from {
-            out.push(b.t[k], sum / (k - first + 1) as f64);
+        if t > from {
+            out.push(t, sum / f64::from(n));
         }
     }
     out
@@ -260,18 +273,15 @@ fn from_middle(axis: Three, from: f64) -> [Buffer; IMUS] {
         let mut out = Buffer::default();
         let mut others: Vec<(&Buffer, usize)> = Vec::new();
         others.extend(all.iter().enumerate().filter(|(i, b)| *i != me && !b.is_empty()).map(|(_, b)| (b, 0)));
-        let mine = &all[me];
-        for k in mine.after(from)..mine.t.len() {
-            let t = mine.t[k];
-            let mut values = vec![mine.v[k]];
+        let Some(mine) = all.get(me) else { return out };
+        for (t, v) in mine.since(mine.after(from)) {
+            let mut values = vec![v];
             for (b, i) in &mut others {
                 *i = b.nearest(t, *i);
-                if (b.t[*i] - t).abs() <= GAP {
-                    values.push(b.v[*i]);
-                }
+                values.extend(b.sample(*i).filter(|s| (s.0 - t).abs() <= GAP).map(|s| s.1));
             }
-            if values.len() > 1 {
-                out.push(t, mine.v[k] - median(&mut values));
+            if let Some(middle) = median(&mut values).filter(|_| values.len() > 1) {
+                out.push(t, v - middle);
             }
         }
         out
@@ -360,7 +370,8 @@ fn signed(v: f64, decimals: usize) -> String {
 }
 
 fn axis_of(feed: &Feed, fitted: Fitted, sensor: Sensor, axis: usize) -> Three<'_> {
-    std::array::from_fn(|imu| feed.get(&sensor.id(imu, axis)).filter(|_| fitted[sensor as usize][imu]))
+    let [a, b, c] = *sensor.of(&fitted);
+    [(0, a), (1, b), (2, c)].map(|(imu, fitted)| feed.get(&sensor.id(imu, axis)).filter(|_| fitted))
 }
 
 impl Imu {
@@ -431,7 +442,7 @@ impl Imu {
         let height = (ui.available_height() / 3.0).max(LANE);
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            for axis in 0..3 {
+            for axis in AXES.into_iter().enumerate() {
                 let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
                 let (left, right) = row.split_left_right_at_fraction(0.5);
                 for (sensor, rect) in Sensor::ALL.into_iter().zip([left, right]) {
@@ -442,22 +453,24 @@ impl Imu {
     }
 
     /// One axis of the gyros, or of the accelerometers.
-    fn graph(&mut self, ui: &mut Ui, kept: &Kept, sensor: Sensor, axis: usize, rect: Rect) {
+    fn graph(&mut self, ui: &mut Ui, kept: &Kept, sensor: Sensor, (axis, axis_name): (usize, &str), rect: Rect) {
         let t = theme::of(ui.ctx());
         let samples = axis_of(&self.feed, self.fitted, sensor, axis);
-        let differences = &mut self.differences[sensor as usize][axis];
+        let Some(differences) = sensor.of_mut(&mut self.differences).get_mut(axis) else {
+            return;
+        };
         if kept.differences {
             differences.update(samples, kept.check, &self.feed);
         }
         let at = self.view.moment();
         // Ticked: the sample at the moment, not an average, and its difference from the primary's.
         let compared = (!kept.check).then(|| compare(samples, at));
-        let theirs = primary(samples).and_then(|p| samples[p]?.at(at));
-        let of = |i: usize| match &compared {
-            Some(c) => (c.means[i], c.off[i]),
+        let theirs = primary(samples).and_then(|p| (*samples.get(p)?)?.at(at));
+        let (values, off) = match &compared {
+            Some(c) => (c.means, c.off),
             None => {
-                let v = samples[i].and_then(|b| b.at(at));
-                (v, v.zip(theirs).map(|(v, p)| v - p))
+                let values = samples.map(|b| b?.at(at));
+                (values, values.map(|v| Some(v? - theirs?)))
             }
         };
         let (name, unit) = (sensor.name(), sensor.unit());
@@ -474,11 +487,11 @@ impl Imu {
                 let mut title = egui::text::LayoutJob::default();
                 let normal = egui::FontId::proportional(t.font_size);
                 let format = |font, color| egui::TextFormat::simple(font, color);
-                title.append(&format!("{name} {}", AXES[axis]), 0.0, format(theme::semibold(t.font_size), t.text));
+                title.append(&format!("{name} {axis_name}"), 0.0, format(theme::semibold(t.font_size), t.text));
                 title.append(unit, 6.0, format(normal, t.text_muted));
                 ui.add(egui::Label::new(title).extend());
-                for i in 0..IMUS {
-                    let (Some(value), from) = of(i) else { continue };
+                for (i, (value, from)) in values.into_iter().zip(off).enumerate() {
+                    let Some(value) = value else { continue };
                     let shown = match (kept.differences, from) {
                         (false, _) => format!("{value:.2}"),
                         (true, Some(d)) => signed(d, 2),
@@ -513,7 +526,11 @@ impl Imu {
                 ui.add(egui::Label::new(text)).on_hover_text(hint);
             });
             let lines: [Line; IMUS] = std::array::from_fn(|i| Line {
-                samples: if kept.differences { Some(&differences.lines[i]) } else { samples[i] },
+                samples: if kept.differences {
+                    differences.lines.get(i)
+                } else {
+                    samples.get(i).copied().flatten()
+                },
                 color: line_color(t, i),
                 factor: 1.0,
             });
@@ -603,7 +620,8 @@ impl Imu {
         if !connected {
             return "Not connected.".into();
         }
-        let heard: Vec<usize> = (0..IMUS).filter(|i| axis_of(&self.feed, self.fitted, Gyro, 0)[*i].is_some()).collect();
+        let gyros = axis_of(&self.feed, self.fitted, Gyro, 0);
+        let heard: Vec<usize> = gyros.iter().enumerate().filter(|(_, b)| b.is_some()).map(|(i, _)| i).collect();
         match heard[..] {
             [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
             [only] => format!("The vehicle reports only IMU {}: nothing to compare it with.", only + 1),
@@ -655,6 +673,15 @@ mod tests {
         assert_eq!(check_at(&d, Gyro, ACC_THRESH, 12_000.0).passes_in, Some(8_000.0));
         assert!(check_at(&d, Gyro, ACC_THRESH, 20_001.0).passes_in.is_none());
         assert_eq!(Acc.check_limit(2, ACC_THRESH), 2.25);
+    }
+
+    /// Its samples all went out of the history, after the last one it sent.
+    #[test]
+    fn a_primary_without_samples_is_nothing_to_compare_with() {
+        let (gone, still) = (Buffer::default(), all(1.0));
+        let axis = [Some(&gone), Some(&still), None];
+        assert!(from_primary(axis, 0.0).iter().all(Buffer::is_empty));
+        assert!(check_differences([axis; 3], Gyro, 0.0).iter().all(Buffer::is_empty));
     }
 
     /// Two IMUs at rest and, for a third compass, a message with zeros for the third.

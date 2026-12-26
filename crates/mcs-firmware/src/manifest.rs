@@ -379,10 +379,10 @@ fn classify(e: &Entry) -> Option<(FirmwareVehicle, FirmwareRelease)> {
         "OFFICIAL" => FirmwareRelease::Stable,
         "BETA" => FirmwareRelease::Beta,
         "DEV" => FirmwareRelease::Dev,
-        r => match r.strip_prefix("STABLE-").and_then(version_key) {
-            Some(_) => FirmwareRelease::Version(r["STABLE-".len()..].to_string()),
-            None => return None,
-        },
+        r => {
+            let version = r.strip_prefix("STABLE-").filter(|v| version_key(v).is_some())?;
+            FirmwareRelease::Version(version.to_string())
+        }
     };
     Some((vehicle, release))
 }

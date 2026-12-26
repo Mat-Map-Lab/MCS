@@ -1,5 +1,5 @@
 //! What every part of the MCS window is made of: the theme, buttons that ask first, toasts, units and
-//! positions as the user reads them, text drawn by hand, and work whose result a panel takes later.
+//! positions as the user reads them, text drawn by hand, trying again what broke, and work whose result a panel takes later.
 //!
 //! No panel, page or map: those use this.
 
@@ -16,4 +16,5 @@ pub mod icons;
 pub mod job;
 pub mod theme;
 pub mod toast;
+pub mod tries;
 pub mod units;

@@ -71,8 +71,8 @@ impl Live {
             return;
         }
         let mut m = json!({ "type": "uiAction", "id": a.id, "revision": self.view.revision });
-        if let Some(v) = &a.value {
-            m["value"] = v.clone();
+        if let (Some(v), Some(m)) = (&a.value, m.as_object_mut()) {
+            m.insert("value".into(), v.clone());
         }
         self.to.service.send(&m);
     }
@@ -322,9 +322,12 @@ fn on_line(host: &Arc<Host>, id: &str, number: u64, stream: Stream, line: &str, 
             Ok(c) => {
                 let to = r.clone();
                 command::run(host, id, c, move |o| {
-                    let mut msg = serde_json::to_value(o).unwrap_or_default();
-                    msg["type"] = "commandResult".into();
-                    to.service.send(&msg);
+                    let mut msg = match serde_json::to_value(o) {
+                        Ok(Value::Object(m)) => m,
+                        _ => serde_json::Map::new(),
+                    };
+                    msg.insert("type".into(), "commandResult".into());
+                    to.service.send(&Value::Object(msg));
                 });
             }
             Err(e) => refuse("command", e.to_string()),

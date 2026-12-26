@@ -359,23 +359,23 @@ impl Angles {
             ("Green from", 0x008000, saved.green, "Green from this angle up to yellow; blue below it"),
         ];
         let mut done = false;
-        for (i, (name, color, uses, hint)) in rows.into_iter().enumerate() {
+        for ((name, color, uses, hint), typed) in rows.into_iter().zip(&mut self.typed) {
             ui.horizontal(|ui| {
                 swatch(ui, super::super::pen::hex(color));
                 named(ui, 82.0, name).on_hover_text(hint);
-                let mut text = self.typed[i].clone().unwrap_or_else(|| uses.to_string());
+                let mut text = typed.clone().unwrap_or_else(|| uses.to_string());
                 let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(48.0)).on_hover_text(hint);
                 if r.changed() {
-                    self.typed[i] = Some(text);
+                    *typed = Some(text);
                 }
                 if r.lost_focus() {
                     if ui.input(|i| i.key_pressed(K::Escape)) {
-                        self.typed[i] = None;
+                        *typed = None;
                     }
                     done = true;
                 }
                 ui.label("°");
-                if self.error.is_some() && self.typed[i].is_some() {
+                if self.error.is_some() && typed.is_some() {
                     wrong(ui, &format!("uses {uses}°"));
                 }
             });

@@ -16,7 +16,7 @@ use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Mutex, mpsc};
+use std::sync::{Mutex, PoisonError, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -95,13 +95,14 @@ fn record_at(data: &[u8], at: usize) -> Result<Frame, ()> {
         _ => return Err(()),
     };
     let frame = data.get(f..f + frame_len).ok_or(())?;
-    let (seq, sysid, compid, msg_id) = match version {
-        MavlinkVersion::V1 => (frame[2], frame[3], frame[4], frame[5] as u32),
-        MavlinkVersion::V2 => (frame[4], frame[5], frame[6], u32::from_le_bytes([frame[7], frame[8], frame[9], 0])),
+    let (seq, sysid, compid, msg_id) = match (version, frame) {
+        (MavlinkVersion::V1, &[_, _, seq, sysid, compid, id, ..]) => (seq, sysid, compid, id as u32),
+        (MavlinkVersion::V2, &[_, _, _, _, seq, sysid, compid, a, b, c, ..]) => (seq, sysid, compid, u32::from_le_bytes([a, b, c, 0])),
+        _ => return Err(()),
     };
-    let payload = &frame[header_len..header_len + payload_len];
     let crc_at = header_len + payload_len;
-    let got = u16::from_le_bytes([frame[crc_at], frame[crc_at + 1]]);
+    let payload = frame.get(header_len..crc_at).ok_or(())?;
+    let got = u16::from_le_bytes(*frame.get(crc_at..).and_then(|b| b.first_chunk()).ok_or(())?);
     let header = MavHeader {
         system_id: sysid as u32,
         component_id: compid,
@@ -110,7 +111,7 @@ fn record_at(data: &[u8], at: usize) -> Result<Frame, ()> {
     let msg = match MavMessage::parse(version, msg_id, payload) {
         Ok(m) => {
             // The checksum covers everything after the magic byte, plus the message's CRC_EXTRA.
-            if crc(&frame[1..crc_at], MavMessage::extra_crc(msg_id)) != got {
+            if crc(frame.get(1..crc_at).ok_or(())?, MavMessage::extra_crc(msg_id)) != got {
                 return Err(());
             }
             Some(m)
@@ -207,7 +208,7 @@ impl Recorder {
 
     /// The file being written.
     pub fn path(&self) -> PathBuf {
-        self.path.lock().unwrap().clone()
+        self.path.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Messages recorded so far.
@@ -218,7 +219,7 @@ impl Recorder {
     /// Add a message that passed now (either way).
     pub fn record(&self, header: &MavHeader, msg: &MavMessage) {
         let bytes = encode(now_us(), header, msg);
-        if let Some(tx) = self.tx.lock().unwrap().as_ref() {
+        if let Some(tx) = self.tx.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
             if tx.send(bytes).is_ok() {
                 self.count.fetch_add(1, Ordering::Relaxed);
             } else if !self.failed.swap(true, Ordering::Relaxed) {
@@ -232,8 +233,8 @@ impl Recorder {
     /// vehicle was heard, so there is nothing to replay and the file is deleted. Returns where the
     /// log is now.
     pub fn finish(&self, vehicle: Option<(&str, u8)>) -> Option<PathBuf> {
-        drop(self.tx.lock().unwrap().take());
-        if let Some(w) = self.writer.lock().unwrap().take() {
+        drop(self.tx.lock().unwrap_or_else(PoisonError::into_inner).take());
+        if let Some(w) = self.writer.lock().unwrap_or_else(PoisonError::into_inner).take() {
             match w.join() {
                 Ok(Ok(())) => {}
                 Ok(Err(e)) => log::warn!("telemetry log could not be written completely: {e}"),
@@ -255,7 +256,7 @@ impl Recorder {
         });
         match moved {
             Ok(dest) => {
-                *self.path.lock().unwrap() = dest.clone();
+                *self.path.lock().unwrap_or_else(PoisonError::into_inner) = dest.clone();
                 Some(dest)
             }
             Err(e) => {
@@ -269,8 +270,8 @@ impl Recorder {
 impl Drop for Recorder {
     fn drop(&mut self) {
         // Not finished (MCS closing): flush and close the file where it is.
-        drop(self.tx.lock().unwrap().take());
-        if let Some(w) = self.writer.lock().unwrap().take() {
+        drop(self.tx.lock().unwrap_or_else(PoisonError::into_inner).take());
+        if let Some(w) = self.writer.lock().unwrap_or_else(PoisonError::into_inner).take() {
             let _ = w.join();
         }
     }

@@ -124,7 +124,8 @@ pub fn draw(p: &Painter, hud: Rect, u: f32, look: &Look, s: &Scene<'_>) -> Vec<(
         }
     }
     if !s.editing && !s.attitude_only {
-        let armed = drawn.iter().find(|(i, _)| matches!(look.widgets[*i].kind, Kind::Own(Element::Armed)));
+        let is_armed = |i: usize| look.widgets.get(i).is_some_and(|w| matches!(w.kind, Kind::Own(Element::Armed)));
+        let armed = drawn.iter().find(|(i, _)| is_armed(*i));
         notice(p, hud, u, armed.map(|a| a.1), s);
     }
     drawn
@@ -633,8 +634,8 @@ impl Spot<'_> {
         let (x, top, bh) = (w - bw - 1.0, bw / 2.0, h - 14.0 * k - bw);
         let y = |f: f32| top + bh * (1.0 - f);
         let stops = [0.0, share(zones.green), share(zones.yellow), share(zones.red), 1.0];
-        for (i, color) in [0x0000ff, 0x008000, 0xffff00, 0xff0000].into_iter().enumerate() {
-            pen.fill(x, y(stops[i + 1]), bw, y(stops[i]) - y(stops[i + 1]), hex(color));
+        for (&[from, to], color) in stops.array_windows().zip([0x0000ff, 0x008000, 0xffff00, 0xff0000]) {
+            pen.fill(x, y(to), bw, y(from) - y(to), hex(color));
         }
         pen.frame(x, top, bw, bh, 1.0, WHITE);
         let (tip, at) = (x + bw / 5.0, y(share(aoa.into())));

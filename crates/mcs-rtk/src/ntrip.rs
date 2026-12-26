@@ -160,7 +160,7 @@ pub fn mountpoints(caster: &Caster) -> Result<Vec<Mountpoint>, String> {
     while !contains(&text, b"ENDSOURCETABLE") && text.len() < MAX_TABLE && !body.ended() {
         match socket.read(&mut buf) {
             Ok(0) => break,
-            Ok(n) => text.extend(body.push(&buf[..n])),
+            Ok(n) => text.extend(body.push(buf.get(..n).unwrap_or_default())),
             Err(e) => return Err(format!("the source table stopped coming: {e}")),
         }
     }
@@ -172,7 +172,7 @@ pub fn parse_table(text: &str) -> Vec<Mountpoint> {
     text.lines()
         .filter_map(|line| {
             let f: Vec<&str> = line.trim_end_matches('\r').split(';').collect();
-            if f.first() != Some(&"STR") || f.len() < 2 || f[1].is_empty() {
+            if !matches!(f.as_slice(), ["STR", name, ..] if !name.is_empty()) {
                 return None;
             }
             let field = |i: usize| f.get(i).map_or(String::new(), |s| s.trim().to_string());
@@ -244,7 +244,7 @@ fn read_head(socket: &mut TcpStream, stop: &AtomicBool) -> Result<(Head, Vec<u8>
                     format!("the caster answered \"{}\"", first_line(&got))
                 });
             }
-            Ok(n) => got.extend_from_slice(&buf[..n]),
+            Ok(n) => got.extend(buf.iter().take(n)),
             Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
             Err(e) => break Err(format!("no answer from the caster: {e}")),
         }
@@ -254,15 +254,15 @@ fn read_head(socket: &mut TcpStream, stop: &AtomicBool) -> Result<(Head, Vec<u8>
 }
 
 fn first_line(b: &[u8]) -> String {
-    let end = b.iter().position(|&c| c == b'\r' || c == b'\n').unwrap_or(b.len()).min(120);
-    String::from_utf8_lossy(&b[..end]).trim().to_string()
+    let line: Vec<u8> = b.iter().copied().take_while(|&c| c != b'\r' && c != b'\n').take(120).collect();
+    String::from_utf8_lossy(&line).trim().to_string()
 }
 
 /// A whole head in `got`: Ntrip 1.0's "ICY 200 OK" line (data follows at once), or a status line
 /// and headers up to the blank line.
 fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
     let line_end = got.windows(2).position(|w| w == b"\r\n")?;
-    let status = String::from_utf8_lossy(&got[..line_end]).trim().to_string();
+    let status = String::from_utf8_lossy(got.get(..line_end)?).trim().to_string();
     let upper = status.to_ascii_uppercase();
     if upper.starts_with("ICY 200") {
         let head = Head {
@@ -272,11 +272,11 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
             code: None,
             retry_after: None,
         };
-        return Some((head, got[line_end + 2..].to_vec()));
+        return Some((head, got.get(line_end + 2..)?.to_vec()));
     }
     // The blank line; with no headers it begins at the status line's own CRLF.
-    let end = line_end + got[line_end..].windows(4).position(|w| w == b"\r\n\r\n")?;
-    let raw_headers = String::from_utf8_lossy(&got[(line_end + 2).min(end)..end]).to_string();
+    let end = line_end + got.get(line_end..)?.windows(4).position(|w| w == b"\r\n\r\n")?;
+    let raw_headers = String::from_utf8_lossy(got.get((line_end + 2).min(end)..end)?).to_string();
     let headers = raw_headers.to_ascii_lowercase();
     let chunked = headers
         .lines()
@@ -312,7 +312,7 @@ fn parse_head(got: &[u8]) -> Option<(Head, Vec<u8>)> {
             code: http_code,
             retry_after,
         },
-        got[end + 4..].to_vec(),
+        got.get(end + 4..)?.to_vec(),
     ))
 }
 
@@ -362,11 +362,10 @@ enum ChunkState {
 impl Dechunk {
     pub fn push(&mut self, mut bytes: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
-        while !bytes.is_empty() {
+        while let Some((&b, rest)) = bytes.split_first() {
             match self.state {
                 ChunkState::Size => {
-                    let b = bytes[0];
-                    bytes = &bytes[1..];
+                    bytes = rest;
                     if b == b'\n' {
                         let line = String::from_utf8_lossy(&self.size_line).to_string();
                         self.size_line.clear();
@@ -384,12 +383,13 @@ impl Dechunk {
                 }
                 ChunkState::Data(left) => {
                     let n = left.min(bytes.len());
-                    out.extend_from_slice(&bytes[..n]);
-                    bytes = &bytes[n..];
+                    let Some((data, rest)) = bytes.split_at_checked(n) else { break };
+                    out.extend_from_slice(data);
+                    bytes = rest;
                     self.state = if n == left { ChunkState::DataEnd(2) } else { ChunkState::Data(left - n) };
                 }
                 ChunkState::DataEnd(left) => {
-                    bytes = &bytes[1..];
+                    bytes = rest;
                     self.state = if left > 1 { ChunkState::DataEnd(left - 1) } else { ChunkState::Size };
                 }
                 ChunkState::Done => break,
@@ -404,13 +404,11 @@ fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut s = String::with_capacity(data.len().div_ceil(3) * 4);
     for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        let at = |i: usize| u32::from(c.get(i).copied().unwrap_or(0));
+        let n = at(0) << 16 | at(1) << 8 | at(2);
         for i in 0..4 {
-            if i <= c.len() {
-                s.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                s.push('=');
-            }
+            let digit = T.get((n >> (18 - 6 * i) & 63) as usize).filter(|_| i <= c.len());
+            s.push(digit.map_or('=', |d| char::from(*d)));
         }
     }
     s

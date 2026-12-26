@@ -105,9 +105,9 @@ impl Measure {
         let points: Vec<_> = self.points.iter().copied().chain(self.cursor).collect();
         let place = |q: (f64, f64)| at(q.0, q.1);
         let seen = p.clip_rect().expand(10.0);
-        let mut line: Vec<Vec<Pos2>> = vec![place(points[0]).into_iter().collect()];
-        for s in points.windows(2) {
-            for q in geo::great_circle(s[0], s[1]) {
+        let mut line: Vec<Vec<Pos2>> = vec![points.first().and_then(|q| place(*q)).into_iter().collect()];
+        for &[a, b] in points.array_windows() {
+            for q in geo::great_circle(a, b) {
                 let last = line.last().and_then(|l| l.last().copied());
                 match place(q) {
                     // The other end of a world map: not joined across it.
@@ -123,8 +123,8 @@ impl Measure {
                 };
             }
         }
-        for s in line.iter().flat_map(|l| l.windows(2)) {
-            if let Some((a, b)) = clip(s[0], s[1], seen) {
+        for &[a, b] in line.iter().flat_map(|l| l.array_windows()) {
+            if let Some((a, b)) = clip(a, b, seen) {
                 p.line_segment([a, b], Stroke::new(4.0, Color32::from_black_alpha(128)));
                 p.extend(Shape::dashed_line(&[a, b], Stroke::new(2.0, Color32::WHITE), 4.0, 3.0));
             }
@@ -140,12 +140,12 @@ impl Measure {
                 geo::bearing_deg(a, b).round() % 360.0
             )
         };
-        for s in points.windows(2) {
-            total += geo::distance_m(s[0], s[1]);
+        for &[a, b] in points.array_windows() {
+            total += geo::distance_m(a, b);
             if points.len() > 2
-                && let Some(m) = place(geo::between(s[0], s[1], 0.5))
+                && let Some(m) = place(geo::between(a, b, 0.5))
             {
-                label(p, m, &leg(s[0], s[1]), false);
+                label(p, m, &leg(a, b), false);
             }
         }
         if let [.., a, b] = points[..]

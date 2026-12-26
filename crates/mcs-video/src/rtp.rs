@@ -116,10 +116,11 @@ async fn receive(session: &Session, socket: UdpSocket) -> Result<(), VideoEnd> {
         // One packet that can't be read (too large, or a stray ICMP answer) is one lost.
         let Ok((len, from)) = got else { continue };
         let now = Instant::now();
-        let Some(packet) = Packet::parse(&buf[..len]) else {
+        let datagram = buf.get(..len).unwrap_or_default();
+        let Some(packet) = Packet::parse(datagram) else {
             other += 1;
             if !any_rtp && other >= NOT_RTP {
-                return Err(VideoEnd::unsupported(if buf[0] == 0x47 {
+                return Err(VideoEnd::unsupported(if datagram.first() == Some(&0x47) {
                     "The sender sends MPEG-TS. Set it to send RTP."
                 } else {
                     "What arrives on this port isn't RTP video."
@@ -263,10 +264,11 @@ impl Order {
     fn due(&mut self, now: Instant) -> Vec<Due> {
         let mut due = Vec::new();
         while let Some(next) = self.next {
-            let Some(i) = (0..self.held.len()).min_by_key(|&i| self.held[i].0.seq.wrapping_sub(next)) else {
+            let seqs = self.held.iter().map(|(p, _)| p.seq).enumerate();
+            let Some((i, seq)) = seqs.min_by_key(|(_, seq)| seq.wrapping_sub(next)) else {
                 break;
             };
-            let lost = self.held[i].0.seq != next;
+            let lost = seq != next;
             if lost && self.held.len() < MAX_HELD && self.deadline().is_some_and(|d| now < d) {
                 break;
             }
@@ -301,8 +303,8 @@ impl Codec {
     fn of(payload: &[u8]) -> Option<Codec> {
         [Codec::H264, Codec::H265].into_iter().find(|c| {
             let set = |unit: &[u8]| match c {
-                Codec::H264 => unit.len() > 4 && unit[0] & 0x9f == 7,
-                Codec::H265 => unit.len() > 4 && matches!(unit[0], 0x40 | 0x42) && unit[1] == 1,
+                Codec::H264 => matches!(unit, [head, _, _, _, _, ..] if head & 0x9f == 7),
+                Codec::H265 => matches!(unit, [0x40 | 0x42, 1, _, _, _, ..]),
             };
             match c.kind(payload) {
                 Some(kind) if kind == c.group() => c.grouped(payload).any(set),
@@ -320,10 +322,11 @@ impl Codec {
     }
 
     fn kind(self, unit: &[u8]) -> Option<u8> {
-        (unit.len() > self.header()).then(|| match self {
-            Codec::H264 => unit[0] & 0x1f,
-            Codec::H265 => (unit[0] >> 1) & 0x3f,
-        })
+        match (self, unit) {
+            (Codec::H264, [head, _, ..]) => Some(head & 0x1f),
+            (Codec::H265, [head, _, _, ..]) => Some((head >> 1) & 0x3f),
+            _ => None,
+        }
     }
 
     /// The packet types that carry several units, and a part of one.
@@ -375,13 +378,18 @@ impl Codec {
                 let (compatible, rest) = rest.split_first_chunk::<4>()?;
                 let (limits, rest) = rest.split_first_chunk::<6>()?;
                 let level = rest.first()?;
-                let space = ["", "A", "B", "C"][usize::from(general >> 6)];
+                let space = match general >> 6 {
+                    0 => "",
+                    1 => "A",
+                    2 => "B",
+                    _ => "C",
+                };
                 let tier = if general & 0x20 != 0 { 'H' } else { 'L' };
                 let profile = general & 0x1f;
                 let compatible = u32::from_be_bytes(*compatible).reverse_bits();
                 let mut name = format!("hev1.{space}{profile}.{compatible:X}.{tier}{level}");
                 let used = limits.iter().rposition(|b| *b != 0).map_or(0, |i| i + 1);
-                for b in &limits[..used] {
+                for b in limits.iter().take(used) {
                     name.push_str(&format!(".{b:X}"));
                 }
                 Some(name)
@@ -492,12 +500,15 @@ impl Unpacker {
 
     fn part(&mut self, payload: &[u8]) {
         let at = self.codec.header();
-        let Some((&head, data)) = payload[at..].split_first() else { return };
+        let Some((&head, data)) = payload.get(at..).and_then(<[u8]>::split_first) else {
+            return;
+        };
         if head & 0x80 != 0 {
-            self.part = Some(match self.codec {
-                Codec::H264 => vec![payload[0] & 0xe0 | head & 0x1f],
-                Codec::H265 => vec![payload[0] & 0x81 | (head & 0x3f) << 1, payload[1]],
-            });
+            self.part = match (self.codec, payload) {
+                (Codec::H264, [first, ..]) => Some(vec![first & 0xe0 | head & 0x1f]),
+                (Codec::H265, [first, second, ..]) => Some(vec![first & 0x81 | (head & 0x3f) << 1, *second]),
+                _ => None,
+            };
         }
         let Some(unit) = &mut self.part else {
             self.broken = true; // its beginning is missing
@@ -550,7 +561,7 @@ impl Unpacker {
             Unit::KeySlice | Unit::Slice => {
                 // The first bit of a slice says whether it is a picture's first (H.264: its first
                 // macroblock is number 0, written as a single 1).
-                if self.beginning_lost && !self.has_slice && unit[self.codec.header()] & 0x80 == 0 {
+                if self.beginning_lost && !self.has_slice && unit.get(self.codec.header()).is_some_and(|b| b & 0x80 == 0) {
                     self.broken = true;
                 }
                 self.beginning_lost = false;

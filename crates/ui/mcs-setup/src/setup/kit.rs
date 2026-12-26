@@ -241,7 +241,12 @@ pub fn ask_at(
     hint: &str,
 ) -> (bool, egui::Rect) {
     let (fill, border) = look.colors(theme::of(ui.ctx()));
-    let font = theme::bold(ui.style().text_styles[&egui::TextStyle::Button].size);
+    let size = ui
+        .style()
+        .text_styles
+        .get(&egui::TextStyle::Button)
+        .map_or(theme::of(ui.ctx()).font_size, |f| f.size);
+    let font = theme::bold(size);
     let width = |ui: &Ui, s: &str| ui.painter().layout_no_wrap(s.to_owned(), font.clone(), Color32::WHITE).size().x;
     let w = width(ui, label).max(width(ui, question)).ceil() + 2.0 * ui.spacing().button_padding.x + 2.0;
     let size = vec2(w, ui.spacing().interact_size.y);

@@ -324,8 +324,8 @@ impl MapGpu {
         let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, None);
         let (tile_pipeline, relief_pipeline) = (of_tiles("tile_fs"), of_tiles("relief_fs"));
         let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
-        let ends = [0, 1, 2, 3].map(|i| [wgpu::VertexAttribute { offset: 0, ..ends[i] }]);
-        let ends = [0, 1, 2, 3].map(|i| per_instance(8, &ends[i]));
+        let ends = ends.map(|a| [wgpu::VertexAttribute { offset: 0, ..a }]);
+        let ends = ends.each_ref().map(|a| per_instance(8, a));
         let line = |fs, core| pipeline("map lines", &line_layout, "line_vs", fs, &ends, core);
         let lines = LinePipelines {
             solid: line("line_fs", None),
@@ -415,7 +415,7 @@ impl ViewGpu {
     ) -> egui::Shape {
         let half = rect.size() * pixels_per_point / 2.0;
         let max = (self.instances.size() / size_of::<TileInstance>() as u64) as usize;
-        let all = &tiles.all[..tiles.all.len().min(max)];
+        let all = tiles.all.get(..tiles.all.len().min(max)).unwrap_or_default();
         // The second shape of a frame has lines only: it leaves the first one's as they are.
         if !all.is_empty() {
             let view = TileView {

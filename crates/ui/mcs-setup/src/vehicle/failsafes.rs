@@ -107,7 +107,7 @@ impl Failsafes {
                 let has = g.fields.iter().filter(|f| p.param(f.0).is_some());
                 let (bits, plain): (Vec<_>, Vec<_>) = has.partition(|f| flow::is_bits(f.0) && kit::is_bitmask(p, f.0));
                 kit::columns(ui, 320.0, plain.len(), |ui, i| {
-                    let (name, label) = plain[i];
+                    let Some((name, label)) = plain.get(i) else { return };
                     Field::new(name).label(label).label_width(battery::LABEL).ui(ui, cx.params, p);
                 });
                 for (name, label) in bits {
@@ -147,7 +147,7 @@ impl Failsafes {
                 }
                 let on: Vec<_> = all.iter().filter(|m| m.kind != 0.0).collect();
                 kit::columns(ui, 330.0, on.len(), |ui, i| {
-                    let m = on[i];
+                    let Some(m) = on.get(i) else { return };
                     let b = battery::reading(cx.vehicle, m.index);
                     ui.label(RichText::new(m.name()).font(theme::bold(13.0)));
                     let cells = battery::cells(&m.prefix, b.as_ref()).map(|c| c.0);

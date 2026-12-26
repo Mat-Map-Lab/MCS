@@ -38,6 +38,16 @@ impl Spot {
             Self::Cell(l, _) | Self::Lock(l, ..) | Self::Action(l, _) | Self::Survey(l, _) => l,
         }
     }
+
+    /// The same in another line.
+    fn in_line(self, line: usize) -> Self {
+        match self {
+            Self::Cell(_, c) => Self::Cell(line, c),
+            Self::Lock(_, c, a) => Self::Lock(line, c, a),
+            Self::Action(_, i) => Self::Action(line, i),
+            Self::Survey(_, i) => Self::Survey(line, i),
+        }
+    }
 }
 
 /// A padlock, 9 points wide.
@@ -151,8 +161,8 @@ impl Cx<'_> {
                 let what = lock_name(attr);
                 if on { format!("Locked: {what}") } else { format!("Lock {what}") }
             }
-            Spot::Action(_, i) => ACTION_HINTS[i].into(),
-            Spot::Survey(_, i) => SURVEY_BUTTONS[i].2.into(),
+            Spot::Action(_, i) => ACTION_HINTS.get(i).copied().unwrap_or_default().into(),
+            Spot::Survey(_, i) => SURVEY_BUTTONS.get(i).map_or("", |b| b.2).into(),
         }
     }
 }
@@ -187,15 +197,22 @@ impl Table {
             connectors(&painter, plan, cx, g);
         }
         self.drop_line(&painter, ui, g);
+        // From here on the plan may change: what is pointed at stays the same row, wherever that
+        // is then.
+        let key = spot.and_then(|s| cx.key_of(plan, cx.facts.lines.get(s.line())?));
+        let still = |cx: &Cx<'_>, plan: &Plan| Some(spot?.in_line(cx.line_of(plan, key?)?));
         if self.edit.is_some() {
             let id = self.field_id(ui);
             self.field(ui, plan, cx, g, id);
         }
-        self.mouse(ui, plan, cx, g, &response, spot);
+        let cx = &self.cx(ui, plan, cx.kind, cx.a);
+        self.mouse(ui, plan, cx, g, &response, still(cx, plan));
+        let cx = &self.cx(ui, plan, cx.kind, cx.a);
+        let spot = still(cx, plan);
 
         if let Some(s) = spot.filter(|_| self.picking.is_none()) {
             let icon = match s {
-                Spot::Cell(l, Col::Idx) if cx.facts.lines[l] != Line::Home => CursorIcon::Grab,
+                Spot::Cell(l, Col::Idx) if cx.facts.lines.get(l).is_some_and(|x| *x != Line::Home) => CursorIcon::Grab,
                 Spot::Cell(_, Col::Command) | Spot::Cell(..) => CursorIcon::Default,
                 _ => CursorIcon::PointingHand,
             };
@@ -215,19 +232,20 @@ impl Table {
         let mut lit = BTreeSet::new();
         if cx.is_mission() {
             match (spot, hovered) {
-                (_, Some(s)) => match &cx.facts.lines[s.line()] {
-                    Line::Home => legs_at(&cx.facts.legs, None, &mut lit),
-                    Line::Items(r) => {
+                (_, Some(s)) => match cx.facts.lines.get(s.line()) {
+                    None => {}
+                    Some(Line::Home) => legs_at(&cx.facts.legs, None, &mut lit),
+                    Some(Line::Items(r)) => {
                         legs_at(&cx.facts.legs, Some(r.start), &mut lit);
                         legs_at(&cx.facts.legs, Some(r.end - 1), &mut lit);
                         // Those inside a survey are its own.
-                        if plan.rows()[r.start].survey.is_some() {
+                        if plan.rows().get(r.start).is_some_and(|i| i.survey.is_some()) {
                             lit.retain(|l| *l <= r.start || *l >= r.end);
                         }
                     }
                 },
                 (Some(Spot::Cell(l, c) | Spot::Lock(l, c, _)), _) if c.is_leg() => {
-                    if let Line::Items(r) = &cx.facts.lines[l] {
+                    if let Some(Line::Items(r)) = cx.facts.lines.get(l) {
                         lit.insert(main_row(plan.rows(), r));
                     }
                 }
@@ -246,7 +264,7 @@ impl Table {
     #[allow(clippy::too_many_arguments)]
     fn row(&self, ui: &Ui, p: &Painter, plan: &Plan, cx: &Cx<'_>, g: &Geometry, line: usize, hovered: bool, spot: Option<Spot>) {
         let t = theme::of(ui.ctx());
-        let of = &cx.facts.lines[line];
+        let Some(of) = cx.facts.lines.get(line) else { return };
         let items = match of {
             Line::Home => None,
             Line::Items(r) => {
@@ -400,7 +418,7 @@ impl Table {
     fn survey(&self, p: &Painter, t: &theme::Theme, plan: &Plan, id: u32, all: Range<usize>, r: Rect, spot: Option<Spot>) {
         const CAMERA: u16 = 206;
         let v = plan.survey_of(id);
-        let rows = &plan.rows()[all];
+        let Some(rows) = plan.rows().get(all) else { return };
         let points = rows.iter().filter(|r| has_position(&r.item)).count();
         let cameras = rows.iter().filter(|r| r.item.command == CAMERA).count();
         let buttons = survey_buttons(r);
@@ -425,7 +443,7 @@ impl Table {
             text += &format!(" + {cameras} camera command{}", s(cameras));
         }
         room.text(pos2(x, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(FONT), t.text_muted);
-        for (i, b) in buttons.into_iter().enumerate().filter(|_| v.is_some()) {
+        for (i, (b, (name, ..))) in buttons.into_iter().zip(SURVEY_BUTTONS).enumerate().filter(|_| v.is_some()) {
             let on = matches!(spot, Some(Spot::Survey(_, at)) if at == i);
             p.rect(
                 b,
@@ -434,7 +452,7 @@ impl Table {
                 Stroke::new(1.0, t.border),
                 StrokeKind::Inside,
             );
-            p.text(b.center(), Align2::CENTER_CENTER, SURVEY_BUTTONS[i].0, FontId::proportional(FONT), t.text);
+            p.text(b.center(), Align2::CENTER_CENTER, name, FontId::proportional(FONT), t.text);
         }
     }
 
@@ -445,7 +463,8 @@ impl Table {
         if response.secondary_clicked() {
             self.menu = None;
             if let Some(Spot::Cell(l, col) | Spot::Lock(l, col, _)) = spot
-                && let Some(key) = cx.key_of(plan, &cx.facts.lines[l])
+                && let Some(of) = cx.facts.lines.get(l)
+                && let Some(key) = cx.key_of(plan, of)
             {
                 if let Key::Row(uid) = key
                     && !col.is_leg()
@@ -453,7 +472,7 @@ impl Table {
                 {
                     plan.click(cx.kind, uid, false, false);
                 }
-                let has = !matches!(cx.body(plan, &cx.facts.lines[l], col), Body::Na | Body::Blank);
+                let has = !matches!(cx.body(plan, of, col), Body::Na | Body::Blank);
                 if col.is_position() && has {
                     self.menu = Some(Menu::Position(key, position_of(plan, cx.kind, key)));
                 }
@@ -465,11 +484,16 @@ impl Table {
         let Some(spot) = spot.filter(|_| response.clicked()) else { return };
         let m = ui.input(|i| i.modifiers);
         let (add, range) = (m.ctrl || m.command, m.shift);
-        // What was typed counts, for the rows it was typed for.
+        let Some(key) = cx.facts.lines.get(spot.line()).and_then(|of| cx.key_of(plan, of)) else {
+            return;
+        };
+        // What was typed counts, for the rows it was typed for. It may move the row clicked.
         self.finish(ui, plan, cx, false);
         ui.ctx().request_repaint();
-        let of = cx.facts.lines[spot.line()].clone();
-        let Some(key) = cx.key_of(plan, &of) else { return };
+        let cx = &self.cx(ui, plan, cx.kind, cx.a);
+        let Some(line) = cx.line_of(plan, key) else { return };
+        let Some(of) = cx.facts.lines.get(line).cloned() else { return };
+        let spot = spot.in_line(line);
         let (Key::Row(uid), Line::Items(items)) = (key, &of) else {
             if let Spot::Cell(_, col) = spot {
                 self.start(ui, plan, cx, key, col, None);
@@ -491,7 +515,9 @@ impl Table {
                 _ => plan.delete(cx.kind, &BTreeSet::from([uid])),
             },
             Spot::Survey(_, i) => {
-                let Some(id) = plan.doc(cx.kind).rows()[items.start].survey else { return };
+                let Some(id) = plan.doc(cx.kind).rows().get(items.start).and_then(|r| r.survey) else {
+                    return;
+                };
                 if i == 0 {
                     survey_ui::select(plan, id);
                     plan.set_mode(Mode::Survey);
@@ -543,7 +569,7 @@ impl Table {
         if response.drag_started_by(egui::PointerButton::Primary)
             && let Some(from) = ui.input(|i| i.pointer.press_origin())
             && let Some(Spot::Cell(l, Col::Idx)) = cx.spot(plan, g, from)
-            && let Some(Key::Row(uid)) = cx.key_of(plan, &cx.facts.lines[l])
+            && let Some(Key::Row(uid)) = cx.facts.lines.get(l).and_then(|of| cx.key_of(plan, of))
         {
             self.finish(ui, plan, cx, false);
             // A selected row takes the whole selection along; another one goes alone.
@@ -812,7 +838,8 @@ impl Table {
         let Target::Cell(Key::Row(uid), col) = target else {
             return (cx.facts.frame.1.map(f64::from), frames());
         };
-        let Some(it) = plan.doc(cx.kind).row_of(uid).map(|i| &plan.doc(cx.kind).rows()[i]) else {
+        let doc = plan.doc(cx.kind);
+        let Some(it) = doc.row_of(uid).and_then(|i| doc.rows().get(i)) else {
             return (None, Vec::new());
         };
         match col {

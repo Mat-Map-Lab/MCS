@@ -62,7 +62,11 @@ fn warns_about_losses_and_strict_stops() {
     let d = scratch("strict");
     let o = run(&d, &["all.waypoints", "only.fence"]);
     assert!(o.status.success());
-    assert!(text(&o.stderr).contains("warning: The mission (1 items) isn't in a .fence file"), "{}", text(&o.stderr));
+    assert!(
+        text(&o.stderr).contains("warning: The mission (1 items) isn't in a .fence file"),
+        "{}",
+        text(&o.stderr)
+    );
     let o = run(&d, &["all.waypoints", "strict.fence", "--strict"]);
     assert_eq!(o.status.code(), Some(2));
     assert!(!d.join("strict.fence").exists());
@@ -79,7 +83,7 @@ fn split_output_warns_about_the_same_losses() {
     // A locked waypoint: .waypoints files have no locks.
     let mut plan = missionfile::parse(&std::fs::read_to_string(d.join("plan.mission")).unwrap()).unwrap();
     plan.mission[0].locks = vec![LockAttr::Alt];
-    std::fs::write(d.join("plan.mission"), missionfile::write(&plan, "test")).unwrap();
+    std::fs::write(d.join("plan.mission"), missionfile::write(&plan, "test").unwrap()).unwrap();
     let o = run(&d, &["plan.mission", "set.waypoints", "--split", "--strict"]);
     assert_eq!(o.status.code(), Some(2), "{}", text(&o.stderr));
     assert!(text(&o.stderr).contains("Locks aren't in .waypoints files"), "{}", text(&o.stderr));
@@ -92,16 +96,31 @@ fn a_telemetry_log_gives_its_transfers() {
     use mcs_vehicle::mission::MissionItem;
     // A log as MCS records one: a ground station uploading home + 1 waypoint.
     let d = scratch("tlog");
-    let h = mcs_vehicle::mavlink::MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+    let h = mcs_vehicle::mavlink::MavHeader {
+        system_id: 255,
+        component_id: 190,
+        sequence: 0,
+    };
     let mut log = Vec::new();
     let mission = mcs_vehicle::mission::Mission {
         home: Some(MissionItem::home(-35.0, 149.0, 500.0)),
-        items: vec![MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: -35.1, y: 149.1, z: 80.0, autocontinue: true }],
+        items: vec![MissionItem {
+            command: 16,
+            frame: 3,
+            param1: 0.0,
+            param2: 0.0,
+            param3: 0.0,
+            param4: 0.0,
+            x: -35.1,
+            y: 149.1,
+            z: 80.0,
+            autocontinue: true,
+        }],
     };
     for (t, msg) in mcs_vehicle::mission::transfer_messages(&mission, mcs_vehicle::mission::MissionKind::Mission)
         .unwrap()
         .into_iter()
-    .enumerate()
+        .enumerate()
     {
         log.extend(mcs_vehicle::tlog::encode(t as u64 * 1000, &h, &msg));
     }

@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -256,7 +256,7 @@ impl LogFile {
     }
 
     pub(crate) fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
-        let f = tlog::frame_at(&self.data, self.entries[i].offset)?;
+        let f = tlog::frame_at(&self.data, self.entries.get(i)?.offset)?;
         Some((f.header, f.msg?))
     }
 
@@ -264,18 +264,19 @@ impl LogFile {
     /// each vehicle component, in log order (the state the vehicles were in), events left out.
     fn catch_up(&self, idx: usize) -> Vec<usize> {
         let mut seen = HashSet::new();
-        let mut out: Vec<usize> = (0..idx)
+        let mut out: Vec<(usize, &Entry)> = self
+            .entries
+            .iter()
+            .enumerate()
+            .take(idx)
             .rev()
-            .filter(|&i| {
-                let e = &self.entries[i];
-                !e.from_gcs && !EVENT_IDS.contains(&e.msg_id) && seen.insert((e.sysid, e.compid, e.msg_id, e.instance))
-            })
+            .filter(|(_, e)| !e.from_gcs && !EVENT_IDS.contains(&e.msg_id) && seen.insert((e.sysid, e.compid, e.msg_id, e.instance)))
             .collect();
         out.reverse();
         // Heartbeats first: the Hub creates a vehicle from its heartbeat and drops its telemetry
         // until then, so a position logged before the last heartbeat would be lost.
-        out.sort_by_key(|&i| self.entries[i].msg_id != 0);
-        out
+        out.sort_by_key(|(_, e)| e.msg_id != 0);
+        out.into_iter().map(|(i, _)| i).collect()
     }
 
     /// Vehicle `sysid`'s `kind` list as of `t`: the last one moved before it, else the first one
@@ -445,14 +446,16 @@ impl Scan {
             if tr.items.len() <= seq {
                 tr.items.resize(seq + 1, None);
             }
-            let slot = &mut tr.items[seq];
-            if slot.is_none() {
-                tr.missing -= 1;
+            if let Some(slot) = tr.items.get_mut(seq) {
+                if slot.is_none() {
+                    tr.missing -= 1;
+                }
+                *slot = Some(item);
             }
-            *slot = Some(item);
         }
-        if tr.missing == 0 {
-            let mut tr = self.transfers.remove(&key).unwrap();
+        if tr.missing == 0
+            && let Some(mut tr) = self.transfers.remove(&key)
+        {
             self.finish_list(t, vehicle, mt, &mut tr);
         }
     }
@@ -493,8 +496,8 @@ impl Scan {
         }
         if p.req_opcode == ftp::OPEN_FILE_RO {
             let Some(path) = self.ftp_opens.remove(&(sysid, p.seq)) else { return };
-            let size = match p.data.get(..4) {
-                Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize,
+            let size = match p.data.first_chunk() {
+                Some(b) => u32::from_le_bytes(*b) as usize,
                 None => return,
             };
             if path.starts_with("@PARAM/param.pck") && size > 0 && size < 16 * 1024 * 1024 {
@@ -513,15 +516,18 @@ impl Scan {
             let Some(file) = self.ftp_files.get_mut(&key) else { return };
             let at = p.offset as usize;
             for (i, &b) in p.data.iter().enumerate() {
-                let Some(have) = file.have.get_mut(at + i) else { break };
+                let (Some(have), Some(byte)) = (file.have.get_mut(at + i), file.bytes.get_mut(at + i)) else {
+                    break;
+                };
                 if !*have {
                     *have = true;
                     file.got += 1;
                 }
-                file.bytes[at + i] = b;
+                *byte = b;
             }
-            if file.got == file.bytes.len() {
-                let file = self.ftp_files.remove(&key).unwrap();
+            if file.got == file.bytes.len()
+                && let Some(file) = self.ftp_files.remove(&key)
+            {
                 match params::unpack_pck(&file.bytes) {
                     Ok(set) => {
                         let list = self.params.entry((sysid, compid)).or_default();
@@ -641,14 +647,14 @@ impl Player {
         });
         let runner = player.clone();
         let handle = std::thread::Builder::new().name("tlog-player".into()).spawn(move || runner.run(on_event))?;
-        *player.thread.lock().unwrap() = Some(handle);
+        *player.thread.lock().unwrap_or_else(PoisonError::into_inner) = Some(handle);
         Ok(player)
     }
 
     pub fn stop(&self) {
         self.stop.store(true, Ordering::Relaxed);
         self.wake.notify_all();
-        let handle = self.thread.lock().unwrap().take();
+        let handle = self.thread.lock().unwrap_or_else(PoisonError::into_inner).take();
         // Never join from the player's own thread (a handler that closed the link).
         if let Some(h) = handle
             && h.thread().id() != std::thread::current().id()
@@ -667,7 +673,7 @@ impl Player {
     }
 
     pub fn status(&self) -> PlaybackStatus {
-        let c = self.ctl.lock().unwrap();
+        let c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         let start = self.log.start_us();
         PlaybackStatus {
             path: self.log.path.display().to_string(),
@@ -684,7 +690,7 @@ impl Player {
     }
 
     pub fn set_playing(&self, playing: bool) {
-        let mut c = self.ctl.lock().unwrap();
+        let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         if playing && c.ended {
             c.seek = Some(self.log.start_us());
             c.ended = false;
@@ -696,7 +702,7 @@ impl Player {
     }
 
     pub fn set_speed(&self, speed: f64) {
-        let mut c = self.ctl.lock().unwrap();
+        let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         c.speed = if speed.is_finite() { speed.clamp(MIN_SPEED, MAX_SPEED) } else { 1.0 };
         c.anchor = None;
         drop(c);
@@ -707,7 +713,7 @@ impl Player {
     pub fn seek(&self, position: f64) {
         let start = self.log.start_us();
         let offset = if position.is_finite() { (position.max(0.0) * 1e6) as u64 } else { 0 };
-        let mut c = self.ctl.lock().unwrap();
+        let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         c.seek = Some((start + offset).min(self.log.end_us()));
         c.ended = false;
         drop(c);
@@ -739,12 +745,12 @@ impl Player {
     /// time and the clock are always of the same moment (never a later message against an earlier
     /// clock).
     fn age_us<K: Ord>(&self, times: &Mutex<BTreeMap<K, u64>>, key: &K, at: LogClock) -> Option<u64> {
-        let c = self.ctl.lock().unwrap();
+        let c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         let now = match at {
             LogClock::Shown => c.now_us,
             LogClock::Message => self.feeding_us.load(Ordering::Relaxed),
         };
-        let t = *times.lock().unwrap().get(key)?;
+        let t = *times.lock().unwrap_or_else(PoisonError::into_inner).get(key)?;
         Some(now.saturating_sub(t))
     }
 
@@ -764,7 +770,7 @@ impl Player {
     }
 
     fn now_us(&self) -> u64 {
-        self.ctl.lock().unwrap().now_us
+        self.ctl.lock().unwrap_or_else(PoisonError::into_inner).now_us
     }
 
     /// Vehicle `sysid`'s `kind` list as of the moment shown (empty when the log has none).
@@ -794,13 +800,21 @@ impl Player {
     /// Feed message `i`; `catch_up`: rebuilding the state after a seek.
     fn feed<F: FnMut(LinkEvent)>(&self, i: usize, catch_up: bool, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
-        let Entry { sysid, time_us, from_gcs, .. } = self.log.entries[i];
+        let Some(&Entry { sysid, time_us, from_gcs, .. }) = self.log.entries.get(i) else {
+            return;
+        };
         self.feeding_us.store(time_us, Ordering::Relaxed);
         match m {
-            MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
-            MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
-            MavMessage::GLOBAL_POSITION_INT(_) => _ = self.positions.lock().unwrap().insert(sysid, time_us),
-            MavMessage::TERRAIN_REPORT(_) => _ = self.terrain_reports.lock().unwrap().insert((sysid, h.component_id), time_us),
+            MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap_or_else(PoisonError::into_inner).insert(sysid, time_us),
+            MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap_or_else(PoisonError::into_inner).insert(sysid, time_us),
+            MavMessage::GLOBAL_POSITION_INT(_) => _ = self.positions.lock().unwrap_or_else(PoisonError::into_inner).insert(sysid, time_us),
+            MavMessage::TERRAIN_REPORT(_) => {
+                _ = self
+                    .terrain_reports
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert((sysid, h.component_id), time_us)
+            }
             _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
@@ -816,14 +830,14 @@ impl Player {
         let entries = &self.log.entries;
         let changes = &self.log.changes;
         while !self.stop.load(Ordering::Relaxed) {
-            let mut c = self.ctl.lock().unwrap();
+            let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(t) = c.seek.take() {
                 // With the clock's lock held, before the new moment shows: a message from after it
                 // isn't 0 s old at it (see age_us).
-                self.heartbeats.lock().unwrap().clear();
-                self.nav_outputs.lock().unwrap().clear();
-                self.positions.lock().unwrap().clear();
-                self.terrain_reports.lock().unwrap().clear();
+                self.heartbeats.lock().unwrap_or_else(PoisonError::into_inner).clear();
+                self.nav_outputs.lock().unwrap_or_else(PoisonError::into_inner).clear();
+                self.positions.lock().unwrap_or_else(PoisonError::into_inner).clear();
+                self.terrain_reports.lock().unwrap_or_else(PoisonError::into_inner).clear();
                 // Before the restart: what is read from the log after it is of the new moment.
                 c.now_us = t;
                 drop(c);
@@ -833,17 +847,18 @@ impl Player {
                 // moment: a look at the epoch, then the state, then the epoch again that sees no
                 // change saw the state of one moment only (the telemetry pump; see `epoch`).
                 {
-                    let mut c = self.ctl.lock().unwrap();
+                    let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
                     c.epoch = c.epoch.wrapping_add(1);
                 }
-                for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
+                let history = |e: &Entry| !e.from_gcs && HISTORY_IDS.contains(&e.msg_id);
+                for (i, _) in entries.iter().enumerate().take(idx).filter(|(_, e)| history(e)) {
                     let Some((h, m)) = self.log.message(i) else { continue };
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));
                 }
                 for i in self.log.catch_up(idx) {
                     self.feed(i, true, &mut on_event);
                 }
-                let mut c = self.ctl.lock().unwrap();
+                let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
                 c.next = idx;
                 c.now_us = t;
                 c.anchor = None;
@@ -852,7 +867,7 @@ impl Player {
                 continue;
             }
             if !c.playing {
-                let _ = self.wake.wait_timeout(c, Duration::from_millis(250)).unwrap();
+                let _ = self.wake.wait_timeout(c, Duration::from_millis(250)).unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
             let shown = c.now_us;
@@ -860,19 +875,21 @@ impl Player {
             let target = log_t + (wall.elapsed().as_secs_f64() * c.speed * 1e6) as u64;
             let start = c.next;
             let mut end = start;
-            while end < entries.len() && end - start < MAX_BATCH && entries[end].time_us <= target {
+            while end - start < MAX_BATCH && entries.get(end).is_some_and(|e| e.time_us <= target) {
                 end += 1;
             }
             drop(c);
             for i in start..end {
                 self.feed(i, false, &mut on_event);
             }
-            let mut c = self.ctl.lock().unwrap();
+            let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
             if c.seek.is_some() || !c.playing || c.anchor.is_none() {
                 // Seek, pause or speed change meanwhile: what was fed stays, re-plan from it.
                 c.next = end;
-                if end > start {
-                    c.now_us = c.now_us.max(entries[end - 1].time_us);
+                if end > start
+                    && let Some(last) = entries.get(end - 1)
+                {
+                    c.now_us = c.now_us.max(last.time_us);
                 }
                 continue;
             }
@@ -880,25 +897,24 @@ impl Player {
             c.now_us = if end == entries.len() {
                 self.log.end_us()
             } else if end - start == MAX_BATCH {
-                entries[end - 1].time_us
+                entries.get(end - 1).map_or(target, |e| e.time_us)
             } else {
                 target.min(self.log.end_us())
             };
-            let passed = changes[c.next_change..].partition_point(|&x| x <= c.now_us);
+            let passed = changes.get(c.next_change..).map_or(0, |rest| rest.partition_point(|&x| x <= c.now_us));
             if passed > 0 {
                 c.next_change += passed;
                 c.generation = c.generation.wrapping_add(1);
             }
-            if end == entries.len() {
+            let Some(next_t) = entries.get(end).map(|e| e.time_us) else {
                 c.playing = false;
                 c.ended = true;
                 c.anchor = None;
                 continue;
-            }
+            };
             if end - start == MAX_BATCH {
                 continue; // more is due already
             }
-            let next_t = entries[end].time_us;
             if next_t > c.now_us + MAX_GAP_US {
                 // A long silence: go straight to the next message.
                 c.anchor = Some((Instant::now(), next_t));
@@ -907,7 +923,7 @@ impl Player {
             }
             let wait_us = (next_t.saturating_sub(target) as f64 / c.speed) as u64;
             let wait = Duration::from_micros(wait_us).clamp(Duration::from_millis(1), MAX_WAIT);
-            let _ = self.wake.wait_timeout(c, wait).unwrap();
+            let _ = self.wake.wait_timeout(c, wait).unwrap_or_else(PoisonError::into_inner);
         }
     }
 }

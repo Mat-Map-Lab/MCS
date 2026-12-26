@@ -156,9 +156,9 @@ pub fn normalize_entries(home: Option<&MissionItem>, rows: Vec<Item>, family: u8
 /// selected, moved and deleted as one row.
 pub fn with_entries(rows: &[Item], uids: &BTreeSet<Uid>) -> BTreeSet<Uid> {
     let mut out = uids.clone();
-    for w in rows.windows(2) {
-        if w[0].entry_point && w[1].tangent_entry && (uids.contains(&w[0].uid) || uids.contains(&w[1].uid)) {
-            out.extend([w[0].uid, w[1].uid]);
+    for [entry, loiter] in rows.array_windows() {
+        if entry.entry_point && loiter.tangent_entry && (uids.contains(&entry.uid) || uids.contains(&loiter.uid)) {
+            out.extend([entry.uid, loiter.uid]);
         }
     }
     out

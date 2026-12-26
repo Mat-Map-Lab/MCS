@@ -30,7 +30,7 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -194,6 +194,21 @@ macro_rules! frames {
             model: $model,
             params: &[$($p),*],
         }),*];
+
+        fn frame_info(frame: SitlFrame) -> &'static FrameInfo {
+            match frame {
+                $(SitlFrame::$frame => {
+                    const INFO: FrameInfo = FrameInfo {
+                        frame: SitlFrame::$frame,
+                        vehicle: SitlVehicle::$vehicle,
+                        label: $label,
+                        model: $model,
+                        params: &[$($p),*],
+                    };
+                    &INFO
+                })*
+            }
+        }
     };
 }
 
@@ -254,10 +269,6 @@ frames! {
     MotorboatSkid = "motorboat-skid", Boat, "Motorboat, skid steering", "motorboat-skid", [R, "default_params/motorboat.parm", "default_params/rover-skid.parm"];
     Sailboat = "sailboat", Boat, "Sailboat", "sailboat", [R, "default_params/sailboat.parm"];
     SailboatMotor = "sailboat-motor", Boat, "Sailboat with motor", "sailboat-motor", [R, "default_params/sailboat-motor.parm"];
-}
-
-fn frame_info(frame: SitlFrame) -> &'static FrameInfo {
-    FRAMES.iter().find(|f| f.frame == frame).expect("every SitlFrame is in FRAMES (test)")
 }
 
 /// A physics model the SIMULATE screen offers for a vehicle.
@@ -484,7 +495,7 @@ impl Sitl {
     }
 
     pub fn is_running(&self) -> bool {
-        let mut guard = self.child.lock().unwrap();
+        let mut guard = self.child.lock().unwrap_or_else(PoisonError::into_inner);
         match guard.as_mut() {
             Some(c) => matches!(c.try_wait(), Ok(None)),
             None => false,
@@ -493,7 +504,7 @@ impl Sitl {
 
     /// If the simulator has exited, take it and return a description.
     pub fn poll_exit(&self) -> Option<String> {
-        let mut guard = self.child.lock().unwrap();
+        let mut guard = self.child.lock().unwrap_or_else(PoisonError::into_inner);
         let status = guard.as_mut()?.try_wait().ok()??;
         *guard = None;
         self.relay.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -501,7 +512,7 @@ impl Sitl {
     }
 
     pub fn stop(&self) {
-        if let Some(mut c) = self.child.lock().unwrap().take() {
+        if let Some(mut c) = self.child.lock().unwrap_or_else(PoisonError::into_inner).take() {
             let _ = c.kill();
             let _ = c.wait();
         }
@@ -683,7 +694,7 @@ impl Sitl {
             .collect::<Vec<_>>()
             .join(" ");
         on(SitlEvent::Started { pid: child.id(), command });
-        *self.child.lock().unwrap() = Some(child);
+        *self.child.lock().unwrap_or_else(PoisonError::into_inner) = Some(child);
         Ok(())
     }
 
@@ -721,7 +732,7 @@ impl Sitl {
         let path = self.run_dir(opts).join("sitl.log");
         let text = fs::read_to_string(path).unwrap_or_default();
         let all: Vec<&str> = text.lines().collect();
-        all[all.len().saturating_sub(lines)..].join("\n")
+        all.get(all.len().saturating_sub(lines)..).unwrap_or_default().join("\n")
     }
 
     fn download(&self, url: &str, dest: &Path, progress: &dyn Fn(f32)) -> Result<(), String> {
@@ -742,7 +753,7 @@ impl Sitl {
                     return Err(format!("download {url}: {e}"));
                 }
             };
-            out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+            out.write_all(buf.get(..n).ok_or("a read longer than its buffer")?).map_err(|e| e.to_string())?;
             done += n as u64;
             if let Some(t) = total {
                 progress(done as f32 / t as f32);

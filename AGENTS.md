@@ -15,6 +15,8 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
   `mcs-map` never depend on each other: `docs/architecture.md` ("Which crate a module goes in"), `crates/mcs-net/tests/crate_layers.rs`, review.
 - Never crash, never block: files, network, serial and waits run off the UI thread; link callbacks and
   panels in `catch_unwind`, `panic = "unwind"`: `mcs-ui`, `mcs-vehicle-link`, review.
+- Outside tests nothing may panic: no `unwrap`, `expect`, `panic!`; lists by `.get()`. Why: a panic in
+  flight takes the pilot's panel or link away: CONTRIBUTING.md (4), clippy in CI.
 - Everything internal is SI; convert only where shown or typed (`crates/ui/mcs-ui/src/units.rs`); parameters are never
   converted: `mcs-ui-controls`, review.
 - UI text is plain American English in the code (translations come in a later release); never respell

@@ -377,7 +377,20 @@ impl ServiceGroup {
 
 impl Service {
     pub fn info(self) -> &'static ServiceInfo {
-        SERVICES.iter().find(|i| i.service == self).expect("every service has an entry in SERVICES")
+        /// For a service missing in the table (a test checks that none is): no host is its own, so
+        /// nothing is sent.
+        static NONE: ServiceInfo = ServiceInfo {
+            service: Service::OpenStreetMap,
+            group: ServiceGroup::OpenStreetMap,
+            label: "Unknown service",
+            hosts: &["nowhere.invalid"],
+            timeouts: MAP,
+            reveals_location: true,
+            commercial: true,
+            large_download: true,
+            refuses_with_403: true,
+        };
+        SERVICES.iter().find(|i| i.service == self).unwrap_or(&NONE)
     }
 
     /// May a request for this service go to `url`? Its own hosts, any host for one whose addresses

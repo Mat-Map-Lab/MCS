@@ -231,8 +231,9 @@ fn thinned(points: impl Iterator<Item = Pos2>) -> Vec<Pos2> {
     let mut of = None;
     let flush = |c: &mut [(usize, Pos2); 4], out: &mut Vec<Pos2>| {
         c.sort_by_key(|p| p.0);
-        for (i, p) in c.iter().enumerate() {
-            if i == 0 || p.0 != c[i - 1].0 {
+        let mut before = None;
+        for p in c.iter() {
+            if before.replace(p.0) != Some(p.0) {
                 out.push(p.1);
             }
         }
@@ -262,7 +263,7 @@ fn thinned(points: impl Iterator<Item = Pos2>) -> Vec<Pos2> {
 
 fn dashed(points: &[Pos2], stroke: Stroke) -> Vec<Shape> {
     // Up and down in every column: dashes would only be noise, and very many.
-    let length: f32 = points.windows(2).map(|p| p[0].distance(p[1])).sum();
+    let length: f32 = points.array_windows().map(|[a, b]| a.distance(*b)).sum();
     if length > 40_000.0 {
         return vec![Shape::line(points.to_vec(), stroke)];
     }
@@ -505,8 +506,9 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
             continue;
         }
         let sel = w.row.is_some_and(|r| selected.contains(&r));
-        if at >= last_px[usize::from(sel)] + 0.75 {
-            last_px[usize::from(sel)] = at;
+        let last = if sel { &mut last_px[1] } else { &mut last_px[0] };
+        if at >= *last + 0.75 {
+            *last = at;
             let line = vline(at, axes, Stroke::new(1.0, if sel { t.accent } else { t.border }));
             d.back.push(line);
         }
@@ -541,7 +543,7 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
         let known = |k: &usize| series.values.get(*k).copied().flatten().filter(|v| v.is_finite());
         let all: Vec<usize> = (first..end).collect();
         for run in all.chunk_by(|a, b| known(a).is_some() == known(b).is_some()) {
-            let line = thinned(run.iter().filter_map(|k| Some(pos2(px(p.points[*k].s), axes.py(known(k)?)))));
+            let line = thinned(run.iter().filter_map(|k| Some(pos2(px(p.points.get(*k)?.s), axes.py(known(k)?)))));
             if line.len() < 2 {
                 continue;
             }
@@ -848,17 +850,18 @@ impl GraphPanel {
         if r.drag_started_by(PointerButton::Primary) {
             self.let_go(plan);
             let uid = held.and_then(|(row, _)| s.input.rows.get(row)).map(|r| r.uid);
-            let row = uid.and_then(|u| plan.row_of(u));
-            self.drag = match (held, uid, row) {
-                (Some((_, point)), Some(uid), Some(row)) => {
+            let z = uid.and_then(|u| plan.rows().get(plan.row_of(u)?)).map(|r| r.item.z);
+            let along = held.and_then(|(_, point)| s.profile.points.get(point)).map(|p| p.s);
+            self.drag = match (along, uid, z) {
+                (Some(along), Some(uid), Some(z)) => {
                     self.drags += 1;
                     if !plan.doc(MissionKind::Mission).selected().contains(&uid) {
                         plan.click(MissionKind::Mission, uid, false, false);
                     }
                     Some(Drag::Altitude {
                         uid,
-                        s: s.profile.points[point].s,
-                        z: plan.rows()[row].item.z,
+                        s: along,
+                        z,
                         range: axes.y,
                         // Apart from the map's and the table's.
                         live: (1 << 62) + self.drags,
@@ -1094,8 +1097,7 @@ impl GraphPanel {
         let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
         paint(&p, &d, &axes, &t);
 
-        if let Some(k) = hover {
-            let (row, value) = bars[k];
+        if let Some((k, &(row, value))) = hover.and_then(|k| Some((k, bars.get(k)?))) {
             let legs = &s.profile.legs;
             let into = legs.iter().find(|l| l.to == row);
             // On to the next waypoint, not a loiter's lap.

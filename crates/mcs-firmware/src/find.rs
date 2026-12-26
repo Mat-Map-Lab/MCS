@@ -258,8 +258,8 @@ mod windows {
     use windows_sys::Win32::System::Registry::{KEY_READ, REG_SZ, RegCloseKey, RegQueryValueExW};
 
     fn text(buf: &[u16]) -> String {
-        let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
-        String::from_utf16_lossy(&buf[..end]).trim().to_string()
+        let text = buf.split(|&c| c == 0).next().unwrap_or_default();
+        String::from_utf16_lossy(text).trim().to_string()
     }
 
     pub fn usb_products() -> HashMap<String, String> {

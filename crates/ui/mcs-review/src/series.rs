@@ -16,14 +16,19 @@ pub struct Series {
     levels: Vec<Vec<[u32; 2]>>,
 }
 
+/// Is sample `a` lower than sample `b`?
+fn lower(v: &[f64], a: usize, b: usize) -> bool {
+    v.get(a).zip(v.get(b)).is_some_and(|(a, b)| a < b)
+}
+
 impl Series {
     pub fn new(values: Arc<Values>) -> Self {
         let v = &values.value;
         let best = |all: &mut dyn Iterator<Item = [u32; 2]>| {
             all.reduce(|a, b| {
-                let lower = v[b[0] as usize] < v[a[0] as usize];
-                let higher = v[b[1] as usize] > v[a[1] as usize];
-                [if lower { b[0] } else { a[0] }, if higher { b[1] } else { a[1] }]
+                let lowest = if lower(v, b[0] as usize, a[0] as usize) { b[0] } else { a[0] };
+                let highest = if lower(v, a[1] as usize, b[1] as usize) { b[1] } else { a[1] };
+                [lowest, highest]
             })
         };
         let mut levels: Vec<Vec<[u32; 2]>> = Vec::new();
@@ -55,27 +60,27 @@ impl Series {
         let (mut lo, mut hi) = (from, from);
         let mut take = |[a, b]: [u32; 2]| {
             let (a, b) = (a as usize, b as usize);
-            if v[a] < v[lo] {
+            if lower(v, a, lo) {
                 lo = a;
             }
-            if v[b] > v[hi] {
+            if lower(v, hi, b) {
                 hi = b;
             }
         };
         // At each level the ragged ends, then the whole blocks between them one level up.
         let (mut i, mut j) = (from, to);
-        for level in 0.. {
-            let at = |k: usize| match level {
-                0 => [k as u32; 2],
-                l => self.levels[l - 1][k],
+        for level in 0usize.. {
+            let at = |k: usize| match level.checked_sub(1) {
+                None => Some([k as u32; 2]),
+                Some(l) => self.levels.get(l)?.get(k).copied(),
             };
             let up = self.levels.get(level).map_or(0, Vec::len);
             let (a, b) = (i.div_ceil(FAN), (j / FAN).min(up));
             if a >= b {
-                (i..j).for_each(|k| take(at(k)));
+                (i..j).filter_map(at).for_each(&mut take);
                 break;
             }
-            (i..a * FAN).chain(b * FAN..j).for_each(|k| take(at(k)));
+            (i..a * FAN).chain(b * FAN..j).filter_map(at).for_each(&mut take);
             (i, j) = (a, b);
         }
         Some((lo, hi))
@@ -84,10 +89,11 @@ impl Series {
     /// The lowest and highest value drawn between two moments: of the samples there, and of the
     /// line where it crosses the edges (a stretch between two samples has none inside it).
     pub fn range(&self, from: f64, to: f64) -> Option<(f64, f64)> {
-        let time = &self.values.time;
+        let (time, value) = (&self.values.time, &self.values.value);
         let (i, j) = (time.partition_point(|t| *t < from), time.partition_point(|t| *t <= to));
-        let inside = self.extremes(i, j).map(|(a, b)| [self.values.value[a], self.values.value[b]]);
-        let all = inside.into_iter().flatten().chain(self.line_at(from)).chain(self.line_at(to));
+        let inside = self.extremes(i, j).map(|(a, b)| [value.get(a), value.get(b)]);
+        let inside = inside.into_iter().flatten().flatten().copied();
+        let all = inside.chain(self.line_at(from)).chain(self.line_at(to));
         all.fold(None, |r, v| Some(r.map_or((v, v), |(a, b): (f64, f64)| (a.min(v), b.max(v)))))
     }
 
@@ -96,17 +102,19 @@ impl Series {
         let (time, value) = (&self.values.time, &self.values.value);
         let i = time.partition_point(|x| *x < t);
         if time.get(i) == Some(&t) {
-            return Some(value[i]);
+            return value.get(i).copied();
         }
-        let (a, b) = (i.checked_sub(1)?, i);
-        let f = (t - time[a]) / (time.get(b)? - time[a]);
-        Some(value[a] + f * (value[b] - value[a]))
+        let a = i.checked_sub(1)?;
+        let (from, to) = (time.get(a)?, time.get(i)?);
+        let (start, end) = (value.get(a)?, value.get(i)?);
+        let f = (t - from) / (to - from);
+        Some(start + f * (end - start))
     }
 
     /// The last sample at or before a moment.
     pub fn at(&self, t: f64) -> Option<f64> {
         let i = self.values.time.partition_point(|x| *x <= t);
-        Some(self.values.value[i.checked_sub(1)?])
+        self.values.value.get(i.checked_sub(1)?).copied()
     }
 
     /// The samples to draw between two moments in `columns` px, one more on each side so the line
@@ -118,31 +126,34 @@ impl Series {
         let hi = (time.partition_point(|t| *t <= to) + 1).min(time.len());
         let columns = columns.max(1);
         if hi.saturating_sub(lo) <= columns * 4 || to <= from {
-            out.extend((lo..hi).map(|i| (time[i], value[i])));
+            if let (Some(time), Some(value)) = (time.get(lo..hi), value.get(lo..hi)) {
+                out.extend(time.iter().copied().zip(value.iter().copied()));
+            }
             return;
         }
         let width = (to - from) / columns as f64;
         let mut i = lo;
-        while i < hi {
+        while let Some(start) = time.get(i).filter(|_| i < hi) {
             // Every sample up to the column's right edge; those outside the stretch alone.
-            let column = ((time[i] - from) / width).floor();
+            let column = ((start - from) / width).floor();
             let mut j = i + 1;
             if (0.0..columns as f64).contains(&column) {
                 let edge = from + (column + 1.0) * width;
                 // Its end is near: steps that double, then a search within the last one.
                 let mut step = 1;
-                while j < hi && time[j] < edge {
+                while j < hi && time.get(j).is_some_and(|t| *t < edge) {
                     step *= 2;
-                    let far = (j + step).min(hi);
-                    j += time[j..far].partition_point(|t| *t < edge);
+                    let Some(next) = time.get(j..(j + step).min(hi)) else { break };
+                    j += next.partition_point(|t| *t < edge);
                 }
             }
             let (a, b) = self.extremes(i, j).unwrap_or((i, i));
             let mut keep = [i, a.min(b), a.max(b), j - 1];
             keep.sort_unstable();
-            for (n, k) in keep.into_iter().enumerate() {
-                if n == 0 || keep[n - 1] != k {
-                    out.push((time[k], value[k]));
+            let mut last = None;
+            for k in keep {
+                if last.replace(k) != Some(k) {
+                    out.extend(time.get(k).copied().zip(value.get(k).copied()));
                 }
             }
             i = j;

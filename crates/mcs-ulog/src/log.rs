@@ -120,7 +120,7 @@ struct Format {
 
 impl Format {
     fn leaf(&self, name: &str) -> Option<&Leaf> {
-        self.by_name.get(name).map(|&i| &self.leaves[i])
+        self.leaves.get(*self.by_name.get(name)?)
     }
 }
 
@@ -343,7 +343,7 @@ fn key_value(b: &[u8]) -> Option<(&str, &str, &[u8])> {
     let n = *b.first()? as usize;
     let key = std::str::from_utf8(b.get(1..1 + n)?).ok()?;
     let (ty, name) = key.split_once(' ')?;
-    Some((ty, name, &b[1 + n..]))
+    Some((ty, name, b.get(1 + n..)?))
 }
 
 fn param_value(ty: &str, b: &[u8]) -> Option<(f64, bool)> {
@@ -439,7 +439,8 @@ impl Scan<'_> {
         let from = pos + 1;
         // Looked for once, then kept until passed.
         if self.next_sync.is_none_or(|at| at < from) {
-            let found = self.bytes[from.min(end)..end].windows(SYNC_MESSAGE.len()).position(|w| w == SYNC_MESSAGE);
+            let left = self.bytes.get(from.min(end)..end).unwrap_or_default();
+            let found = left.windows(SYNC_MESSAGE.len()).position(|w| w == SYNC_MESSAGE);
             self.next_sync = Some(found.map_or(usize::MAX, |i| from + i));
         }
         if let Some(at) = self.next_sync.filter(|&at| at < end) {
@@ -484,7 +485,7 @@ impl Scan<'_> {
     /// Takes one message; false: it can't be what its header says.
     fn take(&mut self, ty: u8, body: std::ops::Range<usize>) -> bool {
         let bytes = self.bytes;
-        let b = &bytes[body.clone()];
+        let Some(b) = bytes.get(body.clone()) else { return false };
         match ty {
             b'F' => {
                 let Some((name, fields)) = std::str::from_utf8(b).ok().and_then(|s| s.split_once(':')) else {
@@ -513,7 +514,7 @@ impl Scan<'_> {
                 let Some((value, _)) = param_value(ty, value) else { return false };
                 // Bit 1: the default of this configuration (the airframe), which a reset gives
                 // back; bit 0 alone, the system-wide default, may differ from it on purpose.
-                if b[0] & 2 != 0 {
+                if b.first().is_some_and(|bits| bits & 2 != 0) {
                     self.defaults.insert(name.to_string(), value);
                 }
             }
@@ -521,7 +522,9 @@ impl Scan<'_> {
                 let (Some(&multi), Some(id)) = (b.first(), b.get(1..).and_then(first)) else {
                     return false;
                 };
-                let Ok(topic) = std::str::from_utf8(&b[3..]) else { return false };
+                let Some(topic) = b.get(3..).and_then(|t| std::str::from_utf8(t).ok()) else {
+                    return false;
+                };
                 let i = self.subs.iter().position(|s| s.topic == topic && s.multi == multi).unwrap_or_else(|| {
                     let format = format_of(&self.defs, topic).map(Arc::new);
                     self.subs.push(Subscription {
@@ -538,7 +541,7 @@ impl Scan<'_> {
             b'D' => {
                 let Some(id) = first(b) else { return false };
                 let Some(&i) = self.ids.get(&u16::from_le_bytes(id)) else { return false };
-                let sub = &mut self.subs[i];
+                let Some(sub) = self.subs.get_mut(i) else { return false };
                 let Some(format) = &sub.format else { return true };
                 let Some(t) = b.get(2 + format.time_at..).and_then(first).map(u64::from_le_bytes) else {
                     return false;
@@ -555,7 +558,7 @@ impl Scan<'_> {
                     return false;
                 };
                 let Some(time_us) = time_of(self.header_us, t) else { return false };
-                let text = plain(&b[at + 8..]);
+                let Some(text) = b.get(at + 8..).map(plain) else { return false };
                 if !text.is_empty() {
                     self.texts.push(Text {
                         time_us,
@@ -598,7 +601,7 @@ impl Log {
         // The flag bits, always the first message when there are any.
         if let Some([size0, size1, b'B']) = bytes.get(HEADER..).and_then(first)
             && let Some(b) = bytes.get(HEADER + 3..HEADER + 3 + u16::from_le_bytes([size0, size1]) as usize)
-            && b.len() >= 40
+            && let Some(b) = b.first_chunk::<40>()
         {
             has_defaults = b[0] & 1 != 0;
             // Bit 0: data was appended. Any other: the format says a reader that doesn't know it
@@ -607,7 +610,7 @@ impl Log {
                 return Err("this PX4 log (.ulg) uses a newer format than MCS can read".into());
             }
             if b[8] & 1 != 0 {
-                let offsets = [16, 24, 32].into_iter().filter_map(|i| first(&b[i..])).map(u64::from_le_bytes);
+                let offsets = [16, 24, 32].into_iter().filter_map(|i| b.get(i..).and_then(first)).map(u64::from_le_bytes);
                 parts.extend(offsets.filter_map(|o| usize::try_from(o).ok()).filter(|&o| o > HEADER && o < bytes.len()));
                 parts.sort_unstable();
                 parts.dedup();
@@ -657,7 +660,7 @@ impl Log {
             .into_iter()
             .filter(|s| !s.offsets.is_empty())
             .filter_map(|s| {
-                let alone = instances[&s.topic] == 1 && s.multi == 0;
+                let alone = instances.get(&s.topic) == Some(&1) && s.multi == 0;
                 Some(Group {
                     name: if alone { s.topic.clone() } else { format!("{}[{}]", s.topic, s.multi) },
                     topic: s.topic,
@@ -704,8 +707,9 @@ impl Log {
     /// leaves the padding at the end out).
     fn read(&self, offset: usize, leaf: &Leaf) -> Option<f64> {
         // The message's own length, from its header (3 bytes, then the 2 of its id).
-        let size = u16::from_le_bytes(first(&self.bytes[offset - 5..])?) as usize - 2;
-        leaf.kind.read(self.bytes[offset..offset + size].get(leaf.offset..)?)
+        let size = u16::from_le_bytes(first(self.bytes.get(offset.checked_sub(5)?..)?)?);
+        let end = offset + usize::from(size).checked_sub(2)?;
+        leaf.kind.read(self.bytes.get(offset..end)?.get(leaf.offset..)?)
     }
 
     /// Bytes of damaged or cut-off data skipped.
@@ -805,7 +809,7 @@ impl Log {
     pub fn values(&self, id: &str) -> Option<Arc<Values>> {
         // A topic's name has no dot, a nested field's has.
         let (group, field) = id.split_once('.')?;
-        let g = &self.groups[*self.by_name.get(group)?];
+        let g = self.groups.get(*self.by_name.get(group)?)?;
         let leaf = g.format.leaf(field)?;
         if let Some(v) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).get(id) {
             return Some(v.clone());

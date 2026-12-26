@@ -23,9 +23,15 @@ macro_rules! panels {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub enum Panel { $($id,)* }
 
-        const TABLE: &[Entry] = &[
-            $(Entry { panel: Panel::$id, title: $title, group: Group::$group, copies: Copies::$copies, room: Room::$room },)*
-        ];
+        const TABLE: &[Entry] = &[$(Panel::$id.entry(),)*];
+
+        impl Panel {
+            const fn entry(self) -> Entry {
+                match self {
+                    $(Self::$id => Entry { panel: self, title: $title, group: Group::$group, copies: Copies::$copies, room: Room::$room },)*
+                }
+            }
+        }
     };
 }
 
@@ -172,11 +178,6 @@ impl Panel {
     pub fn named(name: &str) -> Option<Self> {
         let plain = |s: &str| s.replace(' ', "").to_lowercase();
         TABLE.iter().find(|e| e.is_made() && plain(e.title) == plain(name)).map(|e| e.panel)
-    }
-
-    fn entry(self) -> &'static Entry {
-        // The table is made with the enum: in its order.
-        &TABLE[self as usize]
     }
 
     pub fn title(self) -> &'static str {

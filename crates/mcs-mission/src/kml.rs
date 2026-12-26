@@ -117,20 +117,38 @@ pub fn parse(text: &str) -> Result<Vec<Shape>, String> {
                         // The polygon's mode applies to its rings.
                         let altitude_mode = altitude_mode(g);
                         let outer_alts = alts(&outer);
-                        shapes.push(Shape::Polygon { name: name.clone(), outer: lat_lon(&outer), holes, outer_alts, hole_alts, altitude_mode });
+                        shapes.push(Shape::Polygon {
+                            name: name.clone(),
+                            outer: lat_lon(&outer),
+                            holes,
+                            outer_alts,
+                            hole_alts,
+                            altitude_mode,
+                        });
                     }
                 }
                 "LineString" => {
                     let points = coords_of(g);
                     if points.len() >= 2 {
                         let alts = alts(&points);
-                        shapes.push(Shape::Line { name: name.clone(), points: lat_lon(&points), alts, altitude_mode: altitude_mode(g) });
+                        shapes.push(Shape::Line {
+                            name: name.clone(),
+                            points: lat_lon(&points),
+                            alts,
+                            altitude_mode: altitude_mode(g),
+                        });
                     }
                 }
                 "Point" => {
                     let text = g.descendants().find(|c| c.tag_name().name() == "coordinates").and_then(|c| c.text());
                     if let Some([lat, lon, alt]) = text.and_then(|t| t.split_whitespace().next()).and_then(position) {
-                        shapes.push(Shape::Point { name: name.clone(), lat, lon, alt, altitude_mode: altitude_mode(g) });
+                        shapes.push(Shape::Point {
+                            name: name.clone(),
+                            lat,
+                            lon,
+                            alt,
+                            altitude_mode: altitude_mode(g),
+                        });
                     }
                 }
                 _ => {}
@@ -176,7 +194,11 @@ fn alts(points: &[[f64; 3]]) -> Vec<f64> {
 fn parse_tuple(t: &str) -> [f64; 3] {
     let v: Vec<f64> = t.split(',').map(|v| v.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
     let get = |i: usize| v.get(i).copied();
-    [get(0).unwrap_or(f64::NAN), get(1).unwrap_or(f64::NAN), get(2).filter(|a| a.is_finite()).unwrap_or(0.0)]
+    [
+        get(0).unwrap_or(f64::NAN),
+        get(1).unwrap_or(f64::NAN),
+        get(2).filter(|a| a.is_finite()).unwrap_or(0.0),
+    ]
 }
 
 /// KML rings repeat the first point at the end; a fence polygon doesn't.
@@ -217,7 +239,10 @@ fn polygon(ring: &[(f64, f64)]) -> String {
     if let Some(&first) = ring.first() {
         closed.push(first);
     }
-    format!("<Polygon><outerBoundaryIs><LinearRing><coordinates>{}</coordinates></LinearRing></outerBoundaryIs></Polygon>", coords(&closed))
+    format!(
+        "<Polygon><outerBoundaryIs><LinearRing><coordinates>{}</coordinates></LinearRing></outerBoundaryIs></Polygon>",
+        coords(&closed)
+    )
 }
 
 /// A circle as a 72-sided ring (KML has no circle), on a flat local frame (fine for a fence).
@@ -226,7 +251,10 @@ fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<(f64, f64)> {
     (0..72)
         .map(|k| {
             let a = (k as f64) * 5.0_f64.to_radians();
-            (lat + radius_m * a.cos() / M_PER_DEG, lon + radius_m * a.sin() / (M_PER_DEG * lat.to_radians().cos()))
+            (
+                lat + radius_m * a.cos() / M_PER_DEG,
+                lon + radius_m * a.sin() / (M_PER_DEG * lat.to_radians().cos()),
+            )
         })
         .collect()
 }
@@ -239,14 +267,20 @@ pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n");
     out += &format!("<name>{}</name>\n", esc(name));
     for (id, color) in [("mission", "ff00ffff"), ("fence", "ff00ff00"), ("exclusion", "ff0000ff"), ("rally", "ffff00ff")] {
-        out += &format!("<Style id=\"{id}\"><LineStyle><color>{color}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle><IconStyle><color>{color}</color></IconStyle></Style>\n");
+        out += &format!(
+            "<Style id=\"{id}\"><LineStyle><color>{color}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle><IconStyle><color>{color}</color></IconStyle></Style>\n"
+        );
     }
 
     out += "<Folder><name>Mission</name>\n";
     let mut path = Vec::new();
     if let Some(h) = &plan.home {
         path.push((h.item.x, h.item.y));
-        out += &placemark("Home", "mission", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(h.item.x, h.item.y)])));
+        out += &placemark(
+            "Home",
+            "mission",
+            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(h.item.x, h.item.y)])),
+        );
     }
     for (i, r) in plan.mission.iter().enumerate() {
         if !positional(&r.item) {
@@ -254,37 +288,59 @@ pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
         }
         path.push((r.item.x, r.item.y));
         let label = command(r.item.command).map(|c| c.name).unwrap_or("item");
-        out += &placemark(&format!("{} {label}", i + 1), "mission", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])));
+        out += &placemark(
+            &format!("{} {label}", i + 1),
+            "mission",
+            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])),
+        );
     }
     if path.len() > 1 {
-        out += &placemark("Path", "mission", &format!("<LineString><tessellate>1</tessellate><coordinates>{}</coordinates></LineString>", coords(&path)));
+        out += &placemark(
+            "Path",
+            "mission",
+            &format!(
+                "<LineString><tessellate>1</tessellate><coordinates>{}</coordinates></LineString>",
+                coords(&path)
+            ),
+        );
     }
     out += "</Folder>\n<Folder><name>Fence</name>\n";
     let f: Vec<&crate::MissionItem> = plan.fence.iter().map(|r| &r.item).collect();
     let mut i = 0;
-    while i < f.len() {
-        let it = f[i];
+    while let Some(&it) = f.get(i) {
         let style = if matches!(it.command, 5002 | 5004) { "exclusion" } else { "fence" };
         match it.command {
             5001 | 5002 => {
                 let n = (it.param1 as usize).max(1);
-                let ring: Vec<(f64, f64)> = f[i..].iter().take(n).take_while(|v| v.command == it.command).map(|v| (v.x, v.y)).collect();
+                let ring: Vec<(f64, f64)> = f.iter().skip(i).take(n).take_while(|v| v.command == it.command).map(|v| (v.x, v.y)).collect();
                 i += ring.len().max(1);
                 out += &placemark(if style == "fence" { "Inclusion polygon" } else { "Exclusion polygon" }, style, &polygon(&ring));
             }
             5003 | 5004 => {
                 i += 1;
-                out += &placemark(if style == "fence" { "Inclusion circle" } else { "Exclusion circle" }, style, &polygon(&circle(it.x, it.y, it.param1)));
+                out += &placemark(
+                    if style == "fence" { "Inclusion circle" } else { "Exclusion circle" },
+                    style,
+                    &polygon(&circle(it.x, it.y, it.param1)),
+                );
             }
             _ => {
                 i += 1;
-                out += &placemark("Return point", "fence", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(it.x, it.y)])));
+                out += &placemark(
+                    "Return point",
+                    "fence",
+                    &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(it.x, it.y)])),
+                );
             }
         }
     }
     out += "</Folder>\n<Folder><name>Rally points</name>\n";
     for (k, r) in plan.rally.iter().enumerate() {
-        out += &placemark(&format!("Rally {}", k + 1), "rally", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])));
+        out += &placemark(
+            &format!("Rally {}", k + 1),
+            "rally",
+            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])),
+        );
     }
     out += "</Folder>\n</Document>\n</kml>\n";
     out
@@ -297,20 +353,50 @@ mod tests {
     #[test]
     fn a_written_plan_reads_back_as_kml() {
         use crate::missionfile::{PlanFile, PlanRow};
-        let it = |command: u16, p1: f64, x: f64, y: f64| PlanRow::plain(crate::MissionItem { command, frame: 0, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x, y, z: 0.0, autocontinue: true });
+        let it = |command: u16, p1: f64, x: f64, y: f64| {
+            PlanRow::plain(crate::MissionItem {
+                command,
+                frame: 0,
+                param1: p1,
+                param2: 0.0,
+                param3: 0.0,
+                param4: 0.0,
+                x,
+                y,
+                z: 0.0,
+                autocontinue: true,
+            })
+        };
         let plan = PlanFile {
             home: Some(it(16, 0.0, 40.0, -87.0)),
             mission: vec![it(16, 0.0, 40.1, -87.0), it(178, 0.0, 0.0, 0.0), it(16, 0.0, 40.2, -87.0)],
-            fence: vec![it(5001, 3.0, 40.0, -87.1), it(5001, 3.0, 40.3, -87.1), it(5001, 3.0, 40.3, -86.9), it(5004, 50.0, 40.1, -87.0)],
+            fence: vec![
+                it(5001, 3.0, 40.0, -87.1),
+                it(5001, 3.0, 40.3, -87.1),
+                it(5001, 3.0, 40.3, -86.9),
+                it(5004, 50.0, 40.1, -87.0),
+            ],
             rally: vec![it(5100, 0.0, 40.05, -87.05)],
             ..Default::default()
         };
         let text = write(&plan, "Field <3> & co");
         assert!(text.contains("<name>Field &lt;3&gt; &amp; co</name>"));
         let shapes = parse(&text).unwrap();
-        let lines: Vec<_> = shapes.iter().filter_map(|s| match s { Shape::Line { points, .. } => Some(points.len()), _ => None }).collect();
+        let lines: Vec<_> = shapes
+            .iter()
+            .filter_map(|s| match s {
+                Shape::Line { points, .. } => Some(points.len()),
+                _ => None,
+            })
+            .collect();
         assert_eq!(lines, [3]); // home + the two waypoints; DO_CHANGE_SPEED has no place
-        let polys: Vec<_> = shapes.iter().filter_map(|s| match s { Shape::Polygon { outer, .. } => Some(outer.len()), _ => None }).collect();
+        let polys: Vec<_> = shapes
+            .iter()
+            .filter_map(|s| match s {
+                Shape::Polygon { outer, .. } => Some(outer.len()),
+                _ => None,
+            })
+            .collect();
         assert_eq!(polys, [3, 72]);
         let points = shapes.iter().filter(|s| matches!(s, Shape::Point { .. })).count();
         assert_eq!(points, 1 + 2 + 1); // home, two waypoints, a rally point
@@ -327,7 +413,17 @@ mod tests {
     #[test]
     fn reads_google_earth_polygon_and_point() {
         let shapes = parse(SAMPLE).unwrap();
-        let Shape::Polygon { name, outer, holes, outer_alts, altitude_mode, .. } = &shapes[0] else { panic!("{shapes:?}") };
+        let Shape::Polygon {
+            name,
+            outer,
+            holes,
+            outer_alts,
+            altitude_mode,
+            ..
+        } = &shapes[0]
+        else {
+            panic!("{shapes:?}")
+        };
         assert_eq!(name, "Stadium");
         assert_eq!(outer.len(), 4, "closing point removed");
         assert_eq!(outer[0], [41.86175524928638, -87.6090877829796], "lat, lon order");
@@ -336,7 +432,13 @@ mod tests {
         assert_eq!(*altitude_mode, AltitudeMode::ClampToGround, "KML's default");
         assert_eq!(
             shapes[1],
-            Shape::Point { name: "Pin".into(), lat: 41.86, lon: -87.6, alt: 12.0, altitude_mode: AltitudeMode::ClampToGround }
+            Shape::Point {
+                name: "Pin".into(),
+                lat: 41.86,
+                lon: -87.6,
+                alt: 12.0,
+                altitude_mode: AltitudeMode::ClampToGround
+            }
         );
     }
 
@@ -351,14 +453,29 @@ mod tests {
   <Placemark><name>Flat</name><LineString><coordinates>-87.60,41.86 -87.61,41.87</coordinates></LineString></Placemark>
 </Document></kml>"#;
         let shapes = parse(kml).unwrap();
-        let Shape::Line { alts, altitude_mode, points, .. } = &shapes[0] else { panic!("{shapes:?}") };
+        let Shape::Line {
+            alts, altitude_mode, points, ..
+        } = &shapes[0]
+        else {
+            panic!("{shapes:?}")
+        };
         assert_eq!((alts.clone(), *altitude_mode), (vec![100.0, 150.0], AltitudeMode::RelativeToGround));
         assert_eq!(points[1], [41.87, -87.61]);
-        let Shape::Polygon { outer_alts, altitude_mode, .. } = &shapes[1] else { panic!("{shapes:?}") };
+        let Shape::Polygon { outer_alts, altitude_mode, .. } = &shapes[1] else {
+            panic!("{shapes:?}")
+        };
         assert_eq!((outer_alts.clone(), *altitude_mode), (vec![500.0, 510.0, 520.0], AltitudeMode::Absolute));
-        let Shape::Point { altitude_mode, alt, .. } = &shapes[2] else { panic!("{shapes:?}") };
-        assert_eq!((*alt, *altitude_mode), (3.0, AltitudeMode::RelativeToGround), "sea floor modes read as ground on land");
-        let Shape::Line { alts, altitude_mode, .. } = &shapes[3] else { panic!("{shapes:?}") };
+        let Shape::Point { altitude_mode, alt, .. } = &shapes[2] else {
+            panic!("{shapes:?}")
+        };
+        assert_eq!(
+            (*alt, *altitude_mode),
+            (3.0, AltitudeMode::RelativeToGround),
+            "sea floor modes read as ground on land"
+        );
+        let Shape::Line { alts, altitude_mode, .. } = &shapes[3] else {
+            panic!("{shapes:?}")
+        };
         assert_eq!((alts.clone(), *altitude_mode), (vec![0.0, 0.0], AltitudeMode::ClampToGround));
     }
 
@@ -369,7 +486,9 @@ mod tests {
   <innerBoundaryIs><LinearRing><coordinates>0.2,0.1,300 0.5,0.1,310 0.5,0.4,320 0.2,0.1,300</coordinates></LinearRing></innerBoundaryIs>
 </Polygon></Placemark></kml>"#;
         let shapes = parse(kml).unwrap();
-        let Shape::Polygon { holes, hole_alts, .. } = &shapes[0] else { panic!("{shapes:?}") };
+        let Shape::Polygon { holes, hole_alts, .. } = &shapes[0] else {
+            panic!("{shapes:?}")
+        };
         assert_eq!(holes[0].len(), 3);
         assert_eq!(hole_alts, &vec![vec![300.0, 310.0, 320.0]]);
     }
@@ -388,11 +507,25 @@ mod tests {
     #[test]
     fn a_stored_shape_without_altitudes_is_on_the_ground() {
         let s: Shape = serde_json::from_str(r#"{"type":"polygon","name":"A","outer":[[1,2],[1,3],[2,3]],"holes":[]}"#).unwrap();
-        let Shape::Polygon { outer_alts, hole_alts, altitude_mode, .. } = s else { panic!() };
+        let Shape::Polygon {
+            outer_alts,
+            hole_alts,
+            altitude_mode,
+            ..
+        } = s
+        else {
+            panic!()
+        };
         assert!(outer_alts.is_empty() && hole_alts.is_empty());
         assert_eq!(altitude_mode, AltitudeMode::ClampToGround);
         let s: Shape = serde_json::from_str(r#"{"type":"line","name":"L","points":[[1,2],[1,3]]}"#).unwrap();
-        assert!(matches!(s, Shape::Line { altitude_mode: AltitudeMode::ClampToGround, .. }));
+        assert!(matches!(
+            s,
+            Shape::Line {
+                altitude_mode: AltitudeMode::ClampToGround,
+                ..
+            }
+        ));
     }
 
     #[test]

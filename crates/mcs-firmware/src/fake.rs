@@ -78,7 +78,7 @@ impl FakeBootloader {
 
     /// Whether the board would start its firmware now (no blank first word).
     pub fn bootable(&self) -> bool {
-        self.flash[..4] != [0xFF; 4]
+        !self.flash.starts_with(&[0xFF; 4])
     }
 
     fn reply(&mut self, status: u8) {
@@ -102,7 +102,7 @@ impl FakeBootloader {
         }
         let msg: Vec<u8> = self.input.drain(..need).collect();
         self.commands.push(cmd);
-        let eoc_ok = *msg.last().unwrap() == 0x20;
+        let eoc_ok = msg.last() == Some(&0x20);
         match cmd {
             _ if need > 1 && !eoc_ok => self.reply(0x13),
             0x21 => {
@@ -110,7 +110,7 @@ impl FakeBootloader {
                 self.reply(0x10);
             }
             0x22 => {
-                let v = match msg[1] {
+                let v = match msg.get(1).copied().unwrap_or_default() {
                     1 => Some(self.bl_rev),
                     2 => Some(self.board_id),
                     3 => Some(self.board_rev),
@@ -135,7 +135,7 @@ impl FakeBootloader {
                     self.reply(0x13);
                 } else if self.fail_erase {
                     let half = self.flash.len() / 2;
-                    self.flash[..half].fill(0xFF);
+                    self.flash.iter_mut().take(half).for_each(|b| *b = 0xFF);
                     self.erased = true;
                     self.reply(0x11);
                 } else {
@@ -147,7 +147,7 @@ impl FakeBootloader {
                 }
             }
             0x27 => {
-                let data = &msg[2..msg.len() - 1];
+                let data = msg.get(2..msg.len() - 1).unwrap_or_default();
                 if data.len() % 4 != 0 || self.address + data.len() > self.flash.len() {
                     self.reply(0x13);
                     return true;
@@ -158,10 +158,10 @@ impl FakeBootloader {
                 }
                 for (i, &b) in data.iter().enumerate() {
                     let a = self.address + i;
-                    if a < LEAD {
-                        self.lead.get_or_insert([0xFF; LEAD])[a] = b;
-                    } else {
-                        self.flash[a] &= b;
+                    if let Some(lead) = self.lead.get_or_insert([0xFF; LEAD]).get_mut(a) {
+                        *lead = b;
+                    } else if let Some(flash) = self.flash.get_mut(a) {
+                        *flash &= b;
                     }
                 }
                 self.address += data.len();
@@ -169,20 +169,20 @@ impl FakeBootloader {
                 self.reply(0x10);
             }
             0x29 => {
-                if let Some(a) = self.flip_bit_at.take() {
-                    self.flash[a] ^= 0x01;
+                if let Some(b) = self.flip_bit_at.take().and_then(|a| self.flash.get_mut(a)) {
+                    *b ^= 0x01;
                 }
                 let mut view = self.flash.clone();
                 if let Some(lead) = self.lead {
-                    view[..LEAD].copy_from_slice(&lead);
+                    view.iter_mut().zip(lead).for_each(|(b, lead)| *b = lead);
                 }
                 self.output.extend(crc::update(0, &view).to_le_bytes());
                 self.reply(0x10);
             }
             0x30 => {
                 if let Some(lead) = self.lead.take() {
-                    for (a, b) in lead.iter().enumerate() {
-                        self.flash[a] &= b;
+                    for (b, lead) in self.flash.iter_mut().zip(lead) {
+                        *b &= lead;
                     }
                 }
                 self.reply(0x10);
@@ -221,8 +221,8 @@ impl io::Read for FakeBootloader {
             .into());
         }
         let n = buf.len().min(self.output.len());
-        for b in buf.iter_mut().take(n) {
-            *b = self.output.pop_front().unwrap();
+        for (b, out) in buf.iter_mut().zip(self.output.drain(..n)) {
+            *b = out;
         }
         Ok(n)
     }

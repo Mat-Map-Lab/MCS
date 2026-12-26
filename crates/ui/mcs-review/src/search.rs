@@ -64,10 +64,9 @@ const GAP_START: i32 = 2;
 /// Can't be.
 const NONE: i32 = i32::MIN / 2;
 
-/// What a letter is worth where it stands.
-fn bonus_at(s: &[u8], j: usize) -> i32 {
-    let Some(p) = j.checked_sub(1).map(|i| s[i]) else { return FIRST_CHAR };
-    let c = s[j];
+/// What the letter `c` is worth after `p`.
+fn bonus(p: Option<u8>, c: u8) -> i32 {
+    let Some(p) = p else { return FIRST_CHAR };
     if !p.is_ascii_alphanumeric() {
         BOUNDARY
     } else if p.is_ascii_lowercase() && c.is_ascii_uppercase() {
@@ -94,22 +93,24 @@ fn fuzzy(p: &str, s: &str) -> f64 {
         now.fill(NONE);
         // Best of before[k] + k over k <= j - 2 (a gap before j costs GAP_START and its length).
         let mut run = NONE;
-        for j in i..m {
-            if j >= 2 && i > 0 {
-                run = run.max(before[j - 2] + (j - 2) as i32);
-            }
-            if s[j].to_ascii_lowercase() != *letter {
+        // before[j - 2], before[j - 1] and s[j - 1].
+        let (mut two_back, mut back, mut last) = (NONE, NONE, None);
+        for (j, (c, (old, new))) in (0..).zip(s.iter().zip(before.iter().zip(&mut now))) {
+            run = run.max(two_back + j - 2);
+            let together = back + CONSECUTIVE;
+            (two_back, back) = (back, *old);
+            let p = last.replace(*c);
+            if c.to_ascii_lowercase() != *letter {
                 continue;
             }
-            let here = MATCH + bonus_at(s, j);
+            let here = MATCH + bonus(p, *c);
             if i == 0 {
-                now[j] = here;
+                *new = here;
                 continue;
             }
-            let together = if j > 0 { before[j - 1] + CONSECUTIVE } else { NONE };
-            let best = together.max(run - j as i32 - GAP_START + 1);
+            let best = together.max(run - j - GAP_START + 1);
             if best > NONE / 2 {
-                now[j] = best + here;
+                *new = best + here;
             }
         }
         std::mem::swap(&mut before, &mut now);
@@ -131,21 +132,30 @@ fn like(a: &str, b: &str, most: usize) -> bool {
     }
     let mut two_before: Vec<usize> = Vec::new();
     let mut before: Vec<usize> = (0..=b.len()).collect();
-    for i in 1..=a.len() {
-        let mut now = vec![i; b.len() + 1];
-        for j in 1..=b.len() {
-            let change = usize::from(a[i - 1] != b[j - 1]);
-            now[j] = (before[j] + 1).min(now[j - 1] + 1).min(before[j - 1] + change);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                now[j] = now[j].min(two_before[j - 2] + 1);
+    let mut last_x = None;
+    for (i, x) in (1..).zip(a) {
+        let mut now = Vec::with_capacity(before.len());
+        now.push(i);
+        let mut left = i;
+        // The letter of `b` before this one, and the edits up to before it two rows up.
+        let mut older = two_before.iter();
+        let mut swap: Option<(&u8, usize)> = None;
+        for (y, (diagonal, up)) in b.iter().zip(before.iter().zip(before.iter().skip(1))) {
+            let change = usize::from(x != y);
+            left = (up + 1).min(left + 1).min(diagonal + change);
+            if let Some((_, edits)) = swap.filter(|s| x == s.0 && last_x == Some(y)) {
+                left = left.min(edits + 1);
             }
+            swap = older.next().map(|edits| (y, *edits));
+            now.push(left);
         }
-        if now[1..].iter().all(|d| *d > most) {
+        if now.iter().skip(1).all(|d| *d > most) {
             return false;
         }
+        last_x = Some(x);
         two_before = std::mem::replace(&mut before, now);
     }
-    before[b.len()] <= most
+    before.last().is_some_and(|d| *d <= most)
 }
 
 fn typos(letters: usize) -> usize {

@@ -66,7 +66,7 @@ fn name(id: &str) -> String {
 fn when(p: &Preset) -> String {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let t = from_unix_local((p.saved_at.max(0.0) / 1000.0) as u64);
-    let month = MONTHS[usize::from(t.month.clamp(1, 12)) - 1];
+    let month = MONTHS.get(usize::from(t.month.clamp(1, 12)) - 1).unwrap_or(&"?");
     format!("{month} {}, {:02}:{:02}", t.day, t.hour, t.minute)
 }
 

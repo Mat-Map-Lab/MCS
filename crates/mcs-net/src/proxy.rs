@@ -83,7 +83,11 @@ pub(crate) fn pick_proxy(list: &str, https: bool) -> Option<String> {
     let entries: Vec<&str> = list.split([';', ' ', '\t']).map(str::trim).filter(|e| !e.is_empty()).collect();
     let chosen = entries
         .iter()
-        .find_map(|e| e.to_ascii_lowercase().starts_with(want).then(|| &e[want.len()..]))
+        .find_map(|e| {
+            e.split_at_checked(want.len())
+                .filter(|(scheme, _)| scheme.eq_ignore_ascii_case(want))
+                .map(|(_, proxy)| proxy)
+        })
         .or_else(|| entries.iter().find(|e| !e.contains('=')).copied())?;
     let chosen = chosen.trim();
     (!chosen.is_empty()).then(|| {
@@ -115,7 +119,8 @@ fn glob(pattern: &str, text: &str) -> bool {
     match pattern.split_once('*') {
         None => pattern == text,
         Some((head, rest)) => {
-            text.starts_with(head) && (0..=text.len() - head.len()).any(|i| text.is_char_boundary(head.len() + i) && glob(rest, &text[head.len() + i..]))
+            let Some(text) = text.strip_prefix(head) else { return false };
+            (0..=text.len()).filter_map(|i| text.get(i..)).any(|text| glob(rest, text))
         }
     }
 }

@@ -140,9 +140,15 @@ struct Jet4 {
     h: Sym4,
 }
 
-/// The symmetric matrix whose upper triangle is `f(i, j)`, i ≤ j.
-fn sym(f: impl Fn(usize, usize) -> f64) -> Sym4 {
-    std::array::from_fn(|i| std::array::from_fn(|j| f(i.min(j), i.max(j))))
+/// Two lists of four, item by item.
+fn zip4<A, B, T>(a: [A; 4], b: [B; 4], f: impl Fn(A, B) -> T) -> [T; 4] {
+    let ([a0, a1, a2, a3], [b0, b1, b2, b3]) = (a, b);
+    [f(a0, b0), f(a1, b1), f(a2, b2), f(a3, b3)]
+}
+
+/// The symmetric matrix with this one's upper triangle.
+fn sym([[a, b, c, d], [_, e, f, g], [_, _, h, i], [_, _, _, j]]: Sym4) -> Sym4 {
+    [[a, b, c, d], [b, e, f, g], [c, f, h, i], [d, g, i, j]]
 }
 
 /// Great-circle distance (m).
@@ -180,7 +186,7 @@ fn distance_jet([p1, l1, p2, l2]: [f64; 4], hess: bool) -> Jet4 {
             [0.0, 0.0, pp, -lp],
             [0.0, 0.0, 0.0, ll],
         ];
-        jet.h = sym(|i, j| d2 * ga[i] * ga[j] + d1 * ha[i][j]);
+        jet.h = sym(zip4(ga, ha, |gi, row| zip4(ga, row, |gj, h| d2 * gi * gj + d1 * h)));
     }
     jet
 }
@@ -211,8 +217,8 @@ fn east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
             [0.0, 0.0, pp, -lp],
             [0.0, 0.0, 0.0, ll],
         ];
-        y.h = sym(|i, j| hy[i][j]);
-        x.h = sym(|i, j| hx[i][j]);
+        y.h = sym(hy);
+        x.h = sym(hx);
     }
     (y, x)
 }
@@ -229,12 +235,14 @@ fn bearing_jet(at: [f64; 4], hess: bool) -> Jet4 {
     if q.is_nan() || q <= 1e-30 {
         return jet;
     }
-    let g: [f64; 4] = std::array::from_fn(|i| (x.v * y.g[i] - y.v * x.g[i]) / q);
+    let g = zip4(y.g, x.g, |yg, xg| (x.v * yg - y.v * xg) / q);
     jet.g = g;
     if hess {
         // Half of the derivative of q, over q. (The antisymmetric parts of ∂²atan2 cancel.)
-        let dq: [f64; 4] = std::array::from_fn(|i| (x.v * x.g[i] + y.v * y.g[i]) / q);
-        jet.h = sym(|i, j| (x.v * y.h[i][j] - y.v * x.h[i][j]) / q - g[i] * dq[j] - g[j] * dq[i]);
+        let slopes = zip4(y.g, x.g, |yg, xg| (x.v * xg + y.v * yg) / q);
+        let slopes = zip4(g, slopes, |g, dq| (g, dq));
+        let curves = zip4(y.h, x.h, |yh, xh| zip4(yh, xh, |yh, xh| (x.v * yh - y.v * xh) / q));
+        jet.h = sym(zip4(slopes, curves, |(gi, dqi), row| zip4(slopes, row, |(gj, dqj), h| h - gi * dqj - gj * dqi)));
     }
     jet
 }
@@ -247,11 +255,11 @@ fn cross_track_jet(at: [f64; 4], bearing: f64, hess: bool) -> Jet4 {
     let mix = |y: f64, x: f64| R * (y * c - x * s);
     let mut jet = Jet4 {
         v: mix(y.v, x.v),
-        g: std::array::from_fn(|i| mix(y.g[i], x.g[i])),
+        g: zip4(y.g, x.g, mix),
         h: y.h,
     };
     if hess {
-        jet.h = sym(|i, j| mix(y.h[i][j], x.h[i][j]));
+        jet.h = zip4(y.h, x.h, |yh, xh| zip4(yh, xh, mix));
     }
     jet
 }
@@ -322,14 +330,20 @@ struct Jet6 {
 }
 
 impl Constraint {
-    /// What it is between.
-    fn ends(&self, at: impl Fn(usize) -> Pos) -> (Pos, Pos) {
-        (self.hold.origin().unwrap_or_else(|| at(self.b - 1)), at(self.b))
+    /// The points of its leg: point `b`, and the one before it (`b` again for the first).
+    fn nodes<'n, 'p>(&self, nodes: &'n [Node<'p>]) -> Option<(&'n Node<'p>, &'n Node<'p>)> {
+        Some((nodes.get(self.b.saturating_sub(1))?, nodes.get(self.b)?))
     }
 
-    /// The first of its six unknowns: a point's own has only that point's.
-    fn first(&self) -> usize {
-        if self.hold.origin().is_some() { 3 } else { 0 }
+    /// What it is between.
+    fn ends(&self, nodes: &[Node]) -> Option<(Pos, Pos)> {
+        let (a, b) = self.nodes(nodes)?;
+        Some((self.hold.origin().unwrap_or_else(|| a.at()), b.at()))
+    }
+
+    /// On point `b` alone: it has only that point's unknowns.
+    fn own(&self) -> bool {
+        self.hold.origin().is_some()
     }
 }
 
@@ -427,19 +441,17 @@ impl Hold {
             }
         };
         // Which angle each unknown moves, and by how much per meter.
-        let moves = [(0, 1, 1.0 / (R * cos.0)), (1, 0, 1.0 / R), (3, 3, 1.0 / (R * cos.1)), (4, 2, 1.0 / R)];
+        let (e1, e2, n) = (1.0 / (R * cos.0), 1.0 / (R * cos.1), 1.0 / R);
+        let [lat1, lon1, lat2, lon2] = jet.g;
         let mut out = Jet6 {
             v,
-            g: [0.0, 0.0, -dz, 0.0, 0.0, dz],
+            g: [k * lon1 * e1, k * lat1 * n, -dz, k * lon2 * e2, k * lat2 * n, dz],
             h: [[0.0; 6]; 6],
         };
-        for (i, ai, si) in moves {
-            out.g[i] = k * jet.g[ai] * si;
-            if hess {
-                for (j, aj, sj) in moves {
-                    out.h[i][j] = k * jet.h[ai][aj] * si * sj;
-                }
-            }
+        if hess {
+            let row = |[lat1, lon1, lat2, lon2]: [f64; 4], s: f64| [k * lon1 * s * e1, k * lat1 * s * n, 0.0, k * lon2 * s * e2, k * lat2 * s * n, 0.0];
+            let [lat1, lon1, lat2, lon2] = jet.h;
+            out.h = [row(lon1, e1), row(lat1, n), [0.0; 6], row(lon2, e2), row(lat2, n), [0.0; 6]];
         }
         out
     }
@@ -480,7 +492,6 @@ fn solve_once(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ho
 }
 
 fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exact_drag: bool, hold: &[usize]) -> Attempt {
-    let n = points.len();
     let refused = || {
         let points = points.iter().map(|p| (p.lat, p.lon, p.alt)).collect();
         (
@@ -493,6 +504,85 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             Vec::new(),
         )
     };
+    try_solve(points, home_alt, edit, exact_drag, hold).unwrap_or_else(refused)
+}
+
+/// One of a point's three unknowns.
+#[derive(Clone, Copy)]
+struct Unknown {
+    /// Meters from where the point is now.
+    x: f64,
+    /// Where it is pulled to, and how hard.
+    x0: f64,
+    w: f64,
+    fixed: bool,
+    /// Its row in the system; None: not solved for.
+    row: Option<usize>,
+}
+
+/// A point while it is solved.
+struct Node<'p> {
+    q: &'p SolvePoint,
+    /// Cosine of the latitude its east meters are measured at.
+    cos: f64,
+    /// East, north, up.
+    u: [Unknown; 3],
+    /// A lock is on the leg to it.
+    linked: bool,
+    reached: bool,
+}
+
+impl<'p> Node<'p> {
+    fn new(q: &'p SolvePoint) -> Self {
+        let unknown = |fixed| Unknown {
+            x: 0.0,
+            x0: 0.0,
+            w: W_NORMAL,
+            fixed,
+            row: None,
+        };
+        let (pos, alt) = (
+            unknown(q.fixed || q.locks.contains(&LockAttr::Pos)),
+            unknown(q.fixed || q.locks.contains(&LockAttr::Alt)),
+        );
+        Node {
+            q,
+            cos: q.lat.to_radians().cos().max(1e-6),
+            u: [pos, pos, alt],
+            linked: false,
+            reached: false,
+        }
+    }
+
+    fn at(&self) -> Pos {
+        let [x, y, z] = self.u.map(|u| u.x);
+        (self.q.lat + y / M_PER_DEG, self.q.lon + x / (M_PER_DEG * self.cos), self.q.alt + z)
+    }
+
+    /// Meters east of and north of where it is now.
+    fn east(&self, lon: f64) -> f64 {
+        wrap180(lon - self.q.lon) * M_PER_DEG * self.cos
+    }
+
+    fn north(&self, lat: f64) -> f64 {
+        (lat - self.q.lat) * M_PER_DEG
+    }
+}
+
+/// A constraint in the system.
+struct Kept {
+    c: Constraint,
+    row: usize,
+    /// Its leg's six unknowns, those that are free: (row, weight).
+    vars: [Option<(usize, f64)>; 6],
+    cos: (f64, f64),
+    lambda: f64,
+    stiff: bool,
+}
+
+/// None: refused. So is anything that isn't where it should be: no edit is applied on a guess.
+fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exact_drag: bool, hold: &[usize]) -> Option<Attempt> {
+    let n = points.len();
     let (starts, finite) = match edit {
         SolveEdit::Drag { point, lat, lon } => (vec![*point], lat.is_finite() && lon.is_finite()),
         SolveEdit::Set { point, lat, lon, alt } => (vec![*point], [lat, lon, alt].into_iter().flatten().all(|v| v.is_finite())),
@@ -502,70 +592,56 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             to.iter().all(|(_, lat, lon)| lat.is_finite() && lon.is_finite()),
         ),
     };
-    let Some(&point) = starts.first().filter(|_| finite && starts.iter().all(|p| *p < n)) else {
-        return refused();
-    };
-    let has = |p: usize, l| points[p].locks.contains(&l);
+    let &point = starts.first().filter(|_| finite && starts.iter().all(|p| *p < n))?;
+    let has = |p: usize, l| points.get(p).is_some_and(|q| q.locks.contains(&l));
 
-    // ---- unknowns: x[3p] east, x[3p + 1] north, x[3p + 2] up (m, from where the point is now)
-    let cos: Vec<f64> = points.iter().map(|p| p.lat.to_radians().cos().max(1e-6)).collect();
-    let mut x = vec![0.0; 3 * n];
-    let mut x0 = vec![0.0; 3 * n];
-    let mut w = vec![W_NORMAL; 3 * n];
-    let mut fixed = vec![false; 3 * n];
-    for (p, q) in points.iter().enumerate() {
-        fixed[3 * p] = q.fixed || has(p, LockAttr::Pos);
-        fixed[3 * p + 1] = fixed[3 * p];
-        fixed[3 * p + 2] = q.fixed || has(p, LockAttr::Alt);
-    }
-    let at = |x: &[f64], p: usize| -> Pos {
-        let q = &points[p];
-        (q.lat + x[3 * p + 1] / M_PER_DEG, q.lon + x[3 * p] / (M_PER_DEG * cos[p]), q.alt + x[3 * p + 2])
-    };
-    let edited = &points[point];
-    let east = |lon: f64| wrap180(lon - edited.lon) * M_PER_DEG * cos[point];
-    let north = |lat: f64| (lat - edited.lat) * M_PER_DEG;
-    let e3 = 3 * point;
-    match *edit {
-        SolveEdit::Move(ref to) => {
-            for &(p, lat, lon) in to {
-                let v = 3 * p;
-                if !fixed[v] {
-                    w[v..v + 2].fill(W_TARGET);
-                    x0[v] = wrap180(lon - points[p].lon) * M_PER_DEG * cos[p];
-                    x0[v + 1] = (lat - points[p].lat) * M_PER_DEG;
-                    // Starting there: sent together, their locks hold already (a leg turned right
-                    // round would else be found the wrong way round, from where it is).
-                    (x[v], x[v + 1]) = (x0[v], x0[v + 1]);
-                }
-                w[v + 2] = W_CHEAP;
+    // ---- unknowns: each point's meters east, north and up from where it is now
+    let mut nodes: Vec<Node> = points.iter().map(Node::new).collect();
+    if let SolveEdit::Move(to) = edit {
+        for &(p, lat, lon) in to {
+            let node = nodes.get_mut(p)?;
+            let to = [node.east(lon), node.north(lat)];
+            let [x, y, up] = &mut node.u;
+            for (u, to) in [x, y].into_iter().zip(to).filter(|(u, _)| !u.fixed) {
+                (u.w, u.x0) = (W_TARGET, to);
+                // Starting there: sent together, their locks hold already (a leg turned right
+                // round would else be found the wrong way round, from where it is).
+                u.x = to;
             }
+            up.w = W_CHEAP;
         }
-        SolveEdit::Drag { lat, lon, .. } if !edited.fixed => {
+    }
+    let edited = nodes.get_mut(point)?;
+    match *edit {
+        SolveEdit::Move(_) | SolveEdit::Leg { .. } => {}
+        SolveEdit::Drag { lat, lon, .. } => {
+            let to = [edited.east(lon), edited.north(lat)];
+            let home = edited.q.fixed;
+            let [x, y, up] = &mut edited.u;
+            for (u, to) in [x, y].into_iter().zip(to) {
+                if home {
+                    // Held exactly where it was put, as typed values are.
+                    (u.fixed, u.x) = (true, to);
+                } else if u.fixed {
+                    continue;
+                } else if exact_drag {
+                    (u.fixed, u.x) = (true, to);
+                } else {
+                    (u.w, u.x0) = (W_TARGET, to);
+                }
+            }
             // On the cursor (or pulled hard toward it), but its own locks stay; its altitude gives
             // way first (a locked climb angle on a leg that got longer).
-            for (v, to) in [(e3, east(lon)), (e3 + 1, north(lat))] {
-                if fixed[v] {
-                    continue;
-                }
-                if exact_drag {
-                    (fixed[v], x[v]) = (true, to);
-                } else {
-                    (w[v], x0[v]) = (W_TARGET, to);
-                }
+            if !home {
+                up.w = W_CHEAP;
             }
-            w[e3 + 2] = W_CHEAP;
         }
-        SolveEdit::Leg { .. } => {}
-        // Typed values (and moving home): held exactly where they were put.
-        SolveEdit::Drag { lat, lon, .. } => {
-            (fixed[e3], x[e3]) = (true, east(lon));
-            (fixed[e3 + 1], x[e3 + 1]) = (true, north(lat));
-        }
+        // Typed values: held exactly where they were put.
         SolveEdit::Set { lat, lon, alt, .. } => {
-            for (v, to) in [(e3, lon.map(east)), (e3 + 1, lat.map(north)), (e3 + 2, alt.map(|z| z - edited.alt))] {
+            let to = [lon.map(|lon| edited.east(lon)), lat.map(|lat| edited.north(lat)), alt.map(|z| z - edited.q.alt)];
+            for (u, to) in edited.u.iter_mut().zip(to) {
                 if let Some(to) = to {
-                    (fixed[v], x[v]) = (true, to);
+                    (u.fixed, u.x) = (true, to);
                 }
             }
         }
@@ -577,24 +653,24 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
         let a = b.checked_sub(1)?;
         Some(Constraint {
             b,
-            hold: Hold::new(&points[a], points.get(b)?, attr, value, home_alt)?,
+            hold: Hold::new(points.get(a)?, points.get(b)?, attr, value, home_alt)?,
         })
     };
     let mut typed = None;
     if let SolveEdit::Leg { attr, value, .. } = *edit {
         typed = Some(attr);
-        let Some(c) = leg(point, attr, Some(value)) else { return refused() };
-        cons.push(c);
+        cons.push(leg(point, attr, Some(value))?);
         // A new bearing turns the leg: its length stays (the nearest point on the new bearing
         // would otherwise be near its start, shrinking the leg).
         if attr == LegAttr::Bearing && !has(point, LockAttr::Dist) {
             cons.extend(leg(point, LegAttr::Dist, None));
         }
         // What the edit should move: the far end of the leg.
+        let [x, y, up] = &mut nodes.get_mut(point)?.u;
         if attr == LegAttr::Aoc {
-            w[e3 + 2] = W_CHEAP;
+            up.w = W_CHEAP;
         } else {
-            w[e3..e3 + 2].fill(W_CHEAP);
+            (x.w, y.w) = (W_CHEAP, W_CHEAP);
         }
     }
     let is_typed = |p, attr| p == point && typed == Some(attr);
@@ -609,17 +685,18 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             }
         }
     }
-    for (p, l) in points.iter().enumerate().filter(|(_, q)| !q.fixed).filter_map(|(p, q)| Some((p, q.line?))) {
+    let on_line = nodes.iter().enumerate().filter(|(_, node)| !node.q.fixed);
+    for (p, node, l) in on_line.filter_map(|(p, node)| Some((p, node, node.q.line?))) {
         cons.push(Constraint { b: p, hold: Hold::Line(l) });
         // The path of the end it is nearer to where the edit puts it, for the whole solve: it never
         // jumps over the runway to the other one looking for an altitude.
         let to = match *edit {
             SolveEdit::Drag { point, lat, lon } if p == point && !has(p, LockAttr::Pos) => (lat, lon),
-            _ => (at(&x, p).0, at(&x, p).1),
+            _ => (node.at().0, node.at().1),
         };
-        let near = l.along(to) < l.split;
-        if let Some(path) = l.glide[usize::from(!near)] {
-            let dir = if near { 1.0 } else { -1.0 };
+        let [out, back] = l.glide;
+        let (path, dir) = if l.along(to) < l.split { (out, 1.0) } else { (back, -1.0) };
+        if let Some(path) = path {
             cons.push(Constraint {
                 b: p,
                 hold: Hold::Glide { line: l, path, dir },
@@ -631,31 +708,30 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
 
     // ---- only what the edit can reach: from its points along constraints, not through a point
     // that can't move at all. A lock between points not both reached has nothing to change here.
-    let mut linked = vec![false; n + 1]; // point b to the one before it
-    for c in cons.iter().filter(|c| c.first() == 0) {
-        linked[c.b] = true;
+    for c in cons.iter().filter(|c| !c.own()) {
+        nodes.get_mut(c.b)?.linked = true;
     }
-    let mut reached = vec![false; n];
     let mut queue = starts;
     if typed.is_some() {
-        queue.push(point - 1);
+        queue.push(point.checked_sub(1)?);
     }
     let begun = queue.len();
     let mut next = 0;
     while let Some(&p) = queue.get(next) {
-        let passes = next < begun || !fixed[3 * p..3 * p + 3].iter().all(|f| *f);
+        let node = nodes.get_mut(p)?;
+        let passes = next < begun || !node.u.iter().all(|u| u.fixed);
         next += 1;
-        if std::mem::replace(&mut reached[p], true) || !passes {
+        if std::mem::replace(&mut node.reached, true) || !passes {
             continue;
         }
-        if linked[p] {
-            queue.push(p - 1);
+        if node.linked {
+            queue.push(p.checked_sub(1)?);
         }
-        if linked[p + 1] {
+        if nodes.get(p + 1).is_some_and(|after| after.linked) {
             queue.push(p + 1);
         }
     }
-    cons.retain(|c| reached[c.b] && (c.first() > 0 || reached[c.b - 1]));
+    cons.retain(|c| c.nodes(&nodes).is_some_and(|(a, b)| b.reached && (c.own() || a.reached)));
     cons.sort_by_key(|c| c.b);
 
     // ---- Newton steps on the KKT system (with the Lagrangian's Hessian):
@@ -664,15 +740,11 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
     // The constraints' curvature (Σ λ ∇²c) matters: without it, pulling a point far beyond a
     // locked distance makes the steps swing ever wider around the circle instead of settling.
     // Rows go along the route, each constraint after its leg's end, which keeps the matrix banded.
-    const NONE: usize = usize::MAX;
-    let mut row_of = vec![NONE; 3 * n];
-    let mut free = Vec::new();
     let mut con_row = Vec::with_capacity(cons.len());
     let mut is_var = Vec::new();
-    for p in (0..n).filter(|p| reached[*p]) {
-        for v in (3 * p..3 * p + 3).filter(|v| !fixed[*v]) {
-            row_of[v] = is_var.len();
-            free.push(v);
+    for (p, node) in nodes.iter_mut().enumerate().filter(|(_, node)| node.reached) {
+        for u in node.u.iter_mut().filter(|u| !u.fixed) {
+            u.row = Some(is_var.len());
             is_var.push(true);
         }
         while cons.get(con_row.len()).is_some_and(|c| c.b == p) {
@@ -680,61 +752,71 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
             is_var.push(false);
         }
     }
-    // Each constraint's free unknowns: (row, place in the leg's six, weight).
-    let con_vars: Vec<Vec<(usize, usize, f64)>> = cons
-        .iter()
-        .map(|c| {
-            (c.first()..6)
-                .map(|k| (3 * c.b + k - 3, k))
-                .filter(|(v, _)| !fixed[*v])
-                .map(|(v, k)| (row_of[v], k, w[v]))
-                .collect()
+    if con_row.len() != cons.len() {
+        return None;
+    }
+    let keep = |(c, row): (Constraint, usize)| {
+        let (a, b) = c.nodes(&nodes)?;
+        let free = |u: Unknown| u.row.map(|r| (r, u.w));
+        let [e1, n1, u1] = if c.own() { [None; 3] } else { a.u.map(free) };
+        let [e2, n2, u2] = b.u.map(free);
+        Some(Kept {
+            row,
+            vars: [e1, n1, u1, e2, n2, u2],
+            cos: (a.cos, b.cos),
+            lambda: 0.0,
+            stiff: false,
+            c,
         })
-        .collect();
+    };
+    let mut cons: Vec<Kept> = cons.into_iter().zip(con_row).map(keep).collect::<Option<_>>()?;
     let mut first: Vec<usize> = (0..is_var.len()).collect();
-    for (row, vars) in con_row.iter().zip(&con_vars) {
-        let Some(&(start, ..)) = vars.first() else { continue };
-        for r in vars.iter().map(|v| v.0).chain([*row]) {
-            first[r] = first[r].min(start);
+    for k in &cons {
+        let rows = k.vars.iter().flatten().map(|v| v.0);
+        let Some(start) = rows.clone().next() else { continue };
+        for r in rows.chain([k.row]) {
+            let first = first.get_mut(r)?;
+            *first = (*first).min(start);
         }
     }
     let mut kkt = Banded::new(is_var, first);
 
-    let mut lambda = vec![0.0; cons.len()];
-    let mut stiff = vec![false; cons.len()];
-    let mut sol = vec![0.0; kkt.d.len()];
+    let mut sol = Vec::with_capacity(kkt.d.len());
     let mut last_damp = 0.0;
     // Exactly on the cursor when the locks can't allow it: the miss stops shrinking. Give up once
     // it hasn't halved in a while (the pull toward the cursor, which always has an answer, goes on).
     let (mut best, mut best_at, mut still) = (f64::INFINITY, 0, 0);
     for iter in 0..MAX_ITERS {
         kkt.clear();
-        for &v in &free {
-            kkt.add(row_of[v], row_of[v], w[v]);
-            kkt.rhs[row_of[v]] = -w[v] * (x[v] - x0[v]);
+        for u in nodes.iter().flat_map(|node| &node.u) {
+            let Some(r) = u.row else { continue };
+            kkt.add(r, r, u.w)?;
+            *kkt.rhs.get_mut(r)? = -u.w * (u.x - u.x0);
         }
         let mut worst: f64 = 0.0;
-        for (k, c) in cons.iter().enumerate() {
-            let (a, b) = c.ends(|p| at(&x, p));
-            let jet = c.hold.jet(a, b, (cos[c.b.saturating_sub(1)], cos[c.b]), lambda[k] != 0.0);
-            let row = con_row[k];
-            kkt.rhs[row] = if jet.v.is_finite() { -jet.v - EPS * lambda[k] } else { 0.0 };
+        for k in &mut cons {
+            let (a, b) = k.c.ends(&nodes)?;
+            let jet = k.c.hold.jet(a, b, k.cos, k.lambda != 0.0);
+            *kkt.rhs.get_mut(k.row)? = if jet.v.is_finite() { -jet.v - EPS * k.lambda } else { 0.0 };
             worst = worse(worst, jet.v);
-            kkt.add(row, row, -EPS);
+            kkt.add(k.row, k.row, -EPS)?;
             let mut reach = 0.0; // Σ g²/w: how much the free unknowns can change this constraint
-            for &(r, i, w) in &con_vars[k] {
-                kkt.add(row, r, jet.g[i]);
-                reach += jet.g[i] * jet.g[i] / w;
+            for (var, g) in k.vars.iter().zip(jet.g) {
+                let Some((r, w)) = *var else { continue };
+                kkt.add(k.row, r, g)?;
+                reach += g * g / w;
             }
             // A lock its free unknowns can't change (a distance whose only free unknown is a
             // latitude on an east-west leg): its multiplier is noise, so its curvature is left out.
-            stiff[k] = reach < 1e-12;
-            if lambda[k] == 0.0 || stiff[k] {
+            k.stiff = reach < 1e-12;
+            if k.lambda == 0.0 || k.stiff {
                 continue;
             }
-            for (n, &(ra, a, _)) in con_vars[k].iter().enumerate() {
-                for &(rb, b, _) in &con_vars[k][..=n] {
-                    kkt.add(ra, rb, lambda[k] * jet.h[a][b]);
+            for (n, (a, row)) in k.vars.iter().zip(jet.h).enumerate() {
+                let Some((ra, _)) = *a else { continue };
+                for (b, h) in k.vars.iter().zip(row).take(n + 1) {
+                    let Some((rb, _)) = *b else { continue };
+                    kkt.add(ra, rb, k.lambda * h)?;
                 }
             }
         }
@@ -742,35 +824,39 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
         // a shorter step downhill. From a tenth of what the last step needed, not from none each
         // time: the curvature changes little between steps.
         let mut damp = if last_damp >= 1e-2 { last_damp / 10.0 } else { 0.0 };
-        while !kkt.solve(damp, &mut sol) {
+        while kkt.solve(damp, &mut sol).is_none() {
             damp = if damp > 0.0 { damp * 10.0 } else { 1e-3 };
             if damp > 1e12 {
-                return refused();
+                return None;
             }
         }
         last_damp = damp;
-        if free.iter().any(|v| !sol[row_of[*v]].is_finite()) {
-            return refused();
+        let step_of = |u: &Unknown| u.row.map_or(Some(0.0), |r| sol.get(r).copied());
+        for u in nodes.iter().flat_map(|node| &node.u) {
+            if !step_of(u)?.is_finite() {
+                return None;
+            }
         }
         // No step changes a locked leg by more than half its length: far from the solution a full
         // step can overshoot onto the wrong side of a circle. Moving a whole chain is not limited
         // (one short leg in it would make a long drag crawl).
-        let step_of = |v: usize| if row_of[v] == NONE { 0.0 } else { sol[row_of[v]] };
         let mut scale: f64 = 1.0;
-        for c in cons.iter().filter(|c| c.first() == 0) {
-            let (a, b) = (3 * c.b - 3, 3 * c.b);
-            let rel = (step_of(b) - step_of(a)).hypot(step_of(b + 1) - step_of(a + 1));
+        for k in cons.iter().filter(|k| !k.c.own()) {
+            let (a, b) = k.c.nodes(&nodes)?;
+            let ([ae, an, _], [be, bn, _]) = (&a.u, &b.u);
+            let rel = (step_of(be)? - step_of(ae)?).hypot(step_of(bn)? - step_of(an)?);
             if rel > 0.0 {
-                scale = scale.min(0.5 * length(at(&x, c.b - 1), at(&x, c.b)).max(1.0) / rel);
+                scale = scale.min(0.5 * length(a.at(), b.at()).max(1.0) / rel);
             }
         }
         let mut step: f64 = 0.0;
-        for &v in &free {
-            step = step.max(sol[row_of[v]].abs());
-            x[v] += scale * sol[row_of[v]];
+        for u in nodes.iter_mut().flat_map(|node| &mut node.u).filter(|u| u.row.is_some()) {
+            let d = step_of(u)?;
+            step = step.max(d.abs());
+            u.x += scale * d;
         }
-        for (k, l) in lambda.iter_mut().enumerate() {
-            *l = if stiff[k] { 0.0 } else { sol[con_row[k]] };
+        for k in &mut cons {
+            k.lambda = if k.stiff { 0.0 } else { *sol.get(k.row)? };
         }
         // Done: the steps are nothing, and the locks hold. Steps of nothing that leave it missing
         // (a hard pull against rigid locks) won't get closer; whether it is close enough is
@@ -788,32 +874,32 @@ fn solve_with(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, ex
 
     // Sub-millimeter moves are left out: an edit changes only what it has to.
     let mut moved = Vec::new();
-    for (p, d) in x.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-        if d.iter().all(|d| d.abs() < 1e-3) {
-            d.fill(0.0);
+    for (p, node) in nodes.iter_mut().enumerate() {
+        if node.u.iter().all(|u| u.x.abs() < 1e-3) {
+            node.u.iter_mut().for_each(|u| u.x = 0.0);
         } else {
             moved.push(p);
         }
     }
     let mut residual = 0.0;
     let mut collapsed = Vec::new();
-    for c in &cons {
-        let (a, b) = c.ends(|p| at(&x, p));
+    for c in cons.iter().map(|k| &k.c) {
+        let (a, b) = c.ends(&nodes)?;
         residual = worse(residual, c.hold.miss(a, b));
         if c.hold.reach(a, b).is_some_and(|m| m < MIN_LEG_M) {
             collapsed.push(c.b);
         }
     }
     let ok = residual <= TOLERANCE_M && collapsed.is_empty();
-    (
+    Some((
         Solved {
-            points: (0..n).map(|p| at(&x, p)).collect(),
+            points: nodes.iter().map(Node::at).collect(),
             ok,
             residual,
             moved,
         },
         collapsed,
-    )
+    ))
 }
 
 /// The larger miss; one that can't be told is the worst.
@@ -823,7 +909,8 @@ fn worse(worst: f64, miss: f64) -> f64 {
 
 /// A symmetric system solved by LDLᵀ without pivoting: positive definite on the unknowns' rows and
 /// negative on the constraints', which makes that stable in any order. Lower triangle only, in a
-/// flat band; each row starts at its `first` column (the factor has nothing before it either).
+/// flat band; each row starts at its `first` column (the factor has nothing before it either). The
+/// last of a row's band + 1 cells is its diagonal. Its functions give None for a cell it doesn't have.
 struct Banded {
     is_var: Vec<bool>,
     first: Vec<usize>,
@@ -855,63 +942,69 @@ impl Banded {
         self.rhs.fill(0.0);
     }
 
-    /// Where row `i` has its column `j` (i − band ≤ j ≤ i).
-    fn at(&self, i: usize, j: usize) -> usize {
-        i * self.band + self.band + j
+    fn add(&mut self, i: usize, j: usize, v: f64) -> Option<()> {
+        if v.is_finite() {
+            // Row i's column j, i − band ≤ j ≤ i.
+            let (i, j) = (i.max(j), i.min(j));
+            *self.a.get_mut(i * self.band + self.band + j)? += v;
+        }
+        Some(())
     }
 
-    fn add(&mut self, i: usize, j: usize, v: f64) {
-        if v.is_finite() {
-            let at = self.at(i.max(j), i.min(j));
-            self.a[at] += v;
-        }
+    /// Row `i` of the factor, from column `first` up to its diagonal.
+    fn factor(&self, i: usize, first: usize) -> Option<&[f64]> {
+        let row = self.l.get(i * (self.band + 1)..)?;
+        row.get((self.band + first).checked_sub(i)?..self.band)
     }
 
     /// Solves into `out` with `damp` added to every unknown's diagonal (the same for all: they are
-    /// all meters). False when a pivot has the wrong sign: not positive definite, damp it more.
-    fn solve(&mut self, damp: f64, out: &mut [f64]) -> bool {
-        let n = self.d.len();
-        for i in 0..n {
-            let (first, row) = (self.first[i], self.at(i, 0));
-            let (above, own) = self.l.split_at_mut(i * (self.band + 1));
-            let skipped = above.len();
+    /// all meters). None when a pivot has the wrong sign: not positive definite, damp it more.
+    fn solve(&mut self, damp: f64, out: &mut Vec<f64>) -> Option<()> {
+        let band = self.band;
+        for (i, (&first, &is_var)) in self.first.iter().zip(&self.is_var).enumerate() {
+            let row = i * (band + 1);
+            let (above, own) = self.l.split_at_mut_checked(row)?;
+            let (a, own) = (self.a.get(row..row + band + 1)?, own.get_mut(..band + 1)?);
             for j in first..i {
-                let from = first.max(self.first[j]);
-                let other = j * self.band + self.band;
-                let dot: f64 = own[row + from - skipped..row + j - skipped]
-                    .iter()
-                    .zip(&above[other + from..other + j])
-                    .map(|(a, b)| a * b)
-                    .sum();
-                own[row + j - skipped] = self.a[row + j] - dot;
+                let at = (band + j).checked_sub(i)?;
+                let shared = j.checked_sub(first.max(*self.first.get(j)?))?;
+                let other = above.get(j * (band + 1)..)?.get(band.checked_sub(shared)?..band)?;
+                let (done, rest) = own.split_at_mut_checked(at)?;
+                let done = done.get(at.checked_sub(shared)?..)?;
+                let dot: f64 = done.iter().zip(other).map(|(a, b)| a * b).sum();
+                *rest.first_mut()? = *a.get(at)? - dot;
             }
-            let mut d = self.a[row + i] + if self.is_var[i] { damp } else { 0.0 };
-            for j in first..i {
-                let v = &mut own[row + j - skipped];
-                let l = *v / self.d[j];
+            let mut d = *a.last()? + if is_var { damp } else { 0.0 };
+            let own = own.get_mut((band + first).checked_sub(i)?..band)?;
+            for (v, dj) in own.iter_mut().zip(self.d.get(first..i)?) {
+                let l = *v / dj;
                 d -= *v * l;
                 *v = l;
             }
-            if d == 0.0 || d.is_nan() || (d > 0.0) != self.is_var[i] {
-                return false;
+            if d == 0.0 || d.is_nan() || (d > 0.0) != is_var {
+                return None;
             }
-            self.d[i] = d;
+            *self.d.get_mut(i)? = d;
         }
-        out.copy_from_slice(&self.rhs);
-        for i in 0..n {
-            for j in self.first[i]..i {
-                out[i] -= self.l[self.at(i, j)] * out[j];
+        out.clone_from(&self.rhs);
+        for (i, &first) in self.first.iter().enumerate() {
+            let (done, rest) = out.split_at_mut_checked(i)?;
+            let v = rest.first_mut()?;
+            for (l, o) in self.factor(i, first)?.iter().zip(done.get(first..)?) {
+                *v -= l * o;
             }
         }
         for (v, d) in out.iter_mut().zip(&self.d) {
             *v /= d;
         }
-        for i in (0..n).rev() {
-            for j in self.first[i]..i {
-                out[j] -= self.l[self.at(i, j)] * out[i];
+        for (i, &first) in self.first.iter().enumerate().rev() {
+            let (before, rest) = out.split_at_mut_checked(i)?;
+            let v = *rest.first()?;
+            for (l, o) in self.factor(i, first)?.iter().zip(before.get_mut(first..)?) {
+                *o -= l * v;
             }
         }
-        true
+        Some(())
     }
 }
 

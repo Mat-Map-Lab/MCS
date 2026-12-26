@@ -172,6 +172,7 @@ mod browser {
                 Ok((g, WaitTimeoutResult(())))
             }
             /// Never ends in a page: only a thread may ask for it, and there are none.
+            #[allow(clippy::panic)] // going on would hang the page: nothing can wake it
             pub fn wait<'a, T>(&self, _: MutexGuard<'a, T>) -> LockResult<MutexGuard<'a, T>> {
                 panic!("a wait without an end in the browser")
             }

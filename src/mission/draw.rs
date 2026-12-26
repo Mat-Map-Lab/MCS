@@ -149,7 +149,7 @@ enum P {
     Pins,
     Marks,
 }
-const PARTS: usize = 14;
+const PARTS: usize = P::Marks as usize + 1;
 
 #[derive(Default)]
 struct Part {
@@ -196,13 +196,13 @@ impl Floor<'_> {
 /// `line` with points between, for following the ground.
 fn denser(line: &[LatLon]) -> Vec<LatLon> {
     let mut out: Vec<LatLon> = line.first().copied().into_iter().collect();
-    for w in line.windows(2) {
-        let n = (distance_m(w[0], w[1]) / DRAPE_M).ceil().clamp(1.0, DRAPE_MOST) as usize;
+    for &[a, b] in line.array_windows() {
+        let n = (distance_m(a, b) / DRAPE_M).ceil().clamp(1.0, DRAPE_MOST) as usize;
         out.extend((1..n).map(|k| {
             let t = k as f64 / n as f64;
-            (w[0].0 + (w[1].0 - w[0].0) * t, w[0].1 + (w[1].1 - w[0].1) * t)
+            (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
         }));
-        out.push(w[1]);
+        out.push(b);
     }
     out
 }
@@ -394,8 +394,8 @@ impl PlanLayer {
         let found = a.los.found().filter(|_| self.show.los);
         if self.los_of.as_ref().map(Arc::as_ptr) != found.map(Arc::as_ptr) {
             self.los_of = found.cloned();
-            self.parts[P::Path as usize].of = None;
-            self.parts[P::Blocked as usize].of = None;
+            self.make_again(P::Path);
+            self.make_again(P::Blocked);
         }
         let path = key((g, self.emphasis[0], of(quiet[0], zoomed), theme.los_overlap));
         self.part(P::Path, path, &now, Self::path);
@@ -407,7 +407,7 @@ impl PlanLayer {
         let expected = a.expected.latest().filter(|_| self.show.expected);
         if self.expected_of.as_ref().map(Arc::as_ptr) != expected.as_ref().map(Arc::as_ptr) {
             self.expected_of = expected;
-            self.parts[P::Expected as usize].of = None;
+            self.make_again(P::Expected);
         }
         let in_units = [Quantity::Dist, Quantity::Speed].map(|q| units.format(q, 1000.0, 1));
         self.part(P::Expected, key((self.three_d, in_units)), &now, Self::expected);
@@ -419,15 +419,21 @@ impl PlanLayer {
         let ground = a.ground();
         if !self.marks_of.as_ref().is_some_and(|m| Arc::ptr_eq(m, &ground)) {
             self.marks_of = Some(ground);
-            self.parts[P::Marks as usize].of = None;
+            self.make_again(P::Marks);
         }
         self.part(P::Marks, key((all, mission)), &now, Self::marks);
         asked || self.parts.iter().any(|p| p.stale)
     }
 
+    fn make_again(&mut self, p: P) {
+        if let Some(part) = self.parts.get_mut(p as usize) {
+            part.of = None;
+        }
+    }
+
     /// Make a part again if it isn't `of` this.
     fn part(&mut self, p: P, of: u64, now: &Now, make: fn(&mut Self, &Now, &Floor) -> Vec<Track>) {
-        let part = &self.parts[p as usize];
+        let Some(part) = self.parts.get(p as usize) else { return };
         let start = Instant::now();
         if part.of == Some(of) && !(part.stale && part.rest.is_none_or(|t| t <= start)) {
             return;
@@ -439,13 +445,15 @@ impl PlanLayer {
         let tracks = make(self, now, &floor);
         // While the ground loads it changes in every frame: no more than a tenth of the time.
         let rest = (start.elapsed() * 10).max(Duration::from_millis(250));
-        self.parts[p as usize] = Part {
-            of: Some(of),
-            tracks,
-            ground: floor.seen.into_inner(),
-            stale: false,
-            rest: now.heights.is_some().then(|| start + rest),
-        };
+        if let Some(part) = self.parts.get_mut(p as usize) {
+            *part = Part {
+                of: Some(of),
+                tracks,
+                ground: floor.seen.into_inner(),
+                stale: false,
+                rest: now.heights.is_some().then(|| start + rest),
+            };
+        }
     }
 
     /// Whether the ground is still as the parts were made over it: a few points in each frame.
@@ -461,9 +469,9 @@ impl PlanLayer {
             let n = p.ground.len();
             let from = skip.min(n);
             skip -= from;
-            let some = &p.ground[from..(from + left).min(n)];
-            left -= some.len();
-            p.stale |= some.iter().any(|(w, was)| {
+            let count = left.min(n - from);
+            left -= count;
+            p.stale |= p.ground.iter().skip(from).take(count).any(|(w, was)| {
                 let h = heights.ground(*w).unwrap_or(f32::NAN);
                 h.is_nan() != was.is_nan() || (h - was).abs() > 1.0
             });
@@ -478,7 +486,7 @@ impl PlanLayer {
 
     /// What Antenna LOS finds blocked: to be drawn after every other line of the map.
     pub fn blocked(&self) -> impl Iterator<Item = &Track> {
-        self.parts[P::Blocked as usize].tracks.iter()
+        self.parts.get(P::Blocked as usize).into_iter().flat_map(|p| &p.tracks)
     }
 
     pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
@@ -539,17 +547,17 @@ impl PlanLayer {
             }
         }
         self.curved |= as_flown;
-        for (k, w) in a.path.windows(2).enumerate().filter(|_| !as_flown) {
-            let Some(row) = w[1].row else { continue };
+        for ([start, end], &[low, high]) in a.path.array_windows().zip(alts.array_windows()).filter(|_| !as_flown) {
+            let Some(row) = end.row else { continue };
             // A loiter left on its tangent: the leg starts there, not at the center.
-            let exit = w[0].row.and_then(|r| a.loiters.get(&r)?.tangent(w[1].at()));
-            let line = leg_points(exit.unwrap_or(w[0].at()), w[1].at(), a.curves.get(&row).map(Vec::as_slice));
-            let follows = self.three_d && item(&w[1]).is_some_and(|it| it.frame == TERRAIN);
+            let exit = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at()));
+            let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice));
+            let follows = self.three_d && item(end).is_some_and(|it| it.frame == TERRAIN);
             let leg = if follows {
-                let z = item(&w[1]).map_or(0.0, |it| it.z);
-                over_ground(&line, alts[k], z, alts[k + 1], floor)
+                let z = item(end).map_or(0.0, |it| it.z);
+                over_ground(&line, low, z, high, floor)
             } else {
-                rising(&line, alts[k], alts[k + 1])
+                rising(&line, low, high)
             };
             // Each leg starts where the one before it ended.
             if exit.is_some() {
@@ -600,9 +608,10 @@ impl PlanLayer {
             self.circle_alts.push(z);
             if let Some(way) = c.direction {
                 let arc = a.arcs.get(&c.index).filter(|_| c.kind == RadiusKind::Loiter);
-                let turned = |p: &[LatLon]| (bearing_deg(c.at, p[1]) - bearing_deg(c.at, p[0]) + 540.0).rem_euclid(360.0) - 180.0;
+                let turned = |&[p, q]: &[LatLon; 2]| (bearing_deg(c.at, q) - bearing_deg(c.at, p) + 540.0).rem_euclid(360.0) - 180.0;
                 let whole = if way == LoiterDirection::Ccw { -360.0 } else { 360.0 };
-                let (from, sweep) = arc.map_or((0.0, whole), |p| (bearing_deg(c.at, p[0]), p.windows(2).map(turned).sum()));
+                let flown = arc.and_then(|p| Some((bearing_deg(c.at, *p.first()?), p.array_windows().map(turned).sum())));
+                let (from, sweep) = flown.unwrap_or((0.0, whole));
                 self.loiters.push(Loiter {
                     at: at(c.at, z),
                     radius: c.radius * per_meter(c.at.0),
@@ -749,7 +758,7 @@ impl PlanLayer {
     fn band(&self, now: &Now, color: Color32, width: f32, rows: impl Iterator<Item = usize>) -> Option<Track> {
         let mut pen = Pen::default();
         for row in rows {
-            let leg = self.legs.get(&row).map(|r| &self.path[r.clone()]);
+            let leg = self.legs.get(&row).and_then(|r| self.path.get(r.clone()));
             let lines = self.extra.iter().filter(|(r, l)| *r == row && l.len() > 1);
             // A jump's or the return's row has no leg of its own.
             let own = leg.into_iter().chain(lines.map(|(_, l)| l.as_slice()).filter(|_| leg.is_none()));
@@ -788,11 +797,19 @@ impl PlanLayer {
         let near = |p: LatLon| {
             let by = AT_WAYPOINT / 111_320.0;
             let from = points.partition_point(|q| q.0 < p.0 - by);
-            points[from..].iter().take_while(|q| q.0 <= p.0 + by).any(|q| distance_m(*q, p) <= AT_WAYPOINT)
+            points
+                .get(from..)
+                .into_iter()
+                .flatten()
+                .take_while(|q| q.0 <= p.0 + by)
+                .any(|q| distance_m(*q, p) <= AT_WAYPOINT)
         };
+        let now_at: HashMap<Uid, usize> = rows.iter().enumerate().map(|(i, r)| (r.uid, i)).collect();
         for (row, marks) in &result.marks {
-            // The check may still be of a longer plan.
-            let Some(item) = rows.get(*row) else { continue };
+            // The check may still be of the plan before the last edit: its rows may be elsewhere, or gone.
+            let Some((uid, row)) = result.of.get(*row).and_then(|u| Some((*u, *now_at.get(u)?))) else {
+                continue;
+            };
             for m in marks {
                 let Some(p) = m.at.filter(|p| p.0.is_finite() && p.1.is_finite()) else {
                     continue;
@@ -801,7 +818,7 @@ impl PlanLayer {
                     at: at(p, floor.at(p.0, p.1).map_or(0.0, |h| (h + m.above) as f32)),
                     danger: m.level == Level::Danger,
                     badge: near(p),
-                    uid: item.uid,
+                    uid,
                     title: format!("Item {}: {}", row + 1, m.text),
                 });
             }
@@ -822,9 +839,10 @@ impl PlanLayer {
         let doc = now.plan.doc(MissionKind::Fence);
         let shapes = fence_shapes(doc.rows());
         let quiet = self.emphasis[1] == Emphasis::Quiet;
-        let mut pens = [Pen::default(), Pen::default()];
+        let [mut included, mut excluded] = [Pen::default(), Pen::default()];
         let mut area = |inclusion: bool, outline: Outline| {
-            pens[usize::from(!inclusion)].piece(floor.drape(&outline.line()));
+            let pen = if inclusion { &mut included } else { &mut excluded };
+            pen.piece(floor.drape(&outline.line()));
             if outline.is_area() {
                 let (color, opacity) = match (inclusion, quiet) {
                     (true, false) => (INCLUSION, 0.07),
@@ -861,7 +879,7 @@ impl PlanLayer {
             };
             track(now.gpu, color.gamma_multiply(opacity), width, &points)
         };
-        pens.into_iter().zip([INCLUSION, EXCLUSION]).filter_map(line).collect()
+        [(included, INCLUSION), (excluded, EXCLUSION)].into_iter().filter_map(line).collect()
     }
 
     fn fence_handles(&mut self, now: &Now, shapes: &shapes::FenceShapes, floor: &Floor) {
@@ -938,12 +956,12 @@ impl PlanLayer {
             return Vec::new();
         }
         let (plan, color) = (now.plan, now.theme.survey);
-        let mut outlines = [Pen::default(), Pen::default()];
+        let [mut others, mut chosen] = [Pen::default(), Pen::default()];
         let mut paths = Pen::default();
         let points = |p: &[[f64; 2]]| -> Vec<LatLon> { p.iter().map(|p| (p[0], p[1])).collect() };
         for v in plan.surveys() {
             let selected = plan.survey == Some(v.id);
-            let pen = &mut outlines[usize::from(selected)];
+            let pen = if selected { &mut chosen } else { &mut others };
             let area = match &v.circle {
                 Some(c) => Outline::Circle((c.lat, c.lon), c.radius),
                 None => Outline::Corners(ring(points(&v.area))),
@@ -970,12 +988,11 @@ impl PlanLayer {
                 self.survey_handles(v, floor);
             }
         }
-        let [others, selected] = outlines;
         let path = dashed(&paths.points, dash(now.px, 1.6, [0.0, 2.0, 4.0], 1.6));
         let color = color.gamma_multiply(0.9);
         let all = [
             track(now.gpu, color, 1.4, &others.points),
-            track(now.gpu, color, 2.4, &selected.points),
+            track(now.gpu, color, 2.4, &chosen.points),
             track(now.gpu, color, 1.6, &path),
         ];
         all.into_iter().flatten().collect()
@@ -1019,7 +1036,7 @@ impl PlanLayer {
         let [mut approach, mut dims, mut strip] = [Pen::default(), Pen::default(), Pen::default()];
         for r in now.plan.runways() {
             let (held, ends, labels) = (now.plan.held_on(r), runway::ends(r), runway::end_labels(r));
-            for (end, at_end) in ends.into_iter().enumerate() {
+            for (end, (at_end, label)) in ends.into_iter().zip(labels).enumerate() {
                 let start = runway::approach_start(r, end, &held);
                 match now.plan.glide_path(r, end).filter(|_| self.three_d) {
                     Some(g) => approach.piece(on_glide(runway::aim_point(r, end), start, g.alt, g.tan)),
@@ -1030,7 +1047,7 @@ impl PlanLayer {
                     at: at(at_end, floor.over(at_end)),
                     kind: PinKind::RunwayEnd,
                     selected: false,
-                    text: labels[end].clone(),
+                    text: label,
                     title: format!("{}, {what}: drag to move, right-click for the menu", r.name),
                 });
             }
@@ -1164,7 +1181,7 @@ impl PlanLayer {
         let mut best = (near, None);
         for (row, range) in &self.legs {
             let mut before: Option<eframe::egui::Pos2> = None;
-            for p in &self.path[range.clone()] {
+            for p in self.path.get(range.clone()).into_iter().flatten() {
                 let now = finite(p).then(|| project(p.0, f64::from(p.1))).flatten();
                 if let (Some(a), Some(b)) = (before, now) {
                     let ab = b - a;
@@ -1187,16 +1204,18 @@ impl PlanLayer {
 
 /// A leg whose altitude changes evenly from one end to the other.
 fn rising(line: &[LatLon], from: f64, to: f64) -> Vec<At> {
-    let d = |w: &[LatLon]| distance_m(w[0], w[1]);
-    let total: f64 = if from == to { 0.0 } else { line.windows(2).map(d).sum() };
-    let mut s = 0.0;
-    let point = |i: usize| {
-        if i > 0 && total > 0.0 {
-            s += d(&line[i - 1..=i]);
+    let d = |&[a, b]: &[LatLon; 2]| distance_m(a, b);
+    let total: f64 = if from == to { 0.0 } else { line.array_windows().map(d).sum() };
+    let (mut s, mut before) = (0.0, None);
+    let point = |p: &LatLon| {
+        if let Some(b) = before.replace(*p)
+            && total > 0.0
+        {
+            s += distance_m(b, *p);
         }
-        at(line[i], (if total > 0.0 { from + (to - from) * s / total } else { from }) as f32)
+        at(*p, (if total > 0.0 { from + (to - from) * s / total } else { from }) as f32)
     };
-    (0..line.len()).map(point).collect()
+    line.iter().map(point).collect()
 }
 
 /// A glide path from its aim point, `alt` high, out to `start`, climbing by `tan` per meter.
@@ -1208,13 +1227,14 @@ fn on_glide(aim: LatLon, start: LatLon, alt: f64, tan: f64) -> Vec<At> {
 /// waypoint's altitude, for while the ground isn't known.
 fn over_ground(line: &[LatLon], from: f64, above: f64, to: f64, floor: &Floor) -> Vec<At> {
     let line = denser(line);
-    let mut s = 0.0;
-    let samples: Vec<Sample> = (0..line.len())
-        .map(|i| {
-            if i > 0 {
-                s += distance_m(line[i - 1], line[i]);
+    let (mut s, mut before) = (0.0, None);
+    let samples: Vec<Sample> = line
+        .iter()
+        .map(|p| {
+            if let Some(b) = before.replace(*p) {
+                s += distance_m(b, *p);
             }
-            Sample { at: line[i], s }
+            Sample { at: *p, s }
         })
         .collect();
     let ground: Vec<Option<f64>> = line.iter().map(|p| floor.at(p.0, p.1)).collect();
@@ -1261,7 +1281,7 @@ impl Outline {
             Self::Circle(at, radius) => {
                 let center = world(at.0, at.1);
                 let edge = of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_AREA));
-                edge.windows(2).map(|w| [center, w[0], w[1]]).collect()
+                edge.array_windows().map(|&[a, b]| [center, a, b]).collect()
             }
         }
     }
@@ -1271,11 +1291,11 @@ impl Outline {
 fn filled(outline: &Outline, color: Color32, floor: &Floor) -> Fill {
     let mut t = outline.triangles(floor.heights.is_some());
     if floor.heights.is_some() {
-        let size = |i: usize| {
-            let (lo, hi) = t.iter().flatten().fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p[i]), h.max(p[i])));
+        let size = |of: fn(&[f64; 2]) -> f64| {
+            let (lo, hi) = t.iter().flatten().map(of).fold((f64::MAX, f64::MIN), |(l, h), p| (l.min(p), h.max(p)));
             hi - lo
         };
-        let side = size(0).max(size(1)) / 16.0;
+        let side = size(|p| p[0]).max(size(|p| p[1])) / 16.0;
         t = finer(t, side, 1500);
     }
     let corner = |w: [f64; 2]| {

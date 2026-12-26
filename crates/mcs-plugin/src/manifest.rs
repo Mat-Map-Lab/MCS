@@ -277,12 +277,11 @@ fn is_inside(p: &str) -> bool {
 fn placeholders(arg: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = arg;
-    while let Some(start) = rest.find('{') {
-        let after = &rest[start + 1..];
-        match after.find('}') {
-            Some(end) if is_param_id(&after[..end]) => {
-                out.push(&after[..end]);
-                rest = &after[end + 1..];
+    while let Some((_, after)) = rest.split_once('{') {
+        match after.split_once('}') {
+            Some((name, left)) if is_param_id(name) => {
+                out.push(name);
+                rest = left;
             }
             _ => rest = after,
         }
@@ -522,8 +521,10 @@ impl PluginManifest {
         let mut out = Vec::new();
         for arg in args {
             let names = placeholders(arg);
-            if names.len() == 1 && arg == &format!("{{{}}}", names[0]) {
-                match lookup(names[0]) {
+            if let [name] = *names.as_slice()
+                && arg == &format!("{{{name}}}")
+            {
+                match lookup(name) {
                     Some(v) if !v.is_empty() => out.push(v),
                     _ => {}
                 }

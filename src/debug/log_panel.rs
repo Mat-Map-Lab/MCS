@@ -96,11 +96,11 @@ impl LogPanel {
                 let width = ui.max_rect().width();
                 layout.update(ui, &mono, shown, width);
                 let from = layout.tops.partition_point(|y| *y < view.top() - 2.0).saturating_sub(1);
-                for (l, tops) in shown.iter().zip(layout.tops.windows(2)).skip(from) {
-                    if tops[0] > view.bottom() {
+                for (l, &[top, next]) in shown.iter().zip(layout.tops.array_windows()).skip(from) {
+                    if top > view.bottom() {
                         break;
                     }
-                    draw(ui, t, &mono, l, layout.of.1, span(at, width, tops[0], tops[1] - tops[0]));
+                    draw(ui, t, &mono, l, layout.of.1, span(at, width, top, next - top));
                 }
                 ui.set_min_height(layout.tops.last().copied().unwrap_or(0.0) + 4.0);
             });

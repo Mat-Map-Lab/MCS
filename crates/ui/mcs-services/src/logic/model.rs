@@ -221,14 +221,14 @@ impl Input {
         Condition {
             id: new_id(),
             input: self.id.clone(),
-            op: self.ops()[0],
+            op: self.ops().first().copied().unwrap_or(Op::Is),
             values: vec![value],
             arg: None,
         }
     }
 
     pub fn word(&self, yes: bool) -> &str {
-        &self.words[usize::from(!yes)]
+        if yes { &self.words[0] } else { &self.words[1] }
     }
 
     pub fn unit_label<'a>(&'a self, u: &Units) -> &'a str {

@@ -46,14 +46,18 @@ impl Format {
         self.len == other.len
             && self.name == other.name
             && self.columns.len() == other.columns.len()
-            && self.columns.iter().zip(&other.columns).all(|(a, b)| a.name == b.name && a.kind == b.kind && a.offset == b.offset)
+            && self
+                .columns
+                .iter()
+                .zip(&other.columns)
+                .all(|(a, b)| a.name == b.name && a.kind == b.kind && a.offset == b.offset)
     }
 
     /// A column's bytes in the message at `o` (never past the message's end).
     fn bytes_of<'a>(&self, bytes: &'a [u8], o: usize, c: &Column) -> &'a [u8] {
         let start = (o + 3 + c.offset).min(o + self.len);
         let end = (start + size_of(c.kind).unwrap_or(0)).min(o + self.len).min(bytes.len());
-        &bytes[start.min(end)..end]
+        bytes.get(start.min(end)..end).unwrap_or_default()
     }
 }
 
@@ -84,28 +88,28 @@ fn implied_scale(kind: u8) -> f64 {
     }
 }
 
+/// NaN: no number, or the record ends before it.
 fn read_number(b: &[u8], kind: u8) -> f64 {
-    let a = |n: usize| -> &[u8] { &b[..n] };
     let raw = match kind {
-        b'b' => b[0] as i8 as f64,
-        b'B' | b'M' => b[0] as f64,
-        b'h' | b'c' => i16::from_le_bytes(a(2).try_into().unwrap()) as f64,
-        b'H' | b'C' => u16::from_le_bytes(a(2).try_into().unwrap()) as f64,
-        b'i' | b'e' | b'L' => i32::from_le_bytes(a(4).try_into().unwrap()) as f64,
-        b'I' | b'E' => u32::from_le_bytes(a(4).try_into().unwrap()) as f64,
-        b'f' => f32::from_le_bytes(a(4).try_into().unwrap()) as f64,
-        b'd' => f64::from_le_bytes(a(8).try_into().unwrap()),
-        b'q' => i64::from_le_bytes(a(8).try_into().unwrap()) as f64,
-        b'Q' => u64::from_le_bytes(a(8).try_into().unwrap()) as f64,
-        _ => return f64::NAN,
+        b'b' => b.first().map(|v| *v as i8 as f64),
+        b'B' | b'M' => b.first().map(|v| *v as f64),
+        b'h' | b'c' => b.first_chunk().map(|v| i16::from_le_bytes(*v) as f64),
+        b'H' | b'C' => b.first_chunk().map(|v| u16::from_le_bytes(*v) as f64),
+        b'i' | b'e' | b'L' => b.first_chunk().map(|v| i32::from_le_bytes(*v) as f64),
+        b'I' | b'E' => b.first_chunk().map(|v| u32::from_le_bytes(*v) as f64),
+        b'f' => b.first_chunk().map(|v| f32::from_le_bytes(*v) as f64),
+        b'd' => b.first_chunk().map(|v| f64::from_le_bytes(*v)),
+        b'q' => b.first_chunk().map(|v| i64::from_le_bytes(*v) as f64),
+        b'Q' => b.first_chunk().map(|v| u64::from_le_bytes(*v) as f64),
+        _ => None,
     };
-    raw * implied_scale(kind)
+    raw.map_or(f64::NAN, |v| v * implied_scale(kind))
 }
 
 /// Text up to its first NUL.
 fn read_text(b: &[u8]) -> String {
-    let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-    String::from_utf8_lossy(&b[..end]).trim().to_string()
+    let text = b.split(|&c| c == 0).next().unwrap_or_default();
+    String::from_utf8_lossy(text).trim().to_string()
 }
 
 /// The messages of one type, or of one instance of it (GPS[1]: the second GPS).
@@ -302,7 +306,10 @@ pub struct Log {
 
 impl std::fmt::Debug for Log {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Log").field("bytes", &self.bytes.len()).field("groups", &self.groups.len()).finish()
+        f.debug_struct("Log")
+            .field("bytes", &self.bytes.len())
+            .field("groups", &self.groups.len())
+            .finish()
     }
 }
 
@@ -313,16 +320,25 @@ fn fmt_of_fmt() -> Format {
     let columns = columns
         .iter()
         .map(|&(name, kind)| {
-            let c = Column { name: name.into(), kind, offset };
-            offset += size_of(kind).unwrap();
+            let c = Column {
+                name: name.into(),
+                kind,
+                offset,
+            };
+            offset += size_of(kind).unwrap_or_default();
             c
         })
         .collect();
-    Format { name: "FMT".into(), len: FMT_LEN, columns }
+    Format {
+        name: "FMT".into(),
+        len: FMT_LEN,
+        columns,
+    }
 }
 
 /// A format from an FMT message's body; None if it makes no sense.
 fn parse_fmt(body: &[u8]) -> Option<(u8, Format)> {
+    let body = body.first_chunk::<86>()?;
     let (id, len) = (body[0], body[1] as usize);
     let name = read_text(&body[2..6]);
     let letters = read_text(&body[6..22]);
@@ -337,7 +353,11 @@ fn parse_fmt(body: &[u8]) -> Option<(u8, Format)> {
         if 3 + offset + size > len {
             break;
         }
-        columns.push(Column { name: name.trim().to_string(), kind, offset });
+        columns.push(Column {
+            name: name.trim().to_string(),
+            kind,
+            offset,
+        });
         offset += size;
     }
     Some((id, Format { name, len, columns }))
@@ -353,23 +373,21 @@ impl Log {
         let mut time_col: HashMap<u8, Option<(usize, u8, f64)>> = HashMap::new();
         let (mut pos, mut skipped, mut last_time, mut messages) = (0usize, 0u64, 0i64, 0u64);
         let n = bytes.len();
-        while pos + 3 <= n {
-            if bytes[pos] != HEAD1 || bytes[pos + 1] != HEAD2 {
+        while let Some(&[head1, head2, id]) = bytes.get(pos..).and_then(|b| b.first_chunk()) {
+            if head1 != HEAD1 || head2 != HEAD2 {
                 pos += 1;
                 skipped += 1;
                 continue;
             }
-            let id = bytes[pos + 2];
             let Some(len) = formats.get(&id).map(|f| f.len) else {
                 pos += 1;
                 skipped += 1;
                 continue;
             };
-            if pos + len > n {
+            let Some(body) = bytes.get(pos + 3..pos + len) else {
                 skipped += (n - pos) as u64; // cut off at the end (the board lost power)
                 break;
-            }
-            let body = &bytes[pos + 3..pos + len];
+            };
             if id == FMT_ID {
                 // A type's records are read with the layout they were found under: a different
                 // layout for a type already seen is damage (logs repeat identical FMTs).
@@ -383,14 +401,14 @@ impl Log {
                 }
             } else {
                 let tc = *time_col.entry(id).or_insert_with(|| {
-                    let f = &formats[&id];
-                    f.column("TimeUS").map(|i| (i, 1.0)).or_else(|| f.column("TimeMS").map(|i| (i, 1000.0))).map(|(i, scale)| {
-                        let c = &f.columns[i];
-                        (c.offset, c.kind, scale)
-                    })
+                    let f = formats.get(&id)?;
+                    let us = f.column("TimeUS").map(|i| (i, 1.0));
+                    let (i, scale) = us.or_else(|| f.column("TimeMS").map(|i| (i, 1000.0)))?;
+                    let c = f.columns.get(i)?;
+                    Some((c.offset, c.kind, scale))
                 });
                 if let Some((offset, kind, scale)) = tc {
-                    let t = read_number(&body[offset..], kind) * scale;
+                    let t = read_number(body.get(offset..).unwrap_or_default(), kind) * scale;
                     if t.is_finite() && t > 0.0 {
                         last_time = t as i64;
                     }
@@ -424,20 +442,32 @@ impl Log {
         for (id, (offsets, times)) in found {
             let Some(f) = log.formats.get(&id) else { continue };
             let name = f.name.clone();
-            match instance_col.get(&id).map(|&i| f.columns[i].clone()) {
+            match instance_col.get(&id).and_then(|&i| f.columns.get(i)).cloned() {
                 Some(col) if is_number(col.kind) => {
                     let mut split: BTreeMap<i64, (Vec<usize>, Vec<i64>)> = BTreeMap::new();
                     for (o, t) in offsets.into_iter().zip(times) {
-                        let v = read_number(&log.bytes[o + 3 + col.offset..], col.kind) as i64;
+                        let v = read_number(log.bytes.get(o + 3 + col.offset..).unwrap_or_default(), col.kind) as i64;
                         let e = split.entry(v).or_default();
                         e.0.push(o);
                         e.1.push(t);
                     }
                     for (inst, (offsets, times)) in split {
-                        log.groups.push(Group { name: format!("{name}[{inst}]"), msg: id, instance: Some(inst), offsets, times });
+                        log.groups.push(Group {
+                            name: format!("{name}[{inst}]"),
+                            msg: id,
+                            instance: Some(inst),
+                            offsets,
+                            times,
+                        });
                     }
                 }
-                _ => log.groups.push(Group { name, msg: id, instance: None, offsets, times }),
+                _ => log.groups.push(Group {
+                    name,
+                    msg: id,
+                    instance: None,
+                    offsets,
+                    times,
+                }),
             }
         }
         log.groups.sort_by(|a, b| a.name.cmp(&b.name));
@@ -462,8 +492,8 @@ impl Log {
         let mut mults: HashMap<u8, f64> = HashMap::new();
         let mut fmtu: HashMap<u8, (String, String)> = HashMap::new();
         for (id, (offsets, _)) in found {
-            let f = &self.formats[id];
-            let col = |name: &str| f.column(name).map(|i| &f.columns[i]);
+            let Some(f) = self.formats.get(id) else { continue };
+            let col = |name: &str| f.columns.get(f.column(name)?);
             let field = |o: usize, c: &Column| f.bytes_of(&self.bytes, o, c);
             // A number column wide enough for its kind; a text column of at least `n` bytes.
             let num = |c: &Column| size_of(c.kind).is_some_and(|w| is_number(c.kind) && w > 0);
@@ -475,7 +505,9 @@ impl Log {
                         && text(l, 1)
                     {
                         for &o in offsets {
-                            unit_names.insert(field(o, i)[0], read_text(field(o, l)));
+                            if let Some(&id) = field(o, i).first() {
+                                unit_names.insert(id, read_text(field(o, l)));
+                            }
                         }
                     }
                 }
@@ -485,7 +517,9 @@ impl Log {
                         && num(m)
                     {
                         for &o in offsets {
-                            mults.insert(field(o, i)[0], read_number(field(o, m), m.kind));
+                            if let Some(&id) = field(o, i).first() {
+                                mults.insert(id, read_number(field(o, m), m.kind));
+                            }
                         }
                     }
                 }
@@ -512,7 +546,9 @@ impl Log {
                     instance.insert(ty, i);
                     continue;
                 }
-                let Some(label) = u.and_then(|u| unit_names.get(&u)).filter(|l| !l.is_empty()) else { continue };
+                let Some(label) = u.and_then(|u| unit_names.get(&u)).filter(|l| !l.is_empty()) else {
+                    continue;
+                };
                 // The unit is the shown value's only when no other multiplier applies: none ('-',
                 // 0), 1 or unknown, or the one the format letter already applied.
                 let mult = m.and_then(|m| mults.get(&m)).copied().unwrap_or(0.0);
@@ -549,12 +585,16 @@ impl Log {
     /// order, equal times in file order: what playing the log back goes through.
     pub fn records(&self, kinds: &[&str]) -> Vec<Record<'_>> {
         let mut out: Vec<Record<'_>> = self
-            .groups
-            .iter()
-            .filter(|g| kinds.is_empty() || kinds.contains(&self.formats[&g.msg].name.as_str()))
-            .flat_map(|g| {
-                let format = &self.formats[&g.msg];
-                g.offsets.iter().zip(&g.times).map(move |(&offset, &time_us)| Record { log: self, offset, format, instance: g.instance, time_us })
+            .grouped()
+            .filter(|(_, f)| kinds.is_empty() || kinds.contains(&f.name.as_str()))
+            .flat_map(|(g, format)| {
+                g.offsets.iter().zip(&g.times).map(move |(&offset, &time_us)| Record {
+                    log: self,
+                    offset,
+                    format,
+                    instance: g.instance,
+                    time_us,
+                })
             })
             .collect();
         out.sort_by_key(|r| (r.time_us, r.offset));
@@ -563,18 +603,25 @@ impl Log {
 
     /// Every message type (instances apart) with its number fields, by name.
     pub fn messages(&self) -> Vec<ReviewMessage> {
-        self.groups
-            .iter()
-            .map(|g| {
-                let f = &self.formats[&g.msg];
+        self.grouped()
+            .map(|(g, f)| {
                 let fields = f
                     .columns
                     .iter()
                     .enumerate()
                     .filter(|(i, c)| is_number(c.kind) && c.name != "TimeUS" && c.name != "TimeMS" && self.instance_cols.get(&g.msg) != Some(i))
-                    .map(|(i, c)| ReviewField { name: c.name.clone(), unit: self.units.get(&(g.msg, i)).cloned() })
+                    .map(|(i, c)| ReviewField {
+                        name: c.name.clone(),
+                        unit: self.units.get(&(g.msg, i)).cloned(),
+                    })
                     .collect();
-                ReviewMessage { name: g.name.clone(), kind: f.name.clone(), instance: g.instance, count: g.offsets.len() as u64, fields }
+                ReviewMessage {
+                    name: g.name.clone(),
+                    kind: f.name.clone(),
+                    instance: g.instance,
+                    count: g.offsets.len() as u64,
+                    fields,
+                }
             })
             .collect()
     }
@@ -583,10 +630,10 @@ impl Log {
     pub fn values(&self, id: &str) -> Option<Arc<Values>> {
         let (group, field) = id.rsplit_once('.')?;
         let gi = *self.by_name.get(group)?;
-        let g = &self.groups[gi];
-        let f = &self.formats[&g.msg];
+        let g = self.groups.get(gi)?;
+        let f = self.formats.get(&g.msg)?;
         let ci = f.column(field)?;
-        let c = &f.columns[ci];
+        let c = f.columns.get(ci)?;
         if !is_number(c.kind) {
             return None;
         }
@@ -609,33 +656,37 @@ impl Log {
         Some(v)
     }
 
+    /// The groups, each with its messages' format.
+    fn grouped(&self) -> impl Iterator<Item = (&Group, &Format)> {
+        self.groups.iter().filter_map(|g| Some((g, self.formats.get(&g.msg)?)))
+    }
+
     /// Every message of a type (all instances), in file order: its offset and time.
     fn each(&self, kind: &str) -> Vec<(usize, i64, &Format)> {
         let mut out: Vec<_> = self
-            .groups
-            .iter()
-            .filter(|g| self.formats[&g.msg].name == kind)
-            .flat_map(|g| g.offsets.iter().zip(&g.times).map(move |(&o, &t)| (o, t, &self.formats[&g.msg])))
+            .grouped()
+            .filter(|(_, f)| f.name == kind)
+            .flat_map(|(g, f)| g.offsets.iter().zip(&g.times).map(move |(&o, &t)| (o, t, f)))
             .collect();
         out.sort_by_key(|e| e.0);
         out
     }
 
     fn text_of(&self, o: usize, f: &Format, name: &str) -> Option<String> {
-        let c = &f.columns[f.column(name)?];
+        let c = f.columns.get(f.column(name)?)?;
         Some(read_text(f.bytes_of(&self.bytes, o, c)))
     }
 
     /// A text column as logged (not trimmed: a long text's pieces join with their spaces).
     fn raw_text_of(&self, o: usize, f: &Format, name: &str) -> Option<String> {
-        let c = &f.columns[f.column(name)?];
+        let c = f.columns.get(f.column(name)?)?;
         let b = f.bytes_of(&self.bytes, o, c);
-        let end = b.iter().position(|&x| x == 0).unwrap_or(b.len());
-        Some(String::from_utf8_lossy(&b[..end]).into_owned())
+        let text = b.split(|&x| x == 0).next().unwrap_or_default();
+        Some(String::from_utf8_lossy(text).into_owned())
     }
 
     fn number_of(&self, o: usize, f: &Format, name: &str) -> Option<f64> {
-        let c = &f.columns[f.column(name)?];
+        let c = f.columns.get(f.column(name)?)?;
         is_number(c.kind).then(|| read_number(f.bytes_of(&self.bytes, o, c), c.kind))
     }
 
@@ -643,7 +694,9 @@ impl Log {
     pub fn params(&self) -> Vec<ReviewParam> {
         let mut out: BTreeMap<String, ReviewParam> = BTreeMap::new();
         for (o, _, f) in self.each("PARM") {
-            let (Some(name), Some(value)) = (self.text_of(o, f, "Name"), self.number_of(o, f, "Value")) else { continue };
+            let (Some(name), Some(value)) = (self.text_of(o, f, "Name"), self.number_of(o, f, "Value")) else {
+                continue;
+            };
             if name.is_empty() || !value.is_finite() {
                 continue;
             }
@@ -657,7 +710,15 @@ impl Log {
                     p.default = default.or(p.default);
                 }
                 None => {
-                    out.insert(name.clone(), ReviewParam { name, value, default, first: None });
+                    out.insert(
+                        name.clone(),
+                        ReviewParam {
+                            name,
+                            value,
+                            default,
+                            first: None,
+                        },
+                    );
                 }
             }
         }
@@ -678,15 +739,20 @@ impl Log {
             if id != 0
                 && seq > 0
                 && let Some(&(i, _)) = open.get(&id).filter(|&&(_, last)| last.checked_add(1) == Some(seq))
+                && let Some(started) = out.get_mut(i)
             {
-                out[i].text.push_str(&text);
+                started.text.push_str(&text);
                 open.insert(id, (i, seq));
                 continue;
             }
             if id != 0 {
                 open.insert(id, (out.len(), seq));
             }
-            out.push(ReviewText { time: self.seconds(t), text, severity: None });
+            out.push(ReviewText {
+                time: self.seconds(t),
+                text,
+                severity: None,
+            });
         }
         for t in &mut out {
             t.text = t.text.trim().to_string();
@@ -701,15 +767,25 @@ impl Log {
         let byte = |v: Option<f64>| v.filter(|v| v.is_finite() && (0.0..=255.0).contains(v)).map(|v| v as u8);
         let mut out: Vec<ReviewText> = Vec::new();
         for (o, t, f) in self.each("ERR") {
-            let (Some(sub), Some(code)) = (byte(self.number_of(o, f, "Subsys")), byte(self.number_of(o, f, "ECode"))) else { continue };
+            let (Some(sub), Some(code)) = (byte(self.number_of(o, f, "Subsys")), byte(self.number_of(o, f, "ECode"))) else {
+                continue;
+            };
             let name = codes::subsystem(sub).map_or_else(|| format!("subsystem {sub}"), str::to_string);
             let code_name = codes::error_code(sub, code).map_or_else(|| code.to_string(), |c| format!("{c} ({code})"));
-            out.push(ReviewText { time: self.seconds(t), text: format!("ERR {name}: {code_name}"), severity: Some(codes::error_severity(code)) });
+            out.push(ReviewText {
+                time: self.seconds(t),
+                text: format!("ERR {name}: {code_name}"),
+                severity: Some(codes::error_severity(code)),
+            });
         }
         for (o, t, f) in self.each("EV") {
             let Some(id) = byte(self.number_of(o, f, "Id")) else { continue };
             let name = codes::event(id).map_or_else(|| id.to_string(), str::to_string);
-            out.push(ReviewText { time: self.seconds(t), text: format!("EV {name}"), severity: Some(codes::event_severity(id)) });
+            out.push(ReviewText {
+                time: self.seconds(t),
+                text: format!("EV {name}"),
+                severity: Some(codes::event_severity(id)),
+            });
         }
         out.sort_by(|a, b| a.time.total_cmp(&b.time));
         out
@@ -729,7 +805,11 @@ impl Log {
             .into_iter()
             .filter_map(|(o, t, f)| {
                 let n = self.number_of(o, f, "ModeNum").or_else(|| self.number_of(o, f, "Mode"))?;
-                (n.is_finite() && n >= 0.0).then(|| ReviewMode { time: self.seconds(t), number: n as u32, name: name(n as u32) })
+                (n.is_finite() && n >= 0.0).then(|| ReviewMode {
+                    time: self.seconds(t),
+                    number: n as u32,
+                    name: name(n as u32),
+                })
             })
             .collect();
         out.sort_by(|a, b| a.time.total_cmp(&b.time));
@@ -740,7 +820,7 @@ impl Log {
     /// at most `max_points`.
     pub fn paths(&self, max_points: usize) -> Vec<ReviewPath> {
         let mut out = Vec::new();
-        let gps: Vec<&Group> = self.groups.iter().filter(|g| self.formats[&g.msg].name == "GPS").collect();
+        let gps: Vec<&Group> = self.grouped().filter(|(_, f)| f.name == "GPS").map(|(g, _)| g).collect();
         for g in &gps {
             let label = match (g.instance.and_then(|i| i.checked_add(1)), gps.len()) {
                 (Some(i), n) if n > 1 => format!("GPS {i}"),
@@ -748,17 +828,24 @@ impl Log {
             };
             out.extend(self.path_of(g, label, max_points, |o, f| self.number_of(o, f, "Status").is_none_or(|s| s >= 3.0)));
         }
-        for g in self.groups.iter().filter(|g| self.formats[&g.msg].name == "POS") {
+        for (g, _) in self.grouped().filter(|(_, f)| f.name == "POS") {
             out.extend(self.path_of(g, "EKF position".into(), max_points, |_, _| true));
         }
         out
     }
 
     fn path_of(&self, g: &Group, label: String, max_points: usize, keep: impl Fn(usize, &Format) -> bool) -> Option<ReviewPath> {
-        let f = &self.formats[&g.msg];
+        let f = self.formats.get(&g.msg)?;
         f.column("Lat")?;
         let lon_name = if f.column("Lng").is_some() { "Lng" } else { "Lon" };
-        let mut p = ReviewPath { name: g.name.clone(), label, time: vec![], lat: vec![], lon: vec![], alt: vec![] };
+        let mut p = ReviewPath {
+            name: g.name.clone(),
+            label,
+            time: vec![],
+            lat: vec![],
+            lon: vec![],
+            alt: vec![],
+        };
         // The valid positions first (an invalid one doesn't use up a point), in time order.
         let mut valid: Vec<(f64, f64, f64, usize)> = g
             .offsets
@@ -848,7 +935,9 @@ impl Log {
                 _ => runs.push((vec![(seq, item)], total)),
             }
         }
-        let complete = runs.iter().rposition(|(run, total)| run.first().is_some_and(|(s, _)| *s == 0) && run.len() as f64 >= *total);
+        let complete = runs
+            .iter()
+            .rposition(|(run, total)| run.first().is_some_and(|(s, _)| *s == 0) && run.len() as f64 >= *total);
         let mut m = mcs_mission::Mission::default();
         let Some(i) = complete else {
             return (m, vec!["The log holds no complete mission (CMD messages).".into()]);
@@ -876,7 +965,15 @@ impl Log {
             .filter_map(|(o, t, f)| {
                 let seq = self.number_of(o, f, "CNum").filter(|v| v.is_finite())?;
                 let command = self.number_of(o, f, "CId").filter(|v| v.is_finite()).map(|c| c as u16);
-                Some(ReviewMissionEvent { time: self.seconds(t), seq: seq as u32, command, name: String::new(), lat: None, lon: None, reached: false })
+                Some(ReviewMissionEvent {
+                    time: self.seconds(t),
+                    seq: seq as u32,
+                    command,
+                    name: String::new(),
+                    lat: None,
+                    lon: None,
+                    reached: false,
+                })
             })
             .collect();
         if out.is_empty() {
@@ -886,7 +983,15 @@ impl Log {
                 .filter_map(|t| {
                     let rest = t.text.strip_prefix("Mission: ")?;
                     let (n, name) = rest.split_once(' ').unwrap_or((rest, ""));
-                    Some(ReviewMissionEvent { time: t.time, seq: n.parse().ok()?, command: None, name: name.trim().to_string(), lat: None, lon: None, reached: false })
+                    Some(ReviewMissionEvent {
+                        time: t.time,
+                        seq: n.parse().ok()?,
+                        command: None,
+                        name: name.trim().to_string(),
+                        lat: None,
+                        lon: None,
+                        reached: false,
+                    })
                 })
                 .collect();
         }
@@ -896,7 +1001,7 @@ impl Log {
         for e in &mut out {
             let at = tracks.iter().find_map(|track| {
                 let i = track.partition_point(|p| p.0 <= e.time);
-                i.checked_sub(1).map(|i| (track[i].1, track[i].2))
+                track.get(i.checked_sub(1)?).map(|p| (p.1, p.2))
             });
             if let Some((la, lo)) = at {
                 (e.lat, e.lon) = (Some(la), Some(lo));
@@ -927,7 +1032,9 @@ impl Log {
         const GPS_EPOCH_MS: f64 = 315_964_800_000.0; // 1980-01-06
         const LEAP_MS: f64 = 18_000.0; // GPS - UTC since 2017
         for (o, t, f) in self.each("GPS") {
-            let (Some(week), Some(ms)) = (self.number_of(o, f, "GWk"), self.number_of(o, f, "GMS")) else { return None };
+            let (Some(week), Some(ms)) = (self.number_of(o, f, "GWk"), self.number_of(o, f, "GMS")) else {
+                return None;
+            };
             if week > 0.0 {
                 return Some(GPS_EPOCH_MS + week * 604_800_000.0 + ms - LEAP_MS - (t - self.start_us) as f64 / 1000.0);
             }
@@ -955,7 +1062,19 @@ mod tests {
         for i in 0..10u64 {
             let t = 2_000_000 + i * 100_000;
             for inst in 0..2u8 {
-                w.msg(gps, &[W::Q(t), W::B(inst), W::B(3), W::I(100_000 + i as u32 * 100), W::H(2300), W::L(415_000_000 + i as i32), W::L(-876_000_000), W::F(200.0 + inst as f32)]);
+                w.msg(
+                    gps,
+                    &[
+                        W::Q(t),
+                        W::B(inst),
+                        W::B(3),
+                        W::I(100_000 + i as u32 * 100),
+                        W::H(2300),
+                        W::L(415_000_000 + i as i32),
+                        W::L(-876_000_000),
+                        W::F(200.0 + inst as f32),
+                    ],
+                );
             }
             w.msg(att, &[W::Q(t), W::C(i as i16 * 150), W::F(1.5)]);
         }
@@ -1059,7 +1178,15 @@ mod tests {
         assert_eq!(x.value, [0.0, 2.0, 3.0, 4.0], "in time order");
         assert!(x.time.windows(2).all(|w| w[0] <= w[1]));
         let texts: Vec<_> = log.texts().into_iter().map(|t| (t.time, t.text)).collect();
-        assert_eq!(texts, [(4.0, "Single".into()), (5.0, "A long text in two pieces".into()), (6.0, "Again".into()), (6.0, "lost piece".to_string())]);
+        assert_eq!(
+            texts,
+            [
+                (4.0, "Single".into()),
+                (5.0, "A long text in two pieces".into()),
+                (6.0, "Again".into()),
+                (6.0, "lost piece".to_string())
+            ]
+        );
         let p = log.params();
         assert_eq!((p[0].value, p[0].first), (1.0, Some(1.0)), "1 → 2 → 1: changed");
     }
@@ -1087,7 +1214,11 @@ mod tests {
         w.msg(pos, &[W::Q(3_000_000), W::L(386_000_000), W::L(-771_000_000), W::F(1.0)]);
         w.msg(mise, &[W::Q(4_000_000), W::H(2), W::H(2), W::H(16)]);
         let e = Log::parse(w.finish()).unwrap().mission_events();
-        assert_eq!((e[0].lat, e[1].lat), (Some(38.5), Some(38.6)), "the GPS's before the EKF's start, the EKF's after");
+        assert_eq!(
+            (e[0].lat, e[1].lat),
+            (Some(38.5), Some(38.6)),
+            "the GPS's before the EKF's start, the EKF's after"
+        );
     }
 
     #[test]
@@ -1102,7 +1233,15 @@ mod tests {
         }
         // Six positions, every other one invalid (0, 0): thinned to 3, all valid, in time order.
         for (t, lat) in [(6, 0), (5, 385), (4, 0), (3, 384), (2, 0), (1, 383)] {
-            w.msg(pos, &[W::Q(t * 1_000_000), W::L(lat * 1_000_000), W::L(if lat == 0 { 0 } else { -770_000_000 }), W::F(1.0)]);
+            w.msg(
+                pos,
+                &[
+                    W::Q(t * 1_000_000),
+                    W::L(lat * 1_000_000),
+                    W::L(if lat == 0 { 0 } else { -770_000_000 }),
+                    W::F(1.0),
+                ],
+            );
         }
         // Two items of three: the log began in the middle of the list.
         w.msg(cmd, &[W::Q(1_000_000), W::H(3), W::H(1), W::H(16), W::L(0), W::L(0), W::F(0.0)]);
@@ -1151,7 +1290,20 @@ mod tests {
         let mise = w.format("MISE", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
         let pos = w.format("POS", "QLLf", "TimeUS,Lat,Lng,Alt", None);
         let item = |t: u64, tot: u16, n: u16, id: u16, lat: i32| {
-            [W::Q(t), W::H(tot), W::H(n), W::H(id), W::F(0.0), W::F(0.0), W::F(0.0), W::F(0.0), W::L(lat), W::L(if lat == 0 { 0 } else { -770_000_000 }), W::F(100.0), W::B(3)]
+            [
+                W::Q(t),
+                W::H(tot),
+                W::H(n),
+                W::H(id),
+                W::F(0.0),
+                W::F(0.0),
+                W::F(0.0),
+                W::F(0.0),
+                W::L(lat),
+                W::L(if lat == 0 { 0 } else { -770_000_000 }),
+                W::F(100.0),
+                W::B(3),
+            ]
         };
         // The mission at the start, then a new one uploaded (its last item lost: not complete).
         for (n, id, lat) in [(0, 16, 385_000_000), (1, 22, 0), (2, 16, 385_100_000)] {
@@ -1161,16 +1313,31 @@ mod tests {
             w.msg(cmd, &item(2_000_000, 3, n, id, lat));
         }
         for i in 0..20u64 {
-            w.msg(pos, &[W::Q(1_000_000 + i * 100_000), W::L(385_000_000 + i as i32 * 1000), W::L(-770_000_000), W::F(100.0)]);
+            w.msg(
+                pos,
+                &[
+                    W::Q(1_000_000 + i * 100_000),
+                    W::L(385_000_000 + i as i32 * 1000),
+                    W::L(-770_000_000),
+                    W::F(100.0),
+                ],
+            );
         }
         w.msg(mise, &item(1_500_000, 3, 1, 22, 0));
         w.msg(mise, &item(2_500_000, 3, 2, 16, 385_100_000));
         let log = Log::parse(w.finish()).unwrap();
         let m = log.mission();
-        assert_eq!(m.iter().map(|i| (i.seq, i.command)).collect::<Vec<_>>(), [(0, 16), (1, 22), (2, 16)], "the last complete list");
+        assert_eq!(
+            m.iter().map(|i| (i.seq, i.command)).collect::<Vec<_>>(),
+            [(0, 16), (1, 22), (2, 16)],
+            "the last complete list"
+        );
         assert_eq!((m[1].lat, m[2].lat), (None, Some(38.51)));
         let e = log.mission_events();
-        assert_eq!(e.iter().map(|e| (e.time, e.seq, e.command)).collect::<Vec<_>>(), [(0.5, 1, Some(22)), (1.5, 2, Some(16))]);
+        assert_eq!(
+            e.iter().map(|e| (e.time, e.seq, e.command)).collect::<Vec<_>>(),
+            [(0.5, 1, Some(22)), (1.5, 2, Some(16))]
+        );
         assert!((e[1].lat.unwrap() - 38.5015).abs() < 1e-9, "where the vehicle was then: {:?}", e[1].lat);
     }
 
@@ -1179,19 +1346,41 @@ mod tests {
         let mut w = Writer::new();
         let cmd = w.format("CMD", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
         for (n, id, p1, lat, frame) in [(0u16, 16u16, 0.0, 385_000_000, 0u8), (1, 22, 15.0, 0, 3), (2, 16, 0.0, 385_100_000, 10)] {
-            w.msg(cmd, &[W::Q(1_000_000), W::H(3), W::H(n), W::H(id), W::F(p1), W::F(0.0), W::F(0.0), W::F(0.0), W::L(lat), W::L(if lat == 0 { 0 } else { -770_000_000 }), W::F(100.0), W::B(frame)]);
+            w.msg(
+                cmd,
+                &[
+                    W::Q(1_000_000),
+                    W::H(3),
+                    W::H(n),
+                    W::H(id),
+                    W::F(p1),
+                    W::F(0.0),
+                    W::F(0.0),
+                    W::F(0.0),
+                    W::L(lat),
+                    W::L(if lat == 0 { 0 } else { -770_000_000 }),
+                    W::F(100.0),
+                    W::B(frame),
+                ],
+            );
         }
         let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
         assert!(warn.is_empty(), "{warn:?}");
         assert_eq!(m.home.as_ref().map(|h| (h.x, h.frame)), Some((38.5, 0)));
-        assert_eq!(m.items.iter().map(|i| (i.command, i.param1, i.frame)).collect::<Vec<_>>(), [(22, 15.0, 3), (16, 0.0, 10)]);
+        assert_eq!(
+            m.items.iter().map(|i| (i.command, i.param1, i.frame)).collect::<Vec<_>>(),
+            [(22, 15.0, 3), (16, 0.0, 10)]
+        );
         assert!((m.items[1].x - 38.51).abs() < 1e-9 && (m.items[1].y + 77.0).abs() < 1e-9);
 
         // Older firmware: no Frame, no Prm: said so.
         let mut w = Writer::new();
         let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
         for n in 0..2u16 {
-            w.msg(cmd, &[W::Q(1_000_000), W::H(2), W::H(n), W::H(16), W::L(385_000_000), W::L(-770_000_000), W::F(50.0)]);
+            w.msg(
+                cmd,
+                &[W::Q(1_000_000), W::H(2), W::H(n), W::H(16), W::L(385_000_000), W::L(-770_000_000), W::F(50.0)],
+            );
         }
         let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
         assert_eq!((m.home.unwrap().frame, m.items[0].frame), (0, 3));
@@ -1201,7 +1390,10 @@ mod tests {
         let mut w = Writer::new();
         let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
         for (tot, n, lat) in [(2u16, 0u16, 1), (2, 1, 2), (4, 3, 3)] {
-            w.msg(cmd, &[W::Q(1_000_000), W::H(tot), W::H(n), W::H(16), W::L(lat * 10_000_000), W::L(0), W::F(50.0)]);
+            w.msg(
+                cmd,
+                &[W::Q(1_000_000), W::H(tot), W::H(n), W::H(16), W::L(lat * 10_000_000), W::L(0), W::F(50.0)],
+            );
         }
         let (m, _) = Log::parse(w.finish()).unwrap().mission_items();
         assert_eq!(m.items.iter().map(|i| i.x).collect::<Vec<_>>(), [2.0]);
@@ -1221,7 +1413,10 @@ mod tests {
         w.msg(msg, &[W::Q(3_000_000), W::Z("Mission: 2 WP")]);
         w.msg(msg, &[W::Q(4_000_000), W::Z("Mission planner says hi")]);
         let e = Log::parse(w.finish()).unwrap().mission_events();
-        assert_eq!(e.iter().map(|e| (e.time, e.seq, e.name.as_str())).collect::<Vec<_>>(), [(0.0, 1, "Takeoff"), (2.0, 2, "WP")]);
+        assert_eq!(
+            e.iter().map(|e| (e.time, e.seq, e.name.as_str())).collect::<Vec<_>>(),
+            [(0.0, 1, "Takeoff"), (2.0, 2, "WP")]
+        );
     }
 
     #[test]

@@ -69,8 +69,8 @@ impl Report {
     pub fn open(&mut self, ctx: &Context) {
         let names = names();
         let lines: Vec<Arc<syslog::Line>> = syslog::after(0);
-        let last = &lines[lines.len().saturating_sub(LINES)..];
-        self.log = last.iter().map(|l| clean(&line_text(l), &names)).collect();
+        let last = lines.iter().skip(lines.len().saturating_sub(LINES));
+        self.log = last.map(|l| clean(&line_text(l), &names)).collect();
         (self.open, self.note) = (true, "");
         let Some(file) = syslog::file().filter(|_| self.crash.is_none()) else {
             return;
@@ -278,10 +278,10 @@ fn crashed_run(log: &str) -> Option<Vec<String>> {
     let lines: Vec<&str> = log.lines().collect();
     let is_start = |l: &&str| l.contains(" mcs::debug::syslog: MCS ") && l.contains(" starting (");
     let this = lines.iter().rposition(is_start)?;
-    let before = &lines[..this];
-    let run = &before[before.iter().rposition(is_start).unwrap_or(0)..];
+    let before = lines.get(..this)?;
+    let run = before.get(before.iter().rposition(is_start).unwrap_or(0)..)?;
     let panicked = run.iter().any(|l| l.contains(" mcs::panic: "));
-    panicked.then(|| run[run.len().saturating_sub(LINES / 2)..].iter().map(ToString::to_string).collect())
+    panicked.then(|| run.iter().skip(run.len().saturating_sub(LINES / 2)).map(ToString::to_string).collect())
 }
 
 // ---------------------------------------------------------------- what isn't said
@@ -321,62 +321,64 @@ fn clean_line(line: &str, names: &[String]) -> String {
 
 /// What a plugin says, and what it is started with, is its own affair.
 fn without_plugin_text(line: &str) -> String {
-    let said = line.find(": plugin ").and_then(|i| Some(i + 2 + line[i + 2..].find(": ")? + 2));
-    said.map_or_else(|| line.into(), |i| format!("{}(left out)", &line[..i]))
+    let said = line.split_once(": plugin ").and_then(|(_, after)| after.split_once(": "));
+    said.map_or_else(|| line.into(), |(_, text)| format!("{}(left out)", line.strip_suffix(text).unwrap_or_default()))
 }
 
 fn without_urls(s: &str) -> String {
     let mut out = String::new();
     let mut rest = s;
-    while let Some(i) = rest.find("://") {
-        let after = &rest[i + 3..];
-        let end = after.find(|c: char| c.is_whitespace() || "\"'`<>)".contains(c)).unwrap_or(after.len());
-        out.push_str(&rest[..i + 3]);
-        out.push_str("<address>");
-        rest = &after[end..];
+    while let Some((before, after)) = rest.split_once("://") {
+        out.push_str(before);
+        out.push_str("://<address>");
+        rest = after.trim_start_matches(|c: char| !(c.is_whitespace() || "\"'`<>)".contains(c)));
     }
     out + rest
 }
 
-/// Whether an absolute path starts at `i`.
-fn path_at(s: &str, i: usize) -> bool {
-    let before = s[..i].chars().next_back();
+/// Whether `rest` starts with an absolute path. `before`: the character before it.
+fn starts_path(before: Option<char>, rest: &str) -> bool {
     if before.is_some_and(|c| c.is_alphanumeric() || "\\/<>".contains(c)) {
         return false;
     }
-    let b = &s.as_bytes()[i..];
-    match b {
+    match rest.as_bytes() {
         [d, b':', b'\\' | b'/', ..] if d.is_ascii_alphabetic() => true,
         [b'\\', b'\\', ..] => true,
         // "/home/ann", not "/" or "3/4".
-        [b'/', next, ..] if !next.is_ascii_whitespace() && *next != b'/' => s[i + 1..].split(' ').next().is_some_and(|w| w.contains('/')),
+        [b'/', next, ..] if !next.is_ascii_whitespace() && *next != b'/' => {
+            let word = rest.strip_prefix('/').and_then(|r| r.split(' ').next());
+            word.is_some_and(|w| w.contains('/'))
+        }
         _ => false,
     }
 }
 
 fn without_paths(s: &str) -> String {
     let mut out = String::new();
-    let mut i = 0;
-    while let Some(c) = s[i..].chars().next() {
-        if !path_at(s, i) {
+    let (mut before, mut rest) = (None, s);
+    loop {
+        let mut left = rest.chars();
+        let Some(c) = left.next() else { break };
+        if !starts_path(before, rest) {
             out.push(c);
-            i += c.len_utf8();
+            (before, rest) = (Some(c), left.as_str());
             continue;
         }
         // Up to a quote or ": ": a path can have anything else in it.
-        let rest = &s[i..];
-        let quote = |at: usize| !rest[at + 1..].starts_with(char::is_alphanumeric);
+        let next = |at: usize| rest.get(at + 1..).and_then(|r| r.chars().next());
+        let quote = |at: usize| !next(at).is_some_and(char::is_alphanumeric);
         let end = rest
             .char_indices()
-            .find(|(at, c)| matches!(c, '"' | '`') || (*c == '\'' && quote(*at)) || (*c == ':' && *at > 1 && rest[at + 1..].starts_with(' ')))
+            .find(|(at, c)| matches!(c, '"' | '`') || (*c == '\'' && quote(*at)) || (*c == ':' && *at > 1 && next(*at) == Some(' ')))
             .map_or(rest.len(), |(at, _)| at);
         out.push_str("<path>");
         // Where a panic was, in a source file.
-        if rest[..end].contains(".rs:") {
+        let (path, left) = rest.split_at_checked(end).unwrap_or((rest, ""));
+        if path.contains(".rs:") {
             out.push('/');
-            out.push_str(rest[..end].rsplit(['/', '\\']).next().unwrap_or_default());
+            out.push_str(path.rsplit(['/', '\\']).next().unwrap_or_default());
         }
-        i += end;
+        (before, rest) = (path.chars().next_back(), left);
     }
     out
 }
@@ -423,14 +425,16 @@ fn without_name(s: &str, name: &str) -> String {
     let same = |a: char, b: char| a == b || a.to_lowercase().eq(b.to_lowercase());
     let mut out = String::new();
     let mut rest = s;
-    while let Some(c) = rest.chars().next() {
+    loop {
+        let mut after = rest.chars();
+        let Some(c) = after.next() else { break };
         let mut left = rest.chars();
         if name.chars().all(|n| left.next().is_some_and(|c| same(c, n))) {
             out.push_str("<name>");
             rest = left.as_str();
         } else {
             out.push(c);
-            rest = &rest[c.len_utf8()..];
+            rest = after.as_str();
         }
     }
     out

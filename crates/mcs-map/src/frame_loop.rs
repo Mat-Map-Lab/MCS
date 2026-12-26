@@ -134,7 +134,8 @@ pub fn civil_from_days(z: i64) -> (i64, i64, i64) {
 /// `YYYY-MM-DDTHH:MM:SS…` (UTC) → ms since 1970.
 pub fn parse_iso_ms(t: &str) -> Option<i64> {
     let b = t.as_bytes();
-    if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' || b[13] != b':' || b[16] != b':' {
+    let marks = [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')];
+    if marks.iter().any(|&(i, mark)| b.get(i) != Some(&mark)) {
         return None;
     }
     let n = |a: usize, z: usize| t.get(a..z)?.parse::<i64>().ok();
@@ -217,7 +218,16 @@ mod tests {
         assert_eq!(days_from_civil(2026, 12, 5) * 86_400 + 3 * 3600 + 40 * 60, AT_0340);
         assert_eq!(split_frame("IemRadar@1796442000"), Some(("IemRadar", AT_0340)));
         assert_eq!(split_frame(&frame_layer("Custom-wx", AT_0340)), Some(("Custom-wx", AT_0340)));
-        for bad in ["IemRadar", "IemRadar@", "@1796442000", "IemRadar@17964420a0", "IemRadar@-1796442000", "IemRadar@1796442000/../x", "IemRadar@123", "IemRadar@179644200000"] {
+        for bad in [
+            "IemRadar",
+            "IemRadar@",
+            "@1796442000",
+            "IemRadar@17964420a0",
+            "IemRadar@-1796442000",
+            "IemRadar@1796442000/../x",
+            "IemRadar@123",
+            "IemRadar@179644200000",
+        ] {
             assert_eq!(split_frame(bad), None, "{bad}");
         }
     }
@@ -241,7 +251,12 @@ mod tests {
 
     #[test]
     fn a_user_loop_s_frames() {
-        let spec = LoopSpec { time_format: TimeFormat::Compact, step_minutes: 10, frames: 6, delay_minutes: 15 };
+        let spec = LoopSpec {
+            time_format: TimeFormat::Compact,
+            step_minutes: 10,
+            frames: 6,
+            delay_minutes: 15,
+        };
         assert_eq!(spec.check(), Ok(()));
         // 03:58 now, 15 minutes' delay: the newest frame is 03:40, then back every 10 minutes.
         let f = spec.frames_at((AT_0340 + 18 * 60) * 1000);

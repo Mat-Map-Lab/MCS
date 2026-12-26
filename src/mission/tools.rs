@@ -398,35 +398,33 @@ impl MissionLayer {
             egui::Stroke::new(1.0, t.border),
             egui::StrokeKind::Outside,
         );
-        let place = |group: usize, i: usize| {
-            let (c, y) = spots[group][i];
-            Rect::from_min_size(back.min + vec2(PAD + c as f32 * (TOOL.x + PAD * 2.0), y), TOOL)
-        };
-        for (c, y) in spots.iter().skip(1).map(|g| g[0]).filter(|s| s.1 > PAD) {
+        let place = |(c, y): (usize, f32)| Rect::from_min_size(back.min + vec2(PAD + c as f32 * (TOOL.x + PAD * 2.0), y), TOOL);
+        for (c, y) in spots.iter().skip(1).filter_map(|g| g.first().copied()).filter(|s| s.1 > PAD) {
             let left = back.left() + c as f32 * (TOOL.x + PAD * 2.0);
             let line = egui::Stroke::new(1.0, t.border);
             ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, back.top() + y - 3.0, line);
         }
-        for (g, rows) in [&ADD[..], &SURVEY[..], &FENCE[..]].into_iter().enumerate() {
-            for (i, (tool, icon, name, hint)) in rows.iter().enumerate() {
+        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..]].into_iter().zip(&spots) {
+            for ((tool, icon, name, hint), spot) in rows.iter().zip(spots) {
                 let on = picked == Some(*tool);
                 let colors = match tool.mode() {
                     Mode::Survey => Some((t.survey, t.accent_dim)),
                     _ => tool.colors(),
                 };
                 let hint = format!("{hint}. Click again to put it down.");
-                if tool_button(ui, place(g, i), icon, name, on, &hint, colors) {
+                if tool_button(ui, place(*spot), icon, name, on, &hint, colors) {
                     self.pick(plan, (!on).then_some(*tool));
                 }
             }
         }
-        for (i, (area, icon, name, hint)) in AREAS.iter().enumerate() {
-            if tool_button(ui, place(3, i), icon, name, self.area == Some(*area), hint, None) {
+        for ((area, icon, name, hint), spot) in AREAS.iter().zip(spots.last().into_iter().flatten()) {
+            if tool_button(ui, place(*spot), icon, name, self.area == Some(*area), hint, None) {
                 self.pick_area(plan, *area);
             }
         }
         // Beside the tools of the area being drawn, so that no tool moves.
-        let beside = |group: usize| pos2(back.right() + 6.0, place(group, 0).top());
+        let top = |group: usize| spots.get(group).and_then(|g| g.first()).map_or(back.top(), |s| place(*s).top());
+        let beside = |group: usize| pos2(back.right() + 6.0, top(group));
         if plan.runway_drawing.is_some() && runway_status(ui, beside(0) + vec2(0.0, 4.0 * (TOOL.y + GAP))) {
             plan.runway_drawing = None;
         }
@@ -463,9 +461,9 @@ impl MissionLayer {
             if n.iter().filter(|n| **n > 0).count() >= 2 {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    for (i, k) in KINDS.into_iter().enumerate().filter(|(i, _)| n[*i] > 0) {
-                        let what = ["waypoints", "fence items", "rally points"][i];
-                        let show = ui.button(format!("{} {}", kind_name(k), n[i]));
+                    let what = ["waypoints", "fence items", "rally points"];
+                    for ((k, n), what) in KINDS.into_iter().zip(n).zip(what).filter(|l| l.0.1 > 0) {
+                        let show = ui.button(format!("{} {n}", kind_name(k)));
                         if show.on_hover_text(format!("Show the selected {what} in the Mission panel")).clicked() {
                             plan.set_mode(k.into());
                         }
@@ -533,8 +531,7 @@ fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
     use super::geo::unwrap_lon;
     let holds = |a: &[[f64; 2]]| {
         let mut odd = false;
-        for i in 0..a.len() {
-            let (p, q) = (a[i], a[(i + 1) % a.len()]);
+        for (p, q) in a.iter().zip(a.iter().cycle().skip(1)) {
             let (px, qx) = (unwrap_lon(at.1, p[1]), unwrap_lon(at.1, q[1]));
             if (p[0] > at.0) != (q[0] > at.0) && at.1 < (qx - px) * (at.0 - p[0]) / (q[0] - p[0]) + px {
                 odd = !odd;

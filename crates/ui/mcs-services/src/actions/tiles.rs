@@ -318,7 +318,10 @@ impl View<'_> {
     }
 
     fn item(&self, i: usize) -> String {
-        format!("{} - {}", i + 1, short_name(self.items[i].command))
+        match self.items.get(i) {
+            Some(item) => format!("{} - {}", i + 1, short_name(item.command)),
+            None => (i + 1).to_string(),
+        }
     }
 
     fn current_item(&self) -> String {
@@ -344,11 +347,31 @@ impl View<'_> {
 #[derive(Default)]
 struct Inputs {
     action: Option<usize>,
-    item: Option<usize>,
+    item: Option<PickedItem>,
     mode: Option<PickedMode>,
     text: Option<String>,
     /// The radius on its way to the vehicle: what was typed stays until it is there.
     sent: Option<f64>,
+}
+
+/// A mission item picked in the list. It ends when the vehicle has another item in that place.
+#[derive(Clone, Copy, PartialEq)]
+struct PickedItem {
+    row: usize,
+    command: u16,
+    /// Bits: NaN is a value too.
+    at: [u64; 3],
+}
+
+impl PickedItem {
+    fn of(items: &[MissionItem], row: usize) -> Option<Self> {
+        let m = items.get(row)?;
+        Some(Self {
+            row,
+            command: m.command,
+            at: [m.x, m.y, m.z].map(f64::to_bits),
+        })
+    }
 }
 
 /// A mode picked in the list. It ends when the vehicle's mode changes, also to the one picked; until
@@ -729,8 +752,8 @@ impl Tiles {
             }
             Kind::WpPick => {
                 let (some, current) = (!view.items.is_empty(), view.current());
-                input.item = input.item.filter(|i| *i < view.items.len());
-                let shown = input.item.or(current).unwrap_or(0);
+                input.item = input.item.filter(|p| PickedItem::of(view.items, p.row) == Some(*p));
+                let shown = input.item.map(|p| p.row).or(current).unwrap_or(0);
                 let hint = "Make the selected item the current one (the vehicle goes to it in AUTO)";
                 let clicked = c.end_button(ui, "Execute", Look::primary(t), some, hint);
                 let text = if some { view.item(shown) } else { "No mission on the vehicle".into() };
@@ -738,7 +761,7 @@ impl Tiles {
                     for i in 0..view.items.len() {
                         let now = if current == Some(i) { "  (current)" } else { "" };
                         if ui.selectable_label(i == shown, view.item(i) + now).clicked() {
-                            input.item = Some(i);
+                            input.item = PickedItem::of(view.items, i);
                         }
                     }
                 });
@@ -1076,6 +1099,21 @@ mod tests {
         mode.set(number("Auto"));
         hand.frame(Vec::new(), &mut panel);
         assert!(hand.shows("Auto"), "picked, never sent");
+    }
+
+    /// A pick is for the item it was made of, not for its number.
+    #[test]
+    fn a_picked_item_ends_when_another_is_in_its_place() {
+        let item = |command, x| MissionItem {
+            command,
+            ..MissionItem::home(x, -87.0, f64::NAN)
+        };
+        let mut items = vec![item(16, 41.0), item(16, 41.1), item(21, 41.2)];
+        let land = PickedItem::of(&items, 2);
+        assert!(land.is_some() && PickedItem::of(&items, 3).is_none());
+        assert!(PickedItem::of(&items.clone(), 2) == land, "read again, the same");
+        items.insert(1, item(16, 41.05));
+        assert!(PickedItem::of(&items, 2) != land);
     }
 
     /// Arm asks, about this vehicle; Force is for that one command; the picture does nothing.

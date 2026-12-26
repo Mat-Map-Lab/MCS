@@ -155,23 +155,25 @@ impl Lists {
         if self.of.as_ref() == Some(&of) {
             return;
         }
-        let rows = |p: &Plan, i: usize| p.doc(KINDS[i]).rows().len();
-        self.draws = std::array::from_fn(|i| {
-            let same = read[i]
-                && same_list(vehicle.doc(KINDS[i]).rows(), plan.doc(KINDS[i]).rows())
-                && (KINDS[i] != MissionKind::Mission || same_returns(vehicle, plan, param));
-            list_draw(editing, shown[i], read[i], same)
-        });
-        let d = &self.draws;
-        let some = |f: &dyn Fn(usize) -> bool| (0..3).any(f);
-        let has_v = |i: usize| read[i] && rows(vehicle, i) > 0;
-        let compared = |i: usize| (d[i].same || d[i].both) && (has_v(i) || rows(plan, i) > 0);
+        // How it is drawn, and whether the vehicle's and the plan's have rows.
+        let list = |k: MissionKind, shown: [bool; 2], read: bool| {
+            let (theirs, ours) = (vehicle.doc(k).rows(), plan.doc(k).rows());
+            let same = read && same_list(theirs, ours) && (k != MissionKind::Mission || same_returns(vehicle, plan, param));
+            (list_draw(editing, shown, read, same), read && !theirs.is_empty(), !ours.is_empty())
+        };
+        let lists = [
+            list(KINDS[0], shown[0], read[0]),
+            list(KINDS[1], shown[1], read[1]),
+            list(KINDS[2], shown[2], read[2]),
+        ];
+        self.draws = lists.map(|l| l.0);
+        let compared = |(d, theirs, ours): &(ListDraw, bool, bool)| (d.same || d.both) && (*theirs || *ours);
         self.legend = Legend {
-            vehicle: some(&|i| d[i].vehicle && has_v(i)),
-            plan: editing || some(&|i| d[i].plan && rows(plan, i) > 0),
-            both: some(&|i| d[i].both),
-            note: some(&compared).then(|| {
-                if (0..3).filter(|i| compared(*i)).all(|i| d[i].same) {
+            vehicle: lists.iter().any(|(d, theirs, _)| d.vehicle && *theirs),
+            plan: editing || lists.iter().any(|(d, _, ours)| d.plan && *ours),
+            both: lists.iter().any(|(d, ..)| d.both),
+            note: lists.iter().any(compared).then(|| {
+                if lists.iter().filter(|l| compared(l)).all(|(d, ..)| d.same) {
                     "Plan matches vehicle"
                 } else {
                     "Plan differs from vehicle"

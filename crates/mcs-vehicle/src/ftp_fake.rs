@@ -42,9 +42,9 @@ pub fn norm(path: &str) -> String {
 }
 
 fn parent(path: &str) -> String {
-    match path.rfind('/') {
-        Some(0) | None => "/".into(),
-        Some(i) => path[..i].into(),
+    match path.rsplit_once('/') {
+        Some(("", _)) | None => "/".into(),
+        Some((folder, _)) => folder.into(),
     }
 }
 
@@ -52,7 +52,17 @@ impl Default for FakeFtp {
     fn default() -> Self {
         let mut dirs = BTreeSet::new();
         dirs.insert("/".to_string());
-        FakeFtp { files: BTreeMap::new(), dirs, burst: true, burst_max: 0, sizes_on_open: true, rename_replaces: true, broken_rename_from: None, session: None, last: None }
+        FakeFtp {
+            files: BTreeMap::new(),
+            dirs,
+            burst: true,
+            burst_max: 0,
+            sizes_on_open: true,
+            rename_replaces: true,
+            broken_rename_from: None,
+            session: None,
+            last: None,
+        }
     }
 }
 
@@ -98,7 +108,10 @@ impl FakeFtp {
             data,
             ..Default::default()
         };
-        let nak = |code: u8| Packet { opcode: NAK, ..ack(vec![code]) };
+        let nak = |code: u8| Packet {
+            opcode: NAK,
+            ..ack(vec![code])
+        };
         let arg = String::from_utf8_lossy(&req.data).to_string();
         let path = norm(&arg);
         match req.opcode {
@@ -137,10 +150,15 @@ impl FakeFtp {
                 if self.session.is_some() {
                     return vec![nak(5)];
                 }
-                let Some(f) = self.files.get(&path) else { return vec![nak(ERR_FILE_NOT_FOUND)] };
+                let Some(f) = self.files.get(&path) else {
+                    return vec![nak(ERR_FILE_NOT_FOUND)];
+                };
                 let size = if self.sizes_on_open { f.len() as u32 } else { 0 };
                 self.session = Some(Session { id: 1, path, write: false });
-                vec![Packet { session: 1, ..ack(size.to_le_bytes().to_vec()) }]
+                vec![Packet {
+                    session: 1,
+                    ..ack(size.to_le_bytes().to_vec())
+                }]
             }
             CREATE_FILE => {
                 if self.session.is_some() {
@@ -163,7 +181,7 @@ impl FakeFtp {
                 let Some(data) = self.files.get(&s.path) else {
                     return vec![nak(ERR_FILE_NOT_FOUND)];
                 };
-                let chunk = |at: usize| data[at..(at + MAX_DATA).min(data.len())].to_vec();
+                let chunk = |at: usize| data.iter().skip(at).take(MAX_DATA).copied().collect::<Vec<u8>>();
                 let at = req.offset as usize;
                 if at >= data.len() {
                     return vec![nak(ERR_EOF)];
@@ -176,12 +194,20 @@ impl FakeFtp {
                 let mut o = at;
                 while o < data.len() && (self.burst_max == 0 || out.len() < self.burst_max) {
                     seq = seq.wrapping_add(1);
-                    out.push(Packet { seq, offset: o as u32, ..ack(chunk(o)) });
+                    out.push(Packet {
+                        seq,
+                        offset: o as u32,
+                        ..ack(chunk(o))
+                    });
                     o += MAX_DATA;
                 }
                 if o >= data.len() {
                     seq = seq.wrapping_add(1);
-                    out.push(Packet { seq, offset: o as u32, ..nak(ERR_EOF) });
+                    out.push(Packet {
+                        seq,
+                        offset: o as u32,
+                        ..nak(ERR_EOF)
+                    });
                 }
                 if let Some(last) = out.last_mut() {
                     last.burst_complete = true;
@@ -202,7 +228,9 @@ impl FakeFtp {
                 if f.len() < end {
                     f.resize(end, 0);
                 }
-                f[req.offset as usize..end].copy_from_slice(&req.data);
+                for (to, from) in f.iter_mut().skip(req.offset as usize).zip(&req.data) {
+                    *to = *from;
+                }
                 vec![ack(Vec::new())]
             }
             REMOVE_FILE => match self.files.remove(&path) {
@@ -234,14 +262,16 @@ impl FakeFtp {
                 let mut parts = req.data.split(|&b| b == 0);
                 let from = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
                 let to = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
-                if self.broken_rename_from.as_deref().is_some_and(|end| from.ends_with(end)) || (self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces) {
+                if self.broken_rename_from.as_deref().is_some_and(|end| from.ends_with(end))
+                    || (self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces)
+                {
                     vec![nak(ERR_FAIL)]
                 } else if let Some(d) = self.files.remove(&from) {
                     self.files.insert(to, d);
                     vec![ack(Vec::new())]
                 } else if self.dirs.contains(&from) && from != "/" {
                     let moved = |p: &String| p == &from || p.starts_with(&format!("{from}/"));
-                    let rename = |p: &String| format!("{to}{}", &p[from.len()..]);
+                    let rename = |p: &String| format!("{to}{}", p.strip_prefix(from.as_str()).unwrap_or(p));
                     let dirs: Vec<String> = self.dirs.iter().filter(|p| moved(p)).cloned().collect();
                     for d in dirs {
                         self.dirs.remove(&d);
@@ -249,8 +279,9 @@ impl FakeFtp {
                     }
                     let files: Vec<String> = self.files.keys().filter(|p| moved(p)).cloned().collect();
                     for f in files {
-                        let d = self.files.remove(&f).expect("listed");
-                        self.files.insert(rename(&f), d);
+                        if let Some(d) = self.files.remove(&f) {
+                            self.files.insert(rename(&f), d);
+                        }
                     }
                     vec![ack(Vec::new())]
                 } else {
@@ -271,7 +302,15 @@ mod tests {
     use super::*;
 
     fn req(seq: u16, opcode: u8, session: u8, offset: u32, data: &[u8]) -> [u8; 251] {
-        Packet { seq, opcode, session, offset, data: data.to_vec(), ..Default::default() }.encode()
+        Packet {
+            seq,
+            opcode,
+            session,
+            offset,
+            data: data.to_vec(),
+            ..Default::default()
+        }
+        .encode()
     }
 
     #[test]

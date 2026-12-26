@@ -170,7 +170,7 @@ fn next_piece(p: &Playlist, last: Option<u64>) -> Option<usize> {
         }
     };
     let next = if !p.ended && p.pieces.len() > next + TOO_FAR { edge } else { next };
-    (next..p.pieces.len()).find(|i| !p.pieces[*i].missing)
+    p.pieces.iter().enumerate().skip(next).find(|(_, piece)| !piece.missing).map(|(i, _)| i)
 }
 
 struct Fetcher {
@@ -228,8 +228,8 @@ impl Fetcher {
             if p.locked {
                 return Err("This HLS stream is copy-protected, which MCS can't play.".into());
             }
-            if let Some(i) = next_piece(&p, last) {
-                let (next, number) = (&p.pieces[i], p.first + i as u64);
+            if let Some((i, next)) = next_piece(&p, last).and_then(|i| Some((i, p.pieces.get(i)?))) {
+                let number = p.first + i as u64;
                 if let Some((m, lock)) = &next.map
                     && self.map.as_ref().is_none_or(|(of, _)| of != m)
                 {

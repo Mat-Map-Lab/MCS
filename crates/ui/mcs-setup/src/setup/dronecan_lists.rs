@@ -67,7 +67,7 @@ impl Stats {
                 }
                 heads.extend(columns.iter().map(|c| head(*c, Column::auto())));
                 look::table(ui, kind, heads, rows.len(), false, |mut row| {
-                    let r = rows[row.index()];
+                    let Some(r) = rows.get(row.index()) else { return };
                     look::cell(&mut row, node_label(nodes, r.node));
                     if interface {
                         look::cell_right(&mut row, r.interface.map(|i| i.to_string()).unwrap_or_default());
@@ -124,7 +124,7 @@ impl DebugLog {
             head("Text", Column::remainder().at_least(300.0)),
         ];
         look::table(ui, "dronecan log", heads, shown.len(), true, |mut row| {
-            let e = shown[row.index()];
+            let Some(e) = shown.get(row.index()) else { return };
             look::cell_right(&mut row, format!("{:.1}", e.at));
             look::cell(&mut row, node_label(nodes, e.node));
             let color = match e.level {

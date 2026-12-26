@@ -15,7 +15,7 @@ use mcs_vehicle::modes::Firmware;
 
 use super::kit::{self, Field, Runner};
 use super::pid_loops::{self, Loop};
-use super::tuning_layout::{self as layout, Section};
+use super::tuning_layout::{self as layout, Section, Term};
 use mcs_pages::graph::{self, Feed, Line, line_color};
 use mcs_pages::params::{Params, View};
 use mcs_pages::setup_screen::{Body, Cx};
@@ -127,17 +127,20 @@ impl PidGraph {
                 ui.horizontal(|ui| {
                     ui.add_space(8.0);
                     ui.spacing_mut().item_spacing.x = 10.0;
-                    for i in lines.clone() {
-                        let v = self.feed.get(&ids[i]).and_then(|b| b.at(moment));
+                    for (i, (id, name)) in ids.iter().zip(names).enumerate().take(lines.end).skip(lines.start) {
+                        let v = self.feed.get(id).and_then(|b| b.at(moment));
                         let digits = if unit.is_empty() { 3 } else { 1 };
                         let v = v.map_or("--".into(), |v| format!("{:.digits$}", v * factor));
-                        graph::key(ui, line_color(t, i), names[i], &v, unit);
+                        graph::key(ui, line_color(t, i), name, &v, unit);
                     }
                 });
-                let drawn: Vec<Line> = lines
-                    .clone()
-                    .map(|i| Line {
-                        samples: self.feed.get(&ids[i]),
+                let drawn: Vec<Line> = ids
+                    .iter()
+                    .enumerate()
+                    .take(lines.end)
+                    .skip(lines.start)
+                    .map(|(i, id)| Line {
+                        samples: self.feed.get(id),
                         color: line_color(t, i),
                         factor,
                     })
@@ -157,7 +160,7 @@ impl PidGraph {
         if let Some(at) = self.view.cursor {
             return format!("Values at −{:.1} s", (1.0 - at) * self.view.seconds);
         }
-        let none = l.sources()[..2].iter().all(|id| self.feed.get(id).is_none());
+        let none = l.sources().iter().take(2).all(|id| self.feed.get(id).is_none());
         if !hub.is_connected() {
             "Not connected.".into()
         } else if none && !pid_loops::is_streamed(p, l) {
@@ -211,7 +214,9 @@ fn common(cells: &[Option<String>]) -> String {
     for n in names {
         one = false;
         while !n.starts_with(start) {
-            start = &start[..start.len() - 1];
+            let mut shorter = start.chars();
+            shorter.next_back();
+            start = shorter.as_str();
         }
     }
     if one { first.clone() } else { format!("{start}…") }
@@ -228,13 +233,12 @@ fn contents(ui: &mut Ui, params: &Params, p: &View, s: &Section, all: &[Section]
     let twins = if together { layout::twins(all) } else { Default::default() };
     if let Some(g) = &s.grid {
         let more = MORE_TERMS.get();
-        let shown: Vec<usize> = (0..g.columns.len()).filter(|c| more || !g.columns[*c].more).collect();
+        let shown = |c: &Term| more || !c.more;
         let grid = egui::Grid::new("grid").spacing(vec2(8.0, 4.0));
         egui::ScrollArea::horizontal().id_salt("wide").show(ui, |ui| {
             grid.show(ui, |ui| {
                 ui.label("");
-                for c in &shown {
-                    let c = g.columns[*c];
+                for c in g.columns.iter().filter(|c| shown(c)) {
                     let title = RichText::new(c.name).font(theme::semibold(12.0)).color(t.text_muted);
                     ui.vertical_centered(|ui| ui.label(title).on_hover_text(c.about));
                 }
@@ -249,8 +253,8 @@ fn contents(ui: &mut Ui, params: &Params, p: &View, s: &Section, all: &[Section]
                         ui.painter().vline(r.left() + 1.5, r.y_range(), Stroke::new(3.0, t.accent));
                     }
                     r.response.on_hover_text(common(cells));
-                    for name in shown.iter().map(|c| cells[*c].as_deref()) {
-                        let Some(name) = name else {
+                    for (name, _) in cells.iter().zip(&g.columns).filter(|(_, c)| shown(c)) {
+                        let Some(name) = name.as_deref() else {
                             ui.label("");
                             continue;
                         };
@@ -266,12 +270,16 @@ fn contents(ui: &mut Ui, params: &Params, p: &View, s: &Section, all: &[Section]
     }
     // Bitmasks take the width; what is between them, columns.
     for run in s.fields.chunk_by(|a, b| kit::is_bitmask(p, &a.1) == kit::is_bitmask(p, &b.1)) {
-        if kit::is_bitmask(p, &run[0].1) {
+        if run.first().is_some_and(|f| kit::is_bitmask(p, &f.1)) {
             for f in run {
                 field(ui, params, p, f);
             }
         } else {
-            kit::columns(ui, 340.0, run.len(), |ui, i| field(ui, params, p, &run[i]));
+            kit::columns(ui, 340.0, run.len(), |ui, i| {
+                if let Some(f) = run.get(i) {
+                    field(ui, params, p, f);
+                }
+            });
         }
     }
 }

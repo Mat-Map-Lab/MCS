@@ -139,9 +139,11 @@ impl Flown {
     /// Where it was then; None before its first point.
     fn at(&self, t: f64) -> Option<([f64; 2], f64)> {
         let i = self.time.partition_point(|x| *x <= t).checked_sub(1)?;
-        let (a, alt) = self.at[i];
-        let Some((b, to)) = self.at.get(i + 1) else { return Some((a, alt)) };
-        let f = ((t - self.time[i]) / (self.time[i + 1] - self.time[i]).max(1e-9)).clamp(0.0, 1.0);
+        let (&(a, alt), from) = (self.at.get(i)?, self.time.get(i)?);
+        let (Some((b, to)), Some(until)) = (self.at.get(i + 1), self.time.get(i + 1)) else {
+            return Some((a, alt));
+        };
+        let f = ((t - from) / (until - from).max(1e-9)).clamp(0.0, 1.0);
         let dx = b[0] - a[0];
         Some(([a[0] + (dx - dx.round()) * f, a[1] + (b[1] - a[1]) * f], alt + (to - alt) * f))
     }
@@ -154,26 +156,23 @@ impl Flown {
     /// The vehicle then: before the track's start or after its end, there. (Its roll isn't known.)
     fn pose(&self, t: f64) -> Option<Pose> {
         let last = self.at.len().checked_sub(1)?;
-        let ([x, y], alt) = self.at(t).unwrap_or(self.at[0]);
+        let ([x, y], alt) = self.at(t).or_else(|| self.at.first().copied())?;
         let i = self.time.partition_point(|x| *x <= t).saturating_sub(1);
         let (mut a, mut b) = (i, (i + 1).min(last));
         let m = meters_per_world([x, y]);
         let along = |a: usize, b: usize| {
-            let ((p, from), (q, to)) = (self.at[a], self.at[b]);
+            let ((p, from), (q, to)) = (self.at.get(a)?, self.at.get(b)?);
             let dx = q[0] - p[0];
-            [(dx - dx.round()) * m, (p[1] - q[1]) * m, to - from]
+            Some([(dx - dx.round()) * m, (p[1] - q[1]) * m, to - from])
         };
-        let near = |a, b| {
-            let [e, n, _] = along(a, b);
-            e.hypot(n) < HEADING_SPAN_M
-        };
+        let near = |a, b| along(a, b).is_some_and(|[e, n, _]| e.hypot(n) < HEADING_SPAN_M);
         while near(a, b) && (a > 0 || b < last) {
             b = (b + 1).min(last);
             if near(a, b) {
                 a = a.saturating_sub(1);
             }
         }
-        let [e, n, up] = along(a, b);
+        let [e, n, up] = along(a, b)?;
         let flat = e.hypot(n);
         let (pitch, yaw) = if flat > 0.0 {
             (up.atan2(flat).to_degrees(), e.atan2(n).to_degrees().rem_euclid(360.0))
@@ -412,14 +411,18 @@ impl LogMap {
             let pointed = layer.draw(ui, pointer);
             if let Some(p) = &pointed {
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                r.point_at(p.times[0]);
+                if let Some(t) = p.times.first() {
+                    r.point_at(*t);
+                }
                 if let (Some(tip), Some(at)) = (&p.tip, pointer) {
                     tooltip(ui, t, rect, at, tip);
                 }
             }
             let marking = map.log.as_ref().is_some_and(|l| l.marking);
             if let Some(p) = pointed.as_ref().filter(|_| response.clicked()) {
-                r.show_moment(p.times[0]);
+                if let Some(t) = p.times.first() {
+                    r.show_moment(*t);
+                }
                 if marking && p.bookmark.is_none() {
                     match (one_each(p.times.clone()).as_slice(), pointer) {
                         ([t], _) => r.bookmark_here(*t),

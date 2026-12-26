@@ -141,14 +141,19 @@ impl Graphs {
         let mut series = Vec::with_capacity(req.ids.len());
         for id in &req.ids {
             let key = (req.sysid, id.clone());
-            if !s.series.contains_key(&key) {
+            let Some(x) = s.series.get_mut(&key) else {
                 if s.series.len() < MAX_SERIES && sources::is_graphed(id) {
-                    s.series.insert(key, Series { samples: VecDeque::new(), asked: at });
+                    s.series.insert(
+                        key,
+                        Series {
+                            samples: VecDeque::new(),
+                            asked: at,
+                        },
+                    );
                 }
                 series.push(GraphSeries::default());
                 continue;
-            }
-            let x = s.series.get_mut(&key).expect("checked above");
+            };
             x.asked = at;
             let new = x.samples.range(x.samples.partition_point(|p| p.seq <= req.after)..);
             let (t, v) = new.map(|p| (p.t, p.v)).unzip();
@@ -157,7 +162,13 @@ impl Graphs {
         if let Some(hz) = req.hz.map(|hz| hz.clamp(1, MAX_HZ)) {
             let rates = s.rates.entry(req.sysid).or_default();
             for msg in req.ids.iter().flat_map(|id| sources::messages_of(id, firmware)) {
-                let r = rates.messages.entry(msg).or_insert(Rate { hz, asked: at, limit: MAX_HZ, told: None, tries: 0 });
+                let r = rates.messages.entry(msg).or_insert(Rate {
+                    hz,
+                    asked: at,
+                    limit: MAX_HZ,
+                    told: None,
+                    tries: 0,
+                });
                 // Two graphs of one message: the faster wins, until it stops asking.
                 if hz >= r.hz || at.saturating_duration_since(r.asked) >= RATE_LEASE / 5 {
                     if r.hz != hz {
@@ -167,7 +178,12 @@ impl Graphs {
                 }
             }
         }
-        GraphSamples { epoch: s.epoch, now, next: s.seq, series }
+        GraphSamples {
+            epoch: s.epoch,
+            now,
+            next: s.seq,
+            series,
+        }
     }
 
     /// Note the values message `m` of vehicle `sysid` carries. `value`: a value now.
@@ -182,10 +198,7 @@ impl Graphs {
             }
             let Some(v) = value(id) else { continue };
             // Worked out from several messages: when it changes, and every heartbeat.
-            if heard.is_none()
-                && !matches!(m, MavMessage::HEARTBEAT(_))
-                && series.samples.back().is_some_and(|p| p.v == v)
-            {
+            if heard.is_none() && !matches!(m, MavMessage::HEARTBEAT(_)) && series.samples.back().is_some_and(|p| p.v == v) {
                 continue;
             }
             s.seq += 1;
@@ -258,7 +271,12 @@ impl Graphs {
         let rates = std::mem::take(&mut self.lock().rates);
         rates
             .into_iter()
-            .flat_map(|(sysid, r)| r.messages.into_iter().filter(|(_, r)| r.tries > 0 || r.told.is_some()).map(move |(msg, _)| (sysid, msg)))
+            .flat_map(|(sysid, r)| {
+                r.messages
+                    .into_iter()
+                    .filter(|(_, r)| r.tries > 0 || r.told.is_some())
+                    .map(move |(msg, _)| (sysid, msg))
+            })
             .collect()
     }
 
@@ -282,7 +300,6 @@ pub fn rate_command(msg: u32, hz: u16) -> (MavCmd, [f32; 7]) {
     (MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL, [msg as f32, interval_us, 0., 0., 0., 0., 0.])
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,20 +313,36 @@ mod tests {
         MavMessage::RAW_IMU(Default::default())
     }
     fn ask(ids: &[&str], after: u64, hz: Option<u16>) -> GraphRequest {
-        GraphRequest { sysid: 1, ids: ids.iter().map(|s| s.to_string()).collect(), after, hz }
+        GraphRequest {
+            sysid: 1,
+            ids: ids.iter().map(|s| s.to_string()).collect(),
+            after,
+            hz,
+        }
     }
 
     #[test]
     fn a_value_is_sampled_by_its_own_message_once_asked_for() {
         let g = Graphs::default();
         g.record(1, &attitude(), 0.0, |_| Some(9.0));
-        assert_eq!(g.read(&ask(&["pitch", "imu1GyroX"], 0, None), PLANE, 1.0).series, vec![GraphSeries::default(); 2], "not recorded before");
+        assert_eq!(
+            g.read(&ask(&["pitch", "imu1GyroX"], 0, None), PLANE, 1.0).series,
+            vec![GraphSeries::default(); 2],
+            "not recorded before"
+        );
         g.record(1, &attitude(), 10.0, |_| Some(1.0));
         g.record(1, &imu(), 12.0, |_| Some(2.0));
         g.record(2, &attitude(), 15.0, |_| Some(7.0)); // another vehicle
         g.record(1, &attitude(), 20.0, |_| Some(1.0));
         let r = g.read(&ask(&["pitch", "imu1GyroX"], 0, None), PLANE, 25.0);
-        assert_eq!(r.series[0], GraphSeries { t: vec![10.0, 20.0], v: vec![1.0, 1.0] }, "an unchanged value is a sample too");
+        assert_eq!(
+            r.series[0],
+            GraphSeries {
+                t: vec![10.0, 20.0],
+                v: vec![1.0, 1.0]
+            },
+            "an unchanged value is a sample too"
+        );
         assert_eq!(r.series[1], GraphSeries { t: vec![12.0], v: vec![2.0] });
         // Only what is new.
         g.record(1, &attitude(), 30.0, |_| Some(3.0));

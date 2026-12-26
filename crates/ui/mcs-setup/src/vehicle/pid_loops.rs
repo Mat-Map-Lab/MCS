@@ -102,7 +102,7 @@ fn plane(quadplane: bool) -> Vec<Loop> {
     ];
     if quadplane {
         // Its rate loops are the fixed-wing or the quadplane's PIDs, by mode: no one unit.
-        for l in &mut all[..3] {
+        for l in all.iter_mut().take(3) {
             l.unit = None;
             l.when += " In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.";
         }

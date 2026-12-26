@@ -272,7 +272,7 @@ fn table(ui: &mut Ui, columns: &[Column], rows: &[Vec<Cell>]) {
         b.header(height, head).body(|body| {
             // Only the rows in view are drawn.
             body.rows(height, rows.len(), |mut row| {
-                let cells = &rows[row.index()];
+                let Some(cells) = rows.get(row.index()) else { return };
                 for (cell, c) in cells.iter().zip(columns) {
                     row.col(|ui| drop(ui.add(Label::new(text(cell, c)).extend())));
                 }

@@ -210,9 +210,9 @@ fn parse_type(text: &str, cast: Option<&str>) -> Result<RawTy, String> {
     if let Some(n) = text.strip_prefix("void").and_then(|n| n.parse::<u8>().ok()) {
         return Ok(RawTy::Void(n));
     }
-    if let Some(open) = text.find('[') {
-        let inner = text[open + 1..].strip_suffix(']').ok_or_else(|| format!("bad array {text}"))?;
-        let elem = parse_type(&text[..open], cast)?;
+    if let Some((elem, inner)) = text.split_once('[') {
+        let inner = inner.strip_suffix(']').ok_or_else(|| format!("bad array {text}"))?;
+        let elem = parse_type(elem, cast)?;
         let num = |s: &str| -> Result<u16, String> {
             let s = s.trim();
             if let Some(h) = s.strip_prefix("0x") {
@@ -243,12 +243,12 @@ fn parse_type(text: &str, cast: Option<&str>) -> Result<RawTy, String> {
         }));
     }
     let digits = text.find(|c: char| c.is_ascii_digit());
-    if let Some(d) = digits
-        && text[..d].chars().all(|c| c.is_ascii_lowercase())
-        && !text[..d].is_empty()
-        && let Ok(bits) = text[d..].parse::<u8>()
+    if let Some((kind, bits)) = digits.and_then(|d| text.split_at_checked(d))
+        && kind.chars().all(|c| c.is_ascii_lowercase())
+        && !kind.is_empty()
+        && let Ok(bits) = bits.parse::<u8>()
     {
-        return Ok(RawTy::Prim(parse_prim(&text[..d], bits, saturated)?));
+        return Ok(RawTy::Prim(parse_prim(kind, bits, saturated)?));
     }
     Ok(RawTy::Named(text.to_string()))
 }
@@ -288,9 +288,9 @@ fn parse_file(path: &str, text: &str) -> Result<RawType, String> {
     let namespace = dir.replace('/', ".");
     let parts: Vec<&str> = file.split('.').collect();
     // [<dtid>.]<Name>.[<major>.<minor>.]uavcan
-    let (dtid, name) = match parts.len() {
-        2 | 4 => (None, parts[0]),
-        3 | 5 => (Some(parts[0].parse::<u16>().map_err(|_| "bad data type id")?), parts[1]),
+    let (dtid, name) = match *parts.as_slice() {
+        [name, _] | [name, _, _, _] => (None, name),
+        [id, name, _] | [id, name, _, _, _] => (Some(id.parse::<u16>().map_err(|_| "bad data type id")?), name),
         _ => return Err("bad file name".into()),
     };
     let mut t = RawType {
@@ -319,42 +319,38 @@ fn parse_file(path: &str, text: &str) -> Result<RawType, String> {
             sec.union = true;
             continue;
         }
-        let mut tokens: Vec<&str> = line.split_whitespace().collect();
-        if tokens[0] == "OVERRIDE_SIGNATURE" && tokens.len() == 2 {
-            let h = tokens[1].trim_start_matches("0x");
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if let ["OVERRIDE_SIGNATURE", h] = *tokens.as_slice() {
+            let h = h.trim_start_matches("0x");
             t.override_signature = Some(u64::from_str_radix(h, 16).map_err(|_| err("bad signature".into()))?);
             continue;
         }
-        let cast = if tokens[0] == "saturated" || tokens[0] == "truncated" {
-            Some(tokens.remove(0))
-        } else {
-            None
+        let (cast, tokens) = match tokens.as_slice() {
+            [cast @ ("saturated" | "truncated"), rest @ ..] => (Some(*cast), rest),
+            all => (None, all),
         };
-        if tokens.is_empty() {
+        let Some((ty, tokens)) = tokens.split_first() else {
             return Err(err("empty attribute".into()));
-        }
-        let ty = parse_type(tokens[0], cast).map_err(err)?;
-        if tokens.len() == 1 {
-            if !matches!(ty, RawTy::Void(_)) {
-                return Err(err("field without a name".into()));
+        };
+        let ty = parse_type(ty, cast).map_err(err)?;
+        match tokens {
+            [] => {
+                if !matches!(ty, RawTy::Void(_)) {
+                    return Err(err("field without a name".into()));
+                }
+                sec.fields.push(RawField { name: None, ty });
             }
-            sec.fields.push(RawField { name: None, ty });
-        } else if tokens.len() >= 4 && tokens[2] == "=" {
-            // A constant: value kept when it is a plain literal (all in the official set are).
-            let expr = tokens[3..].join(" ");
-            if let Some(value) = eval_constant(&expr) {
-                sec.constants.push(Constant {
-                    name: tokens[1].to_string(),
-                    value,
-                });
+            [name, "=", expr @ ..] if !expr.is_empty() => {
+                // A constant: value kept when it is a plain literal (all in the official set are).
+                if let Some(value) = eval_constant(&expr.join(" ")) {
+                    sec.constants.push(Constant { name: name.to_string(), value });
+                }
             }
-        } else if tokens.len() == 2 {
-            sec.fields.push(RawField {
-                name: Some(tokens[1].to_string()),
+            [name] => sec.fields.push(RawField {
+                name: Some(name.to_string()),
                 ty,
-            });
-        } else {
-            return Err(err(format!("can't read {line:?}")));
+            }),
+            _ => return Err(err(format!("can't read {line:?}"))),
         }
     }
     Ok(t)
@@ -438,7 +434,7 @@ impl Registry {
             reg.signature_of(i, &mut memo, 0)?;
         }
         for (i, t) in reg.types.iter_mut().enumerate() {
-            t.signature = memo[i].unwrap();
+            t.signature = memo.get(i).copied().flatten().ok_or_else(|| format!("{}: no signature", t.full_name))?;
             t.crc_base = crc16(0xFFFF, &t.signature.to_le_bytes());
         }
         for (i, t) in reg.types.iter().enumerate() {
@@ -450,56 +446,61 @@ impl Registry {
         Ok(reg)
     }
 
-    fn normalized(&self, i: usize) -> String {
-        let t = &self.types[i];
-        let field = |f: &Field| -> String {
-            let ty = self.ty_normalized(&f.ty);
-            match &f.name {
+    /// The type at place `i`.
+    pub fn at(&self, i: usize) -> Result<&Compound, String> {
+        self.types.get(i).ok_or_else(|| format!("no DroneCAN type number {i}"))
+    }
+
+    fn normalized(&self, t: &Compound) -> Result<String, String> {
+        let field = |f: &Field| -> Result<String, String> {
+            let ty = self.ty_normalized(&f.ty)?;
+            Ok(match &f.name {
                 Some(n) => format!("{ty} {n}"),
                 None => ty,
-            }
+            })
         };
         let mut s = format!("{}\n", t.full_name);
-        let adjoin = |s: &mut String, sec: &Section| {
+        let adjoin = |s: &mut String, sec: &Section| -> Result<(), String> {
             if sec.union {
                 s.push_str("\n@union\n");
             }
-            s.push_str(&sec.fields.iter().map(field).collect::<Vec<_>>().join("\n"));
+            s.push_str(&sec.fields.iter().map(field).collect::<Result<Vec<_>, _>>()?.join("\n"));
             s.push('\n');
+            Ok(())
         };
-        adjoin(&mut s, &t.request);
+        adjoin(&mut s, &t.request)?;
         if t.kind == Kind::Service {
             s.push_str("\n---\n");
-            adjoin(&mut s, &t.response);
+            adjoin(&mut s, &t.response)?;
         }
-        s.trim().replace("\n\n\n", "\n").replace("\n\n", "\n")
+        Ok(s.trim().replace("\n\n\n", "\n").replace("\n\n", "\n"))
     }
 
-    fn ty_normalized(&self, t: &Ty) -> String {
-        match t {
+    fn ty_normalized(&self, t: &Ty) -> Result<String, String> {
+        Ok(match t {
             Ty::Prim(p) => p.normalized(),
             Ty::Void(n) => format!("void{n}"),
             Ty::Array { elem, max, dynamic } => {
-                let e = self.ty_normalized(elem);
+                let e = self.ty_normalized(elem)?;
                 if *dynamic { format!("{e}[<={max}]") } else { format!("{e}[{max}]") }
             }
-            Ty::Compound(c) => self.types[*c].full_name.clone(),
-        }
+            Ty::Compound(c) => self.at(*c)?.full_name.clone(),
+        })
     }
 
     fn signature_of(&self, i: usize, memo: &mut Vec<Option<u64>>, depth: usize) -> Result<u64, String> {
-        if let Some(s) = memo[i] {
+        if let Some(s) = memo.get(i).copied().flatten() {
             return Ok(s);
         }
+        let t = self.at(i)?;
         if depth > 32 {
-            return Err(format!("{}: nested too deep", self.types[i].full_name));
+            return Err(format!("{}: nested too deep", t.full_name));
         }
-        let t = &self.types[i];
         let dsdl_sig = match t.override_signature {
             Some(s) => s,
             None => {
                 let mut s = Signature::new();
-                s.add(self.normalized(i).as_bytes());
+                s.add(self.normalized(t)?.as_bytes());
                 s.value()
             }
         };
@@ -516,25 +517,27 @@ impl Registry {
                 sig.add(&v.to_le_bytes());
             }
         }
-        memo[i] = Some(sig.value());
+        if let Some(known) = memo.get_mut(i) {
+            *known = Some(sig.value());
+        }
         Ok(sig.value())
     }
 
     pub fn by_name(&self, full_name: &str) -> Option<&Compound> {
-        self.by_name.get(full_name).map(|&i| &self.types[i])
+        self.types.get(*self.by_name.get(full_name)?)
     }
     pub fn index_of(&self, full_name: &str) -> Option<usize> {
         self.by_name.get(full_name).copied()
     }
     pub fn message(&self, dtid: u16) -> Option<&Compound> {
-        self.messages.get(&dtid).map(|&i| &self.types[i])
+        self.types.get(*self.messages.get(&dtid)?)
     }
     pub fn service(&self, dtid: u16) -> Option<&Compound> {
-        self.services.get(&dtid).map(|&i| &self.types[i])
+        self.types.get(*self.services.get(&dtid)?)
     }
     /// All messages with a data type id, by name.
     pub fn message_types(&self) -> Vec<&Compound> {
-        let mut v: Vec<&Compound> = self.messages.values().map(|&i| &self.types[i]).collect();
+        let mut v: Vec<&Compound> = self.messages.values().filter_map(|&i| self.types.get(i)).collect();
         v.sort_by(|a, b| a.full_name.cmp(&b.full_name));
         v
     }
@@ -551,7 +554,7 @@ impl Registry {
                     self.min_bits(elem) * *max as usize
                 }
             }
-            Ty::Compound(c) => self.section_min_bits(&self.types[*c].request),
+            Ty::Compound(c) => self.types.get(*c).map_or(0, |t| self.section_min_bits(&t.request)),
         }
     }
 
@@ -561,7 +564,7 @@ impl Registry {
         }
         let lens = s.fields.iter().map(|f| self.min_bits(&f.ty));
         if s.union {
-            lens.min().unwrap() + union_tag_bits(s.fields.len())
+            lens.min().unwrap_or(0) + union_tag_bits(s.fields.len())
         } else {
             lens.sum()
         }
