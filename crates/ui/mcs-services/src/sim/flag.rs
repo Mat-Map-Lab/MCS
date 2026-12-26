@@ -50,6 +50,9 @@ impl StartFlag {
 
     /// Its item in the Flight Map's right-click menu.
     pub fn menu_item(&mut self, ui: &mut egui::Ui, lat: f64, lon: f64) {
+        if mcs_platform::edition() == mcs_platform::Edition::Remote {
+            return; // SIMULATE is on the PC
+        }
         let hint = "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)";
         if ui.button("Set simulator start here").on_hover_text(hint).clicked() {
             self.set = Some((lat, lon));

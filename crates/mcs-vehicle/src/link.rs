@@ -93,6 +93,9 @@ pub enum LinkConfig {
     /// The web demo's vehicle, in the page itself ([`crate::demo`]).
     #[cfg(any(test, target_arch = "wasm32"))]
     Demo,
+    /// A page's link to the MCS that serves it ([`crate::page_link`]).
+    #[cfg(target_arch = "wasm32")]
+    Page,
 }
 
 impl LinkConfig {
@@ -108,6 +111,8 @@ impl LinkConfig {
             Self::Tlog { path } => format!("log {}", path.rsplit(['/', '\\']).next().unwrap_or(path)),
             #[cfg(any(test, target_arch = "wasm32"))]
             Self::Demo => crate::demo::DESCRIPTION.into(),
+            #[cfg(target_arch = "wasm32")]
+            Self::Page => crate::page_link::DESCRIPTION.into(),
         }
     }
 
@@ -161,6 +166,8 @@ impl LinkConfig {
             Self::Tlog { .. } => Err(io::Error::other("a telemetry log is played, not connected to")),
             #[cfg(any(test, target_arch = "wasm32"))]
             Self::Demo => return Ok(Conn::Demo(DemoConn::open())),
+            #[cfg(target_arch = "wasm32")]
+            Self::Page => return Ok(Conn::Page(crate::page_link::Conn)),
         }?;
         // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
         conn.set_allow_recv_any_version(true);
@@ -178,6 +185,8 @@ enum Conn {
     Serial(SerialConnection),
     #[cfg(any(test, target_arch = "wasm32"))]
     Demo(DemoConn),
+    #[cfg(target_arch = "wasm32")]
+    Page(crate::page_link::Conn),
 }
 
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -224,6 +233,8 @@ impl Conn {
             Self::Serial(c) => c.recv(),
             #[cfg(any(test, target_arch = "wasm32"))]
             Self::Demo(c) => c.recv(),
+            #[cfg(target_arch = "wasm32")]
+            Self::Page(c) => c.recv(),
         }
     }
 
@@ -233,6 +244,8 @@ impl Conn {
             Self::Serial(c) => c.send(header, msg),
             #[cfg(any(test, target_arch = "wasm32"))]
             Self::Demo(c) => Ok(c.send(msg)),
+            #[cfg(target_arch = "wasm32")]
+            Self::Page(c) => c.send(header, msg),
         }
     }
 }

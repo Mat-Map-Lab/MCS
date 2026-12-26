@@ -451,6 +451,23 @@ pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
     out
 }
 
+/// The file [`load`] would use for this vehicle, of those this PC has; for a browser's page
+/// (`relay_web.rs`). None: it has none (Mission Planner's copy isn't given).
+pub fn file_for(fw: Firmware, version: Option<&FirmwareVersion>, cache_dir: &Path) -> Option<DocsFile> {
+    let used = load(fw, version, cache_dir, false).ok()?;
+    let path = match (&used.docs_match, &used.docs_version) {
+        (DocsMatch::MissionPlanner, _) => return None,
+        (_, Some(v)) => release_path(cache_dir, release_family(fw)?, parse_release(v)?),
+        (_, None) => latest_path(cache_dir, pdef_vehicle(fw)?),
+    };
+    Some(DocsFile {
+        firmware: fw,
+        version: used.docs_version,
+        date: used.file_date,
+        data: base64_encode(&gzip(&std::fs::read(path).ok()?)),
+    })
+}
+
 /// Store documentation files from a UI profile. Releases this PC lacks are added; the latest
 /// replaces this PC's only when it is newer. Returns how many were stored.
 pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
@@ -801,6 +818,17 @@ mod tests {
             let m = load_for(v);
             assert_eq!((m.docs_match, desc(&m)), (DocsMatch::Latest, "docs latest".into()), "{v:?}");
         }
+        // A browser's page is given that same file, and uses it as this PC does.
+        let page = dir.join("page");
+        for v in [Some("4.5.7"), Some("4.7.3"), None] {
+            let here = load_for(v);
+            let file = file_for(Firmware::ArduPlane, v.map(ver).as_ref(), &dir).unwrap();
+            assert_eq!(file.version, here.docs_version);
+            import(&page, &[file]).unwrap();
+            let there = load(Firmware::ArduPlane, v.map(ver).as_ref(), &page, false).unwrap();
+            assert_eq!((there.docs_match, desc(&there)), (here.docs_match, desc(&here)), "{v:?}");
+        }
+        assert!(file_for(Firmware::ArduCopter, Some(&ver("4.5.7")), &dir).is_none());
         // Another vehicle type never gets the plane's files.
         assert!(load(Firmware::ArduCopter, Some(&ver("4.5.7")), &dir, false).map_or(true, |m| m.docs_match == DocsMatch::MissionPlanner));
 

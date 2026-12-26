@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::hub::Hub;
 use crate::mission::Progress;
 use crate::modes::Firmware;
+use crate::wait::finish;
 
 /// One parameter as the UI sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -211,13 +212,20 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
 /// `progress(done, total)`. While a telemetry log plays: the values the log shows the component
 /// had at the moment shown (none when the log has none). It fails once the link it began on closes.
 pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
+    finish(download_async(hub, sysid, compid, progress))
+}
+
+/// [`download`], awaited (`crate::wait`).
+pub async fn download_async(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress<'_>) -> Result<ParamSet, String> {
     let link = hub.link_id();
     let autopilot = hub.is_autopilot(sysid, compid);
     let (compid, fw) = hub.component_target(sysid, compid)?;
     if let Some(player) = hub.playback() {
         return Ok(player.params(sysid, compid));
     }
-    if autopilot && fw != Firmware::Px4 {
+    // Not from a browser's page: MCS on the PC talks to the vehicle's one FTP session, and answers a
+    // list it has read itself.
+    if autopilot && fw != Firmware::Px4 && !crate::page_link::is_page() {
         let started = Instant::now();
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
@@ -238,7 +246,7 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
             Err(e) => log::info!("parameters over FTP unavailable ({e}); using the parameter list protocol"),
         }
     }
-    download_list(hub, link, sysid, compid, fw, progress)
+    download_list(hub, link, sysid, compid, fw, progress).await
 }
 
 /// A list read over MAVFTP as the PARAM_VALUEs the list protocol would have sent (numbered in
@@ -266,19 +274,19 @@ fn as_param_values(fw: Firmware, params: &[Param]) -> Vec<apm::PARAM_VALUE_DATA>
 pub fn download_without_ftp(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
     let link = hub.link_id();
     let (compid, fw) = hub.component_target(sysid, compid)?;
-    download_list(hub, link, sysid, compid, fw, progress)
+    finish(download_list(hub, link, sysid, compid, fw, progress))
 }
 
 /// On link `link` only: the next one may bring another vehicle, with the same ids even.
-fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, progress: Progress) -> Result<ParamSet, String> {
+async fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, progress: Progress<'_>) -> Result<ParamSet, String> {
     let sub =
         hub.subscribe(move |h: &MavHeader, m: &MavMessage| h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::PARAM_VALUE(_)));
     // The next PARAM_VALUE, or None after `wait`.
-    let next = |wait: Duration| {
+    let next = async |wait: Duration| {
         let until = Instant::now() + wait;
         loop {
             let left = until.saturating_duration_since(Instant::now());
-            let m = sub.recv_timeout(left.min(LINK_CHECK));
+            let m = sub.next(left.min(LINK_CHECK)).await;
             if hub.link_id() != link {
                 return Err(LINK_CHANGED.to_string());
             }
@@ -320,7 +328,7 @@ fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, prog
         hub.send_on(link, &list)?;
         let mut idle = Instant::now() + LIST_IDLE;
         while let Some(left) = idle.checked_duration_since(Instant::now()) {
-            let Some(p) = next(left)? else { break };
+            let Some(p) = next(left).await? else { break };
             take(&p, &mut got, &mut total);
             idle = Instant::now() + LIST_IDLE;
             if let Some(t) = total {
@@ -355,7 +363,7 @@ fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, prog
             }
             let deadline = Instant::now() + SET_TIMEOUT;
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-                let Some(p) = next(left)? else { break };
+                let Some(p) = next(left).await? else { break };
                 take(&p, &mut got, &mut Some(total));
                 progress(got.len(), total);
                 if chunk.iter().all(|i| got.contains_key(i)) {
@@ -381,6 +389,11 @@ fn download_list(hub: &Hub, link: u64, sysid: u8, compid: u8, fw: Firmware, prog
 /// Read one parameter by name: its value and MAV_PARAM_TYPE (what [`set`] needs). Errors when
 /// the vehicle doesn't answer, which is what it does for a name it doesn't have.
 pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
+    finish(read_one_async(hub, sysid, name))
+}
+
+/// [`read_one`], awaited (`crate::wait`).
+pub async fn read_one_async(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     if !valid_name(name) {
         return Err(format!("invalid parameter name {name:?}"));
@@ -406,7 +419,7 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     });
     for _ in 0..RETRIES {
         hub.send(&msg)?;
-        if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(SET_TIMEOUT) {
+        if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.next(SET_TIMEOUT).await {
             return Ok((decode_value(fw, p.param_value, p.param_type), p.param_type as u8));
         }
     }
@@ -418,6 +431,11 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
 /// ([`Hub::link_id`]); once another is open, nothing more is sent and no answer counts (the same
 /// ids may be another vehicle).
 pub fn set(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
+    finish(set_async(hub, link, sysid, compid, name, value, ptype))
+}
+
+/// [`set`], awaited (`crate::wait`).
+pub async fn set_async(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
     let (compid, fw) = hub.component_target(sysid, compid)?;
     if name.is_empty() || name.len() > 16 {
         return Err(format!("invalid parameter name {name:?}"));
@@ -436,7 +454,7 @@ pub fn set(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, valu
     });
     for _ in 0..RETRIES {
         hub.send_on(link, &msg)?;
-        if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(SET_TIMEOUT) {
+        if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.next(SET_TIMEOUT).await {
             if hub.link_id() != link {
                 return Err("the link changed".into());
             }

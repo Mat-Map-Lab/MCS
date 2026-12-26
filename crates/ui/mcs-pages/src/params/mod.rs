@@ -14,6 +14,7 @@
 //! params.ask_for(&["FENCE_ENABLE"]);        // read just these if there is no full list (every
 //!                                           // frame is fine: each is asked for once)
 //! params.write_now("COMPASS_USE", 1.0)?;    // from a thread of yours: waits for the vehicle
+//! params.write_async("COMPASS_USE", 1.0).await?; // the same in async code, which a browser needs
 //! params.ask("Title", "Sure?", |p| ..);     // a question in a dialog
 //! params.problem("why it failed");          // a toast
 //! ```
@@ -347,7 +348,32 @@ impl Params {
         self.away_asking(Ask::Nothing, name, |me, _| work(me));
     }
 
-    /// The same with the file the user picks first.
+    /// The same for what waits for the vehicle's answer (`mcs_vehicle::wait`).
+    pub fn away_async<F>(&self, name: &str, work: impl FnOnce(Params) -> F + Send + 'static)
+    where
+        F: Future<Output = ()> + 'static,
+    {
+        let me = self.clone();
+        let spawned = mcs_platform::go(name, move || async move {
+            let ctx = me.0.ctx.clone();
+            work(me).await;
+            ctx.request_repaint();
+        });
+        if let Err(e) = spawned {
+            self.problem(format!("{name}: {e}"));
+        }
+    }
+
+    /// Whether the vehicle may be written to; says why not.
+    fn may_write(&self) -> bool {
+        let watches = mcs_vehicle::page_link::only_watches();
+        if watches {
+            self.problem(crate::commands::WATCHES);
+        }
+        !watches
+    }
+
+    /// [`Params::away`] with the file the user picks first.
     pub fn away_asking(&self, ask: Ask, name: &str, work: impl FnOnce(&Params, Option<PathBuf>) + Send + 'static) {
         let me = self.clone();
         let spawned = ask.then(name, move |path| {

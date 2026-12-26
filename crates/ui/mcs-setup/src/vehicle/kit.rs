@@ -488,10 +488,10 @@ impl Runner {
         };
         drop(ran);
         let (me, label) = (self.clone(), label.to_string());
-        params.away("setup command", move |params| {
+        params.away_async("setup command", move |params| async move {
             let result = match command {
-                SetupCommand::Reboot => params.reboot(sysid),
-                other => params.hub().setup_command(sysid, other),
+                SetupCommand::Reboot => params.reboot_async(sysid).await,
+                other => params.hub().setup_command_async(sysid, other).await,
             };
             then(result.as_deref().map_err(String::as_str));
             let (ok, words) = match result {
@@ -521,12 +521,15 @@ impl Runner {
         let t = theme::of(ui.ctx());
         let v = cx.vehicle.filter(|v| v.connected);
         let armed = v.is_some_and(|v| v.armed);
-        let hint = if armed {
+        let watches = mcs_vehicle::page_link::only_watches();
+        let hint = if watches {
+            mcs_pages::WATCHES
+        } else if armed {
             "Disarm first: the autopilot refuses to reboot while armed"
         } else {
             "Restart the autopilot (the link drops for a few seconds)"
         };
-        ui.add_enabled_ui(v.is_some() && !armed && !self.is_busy(), |ui| {
+        ui.add_enabled_ui(v.is_some() && !armed && !watches && !self.is_busy(), |ui| {
             let ask = Confirm {
                 id: ui.scope_id().with(("reboot", v.map(|v| v.sysid))),
                 label: "⟳ Reboot autopilot",

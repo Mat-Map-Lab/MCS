@@ -20,10 +20,11 @@ pub enum Kind {
     UdpClient,
     TcpServer,
     Serial,
+    Web,
 }
 
 impl Kind {
-    pub const ALL: [Self; 4] = [Self::UdpServer, Self::UdpClient, Self::TcpServer, Self::Serial];
+    pub const ALL: [Self; 5] = [Self::UdpServer, Self::UdpClient, Self::TcpServer, Self::Serial, Self::Web];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -31,6 +32,7 @@ impl Kind {
             Self::UdpClient => "UDP to an address",
             Self::TcpServer => "TCP server",
             Self::Serial => "Serial port",
+            Self::Web => "Web browser",
         }
     }
 }
@@ -40,7 +42,8 @@ fn free_port(kind: Kind, endpoints: &[RelayEndpoint]) -> u16 {
     let used = |p: u16| {
         endpoints.iter().any(|e| match e.transport {
             RelayTransport::UdpServer { port, .. } => kind == Kind::UdpServer && port == p,
-            RelayTransport::TcpServer { port, .. } => kind == Kind::TcpServer && port == p,
+            // Browsers connect by TCP too.
+            RelayTransport::TcpServer { port, .. } | RelayTransport::Web { port, .. } => matches!(kind, Kind::TcpServer | Kind::Web) && port == p,
             _ => false,
         })
     };
@@ -54,7 +57,7 @@ pub fn new_endpoint(kind: Kind, endpoints: &[RelayEndpoint]) -> RelayEndpoint {
     RelayEndpoint {
         id: format!("ep-{ms:x}-{}", COUNT.fetch_add(1, Ordering::Relaxed)),
         // The others need to be told first where they connect.
-        enabled: matches!(kind, Kind::UdpServer | Kind::TcpServer),
+        enabled: matches!(kind, Kind::UdpServer | Kind::TcpServer | Kind::Web),
         transport: match kind {
             Kind::UdpServer => RelayTransport::UdpServer {
                 port: free_port(kind, endpoints),
@@ -71,6 +74,11 @@ pub fn new_endpoint(kind: Kind, endpoints: &[RelayEndpoint]) -> RelayEndpoint {
             Kind::Serial => RelayTransport::Serial {
                 port: String::new(),
                 baud: 57600,
+            },
+            // Not encrypted: open to the network only when the user says so.
+            Kind::Web => RelayTransport::Web {
+                port: free_port(kind, endpoints),
+                local_only: true,
             },
         },
         access: RelayAccess::Monitor,
@@ -89,7 +97,10 @@ pub fn missing(tr: &RelayTransport) -> bool {
 }
 
 pub fn is_server(tr: &RelayTransport) -> bool {
-    matches!(tr, RelayTransport::UdpServer { .. } | RelayTransport::TcpServer { .. })
+    matches!(
+        tr,
+        RelayTransport::UdpServer { .. } | RelayTransport::TcpServer { .. } | RelayTransport::Web { .. }
+    )
 }
 
 /// An allowed-address list as typed: the addresses, or the first entry that isn't one.
@@ -108,6 +119,7 @@ pub fn describe(tr: &RelayTransport) -> String {
     match tr {
         RelayTransport::UdpServer { port, local_only } => server(Kind::UdpServer, *port, *local_only),
         RelayTransport::TcpServer { port, local_only } => server(Kind::TcpServer, *port, *local_only),
+        RelayTransport::Web { port, local_only } => server(Kind::Web, *port, *local_only),
         RelayTransport::UdpClient { host, port } => format!("UDP to {}:{port}", if host.is_empty() { "…" } else { host }),
         RelayTransport::Serial { port, baud } => format!("{} at {baud} baud", if port.is_empty() { "Serial port" } else { port }),
     }
@@ -129,6 +141,11 @@ pub fn how_to_connect(tr: &RelayTransport) -> String {
         RelayTransport::TcpServer { port, .. } => {
             format!("On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP).")
         }
+        RelayTransport::Web { port, local_only: true } => format!("In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."),
+        RelayTransport::Web { port, .. } => format!(
+            "In a browser on the other device, open http:// followed by this PC's address and :{port}, and type the pairing code. The connection isn't \
+             encrypted: use it only on a network you trust."
+        ),
         RelayTransport::Serial { .. } => "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.".into(),
     }
 }
@@ -140,7 +157,7 @@ mod tests {
     #[test]
     fn new_servers_take_the_next_free_port_and_only_watch() {
         let mut list = Vec::new();
-        for kind in [Kind::UdpServer, Kind::UdpServer, Kind::TcpServer, Kind::UdpClient, Kind::Serial] {
+        for kind in [Kind::UdpServer, Kind::UdpServer, Kind::TcpServer, Kind::UdpClient, Kind::Serial, Kind::Web] {
             list.push(new_endpoint(kind, &list));
         }
         let names: Vec<_> = list.iter().map(|e| describe(&e.transport)).collect();
@@ -151,14 +168,15 @@ mod tests {
                 "UDP server, port 14553",
                 "TCP server, port 14552",
                 "UDP to …:14550",
-                "Serial port at 57600 baud"
+                "Serial port at 57600 baud",
+                "Web browser, port 14553 (this PC only)"
             ]
         );
         assert!(
             list.iter()
                 .all(|e| e.access == RelayAccess::Monitor && e.answer_reads && e.allowed_ips.is_empty())
         );
-        assert_eq!(list.iter().map(|e| e.enabled).collect::<Vec<_>>(), [true, true, true, false, false]);
+        assert_eq!(list.iter().map(|e| e.enabled).collect::<Vec<_>>(), [true, true, true, false, false, true]);
         assert!(list.iter().all(|e| e.enabled != missing(&e.transport)));
         let ids: std::collections::BTreeSet<_> = list.iter().map(|e| &e.id).collect();
         assert_eq!(ids.len(), list.len());
