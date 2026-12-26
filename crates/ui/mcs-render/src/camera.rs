@@ -13,6 +13,15 @@ const FLAT_FROM: f64 = 14.0;
 /// A drag holds the ground under the mouse up to this far from the globe's middle (of its radius);
 /// further out it would spin away.
 const HOLD: f64 = 0.85;
+/// Close to a pole the ground under the mouse is let go rather than spun with it: a globe never
+/// turns further round its axis than one radian in this many px of a drag, or in this share of its
+/// radius where that is less, unless its middle still goes no further than 1 / `SPIN` of the drag.
+const SPIN_PX: f64 = 120.0;
+const SPIN: f64 = 0.3;
+/// Nor does it tilt further than this many times what the same drag does in its middle.
+const TILT: f64 = 2.0;
+/// The mouse's way over a globe is followed in steps of this much of its radius.
+const STEP: f64 = 0.004;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Camera {
@@ -234,27 +243,51 @@ impl Camera {
 
     /// Dragged from one place on the screen (px from the center) to another: the ground follows.
     pub fn drag(&mut self, from: [f64; 2], to: [f64; 2]) {
-        let near = |p: [f64; 2]| self.round().is_some_and(|g| p[0].hypot(p[1]) < HOLD * g.radius);
-        if near(from) && near(to) {
-            self.hold(self.from_px(from), to);
+        if let Some(g) = self.round() {
+            self.follow(&g, g.radius, from.map(|v| v / g.radius), to.map(|v| v / g.radius));
         } else {
             self.pan_px(to[0] - from[0], to[1] - from[1]);
         }
     }
 
-    /// Turn the globe, north up, so that this point is there.
-    fn hold(&mut self, at: [f64; 2], px: [f64; 2]) {
-        let Some(g) = self.round() else { return };
-        let (east, north) = (px[0] / g.radius, -px[1] / g.radius);
-        let psi = std::f64::consts::PI * (1.0 - 2.0 * at[1]);
-        let (sin, cos) = (psi.tanh(), 1.0 / psi.cosh());
-        // Over the pole it stays on that side of it.
-        let beyond = ((at[0] - self.x) * std::f64::consts::TAU).cos() < 0.0;
-        let turn = (east / cos).clamp(-1.0, 1.0).asin();
-        let turn = if beyond { std::f64::consts::PI - turn } else { turn };
-        let out = cos * turn.cos();
-        let lat = sin.atan2(out) - (north / sin.hypot(out)).clamp(-1.0, 1.0).asin();
-        self.turn_to(at[0] - turn / std::f64::consts::TAU, lat, g.radius);
+    /// Turn the globe, north up, with the mouse going from one place to another (from the center, in
+    /// its radius). The ground under the mouse stays there wherever that takes no more than a calm
+    /// turn; how fast it turns never jumps from one place to the next. `size`: its radius meanwhile, px.
+    fn follow(&mut self, g: &Globe, size: f64, from: [f64; 2], to: [f64; 2]) {
+        let way = [to[0] - from[0], to[1] - from[1]];
+        let steps = (way[0].hypot(way[1]) / STEP).ceil().clamp(1.0, 500.0);
+        let step = way.map(|v| v / steps);
+        let least = (SPIN_PX / size).min(SPIN);
+        let most = MAX_LAT.to_radians();
+        let (mut lon, mut lat) = (0.0, g.psi.sinh().atan());
+        for i in 0..steps as u32 {
+            let at = |t: f64| [from[0] + step[0] * (f64::from(i) + t), from[1] + step[1] * (f64::from(i) + t)];
+            // As it turns halfway through the step: next to no drift.
+            let half = Self::turn(lat, at(0.0), step, least)[1] / 2.0;
+            let [east, north] = Self::turn((lat + half).clamp(-most, most), at(0.5), step, least);
+            lon += east;
+            lat = (lat + north).clamp(-most, most);
+        }
+        self.turn_to(self.x + lon / std::f64::consts::TAU, lat, g.radius);
+    }
+
+    /// How far east and north (radians) the view goes from this latitude as the mouse, there, moves
+    /// by a small `step` (right and down, in the globe's radius).
+    fn turn(lat: f64, at: [f64; 2], step: [f64; 2], least: f64) -> [f64; 2] {
+        // Out at the edge and beside the globe it turns more and more as in its middle.
+        let away = at[0].hypot(at[1]);
+        let k = if away > HOLD { (2.0 * HOLD - away).max(0.0) / away } else { 1.0 };
+        let (east, north) = (at[0] * k, -at[1] * k);
+        let up = (1.0 - east * east - north * north).sqrt();
+        let (sin, cos) = lat.sin_cos();
+        // How far a turn round the axis moves the ground there to the side: nothing at a pole, and
+        // the other way beyond it.
+        let out = up * cos - north * sin;
+        let least = least.max(SPIN * cos);
+        let spin = -step[0] * out / (out * out).max(least * least);
+        let most = TILT * step[0].hypot(step[1]);
+        let tilt = ((step[1] - sin * east * spin) / up).clamp(-most, most);
+        [spin, tilt]
     }
 
     /// The globe as large as it was, seen from over there.
@@ -275,18 +308,26 @@ impl Camera {
         self.y = y.clamp(0.0, 1.0);
     }
 
-    /// Zoom by `delta` levels; what is under `px` (from the center) stays there.
+    /// Zoom by `delta` levels; what is under `px` (from the center) stays there. On a globe: as long
+    /// as that isn't out at its edge or at a pole.
     pub fn zoom_at(&mut self, delta: f64, px: [f64; 2]) {
-        let before = self.ground(px);
+        let (before, was) = (self.ground(px), self.zoom);
         self.zoom = (self.zoom + delta).clamp(self.least_zoom(), MAX_ZOOM);
-        let Some(before) = before else { return };
         if let Some(g) = self.round() {
-            if px != [0.0; 2] {
-                let k = (HOLD * g.radius / px[0].hypot(px[1])).min(1.0);
-                self.hold(before, px.map(|v| v * k));
+            // The mouse is nearer to the middle of a larger globe: as if dragged there.
+            let on = |radius: f64| {
+                let k = 1.0 / radius.max(px[0].hypot(px[1]) / HOLD);
+                px.map(|v| v * k)
+            };
+            let before = g.radius * (was - self.zoom).exp2();
+            let (from, to) = (on(before), on(g.radius));
+            if from != to {
+                // Between the two: zooming out again goes the same way back.
+                self.follow(&g, (before * g.radius).sqrt(), from, to);
             }
             return;
         }
+        let Some(before) = before else { return };
         let after = self.from_px(px);
         self.x = (self.x + before[0] - after[0]).rem_euclid(1.0);
         self.y = (self.y + before[1] - after[1]).clamp(0.0, 1.0);
@@ -385,7 +426,7 @@ mod tests {
     fn a_globe_follows_the_mouse_and_stays_as_large() {
         for (lat, from, to) in [
             (41.0, [100.0, 50.0], [-60.0, 90.0]),
-            (80.0, [0.0, -200.0], [30.0, -150.0]),
+            (80.0, [0.0, -100.0], [30.0, -50.0]),
             (-60.0, [5.0, 5.0], [90.0, 0.0]),
         ] {
             let mut c = globe(lat, 179.0, 3.0);
@@ -407,6 +448,44 @@ mod tests {
         assert!(c.zoom.is_finite() && (0.0..=1.0).contains(&c.y) && (c.most_zoom() - MIN_ZOOM).abs() < 1e-6);
         c.set_globe(false);
         assert_eq!(c.zoom, MIN_ZOOM);
+    }
+
+    /// How far the middle of the view went over the ground, and round the axis, radians.
+    fn turned(a: &Camera, b: &Camera) -> [f64; 2] {
+        let [x, y, z] = Camera { zoom: 2.0, ..*a }.round().unwrap().toward(b.x - a.x, b.y);
+        let round = b.x - a.x;
+        [x.hypot(y).atan2(z), (round - round.round()).abs() * std::f64::consts::TAU]
+    }
+
+    #[test]
+    fn a_globe_never_jumps() {
+        for lat in [-85.0, -60.0, 0.0, 41.0, 75.0, 84.0, 85.0] {
+            for size in [2.0, 3.0, 4.5] {
+                let start = globe(lat, 20.0, size + cos_lat(world(lat, 0.0)[1]).log2());
+                let r = start.round().unwrap().radius;
+                for (i, j) in (-30..=30).flat_map(|i| (-30..=30).map(move |j| (i, j))) {
+                    let from = [f64::from(i) / 20.0 * r, f64::from(j) / 20.0 * r];
+                    for way in [[3.0, 0.0], [0.0, 3.0], [-2.0, 2.0], [0.0, -3.0]] {
+                        let mut c = start;
+                        c.drag(from, [from[0] + way[0], from[1] + way[1]]);
+                        let [far, round] = turned(&start, &c);
+                        let px = 3.0 / r;
+                        assert!(
+                            far < 4.0 * px && round < px / SPIN.min(SPIN_PX / r) * 1.01,
+                            "{lat} {size} {from:?} {way:?}: {far} {round}"
+                        );
+                    }
+                    // A little wheel, in and back out: a little turn, and none is left over.
+                    let mut c = start;
+                    c.zoom_at(0.05, from);
+                    let [far, round] = turned(&start, &c);
+                    assert!(far < 0.13 && round < 0.13 / SPIN.min(SPIN_PX / r), "{lat} {size} {from:?}: {far} {round}");
+                    c.zoom_at(-0.05, from);
+                    let back = turned(&start, &c);
+                    assert!(lat.abs() > 80.0 || back[0] < 1e-3, "{lat} {size} {from:?}: {back:?}");
+                }
+            }
+        }
     }
 
     #[test]
