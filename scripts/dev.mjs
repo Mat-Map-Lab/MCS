@@ -1,6 +1,7 @@
 // Rebuild and reopen MCS whenever its source changes: node scripts/dev.mjs [--web] [its options]
 // (on Windows also: .\dev [--web] [its options]).
-// A build that fails leaves the last good window open.
+// A build that fails leaves the last good window open. Closing MCS ends this too; after a crash it waits
+// for the next change.
 //
 // `--web`: with the page MCS serves to browsers (SETTINGS > GCS Relay, "Web browser"), built anew each
 // time too, which takes longer. What that needs is installed the first time: Rust's wasm32 target, and
@@ -18,6 +19,7 @@ const options = process.argv.slice(2).filter((a) => a !== "--web");
 const web = process.argv.includes("--web");
 const env = { ...process.env, ...(web && { MCS_WEB_PAGE: "target/web/remote-gz" }) };
 let app = null;
+let step = null; // the build command now running
 let building = false;
 let again = false;
 let timer;
@@ -26,6 +28,7 @@ const say = (s) => console.log(`[${new Date().toLocaleTimeString("en-US")}] ${s}
 const run = (cmd, args) =>
   new Promise((done) => {
     const p = spawn(cmd, args, { cwd: root, stdio: "inherit", env });
+    step = p;
     p.on("error", (e) => (say(`${cmd} did not start: ${e.message}`), done(false)));
     p.on("exit", (code) => done(code === 0));
   });
@@ -58,6 +61,7 @@ async function webTools() {
 /** Runs a copy: Windows can't replace the file of a running program, and the next build must. */
 async function reopen() {
   const old = app;
+  app = null; // so its exit isn't taken for the user closing it
   if (old && old.exitCode === null && old.signalCode === null) {
     const closed = new Promise((r) => old.once("exit", r));
     old.kill();
@@ -65,8 +69,18 @@ async function reopen() {
   }
   mkdirSync(dir, { recursive: true });
   copyFileSync(join(root, "target", "debug", exe), join(dir, exe));
-  app = spawn(join(dir, exe), options, { cwd: root, stdio: "inherit" });
-  app.on("error", (e) => say(`not opened: ${e.message}`));
+  const opened = spawn(join(dir, exe), options, { cwd: root, stdio: "inherit" });
+  app = opened;
+  opened.on("error", (e) => say(`not opened: ${e.message}`));
+  opened.on("exit", (code, signal) => {
+    if (app !== opened) return; // closed by reopen()
+    if (code === 0) {
+      say("MCS was closed: done");
+      step?.kill();
+      process.exit();
+    }
+    say(`MCS stopped (${signal ?? `exit code ${code}`}): waiting for the next change`);
+  });
 }
 
 async function build() {
