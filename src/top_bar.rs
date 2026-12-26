@@ -510,8 +510,8 @@ fn vehicle_ident(v: Option<&VehicleState>) -> Option<String> {
 
 /// How this page is connected to the MCS that serves it, and what it may do.
 fn remote_link(ui: &mut Ui, t: Theme) {
+    use mcs_vehicle::page_link::RelayAccess;
     use mcs_vehicle::page_link::{State, state};
-    use mcs_vehicle::relay::RelayAccess;
     let (name, color, what) = match state() {
         State::Off | State::Connecting => ("Connecting…", t.text_muted, "To MCS on the PC"),
         State::Open(RelayAccess::Monitor) => ("Monitor only", t.text, "This browser watches the vehicle of MCS on the PC"),

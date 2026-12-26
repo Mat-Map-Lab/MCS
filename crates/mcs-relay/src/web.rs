@@ -1,6 +1,6 @@
 //! The relay's "Web browser" endpoint: MCS's own page (a WebAssembly build, given by the app with
 //! [`super::Relay::set_page`]) over HTTP, and the page's MAVLink over a WebSocket. Behind that
-//! socket a browser is a ground station like any other: `relay.rs` decides what it may send.
+//! socket a browser is a ground station like any other: `lib.rs` decides what it may send.
 //!
 //! * **Pairing:** the page is only given to a browser that typed the code shown on SETTINGS > GCS
 //!   Relay. Its session is a cookie scripts can't read, good for the address it was paired from,
@@ -18,32 +18,13 @@ use std::net::{IpAddr, Shutdown, SocketAddr, TcpStream};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::{Deserialize, Serialize};
-
-use super::RelayAccess;
+use mcs_vehicle::page_link::Said;
 
 /// A file of the page, gzipped.
 #[derive(Debug, Clone, Copy)]
 pub struct PageFile {
     pub name: &'static str,
     pub gz: &'static [u8],
-}
-
-/// What MCS tells a page on its link.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Said {
-    /// It isn't paired (any more): the link ends.
-    Unpaired,
-    /// Every system id is taken: the link ends.
-    Full,
-    Station {
-        /// What the page sends as.
-        sysid: u8,
-        access: RelayAccess,
-        /// Another one: the PC's link changed, and with it perhaps the vehicle.
-        epoch: u64,
-    },
 }
 
 /// Connections served at once, by an endpoint: a page takes four while it loads.
@@ -309,7 +290,7 @@ fn content_type(name: &str) -> &'static str {
     }
 }
 
-const ASK: &str = include_str!("relay_web.html");
+const ASK: &str = include_str!("web.html");
 
 fn ask(note: &str) -> String {
     ASK.replace("{{note}}", note)

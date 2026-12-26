@@ -452,7 +452,7 @@ pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
 }
 
 /// The file [`load`] would use for this vehicle, of those this PC has; for a browser's page
-/// (`relay_web.rs`). None: it has none (Mission Planner's copy isn't given).
+/// (`mcs-relay`). None: it has none (Mission Planner's copy isn't given).
 pub fn file_for(fw: Firmware, version: Option<&FirmwareVersion>, cache_dir: &Path) -> Option<DocsFile> {
     let used = load(fw, version, cache_dir, false).ok()?;
     let path = match (&used.docs_match, &used.docs_version) {

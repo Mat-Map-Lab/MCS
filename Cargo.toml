@@ -26,6 +26,7 @@ mcs-pages = { path = "crates/ui/mcs-pages" }
 mcs-param-docs = { path = "crates/mcs-param-docs" }
 mcs-planner = { path = "crates/mcs-planner" }
 mcs-platform = { path = "crates/mcs-platform" }
+mcs-relay = { path = "crates/mcs-relay" }
 mcs-render = { path = "crates/ui/mcs-render" }
 mcs-review = { path = "crates/ui/mcs-review" }
 mcs-services = { path = "crates/ui/mcs-services" }

@@ -1,5 +1,5 @@
 //! The link of MCS's page in a browser: MAVLink over a WebSocket to the MCS that served the page
-//! (its web browser endpoint, `relay_web.rs`), where the page is one more ground station.
+//! (its web browser endpoint, `mcs-relay`), where the page is one more ground station.
 //!
 //! A page has no threads: [`step`], some fifty times a second, opens the socket, opens the Hub's link
 //! on it once MCS said which system id the page has, and does both again after a loss. What
@@ -10,7 +10,34 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use crate::relay::RelayAccess;
+use serde::{Deserialize, Serialize};
+
+/// What a ground station of the GCS relay, a page among them, may send to the vehicle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RelayAccess {
+    /// Nothing: it watches (and gets its reads answered by MCS, when that is on).
+    Monitor,
+    /// Everything, as if it were connected to the vehicle itself.
+    Control,
+}
+
+/// What MCS tells a page on its link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Said {
+    /// It isn't paired (any more): the link ends.
+    Unpaired,
+    /// Every system id is taken: the link ends.
+    Full,
+    Station {
+        /// What the page sends as.
+        sysid: u8,
+        access: RelayAccess,
+        /// Another one: the PC's link changed, and with it perhaps the vehicle.
+        epoch: u64,
+    },
+}
 
 pub const DESCRIPTION: &str = "MCS on the PC";
 
@@ -63,10 +90,9 @@ mod page {
     use wasm_bindgen_futures::JsFuture;
     use web_sys::{BinaryType, MessageEvent, WebSocket};
 
-    use super::{PoisonError, STATE, State, state};
+    use super::{PoisonError, STATE, Said, State, state};
     use crate::hub::Hub;
     use crate::link::{LinkConfig, set_gcs_sysid};
-    use crate::relay::Said;
 
     /// MCS says something each second.
     const SILENCE: Duration = Duration::from_secs(6);
@@ -147,7 +173,7 @@ mod page {
         Some(Socket { ws, _heard: heard })
     }
 
-    /// A file of the MCS that served the page (relay_web.rs), and of no other: read as JSON.
+    /// A file of the MCS that served the page (mcs-relay), and of no other: read as JSON.
     pub async fn get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, String> {
         let failed = |e: JsValue| e.as_string().unwrap_or_else(|| format!("{e:?}"));
         let window = web_sys::window().ok_or("no page")?;

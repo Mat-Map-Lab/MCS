@@ -175,7 +175,7 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 ### MCS's own page (the "Web browser" relay endpoint, in place of #184)
 
 SETTINGS > GCS Relay > Web browser serves this same WebAssembly program (`data-mcs="remote"`) to a paired
-browser, which is one more ground station of the relay (`relay_web.rs`, `page_link.rs`).
+browser, which is one more ground station of the relay (`mcs-relay`, `page_link.rs`).
 
 - Has: FLIGHT (map, HUD, Actions, Quick, Status, Messages, live graphs, health), MISSION with Read and Write,
   Fly To Here, SETTINGS of its own, and VEHICLE: the parameters (tree, groups, files) and the pages that are

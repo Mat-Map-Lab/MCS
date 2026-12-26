@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use mcs_vehicle::relay::{RelayAccess, RelayEndpoint, RelayTransport};
+use mcs_relay::{RelayAccess, RelayEndpoint, RelayTransport};
 
 pub const BAUD_RATES: [u32; 8] = [9600, 19200, 38400, 57600, 115_200, 230_400, 460_800, 921_600];
 

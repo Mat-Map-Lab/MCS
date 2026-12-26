@@ -4,9 +4,9 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
+use mcs_relay::{Relay, RelayConfig};
 use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::relay::RelayConfig;
 
 /// Where the settings are kept.
 pub trait Keep: Send + 'static {
@@ -50,16 +50,18 @@ pub struct Runner {
 
 impl Runner {
     /// Read the settings and open their endpoints, if the relay is on; `changed`: look again.
-    pub fn start(hub: Arc<Hub>, keep: impl Keep, changed: impl Fn() + Send + 'static) -> Self {
+    pub fn start(hub: Arc<Hub>, relay: Arc<Relay>, keep: impl Keep, changed: impl Fn() + Send + 'static) -> Self {
         let state = Arc::new(Mutex::new(State::default()));
         let (work, rx) = channel();
         let shared = state.clone();
         if !mcs_platform::DESKTOP {
             return Self { state, work: Some(work) };
         }
-        let spawned = std::thread::Builder::new()
-            .name("relay-config".into())
-            .spawn(move || run(&hub, &keep, &changed, &shared, &rx));
+        let spawned = std::thread::Builder::new().name("relay-config".into()).spawn(move || {
+            run(&relay, &keep, &changed, &shared, &rx);
+            // Held until here: the Hub closes the relay as it goes, and no port opens after that.
+            drop(hub);
+        });
         if let Err(e) = spawned {
             log::error!("the GCS relay can't run: {e}");
             lock(&state).error = Some(e.to_string());
@@ -106,10 +108,10 @@ impl Runner {
     }
 }
 
-fn run(hub: &Hub, keep: &impl Keep, changed: &impl Fn(), state: &Mutex<State>, work: &Receiver<Do>) {
+fn run(relay: &Relay, keep: &impl Keep, changed: &impl Fn(), state: &Mutex<State>, work: &Receiver<Do>) {
     let mut accepted = keep.load();
     if accepted.enabled
-        && let Err(e) = hub.relay().configure(&accepted)
+        && let Err(e) = relay.configure(&accepted)
     {
         log::warn!("the saved GCS relay settings were refused: {e}");
         lock(state).error = Some(e);
@@ -120,7 +122,7 @@ fn run(hub: &Hub, keep: &impl Keep, changed: &impl Fn(), state: &Mutex<State>, w
         match d {
             Do::Configure(config) => {
                 keep.save(&config);
-                let refused = hub.relay().configure(&config).err();
+                let refused = relay.configure(&config).err();
                 let mut s = lock(state);
                 s.waiting -= 1;
                 match refused {
@@ -136,7 +138,7 @@ fn run(hub: &Hub, keep: &impl Keep, changed: &impl Fn(), state: &Mutex<State>, w
                 }
             }
             Do::Kick(endpoint, client) => {
-                if let Err(e) = hub.relay().kick(&endpoint, client) {
+                if let Err(e) = relay.kick(&endpoint, client) {
                     lock(state).error = Some(e);
                 }
             }
