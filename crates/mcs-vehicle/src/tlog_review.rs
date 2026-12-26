@@ -174,7 +174,9 @@ impl TlogReview {
         }
         let mut groups = Vec::new();
         for ((msg_id, sysid, compid), entries) in sources {
-            let Some((_, msg)) = log.message(entries[0]) else { continue };
+            let Some((_, msg)) = entries.first().and_then(|&i| log.message(i)) else {
+                continue;
+            };
             let kind = msg.message_name().to_string();
             let name = if vehicle == Some((sysid, compid)) {
                 kind.clone()
@@ -242,17 +244,19 @@ impl TlogReview {
             return Some(v.clone());
         }
         let (group, field) = id.rsplit_once('.')?;
-        let g = &self.groups[*self.by_name.get(group)?];
+        let g = self.groups.get(*self.by_name.get(group)?)?;
         if !g.fields.iter().any(|f| f == field) {
             return None;
         }
         let mut v = TlogValues::default();
         for &i in &g.entries {
-            let Some((_, msg)) = self.log.message(i) else { continue };
+            let (Some((_, msg)), Some(entry)) = (self.log.message(i), self.log.entries.get(i)) else {
+                continue;
+            };
             let Some(x) = numbers(&msg).remove(field).filter(|x| x.is_finite()) else {
                 continue;
             };
-            v.time.push(self.seconds(self.log.entries[i].time_us));
+            v.time.push(self.seconds(entry.time_us));
             v.value.push(x);
         }
         let v = Arc::new(v);
@@ -305,8 +309,9 @@ impl TlogReview {
             if st.id != 0
                 && st.chunk_seq > 0
                 && let Some(&(j, _)) = open.get(&key).filter(|&&(_, seq)| seq.checked_add(1) == Some(st.chunk_seq))
+                && let Some(started) = out.get_mut(j)
             {
-                out[j].text.push_str(&text);
+                started.text.push_str(&text);
                 if last_piece {
                     open.remove(&key);
                 } else {
@@ -489,14 +494,17 @@ impl TlogReview {
         let (mut at, mut out) = (None, Vec::new());
         for (i, (time, msg)) in self.of_vehicle_indexed(&[33, 46]) {
             match msg {
-                MavMessage::GLOBAL_POSITION_INT(g) if time >= from && self.log.entries[i].compid == self.vehicle.map_or(0, |v| v.1) => {
+                MavMessage::GLOBAL_POSITION_INT(g) if time >= from && self.log.entries.get(i).is_some_and(|e| e.compid == self.vehicle.map_or(0, |v| v.1)) => {
                     if let Some(p) = place(g.lat, g.lon) {
                         at = Some(p);
                     }
                 }
                 MavMessage::MISSION_ITEM_REACHED(r) => {
                     let command = self
-                        .mission_at(self.log.entries[i].time_us)
+                        .log
+                        .entries
+                        .get(i)
+                        .and_then(|e| self.mission_at(e.time_us))
                         .and_then(|m| m.into_iter().find(|it| it.seq == r.seq as u32))
                         .map(|it| it.command);
                     out.push(TlogReached {

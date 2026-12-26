@@ -139,7 +139,11 @@ impl Functions {
         ui.add_space(12.0);
     }
 
-    fn save(&mut self, ui: &Ui, name: &str, text: String) {
+    fn save(&mut self, ui: &Ui, name: &str, text: Result<String, String>) {
+        let text = match text {
+            Ok(text) => text,
+            Err(e) => return toast::bad(ui.ctx(), format!("Export failed: {e}")),
+        };
         let name = format!("{name}.mcslogic");
         self.file.asking(ui.ctx(), "logic file", dialog().set_file_name(name).save(), move |path| {
             Ok(Filed::Saved(

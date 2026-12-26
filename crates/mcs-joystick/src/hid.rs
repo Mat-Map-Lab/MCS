@@ -22,7 +22,7 @@
 //!   ([`Reports`]): one changes nothing the others told, and an axis no report has brought yet is
 //!   unread ([`PadState::unread`]), not centered.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::pad::{AxisInfo, AxisKind, PadInfo, PadKind, PadState};
 
@@ -114,7 +114,7 @@ pub fn axis_infos(kinds: &[AxisKind]) -> Vec<AxisInfo> {
         .enumerate()
         .map(|(i, k)| {
             let total = kinds.iter().filter(|x| *x == k).count();
-            let nth = kinds[..i].iter().filter(|x| *x == k).count() + 1;
+            let nth = kinds.iter().take(i).filter(|x| *x == k).count() + 1;
             let name = if total > 1 { format!("{} {nth}", k.label()) } else { k.label().to_string() };
             AxisInfo {
                 name,
@@ -152,10 +152,14 @@ pub fn device_id(vendor: u16, product: u16, serial: &str, taken: &[String]) -> S
     if !taken.contains(&base) {
         return base;
     }
-    (2..)
-        .map(|n| format!("{base}#{n}"))
-        .find(|id| !taken.contains(id))
-        .expect("some number is free")
+    let mut n = 2u64;
+    loop {
+        let id = format!("{base}#{n}");
+        if !taken.contains(&id) {
+            return id;
+        }
+        n += 1;
+    }
 }
 
 /// The descriptor-derived description of a device, before it is read.
@@ -214,22 +218,24 @@ impl Reports {
     }
 
     pub fn axis(&mut self, i: usize, value: f32) {
-        self.state.axes[i] = value;
+        let Some(axis) = self.state.axes.get_mut(i) else { return };
+        *axis = value;
         self.state.unread.retain(|u| usize::from(*u) != i);
     }
 
     /// A hat, whose four buttons begin at `first`.
     pub fn hat(&mut self, first: usize, held: [bool; 4]) {
-        self.state.buttons[first..first + 4].copy_from_slice(&held);
+        for (button, held) in self.state.buttons.iter_mut().skip(first).zip(held) {
+            *button = held;
+        }
     }
 
     /// The buttons report `id` says are held, of those it carries.
     pub fn buttons(&mut self, id: u8, held: Vec<usize>) {
         self.held.insert(id, held);
-        let pressed = &mut self.state.buttons[..self.buttons];
-        pressed.fill(false);
-        for i in self.held.values().flatten() {
-            pressed[*i] = true;
+        let held: BTreeSet<usize> = self.held.values().flatten().copied().collect();
+        for (i, button) in self.state.buttons.iter_mut().take(self.buttons).enumerate() {
+            *button = held.contains(&i);
         }
     }
 }
@@ -420,8 +426,8 @@ mod windows {
         if f(buf.as_mut_ptr().cast(), (buf.len() * 2) as u32) == 0 {
             return String::new();
         }
-        let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
-        String::from_utf16_lossy(&buf[..end]).trim().to_string()
+        let text = buf.split(|c| *c == 0).next().unwrap_or_default();
+        String::from_utf16_lossy(text).trim().to_string()
     }
 
     /// One value field read into the state.
@@ -530,8 +536,10 @@ mod windows {
     fn layout_kinds(l: &Layout) -> Vec<AxisKind> {
         let mut kinds = vec![AxisKind::X; l.axes];
         for f in &l.fields {
-            if let (Slot::Axis(i, _), Some(k)) = (f.to, axis_kind(f.page, f.usage)) {
-                kinds[i] = k;
+            if let (Slot::Axis(i, _), Some(k)) = (f.to, axis_kind(f.page, f.usage))
+                && let Some(kind) = kinds.get_mut(i)
+            {
+                *kind = k;
             }
         }
         kinds
@@ -652,7 +660,7 @@ mod windows {
             let mut n = usages.len() as u32;
             // SAFETY: as above; `usages` holds `n` entries.
             if unsafe { HidP_GetUsages(HidP_Input, 0x09, 0, usages.as_mut_ptr(), &mut n, pp.0, report.as_mut_ptr(), len) } == HIDP_STATUS_SUCCESS {
-                s.buttons(id, usages[..n as usize].iter().filter_map(|u| l.buttons.binary_search(u).ok()).collect());
+                s.buttons(id, usages.iter().take(n as usize).filter_map(|u| l.buttons.binary_search(u).ok()).collect());
             }
         }
     }
@@ -665,7 +673,9 @@ mod windows {
         let mut heard = false;
         for id in &l.reports {
             buf.fill(0);
-            buf[0] = *id;
+            if let Some(first) = buf.first_mut() {
+                *first = *id;
+            }
             // SAFETY: `buf` is one input report long.
             if unsafe { HidD_GetInputReport(h.0, buf.as_mut_ptr().cast(), buf.len() as u32) } != 0 {
                 apply(l, pp, &mut buf, &mut reports);

@@ -53,7 +53,6 @@ pub struct Leg {
 
 /// The leg to each row; None for rows without one.
 pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
-    let mut out = vec![None; rows.len()];
     let home = home_set(home);
     let msl = |it: &MissionItem| match it.frame {
         ABSOLUTE => Some(it.z),
@@ -61,9 +60,12 @@ pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
         _ => None,
     };
     let mut before: Option<(Option<usize>, &MissionItem)> = home.map(|h| (None, h));
-    for (i, r) in rows.iter().enumerate().filter(|(_, r)| has_position(&r.item)) {
+    let leg = rows.iter().enumerate().map(|(i, r)| {
         let b = &r.item;
-        if let Some((from, a)) = before {
+        if !has_position(b) {
+            return None;
+        }
+        before.replace((Some(i), b)).map(|(from, a)| {
             let (pa, pb) = ((a.x, a.y), (b.x, b.y));
             let dist = distance_m(pa, pb);
             let terrain = a.frame == TERRAIN || b.frame == TERRAIN;
@@ -72,15 +74,14 @@ pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
                 false if a.frame == b.frame => Some(b.z - a.z),
                 false => msl(b).zip(msl(a)).map(|(b, a)| b - a),
             };
-            out[i] = Some(Leg {
+            Leg {
                 from,
                 dist,
                 bearing: bearing_deg(pa, pb),
                 angle: up.filter(|_| dist >= 0.1).map(|z| z.atan2(dist).to_degrees()),
                 terrain,
-            });
-        }
-        before = Some((Some(i), b));
-    }
-    out
+            }
+        })
+    });
+    leg.collect()
 }

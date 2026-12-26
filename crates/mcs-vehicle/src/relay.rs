@@ -26,7 +26,7 @@ use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, T
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -225,8 +225,8 @@ impl Relay {
     /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
     /// Runs on the link's reader thread: a cache update and queue pushes only.
     pub fn from_vehicle(&self, h: &MavHeader, m: &MavMessage) {
-        self.core.cache.lock().unwrap().vehicle_side(h, m);
-        let outs = self.outs.read().unwrap();
+        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).vehicle_side(h, m);
+        let outs = self.outs.read().unwrap_or_else(PoisonError::into_inner);
         for out in outs.iter() {
             let _ = out.try_send(Out::All(*h, m.clone())); // full: dropped (telemetry comes again)
         }
@@ -235,7 +235,7 @@ impl Relay {
     /// Every message sent to the vehicle (by MCS, or a secondary with control): noted only, so
     /// the mission written to the vehicle is known.
     pub fn from_ground(&self, h: &MavHeader, m: &MavMessage) {
-        self.core.cache.lock().unwrap().ground_side(h, m);
+        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).ground_side(h, m);
     }
 
     /// A component's parameter list read without PARAM_VALUEs on the link (MAVFTP), numbered in
@@ -247,13 +247,18 @@ impl Relay {
             by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(),
             by_name: true,
         };
-        self.core.cache.lock().unwrap().params.insert((sysid, compid), table);
+        self.core
+            .cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .params
+            .insert((sysid, compid), table);
     }
 
     /// The link closed: what was heard on it no longer describes a vehicle, and answers still
     /// queued from it are dropped.
     pub fn clear(&self) {
-        let mut cache = self.core.cache.lock().unwrap();
+        let mut cache = self.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
         *cache = Cache::default();
         self.core.epoch.fetch_add(1, Ordering::SeqCst);
     }
@@ -272,36 +277,42 @@ impl Relay {
         for e in &wanted {
             parse_ips(&e.allowed_ips)?;
         }
-        let mut endpoints = self.endpoints.lock().unwrap();
+        let mut endpoints = self.endpoints.lock().unwrap_or_else(PoisonError::into_inner);
         let before = endpoints.len();
         // Those taken out stop (threads joined) as they are dropped, before a port opens again.
-        endpoints.retain(|ep| ep.shared.error.lock().unwrap().is_none() && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport));
+        endpoints.retain(|ep| {
+            ep.shared.error.lock().unwrap_or_else(PoisonError::into_inner).is_none()
+                && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport)
+        });
         let stopped = before - endpoints.len();
         for w in wanted {
             match endpoints.iter_mut().find(|ep| ep.config.id == w.id) {
                 Some(ep) => {
-                    *ep.shared.settings.write().unwrap() = Settings::of(w);
+                    *ep.shared.settings.write().unwrap_or_else(PoisonError::into_inner) = Settings::of(w);
                     ep.config = w.clone();
                     ep.shared.revoke_disallowed();
                 }
                 None => endpoints.push(Endpoint::start(w.clone(), self.core.clone())),
             }
         }
-        *self.outs.write().unwrap() = endpoints
+        *self.outs.write().unwrap_or_else(PoisonError::into_inner) = endpoints
             .iter()
-            .filter(|ep| ep.shared.error.lock().unwrap().is_none())
+            .filter(|ep| ep.shared.error.lock().unwrap_or_else(PoisonError::into_inner).is_none())
             .map(|ep| ep.shared.out.clone())
             .collect();
-        *self.views.write().unwrap() = endpoints.iter().map(|ep| (ep.config.id.clone(), ep.shared.clone())).collect();
-        let running = endpoints.iter().filter(|ep| ep.shared.error.lock().unwrap().is_none()).count();
+        *self.views.write().unwrap_or_else(PoisonError::into_inner) = endpoints.iter().map(|ep| (ep.config.id.clone(), ep.shared.clone())).collect();
+        let running = endpoints
+            .iter()
+            .filter(|ep| ep.shared.error.lock().unwrap_or_else(PoisonError::into_inner).is_none())
+            .count();
         if stopped > 0 || running > 0 {
             log::info!("gcs relay: {running} endpoint(s) running");
         }
-        Ok(status_of(&self.views.read().unwrap()))
+        Ok(status_of(&self.views.read().unwrap_or_else(PoisonError::into_inner)))
     }
 
     pub fn status(&self) -> RelayStatus {
-        status_of(&self.views.read().unwrap())
+        status_of(&self.views.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Disconnect a ground station from a server endpoint; its address can't connect again until
@@ -310,7 +321,7 @@ impl Relay {
         let ep = self
             .views
             .read()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .find(|(id, _)| id == endpoint)
             .map(|(_, ep)| ep.clone())
@@ -320,7 +331,7 @@ impl Relay {
         }
         let c = ep.remove_client(client).ok_or("that ground station isn't connected")?;
         if let Some(ip) = c.ip {
-            ep.kicked.lock().unwrap().insert(ip);
+            ep.kicked.lock().unwrap_or_else(PoisonError::into_inner).insert(ip);
         }
         c.close();
         ep.say(6, format!("disconnected the ground station {}", c.who()));
@@ -330,9 +341,9 @@ impl Relay {
 
 impl Drop for Relay {
     fn drop(&mut self) {
-        self.outs.write().unwrap().clear();
-        self.views.write().unwrap().clear();
-        self.endpoints.lock().unwrap().clear(); // each Endpoint stops when dropped
+        self.outs.write().unwrap_or_else(PoisonError::into_inner).clear();
+        self.views.write().unwrap_or_else(PoisonError::into_inner).clear();
+        self.endpoints.lock().unwrap_or_else(PoisonError::into_inner).clear(); // each Endpoint stops when dropped
     }
 }
 
@@ -341,13 +352,13 @@ fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
         endpoints: endpoints
             .iter()
             .map(|(id, ep)| {
-                let error = ep.error.lock().unwrap().clone();
+                let error = ep.error.lock().unwrap_or_else(PoisonError::into_inner).clone();
                 RelayEndpointStatus {
                     id: id.clone(),
                     running: error.is_none(),
                     error,
                     local_port: ep.local_port,
-                    clients: ep.clients.lock().unwrap().iter().map(|c| c.status()).collect(),
+                    clients: ep.clients.lock().unwrap_or_else(PoisonError::into_inner).iter().map(|c| c.status()).collect(),
                 }
             })
             .collect(),
@@ -450,7 +461,7 @@ impl Endpoint {
                 };
                 log::warn!("gcs relay {}: could not open: {text}", shared.log_label);
                 (shared.core.notice)(4, format!("GCS relay {}: could not open: {text}", shared.label));
-                *shared.error.lock().unwrap() = Some(text);
+                *shared.error.lock().unwrap_or_else(PoisonError::into_inner) = Some(text);
                 return Endpoint {
                     config,
                     shared,
@@ -470,7 +481,7 @@ impl Endpoint {
                 Ok(t) => threads.push(t),
                 Err(e) => {
                     shared.stop.store(true, Ordering::Relaxed);
-                    *shared.error.lock().unwrap() = Some(format!("could not start: {e}"));
+                    *shared.error.lock().unwrap_or_else(PoisonError::into_inner) = Some(format!("could not start: {e}"));
                 }
             }
         }
@@ -482,13 +493,13 @@ impl Endpoint {
 impl Drop for Endpoint {
     fn drop(&mut self) {
         self.shared.stop.store(true, Ordering::Relaxed);
-        for c in self.shared.clients.lock().unwrap().drain(..) {
+        for c in self.shared.clients.lock().unwrap_or_else(PoisonError::into_inner).drain(..) {
             c.close();
         }
         for t in self.threads.drain(..) {
             let _ = t.join();
         }
-        for t in self.shared.client_threads.lock().unwrap().drain(..) {
+        for t in self.shared.client_threads.lock().unwrap_or_else(PoisonError::into_inner).drain(..) {
             let _ = t.join();
         }
     }
@@ -506,8 +517,8 @@ impl EpShared {
     }
 
     fn allowed(&self, ip: IpAddr) -> bool {
-        let settings = self.settings.read().unwrap();
-        (settings.allowed.is_empty() || settings.allowed.contains(&ip)) && !self.kicked.lock().unwrap().contains(&ip)
+        let settings = self.settings.read().unwrap_or_else(PoisonError::into_inner);
+        (settings.allowed.is_empty() || settings.allowed.contains(&ip)) && !self.kicked.lock().unwrap_or_else(PoisonError::into_inner).contains(&ip)
     }
 
     fn add_client(&self, address: String, ip: Option<IpAddr>, sink: Sink, expires: bool) -> Arc<Client> {
@@ -521,7 +532,7 @@ impl EpShared {
             seq: Mutex::default(),
             param_reply: AtomicU64::new(0),
         });
-        self.clients.lock().unwrap().push(c.clone());
+        self.clients.lock().unwrap_or_else(PoisonError::into_inner).push(c.clone());
         c
     }
 
@@ -533,7 +544,7 @@ impl EpShared {
         let gone: Vec<_> = self
             .clients
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .filter(|c| c.ip.is_some_and(|ip| !self.allowed(ip)))
             .cloned()
@@ -546,7 +557,7 @@ impl EpShared {
     }
 
     fn remove_client(&self, id: u64) -> Option<Arc<Client>> {
-        let mut clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.lock().unwrap_or_else(PoisonError::into_inner);
         let i = clients.iter().position(|c| c.id == id)?;
         Some(clients.remove(i))
     }
@@ -563,7 +574,7 @@ impl EpShared {
     }
 
     fn client_left(&self, c: &Client) {
-        if self.remove_client(c.id).is_some() && c.state.lock().unwrap().sysid.is_some() {
+        if self.remove_client(c.id).is_some() && c.state.lock().unwrap_or_else(PoisonError::into_inner).sysid.is_some() {
             self.say(6, format!("the ground station {} left", c.who()));
         }
     }
@@ -606,7 +617,7 @@ struct ClientState {
 
 impl Client {
     fn status(&self) -> RelayClientStatus {
-        let s = self.state.lock().unwrap();
+        let s = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         RelayClientStatus {
             id: self.id,
             address: self.address.clone(),
@@ -622,7 +633,7 @@ impl Client {
 
     /// "(system id 255)" for messages and logs: never the address (logs go into bug reports).
     fn who(&self) -> String {
-        match self.state.lock().unwrap().sysid {
+        match self.state.lock().unwrap_or_else(PoisonError::into_inner).sysid {
             Some(id) => format!("(system id {id})"),
             None => "(not heard yet)".into(),
         }
@@ -630,7 +641,7 @@ impl Client {
 
     /// The frame for one message, with this client's sequence number for its sender.
     fn frame(&self, h: &MavHeader, m: &MavMessage, made_here: bool) -> Vec<u8> {
-        let mut seqs = self.seq.lock().unwrap();
+        let mut seqs = self.seq.lock().unwrap_or_else(PoisonError::into_inner);
         let entry = seqs.entry((h.system_id, h.component_id)).or_insert((0, h.sequence.wrapping_sub(1)));
         let seq = if made_here {
             entry.0 = entry.0.wrapping_add(1);
@@ -647,7 +658,7 @@ impl Client {
     fn write(&self, bytes: &[u8]) -> io::Result<()> {
         match &self.sink {
             Sink::Udp(socket, to) => socket.send_to(bytes, to).map(|_| ()),
-            Sink::Stream(w, _) => w.lock().unwrap().write_all(bytes),
+            Sink::Stream(w, _) => w.lock().unwrap_or_else(PoisonError::into_inner).write_all(bytes),
         }
     }
 
@@ -667,7 +678,7 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
                 if matches!(&out, Out::To { epoch, .. } if *epoch != ep.core.epoch.load(Ordering::SeqCst)) {
                     continue;
                 }
-                let clients = ep.clients.lock().unwrap().clone();
+                let clients = ep.clients.lock().unwrap_or_else(PoisonError::into_inner).clone();
                 for c in clients {
                     let bytes = match &out {
                         Out::All(h, m) => c.frame(h, m, false),
@@ -701,9 +712,16 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
             let quiet: Vec<_> = ep
                 .clients
                 .lock()
-                .unwrap()
+                .unwrap_or_else(PoisonError::into_inner)
                 .iter()
-                .filter(|c| c.expires && c.state.lock().unwrap().heard.is_none_or(|t| t.elapsed() > UDP_CLIENT_TIMEOUT))
+                .filter(|c| {
+                    c.expires
+                        && c.state
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .heard
+                            .is_none_or(|t| t.elapsed() > UDP_CLIENT_TIMEOUT)
+                })
                 .cloned()
                 .collect();
             for c in quiet {
@@ -789,7 +807,7 @@ impl Transport {
                                 ep.label
                             ),
                         );
-                        *ep.error.lock().unwrap() = Some(format!("the serial port was lost: {e}"));
+                        *ep.error.lock().unwrap_or_else(PoisonError::into_inner) = Some(format!("the serial port was lost: {e}"));
                     }
                 })
             }
@@ -813,7 +831,7 @@ fn udp_loop(ep: &Arc<EpShared>, socket: &Arc<UdpSocket>, fixed: Option<(IpAddr, 
                 let known = ep
                     .clients
                     .lock()
-                    .unwrap()
+                    .unwrap_or_else(PoisonError::into_inner)
                     .iter()
                     .find(|c| matches!(&c.sink, Sink::Udp(_, a) if *a == from))
                     .cloned();
@@ -824,7 +842,8 @@ fn udp_loop(ep: &Arc<EpShared>, socket: &Arc<UdpSocket>, fixed: Option<(IpAddr, 
                 }
             }
         };
-        let mut reader = MavlinkReader::new(&buf[..n]);
+        let Some(datagram) = buf.get(..n) else { continue };
+        let mut reader = MavlinkReader::new(datagram);
         while let Ok((h, m)) = reader.read_any_message::<MavMessage>() {
             handle(ep, &client, h, m);
         }
@@ -867,7 +886,7 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
             let _ = stream_loop(&ep2, &c2, stream);
             ep2.client_left(&c2);
         });
-        let mut threads = ep.client_threads.lock().unwrap();
+        let mut threads = ep.client_threads.lock().unwrap_or_else(PoisonError::into_inner);
         threads.retain(|t| !t.is_finished());
         match spawned {
             Ok(t) => threads.push(t),
@@ -883,7 +902,7 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
 fn stream_loop<R: io::Read>(ep: &Arc<EpShared>, c: &Arc<Client>, source: R) -> io::Result<()> {
     let mut reader = MavlinkReader::new(source);
     let mut errors = 0u32;
-    while !ep.stopping() && ep.clients.lock().unwrap().iter().any(|x| x.id == c.id) {
+    while !ep.stopping() && ep.clients.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|x| x.id == c.id) {
         match reader.read_any_message::<MavMessage>() {
             Ok((h, m)) => {
                 errors = 0;
@@ -920,9 +939,9 @@ fn handle(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage) {
 
 fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage) {
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
-    let settings = ep.settings.read().unwrap().clone();
+    let settings = ep.settings.read().unwrap_or_else(PoisonError::into_inner).clone();
     let (first, warn_sysid) = {
-        let mut s = c.state.lock().unwrap();
+        let mut s = c.state.lock().unwrap_or_else(PoisonError::into_inner);
         let first = s.sysid.is_none();
         s.heard = Some(Instant::now());
         if first || matches!(m, MavMessage::HEARTBEAT(_)) {
@@ -953,13 +972,13 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage
     }
 
     if settings.answer_reads && answer(ep, c, &h, &m) {
-        c.state.lock().unwrap().answered += 1;
+        c.state.lock().unwrap_or_else(PoisonError::into_inner).answered += 1;
         return;
     }
     match settings.access {
         RelayAccess::Control => match (ep.core.to_vehicle)(&h, &m) {
             Ok(()) => {
-                c.state.lock().unwrap().to_vehicle += 1;
+                c.state.lock().unwrap_or_else(PoisonError::into_inner).to_vehicle += 1;
                 if let Some(what) = notable(&m) {
                     log::info!("gcs relay {}: system {sysid} sent {what} to the vehicle", ep.log_label);
                 }
@@ -1010,7 +1029,7 @@ fn is_data_request(c: MavCmd) -> bool {
 /// doesn't wait for a timeout) and, now and then, a status text saying why.
 fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
     let core = &ep.core;
-    let vehicle = core.cache.lock().unwrap().autopilot_of(target_of(m));
+    let vehicle = core.cache.lock().unwrap_or_else(PoisonError::into_inner).autopilot_of(target_of(m));
     let to = (h.system_id as u8, h.component_id);
     let mut not_read: Option<&str> = None;
     match m {
@@ -1071,7 +1090,7 @@ fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
     }
 
     let first_block = {
-        let mut s = c.state.lock().unwrap();
+        let mut s = c.state.lock().unwrap_or_else(PoisonError::into_inner);
         s.blocked += 1;
         !std::mem::replace(&mut s.told_blocked, true)
     };
@@ -1091,7 +1110,7 @@ fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
             let current = core
                 .cache
                 .lock()
-                .unwrap()
+                .unwrap_or_else(PoisonError::into_inner)
                 .params
                 .get(&key)
                 .and_then(|t| t.by_name(&id_str(&p.param_id)).cloned());
@@ -1115,7 +1134,7 @@ fn monitor(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) {
 /// A status text to the secondary, at most every [`NOTICE_EVERY`].
 fn maybe_tell(ep: &EpShared, c: &Client, v: Vehicle, text: &str) {
     {
-        let mut s = c.state.lock().unwrap();
+        let mut s = c.state.lock().unwrap_or_else(PoisonError::into_inner);
         if s.last_notice.is_some_and(|t| t.elapsed() < NOTICE_EVERY) {
             return;
         }
@@ -1176,7 +1195,7 @@ fn mission_ack(result: apm::MavMissionResult, mission_type: apm::MavMissionType,
 /// Answer a read from the cache. False: MCS can't (not heard, or not a read).
 fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) -> bool {
     let to = (h.system_id as u8, h.component_id);
-    let cache = ep.core.cache.lock().unwrap();
+    let cache = ep.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(v) = cache.autopilot_of(target_of(m)) else { return false };
     let component = |compid: u8| if compid == 0 { v.compid } else { compid };
     match m {
@@ -1203,7 +1222,7 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
                 .spawn(move || {
                     for p in values {
                         let current = c.param_reply.load(Ordering::SeqCst) == me && ep.core.epoch.load(Ordering::SeqCst) == epoch;
-                        if !current || ep.stopping() || !ep.clients.lock().unwrap().iter().any(|x| x.id == c.id) {
+                        if !current || ep.stopping() || !ep.clients.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|x| x.id == c.id) {
                             break;
                         }
                         ep.send_to(&c, from, MavMessage::PARAM_VALUE(p));
@@ -1494,8 +1513,9 @@ impl Cache {
         let key = (sysid, item.mission_type as u8);
         let Some(t) = self.downloads.get_mut(&key) else { return };
         t.put(item);
-        if t.done() {
-            let t = self.downloads.remove(&key).unwrap();
+        if t.done()
+            && let Some(t) = self.downloads.remove(&key)
+        {
             self.missions.insert(key, t.into_list());
         }
     }

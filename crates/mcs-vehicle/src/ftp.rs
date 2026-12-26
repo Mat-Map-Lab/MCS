@@ -84,7 +84,9 @@ impl Packet {
         p[5] = self.req_opcode;
         p[6] = self.burst_complete as u8;
         p[8..12].copy_from_slice(&self.offset.to_le_bytes());
-        p[12..12 + n].copy_from_slice(&self.data[..n]);
+        for (to, from) in p.iter_mut().skip(12).zip(self.data.iter().take(n)) {
+            *to = *from;
+        }
         p
     }
 
@@ -98,7 +100,7 @@ impl Packet {
             burst_complete: p[6] != 0,
             size: size as u8,
             offset: u32::from_le_bytes([p[8], p[9], p[10], p[11]]),
-            data: p[12..12 + size].to_vec(),
+            data: p.iter().skip(12).take(size).copied().collect(),
         }
     }
 
@@ -342,8 +344,9 @@ impl<'a> Ftp<'a> {
             let mut count = 0;
             for raw in r.data.split(|&b| b == 0).filter(|e| !e.is_empty()) {
                 count += 1;
-                let text = String::from_utf8_lossy(&raw[1..]);
-                match raw[0] {
+                let Some((kind, name)) = raw.split_first() else { continue };
+                let text = String::from_utf8_lossy(name);
+                match *kind {
                     b'F' => {
                         let (name, size) = text.split_once('\t').unwrap_or((&text, "0"));
                         out.push(FtpEntry {
@@ -380,8 +383,8 @@ impl<'a> Ftp<'a> {
         self.reset_sessions();
         let open = self.expect_ack(&format!("open {path}"), OPEN_FILE_RO, 0, 0, path.as_bytes())?;
         let session = open.session;
-        let size = match open.data.get(0..4) {
-            Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+        let size = match open.data.first_chunk() {
+            Some(b) => u32::from_le_bytes(*b),
             None => 0,
         };
         let result = if size > max {
@@ -673,8 +676,8 @@ impl<'a> Ftp<'a> {
         match r.nak_code() {
             Some(ERR_UNKNOWN_COMMAND) => Ok(None),
             Some(_) => Err(format!("CRC of {path}: {}", nak_text(&r))),
-            None => match r.data.get(0..4) {
-                Some(b) => Ok(Some(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))),
+            None => match r.data.first_chunk() {
+                Some(b) => Ok(Some(u32::from_le_bytes(*b))),
                 None => Err(format!("CRC of {path}: no value in the reply")),
             },
         }
@@ -767,7 +770,7 @@ impl Assembly {
                 self.ahead_bytes -= was.len() as u64;
             }
         } else if offset + data.len() as u32 > have {
-            self.head.extend_from_slice(&data[(have - offset) as usize..]);
+            self.head.extend_from_slice(data.get((have - offset) as usize..).unwrap_or_default());
         }
         // A short read isn't the end: ArduPilot's virtual files (param.pck) send whole entries.
         self.drain();
@@ -783,7 +786,7 @@ impl Assembly {
             let piece = entry.remove();
             self.ahead_bytes -= piece.len() as u64;
             if at + piece.len() as u32 > have {
-                self.head.extend_from_slice(&piece[(have - at) as usize..]);
+                self.head.extend_from_slice(piece.get((have - at) as usize..).unwrap_or_default());
             }
         }
     }

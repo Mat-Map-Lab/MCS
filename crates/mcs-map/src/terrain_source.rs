@@ -8,7 +8,7 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use serde::{Deserialize, Serialize};
 
@@ -126,12 +126,12 @@ impl TerrainSources {
     }
 
     pub fn settings(&self) -> TerrainSettings {
-        *self.settings.read().unwrap()
+        *self.settings.read().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Waits for the lookups running now ([`TerrainSources::lookup`]).
     pub fn set_settings(&self, s: TerrainSettings) {
-        let mut cur = self.settings.write().unwrap();
+        let mut cur = self.settings.write().unwrap_or_else(PoisonError::into_inner);
         if *cur != s {
             *cur = s;
             self.revision.fetch_add(1, Ordering::Relaxed);
@@ -172,7 +172,7 @@ impl TerrainSources {
         // tiles waiting) waits for this lookup, so it can't queue a tile under the old setting
         // after that. Nothing below reads the setting again (a second read could wait behind a
         // writer that waits for this one).
-        let settings = self.settings.read().unwrap();
+        let settings = self.settings.read().unwrap_or_else(PoisonError::into_inner);
         let (first, then) = settings.order(purpose);
         let terrain = self.lookup_in(first, lat, lon, fetch);
         match (terrain, then) {

@@ -29,7 +29,7 @@ use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -450,11 +450,11 @@ impl Rtk {
     /// source itself opens on the connection's thread (its failures show in the status).
     pub fn connect(&self, config: RtkConnect) -> Result<RtkStatus, String> {
         check(&config.source)?;
-        let mut worker = self.worker.lock().unwrap();
+        let mut worker = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
         stop(worker.take());
         let description = describe(&config.source);
         log::info!("RTK: connecting to {description}");
-        *self.shared.live.lock().unwrap() = Live::new(RtkState::Connecting, Some(description));
+        *self.shared.live.lock().unwrap_or_else(PoisonError::into_inner) = Live::new(RtkState::Connecting, Some(description));
         let stop_flag = Arc::new(AtomicBool::new(false));
         let shared = self.shared.clone();
         let flag = stop_flag.clone();
@@ -470,14 +470,14 @@ impl Rtk {
     pub fn disconnect(&self) -> RtkStatus {
         // Held until the old worker has stopped and the state is reset: a connect meanwhile
         // waits, so this never clears what it opened.
-        let mut worker = self.worker.lock().unwrap();
+        let mut worker = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
         let had = worker.take();
         if had.is_some() {
             log::info!("RTK: disconnected");
         }
         stop(had);
-        *self.shared.base_writer.lock().unwrap() = None;
-        *self.shared.live.lock().unwrap() = Live::new(RtkState::Off, None);
+        *self.shared.base_writer.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.shared.live.lock().unwrap_or_else(PoisonError::into_inner) = Live::new(RtkState::Off, None);
         drop(worker);
         self.status()
     }
@@ -495,7 +495,11 @@ impl Rtk {
         // thread sends it): a base that finished a survey-in is in time mode and keeps its
         // finished survey; it starts over only from off.
         self.write_base(&[ubx::disabled()])?;
-        self.shared.live.lock().unwrap().survey_off_sent(settings, Instant::now());
+        self.shared
+            .live
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .survey_off_sent(settings, Instant::now());
         log::info!("RTK: restarting the survey-in ({} m, {} s)", settings.accuracy_m, settings.duration_s);
         Ok(self.status())
     }
@@ -508,7 +512,7 @@ impl Rtk {
         }
         let ecef = geo::llh_to_ecef(position.lat, position.lon, position.height_m);
         self.write_base(&[ubx::fixed(ecef, position.accuracy_m)])?;
-        let mut live = self.shared.live.lock().unwrap();
+        let mut live = self.shared.live.lock().unwrap_or_else(PoisonError::into_inner);
         live.survey_in = None;
         live.survey_pending = None;
         live.survey_sent = None;
@@ -525,7 +529,7 @@ impl Rtk {
     }
 
     fn write_base(&self, frames: &[Vec<u8>]) -> Result<(), String> {
-        let mut w = self.shared.base_writer.lock().unwrap();
+        let mut w = self.shared.base_writer.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(w) = w.as_mut() else {
             return Err("connect a base GPS on a serial port first".into());
         };
@@ -537,7 +541,7 @@ impl Rtk {
 
     pub fn status(&self) -> RtkStatus {
         let now = Instant::now();
-        let live = self.shared.live.lock().unwrap();
+        let live = self.shared.live.lock().unwrap_or_else(PoisonError::into_inner);
         let ago = |t: Instant| now.duration_since(t).as_millis() as u64;
         let span = live
             .recent
@@ -593,7 +597,7 @@ impl Rtk {
 
 impl Drop for Rtk {
     fn drop(&mut self) {
-        stop(self.worker.get_mut().unwrap().take());
+        stop(self.worker.get_mut().unwrap_or_else(PoisonError::into_inner).take());
     }
 }
 
@@ -747,7 +751,7 @@ fn run(shared: &Shared, config: &RtkConnect, stop: &AtomicBool) {
             }
             Err(e) => Err(e),
         }));
-        *shared.base_writer.lock().unwrap() = None;
+        *shared.base_writer.lock().unwrap_or_else(PoisonError::into_inner) = None;
         let error = match result {
             Ok(Ok(())) => return, // stopped
             Ok(Err(e)) => e,
@@ -770,7 +774,7 @@ fn run(shared: &Shared, config: &RtkConnect, stop: &AtomicBool) {
 }
 
 fn set(shared: &Shared, f: impl FnOnce(&mut Live)) {
-    f(&mut shared.live.lock().unwrap());
+    f(&mut shared.live.lock().unwrap_or_else(PoisonError::into_inner));
 }
 
 /// Read and pass on until stopped (`Ok`) or the source fails (`Err`: why).
@@ -798,7 +802,7 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
         }
         // Only now: a Use or Restart survey-in sent before the setup would be undone by it.
         if let Ok(w) = p.try_clone() {
-            *shared.base_writer.lock().unwrap() = Some(Box::new(w));
+            *shared.base_writer.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(w));
             set(shared, |l| l.can_configure = true);
         }
     }
@@ -833,18 +837,19 @@ fn serve(shared: &Shared, config: &RtkConnect, mut conn: Conn, stop: &AtomicBool
         }
         match conn.read(&mut buf)? {
             Got::Data(n) => {
+                let Some(got) = buf.get(..n) else { continue };
                 last_data = Instant::now();
                 set(shared, |l| l.received(n, last_data));
                 let data = match &mut conn {
                     Conn::Ntrip { stream, .. } => {
-                        let d = stream.body.push(&buf[..n]);
+                        let d = stream.body.push(got);
                         if stream.body.ended() {
                             handle(shared, &mut splitter, &d);
                             return Err("the caster ended the stream".into());
                         }
                         d
                     }
-                    _ => buf[..n].to_vec(),
+                    _ => got.to_vec(),
                 };
                 handle(shared, &mut splitter, &data);
             }
@@ -865,11 +870,11 @@ fn secs_of_day() -> f64 {
 
 /// Send a pending survey-in once the base has left its old mode.
 fn survey_step(shared: &Shared) {
-    let Some(settings) = shared.live.lock().unwrap().survey_due(Instant::now()) else {
+    let Some(settings) = shared.live.lock().unwrap_or_else(PoisonError::into_inner).survey_due(Instant::now()) else {
         return;
     };
     let frame = ubx::survey_in(settings.duration_s, settings.accuracy_m);
-    let result = match shared.base_writer.lock().unwrap().as_mut() {
+    let result = match shared.base_writer.lock().unwrap_or_else(PoisonError::into_inner).as_mut() {
         Some(w) => w.write_all(&frame).and_then(|()| w.flush()).map_err(|e| e.to_string()),
         None => Err("the base isn't connected".into()),
     };
@@ -953,7 +958,7 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
                 } else {
                     Some((shared.sink)(&frame).map_err(Some))
                 };
-                let mut l = shared.live.lock().unwrap();
+                let mut l = shared.live.lock().unwrap_or_else(PoisonError::into_inner);
                 l.frames += 1;
                 l.last_frame = Some(now);
                 let m = l.messages.entry(number).or_default();
@@ -985,11 +990,11 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
             Packet::Ubx { class, id, payload } => {
                 if class == ubx::CLASS_NAV && id == ubx::NAV_SVIN {
                     if let Some(s) = ubx::parse_survey_in(&payload) {
-                        survey_in_report(&mut shared.live.lock().unwrap(), &s, now);
+                        survey_in_report(&mut shared.live.lock().unwrap_or_else(PoisonError::into_inner), &s, now);
                     }
                 } else if class == ubx::CLASS_NAV && id == ubx::NAV_PVT {
                     if let Some(f) = ubx::parse_pvt(&payload) {
-                        shared.live.lock().unwrap().base_fix = Some(BaseFix {
+                        shared.live.lock().unwrap_or_else(PoisonError::into_inner).base_fix = Some(BaseFix {
                             itow_ms: f.itow_ms,
                             fix_type: BaseFixType::from_ubx(f.fix_type),
                             fix_ok: f.fix_ok,
@@ -1001,7 +1006,7 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
                         });
                     }
                 } else if class == ubx::CLASS_ACK {
-                    let mut l = shared.live.lock().unwrap();
+                    let mut l = shared.live.lock().unwrap_or_else(PoisonError::into_inner);
                     // The payload names the message answered (clsID, msgID).
                     let tmode = payload.get(..2) == Some(&[ubx::CLASS_CFG, ubx::CFG_TMODE3][..]);
                     if id == ubx::ACK_ACK {
@@ -1016,7 +1021,7 @@ fn handle(shared: &Shared, splitter: &mut Splitter, data: &[u8]) {
         }
     }
     if bad > 0 {
-        shared.live.lock().unwrap().bad_frames += bad;
+        shared.live.lock().unwrap_or_else(PoisonError::into_inner).bad_frames += bad;
     }
 }
 

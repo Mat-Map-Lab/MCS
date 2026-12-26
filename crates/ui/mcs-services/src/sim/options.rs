@@ -182,12 +182,12 @@ fn without_model(args: &str) -> (Vec<&str>, Option<String>) {
     for (i, c) in args.char_indices() {
         quoted ^= c == '"';
         if c.is_whitespace() && !quoted {
-            words.extend(from.take().map(|f: usize| &args[f..i]));
+            words.extend(from.take().and_then(|f: usize| args.get(f..i)));
         } else {
             from.get_or_insert(i);
         }
     }
-    words.extend(from.map(|f| &args[f..]));
+    words.extend(from.and_then(|f| args.get(f..)));
 
     let (mut rest, mut model) = (Vec::new(), None);
     let mut it = words.into_iter();

@@ -23,27 +23,29 @@ pub struct Grid<'a> {
     pub top: bool,
 }
 
-/// Where the columns are.
-struct Columns([f32; 8]);
+/// Where each column starts and ends, from the left of a row.
+struct Columns([(f32, f32); 7]);
 
 impl Columns {
     fn new(width: f32, defaults: bool) -> Self {
-        let fixed = [170.0, 110.0, if defaults { 80.0 } else { 0.0 }, 70.0];
-        let left: f32 = fixed.iter().sum();
+        let [name, value, default, units] = [170.0, 110.0, if defaults { 80.0 } else { 0.0 }, 70.0];
+        let left = name + value + default + units;
         let star = 30.0;
         // Options take what a narrow panel leaves them, the description the rest.
         let rest = (width - left - star).max(0.0);
         let options = (rest * 0.4).clamp(120.0, 260.0).min(rest);
-        let mut x = [0.0; 8];
-        for (i, w) in fixed.into_iter().chain([options, rest - options, star]).enumerate() {
-            x[i + 1] = x[i] + w;
-        }
-        Self(x)
+        let mut x = 0.0;
+        Self([name, value, default, units, options, rest - options, star].map(|w| {
+            let from = x;
+            x += w;
+            (from, x)
+        }))
     }
 
-    fn cell(&self, row: Rect, i: usize) -> Rect {
+    fn cells(&self, row: Rect) -> [Rect; 7] {
         let x = row.left();
-        Rect::from_x_y_ranges(x + self.0[i]..=x + self.0[i + 1], row.y_range()).shrink2(vec2(PAD, 0.0))
+        self.0
+            .map(|(from, to)| Rect::from_x_y_ranges(x + from..=x + to, row.y_range()).shrink2(vec2(PAD, 0.0)))
     }
 }
 
@@ -58,7 +60,7 @@ fn cut(ui: &Ui, cell: Rect, text: &str, font: FontId, color: Color32) -> bool {
     }
     // Nothing is seen of what is beyond this: long descriptions aren't laid out.
     let most = (cell.width() / 3.0) as usize + 8;
-    let short = text.char_indices().nth(most).map_or(text, |(i, _)| &text[..i]);
+    let short = text.char_indices().nth(most).and_then(|(i, _)| text.get(..i)).unwrap_or(text);
     let mut job = LayoutJob::simple_singleline(short.replace('\n', " "), font, color);
     job.wrap = TextWrapping::truncate_at_width(cell.width());
     let g = ui.painter().layout_job(job);
@@ -82,8 +84,9 @@ impl Grid<'_> {
         let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
         ui.painter().rect_filled(head, 0.0, t.bg_panel);
         ui.painter().hline(head.x_range(), head.bottom() - 0.5, Stroke::new(1.0, t.border));
-        for (i, name) in ["Name", "Value", "Default", "Units", "Options", "Description", "★"].into_iter().enumerate() {
-            cut(ui, c.cell(head, i), name, theme::bold(12.0), t.text_muted);
+        let names = ["Name", "Value", "Default", "Units", "Options", "Description", "★"];
+        for (cell, name) in c.cells(head).into_iter().zip(names) {
+            cut(ui, cell, name, theme::bold(12.0), t.text_muted);
         }
         if self.rows.is_empty() {
             ui.add_space(16.0);
@@ -107,7 +110,7 @@ impl Grid<'_> {
             area = area.vertical_scroll_offset(0.0);
         }
         area.show_rows(ui, ROW, rows.len(), |ui, seen| {
-            for name in &rows[seen] {
+            for name in rows.get(seen).unwrap_or_default() {
                 let (rect, r) = ui.allocate_exact_size(vec2(width, ROW), Sense::click());
                 let Some(param) = p.list.param(name) else { continue };
                 if r.clicked() || r.secondary_clicked() || ui.rect_contains_pointer(rect) && ui.input(|i| i.pointer.primary_pressed()) {
@@ -146,19 +149,20 @@ fn row(ui: &mut Ui, t: &Theme, c: &Columns, rect: Rect, params: &Params, p: &Vie
         rect.bottom() - 0.5,
         Stroke::new(1.0, if danger { t.danger } else { t.row_line }),
     );
-    let hint = |ui: &Ui, i: usize, text: &str| {
-        let r = ui.interact(c.cell(rect, i), ui.scope_id().with(("hint", i)), Sense::hover());
+    let cells = c.cells(rect);
+    let hint = |ui: &Ui, i: usize, cell: Rect, text: &str| {
+        let r = ui.interact(cell, ui.scope_id().with(("hint", i)), Sense::hover());
         r.on_hover_ui(|ui| {
             ui.set_max_width(480.0);
             ui.label(text);
         });
     };
 
-    cut(ui, c.cell(rect, 0), name, mono(12.0), if danger { t.danger_text } else { t.text });
+    cut(ui, cells[0], name, mono(12.0), if danger { t.danger_text } else { t.text });
     let title = meta.map_or(name, |m| if m.display_name.is_empty() { name } else { &m.display_name });
-    hint(ui, 0, title);
+    hint(ui, 0, cells[0], title);
 
-    inside(ui, c.cell(rect, 1), "value", |ui| {
+    inside(ui, cells[1], "value", |ui| {
         ui.spacing_mut().interact_size.y = 22.0;
         let look = if danger || outside.is_some() {
             Look::Bad
@@ -185,29 +189,29 @@ fn row(ui: &mut Ui, t: &Theme, c: &Columns, rect: Rect, params: &Params, p: &Vie
             false if t.light => t.accent,
             false => Color32::from_rgb(0x8f, 0xc7, 0xff),
         };
-        cut(ui, c.cell(rect, 2), &number(d, integer), FontId::proportional(12.0), color);
+        cut(ui, cells[2], &number(d, integer), FontId::proportional(12.0), color);
     }
     let small = FontId::proportional(12.0);
     if let Some(m) = meta {
-        if cut(ui, c.cell(rect, 3), &m.units, small.clone(), t.text) {
-            hint(ui, 3, &m.units);
+        if cut(ui, cells[3], &m.units, small.clone(), t.text) {
+            hint(ui, 3, cells[3], &m.units);
         }
-        inside(ui, c.cell(rect, 4), "options", |ui| options(ui, t, params, name, m, value));
+        inside(ui, cells[4], "options", |ui| options(ui, t, params, name, m, value));
         let about = if m.display_name.is_empty() {
             m.description.clone()
         } else {
             format!("{}: {}", m.display_name, m.description)
         };
-        cut(ui, c.cell(rect, 5), &about, small, t.text_muted);
+        cut(ui, cells[5], &about, small, t.text_muted);
         if !m.description.is_empty() {
-            hint(ui, 5, &m.description);
+            hint(ui, 5, cells[5], &m.description);
         }
     } else if let Some(d) = p.docs() {
-        cut(ui, c.cell(rect, 5), &format!("Not in the {} dictionary", d.name()), small, t.text_muted);
-        hint(ui, 5, &undocumented(&d.name()));
+        cut(ui, cells[5], &format!("Not in the {} dictionary", d.name()), small, t.text_muted);
+        hint(ui, 5, cells[5], &undocumented(&d.name()));
     }
 
-    let star = c.cell(rect, 6).expand2(vec2(PAD, 0.0));
+    let star = cells[6].expand2(vec2(PAD, 0.0));
     let r = ui.interact(star, ui.scope_id().with("star"), Sense::click());
     let color = if favorite { Color32::from_rgb(0xff, 0xd0, 0x40) } else { t.text_muted };
     let mark = if favorite { "★" } else { "☆" };

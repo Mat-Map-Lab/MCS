@@ -53,16 +53,21 @@ impl Models {
 
     /// The corners of a class's triangles.
     pub fn of(&self, class: VehicleClass) -> Range<u32> {
-        let i = CLASSES.iter().position(|c| *c == class).unwrap_or(0);
-        self.ranges[i].clone()
+        let own = CLASSES.iter().zip(&self.ranges).find(|(c, _)| **c == class);
+        own.map_or(&self.ranges[0], |(_, r)| r).clone()
     }
+}
+
+/// Each corner's next one round.
+fn next([a, b, c, d]: [V3; 4]) -> [V3; 4] {
+    [b, c, d, a]
 }
 
 struct Mesh(Vec<Corner>);
 
 impl Mesh {
     fn tri(&mut self, [a, b, c]: [V3; 3], color: V3) {
-        let (u, w): (V3, V3) = (std::array::from_fn(|i| b[i] - a[i]), std::array::from_fn(|i| c[i] - a[i]));
+        let [u, w] = [b, c].map(|p| [p[0] - a[0], p[1] - a[1], p[2] - a[2]]);
         let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
         let long = n.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
         let normal = n.map(|x| x / long);
@@ -85,9 +90,9 @@ impl Mesh {
         let (top, bottom) = (ring(-1.0), ring(1.0));
         self.quad(top, color);
         self.quad(bottom, color);
-        for i in 0..4 {
-            let j = (i + 1) % 4;
-            self.quad([top[i], top[j], bottom[j], bottom[i]], color);
+        let (above, below) = (top.into_iter().zip(next(top)), bottom.into_iter().zip(next(bottom)));
+        for ((a, b), (d, c)) in above.zip(below) {
+            self.quad([a, b, c, d], color);
         }
     }
 
@@ -99,8 +104,8 @@ impl Mesh {
     fn nose(&mut self, from: f32, to: f32, wide: f32, high: f32) {
         let (y, z) = (wide / 2.0, high / 2.0);
         let base = [[from, -y, -z], [from, y, -z], [from, y, z], [from, -y, z]];
-        for i in 0..4 {
-            self.tri([base[i], base[(i + 1) % 4], [to, 0.0, 0.0]], BODY);
+        for (a, b) in base.into_iter().zip(next(base)) {
+            self.tri([a, b, [to, 0.0, 0.0]], BODY);
         }
     }
 

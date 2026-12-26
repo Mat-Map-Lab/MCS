@@ -67,17 +67,18 @@ pub fn page_fixing(failure: &str) -> Option<&'static str> {
 fn kind(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
-    while let Some(at) = rest.find(|c: char| c.is_ascii_digit()) {
-        out.push_str(&rest[..at]);
-        let end = rest[at..].find(|c: char| !c.is_ascii_digit() && c != '.').map_or(rest.len(), |n| at + n);
-        let number = &rest[at..end];
+    while let Some((before, tail)) = rest.find(|c: char| c.is_ascii_digit()).and_then(|at| rest.split_at_checked(at)) {
+        out.push_str(before);
+        rest = tail;
+        let end = rest.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(rest.len());
+        let Some((number, after)) = rest.split_at_checked(end) else { break };
         if number.len() > 1 {
             out = out.trim_end_matches('-').into();
             out.push('#');
         } else {
             out.push_str(number);
         }
-        rest = &rest[end..];
+        rest = after;
     }
     out + rest
 }
@@ -86,8 +87,8 @@ fn kind(text: &str) -> String {
 fn failures<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
     let mut seen = Vec::new();
     let failure = |t: &'a str| {
-        let start = t.get(..6).filter(|s| s.eq_ignore_ascii_case("prearm"))?;
-        let text = t[start.len()..].trim_start_matches(':').trim_start();
+        let (_, text) = t.split_at_checked(6).filter(|(start, _)| start.eq_ignore_ascii_case("prearm"))?;
+        let text = text.trim_start_matches(':').trim_start();
         let kind = kind(text);
         (!seen.contains(&kind)).then(|| {
             seen.push(kind);
@@ -300,7 +301,7 @@ impl Clips {
     fn record(&mut self, sysid: u8, now: Instant, counts: [u32; 3]) {
         let last = self.changes.back().map(|c| c.1);
         // Another vehicle, or it was restarted.
-        if self.sysid != Some(sysid) || last.is_some_and(|l| (0..3).any(|i| counts[i] < l[i])) {
+        if self.sysid != Some(sysid) || last.is_some_and(|l| counts.iter().zip(&l).any(|(now, was)| now < was)) {
             self.sysid = Some(sysid);
             self.changes.clear();
         }
@@ -342,8 +343,8 @@ impl Vibe {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 14.0;
             ui.label("Clipping");
-            for (i, n) in counts.into_iter().enumerate() {
-                let (imu, rise) = (i + 1, n - from[i]);
+            for (imu, (n, was)) in (1..).zip(counts.into_iter().zip(from)) {
+                let rise = n - was;
                 let more = if rise > 0 { format!("  +{rise} in {seconds} s") } else { String::new() };
                 let mut text = RichText::new(format!("IMU{imu} {n}{more}"));
                 if n > 0 {

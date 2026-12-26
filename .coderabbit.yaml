@@ -27,3 +27,14 @@ reviews:
         Never crash, never block: link callbacks run inside catch_unwind, blocking work stays
         off the UI thread. Internal values are SI. Colors come from the theme. Risky buttons ask
         first. No floating windows. American English in user-facing text.
+
+        Outside tests nothing may panic: a panic in flight takes the pilot's panel or link away
+        (CONTRIBUTING.md, 4). Clippy in CI rejects unwrap, expect, panic!, unreachable!, todo! and
+        unchecked list or text reads, so flag what it can't see:
+        - calls that panic by themselves: copy_from_slice with lengths that may differ, split_at,
+          Vec::remove / insert / swap / drain past the end, chunks(0), division by zero, a length
+          minus 1 that may be 0, std::thread::spawn where the thread may fail to start;
+        - a row's place kept across an edit of its list (keep its uid);
+        - a missing value replaced by a made-up one where data is saved, sent to the vehicle or
+          checked for safety: it must be an error, "unknown" or the cautious answer;
+        - a new allow() of one of these lints without a good reason beside it.

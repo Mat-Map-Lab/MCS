@@ -399,7 +399,7 @@ impl Write for &File {
         if bytes.len() < end {
             bytes.resize(end, 0);
         }
-        bytes[start..end].copy_from_slice(buf);
+        bytes.get_mut(start..end).ok_or(io::ErrorKind::InvalidInput)?.copy_from_slice(buf);
         *at = end as u64;
         self.changed.store(true, std::sync::atomic::Ordering::Relaxed);
         Ok(buf.len())

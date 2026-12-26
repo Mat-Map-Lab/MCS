@@ -247,12 +247,13 @@ fn decoded(s: &str) -> String {
             rest = tail;
             continue;
         }
-        let hex = tail.get(..2).filter(|h| h.iter().all(u8::is_ascii_hexdigit));
-        let Some(v) = hex.and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok()) else {
+        let hex = tail.split_at_checked(2).filter(|(h, _)| h.iter().all(u8::is_ascii_hexdigit));
+        let byte = |h| u8::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok();
+        let Some((v, tail)) = hex.and_then(|(h, tail)| Some((byte(h)?, tail))) else {
             return s.into();
         };
         out.push(v);
-        rest = &tail[2..];
+        rest = tail;
     }
     String::from_utf8(out).unwrap_or_else(|_| s.into())
 }
@@ -261,7 +262,7 @@ fn decoded(s: &str) -> String {
 /// scheme too): the account and the mountpoint, or None if it isn't one.
 pub fn parse_ntrip_url(text: &str) -> Option<(Account, String)> {
     let text = text.trim();
-    let scheme = |s: &str| text.get(..s.len()).is_some_and(|t| t.eq_ignore_ascii_case(s)).then(|| &text[s.len()..]);
+    let scheme = |s: &str| text.split_at_checked(s.len()).filter(|(t, _)| t.eq_ignore_ascii_case(s)).map(|(_, rest)| rest);
     // https:// isn't taken: MCS talks to casters without TLS, and the password would go in the clear.
     let rest = scheme("http://").or_else(|| scheme("ntrip://")).unwrap_or(text);
     if rest.contains(char::is_whitespace) {

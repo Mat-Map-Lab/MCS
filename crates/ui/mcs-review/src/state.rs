@@ -560,10 +560,9 @@ impl Review {
     pub fn toggle_plot(&mut self, id: &str, axis: Axis) {
         self.fitted = false;
         if let Some(i) = self.plotted.iter().position(|p| p.id == id) {
-            if self.plotted[i].axis == axis {
-                self.plotted.remove(i);
-            } else {
-                self.plotted[i].axis = axis;
+            match self.plotted.get_mut(i) {
+                Some(p) if p.axis != axis => p.axis = axis,
+                _ => _ = self.plotted.remove(i),
             }
             return;
         }

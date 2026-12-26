@@ -20,7 +20,7 @@ use super::fallbacks::Lookup;
 use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point};
 use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
-use super::profile::{RouteLeg, RouteProfile, route_legs, route_profile};
+use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::LoiterDirection;
 use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, LoiterPath, LoiterPaths, VehicleModel};
 use crate::plan::{Item, TERRAIN};
@@ -102,14 +102,15 @@ pub fn known_path(
     let drawn = |p: LatLon| GroundAt::Height(ground(p).height().unwrap_or(home_alt));
     let mut known = vec![true; legs.len()];
     for p in route_profile(legs.clone(), Some(home_alt), &sure, slope_min, &|_| None).points {
-        known[p.leg] &= p.alt.is_some();
+        *known.get_mut(p.leg)? &= p.alt.is_some();
     }
     let profile = route_profile(legs, Some(home_alt), &drawn, slope_min, &|_| None);
     let mut out: Vec<(bool, Vec<Point>)> = Vec::new();
     for p in pieces(&profile, rows, loiters, param) {
+        let sure = known.get(p.of).copied().unwrap_or(false);
         match out.last_mut() {
-            Some((k, line)) if p.joined && *k == known[p.of] && line.last() == p.points.first() => line.extend(&p.points[1..]),
-            _ => out.push((known[p.of], p.points)),
+            Some((k, line)) if p.joined && *k == sure && line.last() == p.points.first() => line.extend(p.points.iter().skip(1)),
+            _ => out.push((sure, p.points)),
         }
     }
     Some(out)
@@ -125,21 +126,21 @@ fn pieces(profile: &RouteProfile, rows: &[Item], loiters: &LoiterPaths, param: L
     let mut n = 0;
     for (li, leg) in legs.iter().enumerate() {
         let first = n;
-        n += points[n..].iter().take_while(|p| p.leg == li).count();
+        n += points.iter().skip(n).take_while(|p| p.leg == li).count();
         let bits = |p: LatLon| [p.0.to_bits(), p.1.to_bits()];
         let end = if leg.lap { [0; 2] } else { bits(leg.b.at) };
         if !drawn.insert((leg.lap, leg.from, leg.to, bits(leg.a.at), end, leg.curve_id)) {
             open = false;
             continue;
         }
-        let place = |k: usize| (exact(profile, k, loiters), points[k].alt);
         // The profile leaves out a first sample that is the last leg's end.
-        let before = first.checked_sub(1).map(place);
-        let mut line: Vec<(LatLon, Option<f64>)> = before.into_iter().chain((first..n).map(place)).collect();
-        if let Some(l) = loiters.get(&leg.to).filter(|_| leg.lap && rows[leg.to].item.command == LOITER_TO_ALT) {
+        let flown = points.get(first.saturating_sub(1)..n).unwrap_or_default();
+        let mut line: Vec<(LatLon, Option<f64>)> = flown.iter().map(|q| (exact(profile, q, loiters), q.alt)).collect();
+        let to = rows.get(leg.to).filter(|r| leg.lap && r.item.command == LOITER_TO_ALT);
+        if let Some((l, to)) = loiters.get(&leg.to).zip(to) {
             // A Terrain one holds its height over the ground below it.
-            let terrain = rows[leg.to].item.frame == TERRAIN;
-            let samples = points[first.saturating_sub(1)..n].iter().map(|p| ((p.s - leg.s0).max(0.0), p.ground));
+            let terrain = to.item.frame == TERRAIN;
+            let samples = flown.iter().map(|p| ((p.s - leg.s0).max(0.0), p.ground));
             let samples: Vec<(f64, Option<f64>)> = samples.filter(|_| terrain).collect();
             if let Some(turns) = spiral(&line, leg, l, param, terrain.then_some(&samples)) {
                 line = turns;
@@ -167,9 +168,8 @@ fn pieces(profile: &RouteProfile, rows: &[Item], loiters: &LoiterPaths, param: L
 
 /// Where a point of the route really is: along its leg's great circle or round its circle, by its
 /// distance from the leg's start. Its sample is on the grid: a line through those zigzags.
-fn exact(p: &RouteProfile, k: usize, loiters: &LoiterPaths) -> LatLon {
-    let q = &p.points[k];
-    let leg = &p.legs[q.leg];
+fn exact(p: &RouteProfile, q: &ProfilePoint, loiters: &LoiterPaths) -> LatLon {
+    let Some(leg) = p.legs.get(q.leg) else { return q.at };
     let s = q.s - leg.s0;
     let at = match loiters.get(&leg.to).filter(|_| leg.lap) {
         Some(l) => on_circle(l, leg, s / l.circle.radius),

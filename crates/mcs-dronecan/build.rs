@@ -1,6 +1,8 @@
 //! Embeds the DroneCAN DSDL definitions (`dsdl/`, see dsdl/SOURCE.txt) as a table of
 //! (path, text) for `dronecan::dsdl::Registry::builtin`.
 
+#![allow(clippy::unwrap_used, clippy::expect_used)] // a build that fails says why
+
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 

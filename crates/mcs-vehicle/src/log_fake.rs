@@ -70,10 +70,11 @@ impl FakeLogs {
             MavMessage::LOG_REQUEST_DATA(r) if !self.busy() => {
                 self.requests += 1;
                 std::thread::sleep(self.request_delay);
-                let Some(index) = (r.id as usize).checked_sub(self.first()).filter(|i| *i < self.logs.len()) else {
+                let index = (r.id as usize).checked_sub(self.first());
+                let Some((index, log)) = index.and_then(|i| Some((i, self.logs.get(i)?))) else {
                     return Vec::new();
                 };
-                let left = self.logs[index].data.len().saturating_sub(r.ofs as usize);
+                let left = log.data.len().saturating_sub(r.ofs as usize);
                 if self.px4 && left == 0 {
                     return Vec::new();
                 }
@@ -93,8 +94,10 @@ impl FakeLogs {
         let (index, ofs, left) = self.sending?;
         let n = left.min(CHUNK as usize);
         let mut data = [0; CHUNK as usize];
-        if n > 0 {
-            data[..n].copy_from_slice(&self.logs[index].data[ofs..ofs + n]);
+        if let Some(log) = self.logs.get(index) {
+            for (to, from) in data.iter_mut().zip(log.data.iter().skip(ofs).take(n)) {
+                *to = *from;
+            }
         }
         self.sending = (n == CHUNK as usize && left > n).then_some((index, ofs + n, left - n));
         Some(MavMessage::LOG_DATA(apm::LOG_DATA_DATA {

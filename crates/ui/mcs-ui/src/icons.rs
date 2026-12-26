@@ -203,8 +203,9 @@ fn number(s: &mut &str) -> Option<f32> {
         }
         end = i + 1;
     }
-    let n = s[..end].parse().ok()?;
-    *s = &s[end..];
+    let (n, tail) = s.split_at_checked(end)?;
+    let n = n.parse().ok()?;
+    *s = tail;
     Some(n)
 }
 
@@ -225,10 +226,11 @@ fn parse(d: &str) -> Vec<Outline> {
     };
     loop {
         rest = rest.trim_start_matches([' ', ',']);
-        let Some(c) = rest.chars().next() else { break };
+        let mut chars = rest.chars();
+        let Some(c) = chars.next() else { break };
         if c.is_ascii_alphabetic() {
             command = c;
-            rest = &rest[1..];
+            rest = chars.as_str();
         }
         if command.eq_ignore_ascii_case(&'z') {
             finish(&mut now, true, &mut out);
@@ -322,35 +324,28 @@ fn arc(out: &mut Vec<Pos2>, a: Pos2, b: Pos2, mut r: Vec2, large: bool, sweep: b
 /// Cut a simple polygon into triangles, an ear at a time.
 fn triangulate(points: &[Pos2]) -> Vec<[u32; 3]> {
     let cross = |a: Pos2, b: Pos2, c: Pos2| (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    let area: f32 = (0..points.len())
-        .map(|i| {
-            let (p, q) = (points[i], points[(i + 1) % points.len()]);
-            p.x * q.y - q.x * p.y
-        })
-        .sum();
+    let next = points.iter().cycle().skip(1);
+    let area: f32 = points.iter().zip(next).map(|(p, q)| p.x * q.y - q.x * p.y).sum();
     let side = area.signum();
-    let mut left: Vec<u32> = (0..points.len() as u32).collect();
+    let mut left: Vec<(u32, Pos2)> = (0..).zip(points.iter().copied()).collect();
     let mut out = Vec::new();
     while left.len() > 3 {
-        let n = left.len();
-        let ear = (0..n).find(|&i| {
-            let [a, b, c] = [left[(i + n - 1) % n], left[i], left[(i + 1) % n]];
-            let [pa, pb, pc] = [a, b, c].map(|i| points[i as usize]);
+        let (before, after) = (left.iter().cycle().skip(left.len() - 1), left.iter().cycle().skip(1));
+        let mut corners = before.zip(&left).zip(after).map(|((a, b), c)| [*a, *b, *c]).enumerate();
+        let ear = corners.find(|(_, [(a, pa), (b, pb), (c, pc)])| {
+            let (pa, pb, pc) = (*pa, *pb, *pc);
             cross(pa, pb, pc) * side > 0.0
-                && left.iter().filter(|i| ![a, b, c].contains(i)).all(|&i| {
-                    let p = points[i as usize];
+                && left.iter().filter(|(i, _)| ![a, b, c].contains(&i)).all(|&(_, p)| {
                     let inside = cross(pa, pb, p) * side >= 0.0 && cross(pb, pc, p) * side >= 0.0 && cross(pc, pa, p) * side >= 0.0;
                     !inside || p == pa || p == pb || p == pc
                 })
         });
         // None on a broken outline: any corner, so it ends.
-        let i = ear.unwrap_or(0);
-        if ear.is_some() {
-            out.push([left[(i + n - 1) % n], left[i], left[(i + 1) % n]]);
-        }
+        let i = ear.map_or(0, |(i, _)| i);
+        out.extend(ear.map(|(_, corner)| corner.map(|(at, _)| at)));
         left.remove(i);
     }
-    if let [a, b, c] = left[..] {
+    if let [(a, _), (b, _), (c, _)] = left[..] {
         out.push([a, b, c]);
     }
     out

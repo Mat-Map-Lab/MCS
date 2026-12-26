@@ -539,7 +539,7 @@ impl Params {
         ];
         let mut drawn = false;
         look::table(ui, "dronecan params", heads, rows.len(), true, |mut row| {
-            let p = &rows[row.index()];
+            let Some(p) = rows.get(row.index()) else { return };
             let edited = self.node.and_then(|n| self.kept.get(&n)?.edits.get(&p.name)).cloned();
             row.set_selected(self.selected.as_ref() == Some(&p.name));
             let fill = |ui: &Ui| {
@@ -712,7 +712,7 @@ impl Params {
                 ];
                 ui.allocate_ui(vec2(560.0, (ui.ctx().content_rect().height() - 180.0).clamp(80.0, 480.0)), |ui| {
                     look::table(ui, "dronecan compare", heads, n, true, |mut row| {
-                        let d = &c.rows[row.index()];
+                        let Some(d) = c.rows.get(row.index()) else { return };
                         let mut on = c.take.contains(&d.name);
                         let mut flip = false;
                         row.col(|ui| {

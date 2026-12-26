@@ -243,13 +243,13 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             Some(c) => (c, p.get("frame").and_then(Value::as_u64).unwrap_or(FRAME_RELATIVE as u64) as u8),
             None => (p, FRAME_RELATIVE),
         };
-        let Some(a) = coord.as_array().filter(|a| a.len() >= 2) else {
+        let Some([lat, lon, rest @ ..]) = coord.as_array().map(Vec::as_slice) else {
             warn.push("A rally point without a position was skipped.".into());
             continue;
         };
-        let mut it = fence_item(RALLY, 0.0, num(&a[0]), num(&a[1]));
+        let mut it = fence_item(RALLY, 0.0, num(lat), num(lon));
         it.frame = frame;
-        it.z = a.get(2).map(num).unwrap_or(0.0);
+        it.z = rest.first().map(num).unwrap_or(0.0);
         plan.rally.push(row(it));
     }
     Ok((plan, warn))
@@ -307,13 +307,13 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
     let (mut polygons, mut circles) = (Vec::new(), Vec::new());
     let f: Vec<&MissionItem> = plan.fence.iter().map(|r| &r.item).collect();
     let mut i = 0;
-    while i < f.len() {
-        let it = f[i];
+    while let Some(&it) = f.get(i) {
         match it.command {
             FENCE_POLY_INCLUSION | FENCE_POLY_EXCLUSION => {
                 let n = (it.param1 as usize).max(1);
-                let run: Vec<Value> = f[i..]
+                let run: Vec<Value> = f
                     .iter()
+                    .skip(i)
                     .take(n)
                     .take_while(|v| v.command == it.command)
                     .map(|v| json!([v.x, v.y]))
@@ -363,9 +363,7 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
         "geoFence": { "version": 2, "circles": circles, "polygons": polygons },
         "rallyPoints": { "version": 3, "points": rally },
     });
-    let mut text = serde_json::to_string_pretty(&doc).expect("plain data");
-    text.push('\n');
-    (text, warn)
+    (format!("{doc:#}\n"), warn)
 }
 
 #[cfg(test)]

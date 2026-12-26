@@ -157,11 +157,12 @@ pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> D
         return shown(role, mode, hidden);
     }
     let editing = |id: &str| role == Role::Plan && edited(mode).contains(&id);
+    let list = |l: &Layer, of_plan: &Layer| {
+        let on = l.shown(hidden);
+        [on, on || editing(of_plan.id)]
+    };
     Drawn {
-        lists: std::array::from_fn(|i| {
-            let on = IN_3D[i].shown(hidden);
-            [on, on || editing(OF_PLAN[i].id)]
-        }),
+        lists: [list(&IN_3D[0], &OF_PLAN[0]), list(&IN_3D[1], &OF_PLAN[1]), list(&IN_3D[2], &OF_PLAN[2])],
         surveys: role == Role::Plan,
         runways: role == Role::Plan,
         gcs: role == Role::Plan,
@@ -260,8 +261,13 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
     }
     let flight = role == Role::Flight;
     let on = |l: &Layer| !flight && edited(mode).contains(&l.id) || is_on(l, flight, hidden);
+    let list = |of_vehicle: &Layer, of_plan: &Layer| [on(of_vehicle), on(of_plan)];
     Drawn {
-        lists: std::array::from_fn(|i| [on(&ON_VEHICLE[i]), on(&OF_PLAN[i])]),
+        lists: [
+            list(&ON_VEHICLE[0], &OF_PLAN[0]),
+            list(&ON_VEHICLE[1], &OF_PLAN[1]),
+            list(&ON_VEHICLE[2], &OF_PLAN[2]),
+        ],
         surveys: !flight && on(&SURVEYS),
         runways: !flight && on(&RUNWAYS),
         gcs: !flight && on(&STATIONS),

@@ -189,7 +189,10 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let job_path = dir.join("job.json");
     let mut builtin = BTreeMap::from([("run", path(&dir)), ("plugin", info.dir.clone()), ("job", path(&job_path))]);
-    let mut job = json!({ "protocol": manifest::PROTOCOL, "plugin": id, "run": dir });
+    let mut job = serde_json::Map::new();
+    job.insert("protocol".into(), json!(manifest::PROTOCOL));
+    job.insert("plugin".into(), json!(id));
+    job.insert("run".into(), json!(dir));
     let gets = |i: PluginInput| m.inputs.contains(&i);
     let mission = gets(PluginInput::Mission).then(|| host.planned.get());
     let points = mission.as_ref().map(nav_points).unwrap_or_default();
@@ -200,9 +203,9 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
         let wp = dir.join("mission.waypoints");
         write(&wp, &wpfile::write(mission))?;
         builtin.insert("mission", path(&wp));
-        job["mission"] = json!(wp);
+        job.insert("mission".into(), json!(wp));
         if let Some(h) = &mission.home {
-            job["home"] = json!({ "lat": h.x, "lon": h.y, "altM": h.z });
+            job.insert("home".into(), json!({ "lat": h.x, "lon": h.y, "altM": h.z }));
         }
     }
     if gets(PluginInput::Terrain) {
@@ -210,11 +213,11 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
         let srtm = Srtm::at_default_dir();
         let ocean = !points.is_empty() && fetch_terrain(&srtm, &points, m.terrain_margin_m, cancel, &mcs)?;
         builtin.insert("terrainDir", path(&srtm.dir()));
-        job["terrainDir"] = json!(srtm.dir());
-        job["terrainHasOcean"] = json!(ocean);
+        job.insert("terrainDir".into(), json!(srtm.dir()));
+        job.insert("terrainHasOcean".into(), json!(ocean));
     }
-    job["params"] = json!(info.values);
-    write(&job_path, &format!("{job:#}"))?;
+    job.insert("params".into(), json!(info.values));
+    write(&job_path, &format!("{:#}", serde_json::Value::Object(job)))?;
 
     let args = m.expand_args(&builtin, &info.values);
     log::info!("plugin {id}: {} {}", exe.display(), args.join(" "));

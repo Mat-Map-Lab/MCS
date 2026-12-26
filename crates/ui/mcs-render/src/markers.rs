@@ -50,6 +50,7 @@ struct View {
     ppp: f32,
 }
 
+#[derive(Clone)]
 struct Glyphs {
     ppp: f32,
     bind: wgpu::BindGroup,
@@ -153,11 +154,11 @@ impl MarkerGpu {
     }
 
     /// The characters as egui draws them at this scale, copied from its own font picture.
-    fn glyphs(&mut self, ctx: &egui::Context) -> &Glyphs {
+    fn glyphs(&mut self, ctx: &egui::Context) -> Glyphs {
         let ppp = ctx.pixels_per_point();
         // One for each scale: windows on two monitors are drawn in the same frame.
-        if let Some(i) = self.glyphs.iter().position(|g| g.ppp == ppp) {
-            return &self.glyphs[i];
+        if let Some(g) = self.glyphs.iter().find(|g| g.ppp == ppp) {
+            return g.clone();
         }
         if self.glyphs.len() >= 4 {
             self.glyphs.remove(0);
@@ -175,8 +176,9 @@ impl MarkerGpu {
                 (rows, f.image())
             });
             // Digits are all as wide; anything wider stands alone in its marker.
-            let digit = (rows[0].size().x * ppp).round().max(1.0) as usize;
-            let height = (rows[0].size().y * ppp).ceil().max(1.0) as usize;
+            let size = rows.first().map_or(egui::Vec2::ZERO, |g| g.size());
+            let digit = (size.x * ppp).round().max(1.0) as usize;
+            let height = (size.y * ppp).ceil().max(1.0) as usize;
             let mut pixels = vec![0u8; digit * GLYPHS.len() * height];
             let stride = digit * GLYPHS.len();
             let [w, h] = font_image.resolution();
@@ -190,8 +192,13 @@ impl MarkerGpu {
                     for x in g.uv_rect.min[0]..g.uv_rect.max[0] {
                         let to = (left + i64::from(x - g.uv_rect.min[0]), top + i64::from(y - g.uv_rect.min[1]));
                         let inside = (0..digit as i64).contains(&to.0) && (0..height as i64).contains(&to.1);
-                        if inside && usize::from(x) < w && usize::from(y) < h {
-                            pixels[to.1 as usize * stride + i * digit + to.0 as usize] = font_image[(usize::from(x), usize::from(y))].a();
+                        if !inside || usize::from(x) >= w || usize::from(y) >= h {
+                            continue;
+                        }
+                        let from = font_image.pixels().get(usize::from(y) * w + usize::from(x));
+                        let to = pixels.get_mut(to.1 as usize * stride + i * digit + to.0 as usize);
+                        if let (Some(from), Some(to)) = (from, to) {
+                            *to = from.a();
                         }
                     }
                 }
@@ -249,8 +256,8 @@ impl MarkerGpu {
                 advance: digit as f32 / ppp,
             }
         };
-        self.glyphs.push(new);
-        &self.glyphs[self.glyphs.len() - 1]
+        self.glyphs.push(new.clone());
+        new
     }
 }
 

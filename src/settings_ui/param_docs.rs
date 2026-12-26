@@ -50,16 +50,18 @@ fn to_text(files: &[&DocsFile], now: Duration) -> String {
 /// The dictionaries in such a file, or in a UI profile's "Parameter dictionary" part.
 fn parse(text: &str) -> Result<Vec<DocsFile>, String> {
     let d: Value = serde_json::from_str(text).map_err(|_| "this isn't a parameter dictionary file (not JSON)")?;
-    let list = match d["format"].as_str() {
-        Some(FORMAT) => &d["files"],
+    let list = match d.get("format").and_then(Value::as_str) {
+        Some(FORMAT) => d.get("files"),
         Some("mcs-ui-profile") => {
-            let part = d["parts"].as_array().and_then(|p| p.iter().find(|p| p["id"] == "paramDocs"));
-            &part.ok_or("this UI profile has no parameter dictionary (it was exported without one)")?["paramDocs"]
+            let part = d.get("parts").and_then(Value::as_array);
+            let part = part.and_then(|p| p.iter().find(|p| p.get("id").and_then(Value::as_str) == Some("paramDocs")));
+            let part = part.ok_or("this UI profile has no parameter dictionary (it was exported without one)")?;
+            part.get("paramDocs")
         }
         _ => return Err("this isn't a parameter dictionary file or a UI profile".into()),
     };
     // One that isn't well formed is left out.
-    let files = list.as_array().into_iter().flatten();
+    let files = list.and_then(Value::as_array).into_iter().flatten();
     Ok(files.filter_map(|f| serde_json::from_value(f.clone()).ok()).collect())
 }
 
@@ -101,7 +103,7 @@ fn choices(files: &[DocsFile], here: Option<&[DocsCatalog]>) -> Vec<(Firmware, V
         }
     };
     let numbers = |i: usize| -> Vec<u32> {
-        let version = files[i].version.as_deref().unwrap_or("4294967295");
+        let version = files.get(i).and_then(|f| f.version.as_deref()).unwrap_or("4294967295");
         version.split('.').map(|n| n.parse().unwrap_or(0)).collect()
     };
     let of = |fw: Firmware| {

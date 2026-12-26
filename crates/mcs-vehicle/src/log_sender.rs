@@ -189,8 +189,9 @@ impl Sender {
             while !rest.is_char_boundary(cut) {
                 cut -= 1;
             }
-            pieces.push(&rest[..cut]);
-            rest = &rest[cut..];
+            let Some((piece, after)) = rest.split_at_checked(cut) else { break };
+            pieces.push(piece);
+            rest = after;
         }
         // A piece that fills its message isn't the last (no NUL ends it): after a text that fills
         // its last piece exactly, an empty piece ends it. (MSG records can be pieces of a longer

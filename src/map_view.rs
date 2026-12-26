@@ -265,7 +265,7 @@ impl Keys {
             keys.view.set(&first.view.get());
             keys.orbit.set(&first.orbit.get());
             keys.map_type.set(&first.map_type.get());
-            (0..2).for_each(|i| keys.hidden[i].set(&first.hidden[i].get()));
+            keys.hidden.iter().zip(&first.hidden).for_each(|(k, of)| k.set(&of.get()));
             keys.three_d.start_as(&first.three_d);
         }
         keys
@@ -277,13 +277,16 @@ impl Keys {
         const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
         const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
         const OVERLAYS: [Key<Choice>; 2] = [Key::new("map3d.overlay", Choice::default), Key::new("map3d.planOverlay", Choice::default)];
-        let i = usize::from(pane.panel != Panel::Map);
+        let map = pane.panel == Panel::Map;
+        fn one<T>(map: bool, [of_map, of_plan]: [T; 2]) -> T {
+            if map { of_map } else { of_plan }
+        }
         Self {
             follow: FOLLOW.at(copy),
-            view: VIEWS[i].at(copy),
-            orbit: ORBITS[i].at(copy),
-            map_type: TYPES[i].at(copy),
-            overlay_3d: OVERLAYS[i].at(copy),
+            view: one(map, VIEWS).at(copy),
+            orbit: one(map, ORBITS).at(copy),
+            map_type: one(map, TYPES).at(copy),
+            overlay_3d: one(map, OVERLAYS).at(copy),
             hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
             three_d: Keys3d::at(copy),
         }
@@ -458,7 +461,7 @@ impl MapView {
         self.fixed = other.fixed;
         self.set_map_type(other.map_type.clone());
         self.set_follow((other.flight || other.planning) && other.follow);
-        (0..2).for_each(|i| self.keys.hidden[i].set(&other.keys.hidden[i].get()));
+        self.keys.hidden.iter().zip(&other.keys.hidden).for_each(|(k, of)| k.set(&of.get()));
         self.keys.three_d.start_as(&other.keys.three_d);
         self.keys.overlay_3d.set(&other.keys.overlay_3d.get());
         self.save();
@@ -515,7 +518,8 @@ impl MapView {
 
     /// The setting with the layers hidden now.
     pub(crate) fn hidden(&self) -> &Key<Vec<String>> {
-        &self.keys.hidden[usize::from(!self.flight)]
+        let [flight, planning] = &self.keys.hidden;
+        if self.flight { flight } else { planning }
     }
 
     /// The vehicle kept in the center.
@@ -1646,7 +1650,7 @@ const DROP: Color32 = Color32::from_rgba_premultiplied(0x99, 0x82, 0x0f, 0x99);
 
 /// Meters in a physical pixel at a drawn point.
 fn m_per_px(frame: &Frame, at: [f64; 3]) -> f64 {
-    let away = (0..3).map(|i| (at[i] - frame.eye[i]).powi(2)).sum::<f64>().sqrt();
+    let away = at.iter().zip(&frame.eye).map(|(a, e)| (a - e).powi(2)).sum::<f64>().sqrt();
     away / f64::from(frame.view_proj_focal()) / (frame.size_px[1] / 2.0)
 }
 
@@ -1660,7 +1664,7 @@ fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32, ppp: f64) -> Veh
     let level = [cy, -sy, 0.0];
     let up = [-sy * sp, -cy * sp, cp];
     // Rolling right lowers the right wing.
-    let right: [f64; 3] = std::array::from_fn(|i| level[i] * cr - up[i] * sr);
+    let right = [level[0] * cr - up[0] * sr, level[1] * cr - up[1] * sr, level[2] * cr - up[2] * sr];
     let four = |v: [f64; 3], w: f64| [v[0] as f32, v[1] as f32, v[2] as f32, w as f32];
     VehicleInstance {
         at: four(at, LONG * ppp * m_per_px(frame, at)),

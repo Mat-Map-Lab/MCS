@@ -260,3 +260,65 @@ fn a_tangent_entry_is_ticked_and_shown_as_one_row() {
     h.click_at(at, &mut draw);
     assert_eq!(h.plan.rows().len(), 3);
 }
+
+/// A waypoint 105 m north of a loiter of 100 m radius with a tangent entry, then two waypoints.
+/// With a radius over 105 m there is no entry: a row less.
+fn entered() -> Plan {
+    let mut p = plan();
+    p.family = mcs_mission::mission_commands::PLANE;
+    let uids = [0, 1, 2].map(|i| p.uid(i));
+    p.edit_point(Some(uids[0]), Some(41.02 + 105.0 / 111_195.0), None, None, None);
+    p.set_command(Mission, uids[1], 18, None);
+    p.update(Mission, uids[1], None, |m| m.param3 = 100.0);
+    p.edit_point(Some(uids[1]), None, None, Some(555.0), None);
+    p.set_tangent_entry(&BTreeSet::from([uids[1]]), true);
+    let last = p.add_waypoint(41.04, -87.0, true);
+    p.edit_point(Some(last), None, None, Some(130.0), None);
+    p.unselect_all();
+    assert_eq!(p.rows().len(), 5);
+    p
+}
+
+/// The rows are drawn as they are after the wheel, not as they were before it.
+#[test]
+fn the_wheel_may_leave_fewer_rows_before_a_survey() {
+    let mut p = entered();
+    let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+    let v = mcs_planner::survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+    p.edit_surveys(None, |all| all.push(v));
+    p.unselect_all();
+    let n = p.rows().len();
+    assert!(p.rows()[n - 1].survey.is_some(), "it is last");
+    let (mut h, mut draw) = (Hand::new(p), shown());
+    h.idle(&mut draw);
+    let at = Pos2::new(h.find("Radius (m)").x, h.find("LOITER_TURNS").y);
+    h.click_at(at, &mut draw);
+    for _ in 0..10 {
+        h.wheel(at, true, Modifiers::NONE, &mut draw);
+    }
+    assert_eq!(h.plan.rows().len(), n - 1);
+    h.idle(&mut draw);
+    assert!(h.shows("SURVEY"));
+}
+
+/// What was typed is taken first, and may move the row clicked: it is still the one selected.
+#[test]
+fn the_row_clicked_is_the_one_selected_after_a_value_typed_removes_a_row() {
+    let (mut h, mut draw) = (Hand::new(entered()), shown());
+    h.idle(&mut draw);
+    let (number, uid) = (h.find("4"), h.plan.uid(3));
+    let at = Pos2::new(h.find("Radius (m)").x, h.find("LOITER_TURNS").y);
+    h.click_at(at, &mut draw);
+    let all = Event::Key {
+        key: egui::Key::A,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    };
+    h.frame(vec![all], Modifiers::COMMAND, &mut draw);
+    h.frame(vec![Event::Text("300".into())], Modifiers::NONE, &mut draw);
+    h.click_at(number, &mut draw);
+    assert_eq!(h.plan.rows().len(), 4);
+    assert_eq!(h.plan.selected(), &BTreeSet::from([uid]));
+}

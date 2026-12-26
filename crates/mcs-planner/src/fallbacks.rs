@@ -118,9 +118,9 @@ pub fn field_fallback(rows: &[Item], row: usize, home: Option<&MissionItem>, fie
     let command = rows.get(row)?.item.command;
     let (value, source) = match fallback(command, field, family)? {
         Fallback::TakeoffPitch => (4.0, "ArduPlane's default takeoff pitch".into()),
-        Fallback::AbortAlt => match rows[..row].iter().rposition(|r| r.item.command == TAKEOFF) {
-            Some(i) => (
-                above_home(&rows[i].item, home),
+        Fallback::AbortAlt => match rows.iter().enumerate().take(row).rfind(|(_, r)| r.item.command == TAKEOFF) {
+            Some((i, r)) => (
+                above_home(&r.item, home),
                 format!("the altitude of the TAKEOFF before it (row {}), above home", i + 1),
             ),
             None => (

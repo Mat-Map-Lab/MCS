@@ -174,16 +174,20 @@ pub fn block_heights(source: &dyn Fn(f64, f64) -> GroundHeight, lat_e7: i32, lon
     let (bx, by) = (u32::from(gridbit / BLOCKS_EAST), u32::from(gridbit % BLOCKS_EAST));
     let side = BLOCK_SIDE as u32;
     let mut data = [0i16; 16];
-    for x in 0..BLOCK_SIDE {
-        for y in 0..BLOCK_SIDE {
-            let (lat, lon) = grid_point(lat_e7, lon_e7, spacing, bx * side + x as u32, by * side + y as u32);
-            data[x * BLOCK_SIDE + y] = match source(lat, lon) {
-                GroundHeight::Height(h) if h.is_finite() => h.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
-                // Named by its 1° square only: the name is logged, and a point would be a location.
-                GroundHeight::Height(_) => return Err(TerrainArea { name: format!("{}°, {}°", lat.floor(), lon.floor()), gap: TerrainGap::NoData }),
-                GroundHeight::Unavailable { area, gap } => return Err(TerrainArea { name: area, gap }),
-            };
-        }
+    for (i, height) in data.iter_mut().enumerate() {
+        let (x, y) = (i / BLOCK_SIDE, i % BLOCK_SIDE);
+        let (lat, lon) = grid_point(lat_e7, lon_e7, spacing, bx * side + x as u32, by * side + y as u32);
+        *height = match source(lat, lon) {
+            GroundHeight::Height(h) if h.is_finite() => h.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
+            // Named by its 1° square only: the name is logged, and a point would be a location.
+            GroundHeight::Height(_) => {
+                return Err(TerrainArea {
+                    name: format!("{}°, {}°", lat.floor(), lon.floor()),
+                    gap: TerrainGap::NoData,
+                });
+            }
+            GroundHeight::Unavailable { area, gap } => return Err(TerrainArea { name: area, gap }),
+        };
     }
     Ok(data)
 }
@@ -229,7 +233,15 @@ pub struct TerrainServer {
 
 /// What the sender thread does next.
 enum Step {
-    Block { id: u64, sysid: u8, lat: i32, lon: i32, spacing: u16, gridbit: u8, source: TerrainSource },
+    Block {
+        id: u64,
+        sysid: u8,
+        lat: i32,
+        lon: i32,
+        spacing: u16,
+        gridbit: u8,
+        source: TerrainSource,
+    },
     Idle,
 }
 
@@ -276,7 +288,16 @@ impl TerrainServer {
         } else {
             s.next_id += 1;
             let id = s.next_id;
-            s.jobs.push_back(Job { id, sysid, lat: r.lat, lon: r.lon, spacing: r.grid_spacing, mask, sent: 0, tried: 0 });
+            s.jobs.push_back(Job {
+                id,
+                sysid,
+                lat: r.lat,
+                lon: r.lon,
+                spacing: r.grid_spacing,
+                mask,
+                sent: 0,
+                tried: 0,
+            });
             if s.jobs.len() > MAX_JOBS {
                 s.jobs.pop_front();
             }
@@ -309,11 +330,28 @@ impl TerrainServer {
     /// the user about an area MCS can't answer.
     pub fn run(&self, send: &dyn Fn(&MavMessage) -> bool, changed: &dyn Fn(), notice: &dyn Fn(TerrainNotice)) {
         loop {
-            let Step::Block { id, sysid, lat, lon, spacing, gridbit, source } = self.next_step() else { return };
+            let Step::Block {
+                id,
+                sysid,
+                lat,
+                lon,
+                spacing,
+                gridbit,
+                source,
+            } = self.next_step()
+            else {
+                return;
+            };
             let result = block_heights(&*source, lat, lon, spacing, gridbit);
             let sent = match &result {
                 Ok(data) => {
-                    let msg = MavMessage::TERRAIN_DATA(apm::TERRAIN_DATA_DATA { lat, lon, grid_spacing: spacing, data: *data, gridbit });
+                    let msg = MavMessage::TERRAIN_DATA(apm::TERRAIN_DATA_DATA {
+                        lat,
+                        lon,
+                        grid_spacing: spacing,
+                        data: *data,
+                        gridbit,
+                    });
                     if !send(&msg) {
                         // Link gone: the hub resets on disconnect; stop either way.
                         let mut s = self.lock();
@@ -377,7 +415,15 @@ impl TerrainServer {
                 continue;
             };
             let gridbit = left.trailing_zeros() as u8;
-            return Step::Block { id: job.id, sysid: job.sysid, lat: job.lat, lon: job.lon, spacing: job.spacing, gridbit, source };
+            return Step::Block {
+                id: job.id,
+                sysid: job.sysid,
+                lat: job.lat,
+                lon: job.lon,
+                spacing: job.spacing,
+                gridbit,
+                source,
+            };
         }
     }
 }
@@ -406,7 +452,14 @@ mod tests {
 
     #[test]
     fn an_impossible_height_is_unknown() {
-        let r = |current_height| apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height, ..Default::default() };
+        let r = |current_height| apm::TERRAIN_REPORT_DATA {
+            lat: 1,
+            lon: 1,
+            spacing: 100,
+            terrain_height: 180.0,
+            current_height,
+            ..Default::default()
+        };
         assert_eq!(TerrainReport::from_mavlink(&r(42.0)).current_height, Some(42.0));
         assert_eq!(TerrainReport::from_mavlink(&r(3e38)).current_height, None);
         assert_eq!(TerrainReport::from_mavlink(&r(-3e38)).current_height, None);
@@ -450,12 +503,20 @@ mod tests {
             for spacing in [30u16, 100] {
                 for (gx, gy) in [(0u32, 0u32), (13, 9), (40, 15)] {
                     let (n0, e0) = (gx * 24, gy * 28);
-                    let (lat, lon) = vehicle_corner(ref_lat * 10_000_000, ref_lon * 10_000_000, f64::from(n0 * u32::from(spacing)), f64::from(e0 * u32::from(spacing)));
+                    let (lat, lon) = vehicle_corner(
+                        ref_lat * 10_000_000,
+                        ref_lon * 10_000_000,
+                        f64::from(n0 * u32::from(spacing)),
+                        f64::from(e0 * u32::from(spacing)),
+                    );
                     for (x, y) in [(0u32, 0u32), (27, 0), (0, 31), (13, 17), (27, 31)] {
                         let (plat, plon) = grid_point(lat, lon, spacing, x, y);
                         let (n, e) = vehicle_index(plat, plon, f64::from(spacing));
                         let want = (f64::from(n0 + x), f64::from(e0 + y));
-                        assert!((n - want.0).abs() < 1e-3 && (e - want.1).abs() < 1e-3, "square {ref_lat},{ref_lon} grid {gx},{gy} point {x},{y} is off its index");
+                        assert!(
+                            (n - want.0).abs() < 1e-3 && (e - want.1).abs() < 1e-3,
+                            "square {ref_lat},{ref_lon} grid {gx},{gy} point {x},{y} is off its index"
+                        );
                     }
                 }
             }
@@ -491,18 +552,42 @@ mod tests {
     #[test]
     fn a_missing_point_names_its_area() {
         let src = |lat: f64, _: f64| {
-            if lat > 41.81 { GroundHeight::Unavailable { area: "N41W088".into(), gap: TerrainGap::Offline } } else { GroundHeight::Height(5.0) }
+            if lat > 41.81 {
+                GroundHeight::Unavailable {
+                    area: "N41W088".into(),
+                    gap: TerrainGap::Offline,
+                }
+            } else {
+                GroundHeight::Height(5.0)
+            }
         };
         assert_eq!(block_heights(&src, 418_000_000, -876_000_000, 100, 0), Ok([5; 16]));
         // Block 48 (6 north) is 2.4 km north: past 41.81.
-        assert_eq!(block_heights(&src, 418_000_000, -876_000_000, 100, 48), Err(TerrainArea { name: "N41W088".into(), gap: TerrainGap::Offline }));
+        assert_eq!(
+            block_heights(&src, 418_000_000, -876_000_000, 100, 48),
+            Err(TerrainArea {
+                name: "N41W088".into(),
+                gap: TerrainGap::Offline
+            })
+        );
         // A height the source has but can't give (not a number): named by its 1° square, not the point.
         let nan = |_: f64, _: f64| GroundHeight::Height(f64::NAN);
-        assert_eq!(block_heights(&nan, 418_000_000, -876_000_000, 100, 0), Err(TerrainArea { name: "41°, -88°".into(), gap: TerrainGap::NoData }));
+        assert_eq!(
+            block_heights(&nan, 418_000_000, -876_000_000, 100, 0),
+            Err(TerrainArea {
+                name: "41°, -88°".into(),
+                gap: TerrainGap::NoData
+            })
+        );
     }
 
     fn request(mask: u64) -> apm::TERRAIN_REQUEST_DATA {
-        apm::TERRAIN_REQUEST_DATA { mask, lat: 418_000_000, lon: -876_000_000, grid_spacing: 100 }
+        apm::TERRAIN_REQUEST_DATA {
+            mask,
+            lat: 418_000_000,
+            lon: -876_000_000,
+            grid_spacing: 100,
+        }
     }
 
     #[test]
@@ -515,10 +600,16 @@ mod tests {
         assert!(!server.request(1, &request(0b1_0000_0000)));
         let sent = Mutex::new(Vec::new());
         let changes = AtomicUsize::new(0);
-        server.run(&|m| {
-            sent.lock().unwrap().push(m.clone());
-            true
-        }, &|| { changes.fetch_add(1, Ordering::Relaxed); }, &|_| panic!("no notice expected"));
+        server.run(
+            &|m| {
+                sent.lock().unwrap().push(m.clone());
+                true
+            },
+            &|| {
+                changes.fetch_add(1, Ordering::Relaxed);
+            },
+            &|_| panic!("no notice expected"),
+        );
         let bits: Vec<u8> = sent
             .lock()
             .unwrap()
@@ -544,17 +635,28 @@ mod tests {
     fn unavailable_areas_are_listed_and_told_once() {
         let server = TerrainServer::default();
         server.set_source(Some(Arc::new(|lat: f64, _: f64| {
-            if lat > 41.81 { GroundHeight::Unavailable { area: "N41W088".into(), gap: TerrainGap::Offline } } else { GroundHeight::Height(5.0) }
+            if lat > 41.81 {
+                GroundHeight::Unavailable {
+                    area: "N41W088".into(),
+                    gap: TerrainGap::Offline,
+                }
+            } else {
+                GroundHeight::Height(5.0)
+            }
         })));
         let notices = Mutex::new(Vec::new());
         let sent = AtomicUsize::new(0);
         for _ in 0..2 {
             // Blocks 0 (answerable) and 48 (not), asked twice as the vehicle would.
             server.request(1, &request(1 | 1 << 48));
-            server.run(&|_| {
-                sent.fetch_add(1, Ordering::Relaxed);
-                true
-            }, &|| {}, &|n| notices.lock().unwrap().push(n));
+            server.run(
+                &|_| {
+                    sent.fetch_add(1, Ordering::Relaxed);
+                    true
+                },
+                &|| {},
+                &|n| notices.lock().unwrap().push(n),
+            );
         }
         assert_eq!(sent.load(Ordering::Relaxed), 2);
         let notices = notices.lock().unwrap();
@@ -562,7 +664,13 @@ mod tests {
         assert_eq!(notices[0].severity, 4);
         assert!(notices[0].text.contains("N41W088") && notices[0].text.contains("Online"), "{}", notices[0].text);
         let supply = server.supply(1).unwrap();
-        assert_eq!(supply.areas, [TerrainArea { name: "N41W088".into(), gap: TerrainGap::Offline }]);
+        assert_eq!(
+            supply.areas,
+            [TerrainArea {
+                name: "N41W088".into(),
+                gap: TerrainGap::Offline
+            }]
+        );
         assert_eq!(supply.blocks_sent, 2);
         server.reset();
         assert_eq!(server.supply(1), None);
@@ -574,10 +682,14 @@ mod tests {
         server.set_source(Some(Arc::new(slope)));
         server.request(1, &request(0xFF));
         let tries = AtomicUsize::new(0);
-        server.run(&|_| {
-            tries.fetch_add(1, Ordering::Relaxed);
-            false
-        }, &|| {}, &|_| {});
+        server.run(
+            &|_| {
+                tries.fetch_add(1, Ordering::Relaxed);
+                false
+            },
+            &|| {},
+            &|_| {},
+        );
         assert_eq!(tries.load(Ordering::Relaxed), 1);
         assert!(server.request(1, &request(1)), "stopped: the next request starts a sender");
     }

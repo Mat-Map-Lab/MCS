@@ -43,7 +43,8 @@ pub fn ubx_checksum(data: &[u8]) -> (u8, u8) {
 
 /// The message number of an RTCM 3 frame (header included).
 pub fn message_number(frame: &[u8]) -> Option<u16> {
-    (frame.len() >= 6).then(|| ((frame[3] as u16) << 4) | (frame[4] as u16 >> 4))
+    let &[_, _, _, high, low, _] = frame.first_chunk()?;
+    Some((u16::from(high) << 4) | (u16::from(low) >> 4))
 }
 
 /// One RTCM 3 frame around `payload` (tests and fakes: a base station's output).
@@ -58,9 +59,11 @@ pub fn rtcm_frame(payload: &[u8]) -> Vec<u8> {
 
 /// One UBX frame.
 pub fn ubx_frame(class: u8, id: u8, payload: &[u8]) -> Vec<u8> {
-    let mut f = vec![0xb5, 0x62, class, id, payload.len() as u8, (payload.len() >> 8) as u8];
-    f.extend_from_slice(payload);
-    let (a, b) = ubx_checksum(&f[2..]);
+    let mut body = vec![class, id, payload.len() as u8, (payload.len() >> 8) as u8];
+    body.extend_from_slice(payload);
+    let (a, b) = ubx_checksum(&body);
+    let mut f = vec![0xb5, 0x62];
+    f.append(&mut body);
     f.extend_from_slice(&[a, b]);
     f
 }
@@ -91,14 +94,13 @@ impl Splitter {
         let mut at = 0;
         loop {
             // The next byte that can start a packet.
-            match self.buf[at..].iter().position(|&b| b == 0xd3 || b == 0xb5) {
-                Some(i) => at += i,
-                None => {
-                    at = self.buf.len();
-                    break;
-                }
-            }
-            match packet(&self.buf[at..], &mut self.bad_rtcm) {
+            let rest = self.buf.get(at..).unwrap_or_default();
+            let Some(i) = rest.iter().position(|&b| b == 0xd3 || b == 0xb5) else {
+                at = self.buf.len();
+                break;
+            };
+            at += i;
+            match packet(rest.get(i..).unwrap_or_default(), &mut self.bad_rtcm) {
                 Found::Packet(p, len) => {
                     out.push(p);
                     at += len;
@@ -113,53 +115,41 @@ impl Splitter {
 }
 
 fn packet(rest: &[u8], bad_rtcm: &mut u64) -> Found {
-    if rest[0] == 0xd3 {
-        if rest.len() < 3 {
-            return Found::NeedMore;
+    match *rest {
+        [] | [0xd3] | [0xd3, _] => Found::NeedMore,
+        [0xd3, a, b, ..] => {
+            if a & 0xfc != 0 {
+                return Found::NotOne;
+            }
+            let len = ((usize::from(a) & 0x03) << 8) | usize::from(b);
+            let total = 3 + len + 3;
+            let Some(frame) = rest.get(..total) else { return Found::NeedMore };
+            let Some((body, &[c0, c1, c2])) = frame.split_last_chunk() else {
+                return Found::NeedMore;
+            };
+            if crc24q(body) != u32::from_be_bytes([0, c0, c1, c2]) {
+                *bad_rtcm += 1;
+                return Found::NotOne;
+            }
+            Found::Packet(Packet::Rtcm(frame.to_vec()), total)
         }
-        if rest[1] & 0xfc != 0 {
-            return Found::NotOne;
+        [_, second, ..] if second != 0x62 => Found::NotOne,
+        [_, _, class, id, len0, len1, ..] => {
+            let len = usize::from(u16::from_le_bytes([len0, len1]));
+            if len > UBX_MAX_PAYLOAD {
+                return Found::NotOne;
+            }
+            let total = 6 + len + 2;
+            let Some((body, &[a, b])) = rest.get(2..total).and_then(|f| f.split_last_chunk()) else {
+                return Found::NeedMore;
+            };
+            let Some(payload) = body.get(4..).filter(|_| ubx_checksum(body) == (a, b)) else {
+                return Found::NotOne;
+            };
+            let payload = payload.to_vec();
+            Found::Packet(Packet::Ubx { class, id, payload }, total)
         }
-        let len = (((rest[1] & 0x03) as usize) << 8) | rest[2] as usize;
-        let total = 3 + len + 3;
-        if rest.len() < total {
-            return Found::NeedMore;
-        }
-        let crc = ((rest[3 + len] as u32) << 16) | ((rest[4 + len] as u32) << 8) | rest[5 + len] as u32;
-        if crc24q(&rest[..3 + len]) != crc {
-            *bad_rtcm += 1;
-            return Found::NotOne;
-        }
-        Found::Packet(Packet::Rtcm(rest[..total].to_vec()), total)
-    } else {
-        if rest.len() < 2 {
-            return Found::NeedMore;
-        }
-        if rest[1] != 0x62 {
-            return Found::NotOne;
-        }
-        if rest.len() < 6 {
-            return Found::NeedMore;
-        }
-        let len = rest[4] as usize | (rest[5] as usize) << 8;
-        if len > UBX_MAX_PAYLOAD {
-            return Found::NotOne;
-        }
-        let total = 6 + len + 2;
-        if rest.len() < total {
-            return Found::NeedMore;
-        }
-        if ubx_checksum(&rest[2..6 + len]) != (rest[6 + len], rest[7 + len]) {
-            return Found::NotOne;
-        }
-        Found::Packet(
-            Packet::Ubx {
-                class: rest[2],
-                id: rest[3],
-                payload: rest[6..6 + len].to_vec(),
-            },
-            total,
-        )
+        _ => Found::NeedMore,
     }
 }
 

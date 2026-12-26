@@ -101,7 +101,11 @@ fn same_item(plan: &MissionItem, read: &MissionItem, fw: Firmware) -> bool {
     let sent = [plan.param1, plan.param2, plan.param3, plan.param4];
     let stored = ardupilot.then(|| stored_params(plan, fw == Firmware::ArduPlane)).flatten();
     let got = [read.param1, read.param2, read.param3, read.param4];
-    (0..4).all(|i| near(sent[i], got[i]) || stored.is_some_and(|s| near(s[i], got[i])))
+    let as_stored = |i: usize, got: f64| stored.and_then(|s| s.get(i).copied()).is_some_and(|s| near(s, got));
+    sent.into_iter()
+        .zip(got)
+        .enumerate()
+        .all(|(i, (sent, got))| near(sent, got) || as_stored(i, got))
 }
 
 /// `read`, from a vehicle with firmware `fw`, is what writing `plan` leaves on it. Home isn't

@@ -316,8 +316,12 @@ impl Row<'_> {
         });
         let upside_down = matches!((min, max), (Some(a), Some(b)) if a >= b);
         let outside = trim.is_some_and(|x| min.is_some_and(|m| x < m) || max.is_some_and(|m| x > m));
-        for (i, what, value, bad) in [(5, "MIN", min, upside_down), (6, "TRIM", trim, outside), (7, "MAX", max, upside_down)] {
-            inside(ui, cells[i], what, |ui| match value {
+        for (cell, what, value, bad) in [
+            (cells[5], "MIN", min, upside_down),
+            (cells[6], "TRIM", trim, outside),
+            (cells[7], "MAX", max, upside_down),
+        ] {
+            inside(ui, cell, what, |ui| match value {
                 Some(v) => self.number(ui, what, v, bad, on),
                 None => missing(ui),
             });
@@ -329,7 +333,8 @@ impl Row<'_> {
         ui.spacing_mut().item_spacing.x = 0.0;
         let name = self.name(what);
         let increment = self.p.meta(&name).and_then(|m| m.increment).filter(|i| *i > 0.0).unwrap_or(1.0);
-        let step = increment * f64::from(steps()[STEP.get().min(3)]);
+        let steps = steps();
+        let step = increment * f64::from(*steps.get(STEP.get()).unwrap_or(&steps[3]));
         let id = ui.scope_id().with("box");
         let look = match (bad, self.p.being_written(&name)) {
             (true, _) => Look::Bad,

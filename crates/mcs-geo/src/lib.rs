@@ -73,9 +73,9 @@ fn arc(a: LatLon, b: LatLon) -> (Vec3, Vec3, f64) {
     (va, vb, d)
 }
 
-fn between((a, b, d): (Vec3, Vec3, f64), t: f64) -> LatLon {
+fn between(([ax, ay, az], [bx, by, bz], d): (Vec3, Vec3, f64), t: f64) -> LatLon {
     let (wa, wb) = (((1.0 - t) * d).sin() / d.sin(), (t * d).sin() / d.sin());
-    to_point(std::array::from_fn(|n| wa * a[n] + wb * b[n]))
+    to_point([wa * ax + wb * bx, wa * ay + wb * by, wa * az + wb * bz])
 }
 
 /// The point a fraction `t` of the way along the great circle; the ends come back as given.
@@ -99,13 +99,14 @@ const MAX_STEPS: f64 = 512.0;
 pub fn great_circle_path(points: &[LatLon]) -> Vec<LatLon> {
     let mut out: Vec<LatLon> = Vec::with_capacity(points.len());
     let Some(first) = points.first() else { return out };
-    out.push((first.0, wrap_lon(first.1)));
-    for w in points.windows(2) {
-        let ab = arc(w[0], w[1]);
+    let mut last = wrap_lon(first.1);
+    out.push((first.0, last));
+    for &[a, b] in points.array_windows() {
+        let ab = arc(a, b);
         let steps = (ab.2.to_degrees() / STEP_DEG).ceil().clamp(1.0, MAX_STEPS) as usize;
-        for p in (1..steps).map(|k| between(ab, k as f64 / steps as f64)).chain([w[1]]) {
-            let last = out[out.len() - 1].1;
-            out.push((p.0, unwrap_lon(last, p.1)));
+        for p in (1..steps).map(|k| between(ab, k as f64 / steps as f64)).chain([b]) {
+            last = unwrap_lon(last, p.1);
+            out.push((p.0, last));
         }
     }
     out
@@ -114,15 +115,15 @@ pub fn great_circle_path(points: &[LatLon]) -> Vec<LatLon> {
 /// The point a fraction `f` of the way along a drawn line, and its heading there (degrees from
 /// north); None for a line without length.
 pub fn along_line(points: &[LatLon], f: f64) -> Option<(LatLon, f64)> {
-    let d = |w: &[LatLon]| {
-        let east = (w[1].1 - w[0].1) * ((w[0].0 + w[1].0) / 2.0).to_radians().cos();
-        (east, w[1].0 - w[0].0)
+    let d = |[a, b]: &[LatLon; 2]| {
+        let east = (b.1 - a.1) * ((a.0 + b.0) / 2.0).to_radians().cos();
+        (east, b.0 - a.0)
     };
-    let len = |w: &[LatLon]| d(w).0.hypot(d(w).1);
-    let total: f64 = points.windows(2).map(len).sum();
+    let len = |w: &[LatLon; 2]| d(w).0.hypot(d(w).1);
+    let total: f64 = points.array_windows().map(len).sum();
     let mut left = f.clamp(0.0, 1.0) * total;
-    let last = points.windows(2).rposition(|w| len(w) > 0.0)?;
-    for (k, w) in points.windows(2).enumerate() {
+    let last = points.array_windows().rposition(|w| len(w) > 0.0)?;
+    for (k, w) in points.array_windows().enumerate() {
         let l = len(w);
         if l == 0.0 || (left > l && k < last) {
             left -= l;
@@ -130,7 +131,8 @@ pub fn along_line(points: &[LatLon], f: f64) -> Option<(LatLon, f64)> {
         }
         let t = (left / l).min(1.0);
         let (east, north) = d(w);
-        let at = (w[0].0 + (w[1].0 - w[0].0) * t, w[0].1 + (w[1].1 - w[0].1) * t);
+        let [a, b] = w;
+        let at = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
         return Some((at, east.atan2(north).to_degrees().rem_euclid(360.0)));
     }
     None

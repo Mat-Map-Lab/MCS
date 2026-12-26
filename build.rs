@@ -1,6 +1,8 @@
 //! What Windows shows of the program: its icon, name and version, and the current look of the
 //! system dialogs it opens.
 
+#![allow(clippy::expect_used)] // a build that fails says why
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=packaging/icons/icon.ico");

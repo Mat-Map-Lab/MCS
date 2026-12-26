@@ -57,7 +57,7 @@ pub mod video;
 mod web;
 mod window;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -85,6 +85,7 @@ use map_ui::vehicles::Nav;
 use map_world::{MapWorld, VehicleUpdate};
 use maps::{Maps, Start};
 use mcs_mission::MissionKind;
+use mcs_ui::tries::{Tries, in_its_place, restarted};
 use messages::{Inbox, Messages};
 use mission::analysis::VehicleParams;
 use mission::analysis::{Analysis, Rally};
@@ -256,7 +257,7 @@ struct App {
     /// Shown both on VEHICLE and in panels.
     shared: vehicle::Shared,
     /// Panels that broke: they show that until opened again, the rest goes on.
-    failed: BTreeSet<Pane>,
+    failed: Tries<Pane>,
     /// The parts of a frame outside the panels, and which of them broke.
     guards: guard::Guards,
     /// Asked before closing with unsaved changes; `close`: answered.
@@ -388,7 +389,7 @@ impl App {
             kept,
             graphs: BTreeMap::new(),
             graph_at: None,
-            failed: BTreeSet::new(),
+            failed: Tries::default(),
             guards: guard::Guards::default(),
             ask_close: false,
             close: o.bench.is_some() || o.screenshot.is_some(),
@@ -767,8 +768,12 @@ impl App {
             if matches!(p, Panel::PlanMap | Panel::Waypoints | Panel::MissionGraph) && ui.ctx().viewport_id() != main {
                 mission_ui::shortcuts(ui.ctx(), plan);
             }
-            if failed.contains(&pane) {
-                ui.centered_and_justified(|ui| ui.label(format!("{} stopped working. Close it and open it again.", p.title())));
+            let frame = ui.ctx().cumulative_frame_nr();
+            if !failed.may_run(&pane, std::time::Instant::now(), frame) {
+                if in_its_place(ui, &format!("The {} panel", p.title()), failed.is_off(&pane)) {
+                    failed.forget(&pane);
+                    ui.ctx().request_repaint();
+                }
                 return;
             }
             // One broken panel doesn't take the window along.
@@ -883,7 +888,13 @@ impl App {
                 log::error!("the {} panel panicked", p.title());
                 maps.forget(at.screen, &pane);
                 graphs.remove(&(at.screen, at.copy.clone()));
-                failed.insert(pane);
+                egui::Popup::close_all(ui.ctx());
+                if let Some(wait) = failed.failed(pane, std::time::Instant::now(), frame) {
+                    toast::bad(ui.ctx(), restarted(&format!("The {} panel", p.title()), false, wait));
+                    ui.ctx().request_repaint_after(wait);
+                } else {
+                    ui.ctx().request_repaint();
+                }
             }
             if let Some(p) = hud::take_open(ui.ctx()) {
                 detail = Some((at.screen, p, at.panel));

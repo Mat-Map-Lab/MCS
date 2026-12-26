@@ -75,9 +75,11 @@ pub fn aim_along(r: &Runway, end: End) -> f64 {
 }
 
 pub fn aim_point(r: &Runway, end: End) -> LatLon {
+    let [threshold, far] = ends(r);
+    let (own, other) = if end == 0 { (threshold, far) } else { (far, threshold) };
     match share(&approach(r, end)) {
-        0.0 => ends(r)[end],
-        1.0 => ends(r)[1 - end],
+        0.0 => own,
+        1.0 => other,
         _ => on_centerline(r, aim_along(r, end)),
     }
 }
@@ -147,13 +149,12 @@ pub fn has_default_name(r: &Runway) -> bool {
 /// A number of one or two digits and L, C or R, at the end (or the start) of `s`.
 fn number_in(s: &str, at_end: bool) -> Option<(&str, u32)> {
     let b = s.as_bytes();
-    let digits = |r: std::ops::Range<usize>| b[r].iter().take_while(|c| c.is_ascii_digit()).count();
     let (from, n, to) = if at_end {
-        let stop = b.len() - usize::from(matches!(b.last(), Some(b'L' | b'C' | b'R')));
-        let n = b[..stop].iter().rev().take_while(|c| c.is_ascii_digit()).count();
-        (stop - n, n, b.len())
+        let letter = usize::from(matches!(b.last(), Some(b'L' | b'C' | b'R')));
+        let n = b.iter().rev().skip(letter).take_while(|c| c.is_ascii_digit()).count();
+        (b.len() - letter - n, n, b.len())
     } else {
-        let n = digits(0..b.len());
+        let n = b.iter().take_while(|c| c.is_ascii_digit()).count();
         let letter = usize::from(matches!(b.get(n), Some(b'L' | b'C' | b'R')));
         // As the name goes on with a digit, it is no runway's.
         if letter == 1 && b.get(n + 1).is_some_and(u8::is_ascii_digit) {
@@ -161,15 +162,16 @@ fn number_in(s: &str, at_end: bool) -> Option<(&str, u32)> {
         }
         (0, n, n + letter)
     };
-    (1..=2).contains(&n).then(|| Some((&s[from..to], s[from..from + n].parse().ok()?))).flatten()
+    let number = s.get(from..from + n).filter(|_| (1..=2).contains(&n))?;
+    Some((s.get(from..to)?, number.parse().ok()?))
 }
 
 /// What the maps write on the runway's ends (threshold, far end): each direction's number, as its
 /// name has them ("RWY 09L/27R", typed or not); a name without them: all of it, on the threshold.
 pub fn end_labels(r: &Runway) -> [String; 2] {
     let pair = r.name.match_indices('/').find_map(|(i, _)| {
-        let (a, na) = number_in(&r.name[..i], true)?;
-        let (b, nb) = number_in(&r.name[i + 1..], false)?;
+        let (a, na) = number_in(r.name.get(..i)?, true)?;
+        let (b, nb) = number_in(r.name.get(i + 1..)?, false)?;
         (na.abs_diff(nb) == 18).then(|| (a.to_owned(), na, b.to_owned()))
     });
     let Some((a, n, b)) = pair else {

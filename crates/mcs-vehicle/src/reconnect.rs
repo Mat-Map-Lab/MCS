@@ -11,7 +11,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::hub::Hub;
@@ -70,7 +70,7 @@ impl Reconnect {
 
     #[cfg(test)]
     pub fn before_open(&self) {
-        if let Some(f) = self.before_open.lock().unwrap().as_ref() {
+        if let Some(f) = self.before_open.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
             f();
         }
     }
@@ -78,7 +78,7 @@ impl Reconnect {
     /// A link dropped by itself: is it one to wait for? `heard`: a vehicle (or any component)
     /// was heard on it.
     pub fn link_lost(&self, config: &LinkConfig, heard: bool) -> bool {
-        let earlier = self.reopened.lock().unwrap().take().filter(|_| !heard);
+        let earlier = self.reopened.lock().unwrap_or_else(PoisonError::into_inner).take().filter(|_| !heard);
         let wait = self.enabled() && comes_back(config);
         if wait {
             let now = Instant::now();
@@ -94,22 +94,22 @@ impl Reconnect {
 
     /// The link waited for is about to be opened again.
     pub fn reopening(&self) {
-        let lost = self.lost.lock().unwrap().take();
-        *self.reopened.lock().unwrap() = lost;
+        let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner).take();
+        *self.reopened.lock().unwrap_or_else(PoisonError::into_inner) = lost;
     }
 
     pub fn put_back(&self, lost: Lost) {
-        *self.lost.lock().unwrap() = Some(lost);
+        *self.lost.lock().unwrap_or_else(PoisonError::into_inner) = Some(lost);
     }
 
     pub fn waiting(&self) -> Option<Lost> {
-        self.lost.lock().unwrap().clone()
+        self.lost.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Stop waiting; what was waited for.
     pub fn take(&self) -> Option<Lost> {
-        *self.reopened.lock().unwrap() = None;
-        self.lost.lock().unwrap().take()
+        *self.reopened.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        self.lost.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 

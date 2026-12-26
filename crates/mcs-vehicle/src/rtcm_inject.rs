@@ -29,7 +29,9 @@ pub fn messages(frame: &[u8], seq: u8) -> Option<Vec<MavMessage>> {
     let seq = (seq & 0x1f) << 3;
     let msg = |flags: u8, part: &[u8]| {
         let mut data = [0u8; FRAGMENT];
-        data[..part.len()].copy_from_slice(part);
+        for (to, from) in data.iter_mut().zip(part) {
+            *to = *from;
+        }
         MavMessage::GPS_RTCM_DATA(apm::GPS_RTCM_DATA_DATA {
             flags,
             len: part.len() as u8,

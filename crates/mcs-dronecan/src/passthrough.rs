@@ -10,7 +10,7 @@
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -109,8 +109,9 @@ impl Passthrough {
             std::thread::Builder::new()
                 .name("dronecan-passthrough".into())
                 .spawn(move || {
-                    if kind == CanPassthroughKind::GpsTunnel {
-                        let n = node.unwrap();
+                    if kind == CanPassthroughKind::GpsTunnel
+                        && let Some(n) = node
+                    {
                         for b in [9600u32, 38400, 57600, 115200, 230400, 460800] {
                             let mut msg = vec![0x55, 0x55];
                             msg.extend(cfg_prt(baud));
@@ -121,15 +122,15 @@ impl Passthrough {
                     while !stop.load(Ordering::Relaxed) {
                         match listener.accept() {
                             Ok((client, _)) => {
-                                state.lock().unwrap().client = true;
+                                state.lock().unwrap_or_else(PoisonError::into_inner).client = true;
                                 if let Err(e) = bridge(&session, kind, node, baud, client, &stop, &to_bus, &from_bus) {
                                     log::info!("DroneCAN passthrough client: {e}");
                                 }
-                                state.lock().unwrap().client = false;
+                                state.lock().unwrap_or_else(PoisonError::into_inner).client = false;
                             }
                             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(50)),
                             Err(e) => {
-                                state.lock().unwrap().error = Some(e.to_string());
+                                state.lock().unwrap_or_else(PoisonError::into_inner).error = Some(e.to_string());
                                 return;
                             }
                         }
@@ -147,7 +148,7 @@ impl Passthrough {
     }
 
     pub fn state(&self) -> CanPassthroughState {
-        let mut s = self.state.lock().unwrap().clone();
+        let mut s = self.state.lock().unwrap_or_else(PoisonError::into_inner).clone();
         s.to_bus = self.to_bus.load(Ordering::Relaxed);
         s.from_bus = self.from_bus.load(Ordering::Relaxed);
         s
@@ -179,7 +180,8 @@ fn bridge(
     let tap = session.tap();
     let local = session.local_node();
     let mut last_send = Instant::now();
-    let mut buf = [0u8; 128];
+    let chunk = if kind == CanPassthroughKind::Rtcm { 128 } else { 120 };
+    let mut buf = vec![0u8; chunk];
     while !stop.load(Ordering::Relaxed) && session.is_running() {
         // Bus → client.
         while let Ok((src, name, v)) = tap.rx.try_recv() {
@@ -198,17 +200,16 @@ fn bridge(
             }
         }
         // Client → bus.
-        let chunk = if kind == CanPassthroughKind::Rtcm { 128 } else { 120 };
-        match client.read(&mut buf[..chunk]) {
+        match client.read(&mut buf) {
             Ok(0) => return Ok(()),
             Ok(n) => {
-                let data = &buf[..n];
+                let data = buf.get(..n).unwrap_or_default();
                 match kind {
                     CanPassthroughKind::Rtcm => session.broadcast(
                         "uavcan.equipment.gnss.RTCMStream",
                         &Value::record([("protocol_id", Value::UInt(3)), ("data", Value::bytes(data))]),
                     )?,
-                    CanPassthroughKind::GpsTunnel => session.broadcast("uavcan.tunnel.Targetted", &targetted(node.unwrap(), baud, data))?,
+                    CanPassthroughKind::GpsTunnel => session.broadcast("uavcan.tunnel.Targetted", &targetted(node.ok_or("pick the GPS node")?, baud, data))?,
                 }
                 to_bus.fetch_add(n as u64, Ordering::Relaxed);
                 last_send = Instant::now();
@@ -217,7 +218,7 @@ fn bridge(
             Err(e) => return Err(e.to_string()),
         }
         if kind == CanPassthroughKind::GpsTunnel && last_send.elapsed() >= Duration::from_millis(500) {
-            session.broadcast("uavcan.tunnel.Targetted", &targetted(node.unwrap(), baud, &[]))?;
+            session.broadcast("uavcan.tunnel.Targetted", &targetted(node.ok_or("pick the GPS node")?, baud, &[]))?;
             last_send = Instant::now();
         }
     }

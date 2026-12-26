@@ -7,8 +7,8 @@
 //! reads what has already arrived, and waits with nothing pending on the port.
 
 use std::io::{self, Read};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::MavMessage;
@@ -86,11 +86,11 @@ impl SerialConnection {
     /// The next message, MAVLink 1 or 2. Fails with `TimedOut` when no data comes; a frame
     /// received in part is kept for the next call.
     pub fn recv(&self) -> Result<(MavHeader, MavMessage), MessageReadError> {
-        self.reader.lock().unwrap().read_any_message()
+        self.reader.lock().unwrap_or_else(PoisonError::into_inner).read_any_message()
     }
 
     pub fn send(&self, header: &MavHeader, msg: &MavMessage) -> Result<usize, MessageWriteError> {
-        let mut writer = self.writer.lock().unwrap();
+        let mut writer = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
         // Numbered with the writer locked, so the numbers follow the order sent.
         let header = MavHeader {
             sequence: self.sequence.fetch_add(1, Ordering::Relaxed),

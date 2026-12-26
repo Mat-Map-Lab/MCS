@@ -200,11 +200,12 @@ pub fn spread(samples: &[GpsSample]) -> Option<Spread> {
     let points: Vec<LocalPoint> = samples.iter().map(local).collect();
     let mut radii: Vec<f64> = points.iter().map(|p| p.e.hypot(p.n)).collect();
     radii.sort_by(f64::total_cmp);
-    let at = |q: f64| radii[((q * count) as usize).min(radii.len() - 1)];
+    let max = *radii.last()?;
+    let at = |q: f64| radii.get((q * count) as usize).copied().unwrap_or(max);
     Some(Spread {
         cep50: at(0.5),
         r95: at(0.95),
-        max: radii[radii.len() - 1],
+        max,
         points,
     })
 }
@@ -215,7 +216,7 @@ pub fn current_run(samples: &[GpsSample]) -> &[GpsSample] {
     let Some(last) = samples.last() else { return samples };
     let class = fix_class(last.fix).0;
     let from = samples.iter().rposition(|s| fix_class(s.fix).0 != class).map_or(0, |i| i + 1);
-    &samples[from..]
+    samples.get(from..).unwrap_or_default()
 }
 
 const STEPS: [f64; 18] = [
@@ -228,12 +229,14 @@ pub fn rings(max: f64) -> (f64, Vec<f64>) {
     // No sane position is farther than the earth is round; it also ends the loop on nonsense.
     let least = if max.is_finite() { (max * 1.15).min(1e8) } else { 1e8 };
     let mut steps = STEPS.to_vec();
-    while steps[steps.len() - 1] < least {
-        steps.push(steps[steps.len() - 3] * 10.0);
+    while let [.., same, _, last] = steps[..]
+        && last < least
+    {
+        steps.push(same * 10.0);
     }
     let i = steps.partition_point(|s| *s < least);
-    let extent = steps[i];
-    let below: Vec<f64> = steps[..i].iter().copied().filter(|s| *s >= extent / 12.0).collect();
+    let extent = steps.get(i).copied().unwrap_or(least);
+    let below: Vec<f64> = steps.iter().take(i).copied().filter(|s| *s >= extent / 12.0).collect();
     let mut rings: Vec<f64> = below.first().into_iter().chain(below.last()).copied().collect();
     rings.dedup();
     rings.push(extent);

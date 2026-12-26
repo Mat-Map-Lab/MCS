@@ -179,7 +179,9 @@ impl PadState {
     pub fn gamepad(sticks: [f32; 4], triggers: [f32; 2], held: &[u16]) -> PadState {
         let mut buttons = vec![false; GAMEPAD_BUTTONS.len()];
         for b in held {
-            buttons[*b as usize] = true;
+            if let Some(button) = buttons.get_mut(*b as usize) {
+                *button = true;
+            }
         }
         let t = triggers.map(|v| v * 2.0 - 1.0);
         PadState {
@@ -362,17 +364,23 @@ impl FakePads {
 
     /// Plug a device in (`state` None: it hasn't reported yet).
     pub fn plug(&self, info: PadInfo, state: Option<PadState>) {
-        let mut all = self.0.lock().unwrap();
+        let mut all = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         all.retain(|(i, _)| i.id != info.id);
         all.push((info, state));
     }
 
     pub fn unplug(&self, id: &str) {
-        self.0.lock().unwrap().retain(|(i, _)| i.id != id);
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|(i, _)| i.id != id);
     }
 
     pub fn set(&self, id: &str, state: PadState) {
-        if let Some(d) = self.0.lock().unwrap().iter_mut().find(|(i, _)| i.id == id) {
+        if let Some(d) = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter_mut()
+            .find(|(i, _)| i.id == id)
+        {
             d.1 = Some(state);
         }
     }
@@ -380,11 +388,21 @@ impl FakePads {
 
 impl PadSource for FakePads {
     fn scan(&mut self) -> Vec<PadInfo> {
-        self.0.lock().unwrap().iter().map(|(i, _)| i.clone()).collect()
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .map(|(i, _)| i.clone())
+            .collect()
     }
 
     fn read(&mut self, id: &str) -> Option<PadState> {
-        self.0.lock().unwrap().iter().find(|(i, _)| i.id == id).and_then(|(_, s)| s.clone())
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .find(|(i, _)| i.id == id)
+            .and_then(|(_, s)| s.clone())
     }
 }
 

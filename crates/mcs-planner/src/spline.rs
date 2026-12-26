@@ -48,7 +48,7 @@ const FINE: usize = 1024;
 /// exactly on the two points; None when that leg is straight or there is none before it.
 pub fn spline_curve(ends: &[SplineEnd], k: usize) -> Option<Vec<LatLon>> {
     let b = ends.get(k).filter(|b| b.spline)?;
-    let a = &ends[k.checked_sub(1)?];
+    let a = ends.get(k.checked_sub(1)?)?;
     // East, north meters from `a` (the short way around the antimeridian).
     let cos = a.at.0.to_radians().cos();
     let en = |p: &SplineEnd| (unwrap_lon(0.0, p.at.1 - a.at.1) * M_PER_DEG * cos, (p.at.0 - a.at.0) * M_PER_DEG);
@@ -59,22 +59,22 @@ pub fn spline_curve(ends: &[SplineEnd], k: usize) -> Option<Vec<LatLon>> {
         return Some(vec![a.at, b.at]);
     }
     let stop = (0.0, 0.0);
-    // The end vector of the spline to ends[j].
-    let end_vec = |j: usize| match ends.get(j + 1) {
-        Some(next) if ends[j].through && ends[j].terrain == next.terrain => sub(en(next), en(&ends[if next.spline { j - 1 } else { j }])),
+    // The end vector of a spline, by the point after it.
+    let end_vec = |start: &SplineEnd, end: &SplineEnd, next: Option<&SplineEnd>| match next {
+        Some(next) if end.through && end.terrain == next.terrain => sub(en(next), en(if next.spline { start } else { end })),
         _ => stop,
     };
-    let v0 = match k.checked_sub(2) {
+    let v0 = match k.checked_sub(2).and_then(|k| ends.get(k)) {
         Some(before) if a.through && a.terrain == b.terrain => {
             if a.spline {
-                end_vec(k - 1)
+                end_vec(before, a, Some(b))
             } else {
-                sub(stop, en(&ends[before]))
+                sub(stop, en(before))
             }
         }
         _ => stop,
     };
-    let v1 = end_vec(k);
+    let v1 = end_vec(a, b, ends.get(k + 1));
     let sum = v0.0.hypot(v0.1) + v1.0.hypot(v1.1);
     let scale = if sum > 4.0 * len { 4.0 * len / sum } else { 1.0 };
     // Finely along the curve (with the length so far), then points evenly spaced by length: the
@@ -90,13 +90,16 @@ pub fn spline_curve(ends: &[SplineEnd], k: usize) -> Option<Vec<LatLon>> {
     }
     let mut out = Vec::with_capacity(STEPS + 1);
     out.push(a.at);
-    let mut j = 0;
+    let whole = fine.last()?.2;
+    let mut steps = fine.array_windows();
+    let [mut p, mut q] = *steps.next()?;
     for s in 1..STEPS {
-        let to = fine[FINE].2 * s as f64 / STEPS as f64;
-        while j < FINE - 1 && fine[j + 1].2 < to {
-            j += 1;
+        let to = whole * s as f64 / STEPS as f64;
+        while q.2 < to
+            && let Some(step) = steps.next()
+        {
+            [p, q] = *step;
         }
-        let (p, q) = (fine[j], fine[j + 1]);
         let f = if q.2 > p.2 { (to - p.2) / (q.2 - p.2) } else { 0.0 };
         let (x, y) = (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f);
         out.push((a.at.0 + y / M_PER_DEG, wrap_lon(a.at.1 + x / (M_PER_DEG * cos))));
@@ -125,17 +128,18 @@ fn end_at(p: &PathPoint, rows: &[Item]) -> SplineEnd {
 /// The rows where a copter stops on its spline path for a change of altitude frame between Terrain
 /// and not: flown through otherwise, with a spline leg in or out. `path`: `geo::path`.
 pub fn spline_stops(path: &[PathPoint], rows: &[Item], copter: bool) -> BTreeSet<usize> {
-    let stops = |w: &[PathPoint]| {
-        let (a, b) = (end_at(&w[0], rows), end_at(&w[1], rows));
-        w[0].row.filter(|_| a.through && (a.spline || b.spline) && a.terrain != b.terrain)
+    let stops = |[p, next]: &[PathPoint; 2]| {
+        let (a, b) = (end_at(p, rows), end_at(next, rows));
+        p.row.filter(|_| a.through && (a.spline || b.spline) && a.terrain != b.terrain)
     };
-    path.windows(2).filter(|_| copter).filter_map(stops).collect()
+    path.array_windows().filter(|_| copter).filter_map(stops).collect()
 }
 
 /// A RETURN_TO_LAUNCH between path point `k` and the next: the vehicle stops at `k` (the RTL has no
 /// location to aim at).
 fn rtl_after(path: &[PathPoint], rows: &[Item], k: usize) -> bool {
-    let from = path[k].row.map_or(0, |r| r + 1);
+    let Some(p) = path.get(k) else { return false };
+    let from = p.row.map_or(0, |r| r + 1);
     let between = path.get(k + 1).and_then(|next| rows.get(from..next.row?));
     between.is_some_and(|rows| rows.iter().any(|r| r.item.command == RETURN_TO_LAUNCH))
 }
@@ -180,7 +184,7 @@ pub fn jump_curve(path: &[PathPoint], rows: &[Item], from: Option<usize>, to: us
     let at = |row| path.iter().position(|p| p.row == row);
     let (from, to) = (at(from)?, at(Some(to))?);
     let before = from.saturating_sub(1);
-    let points = path[before..=from].iter().chain(&path[to..path.len().min(to + 2)]);
+    let points = path.get(before..=from)?.iter().chain(path.iter().skip(to).take(2));
     let ends: Vec<SplineEnd> = points.map(|p| end_at(p, rows)).collect();
     spline_curve(&ends, from - before + 1)
 }

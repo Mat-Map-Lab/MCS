@@ -510,14 +510,14 @@ impl<'a> ItemSender<'a> {
                 // ArduPilot repeats a request after 1 s, PX4 after 0.25 s, however long the link
                 // takes: only an item out for longer than a round trip was lost.
                 let patience = (self.round_trip * 3 / 2).clamp(MIN_REPEAT, STEP_TIMEOUT);
-                if self.sent[seq as usize].is_some_and(|(at, _)| at.elapsed() < patience) {
+                if self.sent.get(seq as usize).copied().flatten().is_some_and(|(at, _)| at.elapsed() < patience) {
                     return Ok(false);
                 }
                 self.go_back(seq)?;
                 return Ok(true);
             }
             Some(w) if seq > w => {
-                if let Some((at, false)) = self.sent[seq as usize - 1] {
+                if let Some((at, false)) = self.sent.get(seq as usize - 1).copied().flatten() {
                     self.round_trip = at.elapsed();
                 }
                 self.window = (self.window + 1).min(self.max_window);
@@ -557,8 +557,11 @@ impl<'a> ItemSender<'a> {
         let end = (self.wanted.unwrap_or(0) as usize + self.window as usize).min(self.msgs.len());
         let from = self.next as usize;
         for i in from..end {
-            self.hub.send(&self.msgs[i])?;
-            self.sent[i] = Some((Instant::now(), self.sent[i].is_some()));
+            let (Some(msg), Some(sent)) = (self.msgs.get(i), self.sent.get_mut(i)) else {
+                break;
+            };
+            self.hub.send(msg)?;
+            *sent = Some((Instant::now(), sent.is_some()));
         }
         self.next = self.next.max(end as u16);
         Ok(from < end)
@@ -616,11 +619,13 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
     // Each complete list, with the systems at both ends of its transfer: which one is the
     // vehicle is decided after the whole log is read (its HEARTBEAT can come later).
     let mut done: [Option<(Vec<MissionItem>, u8, u8)>; 3] = [None, None, None];
-    let at = |k: MissionKind| match k {
-        MissionKind::Mission => 0,
-        MissionKind::Fence => 1,
-        MissionKind::Rally => 2,
-    };
+    fn of<T>([mission, fence, rally]: &mut [Option<T>; 3], k: MissionKind) -> &mut Option<T> {
+        match k {
+            MissionKind::Mission => mission,
+            MissionKind::Fence => fence,
+            MissionKind::Rally => rally,
+        }
+    }
     // Each vehicle's autopilot, from its HEARTBEAT (ground stations say INVALID).
     let mut autopilot: std::collections::HashMap<u8, apm::MavAutopilot> = std::collections::HashMap::new();
     for f in crate::tlog::frames(data) {
@@ -640,10 +645,10 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
                         items: vec![None; c.count as usize],
                     };
                     if c.count == 0 {
-                        open[at(k)] = None;
-                        done[at(k)] = Some((Vec::new(), tr.from.0, tr.to.0));
+                        *of(&mut open, k) = None;
+                        *of(&mut done, k) = Some((Vec::new(), tr.from.0, tr.to.0));
                     } else {
-                        open[at(k)] = Some(tr);
+                        *of(&mut open, k) = Some(tr);
                     }
                 }
                 continue;
@@ -653,15 +658,16 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
             _ => continue,
         };
         let Some(k) = kind_of_type(t) else { continue };
-        let Some(tr) = open[at(k)].as_mut().filter(|tr| tr.from == from && tr.to == to) else {
+        let Some(tr) = of(&mut open, k).as_mut().filter(|tr| tr.from == from && tr.to == to) else {
             continue;
         };
         if let Some(slot) = tr.items.get_mut(seq as usize) {
             *slot = Some(item);
         }
-        if tr.items.iter().all(Option::is_some) {
-            let tr = open[at(k)].take().unwrap();
-            done[at(k)] = Some((tr.items.into_iter().flatten().collect(), tr.from.0, tr.to.0));
+        if tr.items.iter().all(Option::is_some)
+            && let Some(tr) = of(&mut open, k).take()
+        {
+            *of(&mut done, k) = Some((tr.items.into_iter().flatten().collect(), tr.from.0, tr.to.0));
         }
     }
     let list = |got: Option<(Vec<MissionItem>, u8, u8)>, kind: MissionKind| {

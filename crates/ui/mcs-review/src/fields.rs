@@ -123,7 +123,7 @@ impl Fields {
             }
             for (i, f) in h.fields.iter().enumerate() {
                 let what = r.field_docs.as_ref().filter(|_| all && f.by_doc);
-                let what = what.and_then(|d| d.messages.get(&m.kind)?.fields.get(&m.fields[f.field].name));
+                let what = what.and_then(|d| d.messages.get(&m.kind)?.fields.get(&m.fields.get(f.field)?.name));
                 add(Some(i), what.map_or(String::new(), |d| small.broken(d, width - FIELD - GAP - AXIS - PAD)));
             }
         }
@@ -139,8 +139,8 @@ impl Fields {
             if row.top > view.bottom() {
                 break;
             }
-            let h = &self.hits[row.hit];
-            let m = &messages[h.message];
+            let hit = self.hits.get(row.hit).and_then(|h| Some((h, messages.get(h.message)?)));
+            let Some((h, m)) = hit else { continue };
             let rect = span(at, width, row.top, row.height);
             let response = ui.interact(rect, ui.scope_id().with(i), Sense::click());
             let response = response.on_hover_cursor(CursorIcon::PointingHand);
@@ -153,7 +153,7 @@ impl Fields {
                 message_row(ui, t, rect, &m.name, open);
                 let plotted = |p: &&super::state::Plotted| {
                     let (message, field) = p.id.rsplit_once('.').unwrap_or_default();
-                    message == m.name && h.fields.iter().any(|f| m.fields[f.field].name == field)
+                    message == m.name && h.fields.iter().filter_map(|f| m.fields.get(f.field)).any(|f| f.name == field)
                 };
                 let plotted = r.plotted.iter().filter(plotted).count();
                 if plotted > 0 {
@@ -171,7 +171,9 @@ impl Fields {
                 });
                 continue;
             };
-            let f = &m.fields[h.fields[f].field];
+            let Some(f) = h.fields.get(f).and_then(|f| m.fields.get(f.field)) else {
+                continue;
+            };
             let id = format!("{}.{}", m.name, f.name);
             let unit = f.unit.as_deref().unwrap_or("");
             let plotted = r.plotted.iter().find(|p| p.id == id);

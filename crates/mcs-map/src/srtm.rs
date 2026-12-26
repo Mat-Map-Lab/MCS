@@ -16,7 +16,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 const VOID: i16 = -32768;
@@ -158,18 +158,18 @@ impl Srtm {
     }
 
     pub fn dir(&self) -> PathBuf {
-        self.inner.lock().unwrap().dir.clone()
+        self.inner.lock().unwrap_or_else(PoisonError::into_inner).dir.clone()
     }
 
     /// Read tiles from `dir` from now on (tiles already loaded are dropped if it changes, and
     /// downloads still waiting for the old folder are canceled).
     pub fn set_dir(&self, dir: PathBuf) {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         if inner.dir != dir {
             inner.dir = dir.clone();
             inner.cache.clear();
             inner.bad.clear();
-            let mut f = self.fetch.state.lock().unwrap();
+            let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
             f.dir = dir;
             f.queue.clear();
         }
@@ -178,7 +178,7 @@ impl Srtm {
     /// How much memory the loaded squares may take; what is over it is dropped at once (and read
     /// from the folder again when needed).
     pub fn set_cache_limit(&self, bytes: usize) {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.limit = bytes;
         inner.trim();
     }
@@ -186,7 +186,7 @@ impl Srtm {
     /// Allow downloading missing tiles (MCS is online). Turning it on also ends the
     /// pause after a network failure.
     pub fn set_online(&self, enabled: bool) {
-        let mut f = self.fetch.state.lock().unwrap();
+        let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
         f.enabled = enabled;
         if enabled {
             mcs_net::clear_no_connection(&[mcs_net::Service::SrtmTerrain]);
@@ -196,7 +196,7 @@ impl Srtm {
     }
 
     fn tile(&self, sq: Square) -> Option<Arc<Tile>> {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.tick += 1;
         let tick = inner.tick;
         if let Some((t, used)) = inner.cache.get_mut(&sq) {
@@ -240,10 +240,10 @@ impl Srtm {
         if let Some(tile) = self.tile(sq) {
             return interpolate(&tile, lat, lon).map_or(Terrain::Missing, Terrain::Height);
         }
-        if self.inner.lock().unwrap().bad.contains(&sq) {
+        if self.inner.lock().unwrap_or_else(PoisonError::into_inner).bad.contains(&sq) {
             return Terrain::Missing;
         }
-        let mut f = self.fetch.state.lock().unwrap();
+        let mut f = self.fetch.state.lock().unwrap_or_else(PoisonError::into_inner);
         if f.ocean.contains(&sq) {
             return Terrain::Ocean;
         }
@@ -279,7 +279,7 @@ fn parse_hgt(bytes: &[u8]) -> Option<Tile> {
         n if n == 1201 * 1201 => 1201,
         _ => return None,
     };
-    let data = bytes.chunks_exact(2).map(|b| i16::from_be_bytes([b[0], b[1]])).collect();
+    let data = bytes.as_chunks().0.iter().map(|b| i16::from_be_bytes(*b)).collect();
     Some(Tile { size, data })
 }
 
@@ -291,8 +291,8 @@ fn interpolate(tile: &Tile, lat: f64, lon: f64) -> Option<f64> {
     let col = (lon - lon_f) * n;
     let (r0, c0) = (row.floor() as usize, col.floor() as usize);
     let (r1, c1) = ((r0 + 1).min(tile.size - 1), (c0 + 1).min(tile.size - 1));
-    let at = |r: usize, c: usize| tile.data[r * tile.size + c];
-    let corners = [at(r0, c0), at(r0, c1), at(r1, c0), at(r1, c1)];
+    let at = |r: usize, c: usize| tile.data.get(r * tile.size + c).copied();
+    let corners = [at(r0, c0)?, at(r0, c1)?, at(r1, c0)?, at(r1, c1)?];
     if corners.contains(&VOID) {
         return None;
     }
@@ -317,17 +317,19 @@ impl Fetcher {
     fn run(&self) {
         loop {
             let (sq, dir) = {
-                let mut f = self.state.lock().unwrap();
-                while f.queue.is_empty() {
-                    f = self.wake.wait(f).unwrap();
+                let mut f = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+                loop {
+                    if let Some(&sq) = f.queue.front() {
+                        break (sq, f.dir.clone());
+                    }
+                    f = self.wake.wait(f).unwrap_or_else(PoisonError::into_inner);
                 }
-                (f.queue[0], f.dir.clone())
             };
             let name = tile_name(sq.0, sq.1);
             let result =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.fetch(&name, &dir))).unwrap_or_else(|_| Err("panic while downloading".into()));
             {
-                let mut f = self.state.lock().unwrap();
+                let mut f = self.state.lock().unwrap_or_else(PoisonError::into_inner);
                 f.queue.retain(|q| *q != sq);
                 match result {
                     Ok(true) => {
@@ -438,11 +440,12 @@ fn parse_links(html: &str, base: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut out = Vec::new();
     let mut from = 0;
-    while let Some(i) = lower[from..].find("href=\"") {
+    while let Some(i) = lower.get(from..).and_then(|rest| rest.find("href=\"")) {
         let start = from + i + 6;
-        let Some(len) = html[start..].find('"') else { break };
-        let href = &html[start..start + len];
-        from = start + len;
+        let Some((href, _)) = html.get(start..).and_then(|rest| rest.split_once('"')) else {
+            break;
+        };
+        from = start + href.len();
         if href.is_empty() || href.contains("..") || href.contains("://") || href.starts_with(['?', '/', '#']) {
             continue;
         }

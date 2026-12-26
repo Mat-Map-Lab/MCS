@@ -299,8 +299,8 @@ impl LinkStats {
         if kept.compact != was.0 {
             VIEW.at(copy).set(&if kept.compact { "compact" } else { "full" }.into());
         }
-        if kept.trend != was.1 {
-            TREND.at(copy).set(&TREND_IDS[kept.trend].into());
+        if let Some(id) = TREND_IDS.get(kept.trend).filter(|_| kept.trend != was.1) {
+            TREND.at(copy).set(&(*id).into());
         }
         if kept.span != was.2 {
             SPAN.at(copy).set(&kept.span);
@@ -492,7 +492,7 @@ impl LinkStats {
             }
         });
         let history = &self.shown.history;
-        let history = &history[history.len().saturating_sub(kept.span)..];
+        let history = history.get(history.len().saturating_sub(kept.span)..).unwrap_or_default();
         let frame = egui::Frame::new().stroke(Stroke::new(1.0, t.border)).corner_radius(6).inner_margin(6);
         frame.show(ui, |ui| chart(ui, kept.trend, history, kept.span));
     }
@@ -574,7 +574,7 @@ fn chart(ui: &mut Ui, trend: usize, history: &[LinkSecond], span: usize) {
     let mut at = legend.left();
     for s in &series {
         let i = hover.or(history.len().checked_sub(1));
-        let value = i.and_then(|i| s.values[i]).map_or("–".into(), s.show);
+        let value = i.and_then(|i| *s.values.get(i)?).map_or("–".into(), s.show);
         let mid = |x: f32| pos2(x, legend.center().y);
         p.rect_filled(Rect::from_center_size(mid(at + 5.0), vec2(10.0, 3.0)), 1.0, s.color);
         let name = p.text(mid(at + 15.0), Align2::LEFT_CENTER, s.label, small.clone(), t.text);

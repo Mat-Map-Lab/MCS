@@ -37,7 +37,12 @@ pub fn log(seconds: f64, hz: u32) -> Vec<u8> {
         w.msg(param, &[V::Q(2000), V::N(name), V::F(value), V::F(default)]);
     }
     // A square round Meigs Field, a corner every quarter of the log.
-    let corner = |i: usize| [(41.859, -87.609), (41.867, -87.609), (41.867, -87.598), (41.859, -87.598)][i % 4];
+    let corner = |i: usize| match i % 4 {
+        0 => (41.859, -87.609),
+        1 => (41.867, -87.609),
+        2 => (41.867, -87.598),
+        _ => (41.859, -87.598),
+    };
     let e7 = |d: f64| V::L((d * 1e7) as i32);
     for n in 0..5usize {
         let (lat, lon) = corner(n);
@@ -56,7 +61,8 @@ pub fn log(seconds: f64, hz: u32) -> Vec<u8> {
         "Airspeed sensor calibrated",
         "Battery low",
     ];
-    let mut events: Vec<(f64, usize)> = (0..texts.len()).map(|i| (seconds * (0.02 + 0.2 * i as f64), i)).collect();
+    let when = |i: usize| seconds * (0.02 + 0.2 * i as f64);
+    let mut events: Vec<(f64, usize, &str)> = texts.into_iter().enumerate().map(|(i, text)| (when(i), i, text)).collect();
     let mut modes = vec![(0.0, 0u8), (0.1, 10), (0.9, 11)];
     let mut legs: Vec<usize> = (1..5).collect();
     for i in 0..steps {
@@ -69,8 +75,8 @@ pub fn log(seconds: f64, hz: u32) -> Vec<u8> {
             w.msg(mode, &[V::Q(us), V::B(m), V::B(m), V::B(1)]);
         }
         if events.first().is_some_and(|e| t >= e.0) {
-            let n = events.remove(0).1;
-            w.msg(msg, &[V::Q(us), V::Z(texts[n])]);
+            let (_, n, text) = events.remove(0);
+            w.msg(msg, &[V::Q(us), V::Z(text)]);
             if n == 4 {
                 w.msg(err, &[V::Q(us), V::B(6), V::B(1)]);
             }

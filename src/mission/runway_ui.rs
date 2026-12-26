@@ -157,9 +157,9 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         }
         ui.end_row();
         let ends = runway::ends(r);
-        for (end, name, hint) in [(0, "Threshold", "The end landed over"), (1, "Far end", "")] {
+        for ((end, name, hint), at) in [(0, "Threshold", "The end landed over"), (1, "Far end", "")].into_iter().zip(ends) {
             label(ui, name, hint);
-            if let Some(at) = position_input(ui, (r.id, end), ends[end], 200.0, POSITION) {
+            if let Some(at) = position_input(ui, (r.id, end), at, 200.0, POSITION) {
                 plan.move_runway_end(r.id, end, at, None);
             }
             ui.end_row();
@@ -206,8 +206,8 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim \
              point. Empty: their altitudes are free",
         );
-        for end in ends {
-            let mut angle = of[end].angle;
+        for (end, a) in ends.into_iter().zip(&of) {
+            let mut angle = a.angle;
             let f = Input::plain().decimals(2).width(80.0).wheel(1.0, false).hint("–");
             let f = f.ui_or_empty(ui, (r.id, end, "angle"), &mut angle);
             if f.changed() {
@@ -221,8 +221,8 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             "Aim point",
             "Where on the runway the approach angle leads to, counted from the end landed over",
         );
-        for end in ends {
-            let now = of[end].aim.unwrap_or(RunwayAim::Start);
+        for (end, a) in ends.into_iter().zip(&of) {
+            let now = a.aim.unwrap_or(RunwayAim::Start);
             let text = AIMS.iter().find(|a| a.0 == now).map_or("", |a| a.1);
             ComboBox::from_id_salt((r.id, end, "aim")).width(110.0).selected_text(text).show_ui(ui, |ui| {
                 for (aim, name) in AIMS {
@@ -239,17 +239,17 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it \
              passes 15 above it",
         );
-        for end in ends {
+        for (end, a) in ends.into_iter().zip(&of) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                let mut height = of[end].height.or(Some(0.0));
+                let mut height = a.height.or(Some(0.0));
                 let f = Input::new(Quantity::Alt).width(80.0).wheel(1.0, true);
                 let f = f.ui_or_empty(ui, (r.id, end, "height"), &mut height);
                 if f.changed() {
                     let live = step(ui, plan, &f);
                     plan.set_runway_height(r.id, end, height.unwrap_or(0.0), live);
                 }
-                let now = height_frame(&of[end]);
+                let now = height_frame(a);
                 let short = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.1);
                 let r2 = ComboBox::from_id_salt((r.id, end, "frame")).width(52.0).selected_text(short).show_ui(ui, |ui| {
                     for (frame, short, name) in FRAMES {

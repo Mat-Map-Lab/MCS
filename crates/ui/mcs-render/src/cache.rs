@@ -64,7 +64,9 @@ impl TileCache {
         let free = (0..atlas.slots).collect();
         let loader = Loader::new(source, workers, wake);
         // Numbers the heights' layer before any other.
-        crate::heights::LAYERS[0].number();
+        for l in crate::heights::LAYERS {
+            l.number();
+        }
         Self {
             atlas,
             generation: loader.start_over(),
@@ -92,7 +94,7 @@ impl TileCache {
             let most = lists.iter().map(Vec::len).max().unwrap_or(0);
             // From the least wanted on.
             for left in (1..=most).rev() {
-                all.extend(lists.iter().filter_map(|l| Some(l[l.len().checked_sub(left)?])));
+                all.extend(lists.iter().filter_map(|l| l.get(l.len().checked_sub(left)?).copied()));
             }
         }
         self.loader.want(&mut all);

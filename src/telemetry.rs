@@ -2,7 +2,7 @@
 //! point whether or not a frame was drawn for it.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::hub::{Hub, Snapshot};
@@ -44,7 +44,7 @@ impl Telemetry {
 
     /// What is new since the last call.
     pub fn take(&self) -> Option<Update> {
-        self.latest.lock().unwrap().take()
+        self.latest.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
 
@@ -79,7 +79,7 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
         if changed {
             last_point.clear();
         }
-        let mut slot = latest.lock().unwrap();
+        let mut slot = latest.lock().unwrap_or_else(PoisonError::into_inner);
         // A state the UI has not taken yet: replaced, its track points kept.
         let (mut points, pending) = match slot.take() {
             Some(u) if !changed => (u.points, (u.new_link, u.jump)),

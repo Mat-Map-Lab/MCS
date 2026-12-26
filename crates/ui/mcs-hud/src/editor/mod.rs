@@ -466,12 +466,12 @@ impl Editor {
                 p.line_segment([a, b], line);
             }
         };
-        for (across, span) in [(true, hud.width()), (false, hud.height())] {
+        for (across, span, met) in [(true, hud.width(), &self.met[0]), (false, hud.height(), &self.met[1])] {
             for i in 1..grid {
                 let alpha = if i * 2 == grid { 82 } else { 36 };
                 draw(across, span * i as f32 / grid as f32, Color32::from_white_alpha(alpha), false);
             }
-            for l in &self.met[usize::from(!across)] {
+            for l in met {
                 let color = match l.kind {
                     snap::Kind::Center => Color32::from_rgb(0xff, 0x4f, 0xd8),
                     snap::Kind::Edge | snap::Kind::Element => Color32::from_rgb(0x33, 0xd6, 0xff),

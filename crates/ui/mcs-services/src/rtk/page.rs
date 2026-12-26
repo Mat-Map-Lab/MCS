@@ -122,7 +122,9 @@ fn cells(ui: &mut Ui, widths: &[f32], active: bool, height: f32, mut cell: impl 
 fn head(ui: &mut Ui, widths: &[f32], names: &[&str]) {
     let color = theme::of(ui.ctx()).text_muted;
     cells(ui, widths, false, 22.0, |ui, i| {
-        ui.label(RichText::new(names[i]).font(theme::semibold(12.0)).color(color));
+        if let Some(name) = names.get(i) {
+            ui.label(RichText::new(*name).font(theme::semibold(12.0)).color(color));
+        }
     });
 }
 
@@ -411,7 +413,7 @@ impl RtkInject {
             head(ui, &widths, &["Mountpoint", "Where", "Format", "Systems", last, ""]);
             let area = egui::ScrollArea::vertical().id_salt("rtk mounts").max_height(238.0);
             area.show_rows(ui, ROW, self.mounts.list.len(), |ui, shown| {
-                for m in &self.mounts.list[shown] {
+                for m in self.mounts.list.get(shown).unwrap_or_default() {
                     let active = m.name == self.settings.ntrip.mountpoint;
                     cells(ui, &widths, active, ROW, |ui, i| match i {
                         0 => {

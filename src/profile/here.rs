@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::parts::SCREENS;
-use super::{Here, layout_key, screen_id, screen_of};
+use super::{Here, layout_key, screen_id, screen_of, set};
 use crate::connection::{Chosen, Kind};
 use crate::dock::{Arranged, Dock, Screen, read_tree};
 use crate::screens::{self, Entry};
@@ -32,11 +32,11 @@ fn entry(e: &Entry) -> Value {
     let kind = if e.screen.is_tiled() { "workspace" } else { "page" };
     let mut v = json!({ "id": screen_id(e.screen), "label": e.label, "icon": e.icon, "kind": kind });
     if e.is_built_in() {
-        v["builtIn"] = true.into();
-        v["hidden"] = e.hidden.into();
+        set(&mut v, "builtIn", true);
+        set(&mut v, "hidden", e.hidden);
     }
     if e.screen.is_tiled() {
-        v["template"] = template(if e.is_built_in() { Some(e.screen) } else { e.template }).into();
+        set(&mut v, "template", template(if e.is_built_in() { Some(e.screen) } else { e.template }));
     }
     v
 }
@@ -130,7 +130,9 @@ impl Here {
                 values.insert((*key).into(), now);
             }
         }
-        let text = logic.map(|l| mcs_logic::store::to_text(&l.rules(), &l.controls())).unwrap_or_default();
+        let text = logic
+            .and_then(|l| mcs_logic::store::to_text(&l.rules(), &l.controls()).ok())
+            .unwrap_or_default();
         Self {
             values,
             logic: serde_json::from_str(&text).unwrap_or_default(),

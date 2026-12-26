@@ -83,16 +83,16 @@ impl Orbit {
         const LEAST_M: f64 = 100.0;
         const ROOM: f64 = 1.1;
         // Near the first point's longitude, over the antimeridian too.
-        let x0 = points[0][0];
+        let Some(&[x0, _]) = points.first() else { return (self.pivot, self.dist) };
         let near = |p: &[f64; 2]| [x0 + (p[0] - x0) - (p[0] - x0).round(), p[1]];
-        let mid = |i: usize| {
+        let mid = |of: fn([f64; 2]) -> f64| {
             let ends = points
                 .iter()
-                .map(|p| near(p)[i])
+                .map(|p| of(near(p)))
                 .fold([f64::MAX, f64::MIN], |[lo, hi], v| [lo.min(v), hi.max(v)]);
             f64::midpoint(ends[0], ends[1])
         };
-        let to = [mid(0), mid(1)];
+        let to = [mid(|p| p[0]), mid(|p| p[1])];
         let far = points.iter().map(near).map(|p| (p[0] - to[0]).hypot(p[1] - to[1])).fold(0.0, f64::max);
         let half = half_fov().tan();
         let narrow = (half * (size_px[0] / size_px[1].max(1.0)).min(1.0)).atan();
@@ -195,9 +195,10 @@ impl Frame {
         const FAR: f64 = 400_000.0;
         let back = cross(self.right, self.up);
         let k = 2.0 / self.size_px[1] / f64::from(self.view_proj_focal());
-        let dir = unit(std::array::from_fn(|i| self.right[i] * px[0] * k - self.up[i] * px[1] * k - back[i]));
+        let across = each(self.right, self.up, |right, up| right * px[0] * k - up * px[1] * k);
+        let dir = unit(each(across, back, |across, back| across - back));
         let at = |s: f64| {
-            let p: [f64; 3] = std::array::from_fn(|i| self.eye[i] + dir[i] * s);
+            let p = each(self.eye, dir, |eye, dir| eye + dir * s);
             ([self.origin[0] + p[0] / self.meters, self.origin[1] - p[1] / self.meters], p[2])
         };
         let above = |s: f64| {
@@ -227,7 +228,18 @@ impl Frame {
 }
 
 fn clip(m: &Mat4, p: [f64; 3]) -> [f64; 4] {
-    std::array::from_fn(|r| (0..3).map(|c| f64::from(m[c][r]) * p[c]).sum::<f64>() + f64::from(m[3][r]))
+    let mut out = [0.0; 4];
+    for (column, p) in m.iter().zip(p.into_iter().chain([1.0])) {
+        for (out, v) in out.iter_mut().zip(column) {
+            *out += f64::from(*v) * p;
+        }
+    }
+    out
+}
+
+/// `f` of the two on each axis.
+fn each([a, b, c]: [f64; 3], [x, y, z]: [f64; 3], f: impl Fn(f64, f64) -> f64) -> [f64; 3] {
+    [f(a, x), f(b, y), f(c, z)]
 }
 
 fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -254,17 +266,19 @@ fn look(eye: [f64; 3], target: [f64; 3], [bearing, roll]: [f64; 2], aspect: f64,
     let up = cross(back, right);
     // Rolling right lowers the right side.
     let (s, c) = roll.to_radians().sin_cos();
-    let (right, up): ([f64; 3], [f64; 3]) = (
-        std::array::from_fn(|i| right[i] * c - up[i] * s),
-        std::array::from_fn(|i| up[i] * c + right[i] * s),
-    );
+    let (right, up) = (each(right, up, |right, up| right * c - up * s), each(right, up, |right, up| up * c + right * s));
     let rows = [
         (right.map(|v| v * f / aspect), -dot(right, eye) * f / aspect),
         (up.map(|v| v * f), -dot(up, eye) * f),
         ([0.0; 3], NEAR),
         (back.map(|v| -v), dot(back, eye)),
     ];
-    let m = std::array::from_fn(|col| std::array::from_fn(|row| if col < 3 { rows[row].0[col] as f32 } else { rows[row].1 as f32 }));
+    let m = [
+        rows.map(|r| r.0[0] as f32),
+        rows.map(|r| r.0[1] as f32),
+        rows.map(|r| r.0[2] as f32),
+        rows.map(|r| r.1 as f32),
+    ];
     (m, right, up)
 }
 
@@ -608,7 +622,7 @@ impl Terrain3d {
 
         let mut image = [None; IMAGES];
         let mut cover = [0.0; IMAGES];
-        let mut i = 0;
+        let mut slots = image.iter_mut().zip(&mut cover).enumerate();
         // (The Terrain overlay colors the ground there is.)
         for l in layers.iter().filter(|l| l.layer.name != mcs_map::terrain_heatmap::LAYER) {
             let Some(z) = l.level(key.z) else { continue };
@@ -625,18 +639,15 @@ impl Terrain3d {
                 }
                 continue;
             }
-            if i == IMAGES {
-                break;
-            }
+            let Some((i, (image, cover))) = slots.next() else { break };
             if load {
                 wanted.images.push((dist, k));
             }
-            cover[i] = l.opacity;
+            *cover = l.opacity;
             // As in 2D: an upper layer without a tile shows the one below, not a blurred parent.
             if i == 0 || !images.is_missing(&k) {
-                image[i] = images.nearest(k, 0).map(|p| within(p, key, k));
+                *image = images.nearest(k, 0).map(|p| within(p, key, k));
             }
-            i += 1;
         }
         let mut height = None;
         if from_pivot < self.radius_m {

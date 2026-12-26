@@ -263,7 +263,7 @@ impl GraphPanel {
             points: Vec::new(),
         });
         for (p, thinned) in r.plotted.iter().zip(&mut self.thinned) {
-            let Some((data, axis)) = p.data.as_ref().zip(axes[p.axis as usize].as_ref()) else {
+            let Some((data, axis)) = p.data.as_ref().zip(range_of(axes, p.axis)) else {
                 continue;
             };
             let of = (Arc::as_ptr(data) as usize, view, columns);
@@ -288,7 +288,7 @@ impl GraphPanel {
             return;
         };
         for (f, p) in fits.iter().zip(&r.plotted) {
-            let (Some(axis), Some(slope), Some(from)) = (&axes[p.axis as usize], f.slope, f.intercept) else {
+            let (Some(axis), Some(slope), Some(from)) = (range_of(axes, p.axis), f.slope, f.intercept) else {
                 continue;
             };
             let ends = [
@@ -525,6 +525,14 @@ impl AxisRange {
     }
 }
 
+/// The left or the right axis; None: nothing is on it.
+fn range_of(axes: &[Option<AxisRange>; 2], axis: Axis) -> Option<&AxisRange> {
+    match axis {
+        Axis::Left => axes[0].as_ref(),
+        Axis::Right => axes[1].as_ref(),
+    }
+}
+
 /// Round numbers across a range, about `target` of them, at least two steps.
 fn nice_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
     if hi <= lo {
@@ -532,11 +540,9 @@ fn nice_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
     }
     let raw = (hi - lo) / target.max(1) as f64;
     let steps = [0.5, 1.0, 2.0, 5.0, 10.0].map(|m| m * 10f64.powf(raw.log10().floor()));
-    let mut n = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len() - 1);
-    while n > 0 && (hi - lo) / steps[n] < 2.0 {
-        n -= 1;
-    }
-    every(lo, hi, steps[n])
+    let n = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len());
+    let step = steps.iter().take(n + 1).rev().find(|s| (hi - lo) / **s >= 2.0);
+    every(lo, hi, *step.unwrap_or(&steps[0]))
 }
 
 /// The multiples of `step` in a range.
@@ -743,7 +749,7 @@ impl Scene<'_> {
         self.vline(at, 1.0, self.t.text_muted);
         for p in &r.plotted {
             let v = p.data.as_ref().and_then(|d| d.at(at));
-            let Some((axis, v)) = axes[p.axis as usize].as_ref().zip(v) else { continue };
+            let Some((axis, v)) = range_of(axes, p.axis).zip(v) else { continue };
             let c = pos2(x_of(self.plot, self.view, at), axis.y(self.plot, v));
             self.painter.circle(c, 4.0, line_color(&self.t, p.color), Stroke::new(2.0, self.t.bg_panel));
         }

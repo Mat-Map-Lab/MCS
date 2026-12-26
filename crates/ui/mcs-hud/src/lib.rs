@@ -175,7 +175,9 @@ impl Hud {
         ctx.request_repaint_after(Duration::from_secs(1));
         let mut clicked = None;
         for (i, r) in drawn {
-            let Some(p) = detail(&look.widgets[i].kind) else { continue };
+            let Some(p) = look.widgets.get(i).and_then(|w| detail(&w.kind)) else {
+                continue;
+            };
             let r = ui.interact(r.intersect(rect), ui.scope_id().with(("hud", i)), Sense::click());
             if r.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                 clicked = Some(p);

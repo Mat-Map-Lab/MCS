@@ -111,7 +111,7 @@ impl Held {
                 .samples
                 .iter()
                 .enumerate()
-                .all(|(i, a)| self.samples[i + 1..].iter().all(|b| together(&a.1, &b.1)))
+                .all(|(i, a)| self.samples.iter().skip(i + 1).all(|b| together(&a.1, &b.1)))
     }
 }
 

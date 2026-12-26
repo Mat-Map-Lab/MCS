@@ -82,11 +82,12 @@ fn row(ui: &mut Ui, height: f32, line: Color32) -> [Rect; 7] {
     ui.painter().hline(r.x_range(), r.bottom(), egui::Stroke::new(1.0, line));
     let mut right = r.right();
     let mut out = [r; 7];
-    for (i, w) in COLUMNS.iter().enumerate().rev() {
-        out[i + 1] = Rect::from_x_y_ranges(right - w..=right, r.y_range());
+    let [name, columns @ ..] = &mut out;
+    for (column, w) in columns.iter_mut().zip(COLUMNS).rev() {
+        *column = Rect::from_x_y_ranges(right - w..=right, r.y_range());
         right -= w + GAP;
     }
-    out[0] = r.with_max_x(right);
+    *name = r.with_max_x(right);
     out
 }
 
@@ -109,13 +110,13 @@ pub fn table(ui: &mut Ui, place: Option<Place>, mine: impl Fn(&LogicControl) -> 
         ONLY_ARMED,
         "The button as it looks in MCS: try its confirmation here (it does nothing)",
     ];
-    for (i, text) in ["Button", "Confirmation", "Hold", "Allow while armed", only, "Try it"].into_iter().enumerate() {
-        let g = ui.painter().layout(text.into(), theme::semibold(12.0), t.text_muted, heads[i].width());
-        let at = Align2::LEFT_CENTER.align_size_within_rect(g.size(), heads[i]).min;
+    let texts = ["Button", "Confirmation", "Hold", "Allow while armed", only, "Try it"];
+    for (i, ((text, hint), head)) in texts.into_iter().zip(hints).zip(heads).enumerate() {
+        let g = ui.painter().layout(text.into(), theme::semibold(12.0), t.text_muted, head.width());
+        let at = Align2::LEFT_CENTER.align_size_within_rect(g.size(), head).min;
         ui.painter().galley(at, g, t.text_muted);
-        if !text.is_empty() && !hints[i].is_empty() {
-            ui.interact(heads[i], ui.scope_id().with(("head", i)), egui::Sense::hover())
-                .on_hover_text(hints[i]);
+        if !text.is_empty() && !hint.is_empty() {
+            ui.interact(head, ui.scope_id().with(("head", i)), egui::Sense::hover()).on_hover_text(hint);
         }
     }
     if place.is_some() {
@@ -189,8 +190,10 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
         };
         if let Some(s) = row.ui(ui, t, style_of(c)) {
             let mut all = controls.to_vec();
-            take_style(&mut all[i], s);
-            link.set_controls(all);
+            if let Some(control) = all.get_mut(i) {
+                take_style(control, s);
+                link.set_controls(all);
+            }
         }
     }
 }
@@ -246,11 +249,11 @@ impl Row<'_> {
         if let Some(h) = hint {
             ui.painter().galley(egui::pos2(at[0].left(), below), h, t.text_muted);
         }
-        let mut cell = |i: usize, add: &mut dyn FnMut(&mut Ui)| {
-            let b = UiBuilder::new().id_salt((c.id, i)).max_rect(at[i]).layout(Layout::left_to_right(Align::Center));
+        let mut cell = |(i, place): (usize, Rect), add: &mut dyn FnMut(&mut Ui)| {
+            let b = UiBuilder::new().id_salt((c.id, i)).max_rect(place).layout(Layout::left_to_right(Align::Center));
             ui.scope_builder(b, |ui| add(ui));
         };
-        cell(1, &mut |ui| {
+        cell((1, at[1]), &mut |ui| {
             let list = egui::ComboBox::from_id_salt("mode").selected_text(s.mode.label()).width(at[1].width());
             let r = list.show_ui(ui, |ui| {
                 for m in Mode::ALL {
@@ -259,7 +262,7 @@ impl Row<'_> {
             });
             r.response.on_hover_text(s.mode.hint());
         });
-        cell(2, &mut |ui| match s.mode {
+        cell((2, at[2]), &mut |ui| match s.mode {
             Mode::Hold => {
                 // A time saved outside the list still shows.
                 let mut times: Vec<u32> = HOLD_CHOICES.into_iter().chain([s.hold_ms]).collect();
@@ -280,18 +283,18 @@ impl Row<'_> {
             _ => {}
         });
         if !c.always {
-            cell(3, &mut |ui| {
+            cell((3, at[3]), &mut |ui| {
                 ui.checkbox(&mut s.allow_armed, "").on_hover_text(ALLOW_ARMED);
             });
         }
         if c.def.only_armed {
-            cell(4, &mut |ui| {
+            cell((4, at[4]), &mut |ui| {
                 ui.checkbox(&mut s.only_armed, "").on_hover_text(ONLY_ARMED);
             });
         }
-        cell(5, &mut |ui| c.sample(ui, t, before));
+        cell((5, at[5]), &mut |ui| c.sample(ui, t, before));
         let same = before.same(c.def);
-        cell(6, &mut |ui| {
+        cell((6, at[6]), &mut |ui| {
             let hint = format!("Back to the default: {}", c.def.mode.label());
             if ui.add_enabled(!same, Button::new("Default")).on_hover_text(hint).clicked() {
                 s = c.def;

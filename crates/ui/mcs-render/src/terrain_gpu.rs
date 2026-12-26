@@ -125,8 +125,8 @@ impl GpuAltitudes {
                 0
             }
         };
-        if let Some(b) = &self.buffer {
-            gpu.queue.write_buffer(b, (from as u64 + 1) * 4, bytemuck::cast_slice(&alts[from..]));
+        if let (Some(b), Some(new)) = (&self.buffer, alts.get(from..)) {
+            gpu.queue.write_buffer(b, (from as u64 + 1) * 4, bytemuck::cast_slice(new));
         }
         self.sent = alts.len();
     }
@@ -415,7 +415,7 @@ impl TerrainGpu {
             blend: None,
             stencil: Default::default(),
         });
-        let ends = std::array::from_fn::<_, 8, _>(|i| per_instance(if i < 4 { 8 } else { 4 }, &ends[i]));
+        let ends = ends.each_ref().map(|a| per_instance(a[0].format.size(), a));
         let line = |fs, stencil, behind| {
             pipeline(Kind {
                 label: "3D lines",
@@ -579,16 +579,17 @@ impl TerrainGpu {
             grid,
             overlay: [overlay[0], overlay[1], overlay[2], turned as f32],
         };
-        let chunks = &chunks[..chunks.len().min(MAX_CHUNKS)];
+        let chunks = chunks.get(..chunks.len().min(MAX_CHUNKS)).unwrap_or_default();
         // Those of one class are drawn at once.
         let most = vehicles.len().min(MAX_VEHICLES);
-        let vehicles = &mut vehicles[..most];
+        let vehicles = vehicles.get_mut(..most).unwrap_or_default();
         vehicles.sort_by_key(|v| v.0 as u8);
         let mut models = Vec::new();
         let mut from = 0;
         for of_one in vehicles.chunk_by(|a, b| a.0 == b.0) {
+            let Some((class, _)) = of_one.first() else { continue };
             let to = from + of_one.len() as u32;
-            models.push([self.models.of(of_one[0].0), from..to]);
+            models.push([self.models.of(*class), from..to]);
             from = to;
         }
         let vehicles: Vec<VehicleInstance> = vehicles.iter().map(|v| v.1).collect();
@@ -616,7 +617,7 @@ impl TerrainGpu {
             draws.push((places.clone(), alt.clone(), segments, l.see_through()));
         }
         self.queue.write_buffer(&self.line_views, 0, &views);
-        let rays = &rays[..rays.len().min(MAX_RAYS)];
+        let rays = rays.get(..rays.len().min(MAX_RAYS)).unwrap_or_default();
         self.queue.write_buffer(&self.rays, 0, bytemuck::cast_slice(rays));
 
         let size = frame.size_px.map(|v| (v.round() as u32).max(1));

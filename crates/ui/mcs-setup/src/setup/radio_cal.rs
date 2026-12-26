@@ -27,12 +27,12 @@ pub const DIRECTION: [&str; 4] = [
 /// Give channel `ch` the stick axis `axis`: the two axes swap channels, so each keeps one. The
 /// writes that does.
 pub fn remap(map: [u8; 4], ch: u8, axis: usize) -> Vec<(String, f64)> {
-    if map[axis] == ch {
+    let Some((name, now)) = RCMAP.get(axis).zip(map.get(axis)).filter(|(_, now)| **now != ch) else {
         return Vec::new();
-    }
-    let mut writes = vec![(RCMAP[axis].to_string(), f64::from(ch))];
-    if let Some(old) = map.iter().position(|c| *c == ch) {
-        writes.push((RCMAP[old].into(), map[axis].into()));
+    };
+    let mut writes = vec![(name.to_string(), f64::from(ch))];
+    if let Some((old, _)) = RCMAP.iter().zip(map).find(|(_, c)| *c == ch) {
+        writes.push((old.to_string(), f64::from(*now)));
     }
     writes
 }
@@ -79,7 +79,7 @@ pub struct Row {
 pub fn plan(seen: &Capture, now: &[u16], channels: &[u8], map: [u8; 4], failsafe: Option<f64>) -> Vec<Row> {
     let one = |ch: u8| {
         let axis = map.iter().position(|c| *c == ch);
-        let name = axis.map_or("", |a| AXES[a]);
+        let name = axis.and_then(|a| AXES.get(a)).copied().unwrap_or_default();
         let mut warnings = Vec::new();
         let Some((lo, hi)) = seen.of(ch) else {
             if axis.is_some() {

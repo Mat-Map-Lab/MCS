@@ -8,11 +8,24 @@ use std::io::Read;
 /// entry matches, `Err` if the zip is damaged or the entry uses another compression method.
 pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(String, Vec<u8>)>, String> {
     let bad = || "damaged zip file".to_string();
-    let u16_at = |o: usize| zip.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize).ok_or_else(bad);
-    let u32_at = |o: usize| zip.get(o..o + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize).ok_or_else(bad);
+    let u16_at = |o: usize| {
+        zip.get(o..)
+            .and_then(|b| b.first_chunk())
+            .map(|b| u16::from_le_bytes(*b) as usize)
+            .ok_or_else(bad)
+    };
+    let u32_at = |o: usize| {
+        zip.get(o..)
+            .and_then(|b| b.first_chunk())
+            .map(|b| u32::from_le_bytes(*b) as usize)
+            .ok_or_else(bad)
+    };
 
     // End of central directory: last occurrence of its signature.
-    let eocd = (0..zip.len().saturating_sub(21)).rev().find(|&i| zip[i..].starts_with(b"PK\x05\x06")).ok_or_else(bad)?;
+    let eocd = (0..zip.len().saturating_sub(21))
+        .rev()
+        .find(|&i| zip.get(i..).is_some_and(|z| z.starts_with(b"PK\x05\x06")))
+        .ok_or_else(bad)?;
     let entries = u16_at(eocd + 10)?;
     let mut p = u32_at(eocd + 16)?;
     for _ in 0..entries {
@@ -45,6 +58,7 @@ pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(Str
 
 /// A zip with one deflated entry, built by hand (for tests here and in mcs-map).
 #[doc(hidden)]
+#[allow(clippy::unwrap_used)] // only tests call it
 pub fn build(name: &str, contents: &[u8]) -> Vec<u8> {
     use std::io::Write;
     let mut deflated = Vec::new();

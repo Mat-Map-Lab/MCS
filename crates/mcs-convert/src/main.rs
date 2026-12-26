@@ -78,7 +78,10 @@ fn parse_args(args: &[String]) -> Result<(Vec<String>, Opts), String> {
         only: None,
         split: false,
         kml_as: KmlAs::Overlay,
-        vehicle: QgcVehicle { family: QgcFamily::Plane, px4: false },
+        vehicle: QgcVehicle {
+            family: QgcFamily::Plane,
+            px4: false,
+        },
         strict: false,
         force: false,
         from: None,
@@ -144,7 +147,11 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
                 let data = std::fs::read(path).map_err(|e| at(e.to_string()))?;
                 let t = mcs_vehicle::mission::from_tlog(&data);
                 let none = t.mission.is_none() && t.fence.is_none() && t.rally.is_none();
-                let warn = if none { vec!["The log holds no complete mission, fence or rally point transfer.".to_string()] } else { Vec::new() };
+                let warn = if none {
+                    vec!["The log holds no complete mission, fence or rally point transfer.".to_string()]
+                } else {
+                    Vec::new()
+                };
                 (convert::join_lists([t.mission, t.fence, t.rally]), warn)
             }
         };
@@ -156,7 +163,7 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
     }
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let at = |e: String| Fail(format!("{}: {e}", path.display()), 1);
-    let looks_kml = bytes.starts_with(b"PK\x03\x04") || String::from_utf8_lossy(&bytes[..bytes.len().min(64)]).trim_start().starts_with('<');
+    let looks_kml = bytes.starts_with(b"PK\x03\x04") || String::from_utf8_lossy(bytes.get(..64).unwrap_or(&bytes)).trim_start().starts_with('<');
     if from == Some(Format::Kml) || (from.is_none() && (Format::of(path) == Some(Format::Kml) || looks_kml)) {
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         return convert::read_kml(&bytes, &name, kml_as).map_err(at);
@@ -174,7 +181,6 @@ fn create_temp(tmp: &Path) -> std::io::Result<std::fs::File> {
     std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
     open.open(tmp)
 }
-
 
 /// Write a file whole: a new file beside it, renamed over it, so a write that fails (--force over
 /// an existing plan, disk full) leaves the old file as it was.
@@ -212,7 +218,12 @@ fn write_file(path: &Path, text: &str) -> Result<(), Fail> {
 }
 
 fn run(args: &[String]) -> Result<(), Fail> {
-    let (pos, o) = parse_args(args).map_err(|e| Fail(if e.is_empty() { USAGE.into() } else { format!("{e}\n\n{USAGE}") }, if e.is_empty() { 0 } else { 1 }))?;
+    let (pos, o) = parse_args(args).map_err(|e| {
+        Fail(
+            if e.is_empty() { USAGE.into() } else { format!("{e}\n\n{USAGE}") },
+            if e.is_empty() { 0 } else { 1 },
+        )
+    })?;
     match pos.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["info", file] => {
             let (p, warn) = read(Path::new(file), o.from, o.kml_as)?;
@@ -239,7 +250,9 @@ fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
     if convert::log_kind(output).is_some() && o.to.is_none() {
         return Err(Fail(format!("{}: flight logs are read, not written", output.display()), 1));
     }
-    let to = o.to.or_else(|| Format::of(output)).ok_or_else(|| Fail(format!("{}: unknown output format (use --to)", output.display()), 1))?;
+    let to =
+        o.to.or_else(|| Format::of(output))
+            .ok_or_else(|| Fail(format!("{}: unknown output format (use --to)", output.display()), 1))?;
     // KML is written as plain text; a .kmz (zipped KML) is only read.
     if to == Format::Kml && output.extension().is_some_and(|e| e.eq_ignore_ascii_case("kmz")) {
         return Err(Fail(format!("{}: .kmz files are read, not written: write a .kml", output.display()), 1));
@@ -257,12 +270,19 @@ fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
         let Format::Waypoints(_) = to else {
             return Err(Fail("--split needs a .waypoints / .fence / .rally output".into(), 1));
         };
-        for (kind, ext) in [(MissionKind::Mission, "waypoints"), (MissionKind::Fence, "fence"), (MissionKind::Rally, "rally")] {
+        for (kind, ext) in [
+            (MissionKind::Mission, "waypoints"),
+            (MissionKind::Fence, "fence"),
+            (MissionKind::Rally, "rally"),
+        ] {
             files.push((output.with_extension(ext), convert::list_as_waypoints(&plan, kind)));
         }
-        warn.extend(convert::waypoints_losses(&plan, &[MissionKind::Mission, MissionKind::Fence, MissionKind::Rally]));
+        warn.extend(convert::waypoints_losses(
+            &plan,
+            &[MissionKind::Mission, MissionKind::Fence, MissionKind::Rally],
+        ));
     } else {
-        let (text, w) = convert::write(&plan, to, &name, o.vehicle, generator);
+        let (text, w) = convert::write(&plan, to, &name, o.vehicle, generator).map_err(|e| Fail(e, 1))?;
         warn.extend(w);
         files.push((output.to_path_buf(), text));
     }

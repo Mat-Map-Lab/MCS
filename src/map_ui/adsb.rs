@@ -368,14 +368,8 @@ pub fn paint(
     let hovered = hovered.map(|i| shown.remove(i));
     for (s, at) in shown.iter().rev().chain(&hovered) {
         let fade = if s.a.age > STALE_S { 0.45 } else { 1.0 };
-        icon(
-            p,
-            *at,
-            &d,
-            s.a.category,
-            s.a.heading.unwrap_or(0.0),
-            colors[usize::from(s.alert)].gamma_multiply(fade),
-        );
+        let color = if s.alert { colors[1] } else { colors[0] };
+        icon(p, *at, &d, s.a.category, s.a.heading.unwrap_or(0.0), color.gamma_multiply(fade));
         let mut top = at.y + half + 1.0;
         for line in label(s.a, &d, &u).lines() {
             vehicles::label(p, pos2(at.x, top), line, 11.0);

@@ -82,9 +82,10 @@ fn picture_area(t: &IMFMediaType) -> Result<RECT> {
     if unsafe { t.GetBlob(&MF_MT_MINIMUM_DISPLAY_APERTURE, &mut blob, None) }.is_err() {
         return Ok(whole);
     }
-    let short = |i: usize| i32::from(i16::from_le_bytes([blob[i], blob[i + 1]]));
-    let long = |i: usize| i32::from_le_bytes([blob[i], blob[i + 1], blob[i + 2], blob[i + 3]]);
-    let (x, y, aw, ah) = (short(2), short(6), long(8), long(12));
+    // Each offset: a fraction (u16), then the whole number.
+    let [_, _, x0, x1, _, _, y0, y1, w0, w1, w2, w3, h0, h1, h2, h3] = blob;
+    let (x, y) = (i32::from(i16::from_le_bytes([x0, x1])), i32::from(i16::from_le_bytes([y0, y1])));
+    let (aw, ah) = (i32::from_le_bytes([w0, w1, w2, w3]), i32::from_le_bytes([h0, h1, h2, h3]));
     let fits = x >= 0 && y >= 0 && aw > 0 && ah > 0 && aw <= whole.right - x && ah <= whole.bottom - y;
     Ok(if fits {
         RECT {
@@ -572,10 +573,8 @@ impl Data {
 
     pub fn memory(bytes: Vec<u8>) -> Self {
         Self::new(bytes.len() as u64, move |at, out| {
-            let rest = bytes.get(at as usize..).unwrap_or_default();
-            let n = rest.len().min(out.len());
-            out[..n].copy_from_slice(&rest[..n]);
-            Ok(n)
+            let mut rest = bytes.get(at as usize..).unwrap_or_default();
+            io::Read::read(&mut rest, out)
         })
     }
 }
@@ -593,8 +592,8 @@ impl ISequentialStream_Impl for Data_Impl {
             };
             // COM must not see a panic.
             let all = std::panic::AssertUnwindSafe(|| {
-                while done < out.len() {
-                    match read_at(*place, &mut out[done..]) {
+                while let Some(room) = out.get_mut(done..).filter(|r| !r.is_empty()) {
+                    match read_at(*place, room) {
                         Ok(0) => break,
                         Ok(n) => (done, *place) = (done + n, *place + n as u64),
                         Err(_) => return false,

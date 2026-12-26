@@ -193,15 +193,17 @@ impl JoystickConfig {
         let primary = devices.first().unwrap_or(&fallback);
         let on = |d: &PadInfo, kinds: &[AxisKind]| kinds.iter().find_map(|k| d.axis(*k)).map(|i| (d.clone(), i));
         let bind = |src: Option<(PadInfo, u8)>, target: AxisTarget, reverse: bool| {
-            src.map(|(d, i)| AxisBinding {
-                device: d.id.clone(),
-                input: i,
-                lever: d.axes[i as usize].lever,
-                target,
-                reverse,
-                expo: 0.0,
-                deadzone: 5.0,
-                range: None,
+            src.and_then(|(d, i)| {
+                Some(AxisBinding {
+                    device: d.id.clone(),
+                    input: i,
+                    lever: d.axes.get(i as usize)?.lever,
+                    target,
+                    reverse,
+                    expo: 0.0,
+                    deadzone: 5.0,
+                    range: None,
+                })
             })
         };
         let gamepad = primary.kind == PadKind::Gamepad;
@@ -314,7 +316,7 @@ impl JoystickConfig {
                     if !(1..=8).contains(&channel) {
                         return Err(format!("channel {channel}: only channels 1 to 8 can be driven"));
                     }
-                    if std::mem::replace(&mut channels[channel as usize], true) {
+                    if channels.get_mut(channel as usize).is_none_or(|driven| std::mem::replace(driven, true)) {
                         return Err(format!("channel {channel} is driven by two axes"));
                     }
                     if let Some(r) = b.range
@@ -420,9 +422,11 @@ impl JoystickConfig {
             OutputKind::ManualControl => {
                 let mut sum = [0f32; 4];
                 for b in &self.axes {
-                    if let AxisTarget::Manual { axis } = b.target {
+                    if let AxisTarget::Manual { axis } = b.target
+                        && let Some(sum) = sum.get_mut(axis as usize)
+                    {
                         let n = shape(b, axis_value(pad, b));
-                        sum[axis as usize] += if b.reverse && !b.lever { -n } else { n };
+                        *sum += if b.reverse && !b.lever { -n } else { n };
                     }
                 }
                 let s = sum.map(|v| v.clamp(-1.0, 1.0));

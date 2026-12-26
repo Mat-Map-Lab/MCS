@@ -45,12 +45,16 @@ struct Menu {
 
 impl Menu {
     fn can(&self, i: usize) -> bool {
-        self.selected || matches!(ITEMS[i].0, Item::Paste | Item::SelectAll)
+        matches!(ITEMS.get(i), Some((item, _)) if self.selected || matches!(item, Item::Paste | Item::SelectAll))
     }
 
     fn row(&self, i: usize) -> Rect {
         // The line above Select all.
-        let line = if ITEMS[i].0 == Item::SelectAll { 2.0 * PAD } else { 0.0 };
+        let line = if ITEMS.get(i).is_some_and(|x| x.0 == Item::SelectAll) {
+            2.0 * PAD
+        } else {
+            0.0
+        };
         let top = self.rect.top() + PAD + i as f32 * ROW + line;
         Rect::from_min_size(egui::pos2(self.rect.left() + PAD, top), vec2(self.rect.width() - 2.0 * PAD, ROW))
     }
@@ -153,7 +157,7 @@ pub fn feed(ctx: &Context, input: &mut RawInput) {
         rest.push(e);
     }
     input.events = rest;
-    match picked.map(|i| ITEMS[i].0) {
+    match picked.and_then(|i| ITEMS.get(i)).map(|x| x.0) {
         Some(Item::Cut) => input.events.push(Event::Cut),
         Some(Item::Copy) => input.events.push(Event::Copy),
         // The clipboard comes with the next frame.

@@ -554,17 +554,17 @@ pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
 }
 
 /// The text of a `.mission` file for `plan`; `generator` says what wrote it ("MCS 0.5.0").
-pub fn write(plan: &PlanFile, generator: &str) -> String {
+/// Err: never an empty text, which would take the place of a file.
+pub fn write(plan: &PlanFile, generator: &str) -> Result<String, String> {
     let env = Envelope {
         format: FORMAT,
         version: VERSION,
         generator,
         plan,
     };
-    // Only plain data inside: serializing can't fail.
-    let mut text = serde_json::to_string_pretty(&env).expect("a plan is plain data");
+    let mut text = serde_json::to_string_pretty(&env).map_err(|e| e.to_string())?;
     text.push('\n');
-    text
+    Ok(text)
 }
 
 #[cfg(test)]
@@ -665,8 +665,8 @@ mod tests {
     #[test]
     fn round_trips() {
         let p = sample();
-        assert_eq!(parse(&write(&p, "MCS test")).unwrap(), p);
-        assert_eq!(parse(&write(&PlanFile::default(), "MCS test")).unwrap(), PlanFile::default());
+        assert_eq!(parse(&write(&p, "MCS test").unwrap()).unwrap(), p);
+        assert_eq!(parse(&write(&PlanFile::default(), "MCS test").unwrap()).unwrap(), PlanFile::default());
     }
 
     #[test]
@@ -675,7 +675,7 @@ mod tests {
         // version must still read it (through an upgrade step) as the same plan.
         let text = include_str!("../tests/fixtures/v1.mission");
         assert_eq!(parse(text).unwrap(), sample());
-        assert_eq!(write(&sample(), "MCS test"), text.replace("\r\n", "\n"));
+        assert_eq!(write(&sample(), "MCS test").unwrap(), text.replace("\r\n", "\n"));
     }
 
     #[test]
@@ -717,7 +717,7 @@ mod tests {
             }),
         }];
         plan.mission[1].runway = Some(3);
-        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+        assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);
     }
 
     #[test]
@@ -739,7 +739,7 @@ mod tests {
             lon: 149.16,
             radius: 250.0,
         });
-        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+        assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);
     }
 
     #[test]
@@ -753,7 +753,7 @@ mod tests {
         plan.surveys[0].settings.speed = 12.0;
         plan.surveys[0].settings.drift_speed = 1.5;
         plan.surveys[0].settings.drift_dir = 90.0;
-        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+        assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);
     }
 
     #[test]
@@ -767,7 +767,7 @@ mod tests {
             tangent_entry: true,
             ..PlanRow::plain(wp(18, 3, 0.5, -35.363, 149.16, 100.0))
         });
-        let text = write(&plan, "MCS test");
+        let text = write(&plan, "MCS test").unwrap();
         assert!(text.contains("\"tangentEntry\": true") && text.contains("\"entryPoint\": true"), "{text}");
         assert_eq!(parse(&text).unwrap(), plan);
     }
@@ -778,7 +778,7 @@ mod tests {
         plan.surveys[0].settings.pattern = SurveyPattern::Racetrack;
         plan.surveys[0].settings.laps = -1;
         plan.surveys[0].settings.tangent_entry = true;
-        assert_eq!(parse(&write(&plan, "MCS test")).unwrap(), plan);
+        assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);
     }
 
     #[test]
@@ -793,7 +793,7 @@ mod tests {
             mission: m.items.iter().cloned().map(PlanRow::plain).collect(),
             ..Default::default()
         };
-        let back = parse(&write(&plan, "MCS test")).unwrap();
+        let back = parse(&write(&plan, "MCS test").unwrap()).unwrap();
         let m2 = crate::Mission {
             home: back.home.map(|r| r.item),
             items: back.mission.into_iter().map(|r| r.item).collect(),
@@ -809,7 +809,8 @@ mod tests {
                 ..Default::default()
             },
             "MCS test",
-        );
+        )
+        .unwrap();
         assert!(!text.contains("locks") && !text.contains("survey\""), "{text}");
     }
 
@@ -888,7 +889,7 @@ mod tests {
 
     #[test]
     fn opened_files_are_told_apart_by_contents() {
-        let plan = write(&sample(), "MCS test");
+        let plan = write(&sample(), "MCS test").unwrap();
         assert_eq!(parse_any(&plan).unwrap(), LoadedFile::Plan { plan: sample() });
         assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), LoadedFile::Plan { plan: sample() });
         let wpl = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t1.0\t2.0\t3.0\t1\n";
@@ -908,7 +909,8 @@ mod tests {
                 ..Default::default()
             },
             "MCS test",
-        );
+        )
+        .unwrap();
         assert!(text.contains("\"param4\": null"), "{text}");
         assert!(parse(&text).unwrap().mission[0].item.param4.is_nan());
     }

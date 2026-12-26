@@ -259,6 +259,8 @@ fn best(of: impl Iterator<Item = LosStatus> + Clone) -> LosStatus {
 
 /// The path between two samples: the best line any station has, each one's the worse of its ends.
 struct Part {
+    from: Point,
+    to: Point,
     length: f64,
     status: LosStatus,
     clear: usize,
@@ -272,7 +274,10 @@ fn length(a: &Point, b: &Point) -> f64 {
 impl Line {
     /// Each station's line to the part from sample `i` on: the worse of its ends.
     fn worse(&self, i: usize) -> impl Iterator<Item = LosStatus> + Clone + '_ {
-        self.status.iter().map(move |s| if rank(s[i]) >= rank(s[i + 1]) { s[i] } else { s[i + 1] })
+        self.status.iter().map(move |s| {
+            let (a, b) = (status_at(s, i), status_at(s, i + 1));
+            if rank(a) >= rank(b) { a } else { b }
+        })
     }
 
     /// How far on in `KINDS` the part from sample `i` on is.
@@ -284,34 +289,43 @@ impl Line {
     }
 
     fn parts(&self) -> Vec<Part> {
-        let part = |(i, w): (usize, &[Point])| {
+        let part = |(i, [from, to]): (usize, &[Point; 2])| {
             let of = self.worse(i);
             let count = |x: LosStatus| of.clone().filter(|s| *s == x).count();
             Part {
-                length: length(&w[0], &w[1]),
+                from: *from,
+                to: *to,
+                length: length(from, to),
                 status: best(of.clone()),
                 clear: count(LosStatus::Clear),
                 unknown: count(LosStatus::Unknown),
             }
         };
-        self.points.windows(2).enumerate().map(part).collect()
+        self.points.array_windows().enumerate().map(part).collect()
     }
+}
 
-    /// The stretch of the parts `from..to`.
-    fn stretch(&self, kind: Kind, parts: &[Part], from: usize, to: usize) -> Stretch {
-        let total: f64 = parts[from..to].iter().map(|p| p.length).sum();
-        let mut left = total / 2.0;
-        let mut k = from;
-        while k + 1 < to && parts[k].length < left {
-            left -= parts[k].length;
-            k += 1;
+/// One sample's status, of a station's; Unknown where it has none.
+fn status_at(of: &[LosStatus], i: usize) -> LosStatus {
+    of.get(i).copied().unwrap_or(LosStatus::Unknown)
+}
+
+/// The stretch these parts make: the first and those after it.
+fn stretch(kind: Kind, first: &Part, rest: &[Part]) -> Stretch {
+    let total = rest.iter().fold(first.length, |sum, p| sum + p.length);
+    let (mut left, mut half) = (total / 2.0, first);
+    for p in rest {
+        if half.length >= left {
+            break;
         }
-        let (a, b) = (self.points[k], self.points[k + 1]);
-        let t = if parts[k].length > 0.0 { left / parts[k].length } else { 0.0 };
-        let east = unwrap_lon(a.0.1, b.0.1) - a.0.1;
-        let mid = ((a.0.0 + (b.0.0 - a.0.0) * t, wrap_lon(a.0.1 + east * t)), a.1 + (b.1 - a.1) * t);
-        Stretch { kind, length: total, mid }
+        left -= half.length;
+        half = p;
     }
+    let (a, b) = (half.from, half.to);
+    let t = if half.length > 0.0 { left / half.length } else { 0.0 };
+    let east = unwrap_lon(a.0.1, b.0.1) - a.0.1;
+    let mid = ((a.0.0 + (b.0.0 - a.0.0) * t, wrap_lon(a.0.1 + east * t)), a.1 + (b.1 - a.1) * t);
+    Stretch { kind, length: total, mid }
 }
 
 fn find(checked: Arc<Checked>, cruise: Option<f64>) -> Found {
@@ -335,22 +349,20 @@ fn find(checked: Arc<Checked>, cruise: Option<f64>) -> Found {
             f.overlap_unknown += if could { p.length } else { 0.0 };
         }
         let kind = |p: &Part| if p.clear >= 2 { Kind::Overlap } else { Kind::Of(p.status) };
-        let mut from = 0;
         for run in parts.chunk_by(|a, b| kind(a) == kind(b)) {
-            let to = from + run.len();
-            let mut k = kind(&run[0]);
+            let [first, rest @ ..] = run else { continue };
+            let mut k = kind(first);
             if k == Kind::Overlap {
-                let s = line.stretch(k, &parts, from, to);
+                let s = stretch(k, first, rest);
                 if s.length >= m(MIN_OVERLAP_S) {
                     f.overlapped.push(s);
                 } else {
                     k = Kind::Of(LosStatus::Clear);
                 }
             }
-            f.lines.push((k, line.points[from..=to].to_vec()));
-            from = to;
+            f.lines.push((k, [first.from].into_iter().chain(run.iter().map(|p| p.to)).collect()));
         }
-        obstructions(line, &parts, m(JOIN_GAP_S), if n == 0 { m(TAKEOFF_S) } else { 0.0 }, &mut f.obstructed);
+        obstructions(&parts, m(JOIN_GAP_S), if n == 0 { m(TAKEOFF_S) } else { 0.0 }, &mut f.obstructed);
     }
     if all > 0.0 {
         f.unknown /= all;
@@ -361,14 +373,16 @@ fn find(checked: Arc<Checked>, cruise: Option<f64>) -> Found {
 
 /// A clear stretch shorter than `join` (m) between two joins them; an unknown one never does. One
 /// from the first point shorter than `takeoff` (m) is left out.
-fn obstructions(line: &Line, parts: &[Part], join: f64, takeoff: f64, out: &mut Vec<Stretch>) {
+fn obstructions(parts: &[Part], join: f64, takeoff: f64, out: &mut Vec<Stretch>) {
     /// First part, past the last obstructed one, the worst.
     type Run = (usize, usize, LosStatus);
     let mut run: Option<Run> = None;
     let mut gap = 0.0;
     let mut close = |run: &mut Option<Run>| {
-        if let Some((from, to, worst)) = run.take() {
-            let s = line.stretch(Kind::Of(worst), parts, from, to);
+        if let Some((from, to, worst)) = run.take()
+            && let Some([first, rest @ ..]) = parts.get(from..to)
+        {
+            let s = stretch(Kind::Of(worst), first, rest);
             if from > 0 || s.length >= takeoff {
                 out.push(s);
             }
@@ -434,10 +448,10 @@ impl Found {
             .filter(|p| p.0 <= best.0 + SAME)
             .max_by(|a, b| a.1.cmp(&b.1).then(b.0.total_cmp(&a.0)));
         let (n, i) = top.map(|p| p.2).or(best.1)?;
-        let line = &self.checked.lines[n];
+        let line = self.checked.lines.get(n)?;
         Some(Spot {
-            at: line.points[i],
-            status: line.status.iter().map(|s| s[i]).collect(),
+            at: *line.points.get(i)?,
+            status: line.status.iter().map(|s| status_at(s, i)).collect(),
         })
     }
 }

@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::io::{self, Read};
 use std::path::Path;
+use std::sync::LazyLock;
 
 /// A web page may keep about 10 MB; a table is about 2 MB.
 const MAX_FILE: u64 = 64 << 20;
@@ -77,7 +78,7 @@ impl Db<'_> {
         let first = r.u64()?;
         let count = r.u32()?;
         for i in 0..u64::from(count) {
-            let kind = r.take(1)?[0];
+            let kind = r.byte()?;
             let key = r.sized()?;
             let value = match kind {
                 0 => None,
@@ -91,7 +92,7 @@ impl Db<'_> {
 
     fn table(&mut self, data: &[u8]) {
         let index = data.len().checked_sub(FOOTER).and_then(|at| {
-            let mut footer = Bytes(&data[at..]);
+            let mut footer = Bytes(data.get(at..)?);
             if !footer.0.ends_with(&TABLE_MAGIC.to_le_bytes()) {
                 return None;
             }
@@ -180,7 +181,7 @@ fn records(data: &[u8]) -> (Vec<Vec<u8>>, bool) {
             let mut next = || {
                 let sum = unmask(r.take(4)?)?;
                 let size = usize::from(u16::from_le_bytes(*r.take(2)?.first_chunk()?));
-                let kind = r.take(1)?[0];
+                let kind = r.byte()?;
                 Some((sum, kind, r.take(size)?))
             };
             let Some((sum, kind, part)) = next() else {
@@ -219,6 +220,12 @@ impl<'a> Bytes<'a> {
         Some(a)
     }
 
+    fn byte(&mut self) -> Option<u8> {
+        let (a, b) = self.0.split_first()?;
+        self.0 = b;
+        Some(*a)
+    }
+
     fn u32(&mut self) -> Option<u32> {
         Some(u32::from_le_bytes(*self.take(4)?.first_chunk()?))
     }
@@ -230,7 +237,7 @@ impl<'a> Bytes<'a> {
     fn varint(&mut self) -> Option<u64> {
         let mut v = 0;
         for i in 0..10 {
-            let b = self.take(1)?[0];
+            let b = self.byte()?;
             v |= u64::from(b & 0x7f) << (7 * i);
             if b < 0x80 {
                 return Some(v);
@@ -257,28 +264,16 @@ impl<'a> Bytes<'a> {
 
 // --------------------------------------------------------------------------------------- checksums
 
-const fn crc_table() -> [u32; 256] {
-    let mut t = [0; 256];
-    let mut i = 0;
-    while i < 256 {
-        let (mut c, mut bit) = (i as u32, 0);
-        while bit < 8 {
-            c = if c & 1 == 1 { (c >> 1) ^ 0x82f6_3b78 } else { c >> 1 };
-            bit += 1;
-        }
-        t[i] = c;
-        i += 1;
-    }
-    t
+fn crc_table() -> [u32; 256] {
+    let bit = |c: u32, _| if c & 1 == 1 { (c >> 1) ^ 0x82f6_3b78 } else { c >> 1 };
+    std::array::from_fn(|i| (0..8).fold(i as u32, bit))
 }
 
 fn crc32c(parts: &[&[u8]]) -> u32 {
-    static TABLE: [u32; 256] = crc_table();
-    !parts
-        .iter()
-        .copied()
-        .flatten()
-        .fold(!0, |c, b| (c >> 8) ^ TABLE[((c ^ u32::from(*b)) & 0xff) as usize])
+    static TABLE: LazyLock<[u32; 256]> = LazyLock::new(crc_table);
+    let table = &*TABLE;
+    let of = |byte: u32| table.get(byte as usize).copied().unwrap_or_default();
+    !parts.iter().copied().flatten().fold(!0, |c, b| (c >> 8) ^ of((c ^ u32::from(*b)) & 0xff))
 }
 
 /// As stored: turned round and moved, so that a sum of sums isn't taken.
@@ -294,7 +289,7 @@ fn unsnap(data: &[u8]) -> Option<Vec<u8>> {
     let size = r.size().filter(|s| *s as u64 <= MAX_FILE)?;
     let mut out: Vec<u8> = Vec::new();
     while !r.0.is_empty() {
-        let tag = usize::from(r.take(1)?[0]);
+        let tag = usize::from(r.byte()?);
         let mut number = |bytes: usize| Some(r.take(bytes)?.iter().rev().fold(0_usize, |n, b| n << 8 | usize::from(*b)));
         let (len, back) = match tag & 3 {
             0 => {
@@ -316,7 +311,8 @@ fn unsnap(data: &[u8]) -> Option<Vec<u8>> {
         }
         // It may run into what it writes.
         for i in from..from + len {
-            out.push(out[i]);
+            let b = *out.get(i)?;
+            out.push(b);
         }
     }
     (out.len() == size).then_some(out)

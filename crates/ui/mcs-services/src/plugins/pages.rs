@@ -75,7 +75,7 @@ pub fn open(host: &Arc<Host>, id: &str, which: Which, theme: Value) -> Result<()
         let started = Pages::start(folders, &first, move |m| hear(&to, &name, m));
         all.insert(id.into(), started.map_err(|e| format!("{} can't show its pages: {e}", m.name))?);
     }
-    let pages = &all[id];
+    let pages = all.get(id).ok_or_else(|| format!("{} can't show its pages", m.name))?;
     let url = match which {
         Which::Page => page.map(|p| pages.page_url(&p.1)),
         Which::Result => run.map(|r| pages.run_url(&r.1)),

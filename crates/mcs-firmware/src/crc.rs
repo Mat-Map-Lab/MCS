@@ -6,14 +6,16 @@
 const fn table() -> [u32; 256] {
     let mut t = [0u32; 256];
     let mut i = 0;
-    while i < 256 {
-        let mut c = i as u32;
+    let mut left = t.as_mut_slice();
+    while let [slot, after @ ..] = left {
+        let mut c = i;
         let mut k = 0;
         while k < 8 {
             c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
             k += 1;
         }
-        t[i] = c;
+        *slot = c;
+        left = after;
         i += 1;
     }
     t
@@ -22,25 +24,23 @@ const fn table() -> [u32; 256] {
 static TABLE: [u32; 256] = table();
 
 /// Continues `state` over `bytes`.
-pub fn update(mut state: u32, bytes: &[u8]) -> u32 {
-    for &b in bytes {
-        state = TABLE[((state ^ b as u32) & 0xff) as usize] ^ (state >> 8);
-    }
-    state
+pub fn update(state: u32, bytes: &[u8]) -> u32 {
+    over(state, bytes.iter().copied())
+}
+
+fn over(state: u32, bytes: impl Iterator<Item = u8>) -> u32 {
+    bytes.fold(state, |state, b| {
+        let [low, ..] = state.to_le_bytes();
+        // The table has an entry for every byte.
+        TABLE.get(usize::from(low ^ b)).copied().unwrap_or_default() ^ (state >> 8)
+    })
 }
 
 /// What the bootloader reports after `image` was written: the CRC over the whole flash area of
 /// `flash_size` bytes, the image followed by erased flash (0xFF).
 pub fn flash_crc(image: &[u8], flash_size: usize) -> u32 {
-    let mut state = update(0, image);
-    let pad = [0xFFu8; 256];
-    let mut left = flash_size.saturating_sub(image.len());
-    while left > 0 {
-        let n = left.min(pad.len());
-        state = update(state, &pad[..n]);
-        left -= n;
-    }
-    state
+    let erased = std::iter::repeat_n(0xFF, flash_size.saturating_sub(image.len()));
+    over(update(0, image), erased)
 }
 
 #[cfg(test)]

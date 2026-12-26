@@ -140,7 +140,7 @@ fn page_sizes(layout: &str) -> Option<Vec<u32>> {
     for part in layout.split(',') {
         let (count, size) = part.split_once('*')?;
         let (size, suffix) = size.split_at_checked(size.len().checked_sub(2)?)?;
-        let multiplier = match suffix.as_bytes()[0] {
+        let multiplier = match suffix.as_bytes().first()? {
             b'K' => 1024,
             b'M' => 1024 * 1024,
             b' ' => 1,
@@ -172,9 +172,9 @@ pub fn check_image(image: &[u8]) -> Result<(), String> {
     if image.starts_with(b"{") {
         return Err("This is a firmware file (.apj / .px4); a bootloader is the board's _bl.bin file.".into());
     }
-    if image.len() < 8 {
+    let Some(&[s0, s1, s2, s3, r0, r1, r2, r3]) = image.first_chunk() else {
         return Err("This file is too short to be a bootloader.".into());
-    }
+    };
     if image.len() > MAX_BOOTLOADER {
         return Err(format!(
             "This file ({} KiB) is larger than any bootloader ({} KiB at most): it looks like a firmware image. Choose the board's _bl.bin file.",
@@ -182,8 +182,7 @@ pub fn check_image(image: &[u8]) -> Result<(), String> {
             MAX_BOOTLOADER / 1024
         ));
     }
-    let word = |i: usize| u32::from_le_bytes([image[i], image[i + 1], image[i + 2], image[i + 3]]);
-    let (sp, reset) = (word(0), word(4));
+    let (sp, reset) = (u32::from_le_bytes([s0, s1, s2, s3]), u32::from_le_bytes([r0, r1, r2, r3]));
     // Cortex-M: the initial stack pointer is word aligned and points into on-chip RAM (STM32
     // CCM at 0x1000_0000, SRAM / TCM / AXI RAM below 0x4000_0000).
     if sp % 4 != 0 || !(0x1000_0000..=0x4000_0000).contains(&sp) {
@@ -229,14 +228,14 @@ struct Dfu<'a> {
 impl Dfu<'_> {
     fn get_status(&mut self) -> Result<GetStatus, String> {
         let b = self.usb.control_in(DFU_GETSTATUS, 0, 6)?;
-        if b.len() < 6 {
+        let Some(&[status, poll0, poll1, poll2, state, _]) = b.first_chunk() else {
             return Err(format!("The chip's status was too short ({} bytes)", b.len()));
-        }
-        let poll = u64::from(b[1]) | u64::from(b[2]) << 8 | u64::from(b[3]) << 16;
+        };
+        let poll = u64::from(u32::from_le_bytes([poll0, poll1, poll2, 0]));
         Ok(GetStatus {
-            status: Status::from(b[0]),
+            status: Status::from(status),
             poll: Duration::from_millis(poll).min(MAX_POLL),
-            state: State::from(b[4]),
+            state: State::from(state),
         })
     }
 

@@ -30,8 +30,9 @@ pub fn tree(names: &[&str]) -> Node {
 fn under(names: &[&str], from: usize) -> Vec<Node> {
     let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for n in names {
-        if let Some(i) = n[from..].find('_') {
-            groups.entry(&n[..=from + i]).or_default().push(n);
+        let end = n.get(from..).and_then(|rest| rest.find('_'));
+        if let Some(prefix) = end.and_then(|i| n.get(..=from + i)) {
+            groups.entry(prefix).or_default().push(n);
         }
     }
     let groups = groups.into_iter().filter(|(_, g)| g.len() > 1);

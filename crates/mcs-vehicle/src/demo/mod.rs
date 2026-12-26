@@ -291,8 +291,10 @@ impl Demo {
         let g = 1000.0 / roll.cos();
         let imu = |off: f64| {
             let acc = [1000.0 * pitch.sin(), 0.0, -g * pitch.cos()];
-            let a: [i16; 3] = std::array::from_fn(|i| (acc[i] + off + 30.0 * shake(1.0 + i as f64 * 0.3 + off)) as i16);
-            let r: [i16; 3] = std::array::from_fn(|i| (gyro[i] * 1000.0 + off + 8.0 * shake(0.7 + i as f64 * 0.2 + off)) as i16);
+            let a = |v: f64, i: f64| (v + off + 30.0 * shake(1.0 + i * 0.3 + off)) as i16;
+            let r = |v: f64, i: f64| (v * 1000.0 + off + 8.0 * shake(0.7 + i * 0.2 + off)) as i16;
+            let a = [a(acc[0], 0.0), a(acc[1], 1.0), a(acc[2], 2.0)];
+            let r = [r(gyro[0], 0.0), r(gyro[1], 1.0), r(gyro[2], 2.0)];
             (a, r)
         };
         let ((a, r), (a2, r2)) = (imu(0.0), imu(2.0));

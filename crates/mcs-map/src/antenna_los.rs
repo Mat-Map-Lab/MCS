@@ -320,14 +320,13 @@ pub fn resample(paths: &[Vec<(f64, f64, f64)>]) -> Vec<Vec<(f64, f64, f64)>> {
         let (e, n) = east_north((a.0, a.1), (b.0, b.1));
         e.hypot(n)
     };
-    let total: f64 = paths.iter().flat_map(|p| p.windows(2).map(|w| len(&w[0], &w[1]))).sum();
+    let total: f64 = paths.iter().flat_map(|p| p.array_windows().map(|[a, b]| len(a, b))).sum();
     let step = PATH_STEP_M.max(total / PATH_MAX_SAMPLES as f64);
     paths
         .iter()
         .map(|p| {
             let mut out = Vec::new();
-            for w in p.windows(2) {
-                let (a, b) = (w[0], w[1]);
+            for &[a, b] in p.array_windows() {
                 // Less a millimeter: 1000 m at 50 m is 20 pieces, not 21 from rounding.
                 let n = (((len(&a, &b) - 1e-3) / step).ceil() as usize).max(1);
                 let dlon = wrap180(b.1 - a.1);

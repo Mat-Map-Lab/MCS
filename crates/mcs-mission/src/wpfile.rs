@@ -23,11 +23,12 @@ pub fn parse(text: &str) -> Result<Mission, String> {
     for (i, line) in lines.enumerate() {
         let n = i + 2; // human line number
         let cols: Vec<&str> = line.split_whitespace().collect();
+        let col = |c: usize| cols.get(c).copied().unwrap_or_default();
         if cols.len() < 12 {
             return Err(format!("line {n}: expected 12 columns, found {}", cols.len()));
         }
-        let int = |c: usize| cols[c].parse::<i64>().map_err(|_| format!("line {n}: bad number '{}'", cols[c]));
-        let num = |c: usize| cols[c].parse::<f64>().map_err(|_| format!("line {n}: bad number '{}'", cols[c]));
+        let int = |c: usize| col(c).parse::<i64>().map_err(|_| format!("line {n}: bad number '{}'", col(c)));
+        let num = |c: usize| col(c).parse::<f64>().map_err(|_| format!("line {n}: bad number '{}'", col(c)));
         let seq = int(0)?;
         let item = MissionItem {
             command: u16::try_from(int(3)?).map_err(|_| format!("line {n}: bad command"))?,
@@ -54,10 +55,7 @@ pub fn write(mission: &Mission) -> String {
     let mut out = String::from(HEADER);
     out.push_str("\r\n");
     match &mission.home {
-        Some(h) => out.push_str(&format!(
-            "0\t1\t0\t16\t0\t0\t0\t0\t{:.7}\t{:.7}\t{:.6}\t1\r\n",
-            h.x, h.y, h.z
-        )),
+        Some(h) => out.push_str(&format!("0\t1\t0\t16\t0\t0\t0\t0\t{:.7}\t{:.7}\t{:.6}\t1\r\n", h.x, h.y, h.z)),
         None => out.push_str("0\t1\t0\t16\t0\t0\t0\t0\t0\t0\t0\t1\r\n"),
     }
     for (i, it) in mission.items.iter().enumerate() {

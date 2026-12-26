@@ -467,7 +467,7 @@ impl Logs {
             .id_salt("vehicle logs")
             .auto_shrink(false)
             .show_rows(ui, ROW, logs.len(), |ui, range| {
-                for l in &logs[range] {
+                for l in logs.get(range).unwrap_or_default() {
                     let (r, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
                     let empty = l.size == 0;
                     let color = if empty { t.text_muted } else { t.text };

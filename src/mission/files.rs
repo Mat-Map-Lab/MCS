@@ -109,9 +109,9 @@ impl Save {
             mcs_util::file::write_synced(path, text.as_bytes()).map_err(|e| format!("{name}: {e}"))
         };
         let (text, warnings) = match self {
-            Self::Plan => whole(Format::Mission),
-            Self::Qgc => whole(Format::Qgc),
-            Self::Kml => whole(Format::Kml),
+            Self::Plan => whole(Format::Mission)?,
+            Self::Qgc => whole(Format::Qgc)?,
+            Self::Kml => whole(Format::Kml)?,
             Self::List(k) => (convert::list_as_waypoints(plan, k), convert::waypoints_losses(plan, &[k])),
             Self::Set => {
                 for (k, path) in KINDS.into_iter().zip(self.paths(path)) {
@@ -165,21 +165,23 @@ pub fn open(plan: &mut Plan, path: &Path, file: LoadedFile) -> (String, Vec<Stri
 /// Mission Planner saves missions, fences and rally points in one format: each kind found replaces
 /// that list, and the panel shows the first of them.
 fn lists(plan: &mut Plan, m: Mission, count: &dyn Fn(usize, usize, usize) -> String) -> String {
-    let all = KINDS.map(|k| items(&m, k));
-    let mut targets: Vec<usize> = (0..3).filter(|i| !all[*i].is_empty()).collect();
-    let what = count(all[0].len(), all[1].len(), all[2].len());
+    let all = KINDS.map(|k| (k, items(&m, k)));
+    let mut targets: Vec<MissionKind> = all.iter().filter(|l| !l.1.is_empty()).map(|l| l.0).collect();
+    let what = count(all[0].1.len(), all[1].1.len(), all[2].1.len());
     if targets.is_empty() {
         // An empty file (or only home) clears the list shown.
-        targets = vec![KINDS.iter().position(|k| *k == plan.active()).unwrap_or(0)];
+        targets = vec![plan.active()];
     }
-    let shown = plan.mode().list().and_then(|k| KINDS.iter().position(|x| *x == k));
-    for (i, items) in all.into_iter().enumerate().filter(|(i, _)| targets.contains(i)) {
+    let shown = plan.mode().list();
+    for (k, items) in all.into_iter().filter(|l| targets.contains(&l.0)) {
         // The home line of a fence or rally file is Mission Planner's home: the mission keeps its own.
-        let home = m.home.clone().filter(|_| i == 0);
-        plan.replace(KINDS[i], Mission { home, items });
+        let home = m.home.clone().filter(|_| k == MissionKind::Mission);
+        plan.replace(k, Mission { home, items });
     }
-    if !shown.is_some_and(|s| targets.contains(&s)) {
-        plan.set_mode(Mode::from(KINDS[targets[0]]));
+    if !shown.is_some_and(|s| targets.contains(&s))
+        && let Some(first) = targets.first()
+    {
+        plan.set_mode(Mode::from(*first));
     }
     plan.fit = Some(Vec::new());
     what
@@ -189,11 +191,11 @@ fn lists(plan: &mut Plan, m: Mission, count: &dyn Fn(usize, usize, usize) -> Str
 pub fn describe(shapes: &[Shape]) -> String {
     let mut n = [0usize; 3];
     for s in shapes {
-        n[match s {
-            Shape::Polygon { .. } => 0,
-            Shape::Line { .. } => 1,
-            Shape::Point { .. } => 2,
-        }] += 1;
+        *match s {
+            Shape::Polygon { .. } => &mut n[0],
+            Shape::Line { .. } => &mut n[1],
+            Shape::Point { .. } => &mut n[2],
+        } += 1;
     }
     let parts = [
         (n[0], plural(n[0], "polygon", "polygons")),

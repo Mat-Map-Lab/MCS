@@ -12,7 +12,7 @@
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -70,21 +70,18 @@ pub fn parse_slcan(line: &str) -> Option<CanFrame> {
         'd' | 'b' => (3, true),
         _ => return None,
     };
-    let rest = &line[1..];
-    if rest.len() < id_len + 1 {
-        return None;
-    }
-    let id = u32::from_str_radix(&rest[..id_len], 16).ok()?;
-    let dlc = u8::from_str_radix(&rest[id_len..id_len + 1], 16).ok()?;
+    // Damaged bytes come as characters of several bytes: a place in the middle of one is no frame.
+    let rest = chars.as_str();
+    let id = u32::from_str_radix(rest.get(..id_len)?, 16).ok()?;
+    let dlc = u8::from_str_radix(rest.get(id_len..id_len + 1)?, 16).ok()?;
     let n = dlc_to_len(dlc);
     if !fd && n > 8 {
         return None;
     }
     let hex = rest.get(id_len + 1..id_len + 1 + 2 * n)?;
     let data = (0..n)
-        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16))
-        .collect::<Result<Vec<u8>, _>>()
-        .ok()?;
+        .map(|i| u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16).ok())
+        .collect::<Option<Vec<u8>>>()?;
     Some(CanFrame { id, data, fd })
 }
 
@@ -130,12 +127,16 @@ impl CanPort for Slcan {
     fn send(&self, f: &CanFrame) -> Result<(), String> {
         let mut line = slcan_line(f);
         line.push('\r');
-        self.port.lock().unwrap().write_all(line.as_bytes()).map_err(|e| e.to_string())
+        self.port
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .write_all(line.as_bytes())
+            .map_err(|e| e.to_string())
     }
 
     fn recv(&self, timeout: Duration) -> Result<Option<CanFrame>, String> {
         let until = Instant::now() + timeout;
-        let mut g = self.rx.lock().unwrap();
+        let mut g = self.rx.lock().unwrap_or_else(PoisonError::into_inner);
         let (port, buf) = &mut *g;
         loop {
             // A complete line already buffered?
@@ -154,7 +155,7 @@ impl CanPort for Slcan {
             let mut chunk = [0u8; 512];
             match port.read(&mut chunk) {
                 Ok(0) => {}
-                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                Ok(n) => buf.extend(chunk.iter().take(n)),
                 Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {}
                 Err(e) => return Err(e.to_string()),
             }
@@ -166,7 +167,7 @@ impl CanPort for Slcan {
 
     fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
-        let mut p = self.port.lock().unwrap();
+        let mut p = self.port.lock().unwrap_or_else(PoisonError::into_inner);
         let _ = p.write_all(b"C\r");
         let _ = p.flush();
     }
@@ -288,7 +289,9 @@ impl MavCan {
         let chunks: Vec<&[u16]> = if ids.is_empty() { vec![&[][..]] } else { ids.chunks(16).collect() };
         for (i, c) in chunks.iter().enumerate() {
             let mut arr = [0u16; 16];
-            arr[..c.len()].copy_from_slice(c);
+            for (to, id) in arr.iter_mut().zip(c.iter()) {
+                *to = *id;
+            }
             let msg = MavMessage::CAN_FILTER_MODIFY(apm::CAN_FILTER_MODIFY_DATA {
                 ids: arr,
                 target_system: self.sysid,
@@ -310,9 +313,14 @@ impl MavCan {
 impl CanPort for MavCan {
     fn send(&self, f: &CanFrame) -> Result<(), String> {
         let id = (f.id & 0x1FFF_FFFF) | 0x8000_0000;
+        if f.data.len() > 64 {
+            return Err(format!("a CAN frame holds 64 bytes, not {}", f.data.len()));
+        }
         let msg = if f.data.len() > 8 {
             let mut data = [0u8; 64];
-            data[..f.data.len()].copy_from_slice(&f.data);
+            for (to, from) in data.iter_mut().zip(&f.data) {
+                *to = *from;
+            }
             MavMessage::CANFD_FRAME(apm::CANFD_FRAME_DATA {
                 id,
                 target_system: self.sysid,
@@ -323,7 +331,9 @@ impl CanPort for MavCan {
             })
         } else {
             let mut data = [0u8; 8];
-            data[..f.data.len()].copy_from_slice(&f.data);
+            for (to, from) in data.iter_mut().zip(&f.data) {
+                *to = *from;
+            }
             MavMessage::CAN_FRAME(apm::CAN_FRAME_DATA {
                 id,
                 target_system: self.sysid,
@@ -340,16 +350,16 @@ impl CanPort for MavCan {
         if self.hub.link_id() != self.link {
             return Err("the MAVLink connection closed".into());
         }
-        let got = self.sub.lock().unwrap().recv_timeout(timeout);
+        let got = self.sub.lock().unwrap_or_else(PoisonError::into_inner).recv_timeout(timeout);
         Ok(match got {
             Some((_, MavMessage::CAN_FRAME(f))) => Some(CanFrame {
                 id: f.id & 0x1FFF_FFFF,
-                data: f.data[..(f.len as usize).min(8)].to_vec(),
+                data: f.data.iter().copied().take(f.len as usize).collect(),
                 fd: false,
             }),
             Some((_, MavMessage::CANFD_FRAME(f))) => Some(CanFrame {
                 id: f.id & 0x1FFF_FFFF,
-                data: f.data[..(f.len as usize).min(64)].to_vec(),
+                data: f.data.iter().copied().take(f.len as usize).collect(),
                 fd: true,
             }),
             _ => None,
@@ -358,7 +368,7 @@ impl CanPort for MavCan {
 
     fn close(&self) {
         self.stop.store(true, Ordering::Relaxed);
-        if let Some(t) = self.keepalive.lock().unwrap().take() {
+        if let Some(t) = self.keepalive.lock().unwrap_or_else(PoisonError::into_inner).take() {
             let _ = t.join();
         }
         if self.hub.link_id() == self.link {
@@ -390,17 +400,18 @@ pub fn mcast_encode(f: &CanFrame) -> Vec<u8> {
 
 /// The frame in a multicast packet (None: not one, or damaged).
 pub fn mcast_decode(p: &[u8]) -> Option<CanFrame> {
-    if p.len() < 10 || u16::from_le_bytes([p[0], p[1]]) != MCAST_MAGIC {
+    let &[m0, m1, crc0, crc1, flags0, flags1, id0, id1, id2, id3] = p.first_chunk()?;
+    if u16::from_le_bytes([m0, m1]) != MCAST_MAGIC {
         return None;
     }
-    if u16::from_le_bytes([p[2], p[3]]) != crc16(0xFFFF, &p[4..]) {
+    if u16::from_le_bytes([crc0, crc1]) != crc16(0xFFFF, p.get(4..)?) {
         return None;
     }
-    let flags = u16::from_le_bytes([p[4], p[5]]);
-    let id = u32::from_le_bytes([p[6], p[7], p[8], p[9]]);
+    let flags = u16::from_le_bytes([flags0, flags1]);
+    let id = u32::from_le_bytes([id0, id1, id2, id3]);
     Some(CanFrame {
         id: id & 0x1FFF_FFFF,
-        data: p[10..].to_vec(),
+        data: p.get(10..)?.to_vec(),
         fd: flags & MCAST_FLAG_CANFD != 0,
     })
 }
@@ -448,7 +459,7 @@ impl CanPort for Mcast {
             .map_err(|e| e.to_string())?;
         let mut buf = [0u8; 128];
         match self.sock.recv_from(&mut buf) {
-            Ok((n, _)) => Ok(mcast_decode(&buf[..n])),
+            Ok((n, _)) => Ok(buf.get(..n).and_then(mcast_decode)),
             Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
@@ -480,10 +491,14 @@ pub fn loopback_pair() -> (Loopback, Loopback) {
 
 impl CanPort for Loopback {
     fn send(&self, f: &CanFrame) -> Result<(), String> {
-        self.tx.lock().unwrap().send(f.clone()).map_err(|_| "closed".to_string())
+        self.tx
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .send(f.clone())
+            .map_err(|_| "closed".to_string())
     }
     fn recv(&self, timeout: Duration) -> Result<Option<CanFrame>, String> {
-        match self.rx.lock().unwrap().recv_timeout(timeout) {
+        match self.rx.lock().unwrap_or_else(PoisonError::into_inner).recv_timeout(timeout) {
             Ok(f) => Ok(Some(f)),
             Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
             Err(mpsc::RecvTimeoutError::Disconnected) => Err("closed".into()),
@@ -516,6 +531,9 @@ mod tests {
             })
         );
         assert_eq!(parse_slcan("z"), None);
+        // Bytes damaged on the way, as they come out of the text conversion.
+        assert_eq!(parse_slcan(&String::from_utf8_lossy(b"t1\xff\xff2AABB")), None);
+        assert_eq!(parse_slcan(&String::from_utf8_lossy(b"t1232A\xffBB0")), None);
         assert_eq!(parse_slcan("T1E0AF9FE8000000"), None);
         let fd = CanFrame {
             id: 5,

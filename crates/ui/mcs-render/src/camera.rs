@@ -54,13 +54,14 @@ impl Camera {
             // The short way round from the first, across the antimeridian too.
             let dx = p[0] - first[0];
             let p = [first[0] + dx - dx.round(), p[1]];
-            for i in 0..2 {
-                (lo[i], hi[i]) = (lo[i].min(p[i]), hi[i].max(p[i]));
+            for ((lo, hi), p) in lo.iter_mut().zip(&mut hi).zip(p) {
+                (*lo, *hi) = (lo.min(p), hi.max(p));
             }
         }
-        let zoom = |i: usize| (size_px[i] * 0.8 / (hi[i] - lo[i]).max(1e-9) / TILE_PX).log2();
+        let zoom = |px: f64, size: f64| (px * 0.8 / size.max(1e-9) / TILE_PX).log2();
         // One point, or a few close ones: not nearer than a field.
-        self.zoom = zoom(0).min(zoom(1)).clamp(MIN_ZOOM, 17.0);
+        let zoom = zoom(size_px[0], hi[0] - lo[0]).min(zoom(size_px[1], hi[1] - lo[1]));
+        self.zoom = zoom.clamp(MIN_ZOOM, 17.0);
         self.x = ((lo[0] + hi[0]) / 2.0).rem_euclid(1.0);
         self.y = (lo[1] + hi[1]) / 2.0;
     }

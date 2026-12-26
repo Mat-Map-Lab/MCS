@@ -120,7 +120,11 @@ impl Inspector {
         // Classic 8-bit system ids only, as the hub.
         let Ok(sysid) = u8::try_from(h.system_id) else { return };
         let size = wire_size(m) as u16;
-        let key = InspectorKey { sysid, compid: h.component_id, id: m.message_id() };
+        let key = InspectorKey {
+            sysid,
+            compid: h.component_id,
+            id: m.message_id(),
+        };
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if let MavMessage::HEARTBEAT(hb) = m {
             state.types.insert((sysid, h.component_id), hb.mavtype);
@@ -139,7 +143,15 @@ impl Inspector {
                 }
             }
             None => {
-                state.entries.insert(key, Entry { last: m.clone(), last_at: now, count: 1, arrivals: VecDeque::from([(now, size)]) });
+                state.entries.insert(
+                    key,
+                    Entry {
+                        last: m.clone(),
+                        last_at: now,
+                        count: 1,
+                        arrivals: VecDeque::from([(now, size)]),
+                    },
+                );
             }
         }
     }
@@ -182,7 +194,9 @@ impl Inspector {
             (messages, opened, components)
         };
         for (i, m) in opened {
-            messages[i].fields = Some(fields(&m));
+            if let Some(row) = messages.get_mut(i) {
+                row.fields = Some(fields(&m));
+            }
         }
         messages.sort_by(|a, b| (a.key.sysid, a.key.compid, &a.name).cmp(&(b.key.sysid, b.key.compid, &b.name)));
         InspectorSnapshot { components, messages }
@@ -212,7 +226,9 @@ fn component(sysid: u8, compid: u8, mav_type: Option<&MavType>) -> InspectorComp
 /// Messages and bytes per second over the arrivals of the last [`RATE_WINDOW`].
 fn rates(arrivals: &VecDeque<(Instant, u16)>, now: Instant) -> (f32, f32) {
     let recent: Vec<_> = arrivals.iter().filter(|(t, _)| now.saturating_duration_since(*t) <= RATE_WINDOW).collect();
-    let (Some(first), Some(last)) = (recent.first(), recent.last()) else { return (0.0, 0.0) };
+    let (Some(first), Some(last)) = (recent.first(), recent.last()) else {
+        return (0.0, 0.0);
+    };
     // Between the first and the last arrival (n - 1 intervals), so a steady 1 Hz reads 1.0; a
     // single one in the window counts over the whole window.
     let span = last.0.duration_since(first.0).as_secs_f32();
@@ -262,11 +278,20 @@ mod tests {
     use mavlink::dialects::ardupilotmega as apm;
 
     fn header(sysid: u32, compid: u8) -> MavHeader {
-        MavHeader { system_id: sysid, component_id: compid, sequence: 0 }
+        MavHeader {
+            system_id: sysid,
+            component_id: compid,
+            sequence: 0,
+        }
     }
 
     fn attitude(roll: f32) -> MavMessage {
-        MavMessage::ATTITUDE(apm::ATTITUDE_DATA { time_boot_ms: 87894, roll, pitch: 0.04436675, ..Default::default() })
+        MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
+            time_boot_ms: 87894,
+            roll,
+            pitch: 0.04436675,
+            ..Default::default()
+        })
     }
 
     fn heartbeat(mavtype: MavType) -> MavMessage {
@@ -332,12 +357,24 @@ mod tests {
 
     #[test]
     fn text_and_arrays() {
-        let st = MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { text: "PreArm: hello".into(), ..Default::default() });
+        let st = MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+            text: "PreArm: hello".into(),
+            ..Default::default()
+        });
         let f = fields(&st);
         assert_eq!(f.iter().find(|f| f.name == "text").map(|f| f.value.as_str()), Some("PreArm: hello"));
-        assert_eq!(f.iter().find(|f| f.name == "severity").map(|f| f.value.as_str()), Some("MAV_SEVERITY_EMERGENCY"));
-        let q = MavMessage::ATTITUDE_QUATERNION(apm::ATTITUDE_QUATERNION_DATA { repr_offset_q: [1.0, 0.5, 0.0, 0.0], ..Default::default() });
-        assert_eq!(fields(&q).iter().find(|f| f.name == "repr_offset_q").map(|f| f.value.as_str()), Some("[1.0, 0.5, 0.0, 0.0]"));
+        assert_eq!(
+            f.iter().find(|f| f.name == "severity").map(|f| f.value.as_str()),
+            Some("MAV_SEVERITY_EMERGENCY")
+        );
+        let q = MavMessage::ATTITUDE_QUATERNION(apm::ATTITUDE_QUATERNION_DATA {
+            repr_offset_q: [1.0, 0.5, 0.0, 0.0],
+            ..Default::default()
+        });
+        assert_eq!(
+            fields(&q).iter().find(|f| f.name == "repr_offset_q").map(|f| f.value.as_str()),
+            Some("[1.0, 0.5, 0.0, 0.0]")
+        );
     }
 
     #[test]
@@ -355,11 +392,19 @@ mod tests {
         let ids: Vec<_> = snap.components.iter().map(|c| (c.sysid, c.compid)).collect();
         assert_eq!(ids, [(1, 1), (1, 154), (2, 1), (255, 190)]);
         let c = &snap.components[0];
-        assert_eq!((c.component.as_deref(), c.mav_type.as_deref(), c.gcs, c.ours), (Some("AUTOPILOT1"), Some("QUADROTOR"), false, false));
+        assert_eq!(
+            (c.component.as_deref(), c.mav_type.as_deref(), c.gcs, c.ours),
+            (Some("AUTOPILOT1"), Some("QUADROTOR"), false, false)
+        );
         assert_eq!(snap.components[1].component.as_deref(), Some("GIMBAL"));
         assert!(snap.components[2].gcs && !snap.components[2].ours);
         assert!(snap.components[3].gcs && snap.components[3].ours);
-        let names: Vec<_> = snap.messages.iter().filter(|m| m.key.sysid == 1 && m.key.compid == 1).map(|m| m.name.as_str()).collect();
+        let names: Vec<_> = snap
+            .messages
+            .iter()
+            .filter(|m| m.key.sysid == 1 && m.key.compid == 1)
+            .map(|m| m.name.as_str())
+            .collect();
         assert_eq!(names, ["ATTITUDE", "HEARTBEAT"]);
 
         insp.clear();

@@ -260,7 +260,7 @@ impl Core {
         }
         let out = active.config.output(&self.latest);
         self.last_output = Some(out);
-        let active = self.active.as_mut().expect("checked above");
+        let Some(active) = self.active.as_mut() else { return events };
         if active.last_send.is_none_or(|t| now.duration_since(t) >= SEND_PERIOD) {
             active.last_send = Some(now);
             let target = active.target;
@@ -378,8 +378,10 @@ impl Core {
         if let Some(c) = config {
             events.extend(self.set_config(Some(c), now));
         }
+        let Some(config) = self.config.clone() else {
+            return Err("there is no joystick setup".into());
+        };
         events.extend(self.stop(StopReason::User, "turned on for another vehicle".into(), now));
-        let config = self.config.clone().expect("can_start checked it");
         self.last_buttons = self.latest.clone();
         if self.releasing.as_ref().is_some_and(|r| r.target == target) {
             self.releasing = None;
@@ -503,25 +505,25 @@ impl Joystick {
             return Joystick { h, quit };
         }
         let (hh, q) = (h.clone(), quit.clone());
-        std::thread::Builder::new()
-            .name("joystick".into())
-            .spawn(move || {
-                while !q.load(Ordering::Relaxed) {
-                    let started = Instant::now();
-                    hh.with(|core, _| {
-                        let events = match catch_unwind(AssertUnwindSafe(|| core.tick(started))) {
-                            Ok(events) => events,
-                            Err(_) => {
-                                // The panic hook logged it; never keep sending after one.
-                                core.stop(StopReason::Fault, "MCS's joystick loop failed (see the system log)".into(), started)
-                            }
-                        };
-                        ((), events)
-                    });
-                    std::thread::sleep(POLL_PERIOD.saturating_sub(started.elapsed()));
-                }
-            })
-            .expect("spawn joystick thread");
+        let started = std::thread::Builder::new().name("joystick".into()).spawn(move || {
+            while !q.load(Ordering::Relaxed) {
+                let started = Instant::now();
+                hh.with(|core, _| {
+                    let events = match catch_unwind(AssertUnwindSafe(|| core.tick(started))) {
+                        Ok(events) => events,
+                        Err(_) => {
+                            // The panic hook logged it; never keep sending after one.
+                            core.stop(StopReason::Fault, "MCS's joystick loop failed (see the system log)".into(), started)
+                        }
+                    };
+                    ((), events)
+                });
+                std::thread::sleep(POLL_PERIOD.saturating_sub(started.elapsed()));
+            }
+        });
+        if let Err(e) = started {
+            log::error!("the joystick doesn't work, no thread for it: {e}");
+        }
         Joystick { h, quit }
     }
 

@@ -186,7 +186,7 @@ fn run(shared: &Shared, stream: &Stream) {
         let again = end.reason == VideoEndReason::Lost;
         let refused = end.reason == VideoEndReason::NotAllowed;
         shared.set(State::Ended { end, again });
-        if !shared.wait_to_retry(again.then(|| RETRY[losses.min(RETRY.len() - 1)]), refused) {
+        if !shared.wait_to_retry(again.then(|| *RETRY.get(losses).unwrap_or(&RETRY[3])), refused) {
             return;
         }
         losses += 1;

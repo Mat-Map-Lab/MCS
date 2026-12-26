@@ -153,6 +153,11 @@ fn wrap180(a: f64) -> f64 {
     (a + 540.0).rem_euclid(360.0) - 180.0
 }
 
+/// `f` of the two on each axis.
+fn each([a, b, c]: [f64; 3], [x, y, z]: [f64; 3], f: impl Fn(f64, f64) -> f64) -> [f64; 3] {
+    [f(a, x), f(b, y), f(c, z)]
+}
+
 impl Motion {
     /// Feed every state; only a changed fix or attitude counts as a message.
     pub fn update(&mut self, fix: Fix, attitude: Attitude, at: Instant) {
@@ -170,7 +175,7 @@ impl Motion {
         if self.attitude.as_ref().is_none_or(|s| s.value != attitude) {
             let error = self.attitude.as_ref().map_or([0.0; 3], |s| {
                 let was = Self::angles(s, at);
-                std::array::from_fn(|i| wrap180(was[i] - attitude.angles[i]))
+                each(was, attitude.angles, |was, now| wrap180(was - now))
             });
             self.attitude = Some(Sample::new(at, attitude, error));
         }
@@ -210,7 +215,7 @@ impl Motion {
             ];
         }
         let left = s.left(now);
-        std::array::from_fn(|i| out[i] + s.error[i] * left)
+        each(out, s.error, |angle, error| angle + error * left)
     }
 
     /// The pose to draw: carried on, or as reported when the user wants no smoothing.

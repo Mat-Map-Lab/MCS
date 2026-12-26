@@ -142,13 +142,14 @@ impl Dock {
 
     /// Do what was asked in a window; its id when it is to close.
     pub(crate) fn in_window(&mut self, i: usize, a: Act) -> Option<u64> {
-        let screen = self.popouts[i].screen;
+        let screen = self.popouts.get(i)?.screen;
         // One of a kind: from where it is.
         let elsewhere = match a {
             Act::Add(p, _) if !p.is_multi() => {
-                let mine = tiling::panes(&self.popouts[i].tree).into_iter().find(|q| q.1.panel == p);
+                let tree = &mut self.popouts.get_mut(i)?.tree;
+                let mine = tiling::panes(tree).into_iter().find(|q| q.1.panel == p);
                 if let Some((tile, _)) = mine {
-                    tiling::activate(&mut self.popouts[i].tree, tile);
+                    tiling::activate(tree, tile);
                     return None;
                 }
                 tiling::panes(self.tree_of(screen)).into_iter().find(|q| q.1.panel == p)
@@ -164,9 +165,9 @@ impl Dock {
             }
         }
         let open: Vec<Pane> = tiling::panes(self.tree_of(screen)).into_iter().map(|q| q.1).collect();
-        let beside = tiling::map_beside(&self.popouts[i].tree, None).or_else(|| tiling::map_beside(self.tree_of(screen), None));
+        let beside = tiling::map_beside(&self.popouts.get(i)?.tree, None).or_else(|| tiling::map_beside(self.tree_of(screen), None));
         let mut opened = None;
-        let p = &mut self.popouts[i];
+        let p = self.popouts.get_mut(i)?;
         match a {
             Act::Return => return Some(p.id),
             Act::Pin => p.on_top = !p.on_top,
@@ -215,10 +216,10 @@ impl Dock {
         // Where the main window's inside is; not known everywhere (Wayland).
         let main = ctx.input(|i| i.viewport().inner_rect).map(|r| r.min);
         for i in 0..self.popouts.len() {
-            let screen = self.popouts[i].screen;
+            let Some(screen) = self.popouts.get(i).map(|p| p.screen) else { break };
             let (kind, label) = (self.kind_of(screen), self.label(screen).to_string());
             let titles = tiling::titles(self.tree_of(screen));
-            let p = &mut self.popouts[i];
+            let Some(p) = self.popouts.get_mut(i) else { break };
             let shown: Vec<String> = p
                 .tree
                 .active_tiles()
@@ -265,8 +266,7 @@ impl Dock {
             for a in acts {
                 closed.extend(self.in_window(i, a));
             }
-            let p = &self.popouts[i];
-            if tiling::panes(&p.tree).is_empty() {
+            if let Some(p) = self.popouts.get(i).filter(|p| tiling::panes(&p.tree).is_empty()) {
                 closed.push(p.id);
             }
         }

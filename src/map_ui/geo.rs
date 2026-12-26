@@ -43,7 +43,7 @@ pub fn great_circle(a: (f64, f64), b: (f64, f64)) -> impl Iterator<Item = (f64, 
 
 /// A share `t` of the way from `a` to `b`.
 pub fn between(a: (f64, f64), b: (f64, f64), t: f64) -> (f64, f64) {
-    let (va, vb) = (vector(a), vector(b));
+    let ([ax, ay, az], [bx, by, bz]) = (vector(a), vector(b));
     let d = distance_m(a, b) / EARTH_M;
     if d < 1e-12 {
         return a;
@@ -51,7 +51,7 @@ pub fn between(a: (f64, f64), b: (f64, f64), t: f64) -> (f64, f64) {
     // Opposite points: any way is as short; the straight one through the middle has no direction.
     let s = d.sin().max(1e-9);
     let (wa, wb) = (((1.0 - t) * d).sin() / s, (t * d).sin() / s);
-    let [x, y, z]: [f64; 3] = std::array::from_fn(|i| wa * va[i] + wb * vb[i]);
+    let (x, y, z) = (wa * ax + wb * bx, wa * ay + wb * by, wa * az + wb * bz);
     (z.atan2(x.hypot(y)).to_degrees(), y.atan2(x).to_degrees())
 }
 

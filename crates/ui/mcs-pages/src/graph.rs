@@ -32,7 +32,8 @@ const DARK: [u32; 8] = [0x338ced, 0xe76624, 0x00a888, 0xd28e05, 0xe24d8b, 0x0aac
 const LIGHT: [u32; 8] = [0x257de0, 0xf47230, 0x00b894, 0xf2a600, 0xee7fac, 0x008a17, 0x6a4ce2, 0xec4647];
 
 pub fn line_color(t: Theme, i: usize) -> Color32 {
-    let [_, r, g, b] = (if t.light { LIGHT } else { DARK })[i % 8].to_be_bytes();
+    let all = if t.light { LIGHT } else { DARK };
+    let [_, r, g, b] = all.get(i % all.len()).unwrap_or(&all[0]).to_be_bytes();
     Color32::from_rgb(r, g, b)
 }
 
@@ -54,19 +55,29 @@ impl Buffer {
         }
         self.t.push(t);
         self.v.push(v);
-        if self.v.len().is_multiple_of(BLOCK) {
-            let block = &self.v[self.v.len() - BLOCK..];
-            let (mut low, mut high) = (0, 0);
-            for (i, v) in block.iter().enumerate() {
-                if *v < block[low] {
-                    low = i;
+        if let Some(block) = self.v.last_chunk::<BLOCK>().filter(|_| self.v.len().is_multiple_of(BLOCK)) {
+            let (mut low, mut high) = ((0, block[0]), (0, block[0]));
+            for (i, v) in (0..).zip(block) {
+                if *v < low.1 {
+                    low = (i, *v);
                 }
-                if *v > block[high] {
-                    high = i;
+                if *v > high.1 {
+                    high = (i, *v);
                 }
             }
-            self.blocks.push((low as u8, high as u8));
+            self.blocks.push((low.0, high.0));
         }
+    }
+
+    /// The time and the value of one sample.
+    pub fn sample(&self, i: usize) -> Option<(f64, f64)> {
+        self.t.get(i).copied().zip(self.v.get(i).copied())
+    }
+
+    /// The times and the values from the sample `i` on.
+    pub fn since(&self, i: usize) -> impl Iterator<Item = (f64, f64)> {
+        let (t, v) = (self.t.get(i..).unwrap_or_default(), self.v.get(i..).unwrap_or_default());
+        t.iter().copied().zip(v.iter().copied())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -98,23 +109,21 @@ impl Buffer {
 
     /// The value as it was known at `t`; None when nothing came shortly before.
     pub fn at(&self, t: f64) -> Option<f64> {
-        let i = self.after(t).checked_sub(1)?;
-        (t - self.t[i] <= GAP).then(|| self.v[i])
+        let (at, v) = self.sample(self.after(t).checked_sub(1)?)?;
+        (t - at <= GAP).then_some(v)
     }
 
     /// The average of the `ms` before `t`.
     pub fn mean(&self, t: f64, ms: f64) -> Option<f64> {
-        let v = &self.v[self.after(t - ms)..self.after(t)];
+        let v = self.v.get(self.after(t - ms)..self.after(t))?;
         (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
     }
 
     /// The index of the sample nearest `t`, searched from `from` on.
     pub fn nearest(&self, t: f64, from: usize) -> usize {
-        let mut i = from;
-        while i + 1 < self.t.len() && (self.t[i + 1] - t).abs() <= (self.t[i] - t).abs() {
-            i += 1;
-        }
-        i
+        let times = self.t.get(from..).unwrap_or_default();
+        let nearer = times.array_windows().take_while(|[a, b]| (b - t).abs() <= (a - t).abs());
+        from + nearer.count()
     }
 }
 
@@ -324,12 +333,10 @@ pub fn nice_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
     let raw = (hi - lo) / target.max(1) as f64;
     let mag = 10f64.powf(raw.log10().floor());
     let steps = [0.5, 1.0, 2.0, 5.0, 10.0].map(|m| m * mag);
-    let mut n = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len() - 1);
+    let n = steps.iter().position(|s| *s >= raw).unwrap_or(steps.len());
     // Rounding the step up can leave a single tick: at least two (one step) across the range.
-    while n > 0 && (hi - lo) / steps[n] < 2.0 {
-        n -= 1;
-    }
-    let step = steps[n];
+    let step = steps.iter().take(n + 1).rev().find(|s| (hi - lo) / **s >= 2.0);
+    let step = *step.unwrap_or(&steps[0]);
     let first = (lo / step).ceil();
     (0..100)
         .map(|i| (first + f64::from(i)) * step)
@@ -387,10 +394,12 @@ struct Point {
 /// the lowest and highest of each, in their order.
 fn thin(b: &Buffer, from: usize, to: usize, column: f64, out: &mut Vec<Point>) {
     out.clear();
-    let first = b.t.get(from).copied().unwrap_or(0.0);
-    let all = b.t[from..to].last().is_none_or(|last| (to - from) as f64 * column <= 2.0 * (last - first));
+    let ends = b.t.get(from..to).and_then(|t| Some((t.first()?, t.last()?)));
+    let Some((first, last)) = ends else { return };
+    let all = (to - from) as f64 * column <= 2.0 * (last - first);
     // Columns of the clock, not of the window: they hold the same samples while it moves on.
-    let of = |i: usize| (b.t[i] / column).floor();
+    let of = |i: usize| b.t.get(i).map(|t| (t / column).floor());
+    let lower = |i: usize, than: usize| b.v.get(i).zip(b.v.get(than)).is_some_and(|(a, b)| a < b);
     let mut last = f64::NEG_INFINITY;
     let mut i = from;
     while i < to {
@@ -399,30 +408,27 @@ fn thin(b: &Buffer, from: usize, to: usize, column: f64, out: &mut Vec<Point>) {
             next = i;
             let here = of(i);
             while next < to && of(next) == here {
-                let whole = next.is_multiple_of(BLOCK) && next + BLOCK <= to && b.t[next + BLOCK - 1] - b.t[next] <= column.min(GAP);
+                let block = b.t.get(next..next + BLOCK).filter(|_| next.is_multiple_of(BLOCK) && next + BLOCK <= to);
+                let whole = matches!(block, Some([start, .., end]) if end - start <= column.min(GAP));
                 let (l, h, n) = match b.blocks.get(next / BLOCK) {
                     Some(&(l, h)) if whole => (next + usize::from(l), next + usize::from(h), BLOCK),
                     _ => (next, next, 1),
                 };
-                if b.v[l] < b.v[low] {
+                if lower(l, low) {
                     low = l;
                 }
-                if b.v[h] > b.v[high] {
+                if lower(high, h) {
                     high = h;
                 }
                 next += n;
             }
         }
         let both = [low.min(high), low.max(high)];
-        for &k in &both[usize::from(low == high)..] {
-            out.push(Point {
-                t: b.t[k],
-                v: b.v[k],
-                starts: b.t[k] - last > GAP,
-            });
-            last = b.t[k];
+        for (t, v) in both.into_iter().skip(usize::from(low == high)).filter_map(|k| b.sample(k)) {
+            out.push(Point { t, v, starts: t - last > GAP });
+            last = t;
         }
-        last = b.t[next - 1];
+        last = b.t.get(next - 1).copied().unwrap_or(last);
         i = next;
     }
 }

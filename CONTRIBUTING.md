@@ -96,6 +96,15 @@ UI → `Hub` → link.
 4. **Never crash, never block.** Link callbacks run inside `catch_unwind` and release builds
    keep `panic = "unwind"`; a panic in a panel stays in that panel; blocking work never runs
    on the UI thread. People fly with this.
+   Catching a panic is the last resort: whoever is flying still loses that panel, or the message
+   being handled, just when something unusual happened. It has happened: an edit left the Mission
+   table fewer rows than it had counted, and the panel was gone. So code outside tests has
+   nothing that can panic (clippy checks the first two in CI):
+   - no `unwrap`, `expect`, `panic!`, `unreachable!` or `todo!`: pass the error on, or go on without;
+   - a list is read with `.get()`, and a row is remembered by its uid, never by its place, which an
+     edit can change;
+   - a lock is taken with `mcs_util::sync::lock` or `.unwrap_or_else(PoisonError::into_inner)`: with
+     `unwrap`, one panic makes every later use of it panic too.
 5. **The UI keeps its promises to operators.**
    - Everything internal is SI; values are converted only where they are shown or typed in.
      Parameters are never converted.

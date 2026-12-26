@@ -9,7 +9,7 @@ use mcs_mission::missionfile::LockAttr;
 use super::analysis::Analysis;
 use super::geo::LatLon;
 use super::runway_ui::REVERSE;
-use super::survey::survey_handles;
+use super::survey::{Point, survey_handles};
 use super::tools::{Tool, add_circle_survey, kind_name, start_survey};
 use super::{runway, survey_rows, survey_ui};
 use crate::map_edit::{Hit, MissionLayer, Space};
@@ -21,11 +21,12 @@ pub struct At {
     pub at: LatLon,
     /// An item of a list; None: the map.
     item: Option<(MissionKind, Uid)>,
-    corner: Option<(u32, usize)>,
+    /// A survey's corner, and where it was: another may have its number by now.
+    corner: Option<(u32, usize, Point)>,
     /// The runway whose end it is.
     runway: Option<u32>,
     /// The row a leg goes to.
-    leg: Option<usize>,
+    leg: Option<Uid>,
 }
 
 impl MissionLayer {
@@ -40,7 +41,7 @@ impl MissionLayer {
             let hit = self.hit(p);
             let item = hit.and_then(Hit::row).and_then(|(k, r)| Some((k, plan.doc(k).rows().get(r)?)));
             let runway = match hit {
-                Some(Hit::Runway(id, end)) => plan.runway_of(id).map(|r| (id, runway::ends(r)[end])),
+                Some(Hit::Runway(id, end)) => plan.runway_of(id).and_then(|r| Some((id, *runway::ends(r).get(end)?))),
                 _ => None,
             };
             let home = plan.home().filter(|_| hit == Some(Hit::Home)).map(|h| (h.x, h.y));
@@ -48,11 +49,11 @@ impl MissionLayer {
                 at: item.map(|(_, r)| r.at()).or(home).or(runway.map(|r| r.1)).unwrap_or(ground),
                 item: item.map(|(k, r)| (k, r.uid)),
                 corner: match hit {
-                    Some(Hit::Survey(id, i)) => Some((id, i)),
+                    Some(Hit::Survey(id, i)) => plan.survey_of(id).and_then(|v| Some((id, i, *survey_handles(v).get(i)?))),
                     _ => None,
                 },
                 runway: runway.map(|r| r.0),
-                leg: self.leg_at(p, space).filter(|_| hit.is_none()),
+                leg: self.leg_at(p, space).filter(|_| hit.is_none()).and_then(|r| Some(plan.rows().get(r)?.uid)),
             });
             if let Some((id, _)) = runway {
                 plan.runway = Some(id);
@@ -63,8 +64,8 @@ impl MissionLayer {
             ui.set_min_width(210.0);
             crate::map_ui::position(ui, m.at);
             ui.separator();
-            if let Some((id, i)) = m.corner {
-                survey_corner(ui, plan, id, i);
+            if let Some((id, i, at)) = m.corner {
+                survey_corner(ui, plan, id, i, at);
                 ui.separator();
             } else if let Some(id) = m.runway {
                 runway_end(ui, plan, id);
@@ -74,8 +75,8 @@ impl MissionLayer {
                 ui.separator();
             }
             more(ui, m.at);
-            if let Some(row) = m.leg {
-                leg_locks(ui, plan, a, row);
+            if let Some(uid) = m.leg {
+                leg_locks(ui, plan, a, uid);
             }
             if let Some((k, uid)) = m.item {
                 self.item(ui, plan, a, k, uid);
@@ -166,7 +167,7 @@ impl MissionLayer {
 
     fn item(&mut self, ui: &mut Ui, plan: &mut Plan, a: &Analysis, k: MissionKind, uid: Uid) {
         let Some(row) = plan.doc(k).row_of(uid) else { return };
-        let it = plan.doc(k).rows()[row].clone();
+        let Some(it) = plan.doc(k).rows().get(row).cloned() else { return };
         ui.separator();
         let one = BTreeSet::from([uid]);
         let command = it.item.command;
@@ -174,12 +175,12 @@ impl MissionLayer {
             MissionKind::Mission => {
                 heading(ui, &format!("Waypoint {}", row + 1));
                 if !is_made(&it) {
-                    lock(ui, plan, a, row, LockAttr::Pos, "Lock position");
+                    lock(ui, plan, a, uid, LockAttr::Pos, "Lock position");
                     if has_altitude(&it.item) {
-                        lock(ui, plan, a, row, LockAttr::Alt, "Lock altitude");
+                        lock(ui, plan, a, uid, LockAttr::Alt, "Lock altitude");
                     }
                     if can_hold(&it) {
-                        approaches(ui, plan, row);
+                        approaches(ui, plan, uid);
                     }
                     ui.separator();
                 }
@@ -251,10 +252,13 @@ fn rows_for(plan: &Plan, uid: Uid) -> (BTreeSet<Uid>, String) {
     }
 }
 
-/// A lock's switch, as the table's padlock: on a selected row it is for every selected row.
-fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize, attr: LockAttr, text: &str) {
-    let r = &plan.rows()[row];
-    let (uid, on) = (r.uid, r.locks.contains(&attr));
+/// A lock's switch, as the table's padlock: on a selected row it is for every selected row. By uid:
+/// the switch before it may have changed how many rows there are.
+fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid, attr: LockAttr, text: &str) {
+    let Some(row) = plan.row_of(uid) else { return };
+    let Some(on) = plan.rows().get(row).map(|r| r.locks.contains(&attr)) else {
+        return;
+    };
     let (rows, of) = rows_for(plan, uid);
     let mark = if on { "✓" } else { "   " };
     let can = on || plan.can_lock(row, attr, &a.legs);
@@ -272,9 +276,9 @@ fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize, attr: LockAttr, 
 }
 
 /// Hold the waypoint (on a selected row: every selected one) on a runway's approach.
-fn approaches(ui: &mut Ui, plan: &mut Plan, row: usize) {
-    let r = &plan.rows()[row];
-    let (rows, of) = rows_for(plan, r.uid);
+fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
+    let Some(r) = plan.row_of(uid).and_then(|i| plan.rows().get(i)) else { return };
+    let (rows, of) = rows_for(plan, uid);
     let mut picked = None;
     for w in plan.runways() {
         let on = r.runway == Some(w.id);
@@ -301,22 +305,26 @@ fn runway_end(ui: &mut Ui, plan: &mut Plan, id: u32) {
     }
 }
 
-fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, row: usize) {
+fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid) {
+    let Some(row) = plan.row_of(uid) else { return };
     // A survey's legs, and those into and out of it, are made from its settings: nothing to lock.
     let Some(leg) = a.legs.get(row).copied().flatten() else { return };
-    if row >= plan.rows().len() || leg_touches_survey(plan.rows(), row) {
+    if leg_touches_survey(plan.rows(), row) {
         return;
     }
     ui.separator();
     let from = leg.from.map_or("H".into(), |r| (r + 1).to_string());
     heading(ui, &format!("Leg {from} → {}", row + 1));
-    lock(ui, plan, a, row, LockAttr::Dist, "Lock distance");
-    lock(ui, plan, a, row, LockAttr::Bearing, "Lock bearing");
-    lock(ui, plan, a, row, LockAttr::Aoc, "Lock climb angle");
+    lock(ui, plan, a, uid, LockAttr::Dist, "Lock distance");
+    lock(ui, plan, a, uid, LockAttr::Bearing, "Lock bearing");
+    lock(ui, plan, a, uid, LockAttr::Aoc, "Lock climb angle");
 }
 
-fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize) {
-    let Some(v) = plan.survey_of(id) else { return };
+fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
+    // Undone or changed since it was clicked: gone.
+    let Some(v) = plan.survey_of(id).filter(|v| survey_handles(v).get(i) == Some(&at)) else {
+        return;
+    };
     let (line, circle) = (v.line.is_some(), v.circle.is_some());
     if circle {
         heading(ui, &v.name);
@@ -356,5 +364,64 @@ fn delete_selected(ui: &mut Ui, plan: &mut Plan, of: Option<MissionKind>) {
         && ui.button(format!("Delete the {n} selected")).clicked()
     {
         plan.delete_selected();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::super::analysis::Rally;
+    use super::super::overlay_ui::tests::Hand;
+    use super::*;
+    use crate::heights::FakeHeights;
+
+    fn analysis(ui: &Ui, plan: &Plan) -> Analysis {
+        let wake = crate::mission::waker(ui.ctx());
+        let mut a = Analysis::new(Arc::new(FakeHeights), &wake);
+        a.update(plan, None, Rally::Plan, &crate::mission::lengths(ui.ctx()), &wake);
+        a
+    }
+
+    /// The menu stays open while the plan changes: it is for the leg clicked, or for none.
+    #[test]
+    fn a_legs_menu_is_for_the_same_leg_after_a_change() {
+        let mut plan = Plan::default();
+        plan.set_home(41.0, -87.0, Some(180.0), None);
+        let uids: Vec<Uid> = (1..=3).map(|i| plan.add_waypoint(41.0 + 0.01 * f64::from(i), -87.0, true)).collect();
+        let last = uids[2];
+        let mut h = Hand::new(plan);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| {
+            let a = analysis(ui, p);
+            leg_locks(ui, p, &a, last);
+        };
+        h.idle(draw);
+        assert!(h.shows("Leg 2 → 3"));
+        h.plan.delete(MissionKind::Mission, &BTreeSet::from([uids[0]]));
+        h.idle(draw);
+        assert!(h.shows("Leg 1 → 2"));
+        h.click("    Lock distance", draw);
+        assert!(h.plan.rows()[1].locks.contains(&LockAttr::Dist) && h.plan.rows()[0].locks.is_empty());
+        h.plan.delete(MissionKind::Mission, &BTreeSet::from([last]));
+        h.idle(draw);
+        assert!(!h.shows("Leg"));
+    }
+
+    #[test]
+    fn a_corners_menu_is_gone_when_another_corner_has_its_number() {
+        let mut plan = Plan::default();
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        let v = survey_rows::new_survey(plan.surveys(), area, 100.0, 3);
+        let id = v.id;
+        plan.edit_surveys(None, |all| all.push(v));
+        let mut h = Hand::new(plan);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| survey_corner(ui, p, id, 1, [41.1, -87.002]);
+        h.idle(draw);
+        assert!(h.shows("Delete this corner"));
+        h.plan.edit_survey(id, None, |v| {
+            survey_rows::remove_corner(v, 0);
+        });
+        h.idle(draw);
+        assert!(!h.shows("Delete this corner"));
     }
 }

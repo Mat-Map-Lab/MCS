@@ -38,7 +38,7 @@ fn width_of(ui: &Ui, text: &str, font: egui::FontId) -> f32 {
 /// A button as wide as `widest` would make it, so that it never changes size. Disabled ones keep
 /// their hint, as the app's do.
 pub fn sized(ui: &mut Ui, text: &str, widest: &str, look: Look, on: bool, hint: &str) -> bool {
-    let size = ui.style().text_styles[&TextStyle::Button].size;
+    let size = ui.style().text_styles.get(&TextStyle::Button).map_or(theme::of(ui.ctx()).font_size, |f| f.size);
     let w = [text, widest].map(|s| width_of(ui, s, theme::bold(size)));
     let size = vec2(w[0].max(w[1]).ceil() + 2.0 * ui.spacing().button_padding.x + 2.0, ui.spacing().interact_size.y);
     let (fill, border) = look.colors(theme::of(ui.ctx()));

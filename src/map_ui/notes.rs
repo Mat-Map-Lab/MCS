@@ -141,7 +141,7 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
 fn day(days: i64, year: bool) -> String {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let (y, m, d) = civil_from_days(days);
-    let month = MONTHS[(m - 1).clamp(0, 11) as usize];
+    let month = MONTHS.get((m - 1).clamp(0, 11) as usize).copied().unwrap_or_default();
     if year { format!("{d} {month} {y}") } else { format!("{d} {month}") }
 }
 

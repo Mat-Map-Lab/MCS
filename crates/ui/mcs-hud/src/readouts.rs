@@ -66,8 +66,18 @@ fn field(id: &str) -> Field {
 }
 
 fn def(id: &str) -> &'static ReadoutDef {
-    READOUTS.iter().find(|d| d.id == id).unwrap_or(&READOUTS[0])
+    READOUTS.iter().find(|d| d.id == id).or(READOUTS.first()).unwrap_or(&NO_READOUT)
 }
+
+/// Were there no readouts at all: a box without a value.
+const NO_READOUT: ReadoutDef = ReadoutDef {
+    id: "",
+    label: "",
+    quantity: None,
+    unit: None,
+    decimals: 0,
+    text: true,
+};
 
 fn unit(d: &ReadoutDef, u: &Units) -> &'static str {
     d.quantity.map_or(d.unit.unwrap_or(""), |q| u.label(q))
@@ -151,8 +161,8 @@ impl Quick {
     fn fill_to(&mut self, count: usize) {
         while self.fields.len() < count {
             let unused = READOUTS.iter().find(|d| self.fields.iter().all(|f| f.id != d.id));
-            let id = unused.map_or(FIELDS[self.fields.len() % FIELDS.len()], |d| d.id);
-            self.fields.push(field(id));
+            let again = FIELDS.get(self.fields.len() % FIELDS.len()).unwrap_or(&FIELDS[0]);
+            self.fields.push(field(unused.map_or(again, |d| d.id)));
         }
     }
 
@@ -188,7 +198,14 @@ impl Quick {
         };
         let count = self.columns * self.rows;
         // Every label is sized for the longest one, so labels side by side match.
-        let longest = self.fields[..count].iter().map(|f| label(def(&f.id))).max().unwrap_or(0).max(MIN_LABEL_CHARS);
+        let longest = self
+            .fields
+            .iter()
+            .take(count)
+            .map(|f| label(def(&f.id)))
+            .max()
+            .unwrap_or(0)
+            .max(MIN_LABEL_CHARS);
         let mut boxes = Vec::with_capacity(count);
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             let (columns, rows) = (self.columns as f32, self.rows as f32);
@@ -209,12 +226,13 @@ impl Quick {
     }
 
     fn color(&self, i: usize) -> u32 {
-        self.fields[i].color.unwrap_or(COLORS[i % COLORS.len()])
+        let own = self.fields.get(i).and_then(|f| f.color);
+        own.unwrap_or(*COLORS.get(i % COLORS.len()).unwrap_or(&COLORS[0]))
     }
 
     /// One box: label over number, as large as its height allows and its text's length fits.
     fn draw(&mut self, ui: &mut egui::Ui, rect: egui::Rect, i: usize, label_chars: usize, v: Option<&VehicleState>, t: Theme) {
-        let d = def(&self.fields[i].id);
+        let Some(d) = self.fields.get(i).map(|f| def(&f.id)) else { return };
         let u = units::of(ui.ctx());
         let line = if t.light { t.row_line } else { Color32::from_rgb(0x33, 0x37, 0x3c) };
         ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, line));
@@ -235,7 +253,9 @@ impl Quick {
             let size = vec2(w.min(150.0), label_high);
             let at = egui::Rect::from_center_size(pos2(x, top + label_high / 2.0), size);
             ui.scope_builder(egui::UiBuilder::new().max_rect(at).id_salt(("choose", i)), |ui| {
-                choose(ui, &mut self.fields[i].id, at.width());
+                if let Some(f) = self.fields.get_mut(i) {
+                    choose(ui, &mut f.id, at.width());
+                }
             });
         } else {
             let mut job = egui::text::LayoutJob::simple_singleline(d.label.into(), FontId::proportional(small), t.text);
@@ -265,10 +285,12 @@ impl Quick {
             .show(|ui| match (page, cell) {
                 (Page::Color | Page::AnyColor, Some(i)) => {
                     let now = self.color(i);
-                    match pick_color(ui, now, &mut page) {
-                        Some(Picked::Color(c)) => self.fields[i].color = Some(c),
-                        Some(Picked::Default) => self.fields[i].color = None,
-                        None => {}
+                    let picked = pick_color(ui, now, &mut page);
+                    if let (Some(picked), Some(f)) = (picked, self.fields.get_mut(i)) {
+                        f.color = match picked {
+                            Picked::Color(c) => Some(c),
+                            Picked::Default => None,
+                        };
                     }
                 }
                 (Page::Count, _) => {

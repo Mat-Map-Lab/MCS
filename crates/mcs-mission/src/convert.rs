@@ -241,9 +241,9 @@ pub fn waypoints_losses(p: &PlanFile, kinds: &[MissionKind]) -> Vec<String> {
 
 /// The plan as a file of `format`, with what it couldn't hold. `name`: the plan's title where
 /// the format has one; `generator`: what wrote it (`.mission`).
-pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, generator: &str) -> (String, Vec<String>) {
-    match format {
-        Format::Mission => (missionfile::write(p, generator), Vec::new()),
+pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, generator: &str) -> Result<(String, Vec<String>), String> {
+    Ok(match format {
+        Format::Mission => (missionfile::write(p, generator)?, Vec::new()),
         Format::Qgc => missionfile::export(p, ExportFormat::Qgc, name, vehicle),
         Format::Kml => missionfile::export(p, ExportFormat::Kml, name, vehicle),
         Format::Waypoints(kind) => {
@@ -265,7 +265,7 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
             warn.extend(waypoints_losses(p, &[kind]));
             (list_as_waypoints(p, kind), warn)
         }
-    }
+    })
 }
 
 /// What a plan holds, in one line.
@@ -326,11 +326,11 @@ mod tests {
     #[test]
     fn one_list_out_warns_about_the_others() {
         let (p, _) = read_text(WPL).unwrap();
-        let (text, warn) = write(&p, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
+        let (text, warn) = write(&p, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test").unwrap();
         assert_eq!(read_text(&text).unwrap().0.fence.len(), 3);
         assert_eq!(warn.len(), 2, "{warn:?}"); // mission and rally aren't in it
         let only = keep_only(p, &[MissionKind::Fence]);
-        let (_, warn) = write(&only, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
+        let (_, warn) = write(&only, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test").unwrap();
         assert!(warn.is_empty(), "{warn:?}");
         // Every .waypoints file carries home: its locks are lost with a fence file too.
         let mut locked = only;
@@ -338,7 +338,7 @@ mod tests {
             .home
             .get_or_insert_with(|| crate::missionfile::PlanRow::plain(crate::MissionItem::home(1.0, 2.0, 3.0)))
             .locks = vec![crate::missionfile::LockAttr::Bearing];
-        let (_, warn) = write(&locked, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
+        let (_, warn) = write(&locked, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test").unwrap();
         assert_eq!(warn, vec!["Locks aren't in .waypoints files.".to_string()]);
     }
 
@@ -346,12 +346,12 @@ mod tests {
     fn every_format_reads_back() {
         let (p, _) = read_text(WPL).unwrap();
         for f in [Format::Mission, Format::Qgc] {
-            let (text, warn) = write(&p, f, "x", PLANE, "test");
+            let (text, warn) = write(&p, f, "x", PLANE, "test").unwrap();
             assert!(warn.is_empty(), "{f:?}: {warn:?}");
             let back = read_text(&text).unwrap().0;
             assert_eq!((back.mission.len(), back.fence.len(), back.rally.len()), (1, 3, 1), "{f:?}");
         }
-        let (kml_text, _) = write(&p, Format::Kml, "x", PLANE, "test");
+        let (kml_text, _) = write(&p, Format::Kml, "x", PLANE, "test").unwrap();
         let (fence, warn) = read_kml(kml_text.as_bytes(), "x.kml", KmlAs::Exclusion).unwrap();
         assert_eq!(fence.fence.len(), 3);
         assert!(fence.fence.iter().all(|r| r.item.command == 5002));

@@ -25,7 +25,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, RwLock};
+use std::sync::{Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
@@ -105,7 +105,7 @@ fn parse_service_edition(json: &str) -> Option<i64> {
     };
     let from_modified = || {
         let at = json.find("\"modified\":")? + "\"modified\":".len();
-        let digits: String = json[at..].chars().take_while(|c| c.is_ascii_digit()).collect();
+        let digits: String = json.get(at..)?.chars().take_while(|c| c.is_ascii_digit()).collect();
         let ms: i64 = digits.parse().ok()?;
         (ms > 0).then(|| chart_edition_start(ms / 86_400_000))
     };
@@ -369,7 +369,11 @@ impl From<&CustomTileServer> for Source {
 /// others do).
 fn fill_url(template: &str, lang: &str, z: u32, x: u32, y: u32, custom: bool) -> String {
     let s = if custom {
-        ["a", "b", "c"][((x + y) % 3) as usize].to_string()
+        match (x + y) % 3 {
+            0 => "a".into(),
+            1 => "b".into(),
+            _ => "c".into(),
+        }
     } else {
         ((x + y) % 4).to_string()
     };
@@ -520,11 +524,11 @@ impl TileStore {
     pub fn set_custom_servers(&self, servers: Vec<CustomTileServer>) -> Result<(), String> {
         for (i, s) in servers.iter().enumerate() {
             s.check()?;
-            if servers[..i].iter().any(|o| o.id == s.id) {
+            if servers.iter().take(i).any(|o| o.id == s.id) {
                 return Err(format!("two tile servers have the id '{}'", s.id));
             }
         }
-        *self.custom.write().unwrap() = servers;
+        *self.custom.write().unwrap_or_else(PoisonError::into_inner) = servers;
         Ok(())
     }
 
@@ -542,7 +546,7 @@ impl TileStore {
         // A loop server has frame layers only.
         self.custom
             .read()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .iter()
             .find(|c| c.id == id && c.frame_loop.is_none())
             .map(Source::from)
@@ -552,12 +556,12 @@ impl TileStore {
         match base {
             radar::IEM_BASE => Some(Source::frame(name, radar::iem_url(sec)?, Service::IemRadar, radar::RADAR_MAX_ZOOM, false)),
             radar::NOAA_BASE => {
-                let ids = radar::noaa_frame_ids(&self.noaa.lock().unwrap().0, sec * 1000)?;
+                let ids = radar::noaa_frame_ids(&self.noaa.lock().unwrap_or_else(PoisonError::into_inner).0, sec * 1000)?;
                 Some(Source::frame(name, radar::noaa_url(&ids), Service::NoaaRadar, radar::NOAA_MAX_ZOOM, false))
             }
             _ => {
                 let id = base.strip_prefix(CUSTOM_PREFIX)?;
-                let servers = self.custom.read().unwrap();
+                let servers = self.custom.read().unwrap_or_else(PoisonError::into_inner);
                 let c = servers.iter().find(|c| c.id == id)?;
                 let spec = c.frame_loop?;
                 if !spec.on_grid(sec) {
@@ -574,17 +578,17 @@ impl TileStore {
         if layer.commercial && !self.tile_policy().commercial_downloads {
             return false;
         }
-        self.online.lock().unwrap().enabled
+        self.online.lock().unwrap_or_else(PoisonError::into_inner).enabled
     }
 
     pub fn root(&self) -> PathBuf {
-        self.root.read().unwrap().clone()
+        self.root.read().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Read (and write downloaded) tiles under `cache_root` from now on.
     pub fn set_root(&self, cache_root: PathBuf) {
-        *self.root.write().unwrap() = cache_root;
-        *self.chart_oldest.lock().unwrap() = None; // the maps reload every tile from the new folder
+        *self.root.write().unwrap_or_else(PoisonError::into_inner) = cache_root;
+        *self.chart_oldest.lock().unwrap_or_else(PoisonError::into_inner) = None; // the maps reload every tile from the new folder
     }
 
     /// Known map layers that have tiles in the cache: a folder with something in it (`None` if the
@@ -595,24 +599,30 @@ impl TileStore {
         if !lang_dir.is_dir() {
             return None;
         }
-        let custom = self.custom.read().unwrap().iter().map(|c| c.layer_name()).collect::<Vec<_>>();
+        let custom = self
+            .custom
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|c| c.layer_name())
+            .collect::<Vec<_>>();
         let names = LAYERS.iter().map(|l| l.name.to_string()).chain(custom);
         let has_tiles = |n: &String| fs::read_dir(lang_dir.join(n)).is_ok_and(|mut d| d.next().is_some());
         Some(names.filter(has_tiles).collect())
     }
 
     pub fn set_online(&self, enabled: bool) {
-        self.online.lock().unwrap().enabled = enabled;
+        self.online.lock().unwrap_or_else(PoisonError::into_inner).enabled = enabled;
         if enabled {
             // Try the network now, not after the pause that followed a failure.
             net::clear_no_connection(MAP_SERVICES);
             // The maps reload the chart now (out-of-date tiles are fetched again): start counting
             // what they show afresh, and ask the FAA service for its edition again.
-            *self.chart_oldest.lock().unwrap() = None;
-            *self.chart_service.lock().unwrap() = None;
+            *self.chart_oldest.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            *self.chart_service.lock().unwrap_or_else(PoisonError::into_inner) = None;
             // Ask the radar services for their newest frames now.
-            self.iem.lock().unwrap().1 = None;
-            self.noaa.lock().unwrap().1 = None;
+            self.iem.lock().unwrap_or_else(PoisonError::into_inner).1 = None;
+            self.noaa.lock().unwrap_or_else(PoisonError::into_inner).1 = None;
         }
     }
 
@@ -629,7 +639,7 @@ impl TileStore {
     pub fn get(&self, layer_name: &str, z: u32, x: u32, y: u32) -> Option<Tile> {
         // A loop frame's tiles never change: memory first (even when its server can't be asked
         // now, e.g. NOAA's raster list is gone while offline), then its server.
-        let in_memory = split_frame(layer_name).and_then(|_| self.frames.lock().unwrap().get(layer_name, z, x, y));
+        let in_memory = split_frame(layer_name).and_then(|_| self.frames.lock().unwrap_or_else(PoisonError::into_inner).get(layer_name, z, x, y));
         if let Some(bytes) = in_memory {
             return Some(Tile {
                 content_type: sniff(&bytes),
@@ -643,7 +653,10 @@ impl TileStore {
         }
         if layer.memory {
             let bytes = self.download(&layer, z, x, y)?;
-            self.frames.lock().unwrap().put(layer_name, z, x, y, bytes.clone());
+            self.frames
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .put(layer_name, z, x, y, bytes.clone());
             return Some(Tile {
                 content_type: sniff(&bytes),
                 bytes,
@@ -691,7 +704,7 @@ impl TileStore {
     }
 
     fn note_chart_tile(&self, fetched_day: i64) {
-        let mut o = self.chart_oldest.lock().unwrap();
+        let mut o = self.chart_oldest.lock().unwrap_or_else(PoisonError::into_inner);
         *o = Some(o.map_or(fetched_day, |d| d.min(fetched_day)));
     }
 
@@ -700,18 +713,18 @@ impl TileStore {
     pub fn chart_status(&self) -> ChartStatus {
         const ASK_EVERY: Duration = Duration::from_secs(6 * 3600);
         let today = unix_day(SystemTime::now());
-        let known = *self.chart_service.lock().unwrap();
+        let known = *self.chart_service.lock().unwrap_or_else(PoisonError::into_inner);
         let service_edition_day = match known {
             Some((at, day)) if at.elapsed() < ASK_EVERY && day.is_some() => day,
             Some((at, day)) if at.elapsed() < Duration::from_secs(300) => day, // failed recently
             _ => {
                 let day = self.ask_chart_service().or(known.and_then(|k| k.1));
-                *self.chart_service.lock().unwrap() = Some((Instant::now(), day));
+                *self.chart_service.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), day));
                 day
             }
         };
         ChartStatus {
-            oldest_tile_day: *self.chart_oldest.lock().unwrap(),
+            oldest_tile_day: *self.chart_oldest.lock().unwrap_or_else(PoisonError::into_inner),
             service_edition_day,
             current_edition_day: chart_edition_start(today),
             cycle_days: CHART_CYCLE_DAYS,
@@ -728,13 +741,19 @@ impl TileStore {
             LoopSource::Iem => (radar::IEM_BASE.to_string(), radar::iem_frames(self.iem_latest())),
             LoopSource::Noaa => (radar::NOAA_BASE.to_string(), self.noaa_frames()),
             LoopSource::Custom { id } => {
-                let spec = self.custom.read().unwrap().iter().find(|c| &c.id == id).and_then(|c| c.frame_loop);
+                let spec = self
+                    .custom
+                    .read()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .iter()
+                    .find(|c| &c.id == id)
+                    .and_then(|c| c.frame_loop);
                 let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
                 (format!("{CUSTOM_PREFIX}{id}"), spec.map(|s| s.frames_at(now_ms)).unwrap_or_default())
             }
         };
         if let Some(&oldest) = frames.first() {
-            self.frames.lock().unwrap().drop_before(&base, oldest);
+            self.frames.lock().unwrap_or_else(PoisonError::into_inner).drop_before(&base, oldest);
         }
         let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let (service, key) = self.refusal_key(&base);
@@ -758,7 +777,7 @@ impl TileStore {
                 let url = self
                     .custom
                     .read()
-                    .unwrap()
+                    .unwrap_or_else(PoisonError::into_inner)
                     .iter()
                     .find(|c| c.id == id)
                     .map(|c| c.url.trim().to_string())
@@ -771,7 +790,7 @@ impl TileStore {
     /// A radar service's answer (None: offline, refused, or it failed; that doesn't put the maps
     /// offline). `base`: its frames' layer base, for the back-off after a refusal.
     fn ask_radar(&self, service: Service, base: &str, url: &str) -> Option<String> {
-        if !self.online.lock().unwrap().enabled {
+        if !self.online.lock().unwrap_or_else(PoisonError::into_inner).enabled {
             return None;
         }
         // A refusal (the gate leaves the source alone for a while) is the gate's to note.
@@ -779,8 +798,8 @@ impl TileStore {
     }
 
     fn iem_latest(&self) -> Option<i64> {
-        let (known, asked) = *self.iem.lock().unwrap();
-        if !radar_due(asked, known.is_some()) || !self.online.lock().unwrap().enabled {
+        let (known, asked) = *self.iem.lock().unwrap_or_else(PoisonError::into_inner);
+        if !radar_due(asked, known.is_some()) || !self.online.lock().unwrap_or_else(PoisonError::into_inner).enabled {
             return known;
         }
         let fresh = self
@@ -793,7 +812,7 @@ impl TileStore {
     /// newest frame now known: never an older one than before (a lagging server behind a load
     /// balancer).
     fn note_iem_latest(&self, fresh: Option<i64>) -> Option<i64> {
-        let mut state = self.iem.lock().unwrap();
+        let mut state = self.iem.lock().unwrap_or_else(PoisonError::into_inner);
         let latest = match (state.0, fresh) {
             (Some(k), Some(f)) => Some(k.max(f)),
             (k, f) => f.or(k),
@@ -804,22 +823,22 @@ impl TileStore {
 
     fn noaa_frames(&self) -> Vec<i64> {
         let (known, asked) = {
-            let s = self.noaa.lock().unwrap();
+            let s = self.noaa.lock().unwrap_or_else(PoisonError::into_inner);
             (!s.0.is_empty(), s.1)
         };
-        if radar_due(asked, known) && self.online.lock().unwrap().enabled {
+        if radar_due(asked, known) && self.online.lock().unwrap_or_else(PoisonError::into_inner).enabled {
             let fresh = self
                 .ask_radar(Service::NoaaRadar, radar::NOAA_BASE, radar::NOAA_CATALOG_URL)
                 .and_then(|s| radar::parse_noaa_catalog(&s));
             self.note_noaa_catalog(fresh);
         }
-        radar::noaa_frames(&self.noaa.lock().unwrap().0)
+        radar::noaa_frames(&self.noaa.lock().unwrap_or_else(PoisonError::into_inner).0)
     }
 
     /// NOAA was asked for its rasters (`fresh`: its answer, None if it failed). Kept unless it is
     /// older than what is known (a lagging server).
     fn note_noaa_catalog(&self, fresh: Option<Vec<NoaaRaster>>) {
-        let mut state = self.noaa.lock().unwrap();
+        let mut state = self.noaa.lock().unwrap_or_else(PoisonError::into_inner);
         let newest = |l: &[NoaaRaster]| l.first().map(|r| r.valid_ms);
         if let Some(f) = fresh.filter(|f| !f.is_empty() && newest(f) >= newest(&state.0)) {
             state.0 = f;
@@ -829,7 +848,7 @@ impl TileStore {
 
     fn ask_chart_service(&self) -> Option<i64> {
         {
-            let s = self.online.lock().unwrap();
+            let s = self.online.lock().unwrap_or_else(PoisonError::into_inner);
             if !s.enabled {
                 return None;
             }
@@ -918,7 +937,7 @@ pub fn installer_data_dir() -> Option<PathBuf> {
     [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().find_map(|root| {
         let buf = registry_value(root, "DataFolder", RRF_RT_REG_SZ, 2048)?;
         // UTF-16 without the terminating NUL.
-        let wide: Vec<u16> = buf.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        let wide: Vec<u16> = buf.as_chunks().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
         let wide = wide.strip_suffix(&[0]).unwrap_or(&wide);
         let p = PathBuf::from(std::ffi::OsString::from_wide(wide).to_string_lossy().trim());
         (!p.as_os_str().is_empty()).then_some(p)

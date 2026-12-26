@@ -228,6 +228,7 @@ pub fn each_text(shapes: &[ClippedShape], f: &mut dyn FnMut(&TextShape, Rect)) {
 
 /// A panel used as a person would, without a window: for tests. Always there, not behind a feature: Cargo
 /// would compile this crate twice for it.
+#[allow(clippy::panic)] // a test that finds no such text fails
 pub mod testing {
     use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Ui};
 

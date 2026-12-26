@@ -119,7 +119,7 @@ fn position(it: &MissionItem) -> Option<Point> {
 
 /// The point flown from just before position `at` of the mission: the waypoint before it, or home.
 pub fn point_before(home: Option<&MissionItem>, items: &[Item], at: usize) -> Option<Point> {
-    let before = items[..at.min(items.len())].iter().rev().find_map(|i| position(&i.item));
+    let before = items.iter().take(at).rev().find_map(|i| position(&i.item));
     before.or_else(|| home_set(home).map(|h| [h.x, h.y]))
 }
 
@@ -129,8 +129,9 @@ pub fn insert_at(items: &[Item], selected: Option<Uid>) -> usize {
     let Some(sel) = selected.and_then(|u| items.iter().position(|i| i.uid == u)) else {
         return items.len();
     };
-    let rest = &items[sel + 1..];
-    sel + 1 + rest.iter().take_while(|i| i.survey.is_some() && i.survey == items[sel].survey).count()
+    let survey = items.get(sel).and_then(|i| i.survey);
+    let rest = items.iter().skip(sel + 1);
+    sel + 1 + rest.take_while(|i| i.survey.is_some() && i.survey == survey).count()
 }
 
 /// The plan after an edit with every survey part of the mission.
@@ -242,7 +243,7 @@ pub fn normalize_survey_rows(home: Option<&MissionItem>, items: Vec<Item>, surve
                 }
             }
         }
-        from = out[first..].iter().rev().find_map(|r: &Item| position(&r.item)).or(from);
+        from = out.iter().skip(first).rev().find_map(|r: &Item| position(&r.item)).or(from);
     }
     out
 }
@@ -277,14 +278,17 @@ pub fn survey_jumps(items: &mut [Item], family: u8) {
             }
         }
     }
-    for i in 0..items.len() {
-        let Some((id, b)) = items[i].survey.and_then(|id| Some((id, blocks.get(&id)?))) else {
+    // The survey and command of the row before.
+    let mut row_before = None;
+    for it in items {
+        let before = row_before.replace((it.survey, it.item.command));
+        let Some((id, b)) = it.survey.and_then(|id| Some((id, blocks.get(&id)?))) else {
             continue;
         };
-        let after_loiter = i > 0 && items[i - 1].survey == Some(id) && items[i - 1].item.command == LOITER_TURNS;
+        let after_loiter = before == Some((Some(id), LOITER_TURNS));
         let to = b.second.filter(|_| after_loiter).or(b.loiter).unwrap_or(b.first);
         // The list's first row is 1.
-        set_field(&mut items[i].item, "jumpTo", (to + 1) as f64, family);
+        set_field(&mut it.item, "jumpTo", (to + 1) as f64, family);
     }
 }
 
@@ -318,7 +322,7 @@ const RING_WAYS: usize = 8;
 pub fn survey_ways(v: &Survey) -> Vec<SurveyWay> {
     let way = |points: &[Point], start| {
         let ll = |p: &Point| (p[0], p[1]);
-        let length = points.windows(2).map(|w| distance_m(ll(&w[0]), ll(&w[1]))).sum();
+        let length = points.array_windows().map(|[a, b]| distance_m(ll(a), ll(b))).sum();
         Some(SurveyWay {
             entry: ll(points.first()?),
             exit: ll(points.last()?),
@@ -329,15 +333,16 @@ pub fn survey_ways(v: &Survey) -> Vec<SurveyWay> {
     // From near corners spread evenly round `ring`.
     let round = |ring: &[Point]| {
         let n = ring.len().min(RING_WAYS);
-        (0..n).filter_map(|k| way(&path_for(v, Some(ring[k * ring.len() / n])).points, None)).collect()
+        let corners = (0..n).filter_map(|k| ring.get(k * ring.len() / n));
+        corners.filter_map(|p| way(&path_for(v, Some(*p)).points, None)).collect()
     };
     let s = &v.settings;
     match s.pattern {
         SurveyPattern::Concentric => {
             let pts = path_for(v, None).points;
             // The first ring: up to where it closes.
-            let end = pts.iter().skip(1).position(|p| *p == pts[0]).map_or(pts.len(), |i| i + 1);
-            round(&pts[..end])
+            let end = pts.iter().skip(1).position(|p| Some(p) == pts.first()).map_or(pts.len(), |i| i + 1);
+            round(pts.get(..end).unwrap_or(&pts))
         }
         SurveyPattern::Spiral => round(&v.area),
         p if is_grid(p) || ends_only(p) => {
@@ -490,7 +495,12 @@ pub fn move_handle(v: &mut Survey, i: usize, at: Point) -> bool {
         0 => (c.lat, c.lon) = (at[0], at[1]),
         _ => c.radius = radius_to(c, at),
     };
-    i < survey_handles(v).len() && (set_circle(v, put) || set_corners(v, |a| a[i] = at))
+    let put_corner = |a: &mut Vec<Point>| {
+        if let Some(corner) = a.get_mut(i) {
+            *corner = at;
+        }
+    };
+    i < survey_handles(v).len() && (set_circle(v, put) || set_corners(v, put_corner))
 }
 
 /// Most waypoints whose rows follow a drag as it moves: past it, only a draft of the survey does

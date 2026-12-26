@@ -49,40 +49,44 @@ enum Record {
 fn records(mut bytes: &[u8]) -> Vec<Record> {
     let mut all = Vec::new();
     while let Some((head, rest)) = bytes.split_first_chunk::<16>() {
-        let length = u32::from_le_bytes([head[4], head[5], head[6], head[7]]) as usize;
+        let [kind, key, _, _, l0, l1, l2, l3, time @ ..] = *head;
+        let length = u32::from_le_bytes([l0, l1, l2, l3]) as usize;
         let Some((data, rest)) = rest.split_at_checked(length) else { break };
         bytes = rest;
         let json = || serde_json::from_slice::<Value>(data).unwrap_or_default();
-        let record = match head[0] {
+        let record = match kind {
             1 => {
                 let c = json();
                 let number = |v: &Value| v.as_u64().map(|n| n as u8);
                 Record::Config {
-                    codec: c["codec"].as_str().unwrap_or_default().into(),
-                    description: c["description"].as_array().into_iter().flatten().filter_map(number).collect(),
+                    codec: c.get("codec").and_then(Value::as_str).unwrap_or_default().into(),
+                    description: c
+                        .get("description")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(number)
+                        .collect(),
                 }
             }
-            2 => {
-                let time: [u8; 8] = std::array::from_fn(|i| head[8 + i]);
-                Record::Frame {
-                    key: head[1] == 1,
-                    seconds: f64::from_le_bytes(time) / 1e6,
-                    data: data.to_vec(),
-                }
-            }
+            2 => Record::Frame {
+                key: key == 1,
+                seconds: f64::from_le_bytes(time) / 1e6,
+                data: data.to_vec(),
+            },
             3 => match serde_json::from_value(json()) {
                 Ok(kind) => Record::Play(kind),
                 Err(_) => continue,
             },
             4 => {
                 let e = json();
-                let reason = match e["reason"].as_str() {
+                let reason = match e.get("reason").and_then(Value::as_str) {
                     Some("notAllowed") => VideoEndReason::NotAllowed,
                     Some("login") => VideoEndReason::Login,
                     Some("unsupported") => VideoEndReason::Unsupported,
                     _ => VideoEndReason::Lost,
                 };
-                let message = e["message"].as_str().unwrap_or_default().into();
+                let message = e.get("message").and_then(Value::as_str).unwrap_or_default().into();
                 Record::End(VideoEnd { reason, message })
             }
             _ => continue,
@@ -427,10 +431,10 @@ fn file(open: &mut Open<'_>) -> Result<(), Stop> {
                 blocks.len() - 1
             }
         };
-        let rest = blocks[i].1.get((at - first) as usize..).unwrap_or_default();
-        let n = rest.len().min(out.len());
-        out[..n].copy_from_slice(&rest[..n]);
-        Ok(n)
+        // Not "nothing more to read", which would end the video.
+        let (_, block) = blocks.get(i).ok_or_else(|| std::io::Error::other("that part isn't there"))?;
+        let mut rest = block.get((at - first) as usize..).unwrap_or_default();
+        std::io::Read::read(&mut rest, out)
     });
     let mut reader = Reader::open(data, &head.content_type).map_err(|e| {
         log::warn!("video: the file can't be played: {e}");

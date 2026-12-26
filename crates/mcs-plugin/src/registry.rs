@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
@@ -97,7 +97,7 @@ impl Registry {
 
     /// Every plugin: the user's (in the order added), then installed ones not already listed.
     pub fn list(&self) -> Vec<PluginInfo> {
-        let stored = self.stored.lock().unwrap();
+        let stored = self.stored.lock().unwrap_or_else(PoisonError::into_inner);
         let mut entries: Vec<(StoredPlugin, bool)> = Vec::new();
         for s in &stored.plugins {
             let installed = !s.added;
@@ -175,7 +175,7 @@ impl Registry {
     pub fn add(&self, dir: &Path) -> Result<PluginInfo, String> {
         let m = manifest::read(dir)?;
         {
-            let mut stored = self.stored.lock().unwrap();
+            let mut stored = self.stored.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(s) = stored.plugins.iter_mut().find(|s| same_dir(&s.dir, dir)) {
                 s.enabled = true;
             } else {
@@ -189,14 +189,18 @@ impl Registry {
             }
             self.save(&stored)?;
         }
-        let info = self.list().into_iter().find(|p| same_dir(Path::new(&p.dir), dir)).expect("just added");
+        let info = self
+            .list()
+            .into_iter()
+            .find(|p| same_dir(Path::new(&p.dir), dir))
+            .ok_or_else(|| format!("no plugin in {}", dir.display()))?;
         log::info!("plugins: added {} ({})", m.name, dir.display());
         Ok(info)
     }
 
     /// Take a plugin the user added off the list (its folder stays as it is).
     pub fn remove(&self, dir: &Path) -> Result<(), String> {
-        let mut stored = self.stored.lock().unwrap();
+        let mut stored = self.stored.lock().unwrap_or_else(PoisonError::into_inner);
         let before = stored.plugins.len();
         stored.plugins.retain(|s| !(s.added && same_dir(&s.dir, dir)));
         if stored.plugins.len() == before {
@@ -261,14 +265,16 @@ impl Registry {
         if !listed {
             return Err(format!("no plugin in {}", dir.display()));
         }
-        let mut stored = self.stored.lock().unwrap();
+        let mut stored = self.stored.lock().unwrap_or_else(PoisonError::into_inner);
         if !stored.plugins.iter().any(|s| same_dir(&s.dir, dir)) {
             stored.plugins.push(StoredPlugin {
                 dir: dir.to_path_buf(),
                 ..Default::default()
             });
         }
-        f(stored.plugins.iter_mut().find(|s| same_dir(&s.dir, dir)).unwrap());
+        if let Some(s) = stored.plugins.iter_mut().find(|s| same_dir(&s.dir, dir)) {
+            f(s);
+        }
         self.save(&stored)
     }
 

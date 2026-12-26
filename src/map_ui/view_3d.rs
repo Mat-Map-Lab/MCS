@@ -22,7 +22,11 @@ impl Seat {
     pub const ALL: [Self; 3] = [Self::Orbit, Self::Chase, Self::Cockpit];
 
     pub fn id(self) -> &'static str {
-        ["orbit", "chase", "cockpit"][self as usize]
+        match self {
+            Self::Orbit => "orbit",
+            Self::Chase => "chase",
+            Self::Cockpit => "cockpit",
+        }
     }
 
     pub fn of(id: &str) -> Self {
@@ -30,19 +34,29 @@ impl Seat {
     }
 
     pub fn icon(self) -> Icon {
-        [icons::ORBIT, icons::CHASE, icons::COCKPIT][self as usize]
+        match self {
+            Self::Orbit => icons::ORBIT,
+            Self::Chase => icons::CHASE,
+            Self::Cockpit => icons::COCKPIT,
+        }
     }
 
     pub fn name(self) -> &'static str {
-        ["Orbit", "Chase", "Cockpit"][self as usize]
+        match self {
+            Self::Orbit => "Orbit",
+            Self::Chase => "Chase",
+            Self::Cockpit => "Cockpit",
+        }
     }
 
     pub fn hint(self) -> &'static str {
-        [
-            "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)",
-            "Chase: behind and above the vehicle",
-            "Cockpit: from the vehicle, looking ahead",
-        ][self as usize]
+        match self {
+            Self::Orbit => {
+                "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+            }
+            Self::Chase => "Chase: behind and above the vehicle",
+            Self::Cockpit => "Cockpit: from the vehicle, looking ahead",
+        }
     }
 }
 
@@ -109,7 +123,8 @@ impl Mover {
         let by = [dx * DEG_PER_POINT, dy * DEG_PER_POINT];
         let was = self.spin;
         self.nudge(o, by[0], by[1]);
-        self.spin = std::array::from_fn(|i| was[i] * 0.5 + by[i] / dt.max(0.008) * 0.5);
+        let spin = |was: f64, by: f64| was * 0.5 + by / dt.max(0.008) * 0.5;
+        self.spin = [spin(was[0], by[0]), spin(was[1], by[1])];
     }
 
     /// No button is down.

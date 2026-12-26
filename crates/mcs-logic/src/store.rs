@@ -30,9 +30,16 @@ struct File<'a> {
     controls: &'a [LogicControl],
 }
 
-/// The file's text for these functions and controls.
-pub fn to_text(rules: &[LogicRule], controls: &[LogicControl]) -> String {
-    serde_json::to_string_pretty(&File { format: FORMAT, version: 1, rules, controls }).expect("plain data serializes")
+/// The file's text for these functions and controls. Err: never an empty text, which would take the
+/// place of a file.
+pub fn to_text(rules: &[LogicRule], controls: &[LogicControl]) -> Result<String, String> {
+    serde_json::to_string_pretty(&File {
+        format: FORMAT,
+        version: 1,
+        rules,
+        controls,
+    })
+    .map_err(|e| e.to_string())
 }
 
 /// Functions and controls from a file's text.
@@ -73,8 +80,9 @@ pub fn save(path: &Path, rules: &[LogicRule], controls: &[LogicControl]) -> Resu
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(err)?;
     }
+    let text = to_text(rules, controls)?;
     let tmp = path.with_extension("json.new");
-    std::fs::write(&tmp, to_text(rules, controls)).map_err(err)?;
+    std::fs::write(&tmp, text).map_err(err)?;
     std::fs::rename(&tmp, path).map_err(err)
 }
 
@@ -118,7 +126,7 @@ mod tests {
     fn a_version_1_file_reads_whole_and_writes_back_the_same() {
         let s = parse(V1_EVERYTHING).unwrap();
         assert!(s.skipped.is_empty(), "{:?}", s.skipped);
-        let back: Value = serde_json::from_str(&to_text(&s.rules, &s.controls)).unwrap();
+        let back: Value = serde_json::from_str(&to_text(&s.rules, &s.controls).unwrap()).unwrap();
         assert_eq!(back, serde_json::from_str::<Value>(V1_EVERYTHING).unwrap());
     }
 

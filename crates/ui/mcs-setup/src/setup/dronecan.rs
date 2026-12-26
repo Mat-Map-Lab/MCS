@@ -437,7 +437,12 @@ impl DroneCan {
                 ports.response.on_hover_text(hint).on_disabled_hover_text(hint);
                 let ways = ["CAN adapter", "Autopilot USB, CAN1", "Autopilot USB, CAN2"];
                 let bus = &mut self.options.slcan_bus;
-                let way = list("dronecan way", ways[usize::from(*bus).min(2)].into(), 160.0).show_ui(ui, |ui| {
+                let chosen = match *bus {
+                    0 => ways[0],
+                    1 => ways[1],
+                    _ => ways[2],
+                };
+                let way = list("dronecan way", chosen.into(), 160.0).show_ui(ui, |ui| {
                     for (i, w) in ways.into_iter().enumerate() {
                         ui.selectable_value(bus, i as u8, w);
                     }
@@ -672,7 +677,7 @@ impl DroneCan {
             head("Update", Column::auto().at_least(60.0)),
         ];
         look::table(ui, "dronecan nodes", heads, nodes.len(), true, |mut row| {
-            let n = &nodes[row.index()];
+            let Some(n) = nodes.get(row.index()) else { return };
             let color = if n.online { t.text } else { t.text_muted };
             let plain = |s: String| RichText::new(s).color(color);
             row.set_selected(self.selected == Some(n.id));
@@ -986,7 +991,15 @@ pub(super) mod tests {
     fn every_tab_draws() {
         let mut b = Bench::new();
         for (tab, name, _) in Tab::ALL {
-            b.click(if tab == Tab::Log { "Debug log (1)" } else { name });
+            if tab == Tab::Log {
+                // With how many messages came by now.
+                let find = |b: &mut Bench| b.frame(vec![]).into_iter().find(|(t, _)| t.starts_with("Debug log ("));
+                b.wait("a message logged", |b| find(b).is_some());
+                let at = find(&mut b).unwrap().1.center();
+                b.click_at(at, PointerButton::Primary);
+            } else {
+                b.click(name);
+            }
             assert_eq!(b.page.tab, tab);
             b.wait("drawn", |b| match tab {
                 Tab::Inspector => b.sees("uavcan.protocol.NodeStatus").is_some(),

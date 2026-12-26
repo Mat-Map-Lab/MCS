@@ -172,7 +172,9 @@ impl GcsRelay {
         }
         match clicked {
             Some((i, Click::Change(e))) => {
-                c.endpoints[i] = e;
+                if let Some(endpoint) = c.endpoints.get_mut(i) {
+                    *endpoint = e;
+                }
                 self.set(c.clone());
             }
             Some((i, Click::Remove)) => {
@@ -180,7 +182,9 @@ impl GcsRelay {
                 self.set(c.clone());
             }
             Some((i, Click::Kick(client))) => {
-                self.runner.kick(&c.endpoints[i].id, client);
+                if let Some(e) = c.endpoints.get(i) {
+                    self.runner.kick(&e.id, client);
+                }
                 self.asked = None;
             }
             None => {}

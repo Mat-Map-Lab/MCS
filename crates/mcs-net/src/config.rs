@@ -482,7 +482,7 @@ fn may_follow_in(c: &Config, service: Service, from: &str, url: &str) -> Result<
 fn rebase(url: &str, base: &str) -> Option<String> {
     let authority = authority_of(url)?;
     let at = url.to_ascii_lowercase().find(&authority)? + authority.len();
-    Some(format!("{}{}", base.trim_end_matches('/'), &url[at..]))
+    Some(format!("{}{}", base.trim_end_matches('/'), url.get(at..)?))
 }
 
 fn is_loopback(host: &str) -> bool {

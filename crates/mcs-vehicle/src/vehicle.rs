@@ -586,11 +586,13 @@ impl VehicleState {
         if self.mag_field.len() <= i {
             self.mag_field.resize(i + 1, 0.0);
         }
-        self.mag_field[i] = (x * x + y * y + z * z).sqrt() * 1e-7;
+        if let Some(field) = self.mag_field.get_mut(i) {
+            *field = (x * x + y * y + z * z).sqrt() * 1e-7;
+        }
     }
 
-    /// The calibration entry of compass `id`, added (in order) if new.
-    fn mag_cal_entry(&mut self, id: u8) -> &mut MagCal {
+    /// Change the calibration entry of compass `id`, added (in order) if new.
+    fn mag_cal_entry(&mut self, id: u8, change: impl FnOnce(&mut MagCal)) {
         let i = match self.mag_cal.binary_search_by_key(&id, |m| m.compass) {
             Ok(i) => i,
             Err(i) => {
@@ -598,7 +600,9 @@ impl VehicleState {
                 i
             }
         };
-        &mut self.mag_cal[i]
+        if let Some(entry) = self.mag_cal.get_mut(i) {
+            change(entry);
+        }
     }
 
     /// Fill in the HUD targets: shown while connected, armed and `nav_fresh` (the last
@@ -934,12 +938,18 @@ impl VehicleState {
                 if self.servo_outputs.len() < start + 16 {
                     self.servo_outputs.resize(start + 16, 0);
                 }
-                self.servo_outputs[start..start + 16].copy_from_slice(&raw);
+                for (output, us) in self.servo_outputs.iter_mut().skip(start).zip(raw) {
+                    *output = us;
+                }
             }
             MavMessage::BATTERY_STATUS(b) => {
                 let b = Battery::from_mavlink(b);
                 match self.batteries.binary_search_by_key(&b.id, |x| x.id) {
-                    Ok(i) => self.batteries[i] = b,
+                    Ok(i) => {
+                        if let Some(known) = self.batteries.get_mut(i) {
+                            *known = b;
+                        }
+                    }
                     Err(i) => self.batteries.insert(i, b),
                 }
             }
@@ -953,8 +963,8 @@ impl VehicleState {
                     self.accel_cal = Some(step);
                 }
             }
-            MavMessage::MAG_CAL_PROGRESS(p) => self.mag_cal_entry(p.compass_id).apply_progress(p),
-            MavMessage::MAG_CAL_REPORT(r) => self.mag_cal_entry(r.compass_id).apply_report(r),
+            MavMessage::MAG_CAL_PROGRESS(p) => self.mag_cal_entry(p.compass_id, |c| c.apply_progress(p)),
+            MavMessage::MAG_CAL_REPORT(r) => self.mag_cal_entry(r.compass_id, |c| c.apply_report(r)),
             MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
             MavMessage::TERRAIN_REPORT(r) => {
                 self.terrain = Some(TerrainReport::from_mavlink(r));

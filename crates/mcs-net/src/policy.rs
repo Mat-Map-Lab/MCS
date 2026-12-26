@@ -216,15 +216,11 @@ fn registry() -> Raw {
     };
     let text = |key: &str, name: &str| {
         get(key, name, RRF_RT_REG_SZ).map(|b| {
-            let w: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
+            let w: Vec<u16> = b.as_chunks().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|&c| c != 0).collect();
             String::from_utf16_lossy(&w)
         })
     };
-    let dword = |key: &str, name: &str| {
-        get(key, name, RRF_RT_REG_DWORD)
-            .filter(|b| b.len() == 4)
-            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-    };
+    let dword = |key: &str, name: &str| get(key, name, RRF_RT_REG_DWORD).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes);
     let base = r"Software\MCS";
     let id = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
     let mut groups = Vec::new();

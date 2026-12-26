@@ -53,7 +53,7 @@ impl Joiner {
     pub fn add(&mut self, from: (u8, u8), st: &apm::STATUSTEXT_DATA, at_ms: f64) -> Vec<Text> {
         let all = &st.text[..];
         let end = all.iter().position(|b| *b == 0);
-        let bytes = &all[..end.unwrap_or(all.len())];
+        let bytes = all.get(..end.unwrap_or(all.len())).unwrap_or(all);
         let whole = |bytes: &[u8]| Open {
             id: st.id,
             seq: st.chunk_seq,

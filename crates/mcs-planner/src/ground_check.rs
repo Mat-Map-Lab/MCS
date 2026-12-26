@@ -18,7 +18,7 @@ use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
 use super::radii::mission_radii;
 use super::terrain_legs::*;
-use crate::plan::{Item, get_field};
+use crate::plan::{Item, Uid, get_field};
 use mcs_platform::{Next, Worker};
 
 // ---------------------------------------------------------------- the ground, looked up
@@ -283,7 +283,7 @@ fn look_up(s: Arc<Shared>) -> impl FnMut() -> Next + Send + 'static {
         let now = Instant::now();
         match left {
             Some((n, Terrain::Downloading)) => {
-                h.wanted.entry(cell).or_default().extend(&keys[n..]);
+                h.wanted.entry(cell).or_default().extend(keys.iter().skip(n));
                 h.waiting.insert(cell, now + RETRY);
             }
             Some(_) => {
@@ -409,8 +409,8 @@ fn clearance_marks(kind: MarkKind, c: Option<&Clearance>, flown: &str, leg: &str
         Some(f) => format!("{}, or where that has none {}", surface(first), surface(f)),
         None => surface(first).to_owned(),
     };
-    let place = |p: &Spot| match p.bearing {
-        Some(b) => format!("on its {} side", SIDES[(b / 45.0).round() as usize % 8]),
+    let place = |p: &Spot| match p.bearing.and_then(|b| SIDES.get((b / 45.0).round() as usize % SIDES.len())) {
+        Some(side) => format!("on its {side} side"),
         None => format!("{} along it", (o.distance)(p.along)),
     };
     let mark = |level, p: &Spot, above, text| GroundMark {
@@ -566,6 +566,8 @@ pub struct Request {
 
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct GroundCheckResult {
+    /// The uids of the rows checked: the plan may have others by now.
+    pub of: Vec<Uid>,
     /// The leg to each row looked at: its slope over the ground (Angle cell) and clearance.
     pub legs: Legs,
     /// Each row's marks (none: not in the map).
@@ -648,6 +650,7 @@ pub fn check(r: &Request, ground: &Ground, last: &mut HashMap<usize, Slopes>) ->
         .chain(loiters.values().map(|l| l.status))
         .any(|s| s == GroundStatus::Loading);
     GroundCheckResult {
+        of: rows.iter().map(|r| r.uid).collect(),
         marks: ground_marks(rows, r.family, &legs, &loiters, r.rally.is_none(), o),
         legs,
         loading,

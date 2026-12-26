@@ -530,7 +530,7 @@ fn build() -> Table {
         t.add(
             t.calc(format!("ekf{i}"), format!("EKF {name} variance"), i, |c, i| {
                 let e = c.v.ekf?;
-                num(f([e.velocity, e.pos_horiz, e.pos_vert, e.compass, e.terrain][i]))
+                num(f(*[e.velocity, e.pos_horiz, e.pos_vert, e.compass, e.terrain].get(i)?))
             })
             .decimals(2),
         );
@@ -566,21 +566,21 @@ fn build() -> Table {
         const IMU: [&str; 3] = ["RAW_IMU", "SCALED_IMU2", "SCALED_IMU3"];
         t.add(
             t.calc(format!("imu{n}Acc"), format!("IMU {n} acceleration, total"), i, |c, i| {
-                num(c.length(IMU[i], ["xacc", "yacc", "zacc"])? * G / 1000.0)
+                num(c.length(IMU.get(i)?, ["xacc", "yacc", "zacc"])? * G / 1000.0)
             })
             .unit("m/s²")
             .decimals(2),
         );
         t.add(
             t.calc(format!("imu{n}Gyro"), format!("IMU {n} gyro, total"), i, |c, i| {
-                num(c.length(IMU[i], ["xgyro", "ygyro", "zgyro"])? * 0.18 / std::f64::consts::PI)
+                num(c.length(IMU.get(i)?, ["xgyro", "ygyro", "zgyro"])? * 0.18 / std::f64::consts::PI)
             })
             .unit("°/s")
             .decimals(1),
         );
         t.add(
             t.calc(format!("imu{n}Mag"), format!("Compass {n} field strength"), i, |c, i| {
-                num(c.length(IMU[i], ["xmag", "ymag", "zmag"])?)
+                num(c.length(IMU.get(i)?, ["xmag", "ymag", "zmag"])?)
             })
             .unit("mG"),
         );
@@ -761,14 +761,15 @@ fn build() -> Table {
         t.add(t.calc(id, label, i, |c, i| {
             let r = c.v.radio?;
             num(f64::from(
-                [
+                *[
                     u16::from(r.rssi),
                     u16::from(r.remrssi),
                     u16::from(r.noise),
                     u16::from(r.remnoise),
                     r.rxerrors,
                     r.fixed,
-                ][i],
+                ]
+                .get(i)?,
             ))
         }));
     }
@@ -967,12 +968,9 @@ fn build() -> Table {
     t.group("Camera and gimbal");
     for (i, name) in ["Roll", "Pitch", "Yaw"].iter().enumerate() {
         t.add(
-            t.calc(
-                format!("gimbal{name}"),
-                format!("Gimbal {}", name.to_lowercase()),
-                i,
-                |c, i| num(c.gimbal()?[i]),
-            )
+            t.calc(format!("gimbal{name}"), format!("Gimbal {}", name.to_lowercase()), i, |c, i| {
+                num(*c.gimbal()?.get(i)?)
+            })
             .unit("°")
             .decimals(1),
         );
@@ -1318,7 +1316,7 @@ fn zones(items: &[MissionItem]) -> Vec<Zone> {
         let (count, shape) = match it.command {
             5001 | 5002 => {
                 let n = (it.param1.max(1.0) as usize).min(items.len() - i);
-                let corners: Vec<_> = items[i..i + n].iter().filter(|c| c.command == it.command).map(|c| (c.x, c.y)).collect();
+                let corners: Vec<_> = items.iter().skip(i).take(n).filter(|c| c.command == it.command).map(|c| (c.x, c.y)).collect();
                 (n, (corners.len() >= 3).then_some(Shape::Polygon(corners)))
             }
             5003 | 5004 => (
@@ -1370,10 +1368,10 @@ fn union_margin(areas: &[&Zone], at: (f64, f64)) -> Option<f64> {
     let flat: Vec<plane::Area> = areas
         .iter()
         .map(|z| match &z.shape {
-            Shape::Polygon(corners) => plane::Area::Polygon(plane::polygon(corners, at)),
-            Shape::Circle { lat, lon, radius } => plane::Area::Circle(plane::polygon(&[(*lat, *lon)], at)[0], *radius),
+            Shape::Polygon(corners) => Some(plane::Area::Polygon(plane::polygon(corners, at))),
+            Shape::Circle { lat, lon, radius } => Some(plane::Area::Circle(*plane::polygon(&[(*lat, *lon)], at).first()?, *radius)),
         })
-        .collect();
+        .collect::<Option<_>>()?;
     Some(plane::union_edge(&flat).unwrap_or(nearest))
 }
 
@@ -1416,7 +1414,8 @@ mod plane {
     }
 
     pub fn edges(corners: &[Point]) -> impl Iterator<Item = (Point, Point)> + '_ {
-        (0..corners.len()).map(|i| (corners[(i + corners.len() - 1) % corners.len()], corners[i]))
+        // Each corner with the one before it, the first with the last.
+        corners.last().into_iter().chain(corners).copied().zip(corners.iter().copied())
     }
 
     fn along((a, b): (Point, Point), t: f64) -> Point {
@@ -1509,9 +1508,9 @@ mod plane {
                         let side = (-dy / len * SIDE, dx / len * SIDE);
                         let mut at: Vec<f64> = others().flat_map(|o| o.cuts(e)).chain([0.0, 1.0]).collect();
                         at.sort_by(f64::total_cmp);
-                        for w in at.windows(2).filter(|w| (w[1] - w[0]) * len > SIDE) {
-                            if outer(along(e, (w[0] + w[1]) / 2.0), side) {
-                                nearest = nearest.min(distance_to(along(e, w[0]), along(e, w[1])));
+                        for &[a, b] in at.array_windows().filter(|[a, b]| (b - a) * len > SIDE) {
+                            if outer(along(e, (a + b) / 2.0), side) {
+                                nearest = nearest.min(distance_to(along(e, a), along(e, b)));
                             }
                         }
                     }
@@ -1528,8 +1527,8 @@ mod plane {
                     }
                     // The point of the circle nearest to the vehicle.
                     let facing = if *c == (0.0, 0.0) { 0.0 } else { (-c.1).atan2(-c.0) };
-                    for w in at.windows(2).filter(|w| (w[1] - w[0]) * r > SIDE) {
-                        let (mid, half) = ((w[0] + w[1]) / 2.0, (w[1] - w[0]) / 2.0);
+                    for &[a, b] in at.array_windows().filter(|[a, b]| (b - a) * r > SIDE) {
+                        let (mid, half) = ((a + b) / 2.0, (b - a) / 2.0);
                         if !outer(on(mid), (mid.cos() * SIDE, mid.sin() * SIDE)) {
                             continue;
                         }
@@ -1537,7 +1536,7 @@ mod plane {
                         let d = if off <= half {
                             (c.0.hypot(c.1) - r).abs()
                         } else {
-                            [w[0], w[1]].map(|a| on(a).0.hypot(on(a).1)).into_iter().fold(f64::INFINITY, f64::min)
+                            [a, b].map(|a| on(a).0.hypot(on(a).1)).into_iter().fold(f64::INFINITY, f64::min)
                         };
                         nearest = nearest.min(d);
                     }
@@ -1727,7 +1726,7 @@ fn value(id: &str, v: &Vehicle) -> Option<ReadoutValue> {
         return num(*v.named.get(name)?);
     }
     let t = table();
-    let s = &t.sources[*t.by_id.get(id)?];
+    let s = t.sources.get(*t.by_id.get(id)?)?;
     match &s.from {
         From::Calc(c, i) => c(v, *i),
         From::Field {
@@ -1783,7 +1782,7 @@ fn carrier(id: &str) -> Carrier<'_> {
         return Carrier::Named(name);
     }
     let t = table();
-    if let Some(From::Field { msg, inst, .. }) = t.by_id.get(id).map(|&i| &t.sources[i].from) {
+    if let Some(From::Field { msg, inst, .. }) = t.by_id.get(id).and_then(|&i| t.sources.get(i)).map(|s| &s.from) {
         // IMU 1 comes in another message from PX4.
         return if *msg == apm::RAW_IMU_DATA::ID {
             Carrier::Messages(IMU[0], None)
@@ -1795,7 +1794,7 @@ fn carrier(id: &str) -> Carrier<'_> {
     fn nth(id: &str, prefix: &str) -> Option<usize> {
         let rest = id.strip_prefix(prefix)?;
         let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
-        rest[..end].parse().ok().filter(|&n| n > 0)
+        rest.get(..end)?.parse().ok().filter(|&n| n > 0)
     }
     let one = |messages| Carrier::Messages(messages, None);
     match id {
@@ -1832,7 +1831,9 @@ fn carrier(id: &str) -> Carrier<'_> {
 /// A number that can be graphed (known, and not words).
 pub(crate) fn is_graphed(id: &str) -> bool {
     let t = table();
-    id.starts_with(NAMED_PREFIX) || t.by_id.get(id).is_some_and(|&i| !t.sources[i].def.text) || readouts::READOUTS.iter().any(|r| r.id == id && !r.text)
+    id.starts_with(NAMED_PREFIX)
+        || t.by_id.get(id).and_then(|&i| t.sources.get(i)).is_some_and(|s| !s.def.text)
+        || readouts::READOUTS.iter().any(|r| r.id == id && !r.text)
 }
 
 /// Whether `m` brings a new value of `id`; None: it is worked out from several messages.
@@ -1861,8 +1862,8 @@ pub(crate) fn messages_of(id: &str, firmware: Firmware) -> Vec<u32> {
 
 /// The text of a MAVLink char array (ended by a NUL when shorter).
 fn chars(bytes: &[u8]) -> String {
-    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..end]).trim().to_string()
+    let text = bytes.split(|&b| b == 0).next().unwrap_or_default();
+    String::from_utf8_lossy(text).trim().to_string()
 }
 
 /// Every vehicle's sources, and which of them the UI shows.

@@ -171,7 +171,7 @@ impl MessagesPanel {
             if row.top > view.bottom() {
                 break;
             }
-            let x = &texts[row.text];
+            let Some(x) = texts.get(row.text) else { continue };
             let r = span(at, width, row.top, row.height);
             let response = ui.interact(r, ui.scope_id().with(i), Sense::click()).on_hover_cursor(CursorIcon::PointingHand);
             if response.hovered() || response.clicked() {
