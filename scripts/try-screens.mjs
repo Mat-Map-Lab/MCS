@@ -153,7 +153,8 @@ const vehicle = setInterval(() => {
 runs.push({
   name: "vehicle-connected",
   options: ["--screen", "flight", "--connect", `udp:${port}`],
-  steps: "see:Loiter press:Actions see:ARMED",
+  // "Disarm" is on the Actions tab only: the HUD too says ARMED, but for 5 s.
+  steps: "see:Loiter press:Actions see:Disarm see:ARMED",
   expected: ["1-FIXED_WING", "Loiter", "ARMED"],
 });
 

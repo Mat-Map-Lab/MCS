@@ -1063,7 +1063,7 @@ impl eframe::App for App {
             ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::RequestPaintWhileHidden);
         }
         if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
-            s.feed(input, &self.on_screen);
+            s.feed(ctx, input, &self.on_screen);
         }
         if self.guards.may_run(Part::EditMenu, std::time::Instant::now(), ctx.cumulative_frame_nr())
             && guard::catch(Part::EditMenu, || edit_menu::feed(ctx, input)).is_none()

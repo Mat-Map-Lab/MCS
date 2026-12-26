@@ -9,12 +9,15 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchPhase, pos2, vec2};
+use eframe::egui::{Context, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchPhase, pos2, vec2};
 
 use crate::on_screen::OnScreen;
 
 /// How long a text may take to appear.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// Up to this long between press and release is meant as a click (`hold` steps take longer).
+const CLICK: Duration = Duration::from_millis(800);
 
 enum Step {
     Do(Event),
@@ -137,7 +140,7 @@ impl Script {
     }
 
     /// What is due now, in place of the real pointer.
-    pub fn feed(&mut self, input: &mut RawInput, screen: &OnScreen) {
+    pub fn feed(&mut self, ctx: &Context, input: &mut RawInput, screen: &OnScreen) {
         // Keys count too while the user works in another window.
         input.focused = true;
         input.events.retain(|e| !is_pointer(e));
@@ -170,6 +173,12 @@ impl Script {
                 self.steps.push_front((0, Step::Do(Event::PointerMoved(p))));
             }
         } else if let Some((_, Step::Do(e))) = self.steps.pop_front() {
+            if let Event::PointerButton { pressed: false, .. } = e {
+                // egui takes a click by the time between press and release, and a slow PC may need longer
+                // for the one frame between them.
+                let longest = if wait <= CLICK { f64::INFINITY } else { CLICK.as_secs_f64() };
+                ctx.options_mut(|o| o.input_options.max_click_duration = longest);
+            }
             self.unread = Some(e.clone()).filter(is_pointer);
             input.events.push(e);
         }
@@ -179,6 +188,8 @@ impl Script {
 
 #[cfg(test)]
 mod tests {
+    use eframe::egui::{Rect, Sense};
+
     use super::*;
 
     #[test]
@@ -191,14 +202,41 @@ mod tests {
         // Twice without drawing: the input comes back, with what the real pointer did meanwhile.
         for _ in 0..2 {
             input.events.push(real.clone());
-            s.feed(&mut input, &screen);
+            s.feed(&Context::default(), &mut input, &screen);
             assert_eq!(input.events, [Event::PointerMoved(pos2(5.0, 6.0))]);
         }
         for down in [true, false] {
             s.was_read();
             input = RawInput::default();
-            s.feed(&mut input, &screen);
+            s.feed(&Context::default(), &mut input, &screen);
             assert_eq!(input.events, [button(pos2(5.0, 6.0), PointerButton::Primary, down)]);
+        }
+    }
+
+    #[test]
+    fn a_click_counts_however_slow_the_frames_and_a_hold_does_not() {
+        for (steps, clicks) in [("click:20,20", 1), ("hold:20,20,900", 0)] {
+            let ctx = Context::default();
+            let mut s = Script::parse(steps).unwrap();
+            let (screen, mut clicked) = (OnScreen::default(), 0);
+            for frame in 0..8 {
+                // Every step is due, and each frame takes a second.
+                s.last = Instant::now() - Duration::from_secs(3);
+                let mut input = RawInput {
+                    time: Some(f64::from(frame)),
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0))),
+                    ..Default::default()
+                };
+                s.feed(&ctx, &mut input, &screen);
+                let mut out = ctx.run_ui(input, |ui| {
+                    s.was_read();
+                    let r = ui.interact(ui.max_rect(), ui.scope_id().with("all"), Sense::click());
+                    clicked += u32::from(r.clicked());
+                });
+                out.textures_delta.clear();
+            }
+            assert!(s.steps.is_empty());
+            assert_eq!(clicked, clicks, "{steps}");
         }
     }
 }
