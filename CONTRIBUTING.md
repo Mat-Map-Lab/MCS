@@ -24,6 +24,8 @@ packages. Commands run from the repository root.
 git config core.hooksPath .githooks    # once: format the Rust files you commit
 cargo run                              # run MCS (debug; --release for full speed)
 node scripts/dev.mjs                   # the same, rebuilt and reopened on every change
+node scripts/dev.mjs --web             # and with the page it serves to browsers (SETTINGS > GCS Relay)
+.\dev --web                            # the same, shorter (Windows)
 cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests

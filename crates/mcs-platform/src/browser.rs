@@ -17,7 +17,11 @@ use super::{Edition, FileDialog, Next};
 pub fn edition() -> Edition {
     thread_local!(static EDITION: Edition = {
         let of = document().and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-mcs"));
-        if of.as_deref() == Some("demo") { Edition::Demo } else { Edition::Planner }
+        match of.as_deref() {
+            Some("demo") => Edition::Demo,
+            Some("remote") => Edition::Remote,
+            _ => Edition::Planner,
+        }
     });
     EDITION.with(|e| *e)
 }
@@ -25,6 +29,11 @@ pub fn edition() -> Edition {
 /// Do `work` at a later turn of the event loop, after the frame being drawn.
 pub fn spawn(_name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()> {
     after(0, work)
+}
+
+/// [`spawn`] for `async` work: the page goes on while it waits.
+pub fn go<F: Future<Output = ()> + 'static>(name: &str, work: impl FnOnce() -> F + Send + 'static) -> io::Result<()> {
+    spawn(name, move || spawn_local(work()))
 }
 
 fn after(ms: i32, work: impl FnOnce() + 'static) -> io::Result<()> {

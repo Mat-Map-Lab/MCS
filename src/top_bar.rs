@@ -36,6 +36,7 @@ impl App {
         ui.scope_builder(inside.layout(Layout::right_to_left(Align::Center)), |ui| {
             match edition() {
                 Edition::Desktop => self.connection.ui(ui, &self.commands.hub, &mut self.dock.kept.link),
+                Edition::Remote => remote_link(ui, t),
                 e => about_page(ui, t, e),
             }
             if edition() != Edition::Planner {
@@ -505,6 +506,30 @@ fn vehicle_ident(v: Option<&VehicleState>) -> Option<String> {
         Some(b) => Some(format!("{firmware} on {b}")),
         None => Some(firmware).filter(|f| !f.is_empty()),
     }
+}
+
+/// How this page is connected to the MCS that serves it, and what it may do.
+fn remote_link(ui: &mut Ui, t: Theme) {
+    use mcs_vehicle::page_link::{State, state};
+    use mcs_vehicle::relay::RelayAccess;
+    let (name, color, what) = match state() {
+        State::Off | State::Connecting => ("Connecting…", t.text_muted, "To MCS on the PC"),
+        State::Open(RelayAccess::Monitor) => ("Monitor only", t.text, "This browser watches the vehicle of MCS on the PC"),
+        State::Open(RelayAccess::Control) => ("Full control", t.warn, "This browser may command the vehicle of MCS on the PC"),
+        State::Lost => ("Connection lost", t.danger_text, "MCS on the PC doesn't answer. Trying again…"),
+        State::Unpaired => ("Not paired", t.danger_text, "MCS on the PC ended this browser's session"),
+        State::Full => ("Not connected", t.danger_text, "Too many browsers are connected to MCS on the PC"),
+    };
+    if matches!(state(), State::Unpaired | State::Full) && ui.button("Connect again").clicked() {
+        ui.ctx().open_url(egui::OpenUrl::same_tab("/"));
+    }
+    let size = vec2(300.0, TOOL.y * 2.0);
+    ui.allocate_ui_with_layout(size, Layout::top_down(Align::Max), |ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.add_space(8.0);
+        ui.label(RichText::new(name).strong().color(color));
+        ui.label(RichText::new(what).size(11.0).color(t.text_muted));
+    });
 }
 
 /// What a web page is, where the program has the connection, and where the program is.

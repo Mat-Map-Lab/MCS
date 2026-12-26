@@ -2,6 +2,7 @@
 //! is as large as fits its place, to be read in sunlight.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use egui::{self, Align2, Button, Color32, FontId, Layout, Rect, RichText, Stroke, StrokeKind, TextStyle, Ui, UiBuilder, pos2, vec2};
 use mcs_logic::model::LogicControl;
@@ -131,6 +132,11 @@ pub const TILE_DEFS: [TileDef; 19] = [
         false,
     ),
 ];
+
+/// Whether this MCS has it. A page of a PC's MCS: not what runs on the PC.
+pub fn is_here(kind: Kind) -> bool {
+    mcs_platform::edition() != mcs_platform::Edition::Remote || !matches!(kind, Kind::Joystick | Kind::Control)
+}
 
 pub fn def_of(kind: Kind) -> &'static TileDef {
     TILE_DEFS.iter().find(|d| d.kind == kind).unwrap_or(&TILE_DEFS[0])
@@ -299,6 +305,16 @@ impl View<'_> {
     fn run(&self, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
         if self.live {
             self.commands.run(what, send);
+        }
+    }
+
+    /// For what waits for the vehicle's answer.
+    fn run_async<F>(&self, what: impl Into<String>, send: impl FnOnce(Arc<Hub>) -> F + Send + 'static)
+    where
+        F: Future<Output = Result<(), String>> + 'static,
+    {
+        if self.live {
+            self.commands.run_async(what, send);
         }
     }
 
@@ -614,7 +630,7 @@ impl Tiles {
             s.spacing.icon_width = font;
             s.spacing.icon_width_inner = 0.6 * font;
             s.spacing.item_spacing = vec2(0.3 * font, 0.0);
-            for tile in &grid.tiles {
+            for tile in grid.tiles.iter().filter(|t| is_here(t.kind)) {
                 let rect = place(area, grid, row, tile.cells());
                 ui.scope_builder(UiBuilder::new().id_salt(&tile.key).max_rect(rect), |ui| {
                     ui.spacing_mut().interact_size.y = rect.height();
@@ -853,11 +869,14 @@ impl Tiles {
                 c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), true);
                 if let Some(alt) = alt.filter(|_| clicked) {
                     let transfer = view.commands.transfer.clone();
-                    view.run(format!("Change altitude to {} ({name})", u.format(Quantity::Alt, alt, 1)), move |hub| {
-                        // Now or not at all: an altitude sent minutes later would be a surprise.
-                        let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
-                        mcs_vehicle::mission::change_altitude(hub, sysid, alt as f32, number)
-                    });
+                    view.run_async(
+                        format!("Change altitude to {} ({name})", u.format(Quantity::Alt, alt, 1)),
+                        move |hub| async move {
+                            // Now or not at all: an altitude sent minutes later would be a surprise.
+                            let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
+                            mcs_vehicle::mission::change_altitude_async(&hub, sysid, alt as f32, number).await
+                        },
+                    );
                 }
             }
             Kind::Loiter => {
@@ -890,8 +909,8 @@ impl Tiles {
                     let value = signed_radius(typed, p.value, is_integer(&p));
                     input.sent = Some(value);
                     let params = params.clone();
-                    view.run(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| {
-                        params.write_now(&p.name, value).map(drop)
+                    view.run_async(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| async move {
+                        params.write_async(&p.name, value).await.map(drop)
                     });
                 }
             }

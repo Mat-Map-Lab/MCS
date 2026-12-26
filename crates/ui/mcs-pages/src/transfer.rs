@@ -44,6 +44,19 @@ impl Transfer {
         Ok(Held { _one: one, busy: &self.0.busy })
     }
 
+    /// [`Self::lock`] for `async` work.
+    pub async fn held(&self) -> Held<'_> {
+        if mcs_platform::DESKTOP {
+            return self.lock().unwrap_or_else(PoisonError::into_inner);
+        }
+        loop {
+            match self.try_lock() {
+                Ok(held) => return held,
+                Err(Busy) => mcs_vehicle::wait::pause(Duration::from_millis(50)).await,
+            }
+        }
+    }
+
     pub fn try_lock(&self) -> Result<Held<'_>, Busy> {
         let one = match self.0.one.try_lock() {
             Ok(one) => one,

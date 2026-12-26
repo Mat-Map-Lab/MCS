@@ -16,6 +16,17 @@ pub fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()>
     std::thread::Builder::new().name(name.into()).spawn(work).map(drop)
 }
 
+/// [`spawn`] for `async` work. It is made and stays on its thread, where its waits block.
+pub fn go<F: Future<Output = ()> + 'static>(name: &str, work: impl FnOnce() -> F + Send + 'static) -> io::Result<()> {
+    spawn(name, move || {
+        let mut work = std::pin::pin!(work());
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        while work.as_mut().poll(&mut cx).is_pending() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    })
+}
+
 /// A shorter pause is slept, exactly, and a wake waits for its end.
 const EXACT: Duration = Duration::from_millis(20);
 

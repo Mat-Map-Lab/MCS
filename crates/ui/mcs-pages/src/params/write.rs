@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mcs_vehicle::calibration::SetupCommand;
 use mcs_vehicle::params;
+use mcs_vehicle::wait::finish;
 
 use super::{Component, Params, Target, View, Writing, close, natural, number};
 
@@ -16,6 +17,9 @@ impl Params {
     /// the value is outside its documented range. A newer change while one is on its way waits for
     /// it (only the newest counts). What fails is said in a toast.
     pub fn write(&self, name: &str, value: f64) {
+        if !self.may_write() {
+            return;
+        }
         let target = {
             let mut s = self.state();
             let Some(target) = s.view.target().filter(|_| s.view.editable()) else {
@@ -38,6 +42,9 @@ impl Params {
     /// Write parameters that belong together (a servo's trim and ends), in this order, asking once
     /// while the vehicle is armed. The values must be within their documented ranges.
     pub fn write_together(&self, changes: Vec<(String, f64)>) {
+        if !self.may_write() {
+            return;
+        }
         let v = self.view();
         let changes: Vec<_> = changes.into_iter().filter(|(n, x)| v.value(n).is_some_and(|now| now != *x)).collect();
         if let [(name, value)] = &changes[..] {
@@ -76,9 +83,9 @@ impl Params {
         for (name, value) in busy {
             self.write(&name, value);
         }
-        self.away("param-write", move |me| {
+        self.away_async("param-write", move |me| async move {
             for (name, value) in free {
-                let r = me.write_to(target, &name, value).map(|_| ());
+                let r = me.write_to(target, &name, value).await.map(|_| ());
                 me.done(target, name, r);
             }
         });
@@ -118,8 +125,8 @@ impl Params {
     }
 
     fn send(&self, target: Target, name: String, value: f64) {
-        self.away("param-write", move |me| {
-            let r = me.write_to(target, &name, value).map(|_| ());
+        self.away_async("param-write", move |me| async move {
+            let r = me.write_to(target, &name, value).await.map(|_| ());
             me.done(target, name, r);
         });
     }
@@ -155,12 +162,17 @@ impl Params {
     /// Write one parameter and wait for the vehicle's word: from a thread, never the UI's.
     /// Whoever calls it has asked the user. Gives the value the vehicle holds.
     pub fn write_now(&self, name: &str, value: f64) -> Result<f64, String> {
-        let v = self.view();
-        let target = v.target().filter(|_| v.editable()).ok_or("Vehicle not connected")?;
-        self.write_to(target, name, value)
+        finish(self.write_async(name, value))
     }
 
-    fn write_to(&self, target: Target, name: &str, value: f64) -> Result<f64, String> {
+    /// [`Params::write_now`], awaited (`mcs_vehicle::wait`).
+    pub async fn write_async(&self, name: &str, value: f64) -> Result<f64, String> {
+        let v = self.view();
+        let target = v.target().filter(|_| v.editable()).ok_or("Vehicle not connected")?;
+        self.write_to(target, name, value).await
+    }
+
+    async fn write_to(&self, target: Target, name: &str, value: f64) -> Result<f64, String> {
         let v = self.view();
         if !v.editable() || v.target() != Some(target) {
             return Err(ANOTHER.into());
@@ -169,7 +181,7 @@ impl Params {
             .list
             .param(name)
             .ok_or_else(|| format!("{name} isn't in this vehicle's parameter list (read the parameters first)"))?;
-        let got = params::set(&self.0.hub, target.link, target.sysid, None, name, value, p.ptype)?;
+        let got = params::set_async(&self.0.hub, target.link, target.sysid, None, name, value, p.ptype).await?;
         let mut s = self.state();
         if s.view.target() == Some(target) {
             Arc::make_mut(&mut s.view.list).set(name, got);
@@ -202,12 +214,17 @@ impl Params {
     /// Restart the autopilot and wait for its answer: from a thread. Refused while Copter's ESC
     /// calibration is set: that start would run the motors at full throttle.
     pub fn reboot(&self, sysid: u8) -> Result<String, String> {
+        finish(self.reboot_async(sysid))
+    }
+
+    /// [`Params::reboot`], awaited (`mcs_vehicle::wait`).
+    pub async fn reboot_async(&self, sysid: u8) -> Result<String, String> {
         let v = self.view();
         let ours = v.editable() && v.list.of.is_some_and(|c| c.sysid == sysid);
         if ours && v.get("ESC_CALIBRATION").is_some_and(|c| c != 0.0 && c != 9.0) {
             return Err("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first".into());
         }
-        let answer = self.0.hub.setup_command(sysid, SetupCommand::Reboot)?;
+        let answer = self.0.hub.setup_command_async(sysid, SetupCommand::Reboot).await?;
         self.state().view.reboot = Arc::default();
         Ok(answer)
     }
@@ -216,7 +233,7 @@ impl Params {
     /// restart.
     pub fn ask_write_pending(&self) {
         let v = self.view();
-        if v.pending.is_empty() || v.writing.is_some() {
+        if v.pending.is_empty() || v.writing.is_some() || !self.may_write() {
             return;
         }
         let mut text = match v.pending.len() {
@@ -262,11 +279,11 @@ impl Params {
             }
             s.view.writing = Some((0, edits.len()));
         }
-        self.away("param-write", move |me| {
+        self.away_async("param-write", move |me| async move {
             let (mut failed, mut reboot, mut enabled) = (Vec::new(), Vec::new(), false);
             let total = edits.len();
             for (i, (name, value)) in edits.into_iter().enumerate() {
-                match me.write_edit(&v, of, &name, value) {
+                match me.write_edit(&v, of, &name, value).await {
                     Ok(()) => {
                         if v.meta(&name).is_some_and(|m| m.reboot_required) {
                             me.note_reboot(of.sysid, &name);
@@ -298,20 +315,20 @@ impl Params {
                     let text = "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?";
                     me.ask("Refresh Params", text, read);
                 } else {
-                    read(me);
+                    read(&me);
                 }
             }
         });
     }
 
-    fn write_edit(&self, v: &View, of: Component, name: &str, value: f64) -> Result<(), String> {
+    async fn write_edit(&self, v: &View, of: Component, name: &str, value: f64) -> Result<(), String> {
         let list = &v.list;
         let here = |me: &Self| me.state().view.list.generation == list.generation;
         if !here(self) {
             return Err("another parameter list was loaded meanwhile".into());
         }
         let p = list.param(name).ok_or("not in the list")?;
-        let got = params::set(&self.0.hub, list.link, of.sysid, Some(of.compid), name, value, p.ptype)?;
+        let got = params::set_async(&self.0.hub, list.link, of.sysid, Some(of.compid), name, value, p.ptype).await?;
         let mut s = self.state();
         if s.view.list.generation != list.generation {
             return Err("written, but another parameter list was loaded meanwhile".into());
@@ -331,6 +348,9 @@ impl Params {
     pub fn commit(&self) {
         let v = self.view();
         let Some(of) = v.list.of.filter(|_| v.from_link()) else { return };
+        if !self.may_write() {
+            return;
+        }
         self.away("param-commit", move |me| match params::commit(&me.0.hub, of.sysid, Some(of.compid)) {
             Ok(()) => me.tell("Commit Params", "Parameters committed to the autopilot's permanent storage."),
             Err(e) => me.tell("Parameters", e),

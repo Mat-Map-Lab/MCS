@@ -16,4 +16,4 @@ pub mod setup_screen;
 pub mod tlog;
 pub mod transfer;
 
-pub use commands::Commands;
+pub use commands::{Commands, WATCHES};

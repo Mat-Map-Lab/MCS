@@ -55,6 +55,8 @@ mod top_bar;
 pub mod video;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(not(target_arch = "wasm32"))]
+mod web_page;
 mod window;
 
 use std::collections::BTreeMap;
@@ -315,6 +317,12 @@ impl App {
         if platform::edition() == platform::Edition::Demo {
             web::start_demo(&hub);
         }
+        #[cfg(target_arch = "wasm32")]
+        if platform::edition() == platform::Edition::Remote {
+            web::start_remote(&hub, &cc.egui_ctx);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        web_page::start(&hub);
         let start = Start {
             camera: o.camera,
             map_type: o.map_type,
@@ -622,7 +630,11 @@ impl App {
         });
         self.part(ctx, Part::Params, |s| {
             if let Some(now) = &s.snapshot {
-                s.params.follow(now, s.selected, params::PULL_ON_CONNECT.get());
+                s.params.follow(
+                    now,
+                    s.selected,
+                    params::PULL_ON_CONNECT.get() && platform::edition() != platform::Edition::Remote,
+                );
             }
         });
         self.part(ctx, Part::Hud, |s| {

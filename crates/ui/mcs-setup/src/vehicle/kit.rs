@@ -488,10 +488,10 @@ impl Runner {
         };
         drop(ran);
         let (me, label) = (self.clone(), label.to_string());
-        params.away("setup command", move |params| {
+        params.away_async("setup command", move |params| async move {
             let result = match command {
-                SetupCommand::Reboot => params.reboot(sysid),
-                other => params.hub().setup_command(sysid, other),
+                SetupCommand::Reboot => params.reboot_async(sysid).await,
+                other => params.hub().setup_command_async(sysid, other).await,
             };
             then(result.as_deref().map_err(String::as_str));
             let (ok, words) = match result {

@@ -9,7 +9,7 @@ use mcs_vehicle::vehicle::VehicleState;
 
 use super::guided::{Target, Targets};
 use super::{MapCx, MapUi};
-use crate::actions::{Commands, FRAMES};
+use crate::actions::{Commands, FRAMES, WATCHES};
 use crate::button_color::Look;
 use crate::confirm::{Confirm, How, Risky};
 use crate::plan::RELATIVE;
@@ -27,6 +27,7 @@ fn frame_name(frame: u8) -> &'static str {
 /// Why the vehicle can't be sent somewhere now.
 pub fn blocked(v: Option<&VehicleState>) -> Option<&'static str> {
     match v {
+        _ if mcs_vehicle::page_link::only_watches() => Some(WATCHES),
         None => Some("No vehicle selected"),
         Some(v) if !v.connected => Some("The vehicle isn't connected"),
         Some(v) if matches!(v.firmware, Firmware::Px4 | Firmware::Unknown) => Some("Fly To Here works with ArduPilot vehicles only for now"),
@@ -44,10 +45,10 @@ pub fn fly_to(ctx: &egui::Context, c: &Commands, targets: &Targets, sysid: u8, (
         frame_name(frame)
     );
     let (transfer, targets, ctx) = (c.transfer.clone(), targets.clone(), ctx.clone());
-    c.run(what, move |hub| {
+    c.run_async(what, move |hub| async move {
         // Now or not at all: a point sent minutes later would be a surprise.
         let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
-        let mode = mcs_vehicle::mission::fly_to(hub, sysid, lat, lon, alt, frame)?;
+        let mode = mcs_vehicle::mission::fly_to_async(&hub, sysid, lat, lon, alt, frame).await?;
         let t = Target {
             lat,
             lon,

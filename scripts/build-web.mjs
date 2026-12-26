@@ -1,9 +1,13 @@
-// Builds MCS for the browser: the web planner and the web demo, one program with two pages
-// (packaging/web/index.html), each a folder of files any web server can serve:
+// Builds MCS for the browser: the web planner, the web demo and the page MCS itself serves (SETTINGS >
+// GCS Relay, "Web browser"), one program with three pages (packaging/web/index.html), each a folder
+// of files:
 //
-//   node scripts/build-web.mjs [planner] [demo] [--dev] [--no-build] [--zip]
+//   node scripts/build-web.mjs [planner] [demo] [remote] [--dev] [--no-build] [--zip]
 //
-// They go to <target folder>/web/<planner | demo>/; `--zip`: also as <target folder>/package/web/
+// None named: the planner and the demo, which any web server can serve. `remote` is only for MCS to
+// serve: also gzipped, in <target folder>/web/remote-gz/, for MCS_WEB_PAGE (build.rs).
+//
+// They go to <target folder>/web/<name>/; `--zip`: the planner and the demo also as <target folder>/package/web/
 // mcs-web-<planner | demo>-<version>.zip. `--dev`: quick to build, slow and large. Needs the Rust
 // target wasm32-unknown-unknown and `wasm-bindgen` in the version of Cargo.lock (WASM_BINDGEN: its path):
 //
@@ -14,19 +18,21 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { wasmBindgenVersion } from "./wasm-bindgen-version.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const APPS = {
   planner: { title: "MCS web planner", description: "Plan ArduPilot and PX4 missions in the browser" },
   demo: { title: "MCS web demo", description: "The MCS ground station in the browser, with a simulated plane" },
+  remote: { title: "MCS", description: "The vehicle of MCS on a PC" },
 };
 
 const args = process.argv.slice(2);
 const has = (flag) => args.includes(flag);
 const named = args.filter((a) => !a.startsWith("--"));
 for (const a of named) if (!APPS[a]) fail(`${a}: not one of ${Object.keys(APPS).join(", ")}`);
-const apps = named.length ? named : Object.keys(APPS);
+const apps = named.length ? named : ["planner", "demo"];
 
 function fail(message) {
   console.error(`build-web: ${message}`);
@@ -55,7 +61,8 @@ if (!has("--no-build")) {
     // not a git checkout: "commit unknown"
   }
   run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
-    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }) },
+    // With debug info the program is 1 GB, and wasm-bindgen takes 16 GB of memory for it.
+    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }) },
   });
 }
 const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");
@@ -64,7 +71,7 @@ if (!fs.existsSync(built)) fail(`${built} isn't built`);
 const WEB = path.join(meta.target_directory, "web");
 const bound = path.join(WEB, "bound");
 fs.rmSync(bound, { recursive: true, force: true });
-run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? ["--keep-debug"] : ["--remove-producers-section"])]);
+run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? [] : ["--remove-producers-section"])]);
 
 // Named by their content: a browser never puts a new script with an old program from its cache.
 const wasmBytes = fs.readFileSync(path.join(bound, "mcs_bg.wasm"));
@@ -84,7 +91,12 @@ for (const app of apps) {
   fs.writeFileSync(path.join(out, wasm), wasmBytes);
   fs.copyFileSync(path.join(ROOT, "packaging/icons/128x128.png"), path.join(out, "icon.png"));
   for (const f of ["LICENSE", "THIRD-PARTY-NOTICES.txt"]) fs.copyFileSync(path.join(ROOT, f), path.join(out, f));
-  if (has("--zip")) {
+  if (app === "remote") {
+    const gz = `${out}-gz`;
+    fs.rmSync(gz, { recursive: true, force: true });
+    fs.mkdirSync(gz);
+    for (const f of fs.readdirSync(out)) fs.writeFileSync(path.join(gz, `${f}.gz`), zlib.gzipSync(fs.readFileSync(path.join(out, f)), { level: has("--dev") ? 1 : 9 }));
+  } else if (has("--zip")) {
     const to = path.join(meta.target_directory, "package/web", `mcs-web-${app}-${version}.zip`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.rmSync(to, { force: true });

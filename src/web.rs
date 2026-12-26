@@ -8,6 +8,7 @@ use mcs_vehicle::demo;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::page_link;
 use wasm_bindgen::prelude::*;
 
 use crate::debug::syslog::Level;
@@ -53,6 +54,20 @@ pub fn start_demo(hub: &Hub) {
         Next::At(Instant::now() + Duration::from_millis(20))
     };
     Worker::start("demo", step).detach();
+}
+
+/// The vehicle of the MCS that serves this page.
+pub fn start_remote(hub: &Arc<Hub>, ctx: &eframe::egui::Context) {
+    let (hub, ctx) = (hub.clone(), ctx.clone());
+    let step = move || {
+        // Its state shows in the top bar.
+        if page_link::step(&hub) {
+            ctx.request_repaint();
+        }
+        demo::pump();
+        Next::At(Instant::now() + Duration::from_millis(20))
+    };
+    Worker::start("link", step).detach();
 }
 
 /// A page is never told that it is closed, only that it isn't seen any more: keep everything then.

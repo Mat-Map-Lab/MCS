@@ -5,6 +5,7 @@
 //!
 //! - One piece of work: [`spawn`]. In a page it runs whole at a later turn of the event loop, so it
 //!   must neither loop nor wait for something else in the page.
+//! - One that waits for the vehicle: [`go`], with `async` code.
 //! - Work that goes on: a [`Worker`], made of short steps.
 //! - Files the user picks: [`FileDialog::open`] and [`FileDialog::save`], then the work with the
 //!   answer ([`Ask::then`]).
@@ -26,7 +27,7 @@ mod imp;
 
 #[cfg(target_arch = "wasm32")]
 pub use imp::offer_saved;
-pub use imp::{Worker, confirm, edition, spawn, touch};
+pub use imp::{Worker, confirm, edition, go, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
 
@@ -43,7 +44,7 @@ pub fn shown(path: &Path) -> String {
     }
 }
 
-/// Which MCS this is: the program, or one of the two web pages (`data-mcs` in packaging/web/).
+/// Which MCS this is: the program, or one of the three web pages (`data-mcs` in packaging/web/).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edition {
     Desktop,
@@ -51,6 +52,8 @@ pub enum Edition {
     Planner,
     /// With a pretend vehicle in the page.
     Demo,
+    /// Served by an MCS on a PC, whose vehicle it shares as one more ground station.
+    Remote,
 }
 
 /// What a [`Worker`] does after a step.

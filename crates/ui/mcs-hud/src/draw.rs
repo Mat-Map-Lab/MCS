@@ -169,10 +169,10 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
     };
     match s.v {
         None => {
-            let how = if mcs_platform::DESKTOP {
-                "Connect using the controls at the top right"
-            } else {
-                "Press Start on SIMULATE"
+            let how = match mcs_platform::edition() {
+                mcs_platform::Edition::Desktop => "Connect using the controls at the top right",
+                mcs_platform::Edition::Remote => "MCS on the PC has none connected",
+                _ => "Press Start on SIMULATE",
             };
             whole("NO VEHICLE", how, hex(0xe0e0e0));
         }

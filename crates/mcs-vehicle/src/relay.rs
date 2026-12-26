@@ -1,7 +1,8 @@
 //! GCS relay: shares the vehicle link with other ground stations, as MAVProxy's `--out` does, but
 //! with the control decided per endpoint (SYSTEM > GCS Relay).
 //!
-//! * **Endpoints** (a UDP server, UDP to a fixed address, a TCP server, a serial port) each get
+//! * **Endpoints** (a UDP server, UDP to a fixed address, a TCP server, a serial port, a web
+//!   server for browsers: `relay_web.rs`) each get
 //!   every message the vehicle sends, re-encoded with the sender's own system / component id.
 //! * **What a secondary sends back** depends on its endpoint's [`RelayAccess`]: `Monitor` sends
 //!   nothing to the vehicle (commands are refused to the secondary at once: COMMAND_ACK or
@@ -20,7 +21,7 @@
 
 #![allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES, GET_HOME_POSITION, MISSION_ITEM: what GCSs still send
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -41,6 +42,11 @@ use crate::link::gcs_sysid;
 use crate::params::id_str;
 use crate::serial::ReadWhenReady;
 use crate::vehicle::is_vehicle_heartbeat;
+
+#[path = "relay_web.rs"]
+mod web;
+pub use web::{PageFile, ParamDocs, Said};
+use web::{Pairing, Served};
 
 // ------------------------------------------------------------------ settings and status
 
@@ -90,6 +96,12 @@ pub enum RelayTransport {
     },
     /// A serial port (a USB serial cable or radio to the other PC).
     Serial { port: String, baud: u32 },
+    /// Serve MCS's page to web browsers, each a ground station once it is paired.
+    Web {
+        port: u16,
+        #[serde(rename = "localOnly")]
+        local_only: bool,
+    },
 }
 
 impl RelayTransport {
@@ -99,6 +111,7 @@ impl RelayTransport {
             Self::UdpClient { host, port } => format!("UDP to {host}:{port}"),
             Self::TcpServer { port, local_only } => format!("TCP server {}:{port}", if *local_only { "127.0.0.1" } else { "" }),
             Self::Serial { port, baud } => format!("{port} @ {baud}"),
+            Self::Web { port, local_only } => format!("web browser {}:{port}", if *local_only { "127.0.0.1" } else { "" }),
         }
     }
 
@@ -111,7 +124,7 @@ impl RelayTransport {
     }
 
     fn is_server(&self) -> bool {
-        matches!(self, Self::UdpServer { .. } | Self::TcpServer { .. })
+        matches!(self, Self::UdpServer { .. } | Self::TcpServer { .. } | Self::Web { .. })
     }
 }
 
@@ -141,6 +154,8 @@ pub struct RelayEndpointStatus {
     pub error: Option<String>,
     /// The port a server listens on (the one picked when its setting is 0).
     pub local_port: Option<u16>,
+    /// What a browser is paired with, on a web browser endpoint.
+    pub pairing_code: Option<String>,
     pub clients: Vec<RelayClientStatus>,
 }
 
@@ -204,6 +219,37 @@ struct Core {
     next_client: AtomicU64,
     /// Counts link changes ([`Relay::clear`]): answers made for an earlier link are dropped.
     epoch: AtomicU64,
+    /// What browsers are given; empty: this MCS was built without it.
+    gives: RwLock<web::Gives>,
+    /// The system ids browsers have now.
+    given: Mutex<BTreeSet<u8>>,
+}
+
+/// A browser's system id, its own until this is dropped.
+struct GivenId {
+    id: u8,
+    core: Arc<Core>,
+}
+
+impl GivenId {
+    /// From 254 down: not MCS's own, a vehicle's or another browser's. None: all are taken.
+    fn take(core: &Arc<Core>) -> Option<GivenId> {
+        let vehicles: Vec<u8> = {
+            let cache = core.cache.lock().unwrap_or_else(PoisonError::into_inner);
+            cache.autopilots.keys().copied().collect()
+        };
+        let mut given = core.given.lock().unwrap_or_else(PoisonError::into_inner);
+        let free = |id: &u8| *id != gcs_sysid() && !vehicles.contains(id) && !given.contains(id);
+        let id = (200..=254).rev().find(free)?;
+        given.insert(id);
+        Some(GivenId { id, core: core.clone() })
+    }
+}
+
+impl Drop for GivenId {
+    fn drop(&mut self) {
+        self.core.given.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.id);
+    }
 }
 
 impl Relay {
@@ -215,11 +261,29 @@ impl Relay {
                 notice,
                 next_client: AtomicU64::new(1),
                 epoch: AtomicU64::new(0),
+                gives: RwLock::default(),
+                given: Mutex::default(),
             }),
             endpoints: Mutex::default(),
             outs: RwLock::default(),
             views: RwLock::default(),
         }
+    }
+
+    /// What web browser endpoints serve.
+    pub fn set_page(&self, files: &'static [PageFile]) {
+        self.core.gives.write().unwrap_or_else(PoisonError::into_inner).page = files;
+    }
+
+    /// Where their pages get a vehicle's parameter descriptions. Runs on a browser's thread, and must
+    /// not wait for the network: closing the endpoint waits for it.
+    pub fn set_param_docs(&self, docs: ParamDocs) {
+        self.core.gives.write().unwrap_or_else(PoisonError::into_inner).param_docs = Some(docs);
+    }
+
+    /// Whether they have anything to serve.
+    pub fn has_page(&self) -> bool {
+        !self.core.gives.read().unwrap_or_else(PoisonError::into_inner).page.is_empty()
     }
 
     /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
@@ -332,6 +396,9 @@ impl Relay {
         let c = ep.remove_client(client).ok_or("that ground station isn't connected")?;
         if let Some(ip) = c.ip {
             ep.kicked.lock().unwrap_or_else(PoisonError::into_inner).insert(ip);
+            if let Some(p) = &ep.pairing {
+                p.forget(ip);
+            }
         }
         c.close();
         ep.say(6, format!("disconnected the ground station {}", c.who()));
@@ -358,6 +425,7 @@ fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
                     running: error.is_none(),
                     error,
                     local_port: ep.local_port,
+                    pairing_code: ep.pairing.as_ref().map(Pairing::code),
                     clients: ep.clients.lock().unwrap_or_else(PoisonError::into_inner).iter().map(|c| c.status()).collect(),
                 }
             })
@@ -422,8 +490,10 @@ struct EpShared {
     out: SyncSender<Out>,
     error: Mutex<Option<String>>,
     local_port: Option<u16>,
-    /// A UDP / TCP server (ground stations connect to it; allowed addresses apply).
+    /// A UDP / TCP / web server (ground stations connect to it; allowed addresses apply).
     server: bool,
+    /// Of a web browser endpoint.
+    pairing: Option<Pairing>,
     /// Reader threads of TCP clients.
     client_threads: Mutex<Vec<JoinHandle<()>>>,
     core: Arc<Core>,
@@ -435,7 +505,11 @@ impl Endpoint {
         let (tx, rx) = mpsc::sync_channel(QUEUE);
         let label = config.transport.describe();
         let log_label = config.transport.describe_for_log();
-        let opened = Transport::open(&config.transport);
+        let mut opened = Transport::open(&config.transport);
+        let pairing = match &mut opened {
+            Ok(Transport::Web(_, p)) => p.take(),
+            _ => None,
+        };
         let local_port = opened.as_ref().ok().and_then(Transport::local_port);
         let shared = Arc::new(EpShared {
             label,
@@ -448,6 +522,7 @@ impl Endpoint {
             error: Mutex::new(None),
             local_port,
             server: config.transport.is_server(),
+            pairing,
             client_threads: Mutex::default(),
             core,
         });
@@ -522,7 +597,13 @@ impl EpShared {
     }
 
     fn add_client(&self, address: String, ip: Option<IpAddr>, sink: Sink, expires: bool) -> Arc<Client> {
+        self.add_client_as(None, address, ip, sink, expires)
+    }
+
+    /// `given`: a browser's id.
+    fn add_client_as(&self, given: Option<GivenId>, address: String, ip: Option<IpAddr>, sink: Sink, expires: bool) -> Arc<Client> {
         let c = Arc::new(Client {
+            given,
             id: self.core.next_client.fetch_add(1, Ordering::Relaxed),
             address,
             ip,
@@ -573,6 +654,15 @@ impl EpShared {
         });
     }
 
+    /// What a page is told of itself.
+    fn said(&self, sysid: u8) -> Said {
+        Said::Station {
+            sysid,
+            access: self.settings.read().unwrap_or_else(PoisonError::into_inner).access,
+            epoch: self.core.epoch.load(Ordering::SeqCst),
+        }
+    }
+
     fn client_left(&self, c: &Client) {
         if self.remove_client(c.id).is_some() && c.state.lock().unwrap_or_else(PoisonError::into_inner).sysid.is_some() {
             self.say(6, format!("the ground station {} left", c.who()));
@@ -584,9 +674,13 @@ impl EpShared {
 enum Sink {
     Udp(Arc<UdpSocket>, SocketAddr),
     Stream(Mutex<Box<dyn Write + Send>>, Option<TcpStream>),
+    /// A page's WebSocket.
+    Web(Mutex<TcpStream>, TcpStream),
 }
 
 struct Client {
+    /// The system id of a browser, whatever it writes in its messages.
+    given: Option<GivenId>,
     id: u64,
     address: String,
     ip: Option<IpAddr>,
@@ -659,11 +753,12 @@ impl Client {
         match &self.sink {
             Sink::Udp(socket, to) => socket.send_to(bytes, to).map(|_| ()),
             Sink::Stream(w, _) => w.lock().unwrap_or_else(PoisonError::into_inner).write_all(bytes),
+            Sink::Web(w, _) => w.lock().unwrap_or_else(PoisonError::into_inner).write_all(&web::mavlink_frame(bytes)),
         }
     }
 
     fn close(&self) {
-        if let Sink::Stream(_, Some(tcp)) = &self.sink {
+        if let Sink::Stream(_, Some(tcp)) | Sink::Web(_, tcp) = &self.sink {
             let _ = tcp.shutdown(Shutdown::Both);
         }
     }
@@ -690,7 +785,7 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
                             // UDP: nobody listening right now; a full serial port: this frame is dropped.
                             (Sink::Udp(..), _) | (Sink::Stream(_, None), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
                             // TCP, including one that stopped reading: it would hold up the others.
-                            (Sink::Stream(_, Some(_)), _) => {
+                            (Sink::Stream(_, Some(_)) | Sink::Web(..), _) => {
                                 c.close();
                                 ep.client_left(&c);
                             }
@@ -727,6 +822,25 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
             for c in quiet {
                 ep.client_left(&c);
             }
+            say_to_pages(ep);
+        }
+    }
+}
+
+/// Each second: what they may do now, and that this PC is still there.
+fn say_to_pages(ep: &EpShared) {
+    if ep.pairing.is_none() {
+        return;
+    }
+    let clients = ep.clients.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    for c in clients {
+        if let (Sink::Web(w, _), Some(given)) = (&c.sink, &c.given) {
+            let said = web::said_frame(ep.said(given.id));
+            let sent = w.lock().unwrap_or_else(PoisonError::into_inner).write_all(&said);
+            if sent.is_err() {
+                c.close();
+                ep.client_left(&c);
+            }
         }
     }
 }
@@ -738,6 +852,7 @@ enum Transport {
     UdpClient(Arc<UdpSocket>, SocketAddr, String),
     TcpServer(TcpListener),
     Serial(Box<dyn serialport::SerialPort>, String),
+    Web(TcpListener, Option<Pairing>),
 }
 
 fn bind_ip(local_only: bool) -> IpAddr {
@@ -771,13 +886,18 @@ impl Transport {
                 let p = serialport::new(port, *baud).timeout(POLL).open().map_err(io::Error::other)?;
                 Transport::Serial(p, port.clone())
             }
+            RelayTransport::Web { port, local_only } => {
+                let l = TcpListener::bind((bind_ip(*local_only), *port))?;
+                l.set_nonblocking(true)?;
+                Transport::Web(l, Some(Pairing::new()?))
+            }
         })
     }
 
     fn local_port(&self) -> Option<u16> {
         match self {
             Transport::UdpServer(s) => s.local_addr().ok().map(|a| a.port()),
-            Transport::TcpServer(l) => l.local_addr().ok().map(|a| a.port()),
+            Transport::TcpServer(l) | Transport::Web(l, _) => l.local_addr().ok().map(|a| a.port()),
             _ => None,
         }
     }
@@ -793,6 +913,7 @@ impl Transport {
                 Box::new(move || udp_loop(&ep, &s, Some((to.ip(), c))))
             }
             Transport::TcpServer(l) => Box::new(move || tcp_accept_loop(&ep, l)),
+            Transport::Web(l, _) => Box::new(move || web_accept_loop(&ep, &l)),
             Transport::Serial(port, name) => {
                 let writer = port.try_clone().map_err(io::Error::other)?;
                 let c = ep.add_client(name, None, Sink::Stream(Mutex::new(Box::new(writer)), None), false);
@@ -898,7 +1019,71 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
     }
 }
 
-/// A byte stream (TCP client, serial port) until it ends or the endpoint stops. Err: it failed.
+/// Browsers: each request has its thread, a page's link keeps it.
+fn web_accept_loop(ep: &Arc<EpShared>, listener: &TcpListener) {
+    while !ep.stopping() {
+        let Ok((stream, from)) = listener.accept() else {
+            std::thread::sleep(Duration::from_millis(50));
+            continue;
+        };
+        let mut threads = ep.client_threads.lock().unwrap_or_else(PoisonError::into_inner);
+        threads.retain(|t| !t.is_finished());
+        if !ep.allowed(from.ip()) || threads.len() >= web::MAX_CONNECTIONS {
+            let _ = stream.shutdown(Shutdown::Both);
+            continue;
+        }
+        let ep2 = ep.clone();
+        let spawned = std::thread::Builder::new().name("relay-web".into()).spawn(move || {
+            if catch_unwind(AssertUnwindSafe(|| _ = web_connection(&ep2, stream, from))).is_err() {
+                log::error!("gcs relay: panic while serving a browser; continuing");
+            }
+        });
+        if let Ok(t) = spawned {
+            threads.push(t);
+        }
+    }
+}
+
+/// One request of a browser, or its page's link until that ends.
+fn web_connection(ep: &Arc<EpShared>, mut tcp: TcpStream, from: SocketAddr) -> io::Result<()> {
+    let Some(pairing) = &ep.pairing else { return Ok(()) };
+    tcp.set_nonblocking(false)?;
+    tcp.set_nodelay(true)?;
+    tcp.set_read_timeout(Some(POLL))?;
+    tcp.set_write_timeout(Some(TCP_WRITE_TIMEOUT))?;
+    let gives = ep.core.gives.read().unwrap_or_else(PoisonError::into_inner).clone();
+    match web::serve(&mut tcp, from, ep.local_port.unwrap_or(0), pairing, &gives, || ep.stopping())? {
+        Served::Done => return Ok(()),
+        Served::Paired => {
+            ep.say(6, "a web browser was paired".into());
+            return Ok(());
+        }
+        Served::NewCode => {
+            ep.say(4, "wrong pairing codes were typed several times: there is a new code".into());
+            return Ok(());
+        }
+        Served::Link => {}
+    }
+    let Some(given) = GivenId::take(&ep.core) else {
+        return web::say_last(&mut tcp, Said::Full);
+    };
+    // Before anything else reaches it: the page takes this id first.
+    tcp.write_all(&web::said_frame(ep.said(given.id)))?;
+    let sink = Sink::Web(Mutex::new(tcp.try_clone()?), tcp.try_clone()?);
+    let c = ep.add_client_as(Some(given), from.to_string(), Some(from.ip()), sink, false);
+    // Disconnected by the user, or the endpoint closed, since it was let in.
+    if ep.stopping() || !ep.allowed(from.ip()) {
+        ep.remove_client(c.id);
+        c.close();
+        return Ok(());
+    }
+    let ended = stream_loop(ep, &c, web::Bytes::of(tcp));
+    c.close();
+    ep.client_left(&c);
+    ended
+}
+
+/// A byte stream (TCP client, serial port, a page's link) until it ends or the endpoint stops. Err: it failed.
 fn stream_loop<R: io::Read>(ep: &Arc<EpShared>, c: &Arc<Client>, source: R) -> io::Result<()> {
     let mut reader = MavlinkReader::new(source);
     let mut errors = 0u32;
@@ -937,7 +1122,10 @@ fn handle(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage) {
     }
 }
 
-fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage) {
+fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, mut h: MavHeader, m: MavMessage) {
+    if let Some(given) = &c.given {
+        h.system_id = given.id.into();
+    }
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
     let settings = ep.settings.read().unwrap_or_else(PoisonError::into_inner).clone();
     let (first, warn_sysid) = {
@@ -973,6 +1161,11 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage
 
     if settings.answer_reads && answer(ep, c, &h, &m) {
         c.state.lock().unwrap_or_else(PoisonError::into_inner).answered += 1;
+        return;
+    }
+    // The vehicle never counts on a browser: open on a table, it would hide that the PC's MCS is
+    // gone from an autopilot that watches for ground stations' heartbeats.
+    if c.given.is_some() && matches!(m, MavMessage::HEARTBEAT(_)) {
         return;
     }
     match settings.access {
