@@ -12,13 +12,10 @@ use mcs_vehicle::vehicle::VehicleState;
 
 use crate::joystick::Handle;
 use grid::ALT_FRAME;
-pub use mcs_pages::Commands;
 use mcs_pages::params::Params;
+pub use mcs_pages::{Commands, WATCHES};
 pub use tiles::FRAMES;
 use tiles::{Tiles, View};
-
-/// Why a page can't command the vehicle.
-pub const WATCHES: &str = "Monitor only: MCS on the PC lets this browser watch, not command.";
 
 /// The current mission item as a row of the mission; None at home or past the end.
 pub fn current_row(v: &VehicleState, items: usize) -> Option<usize> {

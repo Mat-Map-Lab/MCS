@@ -7,6 +7,8 @@
 //!   until the endpoint opens again or the user disconnects it.
 //! * **`/link`** (WebSocket): binary messages are MAVLink; MCS's text messages are a [`Said`], first
 //!   of all and then each second, so that the page notices a PC that is gone.
+//! * **`/param-docs/<system id>`**: ArduPilot's descriptions of that vehicle's parameters, from the
+//!   PC's copy ([`super::Relay::set_param_docs`]): the page asks nobody else for anything.
 //! * Its system id is chosen here and put on all it sends: two browsers never share one.
 //!
 //! Plain HTTP (#188): everything but the cookie's secrecy from scripts can be read on the way.
@@ -323,8 +325,18 @@ pub(super) enum Served {
     Paired,
 }
 
+/// The descriptions of a vehicle's parameters, as JSON for the page; None: the PC has none.
+pub type ParamDocs = std::sync::Arc<dyn Fn(u8) -> Option<Vec<u8>> + Send + Sync>;
+
+/// What a paired browser can get.
+#[derive(Clone, Default)]
+pub(super) struct Gives {
+    pub page: &'static [PageFile],
+    pub param_docs: Option<ParamDocs>,
+}
+
 /// Answer one request of the browser at `from`; `port`: the endpoint's.
-pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &Pairing, page: &[PageFile], stopping: impl Fn() -> bool) -> io::Result<Served> {
+pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &Pairing, gives: &Gives, stopping: impl Fn() -> bool) -> io::Result<Served> {
     const HTML: &str = "text/html; charset=utf-8";
     let Some(r) = Request::read(tcp, &stopping) else {
         Answer::new("400 Bad Request", "text/plain", b"400 Bad Request\n").send(tcp, &stopping)?;
@@ -374,9 +386,16 @@ pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &
             return Ok(served);
         }
         ("GET", "/") if !paired => Answer::new("200 OK", HTML, ask("").as_bytes()).send(tcp, &stopping)?,
+        ("GET", path) if paired && path.starts_with("/param-docs/") => {
+            let of = path.trim_start_matches("/param-docs/").parse().ok();
+            match gives.param_docs.as_ref().zip(of).and_then(|(f, sysid)| f(sysid)) {
+                Some(docs) => Answer::new("200 OK", "application/json", &docs).send(tcp, &stopping)?,
+                None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(tcp, &stopping)?,
+            }
+        }
         ("GET", path) if paired => {
             let name = if path == "/" { "index.html" } else { path.trim_start_matches('/') };
-            match page.iter().find(|f| f.name == name) {
+            match gives.page.iter().find(|f| f.name == name) {
                 Some(f) => {
                     let mut a = Answer::new("200 OK", content_type(name), f.gz);
                     a.headers.push(("Content-Encoding", "gzip".into()));
@@ -387,7 +406,7 @@ pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &
                     }
                     a.send(tcp, &stopping)?;
                 }
-                None if page.is_empty() => {
+                None if gives.page.is_empty() => {
                     Answer::new("503 Service Unavailable", "text/plain", b"This MCS was built without its page for browsers.\n").send(tcp, &stopping)?;
                 }
                 None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(tcp, &stopping)?,

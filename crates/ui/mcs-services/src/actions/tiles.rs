@@ -133,9 +133,9 @@ pub const TILE_DEFS: [TileDef; 19] = [
     ),
 ];
 
-/// Whether this MCS has it. A page of a PC's MCS: not what needs the vehicle's parameters or runs on the PC.
+/// Whether this MCS has it. A page of a PC's MCS: not what runs on the PC.
 pub fn is_here(kind: Kind) -> bool {
-    mcs_platform::can_wait() || !matches!(kind, Kind::Loiter | Kind::Joystick | Kind::Control)
+    mcs_platform::edition() != mcs_platform::Edition::Remote || !matches!(kind, Kind::Joystick | Kind::Control)
 }
 
 pub fn def_of(kind: Kind) -> &'static TileDef {
@@ -909,8 +909,8 @@ impl Tiles {
                     let value = signed_radius(typed, p.value, is_integer(&p));
                     input.sent = Some(value);
                     let params = params.clone();
-                    view.run(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| {
-                        params.write_now(&p.name, value).map(drop)
+                    view.run_async(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| async move {
+                        params.write_async(&p.name, value).await.map(drop)
                     });
                 }
             }

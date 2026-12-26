@@ -213,11 +213,28 @@ fn groups(shared: &Shared) -> Vec<Group> {
 
 pub fn screen(shared: &Shared) -> SetupScreen {
     let mut groups = groups(shared);
-    if edition() == Edition::Demo {
-        // Its plane has no sensors to calibrate, no motors, files, CAN bus or USB port.
-        let gone = ["accel", "compass", "radio", "esc", "motors", "dronecan", "passthrough", "ftp", "firmware"];
-        groups.iter_mut().for_each(|g| g.pages.retain(|p| !gone.contains(&p.id)));
-    }
+    // The demo's plane has no sensors to calibrate, no motors, files, CAN bus or USB port.
+    let hardware = ["accel", "compass", "radio", "esc", "motors", "dronecan", "passthrough", "ftp", "firmware"];
+    let gone: &[&str] = match edition() {
+        Edition::Desktop | Edition::Planner => &[],
+        Edition::Demo => &hardware,
+        // A page may stop at any moment (its tab is hidden, the network goes): nothing that moves
+        // motors or takes many steps. Their work waits on threads, too, as the OSD page's does.
+        Edition::Remote => &[
+            "osd",
+            "accel",
+            "compass",
+            "radio",
+            "esc",
+            "motors",
+            "dronecan",
+            "passthrough",
+            "ftp",
+            "firmware",
+        ],
+    };
+    groups.iter_mut().for_each(|g| g.pages.retain(|p| !gone.contains(&p.id)));
+    groups.retain(|g| !g.pages.is_empty());
     SetupScreen::new("Vehicle", "", |t| t.accent, PAGE, groups)
 }
 

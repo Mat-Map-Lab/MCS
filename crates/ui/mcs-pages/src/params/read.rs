@@ -2,8 +2,10 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::pin::pin;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::hub::Snapshot;
@@ -16,7 +18,8 @@ use super::{Component, LOG_SOURCE, List, Params, Shown, State};
 /// After the mission, which is read first.
 const SETTLE: Duration = Duration::from_secs(3);
 
-/// Thrown out of the download by its progress callback: the only way to stop it from outside.
+/// Thrown out of the download by its progress callback: the only way to stop it from outside while
+/// it blocks a thread.
 struct Cancelled;
 
 impl Params {
@@ -87,8 +90,8 @@ impl Params {
             s.read_playback = playback;
             s.read
         };
-        self.away("param-read", move |me| {
-            let result = me.download(of, read);
+        self.away_async("param-read", move |me| async move {
+            let result = me.download(of, read).await;
             let mut s = me.state();
             if s.read != read {
                 return; // its link is gone
@@ -134,10 +137,12 @@ impl Params {
     }
 
     /// The read numbered `read`. None: cancelled.
-    fn download(&self, of: Component, read: u64) -> Result<Option<ParamSet>, String> {
+    async fn download(&self, of: Component, read: u64) -> Result<Option<ParamSet>, String> {
+        let over = |s: &State| s.read != read || self.0.cancel.load(Ordering::Relaxed);
         let progress = |done, total| {
             let mut s = self.state();
-            if s.read != read || self.0.cancel.load(Ordering::Relaxed) {
+            // (A page can't unwind: there it is looked at below, each time the read goes on.)
+            if platform::DESKTOP && over(&s) {
                 drop(s);
                 // Unwinds without a panic message; it frees what the download holds.
                 resume_unwind(Box::new(Cancelled));
@@ -146,8 +151,17 @@ impl Params {
             drop(s);
             self.0.ctx.request_repaint();
         };
-        let run = || params::download(&self.0.hub, of.sysid, Some(of.compid), &progress);
-        match catch_unwind(AssertUnwindSafe(run)) {
+        let mut run = pin!(params::download_async(&self.0.hub, of.sysid, Some(of.compid), &progress));
+        let run = std::future::poll_fn(|cx| {
+            if over(&self.look()) {
+                return Poll::Ready(Err(Box::new(Cancelled) as Box<dyn std::any::Any + Send>));
+            }
+            match catch_unwind(AssertUnwindSafe(|| run.as_mut().poll(cx))) {
+                Ok(p) => p.map(Ok),
+                Err(e) => Poll::Ready(Err(e)),
+            }
+        });
+        match run.await {
             Ok(_) if self.0.cancel.load(Ordering::Relaxed) => Ok(None),
             Ok(r) => r.map(Some),
             Err(e) if e.is::<Cancelled>() => Ok(None),
@@ -158,9 +172,6 @@ impl Params {
     /// Read these from the shown vehicle one by one, unless its full list is here. Each is asked
     /// for once per connection, so it may be called every frame; one it doesn't have stays unknown.
     pub fn ask_for(&self, names: &[&str]) {
-        if !platform::can_wait() {
-            return;
-        }
         let mut s = self.look();
         let Some(sysid) = s.view.shown.as_ref().filter(|v| v.connected).map(|v| v.sysid) else {
             return;
@@ -178,7 +189,7 @@ impl Params {
         }
         s.asking = true;
         drop(s);
-        self.away("param-ask", |me| {
+        self.away_async("param-ask", |me| async move {
             loop {
                 let link = me.0.hub.link_id();
                 let (sysid, name) = {
@@ -189,7 +200,7 @@ impl Params {
                     }
                     s.to_ask.remove(0)
                 };
-                let Ok((value, _)) = params::read_one(&me.0.hub, sysid, &name) else {
+                let Ok((value, _)) = params::read_one_async(&me.0.hub, sysid, &name).await else {
                     continue;
                 };
                 let mut s = me.state();
@@ -310,7 +321,7 @@ impl Params {
             self.0.inbox.say(5, text);
         }
         if let Some(v) = docs_for {
-            self.load_docs(v.firmware, v.firmware_version.as_ref());
+            self.load_docs(Some(v.sysid), v.firmware, v.firmware_version.as_ref());
         }
         if let Some((c, component)) = read {
             self.refresh(c, component);

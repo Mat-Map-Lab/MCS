@@ -1335,11 +1335,11 @@ impl Hub {
     /// Err = the vehicle's refusal ("denied", "failed", "not supported", "temporarily
     /// rejected"…), "no answer", or a send error.
     pub fn command_long_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<String, String> {
-        self.command_ack(sysid, cmd, p, timeout, true)
+        crate::wait::finish(self.command_ack(sysid, cmd, p, timeout, true))
     }
 
     /// [`Hub::command_long_ack`], sent a second time only when `resend`.
-    fn command_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration, resend: bool) -> Result<String, String> {
+    async fn command_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration, resend: bool) -> Result<String, String> {
         let (compid, _) = self.component_target(sysid, None)?;
         let sub = self.subscribe(move |h, m| u32::from(h.system_id) == u32::from(sysid) && matches!(m, MavMessage::COMMAND_ACK(a) if a.command == cmd));
         let start = Instant::now();
@@ -1353,7 +1353,7 @@ impl Hub {
                 return if in_progress { Ok("in progress".into()) } else { Err("no answer".into()) };
             }
             let wait = if resent || in_progress { left } else { left.min(timeout / 2) };
-            match sub.recv_timeout(wait) {
+            match sub.next(wait).await {
                 Some((_, MavMessage::COMMAND_ACK(a))) => match ack_result(a.result) {
                     AckResult::Done(r) => return r,
                     AckResult::InProgress => in_progress = true,
@@ -1375,8 +1375,13 @@ impl Hub {
     /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
     /// "accepted" (or "in progress": started, not confirmed); Err = its refusal in words, or why
     /// MCS didn't send it (also: the same command to this vehicle still waits for its answer).
-    #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
     pub fn setup_command(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
+        crate::wait::finish(self.setup_command_async(sysid, command))
+    }
+
+    /// [`Hub::setup_command`], awaited (`crate::wait`).
+    #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
+    pub async fn setup_command_async(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
         let (compid, firmware, armed, accel) = {
             let vehicles = self.shared.vehicles.read().unwrap_or_else(PoisonError::into_inner);
             let v = vehicles.get(&sysid).ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
@@ -1423,7 +1428,7 @@ impl Hub {
             SetupCommand::CompassStart { .. } => self.clear_mag_cal(sysid),
             _ => {}
         }
-        let mut result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        let mut result = self.command_ack(sysid, cmd, p, command.timeout(), false).await;
         // ArduPilot answers the bootloader write only when it is over: "in progress" as the last
         // word is no result, and the page must not say it is done (the board may still be writing).
         if command == SetupCommand::FlashBootloader && result.as_deref() == Ok("in progress") {

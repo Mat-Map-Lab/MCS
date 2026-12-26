@@ -104,11 +104,34 @@ impl Docs {
     }
 }
 
+/// In a page of a PC's MCS: get the vehicle's descriptions from there, which may still be downloading
+/// them itself. Kept for as long as the page is open.
+#[cfg(target_arch = "wasm32")]
+async fn fetch(sysid: u8) {
+    if mcs_platform::edition() != mcs_platform::Edition::Remote {
+        return;
+    }
+    for wait in [0, 2, 5, 10, 20] {
+        mcs_vehicle::wait::pause(std::time::Duration::from_secs(wait)).await;
+        match mcs_vehicle::page_link::get::<param_meta::DocsFile>(&format!("/param-docs/{sysid}")).await {
+            Ok(file) => match param_meta::import(&folder(), &[file]) {
+                Ok(_) => return,
+                Err(e) => log::warn!("parameter descriptions: {e}"),
+            },
+            Err(e) => log::info!("parameter descriptions: {e}"),
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[expect(clippy::unused_async, reason = "as a page's")]
+async fn fetch(_sysid: u8) {}
+
 impl Params {
     /// Load the docs for this firmware (and release, when known) unless they are here or coming.
-    pub fn load_docs(&self, fw: Firmware, version: Option<&FirmwareVersion>) {
-        // (A page of a real vehicle shows no parameters.)
-        if !param_meta::DOCUMENTED.contains(&fw) || !mcs_platform::can_wait() {
+    /// `sysid`: the vehicle they are for; None: a file's parameters.
+    pub fn load_docs(&self, sysid: Option<u8>, fw: Firmware, version: Option<&FirmwareVersion>) {
+        if !param_meta::DOCUMENTED.contains(&fw) {
             return;
         }
         let key = key(fw, version);
@@ -120,10 +143,13 @@ impl Params {
             s.docs_wanted = Some(key.clone());
         }
         let version = version.cloned();
-        self.away("param-docs", move |me| {
+        self.away_async("param-docs", move |me| async move {
+            if let Some(sysid) = sysid {
+                fetch(sysid).await;
+            }
             let set = {
-                // The web demo brings its vehicle's.
-                let online = mcs_platform::edition() != mcs_platform::Edition::Demo;
+                // The web demo brings its vehicle's; another page has them from the PC.
+                let online = mcs_platform::DESKTOP;
                 param_meta::load(fw, version.as_ref(), &folder(), online)
             };
             let mut s = me.state();

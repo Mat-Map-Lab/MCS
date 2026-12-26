@@ -56,14 +56,6 @@ pub enum Edition {
     Remote,
 }
 
-/// Whether work can block until the vehicle answers, as parameters, files and setup commands do.
-/// Not in a page whose vehicle is behind the network: nothing arrives while a page waits. What needs
-/// it isn't shown there; missions await their answers instead ([`go`]). The demo's plane is in the
-/// page, and answers at once.
-pub fn can_wait() -> bool {
-    edition() != Edition::Remote
-}
-
 /// What a [`Worker`] does after a step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Next {

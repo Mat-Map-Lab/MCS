@@ -178,12 +178,16 @@ SETTINGS > GCS Relay > Web browser serves this same WebAssembly program (`data-m
 browser, which is one more ground station of the relay (`relay_web.rs`, `page_link.rs`).
 
 - Has: FLIGHT (map, HUD, Actions, Quick, Status, Messages, live graphs, health), MISSION with Read and Write,
-  Fly To Here, and SETTINGS of its own.
+  Fly To Here, SETTINGS of its own, and VEHICLE: the parameters (tree, groups, files) and the pages that are
+  made of them (servo output, failsafes, battery, tuning, hardware id, preflight).
+- Its parameters are read with Refresh Params only, over the list protocol: no MAVFTP, whose one session MCS on
+  the PC may be using, so firmware defaults aren't known. The descriptions come from the PC's copy.
 - **Differs** from #184, which showed the PC's own UI: the browser has its own Hub, layout and settings, and
   doesn't see the PC's plan, logic functions, plugins or logs.
-- Not yet: parameters and VEHICLE, and what needs them (Loiter Radius, faint fallbacks in the mission table).
-  A page can't block (`platform::can_wait`): their waits have to become `async` first, as the mission
-  transfers' did (`crates/mcs-vehicle/src/wait.rs`).
+- Not yet: OSD, calibrations, DroneCAN, MAVFTP. A page can't block: their waits have to become `async` first,
+  as those of missions and parameters did (`crates/mcs-vehicle/src/wait.rs`).
+- Left out on purpose: motor test and what else moves motors or flashes the board. A page stops when its tab
+  is hidden or the network goes.
 - Never: SIMULATE (its simulators run on the PC), plugins, joysticks, serial ports.
 - Plain HTTP: #188. No phone layout. A browser gets its map tiles itself, from the internet.
 

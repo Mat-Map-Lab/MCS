@@ -128,14 +128,14 @@ impl Extra {
         }
         let names = lines.iter().filter_map(|l| picker::find(&l.id)).flat_map(|s| s.params).copied();
         let names: Vec<_> = names.filter(|n| self.tried.insert(n)).collect();
-        if names.is_empty() || !mcs_platform::can_wait() {
+        if names.is_empty() {
             return;
         }
         let hub = hub.clone();
-        let spawned = mcs_platform::spawn("graph-params", move || {
+        let spawned = mcs_platform::go("graph-params", move || async move {
             for n in names {
                 // The Hub notes the value; one the vehicle doesn't have just isn't known.
-                let _ = mcs_vehicle::params::read_one(&hub, sysid, n);
+                let _ = mcs_vehicle::params::read_one_async(&hub, sysid, n).await;
             }
         });
         if let Err(e) = spawned {

@@ -6,7 +6,7 @@
 //! arrives waits in a queue for the link to read it.
 //!
 //! Nothing arrives while a page waits, so what waits for the vehicle's answer has to await it
-//! ([`crate::wait`]): missions do. Parameters and files don't yet, and are left out of the page.
+//! ([`crate::wait`]): missions and parameters do. Files don't yet, and are left out of the page.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -47,7 +47,7 @@ pub fn only_watches() -> bool {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub use page::{Conn, step};
+pub use page::{Conn, get, step};
 
 #[cfg(target_arch = "wasm32")]
 mod page {
@@ -60,6 +60,7 @@ mod page {
     use mavlink::error::{MessageReadError, MessageWriteError};
     use mavlink::{MavHeader, MavlinkReader};
     use wasm_bindgen::prelude::*;
+    use wasm_bindgen_futures::JsFuture;
     use web_sys::{BinaryType, MessageEvent, WebSocket};
 
     use super::{PoisonError, STATE, State, state};
@@ -133,6 +134,19 @@ mod page {
         });
         ws.set_onmessage(Some(heard.as_ref().unchecked_ref()));
         Some(Socket { ws, _heard: heard })
+    }
+
+    /// A file of the MCS that served the page (relay_web.rs), and of no other: read as JSON.
+    pub async fn get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, String> {
+        let failed = |e: JsValue| e.as_string().unwrap_or_else(|| format!("{e:?}"));
+        let window = web_sys::window().ok_or("no page")?;
+        let answer = JsFuture::from(window.fetch_with_str(path)).await.map_err(failed)?;
+        let answer: web_sys::Response = answer.dyn_into().map_err(failed)?;
+        if !answer.ok() {
+            return Err(format!("{path}: {}", answer.status()));
+        }
+        let text = JsFuture::from(answer.text().map_err(failed)?).await.map_err(failed)?;
+        serde_json::from_str(&text.as_string().unwrap_or_default()).map_err(|e| format!("{path}: {e}"))
     }
 
     enum Do {

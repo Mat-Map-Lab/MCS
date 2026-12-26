@@ -113,8 +113,9 @@ impl Failsafes {
                 for (name, label) in bits {
                     Field::new(name).label(label).bits().ui(ui, cx.params, p);
                 }
-                // It changes the open link: only beside the connected vehicle's list.
-                if g.part == Part::Gcs && p.editable() {
+                // It changes the open link: only beside the connected vehicle's list. Not in the page of a
+                // PC's MCS, which gives the page its id: the vehicle counts the PC's heartbeats.
+                if g.part == Part::Gcs && p.editable() && !is_pcs_page() {
                     ui.add_space(8.0);
                     ui.label(RichText::new("This GCS ID").font(theme::bold(theme::of(ui.ctx()).font_size)));
                     crate::gcs_id::ui(ui, p, live);
@@ -195,7 +196,9 @@ impl Failsafes {
             if !p.editable() {
                 ui.colored_label(t.warn, "These parameters aren't the connected vehicle's: no live checks.");
             }
-            let gcs = mcs_vehicle::link::gcs_sysid();
+            // A browser's page doesn't know the id of the PC, whose heartbeats count: no word on it.
+            let theirs = p.first(&["MAV_GCS_SYSID", "SYSID_MYGCS"]).map(|x| x.value as u8);
+            let gcs = theirs.filter(|_| is_pcs_page()).unwrap_or_else(mcs_vehicle::link::gcs_sysid);
             let said = cx.vehicle.and_then(|v| cx.messages.gcs_failsafe(v.sysid));
             for (i, l) in lanes.iter().enumerate() {
                 let live = if p.editable() {
@@ -215,6 +218,11 @@ impl Failsafes {
         (self.time, self.playing) = next;
         self.jump = jump.or(self.jump);
     }
+}
+
+/// This is the page of an MCS on a PC, in a browser.
+fn is_pcs_page() -> bool {
+    mcs_platform::edition() == mcs_platform::Edition::Remote
 }
 
 /// Rehearse, its time and back to live. `now`: the time, and whether it runs.

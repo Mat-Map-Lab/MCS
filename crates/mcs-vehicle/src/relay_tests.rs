@@ -1136,6 +1136,16 @@ fn a_browser_gets_the_page_only_with_the_code() {
     );
     assert!(get("/../Cargo.toml", &cookie).starts_with("HTTP/1.1 404 "));
 
+    // The descriptions of a vehicle's parameters: for a paired browser, of a vehicle MCS has them for.
+    assert!(get("/param-docs/1", &cookie).starts_with("HTTP/1.1 404 "), "none given");
+    relay.set_param_docs(Arc::new(|sysid| (sysid == 1).then(|| b"{\"of\":1}".to_vec())));
+    assert!(get("/param-docs/1", "").starts_with("HTTP/1.1 403 "));
+    let docs = get("/param-docs/1", &cookie);
+    assert!(docs.contains("application/json") && docs.ends_with("{\"of\":1}"), "{docs}");
+    for other in ["2", "256", "", "../1"] {
+        assert!(get(&format!("/param-docs/{other}"), &cookie).starts_with("HTTP/1.1 404 "), "{other}");
+    }
+
     for _ in 0..5 {
         ask(port, "POST", "/pair", &own, "", "code=0");
     }

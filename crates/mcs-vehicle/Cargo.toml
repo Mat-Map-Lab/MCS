@@ -26,7 +26,7 @@ mcs-web-std = { path = "../mcs-web-std" }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["BinaryType", "Location", "MessageEvent", "WebSocket", "Window"] }
+web-sys = { version = "0.3", features = ["BinaryType", "Location", "MessageEvent", "Response", "WebSocket", "Window"] }
 
 # A browser's pairing code and session (relay_web.rs); a page pairs none.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

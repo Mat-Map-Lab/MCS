@@ -322,7 +322,7 @@ impl App {
             web::start_remote(&hub, &cc.egui_ctx);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        hub.relay().set_page(web_page::PAGE);
+        web_page::start(&hub);
         let start = Start {
             camera: o.camera,
             map_type: o.map_type,
@@ -630,7 +630,11 @@ impl App {
         });
         self.part(ctx, Part::Params, |s| {
             if let Some(now) = &s.snapshot {
-                s.params.follow(now, s.selected, params::PULL_ON_CONNECT.get() && platform::can_wait());
+                s.params.follow(
+                    now,
+                    s.selected,
+                    params::PULL_ON_CONNECT.get() && platform::edition() != platform::Edition::Remote,
+                );
             }
         });
         self.part(ctx, Part::Hud, |s| {

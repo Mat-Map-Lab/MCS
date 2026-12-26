@@ -45,7 +45,7 @@ use crate::vehicle::is_vehicle_heartbeat;
 
 #[path = "relay_web.rs"]
 mod web;
-pub use web::{PageFile, Said};
+pub use web::{PageFile, ParamDocs, Said};
 use web::{Pairing, Served};
 
 // ------------------------------------------------------------------ settings and status
@@ -220,7 +220,7 @@ struct Core {
     /// Counts link changes ([`Relay::clear`]): answers made for an earlier link are dropped.
     epoch: AtomicU64,
     /// What browsers are given; empty: this MCS was built without it.
-    page: RwLock<&'static [PageFile]>,
+    gives: RwLock<web::Gives>,
     /// The system ids browsers have now.
     given: Mutex<BTreeSet<u8>>,
 }
@@ -261,7 +261,7 @@ impl Relay {
                 notice,
                 next_client: AtomicU64::new(1),
                 epoch: AtomicU64::new(0),
-                page: RwLock::default(),
+                gives: RwLock::default(),
                 given: Mutex::default(),
             }),
             endpoints: Mutex::default(),
@@ -272,12 +272,18 @@ impl Relay {
 
     /// What web browser endpoints serve.
     pub fn set_page(&self, files: &'static [PageFile]) {
-        *self.core.page.write().unwrap_or_else(PoisonError::into_inner) = files;
+        self.core.gives.write().unwrap_or_else(PoisonError::into_inner).page = files;
+    }
+
+    /// Where their pages get a vehicle's parameter descriptions. Runs on a browser's thread, and must
+    /// not wait for the network: closing the endpoint waits for it.
+    pub fn set_param_docs(&self, docs: ParamDocs) {
+        self.core.gives.write().unwrap_or_else(PoisonError::into_inner).param_docs = Some(docs);
     }
 
     /// Whether they have anything to serve.
     pub fn has_page(&self) -> bool {
-        !self.core.page.read().unwrap_or_else(PoisonError::into_inner).is_empty()
+        !self.core.gives.read().unwrap_or_else(PoisonError::into_inner).page.is_empty()
     }
 
     /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
@@ -1045,8 +1051,8 @@ fn web_connection(ep: &Arc<EpShared>, mut tcp: TcpStream, from: SocketAddr) -> i
     tcp.set_nodelay(true)?;
     tcp.set_read_timeout(Some(POLL))?;
     tcp.set_write_timeout(Some(TCP_WRITE_TIMEOUT))?;
-    let page = *ep.core.page.read().unwrap_or_else(PoisonError::into_inner);
-    match web::serve(&mut tcp, from, ep.local_port.unwrap_or(0), pairing, page, || ep.stopping())? {
+    let gives = ep.core.gives.read().unwrap_or_else(PoisonError::into_inner).clone();
+    match web::serve(&mut tcp, from, ep.local_port.unwrap_or(0), pairing, &gives, || ep.stopping())? {
         Served::Done => return Ok(()),
         Served::Paired => {
             ep.say(6, "a web browser was paired".into());
