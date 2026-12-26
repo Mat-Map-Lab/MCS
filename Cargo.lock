@@ -2482,11 +2482,13 @@ dependencies = [
 name = "mcs-relay"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.4",
  "log",
  "mcs-util",
  "mcs-vehicle",
  "mcs-web-std",
  "serde",
+ "serde_json",
  "serialport",
 ]
 
@@ -2640,6 +2642,7 @@ dependencies = [
 name = "mcs-vehicle"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "log",
  "mavlink",
  "mcs-dataflash",
@@ -2652,6 +2655,9 @@ dependencies = [
  "serde",
  "serde_json",
  "serialport",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

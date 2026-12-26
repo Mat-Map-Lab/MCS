@@ -2,6 +2,9 @@
 //
 //   node scripts/package.mjs [nsis] [portable] [deb] [rpm] [dmg] [--target <triple>] [--no-build]
 //
+// The page MCS serves to browsers goes into the program: it is built first (scripts/build-web.mjs
+// says what that needs), unless MCS_WEB_PAGE names the folder of one.
+//
 // Windows: the installer (packaging/windows/installer.nsi, NSIS) and the portable zip.
 // Linux: .deb and .rpm (cargo-deb, cargo-generate-rpm: [package.metadata] in Cargo.toml).
 // macOS: a .dmg for the target's CPU. None named: all of this system's. They go to
@@ -55,6 +58,11 @@ const OUT = path.join(meta.target_directory, ...(target ? [target] : []), "packa
 if (!args.includes("--no-build")) {
   if (process.platform === "win32") run(process.execPath, ["scripts/fetch-sitl.mjs"]);
   run(process.execPath, ["scripts/build-tools.mjs", ...(target ? ["--target", target] : [])]);
+  let page = process.env.MCS_WEB_PAGE;
+  if (!page) {
+    run(process.execPath, ["scripts/build-web.mjs", "remote"]);
+    page = path.join(meta.target_directory, "web", "remote-gz");
+  }
   // The commit the About dialog shows.
   let commit = process.env.MCS_COMMIT;
   try {
@@ -63,7 +71,7 @@ if (!args.includes("--no-build")) {
     // not a git checkout: "commit unknown"
   }
   run("cargo", ["build", "--profile", "dist", "--locked", "--bin", "mcs", ...(target ? ["--target", target] : [])], {
-    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }) },
+    env: { ...process.env, MCS_WEB_PAGE: page, ...(commit && { MCS_COMMIT: commit }) },
   });
 }
 if (!fs.existsSync(built)) fail(`${built} isn't built`);

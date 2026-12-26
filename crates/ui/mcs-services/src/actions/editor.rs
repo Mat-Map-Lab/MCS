@@ -51,7 +51,7 @@ fn bank(controls: &[LogicControl]) -> Vec<Item> {
         w: d.w,
         h: d.h,
     };
-    let items = TILE_DEFS.iter().flat_map(|d| match d.kind {
+    let items = TILE_DEFS.iter().filter(|d| tiles::is_here(d.kind)).flat_map(|d| match d.kind {
         Kind::Mode => (0..QUICK_SLOTS)
             .map(|i| {
                 let n = i + 1;

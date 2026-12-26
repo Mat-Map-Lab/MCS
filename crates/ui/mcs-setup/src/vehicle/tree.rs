@@ -119,9 +119,11 @@ pub fn write_button(ui: &mut Ui, params: &Params, p: &View, hint: &str) {
         0 => "⇪ Write Params".to_string(),
         n => format!("⇪ Write Params ({n})"),
     };
-    let on = p.from_link() && !p.pending.is_empty() && p.writing.is_none();
+    let watches = mcs_vehicle::page_link::only_watches();
+    let hint = if watches { mcs_pages::WATCHES } else { hint };
+    let on = p.from_link() && !p.pending.is_empty() && p.writing.is_none() && !watches;
     let b = theme::colored(&text, t.accent_dim, t.accent).min_size(vec2(156.0, 26.0));
-    if ui.add_enabled(on, b).on_hover_text(hint).clicked() {
+    if ui.add_enabled(on, b).on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
         params.ask_write_pending();
     }
 }
@@ -593,7 +595,7 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
                 let r = list.show_ui(ui, |ui| {
                     for (fw, name) in kinds {
                         if ui.selectable_label(Some(fw) == now, name).clicked() {
-                            params.load_docs(fw, None);
+                            params.load_docs(None, fw, None);
                         }
                     }
                 });

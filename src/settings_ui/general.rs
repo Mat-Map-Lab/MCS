@@ -63,7 +63,8 @@ impl Body<Lent> for General {
             frame_rate(ui);
             link::connection(ui, &cx.commands.hub);
         }
-        if platform::edition() != platform::Edition::Planner {
+        // The MCS that serves a page gives it its id.
+        if !matches!(platform::edition(), platform::Edition::Planner | platform::Edition::Remote) {
             link::gcs_id(ui, cx);
         }
         if platform::DESKTOP {

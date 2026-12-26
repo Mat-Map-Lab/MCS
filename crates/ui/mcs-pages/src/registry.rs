@@ -203,6 +203,24 @@ impl Panel {
                     | Self::Plugin
                     | Self::Inspector
             ),
+            Edition::Remote => matches!(
+                self,
+                Self::Map
+                    | Self::Hud
+                    | Self::Quick
+                    | Self::Status
+                    | Self::Messages
+                    | Self::Actions
+                    | Self::DataGraph
+                    | Self::Imu
+                    | Self::Prearm
+                    | Self::Ekf
+                    | Self::Vibe
+                    | Self::SystemLog
+                    | Self::PlanMap
+                    | Self::Waypoints
+                    | Self::MissionGraph
+            ),
         }
     }
 

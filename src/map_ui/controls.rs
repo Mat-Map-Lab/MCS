@@ -457,6 +457,9 @@ impl MapView {
     }
 
     fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {
+        if crate::platform::edition() == crate::platform::Edition::Remote {
+            return; // SIMULATE is on the PC
+        }
         let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
         layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
     }

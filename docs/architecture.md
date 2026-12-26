@@ -70,6 +70,7 @@ src/                    the app
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   log_map.rs, debug/    the map of a flight log; the system log and link panels
   web.rs                the page's start, in a browser
+  web_page.rs           the page MCS serves to browsers, built in by build.rs (packages only)
   settings_ui/          the SETTINGS pages
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
@@ -175,6 +176,9 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/rtcm_inject.rs    an RTK correction frame (mcs-rtk) as GPS_RTCM_DATA: fragments of 180, at most 4 (`Hub::send_rtcm`)
   src/link_tap.rs       LinkTap: the one listener that hears every message on the open link, both ways, and sends under
                         another station's ids (mcs-relay); the Hub knows nothing else of the relay
+  src/page_link.rs      a browser's end of the relay (mcs-relay): the WebSocket as a link of the Hub, opened again after a loss
+  src/wait.rs           waits for the vehicle that block a thread on the desktop and are awaited in a page (missions,
+                        parameters, setup commands)
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
@@ -311,11 +315,13 @@ crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mc
                         tests/logic_loopback (fake ArduPlane on loopback)
 crates/mcs-relay/  the GCS relay, on mcs-vehicle's public API (mcs-vehicle never depends on it)
   src/lib.rs            Relay (SETTINGS > GCS Relay): other ground stations share the link through
-                        endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
-                        monitor (nothing to the vehicle, commands refused at once) or control (sent
+                        endpoints (UDP server / UDP to an address / TCP server / serial / web browser); per
+                        endpoint monitor (nothing to the vehicle, commands refused at once) or control (sent
                         under the secondary's ids, `Link::send_as`); parameter / mission / message
                         reads answered from what MCS overheard, never asked of the vehicle by the relay
                         `Relay::attach` makes it the Hub's LinkTap; the app does, before anything connects
+  src/web.rs            the web browser endpoint: an HTTP server for MCS's page (`Relay::set_page`), pairing by a
+                        code, and the page's MAVLink over a WebSocket; its system id is given here
 crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
