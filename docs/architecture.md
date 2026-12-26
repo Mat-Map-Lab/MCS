@@ -181,6 +181,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/relay_web.rs      the web browser endpoint: an HTTP server for MCS's page (`Relay::set_page`), pairing by a
                         code, and the page's MAVLink over a WebSocket; its system id is given here
   src/page_link.rs      the other end, in the page: the WebSocket as a link of the Hub, opened again after a loss
+  src/wait.rs           waits for the vehicle that block a thread on the desktop and are awaited in a page (missions)
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS

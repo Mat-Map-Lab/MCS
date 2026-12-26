@@ -31,6 +31,11 @@ pub fn spawn(_name: &str, work: impl FnOnce() + Send + 'static) -> io::Result<()
     after(0, work)
 }
 
+/// [`spawn`] for `async` work: the page goes on while it waits.
+pub fn go<F: Future<Output = ()> + 'static>(name: &str, work: impl FnOnce() -> F + Send + 'static) -> io::Result<()> {
+    spawn(name, move || spawn_local(work()))
+}
+
 fn after(ms: i32, work: impl FnOnce() + 'static) -> io::Result<()> {
     let window = web_sys::window().ok_or(io::ErrorKind::Unsupported)?;
     window

@@ -19,11 +19,21 @@ pub struct Commands {
 impl Commands {
     /// Send on a thread of its own, and say in Messages what came of it.
     pub fn run(&self, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
+        self.run_async(what, move |hub| async move { send(&hub) });
+    }
+
+    /// The same for what waits for the vehicle's answer (`mcs_vehicle::wait`).
+    pub fn run_async<F>(&self, what: impl Into<String>, send: impl FnOnce(Arc<Hub>) -> F + Send + 'static)
+    where
+        F: Future<Output = Result<(), String>> + 'static,
+    {
         let (me, what) = (self.clone(), what.into());
         let failed = (self.inbox.clone(), what.clone());
-        let spawned = mcs_platform::spawn("command", move || match send(&me.hub) {
-            Ok(()) => me.inbox.say(6, format!("Sent: {what}")),
-            Err(e) => me.inbox.say(3, format!("{what} failed: {e}")),
+        let spawned = mcs_platform::go("command", move || async move {
+            match send(me.hub.clone()).await {
+                Ok(()) => me.inbox.say(6, format!("Sent: {what}")),
+                Err(e) => me.inbox.say(3, format!("{what} failed: {e}")),
+            }
         });
         if let Err(e) = spawned {
             failed.0.say(3, format!("{} failed: {e}", failed.1));

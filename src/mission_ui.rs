@@ -191,6 +191,50 @@ struct View {
 
 type Progress<'a> = &'a (dyn Fn(usize, usize) + Sync);
 
+/// How far a transfer is, for its button.
+struct Report {
+    at: Arc<[AtomicUsize; 2]>,
+    ctx: egui::Context,
+}
+
+impl Report {
+    fn tell(&self, n: usize, of: usize) {
+        let [done, all] = &*self.at;
+        done.store(n, Ordering::Relaxed);
+        all.store(of, Ordering::Relaxed);
+        self.ctx.request_repaint();
+    }
+}
+
+/// The frame that sees that work is over, also when it panicked, so its button works again.
+struct Wake(egui::Context);
+impl Drop for Wake {
+    fn drop(&mut self) {
+        self.0.request_repaint();
+    }
+}
+
+/// A transfer with the vehicle beside the UI.
+fn start_transfer<F>(name: &'static str, ctx: &egui::Context, work: impl FnOnce(Report) -> F + Send + 'static) -> Result<Job, String>
+where
+    F: Future<Output = Done> + 'static,
+{
+    let (tx, done) = channel();
+    let progress = Arc::new([AtomicUsize::new(0), AtomicUsize::new(0)]);
+    let report = Report {
+        at: progress.clone(),
+        ctx: ctx.clone(),
+    };
+    crate::platform::go(&format!("mission-{name}"), move || async move {
+        // Dropped last, after the sender.
+        let _wake = Wake(report.ctx.clone());
+        let tx = tx;
+        let _ = tx.send(work(report).await);
+    })
+    .map_err(|e| e.to_string())?;
+    Ok(Job { name, done, progress })
+}
+
 /// One piece of work beside the UI.
 fn start(name: &'static str, ctx: &egui::Context, work: impl FnOnce(Progress) -> Done + Send + 'static) -> Result<Job, String> {
     start_asking(Ask::Nothing, name, ctx, |_, progress| work(progress))
@@ -207,13 +251,6 @@ fn start_asking(
     let progress = Arc::new([AtomicUsize::new(0), AtomicUsize::new(0)]);
     let (at, ctx) = (progress.clone(), ctx.clone());
     ask.then(&format!("mission-{name}"), move |path| {
-        // Woken also when the work panics, so its button works again.
-        struct Wake(egui::Context);
-        impl Drop for Wake {
-            fn drop(&mut self) {
-                self.0.request_repaint();
-            }
-        }
         let wake = Wake(ctx);
         let result = work(path, &|n, of| {
             let [done, all] = &*at;
@@ -447,9 +484,6 @@ impl MissionPanel {
                 return;
             }
         }
-        if !crate::platform::can_wait() {
-            return;
-        }
         let now = Instant::now();
         for v in s.vehicles.iter().filter(|v| v.connected) {
             let first = Appeared {
@@ -520,9 +554,9 @@ impl MissionPanel {
 
     fn start_read(&mut self, c: &Commands, sysid: u8, kind: MissionKind, unasked: bool, ctx: &egui::Context) {
         let (c, link) = (c.clone(), self.link);
-        let job = start("Read", ctx, move |progress| {
-            let _one = c.transfer.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            let r = mcs_vehicle::mission::download(&c.hub, sysid, kind, progress);
+        let job = start_transfer("Read", ctx, move |report| async move {
+            let _one = c.transfer.held().await;
+            let r = mcs_vehicle::mission::download_async(&c.hub, sysid, kind, &|n, of| report.tell(n, of)).await;
             Done::Read(Whose { link, sysid, kind, unasked }, r)
         });
         self.begin(job, true);
@@ -536,13 +570,9 @@ impl MissionPanel {
     pub fn write(&mut self, plan: &Plan, c: &Commands, sysid: u8, kind: MissionKind, fast: bool, ctx: &egui::Context) {
         let (c, m, link) = (c.clone(), plan.to_mission(kind), self.link);
         let revision = plan.doc(kind).revision;
-        let job = start(if fast { "Write Fast" } else { "Write" }, ctx, move |progress| {
-            let _one = c.transfer.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            let r = if fast {
-                mcs_vehicle::mission::upload_fast(&c.hub, sysid, kind, &m, progress)
-            } else {
-                mcs_vehicle::mission::upload(&c.hub, sysid, kind, &m, progress)
-            };
+        let job = start_transfer(if fast { "Write Fast" } else { "Write" }, ctx, move |report| async move {
+            let _one = c.transfer.held().await;
+            let r = mcs_vehicle::mission::upload_async(&c.hub, sysid, kind, &m, fast, &|n, of| report.tell(n, of)).await;
             let unasked = false;
             Done::Written(Whose { link, sysid, kind, unasked }, revision, r.map(|()| m))
         });
@@ -700,7 +730,9 @@ impl MissionPanel {
             let (back, edge) = if fast { (t.bg_raised, t.border) } else { (t.accent_dim, t.accent) };
             let size = vec2(if fast { 104.0 } else { 118.0 }, ui.spacing().interact_size.y);
             room_for(ui, size.x);
-            let clicked = ui.add_enabled_ui(on, |ui| {
+            let watches = mcs_vehicle::page_link::only_watches();
+            let hint = if watches { crate::actions::WATCHES.into() } else { hint };
+            let clicked = ui.add_enabled_ui(on && !watches, |ui| {
                 let id = ui.scope_id().with(("write", fast, index(k), target.sysid));
                 if target.armed {
                     let ask = Confirm {

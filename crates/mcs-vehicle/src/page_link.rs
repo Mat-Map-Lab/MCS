@@ -5,8 +5,8 @@
 //! on it once MCS said which system id the page has, and does both again after a loss. What
 //! arrives waits in a queue for the link to read it.
 //!
-//! What waits for the vehicle's answer (missions, parameters, files) can't work here yet: nothing
-//! arrives while a page waits. Those parts of MCS are left out of the page.
+//! Nothing arrives while a page waits, so what waits for the vehicle's answer has to await it
+//! ([`crate::wait`]): missions do. Parameters and files don't yet, and are left out of the page.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -34,6 +34,11 @@ static STATE: Mutex<State> = Mutex::new(State::Off);
 
 pub fn state() -> State {
     *STATE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// This is a page with a link to MCS on a PC, open or not.
+pub fn is_page() -> bool {
+    state() != State::Off
 }
 
 /// This page may only watch: its commands would be refused.

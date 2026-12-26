@@ -1861,9 +1861,11 @@ fn handle_message(shared: &Arc<Shared>, link: &OwnLink, playback: bool, h: &MavH
     }
 
     // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE). Not a log
-    // played back: no vehicle to answer, and nothing is looked up (or downloaded) for one.
+    // played back: no vehicle to answer, and nothing is looked up (or downloaded) for one. Nor a
+    // browser's page: MCS on the PC answers.
     if let MavMessage::TERRAIN_REQUEST(r) = m
         && !playback
+        && !crate::page_link::is_page()
     {
         let autopilot = shared
             .vehicles

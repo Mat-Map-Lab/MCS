@@ -217,6 +217,9 @@ impl Panel {
                     | Self::Ekf
                     | Self::Vibe
                     | Self::SystemLog
+                    | Self::PlanMap
+                    | Self::Waypoints
+                    | Self::MissionGraph
             ),
         }
     }

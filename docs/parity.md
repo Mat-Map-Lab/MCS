@@ -177,11 +177,14 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 SETTINGS > GCS Relay > Web browser serves this same WebAssembly program (`data-mcs="remote"`) to a paired
 browser, which is one more ground station of the relay (`relay_web.rs`, `page_link.rs`).
 
-- Has: FLIGHT (map, HUD, Actions, Quick, Status, Messages, live graphs, health) and SETTINGS of its own.
+- Has: FLIGHT (map, HUD, Actions, Quick, Status, Messages, live graphs, health), MISSION with Read and Write,
+  Fly To Here, and SETTINGS of its own.
 - **Differs** from #184, which showed the PC's own UI: the browser has its own Hub, layout and settings, and
   doesn't see the PC's plan, logic functions, plugins or logs.
-- Not yet: whatever waits for the vehicle's answer (missions, parameters, VEHICLE, Fly To Here, Change Altitude).
-  A page can't wait (`platform::can_wait`); `mcs-vehicle`'s waits have to become async first.
+- Not yet: parameters and VEHICLE, and what needs them (Loiter Radius, faint fallbacks in the mission table).
+  A page can't block (`platform::can_wait`): their waits have to become `async` first, as the mission
+  transfers' did (`crates/mcs-vehicle/src/wait.rs`).
+- Never: SIMULATE (its simulators run on the PC), plugins, joysticks, serial ports.
 - Plain HTTP: #188. No phone layout. A browser gets its map tiles itself, from the internet.
 
 ## Release

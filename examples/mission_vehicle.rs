@@ -67,10 +67,11 @@ fn main() {
 /// The mission protocol's vehicle side; other commands are shown.
 #[allow(deprecated)] // MCS sends some of these messages: older vehicles know no others.
 fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMap<u8, Items>, delay: Duration) {
-    let (target_system, target_component) = (255, 190);
     let mut coming: (u8, usize, Items) = (0, 0, Vec::new());
     loop {
-        let Ok((_, msg)) = conn.recv() else { continue };
+        let Ok((from, msg)) = conn.recv() else { continue };
+        // To the ground station that asked, as ArduPilot does.
+        let (target_system, target_component) = (from.system_id as u8, from.component_id);
         let ask = |seq: usize, mission_type| {
             MavMessage::MISSION_REQUEST_INT(apm::MISSION_REQUEST_INT_DATA {
                 seq: seq as u16,

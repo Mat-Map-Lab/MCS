@@ -5,6 +5,7 @@
 //!
 //! - One piece of work: [`spawn`]. In a page it runs whole at a later turn of the event loop, so it
 //!   must neither loop nor wait for something else in the page.
+//! - One that waits for the vehicle: [`go`], with `async` code.
 //! - Work that goes on: a [`Worker`], made of short steps.
 //! - Files the user picks: [`FileDialog::open`] and [`FileDialog::save`], then the work with the
 //!   answer ([`Ask::then`]).
@@ -26,7 +27,7 @@ mod imp;
 
 #[cfg(target_arch = "wasm32")]
 pub use imp::offer_saved;
-pub use imp::{Worker, confirm, edition, spawn, touch};
+pub use imp::{Worker, confirm, edition, go, spawn, touch};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
 
@@ -55,9 +56,10 @@ pub enum Edition {
     Remote,
 }
 
-/// Whether work can wait for the vehicle's answer (missions, parameters, files, setup commands).
+/// Whether work can block until the vehicle answers, as parameters, files and setup commands do.
 /// Not in a page whose vehicle is behind the network: nothing arrives while a page waits. What needs
-/// it isn't shown there. The demo's plane is in the page, and answers at once.
+/// it isn't shown there; missions await their answers instead ([`go`]). The demo's plane is in the
+/// page, and answers at once.
 pub fn can_wait() -> bool {
     edition() != Edition::Remote
 }

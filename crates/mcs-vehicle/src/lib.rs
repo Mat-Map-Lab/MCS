@@ -46,6 +46,7 @@ pub mod tlog_review;
 pub mod ulog_playback;
 pub mod usb_autopilot;
 pub mod vehicle;
+pub mod wait;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;

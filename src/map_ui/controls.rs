@@ -130,7 +130,7 @@ impl MapView {
             }
             if flight {
                 let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
-                if crate::platform::can_wait() && tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
+                if tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
                     self.over.edit_plan = true;
                 }
                 if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {
@@ -457,6 +457,9 @@ impl MapView {
     }
 
     fn start_switch(&mut self, ui: &mut Ui, swatch: Swatch) {
+        if crate::platform::edition() == crate::platform::Edition::Remote {
+            return; // SIMULATE is on the PC
+        }
         let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
         layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
     }

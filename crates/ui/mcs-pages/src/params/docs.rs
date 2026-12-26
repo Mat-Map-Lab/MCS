@@ -107,7 +107,8 @@ impl Docs {
 impl Params {
     /// Load the docs for this firmware (and release, when known) unless they are here or coming.
     pub fn load_docs(&self, fw: Firmware, version: Option<&FirmwareVersion>) {
-        if !param_meta::DOCUMENTED.contains(&fw) {
+        // (A page of a real vehicle shows no parameters.)
+        if !param_meta::DOCUMENTED.contains(&fw) || !mcs_platform::can_wait() {
             return;
         }
         let key = key(fw, version);
@@ -121,8 +122,8 @@ impl Params {
         let version = version.cloned();
         self.away("param-docs", move |me| {
             let set = {
-                // The web demo brings its vehicle's; a page shows no parameters of a real one.
-                let online = !matches!(mcs_platform::edition(), mcs_platform::Edition::Demo | mcs_platform::Edition::Remote);
+                // The web demo brings its vehicle's.
+                let online = mcs_platform::edition() != mcs_platform::Edition::Demo;
                 param_meta::load(fw, version.as_ref(), &folder(), online)
             };
             let mut s = me.state();

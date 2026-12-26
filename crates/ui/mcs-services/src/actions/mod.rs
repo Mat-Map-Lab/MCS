@@ -17,6 +17,9 @@ use mcs_pages::params::Params;
 pub use tiles::FRAMES;
 use tiles::{Tiles, View};
 
+/// Why a page can't command the vehicle.
+pub const WATCHES: &str = "Monitor only: MCS on the PC lets this browser watch, not command.";
+
 /// The current mission item as a row of the mission; None at home or past the end.
 pub fn current_row(v: &VehicleState, items: usize) -> Option<usize> {
     usize::from(v.current_wp).checked_sub(first_item(v.firmware)).filter(|i| *i < items)
@@ -48,7 +51,7 @@ impl Actions {
             return;
         };
         let area = if mcs_vehicle::page_link::only_watches() {
-            let r = ui.label(egui::RichText::new("Monitor only: MCS on the PC lets this browser watch, not command.").weak());
+            let r = ui.label(egui::RichText::new(WATCHES).weak());
             ui.disable();
             ui.max_rect().with_min_y(r.rect.bottom() + 4.0)
         } else {
