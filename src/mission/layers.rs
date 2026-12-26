@@ -127,6 +127,16 @@ pub struct Drawn {
     pub los: bool,
 }
 
+impl Drawn {
+    /// Only what is on the vehicle, nothing of the plan on this PC.
+    pub fn of_vehicle(self) -> Self {
+        Self {
+            lists: self.lists.map(|[vehicle, _]| [vehicle, false]),
+            ..self
+        }
+    }
+}
+
 /// In 3D one switch is for both groups' lists (Map3dPanel.tsx).
 const IN_3D: [Layer; 3] = [
     list(
@@ -352,6 +362,7 @@ mod tests {
         let d = shown_3d(Role::Flight, Mode::Mission, &hidden, false);
         assert_eq!(d.lists, [[false; 2], [true; 2], [true; 2]]);
         assert!(!d.marks && !d.waypoints && d.overlays && !d.surveys);
+        assert_eq!(d.of_vehicle().lists, [[false; 2], [true, false], [true, false]]);
         let d = shown_3d(Role::Plan, Mode::Mission, &hidden, true);
         assert_eq!(d.lists[0], [false, true], "edited: always drawn");
     }

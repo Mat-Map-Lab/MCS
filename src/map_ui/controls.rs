@@ -139,6 +139,16 @@ impl MapView {
             }
             ui.min_rect().bottom()
         });
+        let mut under = under;
+        if flight && self.log.is_none() {
+            let at = Rect::from_min_size(pos2(left.left(), under + 4.0), vec2(300.0, 120.0));
+            let lists = &self.mission.lists;
+            let used = column(ui, at, |ui| {
+                lists.legend.ui(ui, lists.home.as_ref());
+                ui.min_rect().height()
+            });
+            under += if used > 1.0 { used + 4.0 } else { 0.0 };
+        }
         self.over.cursor.covered = covered;
         self.notes(w, ui, rect, beside.unwrap_or(pos2(left.left(), under + 4.0)));
 

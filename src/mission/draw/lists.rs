@@ -3,10 +3,12 @@
 //! and ListsLegend.tsx.
 
 use eframe::egui::{self, Color32, Stroke, pos2, vec2};
-use mcs_mission::{MissionItem, MissionKind};
+use mcs_mission::MissionKind;
+use mcs_vehicle::modes::Firmware;
 
 use super::{PLAN, VEHICLE};
 use crate::mission::geo::{LatLon, home_set};
+use crate::mission::holds;
 use crate::mission::terrain_legs::{LegEnd, VehicleModel, rtl_target};
 use crate::plan::{Item, KINDS, Plan, has_position};
 use crate::theme;
@@ -24,37 +26,19 @@ pub enum Emphasis {
     Quiet,
 }
 
-/// Within what a list read back from the vehicle keeps of a value (MAVLink's f32), or `by`.
-fn near(a: f64, b: f64, by: f64) -> bool {
-    a == b || (a - b).abs() <= by.max(a.abs() * 1.2e-7) || a.is_nan() && b.is_nan()
-}
-
-/// Two items the vehicle would fly the same.
-fn same_item(a: &MissionItem, b: &MissionItem) -> bool {
-    a.command == b.command
-        && a.frame == b.frame
-        && a.autocontinue == b.autocontinue
-        && near(a.x, b.x, 1.5e-7)
-        && near(a.y, b.y, 1.5e-7)
-        && near(a.z, b.z, 0.01)
-        && near(a.param1, b.param1, 1e-4)
-        && near(a.param2, b.param2, 1e-4)
-        && near(a.param3, b.param3, 1e-4)
-        && near(a.param4, b.param4, 1e-4)
-}
-
-/// Two lists the vehicle would fly the same. Home isn't compared: the vehicle sets its own.
-pub fn same_list(a: &[Item], b: &[Item]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_item(&a.item, &b.item))
+/// The vehicle holds what writing the plan's list would leave on it. Home isn't compared: the
+/// vehicle sets its own.
+fn same_list(theirs: &[Item], ours: &[Item], fw: Firmware) -> bool {
+    holds::holds(ours.iter().map(|r| &r.item), theirs.iter().map(|r| &r.item), fw)
 }
 
 /// Whether two missions that are the same also come back the same: each RETURN_TO_LAUNCH to the
 /// same rally point, or home, with both groups' rally points.
-fn same_returns(vehicle: &Plan, plan: &Plan, param: &dyn Fn(&str) -> Option<f64>) -> bool {
+fn same_returns(vehicle: &Plan, plan: &Plan, fw: Firmware, param: &dyn Fn(&str) -> Option<f64>) -> bool {
     let rows = plan.rows();
     let rally = |p: &Plan| p.doc(MissionKind::Rally).rows().to_vec();
     let (rv, rp) = (rally(vehicle), rally(plan));
-    if rows.iter().all(|r| r.item.command != RETURN_TO_LAUNCH) || same_list(&rv, &rp) {
+    if rows.iter().all(|r| r.item.command != RETURN_TO_LAUNCH) || same_list(&rv, &rp, fw) {
         return true;
     }
     let home = |p: &Plan| home_set(p.home()).map(|h| (h.x, h.y));
@@ -109,6 +93,8 @@ pub struct Lists {
     /// By [`KINDS`].
     pub draws: [ListDraw; 3],
     pub legend: Legend,
+    /// How the homes compare; true: a warning.
+    pub home: Option<(String, bool)>,
 }
 
 #[derive(PartialEq)]
@@ -118,6 +104,7 @@ struct Of {
     read: [bool; 3],
     revisions: [[u64; 3]; 2],
     params: u64,
+    fw: Firmware,
 }
 
 /// What the legend says.
@@ -132,7 +119,7 @@ pub struct Legend {
 impl Lists {
     /// `editing`: the map edits the plan (MISSION), else it shows a flight. `shown`: by [`KINDS`],
     /// the layer switches of the vehicle's list and of the plan's. `read`: which lists were read
-    /// from the vehicle (none without one). `params`: what `Analysis::revision` is at, for the
+    /// from the vehicle (none without one), of firmware `fw`. `params`: what `Analysis::revision` is at, for the
     /// parameters `param` gives.
     #[allow(clippy::too_many_arguments)]
     pub fn update(
@@ -142,6 +129,7 @@ impl Lists {
         vehicle: &Plan,
         read: [bool; 3],
         plan: &Plan,
+        fw: Firmware,
         params: u64,
         param: &dyn Fn(&str) -> Option<f64>,
     ) {
@@ -151,6 +139,7 @@ impl Lists {
             read,
             revisions: [vehicle.revisions(), plan.revisions()],
             params,
+            fw,
         };
         if self.of.as_ref() == Some(&of) {
             return;
@@ -158,7 +147,7 @@ impl Lists {
         // How it is drawn, and whether the vehicle's and the plan's have rows.
         let list = |k: MissionKind, shown: [bool; 2], read: bool| {
             let (theirs, ours) = (vehicle.doc(k).rows(), plan.doc(k).rows());
-            let same = read && same_list(theirs, ours) && (k != MissionKind::Mission || same_returns(vehicle, plan, param));
+            let same = read && same_list(theirs, ours, fw) && (k != MissionKind::Mission || same_returns(vehicle, plan, fw, param));
             (list_draw(editing, shown, read, same), read && !theirs.is_empty(), !ours.is_empty())
         };
         let lists = [
@@ -197,8 +186,8 @@ impl Lists {
 }
 
 impl Legend {
-    /// Under the map's tools.
-    pub fn ui(&self, ui: &mut egui::Ui) {
+    /// Under the map's tools. `home`: `Lists::home`.
+    pub fn ui(&self, ui: &mut egui::Ui, home: Option<&(String, bool)>) {
         if !self.vehicle && !self.plan {
             return;
         }
@@ -238,6 +227,15 @@ impl Legend {
             if let Some(note) = self.note {
                 ui.label(egui::RichText::new(note).size(12.0).color(t.text_muted));
             }
+            if let Some((text, warn)) = home.filter(|_| self.note.is_some() || self.vehicle) {
+                let hint = "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. \
+                            Use vehicle home (MISSION, the Mission panel) puts the plan's there.";
+                let color = if *warn { t.warn } else { t.text_muted };
+                let r = ui.label(egui::RichText::new(text).size(12.0).color(color));
+                if *warn {
+                    r.on_hover_text(hint);
+                }
+            }
         });
     }
 }
@@ -265,20 +263,22 @@ mod tests {
         vehicle.replace(MissionKind::Mission, plan.to_mission(MissionKind::Mission));
         let mut l = Lists::default();
         let mut now = |vehicle: &Plan, plan: &Plan| {
-            l.update(true, [[true; 2]; 3], vehicle, [true; 3], plan, 0, &|_| None);
+            l.update(true, [[true; 2]; 3], vehicle, [true; 3], plan, Firmware::ArduPlane, 0, &|_| None);
             (l.legend, l.of(false)[0], l.of(true)[0])
         };
         let (legend, p, v) = now(&vehicle, &plan);
         assert_eq!(legend.note, Some("Plan matches vehicle"));
         assert_eq!((p, v), ((true, Emphasis::Normal), (false, Emphasis::Normal)));
+        // What ArduPilot keeps of an altitude is not a difference.
+        let kept = plan.uid(0);
+        plan.update(MissionKind::Mission, kept, None, |it| it.z = 30.48768);
+        let mut read = plan.to_mission(MissionKind::Mission);
+        read.items[0].z = f64::from(30.48f32);
+        vehicle.replace(MissionKind::Mission, read);
+        assert_eq!(now(&vehicle, &plan).0.note, Some("Plan matches vehicle"));
         plan.add_waypoint(40.02, -87.0, true);
         let (legend, p, v) = now(&vehicle, &plan);
         assert!(legend.both && legend.note == Some("Plan differs from vehicle"));
         assert_eq!((p, v), ((true, Emphasis::Quiet), (true, Emphasis::Loud)));
-    }
-
-    #[test]
-    fn close_enough() {
-        assert!(near(1e6, 1e6 + 0.1, 1e-4) && !near(1.0, 1.001, 1e-4) && near(f64::NAN, f64::NAN, 1e-4));
     }
 }

@@ -191,6 +191,8 @@ fn mode_of(t: &GridTile, fw: Firmware) -> Option<&'static ModeInfo> {
 }
 
 const Z: f32 = 0.0;
+/// MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN; its first parameter 1: restart the autopilot.
+const REBOOT: u16 = 246;
 
 /// What Do Action offers: the ready-made commands of buttons and logic functions, but the
 /// auxiliary function, which needs a number of its own.
@@ -326,6 +328,19 @@ impl View<'_> {
                 return Err(DISARMED_ONLY.into());
             }
             send(hub)
+        });
+    }
+
+    /// Restart the autopilot as the VEHICLE pages do: refused while Copter's ESC calibration is set,
+    /// because that start could run the motors at full throttle.
+    fn reboot_asked(&self, key: &str, what: &str) {
+        let Some(params) = self.params.cloned() else { return };
+        let (sysid, anyway) = (self.v.sysid, confirm_styles::of(key).allow_armed);
+        self.run_async(what, move |hub| async move {
+            if !anyway && hub.is_armed(sysid) {
+                return Err(DISARMED_ONLY.into());
+            }
+            params.reboot_async(sysid).await.map(|_| ())
         });
     }
 
@@ -691,9 +706,7 @@ impl Tiles {
                     .armed(v.armed);
                 let hint = "Restart the autopilot (the link drops for a few seconds). It refuses while armed.";
                 if at(ui, r, |ui| b.ui(ui, hint)) {
-                    view.run_asked("rebootVehicle", "Reboot Vehicle", move |hub| {
-                        hub.command_by_number(sysid, 246, [1.0, Z, Z, Z, Z, Z, Z])
-                    });
+                    view.reboot_asked("rebootVehicle", "Reboot Vehicle");
                 }
             }
             Kind::Safety => safety(ui, &c, view),
@@ -717,7 +730,11 @@ impl Tiles {
                 });
                 if let Some(a) = picked.filter(|_| sent) {
                     let (command, p) = (a.command, a.params.map(|n| n as f32));
-                    view.run_asked("doAction", a.label, move |hub| hub.command_by_number(sysid, command, p));
+                    if command == REBOOT && a.params[0] == 1.0 {
+                        view.reboot_asked("doAction", a.label);
+                    } else {
+                        view.run_asked("doAction", a.label, move |hub| hub.command_by_number(sysid, command, p));
+                    }
                 }
             }
             Kind::Mode => {
@@ -1118,6 +1135,141 @@ mod tests {
         mode.set(number("Auto"));
         hand.frame(Vec::new(), &mut panel);
         assert!(hand.shows("Auto"), "picked, never sent");
+    }
+
+    /// Reboot Vehicle, and Do Action's reboot, with Copter's ESC calibration set and the parameters
+    /// not read: refused, because that start could run the motors at full throttle.
+    #[test]
+    fn no_reboot_into_an_esc_calibration() {
+        use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+        use mcs_vehicle::mavlink::{MavConnection, MavHeader};
+        use std::sync::atomic::{AtomicU32, Ordering};
+        use std::sync::mpsc;
+        use std::time::{Duration, Instant};
+
+        let hub = Arc::new(Hub::new(|_| {}));
+        // Another test may take the free port found before the hub does: then another one.
+        let port = (0..20).find_map(|_| {
+            let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+            let link = mcs_vehicle::link::LinkConfig::UdpIn { port, local_only: true };
+            hub.connect(link).ok().map(|_| port)
+        });
+        let to = format!("udpout:127.0.0.1:{}", port.expect("a free port"));
+        let copter = Arc::new(mcs_vehicle::mavlink::connect::<MavMessage>(&to).unwrap());
+        let header = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let beats = copter.clone();
+        std::thread::spawn(move || {
+            let beat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode: apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                mavlink_version: 3,
+                ..Default::default()
+            });
+            while beats.send(&header, &beat).is_ok() {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        // It has only this parameter, and takes every command.
+        let calibration = Arc::new(AtomicU32::new(3));
+        let (seen, restarts) = mpsc::channel();
+        let value = calibration.clone();
+        std::thread::spawn(move || {
+            while let Ok((_, m)) = copter.recv() {
+                let answer = match m {
+                    MavMessage::PARAM_REQUEST_READ(r) if r.param_id.to_str() == Ok("ESC_CALIBRATION") => MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                        param_id: "ESC_CALIBRATION".into(),
+                        param_value: value.load(Ordering::SeqCst) as f32,
+                        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+                        param_count: 1,
+                        param_index: 0,
+                    }),
+                    MavMessage::COMMAND_LONG(c) => {
+                        if c.command == apm::MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN {
+                            let _ = seen.send(c.param1);
+                        }
+                        MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                            command: c.command,
+                            result: apm::MavResult::MAV_RESULT_ACCEPTED,
+                            ..Default::default()
+                        })
+                    }
+                    _ => continue,
+                };
+                let _ = copter.send(&header, &answer);
+            }
+        });
+        let start = Instant::now();
+        while hub.firmware_of(1) != Firmware::ArduCopter {
+            assert!(start.elapsed() < Duration::from_secs(10), "no heartbeat");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        let commands = Commands {
+            hub: hub.clone(),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let params = Params::new(hub, commands.inbox.clone(), &egui::Context::default());
+        assert!(!params.view().editable(), "its parameters weren't read");
+        let mut v = sample(VehicleClass::Copter);
+        (v.sysid, v.firmware) = (1, Firmware::ArduCopter);
+        let view = View {
+            v: &v,
+            items: &[],
+            commands: &commands,
+            params: Some(&params),
+            joystick: None,
+            link: 1,
+            live: true,
+        };
+        let press = |kind: Kind| {
+            let mut grid = Grid::default();
+            grid.tiles.retain(|t| t.kind == kind);
+            let mut tiles = Tiles::default();
+            let mut panel = |ui: &mut Ui| tiles.ui(ui, Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 500.0)), &grid, &view, &mut 3);
+            let mut hand = mcs_ui::draw::testing::Hand::new(600.0, 700.0);
+            let click = egui::PointerButton::Primary;
+            hand.frame(Vec::new(), &mut panel);
+            if kind == Kind::DoAction {
+                hand.click("Choose an action…", click, &mut panel);
+                hand.click("Reboot autopilot", click, &mut panel);
+                hand.click("Do Action", click, &mut panel);
+                hand.click("Confirm?", click, &mut panel);
+            } else {
+                hand.click("Reboot Vehicle", click, &mut panel);
+                // Its window takes no answer at once.
+                std::thread::sleep(Duration::from_millis(450));
+                hand.frame(Vec::new(), &mut panel);
+                hand.click("Confirm", click, &mut panel);
+            }
+        };
+        let mut messages = mcs_pages::messages::Messages::new(commands.inbox.clone(), &egui::Context::default());
+        let mut said = |text: &str| {
+            let start = Instant::now();
+            loop {
+                messages.poll();
+                if messages.texts().iter().any(|m| m.contains(text)) {
+                    return;
+                }
+                assert!(start.elapsed() < Duration::from_secs(5), "no {text:?} in {:?}", messages.texts());
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        };
+        for (kind, name) in [(Kind::Reboot, "Reboot Vehicle"), (Kind::DoAction, "Reboot autopilot")] {
+            calibration.store(3, Ordering::SeqCst);
+            press(kind);
+            said(&format!("{name} failed: ESC calibration is set"));
+            assert!(restarts.try_recv().is_err(), "{name}: restarted into it");
+            calibration.store(0, Ordering::SeqCst);
+            press(kind);
+            said(&format!("Sent: {name}"));
+            assert_eq!(restarts.try_recv(), Ok(1.0), "{name}: with nothing set");
+        }
     }
 
     /// A pick is for the item it was made of, not for its number.

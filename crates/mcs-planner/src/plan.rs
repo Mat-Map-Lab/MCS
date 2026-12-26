@@ -1077,6 +1077,16 @@ impl Plan {
         self.revision += 1;
     }
 
+    /// The home a vehicle's own list is shown with (never the user's plan). None: it has none.
+    pub fn show_home(&mut self, home: Option<(f64, f64, f64)>) {
+        let home = home.map(|(lat, lon, alt)| MissionItem::home(lat, wrap_lon(lon), alt));
+        if self.home() != home.as_ref() {
+            self.mission.state.home = home.map(PlanRow::plain);
+            self.mission.changed();
+            self.revision += 1;
+        }
+    }
+
     // ------------------------------------------------------------ selection
 
     /// Select these of one list; a survey's rows go together.
@@ -1760,6 +1770,26 @@ impl Plan {
                 it.y = wrap_lon(it.y + dlon);
             }
             runways::settle_moved(s, &before, &uids);
+        });
+    }
+
+    /// Whether a drag up or down changes this row's altitude: no lock holds it, nor a runway.
+    fn can_raise(&self, row: usize) -> bool {
+        let Some(r) = self.rows().get(row) else { return false };
+        let next = self.rows().iter().skip(row + 1).find(|r| has_position(&r.item));
+        let locked = |r: &Item, l: LockAttr| r.locks.contains(&l);
+        let held = locked(r, LockAttr::Alt) || locked(r, LockAttr::Aoc) || next.is_some_and(|n| locked(n, LockAttr::Aoc));
+        !is_made(r) && r.runway.is_none() && has_altitude(&r.item) && !held
+    }
+
+    /// Raise the selected mission rows that may be by so many meters (one step of a drag).
+    pub fn raise_selected(&mut self, by: f64, live: u64) {
+        let picked = self.mission.selected_rows().into_iter().filter(|i| self.can_raise(*i));
+        let uids: BTreeSet<Uid> = picked.map(|i| self.uid(i)).collect();
+        self.edit(MissionKind::Mission, Some(live), |s| {
+            for r in s.rows.iter_mut().filter(|r| uids.contains(&r.uid)) {
+                r.item.z += by;
+            }
         });
     }
 

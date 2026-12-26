@@ -6,7 +6,7 @@ description: Run MCS from a script and take pictures of it - open a screen, page
 # Running MCS from a script
 
 MCS drives itself from its command line: `--do` clicks and types inside the window (the PC's mouse
-is never touched), `--screenshot` saves the window as a PNG and closes it. Work in Git Bash.
+is never touched), `--screenshot` saves the window as a PNG and closes it. Use Git Bash.
 
 ## 1. Build and run
 ```sh
@@ -20,7 +20,7 @@ node .agents/skills/drive-mcs/run.mjs "$D" --vehicle "param_vehicle 127.0.0.1:14
 user's own setup. A new file MCS keeps goes in `scripts/own-files.mjs`.
 - The same folder again: as the last run left it. A new one: as for a new user.
 - `--release` runs that build, `--online` allows downloads (real tiles: leave `--fake-tiles` out).
-- `mcs --help` lists all options; `node scripts/dev.mjs` rebuilds on every change.
+- `mcs --help`: all options; `node scripts/dev.mjs` rebuilds on every change.
 
 ## 2. Options for pictures
 - `--screen flight|mission|review|vehicle|simulate|settings`; `--page <id>`: a page of VEHICLE or
@@ -31,7 +31,7 @@ user's own setup. A new file MCS keeps goes in `scripts/own-files.mjs`.
 - `--plan file`, `--log file` (`cargo run --example fake_log -- out.bin 6 50` makes one; `.tlog` and
   `.ulg` too), `--fake-mission 200`.
 - `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 grab:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS see:ARMED press:Start"`:
-  steps a third of a second apart, in points (a pixel of the picture at 100 % scaling). Take a picture
+  steps a third of a second apart, in points (a pixel of the picture at 100 % scaling) (`shift-drag` too). Take a picture
   first and read the positions off it. `_` types a space; a `wait` counts only before another step.
   `see` waits (up to a minute) for exactly that text, `press` then clicks it.
   The picture comes 1.5 s after the last step, or 8 s after the start without `--do`.

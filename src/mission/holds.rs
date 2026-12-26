@@ -133,6 +133,39 @@ pub enum HomeMatch {
     },
 }
 
+/// The vehicle's home beside the plan's, for the maps.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Homes {
+    pub differ: HomeMatch,
+    /// The vehicle has none: its mission is drawn above the plan's.
+    pub of_plan: bool,
+}
+
+impl Default for Homes {
+    fn default() -> Self {
+        Self {
+            differ: HomeMatch::NoPlan,
+            of_plan: false,
+        }
+    }
+}
+
+impl Homes {
+    /// What the maps say of them; true: a warning.
+    pub fn note(&self) -> Option<(String, bool)> {
+        Some(match &self.differ {
+            _ if self.of_plan => ("No vehicle home yet: heights from the plan's home".into(), true),
+            HomeMatch::NoPlan => return None,
+            HomeMatch::Same => ("Home matches".into(), false),
+            HomeMatch::NoVehicle => ("No vehicle home yet".into(), true),
+            HomeMatch::Off { distance, height, higher } => {
+                let how = if *higher { "higher" } else { "lower" };
+                (format!("Vehicle home {distance} away, {height} {how}"), true)
+            }
+        })
+    }
+}
+
 pub fn no_home(h: Option<Home>) -> bool {
     h.is_none_or(|h| h.0 == 0.0 && h.1 == 0.0)
 }
@@ -250,5 +283,14 @@ mod tests {
         assert_eq!(match_home(p, Some((0.0, 0.0, 0.0)), &u), HomeMatch::NoVehicle);
         assert_eq!(match_home(None, p, &u), HomeMatch::NoPlan);
         assert!(matches!(match_home(p, Some((41.0, -87.0, 170.0)), &u), HomeMatch::Off { higher: false, .. }));
+        let note = |vehicle, of_plan| {
+            let differ = match_home(p, vehicle, &u);
+            Homes { differ, of_plan }.note().unwrap()
+        };
+        assert_eq!(note(p, false), ("Home matches".into(), false));
+        assert_eq!(note(None, false), ("No vehicle home yet".into(), true));
+        assert!(note(None, true).0.contains("heights from the plan's home"));
+        let (text, warn) = note(Some((41.0, -87.0, 195.0)), false);
+        assert!(warn && text.starts_with("Vehicle home 0 ") && text.ends_with("higher"), "{text}");
     }
 }

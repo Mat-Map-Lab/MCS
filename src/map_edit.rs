@@ -8,6 +8,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use eframe::egui::{self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect, Response, Stroke, vec2};
 use mcs_mission::MissionKind;
+use mcs_vehicle::modes::Firmware;
 
 use crate::camera::{Camera, lat_lon, world};
 use crate::gpu::MapGpu;
@@ -18,14 +19,16 @@ use crate::mission::analysis::Analysis;
 use crate::mission::draw::lists::Lists;
 use crate::mission::draw::{PLAN, PlanLayer, Sight, VEHICLE};
 use crate::mission::geo::{LatLon, along_line, destination, distance_m};
+use crate::mission::holds::Homes;
 use crate::mission::jumps::leg_points;
 use crate::mission::runway::{self, End};
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{self, LIVE_POINTS};
 use crate::mission::tools::{Area, Tool, show_list};
-use crate::mission::{layers, survey_ui};
+use crate::mission::{layers, survey_ui, table};
 use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle, is_made};
 use crate::theme;
+use crate::units::{self, Quantity};
 
 pub use crate::mission::home_ground::HomeGround;
 
@@ -81,6 +84,8 @@ pub struct Space<'a> {
     pub screen: &'a dyn Fn([f64; 2], f64) -> Option<Pos2>,
     /// The ground at a place on the screen; None: the sky, or beside the globe.
     pub ground: &'a dyn Fn(Pos2) -> Option<LatLon>,
+    /// In 3D: Shift+drag goes up and down.
+    pub lifts: bool,
 }
 
 /// What a map is shown with beside the plan.
@@ -91,6 +96,9 @@ pub struct Shown<'a> {
     pub read: [bool; 3],
     pub of_vehicle: &'a Analysis,
     pub of_plan: &'a Analysis,
+    /// The vehicle's: what it changes in a list it stores.
+    pub firmware: Firmware,
+    pub homes: &'a Homes,
     /// Pointed at in the Mission Graph.
     pub graph: Option<LatLon>,
 }
@@ -175,8 +183,8 @@ struct Plus {
 /// A drag in progress. `off`: from the pointer to what it holds, degrees.
 #[derive(Clone)]
 enum Drag {
-    /// The mission's selected waypoints; the pointer was last there.
-    Rows(LatLon),
+    /// The mission's selected waypoints, held by this one; the pointer was last there.
+    Rows(Uid, LatLon),
     /// One waypoint (None: home), as its locks let it.
     Point(Option<Uid>, LatLon),
     Item(MissionKind, Uid, LatLon),
@@ -194,6 +202,21 @@ enum Drag {
     /// Of the screen: a box's two corners, or a lasso's points.
     Box(Pos2, Pos2),
     Lasso(Vec<Pos2>),
+}
+
+/// A drag with Shift in 3D: what is held goes up and down, or a fence circle grows and shrinks.
+struct Lift {
+    /// Where the pointer was as it began, and the value then, m.
+    from: f32,
+    base: f64,
+    /// Points on the screen for a meter up.
+    scale: f64,
+    /// Meters changed so far.
+    by: f64,
+    /// It was said that it can't be.
+    refused: bool,
+    /// Where the pointer is, and the value now.
+    tip: (Pos2, String),
 }
 
 #[derive(Default)]
@@ -214,6 +237,7 @@ pub struct MissionLayer {
     theirs: Vec<Grip>,
     theirs_of: Option<u64>,
     drag: Option<Drag>,
+    lift: Option<Lift>,
     drags: u64,
     /// It lit the leg pointed at.
     lit: bool,
@@ -241,6 +265,7 @@ impl MissionLayer {
         if self.editing != editing {
             self.editing = editing;
             (self.drag, self.area, self.drawing, self.menu) = (None, None, None, None);
+            self.lift = None;
             self.renew();
         }
     }
@@ -277,7 +302,8 @@ impl MissionLayer {
     pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, s: &Shown<'_>, shown: &layers::Drawn, zoom: f64, heights: Option<&Heights>) -> bool {
         let a = s.of_plan;
         self.lists
-            .update(self.editing, shown.lists, s.vehicle, s.read, plan, a.revision, &|n| a.param(n));
+            .update(self.editing, shown.lists, s.vehicle, s.read, plan, s.firmware, a.revision, &|n| a.param(n));
+        self.lists.home = s.homes.note();
         let mut more = false;
         for ((p, a, theirs), l) in [(s.vehicle, s.of_vehicle, true), (plan, s.of_plan, false)].into_iter().zip(&mut self.layers) {
             let lists = self.lists.of(theirs);
@@ -542,13 +568,14 @@ impl MissionLayer {
             plan.end_live();
         }
         if self.drag.is_none() {
+            self.lift = None;
             return false;
         }
         if let Some(p) = response.interact_pointer_pos() {
-            self.dragged(plan, space, p, response.drag_stopped(), m.command);
+            self.dragged(plan, space, p, response.drag_stopped(), m);
         }
         if response.drag_stopped() {
-            self.drag = None;
+            (self.drag, self.lift) = (None, None);
             plan.end_live();
         }
         ui.ctx().request_repaint();
@@ -642,21 +669,27 @@ impl MissionLayer {
 
     fn start_drag(&mut self, m: egui::Modifiers, plan: &mut Plan, space: &Space<'_>, from: Pos2) {
         self.drags += 1;
+        self.lift = None;
         plan.end_live();
         self.drag = match self.area {
             Some(Area::Lasso) => Some(Drag::Lasso(vec![from])),
             Some(Area::Box) => Some(Drag::Box(from, from)),
             None => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from, from))),
         };
+        if space.lifts && m.shift {
+            self.begin_lift(plan, space, from);
+        }
     }
 
     fn hold(&mut self, m: egui::Modifiers, plan: &mut Plan, space: &Space<'_>, from: Pos2) -> Option<Drag> {
         let hit = self.hit(from)?;
-        let pointer = (space.ground)(from)?;
+        let pointer = (space.ground)(from);
         if hit.is_plus() {
-            return self.insert(plan, hit, Some((pointer, self.live())));
+            return self.insert(plan, hit, Some((pointer?, self.live())));
         }
         let at = self.grips.iter().find(|g| g.hit == hit)?.at;
+        // One drawn before the sky can still go up and down.
+        let pointer = pointer.or((space.lifts && m.shift).then_some(at))?;
         let off = (at.0 - pointer.0, at.1 - pointer.1);
         if let Some((k, row)) = hit.row() {
             let r = plan.doc(k).rows().get(row)?;
@@ -671,7 +704,7 @@ impl MissionLayer {
             show_list(plan, k.into());
             return Some(match (hit, k) {
                 (Hit::FenceRadius(_), _) => Drag::Radius(uid),
-                (_, MissionKind::Mission) if plan.selected().len() > 1 => Drag::Rows(pointer),
+                (_, MissionKind::Mission) if plan.selected().len() > 1 => Drag::Rows(uid, pointer),
                 (_, MissionKind::Mission) => Drag::Point(Some(uid), off),
                 _ => Drag::Item(k, uid, off),
             });
@@ -705,13 +738,143 @@ impl MissionLayer {
         }
     }
 
-    fn dragged(&mut self, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, add: bool) {
+    /// What Shift+drag changes of the thing held: its value now, m, and which grip it is.
+    fn liftable(&self, plan: &Plan) -> Option<(f64, Hit)> {
+        let item = |k: MissionKind, uid: Uid| {
+            let i = plan.doc(k).row_of(uid)?;
+            Some((i, &plan.doc(k).rows().get(i)?.item))
+        };
+        match self.drag.as_ref()? {
+            Drag::Point(Some(uid), _) | Drag::Rows(uid, _) => {
+                let (i, it) = item(MissionKind::Mission, *uid)?;
+                plan::has_altitude(it).then_some((it.z, Hit::Row(i)))
+            }
+            Drag::Item(MissionKind::Rally, uid, _) => item(MissionKind::Rally, *uid).map(|(i, it)| (it.z, Hit::Rally(i))),
+            Drag::Item(MissionKind::Fence, uid, _) => {
+                let (i, it) = item(MissionKind::Fence, *uid)?;
+                is_circle(it.command).then_some((it.param1, Hit::Fence(i)))
+            }
+            Drag::Station(id, _) => {
+                let s = plan.gcs.points.iter().find(|s| s.id == *id)?;
+                Some((s.height, Hit::Station(*id)))
+            }
+            // Home stays on the ground.
+            _ => None,
+        }
+    }
+
+    fn begin_lift(&mut self, plan: &Plan, space: &Space<'_>, from: Pos2) {
+        const STEP: f64 = 10.0;
+        let Some((base, hit)) = self.liftable(plan) else { return };
+        let grip = self.grips.iter().find(|g| g.hit == hit);
+        let on_screen = |up: f64| grip.and_then(|g| (space.screen)(g.world, g.alt + up));
+        let high = on_screen(0.0).zip(on_screen(STEP)).map_or(0.0, |(a, b)| f64::from(a.y - b.y));
+        self.lift = Some(Lift {
+            from: from.y,
+            base,
+            // Seen from above a meter has no height: then a point is one.
+            scale: if high > 0.5 { high / STEP } else { 1.0 },
+            by: 0.0,
+            refused: false,
+            tip: (from, self.lift_text(plan)),
+        });
+    }
+
+    fn lift_text(&self, plan: &Plan) -> String {
+        let Some((value, hit)) = self.liftable(plan) else { return String::new() };
+        let u = units::saved();
+        let alt = u.format(Quantity::Alt, value, 0);
+        match hit {
+            Hit::Fence(_) => format!("Radius {}", u.format(Quantity::Dist, value, 0)),
+            Hit::Station(_) => format!("Antenna {alt} above the ground"),
+            _ => {
+                let frame = hit.row().and_then(|(k, r)| plan.doc(k).rows().get(r)).map_or(0, |r| r.item.frame);
+                let name = table::FRAMES.iter().find(|f| f.0 == frame).map(|f| f.2);
+                format!("{alt} ({})", name.map_or_else(|| format!("Frame {frame}"), Into::into))
+            }
+        }
+    }
+
+    /// What is held goes up or down to the pointer, in its own frame.
+    fn lifted(&mut self, plan: &mut Plan, p: Pos2) {
+        let live = self.live();
+        let Some((drag, l)) = self.drag.as_ref().zip(self.lift.as_mut()) else {
+            return;
+        };
+        let by = (f64::from(l.from - p.y) / l.scale).round();
+        let to = l.base + by;
+        if by != l.by {
+            match drag {
+                Drag::Rows(..) => {
+                    plan.raise_selected(by - l.by, live);
+                    l.by = by;
+                }
+                Drag::Point(uid, _) => {
+                    let said = plan.said.len();
+                    let refused = !plan.edit_point(*uid, None, None, Some(to), Some(live));
+                    // Said once, not at every step.
+                    if refused && l.refused {
+                        plan.said.truncate(said);
+                    }
+                    l.refused |= refused;
+                }
+                Drag::Item(MissionKind::Rally, uid, _) => plan.update(MissionKind::Rally, *uid, Some(live), |it| it.z = to),
+                Drag::Item(MissionKind::Fence, uid, _) if to > 0.0 => {
+                    plan.update(MissionKind::Fence, *uid, Some(live), |it| it.param1 = to);
+                }
+                Drag::Station(id, _) => {
+                    if let Some(s) = plan.gcs.points.iter_mut().find(|s| s.id == *id) {
+                        s.height = to.max(0.0);
+                        plan.touch();
+                    }
+                }
+                _ => {}
+            }
+            l.by = by;
+        }
+        let text = self.lift_text(plan);
+        if let Some(l) = &mut self.lift {
+            l.tip = (p, text);
+        }
+    }
+
+    /// Shift let go: from here it moves over the ground again, without a jump. False: not yet, the
+    /// pointer is on the sky.
+    fn end_lift(&mut self, plan: &Plan, space: &Space<'_>, p: Pos2) -> bool {
+        let Some(ground) = (space.ground)(p) else { return false };
+        let hit = self.liftable(plan).map(|l| l.1);
+        let at = hit.and_then(|h| self.grips.iter().find(|g| g.hit == h)).map(|g| g.at);
+        match (&mut self.drag, at) {
+            (Some(Drag::Rows(_, last)), _) => *last = ground,
+            (Some(Drag::Point(_, off) | Drag::Item(_, _, off) | Drag::Station(_, off)), Some(at)) => {
+                *off = (at.0 - ground.0, at.1 - ground.1);
+            }
+            _ => {}
+        }
+        self.lift = None;
+        true
+    }
+
+    fn dragged(&mut self, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, m: egui::Modifiers) {
+        // Shift pressed or let go on the way: each goes on from where the thing is then.
+        if space.lifts && m.shift && self.lift.is_none() {
+            self.begin_lift(plan, space, p);
+        }
+        if self.lift.is_some() {
+            if m.shift {
+                return self.lifted(plan, p);
+            }
+            if !self.end_lift(plan, space, p) {
+                return;
+            }
+        }
+        let add = m.command;
         let live = self.live();
         let ground = (space.ground)(p);
         let Some(drag) = &mut self.drag else { return };
         let to = |off: &LatLon| ground.map(|g| plus(g, *off));
         match drag {
-            Drag::Rows(last) => {
+            Drag::Rows(_, last) => {
                 if let Some(now) = ground.filter(|g| g != last) {
                     plan.shift_selected(now.0 - last.0, now.1 - last.1, live);
                     *last = now;
@@ -880,6 +1043,13 @@ impl MissionLayer {
             Some(Drag::Lasso(line)) => outline(painter, line.clone()),
             _ => {}
         }
+        if let Some(Lift { tip: (at, text), .. }) = &self.lift {
+            let t = theme::of(painter.ctx());
+            let text = painter.layout_no_wrap(text.clone(), theme::bold(13.0), t.text);
+            let r = Rect::from_min_size(*at + vec2(16.0, -12.0), text.size() + vec2(12.0, 8.0));
+            painter.rect(r, 4.0, t.bg_panel, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+            painter.galley(r.min + vec2(6.0, 4.0), text, t.text);
+        }
     }
 }
 
@@ -1018,8 +1188,9 @@ mod tests {
                 rect: Rect::EVERYTHING,
                 screen: &|_, _| None,
                 ground: &|_| Some((lat, -87.003)),
+                lifts: false,
             };
-            layer.dragged(plan, &space, Pos2::ZERO, false, false);
+            layer.dragged(plan, &space, Pos2::ZERO, false, egui::Modifiers::NONE);
         };
         to(&mut plan, 41.099);
         to(&mut plan, 41.098);
@@ -1027,5 +1198,98 @@ mod tests {
         plan.undo(MissionKind::Mission);
         to(&mut plan, 41.097);
         assert_eq!(plan.surveys()[0].area, area);
+    }
+
+    /// Two points on the screen for a meter up; the ground runs 0.001° a point sideways.
+    fn in_3d(lifts: bool, plan: &mut Plan, hit: Hit, steps: &[(f32, f32, bool)]) {
+        let space = Space {
+            rect: Rect::EVERYTHING,
+            screen: &|_, alt| Some(Pos2::new(0.0, -2.0 * alt as f32)),
+            ground: &|p| Some((41.0, -87.0 + 0.001 * f64::from(p.x))),
+            lifts,
+        };
+        let grip = Grip {
+            hit,
+            at: (41.0, -87.0),
+            world: world(41.0, -87.0),
+            alt: 0.0,
+            screen: Some(Pos2::ZERO),
+            made: false,
+        };
+        let mut layer = MissionLayer {
+            editing: true,
+            grips: vec![grip],
+            ..Default::default()
+        };
+        let keys = |shift| egui::Modifiers { shift, ..Default::default() };
+        layer.start_drag(keys(steps[0].2), plan, &space, Pos2::ZERO);
+        for (x, y, shift) in steps {
+            layer.dragged(plan, &space, Pos2::new(*x, *y), false, keys(*shift));
+        }
+        plan.end_live();
+    }
+
+    #[test]
+    fn shift_and_drag_changes_the_altitude_in_3d() {
+        let k = MissionKind::Mission;
+        let mut plan = Plan::default();
+        plan.add_waypoint(41.0, -87.0, true);
+        let was = plan.rows()[0].item.clone();
+        let now = |p: &Plan| (p.rows()[0].item.z - was.z, ((p.rows()[0].item.y + 87.0) * 1e6).round());
+        in_3d(true, &mut plan, Hit::Row(0), &[(5.0, -20.0, true), (5.0, -40.0, true)]);
+        assert_eq!(now(&plan), (20.0, 0.0), "up, not sideways");
+        plan.undo(k);
+        assert_eq!(now(&plan), (0.0, 0.0), "one step");
+        // Let go of on the way: it moves on from where it is, at its new altitude; and back.
+        in_3d(
+            true,
+            &mut plan,
+            Hit::Row(0),
+            &[
+                (5.0, -20.0, true),
+                (5.0, -20.0, false),
+                (7.0, -20.0, false),
+                (7.0, -10.0, true),
+                (9.0, 10.0, true),
+            ],
+        );
+        assert_eq!(now(&plan), (0.0, 2000.0));
+        plan.undo(k);
+        in_3d(false, &mut plan, Hit::Row(0), &[(5.0, -20.0, true)]);
+        assert_eq!(now(&plan), (0.0, 5000.0), "in 2D as without Shift");
+    }
+
+    #[test]
+    fn shift_and_drag_on_the_others_in_3d() {
+        let up = [(5.0, -20.0, true)];
+        let mut plan = Plan::default();
+        (0..3).for_each(|_| _ = plan.add_waypoint(41.0, -87.0, true));
+        let z = |p: &Plan| p.rows().iter().map(|r| r.item.z).collect::<Vec<_>>();
+        let was = z(&plan);
+        plan.select_many(MissionKind::Mission, [plan.uid(0), plan.uid(1)], false);
+        in_3d(true, &mut plan, Hit::Row(0), &up);
+        assert_eq!(z(&plan), [was[0] + 10.0, was[1] + 10.0, was[2]], "all selected");
+
+        plan.add_rally(41.0, -87.0);
+        let was = plan.doc(MissionKind::Rally).rows()[0].item.clone();
+        in_3d(true, &mut plan, Hit::Rally(0), &up);
+        let it = &plan.doc(MissionKind::Rally).rows()[0].item;
+        assert_eq!((it.z, it.y), (was.z + 10.0, was.y));
+
+        plan.add_circle(41.0, -87.0, false);
+        let radius = |p: &Plan| p.doc(MissionKind::Fence).rows()[0].item.param1;
+        let was = radius(&plan);
+        in_3d(true, &mut plan, Hit::Fence(0), &up);
+        assert_eq!(radius(&plan), was + 10.0);
+        in_3d(true, &mut plan, Hit::Fence(0), &[(0.0, 1e6, true)]);
+        assert_eq!(radius(&plan), was + 10.0, "never below 0");
+
+        let id = plan.add_station(41.0, -87.0);
+        let height = |p: &Plan| p.gcs.points[0].height;
+        let was = height(&plan);
+        in_3d(true, &mut plan, Hit::Station(id), &up);
+        assert_eq!(height(&plan), was + 10.0);
+        in_3d(true, &mut plan, Hit::Station(id), &[(0.0, 1e6, true)]);
+        assert_eq!(height(&plan), 0.0);
     }
 }

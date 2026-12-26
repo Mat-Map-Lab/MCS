@@ -1024,6 +1024,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
+            lifts: false,
         };
         self.menus(w, response, plan, &space, cx);
         // The measuring tool first, then the vehicles, then the mission.
@@ -1102,6 +1103,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
+            lifts: false,
         };
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -1256,6 +1258,7 @@ impl MapView {
                 rect,
                 screen: &screen,
                 ground: &ground,
+                lifts: true,
             };
             self.menus(w, response, plan, &space, cx);
             measuring = self.over.measure.input(ui, response, ground);
@@ -1323,6 +1326,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &|_| None,
+            lifts: true,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
         let mut hidden = self.keys.three_d.hidden.get();
@@ -1332,6 +1336,10 @@ impl MapView {
         }
         let waypoints = self.keys.three_d.waypoints.get();
         let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
+        if self.synthetic {
+            // What the aircraft flies: never the plan on this PC.
+            shown = shown.of_vehicle();
+        }
         let offered = self.log.is_none() && !self.synthetic;
         shown.expected = offered && self.keys.three_d.expected.get();
         shown.los = offered && self.keys.three_d.los.get();
