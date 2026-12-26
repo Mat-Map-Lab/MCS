@@ -6,11 +6,12 @@
 pub mod config;
 pub mod runner;
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::{self, Button, Color32, Frame, Label, Margin, RichText, Stroke, Ui, vec2};
 use mcs_vehicle::link::{PortInfo, list_serial_ports};
-use mcs_vehicle::relay::{RelayAccess, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport};
+use mcs_vehicle::relay::{Relay, RelayAccess, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport};
 
 use super::{Env, widgets};
 use crate::store;
@@ -30,6 +31,7 @@ const TEXT_WIDTH: f32 = 640.0;
 const LABEL: f32 = 52.0;
 
 pub struct GcsRelay {
+    relay: Arc<Relay>,
     runner: Runner,
     status: Option<RelayStatus>,
     asked: Option<Instant>,
@@ -50,10 +52,11 @@ enum Click {
 }
 
 impl GcsRelay {
-    pub fn start(c: &Commands, ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands, relay: Arc<Relay>, ctx: &egui::Context) -> Self {
         let ctx = ctx.clone();
         Self {
-            runner: Runner::start(c.hub.clone(), Saved, move || ctx.request_repaint()),
+            runner: Runner::start(c.hub.clone(), relay.clone(), Saved, move || ctx.request_repaint()),
+            relay,
             status: None,
             asked: None,
             asking: Job::default(),
@@ -87,7 +90,7 @@ impl GcsRelay {
     }
 
     /// While the page shows: who is connected, and once each time it opens the serial ports.
-    fn refresh(&mut self, env: Env<'_>, ctx: &egui::Context) {
+    fn refresh(&mut self, ctx: &egui::Context) {
         let now = Instant::now();
         if self.shown.is_none_or(|t| now - t > 2 * POLL) && !self.listing.busy() {
             self.listing.start(ctx, "relay ports", || Ok(list_serial_ports()));
@@ -95,8 +98,8 @@ impl GcsRelay {
         self.shown = Some(now);
         if !self.asking.busy() && self.asked.is_none_or(|t| now - t >= POLL) {
             self.asked = Some(now);
-            let hub = env.commands.hub.clone();
-            self.asking.start(ctx, "relay status", move || Ok(hub.relay().status()));
+            let relay = self.relay.clone();
+            self.asking.start(ctx, "relay status", move || Ok(relay.status()));
         }
         ctx.request_repaint_after(POLL);
     }
@@ -107,8 +110,8 @@ impl GcsRelay {
         self.asked = None;
     }
 
-    pub fn ui(&mut self, ui: &mut Ui, env: Env<'_>) {
-        self.refresh(env, ui.ctx());
+    pub fn ui(&mut self, ui: &mut Ui) {
+        self.refresh(ui.ctx());
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             Frame::new().inner_margin(Margin::symmetric(20, 14)).show(ui, |ui| {
                 ui.set_max_width(ui.available_width().min(WIDTH));

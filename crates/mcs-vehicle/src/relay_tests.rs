@@ -156,7 +156,7 @@ fn mcs_header() -> MavHeader {
 
 /// The vehicle (sysid 1) is heard: its heartbeat makes it known to the cache.
 fn vehicle_heard(relay: &Relay) {
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(0),
         &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
             mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
@@ -213,7 +213,7 @@ fn monitor_gets_the_vehicles_telemetry_and_its_commands_are_kept_from_the_vehicl
     let gcs = Gcs::connect(port, 200);
     assert!(registered(&relay));
     vehicle_heard(&relay);
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
             roll: 0.25,
@@ -296,7 +296,7 @@ fn a_parameter_list_mcs_heard_answers_a_secondary_without_asking_the_vehicle() {
     });
 
     // Only part of the list heard: not answered (and not asked of the vehicle).
-    relay.from_vehicle(&vehicle_header(1), &param("A", 0, 3, 1.0));
+    relay.received(&vehicle_header(1), &param("A", 0, 3, 1.0));
     gcs.recv_for(Duration::from_millis(200));
     gcs.send(&list);
     let got = gcs.recv_for(Duration::from_millis(500));
@@ -306,10 +306,10 @@ fn a_parameter_list_mcs_heard_answers_a_secondary_without_asking_the_vehicle() {
             .any(|(_, m)| matches!(m, MavMessage::STATUSTEXT(t) if t.text.to_str().unwrap_or("").contains("params")))
     );
 
-    relay.from_vehicle(&vehicle_header(2), &param("B", 1, 3, 2.0));
-    relay.from_vehicle(&vehicle_header(3), &param("C", 2, 3, 3.0));
+    relay.received(&vehicle_header(2), &param("B", 1, 3, 2.0));
+    relay.received(&vehicle_header(3), &param("C", 2, 3, 3.0));
     // A value changed afterwards (an answer to a set has no index): the list carries it.
-    relay.from_vehicle(&vehicle_header(4), &param("B", u16::MAX, 3, 5.0));
+    relay.received(&vehicle_header(4), &param("B", u16::MAX, 3, 5.0));
     gcs.recv_for(Duration::from_millis(200));
     gcs.send(&list);
     let mut values = Vec::new();
@@ -344,7 +344,7 @@ fn a_blocked_parameter_change_gets_the_vehicles_value_back() {
     let gcs = Gcs::connect(port, 200);
     assert!(registered(&relay));
     vehicle_heard(&relay);
-    relay.from_vehicle(&vehicle_header(1), &param("A", 0, 1, 1.0));
+    relay.received(&vehicle_header(1), &param("A", 0, 1, 1.0));
     // The vehicle's own PARAM_VALUE is forwarded first: take it, so only the answer is left.
     let forwarded = gcs.recv_until(|_, m| match m {
         MavMessage::PARAM_VALUE(p) => Some(p.param_value),
@@ -389,7 +389,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
     };
 
     // MCS downloads the mission: the vehicle's count and items go by.
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
             count: 2,
@@ -397,11 +397,11 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
             ..Default::default()
         }),
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(2),
         &MavMessage::MISSION_ITEM_INT(item(0, 410_000_000, T::MAV_MISSION_TYPE_MISSION)),
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(3),
         &MavMessage::MISSION_ITEM_INT(item(1, 411_000_000, T::MAV_MISSION_TYPE_MISSION)),
     );
@@ -431,7 +431,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
     assert!((lat.unwrap() - 41.0).abs() < 1e-5);
 
     // MCS writes a fence: known once the vehicle accepts it, not before.
-    relay.from_ground(
+    relay.sent(
         &mcs_header(),
         &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
             count: 1,
@@ -442,7 +442,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
     );
     let mut fence = item(0, 420_000_000, T::MAV_MISSION_TYPE_FENCE);
     fence.target_system = 1;
-    relay.from_ground(&mcs_header(), &MavMessage::MISSION_ITEM_INT(fence));
+    relay.sent(&mcs_header(), &MavMessage::MISSION_ITEM_INT(fence));
     gcs.recv_for(Duration::from_millis(100));
     gcs.send(&MavMessage::MISSION_REQUEST_LIST(apm::MISSION_REQUEST_LIST_DATA {
         target_system: 1,
@@ -454,7 +454,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
             .iter()
             .any(|(_, m)| matches!(m, MavMessage::MISSION_COUNT(_)))
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(4),
         &MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
             target_system: 255,
@@ -466,7 +466,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
     assert_eq!(count_of(&gcs, T::MAV_MISSION_TYPE_FENCE), Some(1));
 
     // Cleared rally points: an empty list.
-    relay.from_ground(
+    relay.sent(
         &mcs_header(),
         &MavMessage::MISSION_CLEAR_ALL(apm::MISSION_CLEAR_ALL_DATA {
             target_system: 1,
@@ -474,7 +474,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
             mission_type: T::MAV_MISSION_TYPE_RALLY,
         }),
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(5),
         &MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
             target_system: 255,
@@ -486,7 +486,7 @@ fn missions_read_or_written_by_mcs_answer_a_secondary() {
     assert_eq!(count_of(&gcs, T::MAV_MISSION_TYPE_RALLY), Some(0));
 
     // The link closes: nothing is known any more.
-    relay.clear();
+    relay.cleared();
     vehicle_heard(&relay);
     gcs.recv_for(Duration::from_millis(100));
     gcs.send(&MavMessage::MISSION_REQUEST_LIST(apm::MISSION_REQUEST_LIST_DATA {
@@ -509,7 +509,7 @@ fn a_request_for_a_message_mcs_has_is_answered_with_it() {
     let gcs = Gcs::connect(port, 200);
     assert!(registered(&relay));
     vehicle_heard(&relay);
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::AUTOPILOT_VERSION(apm::AUTOPILOT_VERSION_DATA {
             flight_sw_version: 0x0406_0000,
@@ -587,7 +587,7 @@ fn answers_take_sequence_numbers_of_their_own_so_no_packet_looks_lost() {
     let gcs = Gcs::connect(port, 200);
     assert!(registered(&relay));
     vehicle_heard(&relay);
-    relay.from_vehicle(&vehicle_header(10), &param("A", 0, 1, 1.0));
+    relay.received(&vehicle_header(10), &param("A", 0, 1, 1.0));
     gcs.send(&MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
         param_index: 0,
         target_system: 1,
@@ -596,8 +596,8 @@ fn answers_take_sequence_numbers_of_their_own_so_no_packet_looks_lost() {
     }));
     assert!(wait_until(|| relay.status().endpoints[0].clients[0].answered == 1));
     std::thread::sleep(Duration::from_millis(100));
-    relay.from_vehicle(&vehicle_header(11), &MavMessage::ATTITUDE(apm::ATTITUDE_DATA::default()));
-    relay.from_vehicle(&vehicle_header(13), &MavMessage::ATTITUDE(apm::ATTITUDE_DATA::default())); // 12 lost upstream
+    relay.received(&vehicle_header(11), &MavMessage::ATTITUDE(apm::ATTITUDE_DATA::default()));
+    relay.received(&vehicle_header(13), &MavMessage::ATTITUDE(apm::ATTITUDE_DATA::default())); // 12 lost upstream
     let mut seqs = Vec::new();
     gcs.recv_until(|h, m| {
         if h.system_id == 1 && !matches!(m, MavMessage::HEARTBEAT(_)) {
@@ -622,7 +622,7 @@ fn tcp_server_serves_clients_and_can_disconnect_one() {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     stream.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
     assert!(wait_until(|| relay.status().endpoints[0].clients.len() == 1));
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
             pitch: 0.5,
@@ -669,7 +669,7 @@ fn udp_client_endpoint_sends_to_its_address_and_hears_only_it() {
             false,
         ),
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
             yaw: 1.5,
@@ -778,7 +778,7 @@ fn parameters_mcs_read_by_ftp_answer_a_secondary_and_later_changes_update_them()
     relay.params_read(1, 1, vec![param_data("A", 0, 2, 1.0), param_data("B", 1, 2, 2.0)]);
     assert_eq!(list_values(&gcs, 2), [("A".to_string(), 1.0), ("B".to_string(), 2.0)]);
     // A change the vehicle reports (its own index, which FTP's order needn't match): by name.
-    relay.from_vehicle(&vehicle_header(1), &param("B", 7, 2, 5.0));
+    relay.received(&vehicle_header(1), &param("B", 7, 2, 5.0));
     assert_eq!(list_values(&gcs, 2), [("A".to_string(), 1.0), ("B".to_string(), 5.0)]);
     assert!(sent.lock().unwrap().is_empty());
 }
@@ -799,7 +799,7 @@ fn a_parameter_list_being_sent_stops_when_the_link_closes() {
     }));
     let first = gcs.recv_until(|_, m| matches!(m, MavMessage::PARAM_VALUE(_)).then_some(()));
     assert!(first.is_some());
-    relay.clear();
+    relay.cleared();
     let after: usize = gcs
         .recv_for(Duration::from_millis(300))
         .iter()
@@ -874,7 +874,7 @@ fn a_mission_count_that_contradicts_the_known_list_withdraws_it() {
             _ => None,
         })
     };
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
             count: 1,
@@ -882,13 +882,13 @@ fn a_mission_count_that_contradicts_the_known_list_withdraws_it() {
             ..Default::default()
         }),
     );
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(2),
         &MavMessage::MISSION_ITEM_INT(item(0, 410_000_000, T::MAV_MISSION_TYPE_MISSION)),
     );
     assert_eq!(count(&gcs), Some(1));
     // Another station reads a list of 3: the old one of 1 is no longer the vehicle's.
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(3),
         &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
             count: 3,
@@ -919,7 +919,7 @@ fn only_the_ack_to_the_uploading_station_makes_its_mission_known() {
             _ => None,
         })
     };
-    relay.from_ground(
+    relay.sent(
         &mcs_header(),
         &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
             count: 1,
@@ -931,7 +931,7 @@ fn only_the_ack_to_the_uploading_station_makes_its_mission_known() {
     let mut point = item(0, 420_000_000, T::MAV_MISSION_TYPE_FENCE);
     point.target_system = 1;
     // An item from another station isn't part of MCS's upload.
-    relay.from_ground(
+    relay.sent(
         &MavHeader {
             system_id: 200,
             component_id: 190,
@@ -939,9 +939,9 @@ fn only_the_ack_to_the_uploading_station_makes_its_mission_known() {
         },
         &MavMessage::MISSION_ITEM_INT(point.clone()),
     );
-    relay.from_ground(&mcs_header(), &MavMessage::MISSION_ITEM_INT(point));
+    relay.sent(&mcs_header(), &MavMessage::MISSION_ITEM_INT(point));
     // The vehicle accepts another station's operation: MCS's upload is still waiting.
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(1),
         &MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
             target_system: 200,
@@ -951,7 +951,7 @@ fn only_the_ack_to_the_uploading_station_makes_its_mission_known() {
         }),
     );
     assert_eq!(fence(&gcs), None);
-    relay.from_vehicle(
+    relay.received(
         &vehicle_header(2),
         &MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
             target_system: 255,

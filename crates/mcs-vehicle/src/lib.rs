@@ -22,6 +22,7 @@ pub mod hub;
 pub mod inspector;
 pub mod link;
 pub mod link_stats;
+pub mod link_tap;
 pub mod log_download;
 pub mod log_fake;
 mod log_sender;

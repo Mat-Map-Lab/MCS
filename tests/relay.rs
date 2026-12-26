@@ -11,7 +11,7 @@ use mcs::services::relay::runner::{Keep, Runner};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
-use mcs_vehicle::relay::{RelayAccess, RelayConfig, RelayEndpoint, RelayTransport};
+use mcs_vehicle::relay::{Relay, RelayAccess, RelayConfig, RelayEndpoint, RelayTransport};
 
 const VEHICLE: MavHeader = header(1, 1);
 const OTHER_GCS: MavHeader = header(200, 190);
@@ -67,13 +67,14 @@ fn settle(r: &Runner) {
 #[test]
 fn another_ground_station_watches_and_commands_only_when_allowed() {
     let hub = Arc::new(Hub::new(|_| {}));
+    let relay = Relay::attach(&hub);
     let vehicle = fake_vehicle(listen(&hub));
     let kept = Kept(Arc::new(Mutex::new(config(RelayAccess::Monitor))));
     // As at start: the saved endpoint opens by itself.
-    let runner = Runner::start(hub.clone(), kept.clone(), || {});
+    let runner = Runner::start(hub.clone(), relay.clone(), kept.clone(), || {});
     settle(&runner);
-    let port = |hub: &Hub| hub.relay().status().endpoints.first().and_then(|e| e.local_port);
-    let opened = port(&hub).expect("the endpoint is open");
+    let port = || relay.status().endpoints.first().and_then(|e| e.local_port);
+    let opened = port().expect("the endpoint is open");
     let gcs = fake_vehicle(opened);
 
     let watching = wait_for(Duration::from_secs(5), || {
@@ -98,7 +99,7 @@ fn another_ground_station_watches_and_commands_only_when_allowed() {
         })
     };
     assert!(!arms(Duration::from_millis(600)), "a watching ground station armed the vehicle");
-    let blocked = hub.relay().status().endpoints[0].clients[0].blocked;
+    let blocked = relay.status().endpoints[0].clients[0].blocked;
     assert!(blocked > 0);
 
     runner.set(config(RelayAccess::Control));
@@ -113,25 +114,26 @@ fn another_ground_station_watches_and_commands_only_when_allowed() {
     assert_eq!(runner.error().as_deref(), Some("my-pc is not an IP address"));
     assert_eq!(runner.config(), Some(config(RelayAccess::Control)));
     assert_eq!(kept.load(), config(RelayAccess::Control));
-    assert_eq!(port(&hub), Some(opened));
+    assert_eq!(port(), Some(opened));
     assert!(arms(Duration::from_secs(5)), "the refused change closed the endpoint");
 
-    let id = hub.relay().status().endpoints[0].clients[0].id;
+    let id = relay.status().endpoints[0].clients[0].id;
     runner.kick("e1", id);
-    assert!(wait_for(Duration::from_secs(5), || hub.relay().status().endpoints[0].clients.is_empty()));
+    assert!(wait_for(Duration::from_secs(5), || relay.status().endpoints[0].clients.is_empty()));
 
     runner.set(RelayConfig::default());
     settle(&runner);
-    assert!(hub.relay().status().endpoints.is_empty() && runner.error().is_none());
+    assert!(relay.status().endpoints.is_empty() && runner.error().is_none());
 }
 
 #[test]
 fn nothing_opens_while_it_is_off() {
     let hub = Arc::new(Hub::new(|_| {}));
+    let relay = Relay::attach(&hub);
     let mut off = config(RelayAccess::Control);
     off.enabled = false;
-    let runner = Runner::start(hub.clone(), Kept(Arc::new(Mutex::new(off.clone()))), || {});
+    let runner = Runner::start(hub.clone(), relay.clone(), Kept(Arc::new(Mutex::new(off.clone()))), || {});
     settle(&runner);
-    assert!(hub.relay().status().endpoints.is_empty());
+    assert!(relay.status().endpoints.is_empty());
     assert_eq!(runner.config(), Some(off));
 }

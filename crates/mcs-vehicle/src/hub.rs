@@ -23,12 +23,12 @@ use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
 use crate::link::{CLOSE_WAIT, Link, LinkConfig, LinkEvent, Opened};
 use crate::link_stats::{LinkStats, LinkStatsSnapshot};
+use crate::link_tap::{LinkTap, TapSender};
 use crate::modes::{self, Firmware};
 use crate::open_log::{self, OpenLog};
 use crate::params;
 use crate::playback::{LogClock, Player};
 use crate::reconnect::{self, Lost, Reconnect};
-use crate::relay::Relay;
 use crate::sources::Sources;
 use crate::terrain::{TerrainServer, TerrainSource};
 use crate::texts::{Joiner, Text};
@@ -138,9 +138,9 @@ fn component_name(compid: u8, mav_type: Option<apm::MavType>) -> String {
 
 /// The open link. Locked only to look or change it, never while something is sent: the window looks
 /// every frame, and a driver can hold a write for seconds.
-type LinkSlot = Arc<Mutex<Option<Arc<Link>>>>;
+pub(crate) type LinkSlot = Arc<Mutex<Option<Arc<Link>>>>;
 
-fn current(slot: &LinkSlot) -> Option<Arc<Link>> {
+pub(crate) fn current(slot: &LinkSlot) -> Option<Arc<Link>> {
     slot.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
@@ -188,8 +188,8 @@ struct Shared {
     vehicles: RwLock<BTreeMap<u8, VehicleState>>,
     version: AtomicU64,
     sink: Arc<dyn Fn(HubEvent) + Send + Sync>,
-    /// Shares the link with other ground stations (SYSTEM > GCS Relay).
-    relay: Arc<Relay>,
+    /// Who else hears all that passes on the link: the GCS relay. Set once ([`Hub::set_tap`]).
+    tap: OnceLock<Arc<dyn LinkTap>>,
     /// When we last asked each vehicle for its telemetry streams.
     streams_requested: Mutex<BTreeMap<u8, Instant>>,
     /// When we last asked each vehicle for its firmware version, and how many times.
@@ -319,7 +319,9 @@ fn clear_state(shared: &Shared) {
     shared.sources.lock().unwrap_or_else(PoisonError::into_inner).clear();
     shared.graphs.clear();
     shared.terrain.reset();
-    shared.relay.clear();
+    if let Some(tap) = shared.tap.get() {
+        tap.cleared();
+    }
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -365,29 +367,12 @@ impl Hub {
     pub fn new(sink: impl Fn(HubEvent) + Send + Sync + 'static) -> Self {
         let sink: Arc<dyn Fn(HubEvent) + Send + Sync> = Arc::new(sink);
         let link: LinkSlot = Arc::new(Mutex::new(None));
-        let relay = {
-            let (slot, sink) = (link.clone(), sink.clone());
-            Arc::new(Relay::new(
-                Arc::new(move |h, m| match current(&slot) {
-                    Some(l) => l.send_as(h, m).map_err(|e| e.to_string()),
-                    None => Err("not connected".into()),
-                }),
-                Arc::new(move |severity, text| {
-                    (sink)(HubEvent::GcsMessage(StatusText {
-                        sysid: 0,
-                        severity,
-                        text,
-                        time: now_ms(),
-                    }))
-                }),
-            ))
-        };
         Self {
             shared: Arc::new(Shared {
                 vehicles: RwLock::new(BTreeMap::new()),
                 version: AtomicU64::new(0),
                 sink,
-                relay,
+                tap: OnceLock::new(),
                 streams_requested: Mutex::new(BTreeMap::new()),
                 version_requested: Mutex::new(BTreeMap::new()),
                 param_requested: Mutex::new(BTreeMap::new()),
@@ -494,9 +479,19 @@ impl Hub {
         self.shared.terrain.set_source(source);
     }
 
-    /// The GCS relay: other ground stations sharing this link (SYSTEM > GCS Relay).
-    pub fn relay(&self) -> &Relay {
-        &self.shared.relay
+    /// Tell `tap` of every message on the link from now on. There is one, for good: false when
+    /// there was one already. Set it before a link opens, or it misses what was said before.
+    #[must_use]
+    pub fn set_tap(&self, tap: Arc<dyn LinkTap>) -> bool {
+        self.shared.tap.set(tap).is_ok()
+    }
+
+    /// What the tap sends with.
+    pub fn tap_sender(&self) -> TapSender {
+        TapSender {
+            link: self.link.clone(),
+            sink: self.shared.sink.clone(),
+        }
     }
 
     /// A parameter list read without PARAM_VALUEs on the link (MAVFTP): the GCS relay answers
@@ -524,7 +519,9 @@ impl Hub {
                 // Consumers that publish only on a new version (plugin services) see it now.
                 self.shared.version.fetch_add(1, Ordering::Relaxed);
             }
-            self.shared.relay.params_read(sysid, compid, values);
+            if let Some(tap) = self.shared.tap.get() {
+                tap.params_read(sysid, compid, values);
+            }
         }
     }
 
@@ -655,8 +652,6 @@ impl Hub {
         // A log isn't recorded while one plays.
         let recorder = if playback { None } else { self.start_recording() };
         let (rec_in, rec_out) = (recorder.clone(), recorder.clone());
-        // A played log isn't shared with other ground stations (nothing could be sent to it).
-        let (relay_in, relay_out) = (self.shared.relay.clone(), self.shared.relay.clone());
 
         let link = Link::open(
             config,
@@ -669,10 +664,13 @@ impl Hub {
                     }
                     inspector.record(&h, &m);
                     stats_in.received(&h, &m, shared.live_ms());
-                    relay_in.from_vehicle(&h, &m);
+                    if let Some(tap) = shared.tap.get() {
+                        tap.received(&h, &m);
+                    }
                     handle_message(&shared, &mine, playback, &h, &m)
                 }
-                // A played log's message: neither recorded nor shared with other ground stations.
+                // A played log's message: neither recorded nor shared with other ground stations
+                // (nothing could be sent to it).
                 LinkEvent::Played(h, m, played) => {
                     inspector.record(&h, &m);
                     // Link Stats: the log's traffic each way, at its recorded time; not the state
@@ -705,7 +703,9 @@ impl Hub {
                 if let Some(r) = &rec_out {
                     r.record(h, m);
                 }
-                relay_out.from_ground(h, m);
+                if let Some(tap) = clock.tap.get() {
+                    tap.sent(h, m);
+                }
                 stats_out.sent(m, clock.live_ms());
                 // Once a second, also when the vehicle has gone silent.
                 if matches!(m, MavMessage::HEARTBEAT(_)) {
@@ -1569,8 +1569,10 @@ impl Hub {
 
 impl Drop for Hub {
     fn drop(&mut self) {
-        // Close the relay's ports (its threads would otherwise outlive the hub).
-        let _ = self.shared.relay.configure(&crate::relay::RelayConfig::default());
+        // The GCS relay's ports close (its threads would otherwise outlive the hub).
+        if let Some(tap) = self.shared.tap.get() {
+            tap.closing();
+        }
         self.disconnect();
     }
 }
@@ -1608,6 +1610,16 @@ fn command_long_msg(sysid: u8, compid: u8, cmd: MavCmd, p: [f32; 7]) -> MavMessa
         target_system: sysid,
         target_component: compid,
         confirmation: 0,
+    })
+}
+
+/// A message of MCS's own for the user.
+pub(crate) fn gcs_message(severity: u8, text: String) -> HubEvent {
+    HubEvent::GcsMessage(StatusText {
+        sysid: 0,
+        severity,
+        text,
+        time: now_ms(),
     })
 }
 
