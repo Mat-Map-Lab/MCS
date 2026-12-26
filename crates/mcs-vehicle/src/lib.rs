@@ -22,18 +22,19 @@ pub mod hub;
 pub mod inspector;
 pub mod link;
 pub mod link_stats;
+pub mod link_tap;
 pub mod log_download;
 pub mod log_fake;
 mod log_sender;
 pub mod mission;
 pub mod modes;
 pub mod open_log;
+pub mod page_link;
 pub mod params;
 pub mod passthrough_fake;
 pub mod playback;
 pub mod readouts;
 pub mod reconnect;
-pub mod relay;
 pub mod rtcm_inject;
 pub mod serial;
 pub mod serial_passthrough;
@@ -45,6 +46,7 @@ pub mod tlog_review;
 pub mod ulog_playback;
 pub mod usb_autopilot;
 pub mod vehicle;
+pub mod wait;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;

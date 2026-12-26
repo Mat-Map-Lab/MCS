@@ -8,7 +8,8 @@
 //! lists on the vehicle, selected by `mission_type`, with no home item.
 //!
 //! Transfers run on the caller's thread (use a worker thread) and talk to the link through a
-//! [`Subscription`], with per-step timeouts and retries for lossy radio links.
+//! [`Subscription`], with per-step timeouts and retries for lossy radio links. Each is an `async fn`
+//! for a browser's page, which has no threads, and a function that waits (`crate::wait`).
 
 // MISSION_ITEM / MISSION_REQUEST (float versions) are deprecated upstream but still sent by older
 // firmware; we answer them so uploads work with old autopilots.
@@ -22,6 +23,7 @@ use num_traits::FromPrimitive;
 
 use crate::hub::{Hub, Subscription};
 use crate::modes::Firmware;
+use crate::wait::{finish, pause};
 
 pub use mcs_mission::{Mission, MissionItem, MissionKind};
 
@@ -124,13 +126,20 @@ pub(crate) fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, ki
     }))
 }
 
-/// Send `request`, then wait for a reply `accept` recognizes; retry on timeout.
-fn request<T>(hub: &Hub, sub: &Subscription, what: &str, request: &MavMessage, accept: impl Fn(&MavMessage) -> Option<T>) -> Result<T, String> {
+/// Send `request` on link `link`, then wait for a reply `accept` recognizes; retry on timeout.
+async fn request<T>(
+    hub: &Hub,
+    link: u64,
+    sub: &Subscription,
+    what: &str,
+    request: &MavMessage,
+    accept: impl Fn(&MavMessage) -> Option<T>,
+) -> Result<T, String> {
     for _ in 0..RETRIES {
-        hub.send(request)?;
+        hub.send_on(link, request)?;
         let deadline = Instant::now() + STEP_TIMEOUT;
         while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-            let Some((_, msg)) = sub.recv_timeout(left) else { break };
+            let Some((_, msg)) = sub.next(left).await else { break };
             if let Some(v) = accept(&msg) {
                 return Ok(v);
             }
@@ -141,7 +150,7 @@ fn request<T>(hub: &Hub, sub: &Subscription, what: &str, request: &MavMessage, a
 
 /// Not an answer to another ground station, which the vehicle may share its link with (the GCS relay,
 /// a radio network): it must not pass for ours. A target of 0 is everyone.
-fn is_for_us(m: &MavMessage) -> bool {
+pub(crate) fn is_for_us(m: &MavMessage) -> bool {
     let to = match m {
         MavMessage::MISSION_COUNT(m) => m.target_system,
         MavMessage::MISSION_ITEM_INT(m) => m.target_system,
@@ -149,6 +158,7 @@ fn is_for_us(m: &MavMessage) -> bool {
         MavMessage::MISSION_REQUEST_INT(m) => m.target_system,
         MavMessage::MISSION_REQUEST(m) => m.target_system,
         MavMessage::MISSION_ACK(m) => m.target_system,
+        MavMessage::COMMAND_ACK(m) => m.target_system,
         _ => return true,
     };
     to == 0 || to == crate::link::gcs_sysid()
@@ -177,9 +187,15 @@ fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 
 /// the vehicle's MISSION_ACK. Don't call it during a mission transfer (it answers with a
 /// MISSION_ACK too).
 pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
+    finish(change_altitude_async(hub, sysid, alt, frame))
+}
+
+/// [`change_altitude`], awaited.
+pub async fn change_altitude_async(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
     if !matches!(frame, 0 | 3 | 10) {
         return Err(format!("altitude frame {frame} is not supported"));
     }
+    let link = hub.link_id();
     let (compid, _) = hub.vehicle_target(sysid)?;
     let sub = hub.subscribe(from_vehicle(sysid));
     let msg = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
@@ -194,10 +210,11 @@ pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), 
         mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
         ..Default::default()
     });
-    let result = request(hub, &sub, "change altitude", &msg, |m| match m {
+    let result = request(hub, link, &sub, "change altitude", &msg, |m| match m {
         MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
         _ => None,
-    })?;
+    })
+    .await?;
     if result == MavMissionResult::MAV_MISSION_ACCEPTED {
         Ok(())
     } else {
@@ -217,24 +234,33 @@ const MODE_SWITCH_TIMEOUT: Duration = Duration::from_secs(3);
 /// MISSION_ACK. Don't call it during a mission transfer (it answers with a MISSION_ACK too).
 /// Returns the Guided mode number (the DATA map shows the point while the vehicle stays in it).
 pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> Result<u32, String> {
+    finish(fly_to_async(hub, sysid, lat, lon, alt, frame))
+}
+
+/// [`fly_to`], awaited.
+pub async fn fly_to_async(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> Result<u32, String> {
     if !matches!(frame, 0 | 3 | 10) {
         return Err(format!("altitude frame {frame} is not supported"));
     }
     if !(lat.is_finite() && lon.is_finite() && alt.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0) {
         return Err(format!("{lat}, {lon} at {alt} m is not a position to fly to"));
     }
+    let link = hub.link_id();
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let guided = crate::modes::guided_mode(fw).ok_or_else(|| format!("Fly To Here works with ArduPilot vehicles only for now (this one is {fw:?})"))?;
     let mode_now = || hub.vehicle_snapshot(sysid).map(|v| v.mode_num);
     if mode_now() != Some(guided) {
-        hub.set_mode(sysid, guided)?;
+        hub.set_mode_on(link, sysid, guided)?;
         let deadline = Instant::now() + MODE_SWITCH_TIMEOUT;
         while mode_now() != Some(guided) {
+            if hub.link_id() != link {
+                return Err("the link changed; no point was sent".into());
+            }
             if Instant::now() >= deadline {
                 let still = hub.vehicle_snapshot(sysid).map(|v| v.mode_name).unwrap_or_default();
                 return Err(format!("the vehicle didn't switch to Guided (still in {still}); no point was sent"));
             }
-            std::thread::sleep(Duration::from_millis(50));
+            pause(Duration::from_millis(50)).await;
         }
     }
     let sub = hub.subscribe(from_vehicle(sysid));
@@ -252,10 +278,11 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
         mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
         ..Default::default()
     });
-    let result = request(hub, &sub, "fly to", &msg, |m| match m {
+    let result = request(hub, link, &sub, "fly to", &msg, |m| match m {
         MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
         _ => None,
-    })?;
+    })
+    .await?;
     if result == MavMissionResult::MAV_MISSION_ACCEPTED {
         Ok(guided)
     } else {
@@ -266,6 +293,12 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
 /// Read the mission, fence or rally list stored on the vehicle. While a telemetry log plays: the
 /// list the log shows the vehicle had at the moment shown (empty when the log has none).
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
+    finish(download_async(hub, sysid, kind, progress))
+}
+
+/// [`download`], awaited.
+pub async fn download_async(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress<'_>) -> Result<Mission, String> {
+    let link = hub.link_id();
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let epoch = hub.sources_epoch();
     if let Some(player) = hub.playback() {
@@ -287,7 +320,7 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
         target_component: compid,
         mission_type: mt,
     });
-    let count = request(hub, &sub, &format!("{} count", kind.noun()), &list, |m| match m {
+    let count = request(hub, link, &sub, &format!("{} count", kind.noun()), &list, |m| match m {
         MavMessage::MISSION_COUNT(c) if is_kind(c.mission_type) => Some(Ok(c.count)),
         // Firmware without fence/rally support over this protocol says so instead of a count.
         MavMessage::MISSION_ACK(a) if is_kind(a.mission_type) && a.mavtype != MavMissionResult::MAV_MISSION_ACCEPTED => Some(Err(format!(
@@ -296,7 +329,8 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
             format!("{:?}", a.mavtype).trim_start_matches("MAV_MISSION_")
         ))),
         _ => None,
-    })??;
+    })
+    .await??;
     progress(0, count as usize);
 
     let mut items = Vec::with_capacity(count as usize);
@@ -307,22 +341,24 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
             target_component: compid,
             mission_type: mt,
         });
-        let item = request(hub, &sub, &format!("item {seq} of {count}"), &req, |m| match m {
+        let item = request(hub, link, &sub, &format!("item {seq} of {count}"), &req, |m| match m {
             MavMessage::MISSION_ITEM_INT(i) if i.seq == seq && is_kind(i.mission_type) => Some(item_from_int(i)),
             MavMessage::MISSION_ITEM(i) if i.seq == seq && is_kind(i.mission_type) => Some(item_from_float(i)),
             _ => None,
-        })?;
+        })
+        .await?;
         items.push(item);
         progress(seq as usize + 1, count as usize);
     }
 
-    hub.send(&MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
+    let done = MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
         target_system: sysid,
         target_component: compid,
         mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
         mission_type: mt,
         opaque_id: 0,
-    }))?;
+    });
+    hub.send_on(link, &done)?;
 
     // Only ArduPilot's mission list has home as item 0.
     let home = if kind == MissionKind::Mission && fw != Firmware::Px4 && !items.is_empty() {
@@ -345,7 +381,7 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
 
 /// Replace the vehicle's mission, fence or rally list: each item sent when the vehicle asks for it.
 pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
-    upload_ahead(hub, sysid, kind, mission, 1, progress)
+    finish(upload_async(hub, sysid, kind, mission, false, progress))
 }
 
 /// [`upload`] with items sent ahead of the vehicle's requests, for links with a long delay or that
@@ -353,12 +389,17 @@ pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progre
 /// only when the vehicle confirms the whole list). The vehicle takes items in order only, so after
 /// a lost one it goes back to the item the vehicle wants, with fewer ahead for a while.
 pub fn upload_fast(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
-    upload_ahead(hub, sysid, kind, mission, FAST_WINDOW, progress)
+    finish(upload_async(hub, sysid, kind, mission, true, progress))
 }
 
-fn upload_ahead(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahead: u16, progress: Progress) -> Result<(), String> {
-    let epoch = hub.sources_epoch();
-    upload_list(hub, sysid, kind, mission, ahead, progress)?;
+/// [`upload`] or, when `fast`, [`upload_fast`], awaited.
+pub async fn upload_async(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, fast: bool, progress: Progress<'_>) -> Result<(), String> {
+    let ahead = if fast { FAST_WINDOW } else { 1 };
+    let (link, epoch) = (hub.link_id(), hub.sources_epoch());
+    upload_list(hub, link, sysid, kind, mission, ahead, progress).await?;
+    if hub.link_id() != link {
+        return Err("the link changed".into()); // what is remembered now is of another vehicle
+    }
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
     }
@@ -368,7 +409,8 @@ fn upload_ahead(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahea
     Ok(())
 }
 
-fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahead: u16, progress: Progress) -> Result<(), String> {
+/// Only on link `link`: another one may have another vehicle with the same id.
+async fn upload_list(hub: &Hub, link: u64, sysid: u8, kind: MissionKind, mission: &Mission, ahead: u16, progress: Progress<'_>) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let mt = mav_type(kind);
     let is_kind = |t: MavMissionType| t == mt;
@@ -410,10 +452,10 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahead
         mission_type: mt,
         opaque_id: 0,
     });
-    hub.send(&count_msg)?;
+    hub.send_on(link, &count_msg)?;
     progress(0, count as usize);
 
-    let mut items = ItemSender::new(hub, &msgs, ahead);
+    let mut items = ItemSender::new(hub, link, &msgs, ahead);
     let mut last_sent = Instant::now();
     let mut last_progress = Instant::now();
     // The last item was sent again after a silence: the vehicle's final answer may have been lost.
@@ -425,9 +467,9 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahead
                 Some(s) => format!("upload stalled at item {s} of {count}"),
             });
         }
-        let Some((_, msg)) = sub.recv_timeout(STEP_TIMEOUT.saturating_sub(last_sent.elapsed())) else {
+        let Some((_, msg)) = sub.next(STEP_TIMEOUT.saturating_sub(last_sent.elapsed())).await else {
             match items.wanted {
-                None => hub.send(&count_msg)?,
+                None => hub.send_on(link, &count_msg)?,
                 Some(seq) => {
                     end_repeated |= seq + 1 == count;
                     items.go_back(seq)?;
@@ -489,6 +531,7 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, ahead
 /// MISSION_ITEM loses ~1 m of position precision.
 struct ItemSender<'a> {
     hub: &'a Hub,
+    link: u64,
     msgs: &'a [MavMessage],
     max_window: u16,
     window: u16,
@@ -505,9 +548,10 @@ struct ItemSender<'a> {
 }
 
 impl<'a> ItemSender<'a> {
-    fn new(hub: &'a Hub, msgs: &'a [MavMessage], max_window: u16) -> Self {
+    fn new(hub: &'a Hub, link: u64, msgs: &'a [MavMessage], max_window: u16) -> Self {
         Self {
             hub,
+            link,
             msgs,
             max_window,
             window: max_window,
@@ -576,7 +620,7 @@ impl<'a> ItemSender<'a> {
             let (Some(msg), Some(sent)) = (self.msgs.get(i), self.sent.get_mut(i)) else {
                 break;
             };
-            self.hub.send(msg)?;
+            self.hub.send_on(self.link, msg)?;
             *sent = Some((Instant::now(), sent.is_some()));
         }
         self.next = self.next.max(end as u16);

@@ -24,6 +24,8 @@ packages. Commands run from the repository root.
 git config core.hooksPath .githooks    # once: format the Rust files you commit
 cargo run                              # run MCS (debug; --release for full speed)
 node scripts/dev.mjs                   # the same, rebuilt and reopened on every change
+node scripts/dev.mjs --web             # and with the page it serves to browsers (SETTINGS > GCS Relay)
+.\dev --web                            # the same, shorter (Windows)
 cargo clippy --workspace --all-targets --no-deps -- -D warnings
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
@@ -69,6 +71,7 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 - `crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
   terrain. Nothing vehicle-side.
 - `crates/mcs-logic`: logic functions, running beside the link.
+- `crates/mcs-relay`: the GCS relay: other ground stations sharing the link.
 - `crates/mcs-util`: small helpers that know nothing about vehicles, maps or the UI.
 - `crates/mcs-net`: the one gate every request to an outside service goes through (the
   service table, the HTTP client); no other crate makes HTTP requests.
