@@ -45,22 +45,12 @@ jobs:
         with:
           # The PR's merge commit and its first parent, the base: their diff is the PR's change.
           fetch-depth: 2
+      # Which jobs run, and why: in its log and on the run's summary page.
       - id: files
         env:
           EVENT: ${{ github.event_name }}
           PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || false }}
-        run: |
-          app=true packages=$PACKAGES
-          if [ "$EVENT" = "pull_request" ]; then
-            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-            if [ -n "$files" ] && ! grep -qvE '^(site/|\.agents/.*\.md$|(AGENTS|CLAUDE)\.md$)' <<< "$files"; then app=false; fi
-            if grep -qE '^(packaging/|scripts/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github/(workflows/build\.yml$|actions/linux-deps/))' <<< "$files"; then packages=true; fi
-            # Of Cargo.toml only what the packages are made from: not every dependency update builds them.
-            packaging() { git show "$1:Cargo.toml" | awk '/^\[/ { keep = /^\[(package\.metadata|profile\.(release|dist))[].]/ } keep'; }
-            if [ "$(packaging HEAD^1)" != "$(packaging HEAD)" ]; then packages=true; fi
-          fi
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+        run: node scripts/ci-changes.mjs
 
   agents:
     name: Router and skills
