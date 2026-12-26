@@ -139,9 +139,25 @@ fn request<T>(hub: &Hub, sub: &Subscription, what: &str, request: &MavMessage, a
     Err(format!("no reply from vehicle ({what})"))
 }
 
+/// Not an answer to another ground station, which the vehicle may share its link with (the GCS relay,
+/// a radio network): it must not pass for ours. A target of 0 is everyone.
+fn is_for_us(m: &MavMessage) -> bool {
+    let to = match m {
+        MavMessage::MISSION_COUNT(m) => m.target_system,
+        MavMessage::MISSION_ITEM_INT(m) => m.target_system,
+        MavMessage::MISSION_ITEM(m) => m.target_system,
+        MavMessage::MISSION_REQUEST_INT(m) => m.target_system,
+        MavMessage::MISSION_REQUEST(m) => m.target_system,
+        MavMessage::MISSION_ACK(m) => m.target_system,
+        _ => return true,
+    };
+    to == 0 || to == crate::link::gcs_sysid()
+}
+
 fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 'static {
     move |h, m| {
         h.system_id == sysid as u32
+            && is_for_us(m)
             && matches!(
                 m,
                 MavMessage::MISSION_COUNT(_)
