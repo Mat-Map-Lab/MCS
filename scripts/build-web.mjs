@@ -2,7 +2,7 @@
 // GCS Relay, "Web browser"), one program with three pages (packaging/web/index.html), each a folder
 // of files:
 //
-//   node scripts/build-web.mjs [planner] [demo] [remote] [--dev] [--no-build] [--zip]
+//   node scripts/build-web.mjs [planner] [demo] [remote] [--dev] [--names] [--no-build] [--zip]
 //
 // None named: the planner and the demo, which any web server can serve. `remote` is only for MCS to
 // serve: also compressed (brotli), in <target folder>/web/remote-br/, for MCS_WEB_PAGE (build.rs).
@@ -12,6 +12,9 @@
 // target wasm32-unknown-unknown and `wasm-bindgen` in the version of Cargo.lock (WASM_BINDGEN: its path):
 //
 //   cargo install --locked "wasm-bindgen-cli@$(node scripts/wasm-bindgen-version.mjs)"
+//
+// `--names`: also the same program with its functions' names, <target folder>/web/named/mcs_bg.wasm, for
+// `mcs-size` (crates/dev/mcs-size). The pages stay as shipped, without them.
 //
 // To see one: MCS_SERVE_DIR=target/web/planner MCS_SERVE_ADDR=127.0.0.1:8080 cargo run -p mcs-serve
 import { execFileSync } from "node:child_process";
@@ -63,7 +66,7 @@ if (!has("--no-build")) {
   run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
     // MCS_WEB_PAGE is for the program that serves the page: the page itself holds none.
     // With debug info the program is 1 GB, and wasm-bindgen takes 16 GB of memory for it.
-    env: { ...process.env, MCS_WEB_PAGE: "", ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }) },
+    env: { ...process.env, MCS_WEB_PAGE: "", ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }), ...(has("--names") && { CARGO_PROFILE_DIST_STRIP: "debuginfo" }) },
   });
 }
 const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");
@@ -72,7 +75,9 @@ if (!fs.existsSync(built)) fail(`${built} isn't built`);
 const WEB = path.join(meta.target_directory, "web");
 const bound = path.join(WEB, "bound");
 fs.rmSync(bound, { recursive: true, force: true });
-run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? [] : ["--remove-producers-section"])]);
+const bind = (dir, ...more) => run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", dir, "--out-name", "mcs", ...(has("--dev") ? [] : ["--remove-producers-section"]), ...more]);
+if (has("--names")) bind(path.join(WEB, "named"), "--no-demangle");
+bind(bound, ...(has("--names") ? ["--remove-name-section"] : []));
 
 // Named by their content: a browser never puts a new script with an old program from its cache.
 const wasmBytes = fs.readFileSync(path.join(bound, "mcs_bg.wasm"));

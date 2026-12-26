@@ -1,5 +1,6 @@
 //! Which crate may depend on which (RFC #323): dependencies point down only, and a crate that
-//! only calculates never needs the UI. Crates with UI code are in crates/ui/, the rest in crates/.
+//! only calculates never needs the UI. Crates with UI code are in crates/ui/, tools for developing MCS,
+//! which nothing shipped may use, in crates/dev/, the rest in crates/.
 //! A new dependency between our crates is a decision: it goes in `ALLOWED` and in the table in
 //! docs/architecture.md, instead of slipping in.
 
@@ -104,6 +105,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "mcs-vehicle",
         ],
     ),
+    ("mcs-size", &[]),
     ("mcs-sitl", &["mcs-net", "mcs-util", "mcs-vehicle"]),
     ("mcs-ui", &["egui", "mcs-platform", "mcs-vehicle"]),
     ("mcs-ulog", &["mcs-dataflash"]),
@@ -140,6 +142,7 @@ fn crates_in(dir: &str) -> BTreeMap<String, BTreeSet<String>> {
 fn crates() -> BTreeMap<String, BTreeSet<String>> {
     let mut all = crates_in("crates");
     all.extend(crates_in("crates/ui"));
+    all.extend(crates_in("crates/dev"));
     all
 }
 
@@ -201,6 +204,19 @@ fn ui_crates_are_in_their_folder() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn nothing_shipped_uses_a_dev_crate() {
+    let dev = crates_in("crates/dev");
+    let mut shipped = crates_in("crates");
+    shipped.extend(crates_in("crates/ui"));
+    let app = fs::read_to_string(workspace().join("Cargo.toml")).unwrap();
+    shipped.insert("mcs".into(), dependencies(&app).into_iter().collect());
+    for (name, deps) in shipped {
+        let wrong: Vec<_> = deps.iter().filter(|d| dev.contains_key(*d)).collect();
+        assert!(wrong.is_empty(), "{name} depends on {wrong:?}, only for developing MCS (crates/dev/)");
+    }
 }
 
 #[test]
