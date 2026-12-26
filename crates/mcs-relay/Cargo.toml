@@ -18,6 +18,13 @@ serialport = "4.10.1"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 mcs-web-std = { path = "../mcs-web-std" }
 
-# A browser's pairing code and session (web.rs); a page pairs none.
+# Serving browsers (web.rs, certificate.rs, wire.rs); a page serves none.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = "0.4"
+httparse = "1.10"
+tungstenite = "0.30"
+brotli-decompressor = "6.4"
+# As mcs-video's: one cryptography library in the program.
+rustls = { version = "0.23.46", default-features = false, features = ["std", "aws_lc_rs"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem", "crypto"] }
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }

@@ -11,28 +11,35 @@
 //!   PC's copy ([`super::Relay::set_param_docs`]): the page asks nobody else for anything.
 //! * Its system id is chosen here and put on all it sends: two browsers never share one.
 //!
-//! Plain HTTP (#188): everything but the cookie's secrecy from scripts can be read on the way.
+//! **Encrypted** (`certificate.rs`, `wire.rs`) when the endpoint is open to the network: HTTPS only,
+//! and plain HTTP is sent there. For this PC only it is plain HTTP, which never leaves the PC.
+//!
+//! Requests are parsed by httparse, WebSocket frames by tungstenite; the limits are here.
 
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpStream};
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::page_link::Said;
+use tungstenite::handshake::derive_accept_key;
+use tungstenite::protocol::frame::coding::{Control, Data, OpCode};
+use tungstenite::protocol::frame::{Frame, FrameSocket};
 
-/// A file of the page, gzipped.
-#[derive(Debug, Clone, Copy)]
-pub struct PageFile {
-    pub name: &'static str,
-    pub gz: &'static [u8],
-}
+use super::Gives;
+use super::certificate::{self, Certificate};
+use super::wire::{Wire, waits};
 
 /// Connections served at once, by an endpoint: a page takes four while it loads.
 pub(super) const MAX_CONNECTIONS: usize = 32;
 /// A request (its head and a form) larger than this is refused.
 const MAX_REQUEST: usize = 16 * 1024;
+const MAX_HEADERS: usize = 64;
 /// For a request to arrive, and for a file while none of it is taken.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// Of a file, written at once.
+const PIECE: usize = 16 * 1024;
 /// Of a page's WebSocket message: MAVLink frames are 280 bytes at most.
 const MAX_FRAME: usize = 64 * 1024;
 const MAX_SESSIONS: usize = 16;
@@ -40,10 +47,77 @@ const MAX_SESSIONS: usize = 16;
 const TRIES: u32 = 5;
 const REST: Duration = Duration::from_secs(30);
 
+// ------------------------------------------------------------------ the endpoint
+
+/// What a web browser endpoint has besides its port.
+pub(super) struct Web {
+    pairing: Pairing,
+    /// None: plain HTTP.
+    certificate: Option<Certificate>,
+}
+
+impl Web {
+    /// `folder`: where the certificate is kept. Never plain HTTP when it was to be encrypted.
+    pub fn open(encrypted: bool, folder: Option<&Path>) -> io::Result<Self> {
+        let certificate = || certificate::load_or_make(folder).map_err(|e| io::Error::other(format!("no certificate for HTTPS could be made: {e}")));
+        Ok(Self {
+            pairing: Pairing::new()?,
+            certificate: encrypted.then(certificate).transpose()?,
+        })
+    }
+
+    pub fn code(&self) -> String {
+        self.pairing.code()
+    }
+
+    /// Of its certificate.
+    pub fn fingerprint(&self) -> Option<String> {
+        self.certificate.as_ref().map(|c| c.fingerprint.clone())
+    }
+
+    pub fn forget(&self, ip: IpAddr) {
+        self.pairing.forget(ip);
+    }
+
+    /// The connection of a browser. None: it is dealt with.
+    pub fn accept(&self, tcp: TcpStream, stopping: impl Fn() -> bool) -> io::Result<Option<Wire>> {
+        let Some(certificate) = &self.certificate else {
+            return Ok(Some(Wire::plain(tcp)));
+        };
+        let end = Instant::now() + PATIENCE;
+        let mut first = [0];
+        loop {
+            match tcp.peek(&mut first) {
+                Ok(0) => return Ok(None),
+                Ok(_) => break,
+                Err(e) if waits(&e) && !stopping() && Instant::now() < end => {}
+                Err(e) => return Err(e),
+            }
+        }
+        // How every TLS connection starts.
+        if first == [0x16] {
+            return Wire::encrypted(tcp, certificate.config.clone()).map(Some);
+        }
+        // Typed without "https://".
+        let mut wire = Wire::plain(tcp);
+        let request = Request::read(&mut wire, &stopping).filter(|r| r.method == "GET");
+        let to = request.and_then(|r| Some(format!("https://{}{}", r.header("host")?, r.path)));
+        match to {
+            Some(to) => {
+                let mut a = Answer::new("307 Temporary Redirect", "text/plain", b"");
+                a.headers.push(("Location", to));
+                a.send(&mut wire, &stopping)?;
+            }
+            None => Answer::new("400 Bad Request", "text/plain", b"400 Bad Request\n").send(&mut wire, &stopping)?,
+        }
+        Ok(None)
+    }
+}
+
 // ------------------------------------------------------------------ pairing
 
 /// Who may have the page.
-pub(super) struct Pairing(Mutex<State>);
+struct Pairing(Mutex<State>);
 
 struct State {
     code: String,
@@ -53,7 +127,7 @@ struct State {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Paired {
+enum Paired {
     /// The new session.
     Yes(String),
     No,
@@ -63,17 +137,10 @@ pub(super) enum Paired {
     Resting,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn random<const N: usize>() -> io::Result<[u8; N]> {
     let mut bytes = [0_u8; N];
     getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
     Ok(bytes)
-}
-
-/// A page serves none.
-#[cfg(target_arch = "wasm32")]
-fn random<const N: usize>() -> io::Result<[u8; N]> {
-    Err(io::ErrorKind::Unsupported.into())
 }
 
 fn new_code() -> io::Result<String> {
@@ -134,7 +201,7 @@ impl Pairing {
 
 // ------------------------------------------------------------------ HTTP
 
-pub(super) struct Request {
+struct Request {
     method: String,
     path: String,
     headers: Vec<(String, String)>,
@@ -143,7 +210,7 @@ pub(super) struct Request {
 
 impl Request {
     /// None: it isn't one, is too large, or didn't come in time.
-    pub fn read(tcp: &mut TcpStream, stopping: impl Fn() -> bool) -> Option<Self> {
+    pub fn read(wire: &mut Wire, stopping: impl Fn() -> bool) -> Option<Self> {
         let end = Instant::now() + PATIENCE;
         let mut raw = Vec::new();
         let mut buf = [0_u8; 2048];
@@ -154,7 +221,7 @@ impl Request {
             if raw.len() > MAX_REQUEST || stopping() || Instant::now() > end {
                 return None;
             }
-            match tcp.read(&mut buf) {
+            match wire.read(&mut buf) {
                 Ok(0) => return None,
                 Ok(n) => raw.extend_from_slice(buf.get(..n)?),
                 Err(e) if waits(&e) => {}
@@ -166,30 +233,30 @@ impl Request {
     /// Some(None): there is more to come.
     #[allow(clippy::option_option)]
     fn parse(raw: &[u8]) -> Option<Option<Self>> {
-        let Some(end) = raw.windows(4).position(|w| w == b"\r\n\r\n") else {
+        let mut headers = [httparse::EMPTY_HEADER; MAX_HEADERS];
+        let mut head = httparse::Request::new(&mut headers);
+        let httparse::Status::Complete(end) = head.parse(raw).ok()? else {
             return Some(None);
         };
-        let head = std::str::from_utf8(raw.get(..end)?).ok()?;
-        let mut lines = head.split("\r\n");
-        let mut first = lines.next()?.split(' ');
-        let (method, target, version) = (first.next()?, first.next()?, first.next()?);
-        if !version.starts_with("HTTP/1.") || !target.starts_with('/') {
-            return None;
-        }
-        let headers: Vec<_> = lines
-            .map(|l| l.split_once(':').map(|(n, v)| (n.to_ascii_lowercase(), v.trim().to_string())))
-            .collect::<Option<_>>()?;
+        let target = head.path.filter(|t| t.starts_with('/'))?;
         let mut r = Self {
-            method: method.into(),
+            method: head.method?.into(),
             path: target.split('?').next().unwrap_or("/").into(),
-            headers,
+            headers: Vec::new(),
             body: Vec::new(),
         };
+        for h in head.headers.iter() {
+            r.headers.push((h.name.to_ascii_lowercase(), std::str::from_utf8(h.value).ok()?.trim().into()));
+        }
+        // No browser sends these a form in pieces.
+        if r.header("transfer-encoding").is_some() {
+            return None;
+        }
         let length = match r.header("content-length") {
             Some(n) => n.parse::<usize>().ok().filter(|n| *n <= MAX_REQUEST)?,
             None => 0,
         };
-        let Some(body) = raw.get(end + 4..end + 4 + length) else {
+        let Some(body) = raw.get(end..end + length) else {
             return Some(None);
         };
         r.body = body.to_vec();
@@ -206,11 +273,27 @@ impl Request {
     }
 
     /// Sent by a page of this endpoint, not by another website open in the same browser.
-    fn is_from_own_page(&self) -> bool {
+    fn is_from_own_page(&self, encrypted: bool) -> bool {
+        let scheme = if encrypted { "https://" } else { "http://" };
         match (self.header("origin"), self.header("host")) {
-            (Some(o), Some(h)) => o.strip_prefix("http://") == Some(h),
+            (Some(o), Some(h)) => o.strip_prefix(scheme) == Some(h),
             _ => false,
         }
+    }
+
+    /// Browsers take brotli only over HTTPS, and most from this PC too.
+    fn takes_brotli(&self) -> bool {
+        self.header("accept-encoding").is_some_and(|all| {
+            all.split(',').any(|one| {
+                let (name, q) = one.split_once(';').unwrap_or((one, ""));
+                let q = q
+                    .trim()
+                    .strip_prefix(['q', 'Q'])
+                    .and_then(|q| q.strip_prefix('='))
+                    .and_then(|q| q.parse::<f32>().ok());
+                name.trim().eq_ignore_ascii_case("br") && q != Some(0.0)
+            })
+        })
     }
 
     /// The code in the pairing form.
@@ -219,10 +302,6 @@ impl Request {
         let typed = form.split('&').find_map(|p| p.strip_prefix("code=")).unwrap_or_default();
         typed.chars().filter(char::is_ascii_digit).collect()
     }
-}
-
-fn waits(e: &io::Error) -> bool {
-    matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted)
 }
 
 struct Answer<'a> {
@@ -254,7 +333,7 @@ impl<'a> Answer<'a> {
     }
 
     /// A slow network takes a file in many pieces: it goes on while some of it is taken.
-    fn send(&self, tcp: &mut TcpStream, stopping: impl Fn() -> bool) -> io::Result<()> {
+    fn send(&self, wire: &mut Wire, stopping: impl Fn() -> bool) -> io::Result<()> {
         let head = self.head();
         for mut left in [head.as_bytes(), self.body] {
             let mut taken = Instant::now();
@@ -262,7 +341,7 @@ impl<'a> Answer<'a> {
                 if stopping() || taken.elapsed() > PATIENCE {
                     return Err(io::ErrorKind::TimedOut.into());
                 }
-                match tcp.write(left.get(..64 * 1024).unwrap_or(left)) {
+                match wire.write(left.get(..PIECE).unwrap_or(left)) {
                     Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
                     Ok(n) => {
                         left = left.get(n..).unwrap_or_default();
@@ -273,8 +352,14 @@ impl<'a> Answer<'a> {
                 }
             }
         }
-        // Closed with unread input, Windows would take back what was sent.
-        let _ = tcp.shutdown(Shutdown::Write);
+        // Encrypted, the last of it may still wait.
+        let last = Instant::now();
+        while let Err(e) = wire.flush() {
+            if !waits(&e) || stopping() || last.elapsed() > PATIENCE {
+                return Err(e);
+            }
+        }
+        wire.end();
         Ok(())
     }
 }
@@ -306,49 +391,44 @@ pub(super) enum Served {
     Paired,
 }
 
-/// The descriptions of a vehicle's parameters, as JSON for the page; None: the PC has none.
-pub type ParamDocs = std::sync::Arc<dyn Fn(u8) -> Option<Vec<u8>> + Send + Sync>;
-
-/// What a paired browser can get.
-#[derive(Clone, Default)]
-pub(super) struct Gives {
-    pub page: &'static [PageFile],
-    pub param_docs: Option<ParamDocs>,
-}
-
 /// Answer one request of the browser at `from`; `port`: the endpoint's.
-pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &Pairing, gives: &Gives, stopping: impl Fn() -> bool) -> io::Result<Served> {
+pub(super) fn serve(wire: &mut Wire, from: SocketAddr, port: u16, web: &Web, gives: &Gives, stopping: impl Fn() -> bool) -> io::Result<Served> {
     const HTML: &str = "text/html; charset=utf-8";
-    let Some(r) = Request::read(tcp, &stopping) else {
-        Answer::new("400 Bad Request", "text/plain", b"400 Bad Request\n").send(tcp, &stopping)?;
+    let Some(r) = Request::read(wire, &stopping) else {
+        Answer::new("400 Bad Request", "text/plain", b"400 Bad Request\n").send(wire, &stopping)?;
         return Ok(Served::Done);
     };
     // Cookies are the host's, not the port's: two endpoints each have their own.
-    let cookie = format!("mcs-relay-{port}");
+    // "__Host-": a browser takes it from nobody but this host, encrypted.
+    let (prefix, secure) = if wire.is_encrypted() { ("__Host-", " Secure;") } else { ("", "") };
+    let cookie = format!("{prefix}mcs-relay-{port}");
+    let pairing = &web.pairing;
+    let own = r.is_from_own_page(wire.is_encrypted());
     let paired = r.cookie(&cookie).is_some_and(|t| pairing.knows(t, from.ip()));
     match (r.method.as_str(), r.path.as_str()) {
         ("GET", "/link") => {
-            let key = r.header("sec-websocket-key").filter(|_| r.is_from_own_page());
+            let key = r.header("sec-websocket-key").filter(|_| own);
             let Some(key) = key else {
-                Answer::new("403 Forbidden", "text/plain", b"403 Forbidden\n").send(tcp, &stopping)?;
+                Answer::new("403 Forbidden", "text/plain", b"403 Forbidden\n").send(wire, &stopping)?;
                 return Ok(Served::Done);
             };
-            let accept = accept_key(key);
+            let accept = derive_accept_key(key.as_bytes());
             let head = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n");
-            tcp.write_all(head.as_bytes())?;
+            wire.write_all(head.as_bytes())?;
             if paired {
                 return Ok(Served::Link);
             }
             // A page can't see why a socket was refused, so it is opened to say it.
-            say_last(tcp, Said::Unpaired)?;
+            say_last(wire, Said::Unpaired)?;
         }
-        ("POST", "/pair") if r.is_from_own_page() => {
+        ("POST", "/pair") if own => {
             let (status, note, served) = match pairing.try_code(&r.code(), from.ip())? {
                 Paired::Yes(token) => {
                     let mut a = Answer::new("303 See Other", HTML, b"");
                     a.headers.push(("Location", "/".into()));
-                    a.headers.push(("Set-Cookie", format!("{cookie}={token}; Path=/; HttpOnly; SameSite=Strict")));
-                    a.send(tcp, &stopping)?;
+                    a.headers
+                        .push(("Set-Cookie", format!("{cookie}={token}; Path=/;{secure} HttpOnly; SameSite=Strict")));
+                    a.send(wire, &stopping)?;
                     return Ok(Served::Paired);
                 }
                 Paired::No => ("403 Forbidden", "That is not the code.", Served::Done),
@@ -363,126 +443,119 @@ pub(super) fn serve(tcp: &mut TcpStream, from: SocketAddr, port: u16, pairing: &
                     Served::Done,
                 ),
             };
-            Answer::new(status, HTML, ask(note).as_bytes()).send(tcp, &stopping)?;
+            Answer::new(status, HTML, ask(note).as_bytes()).send(wire, &stopping)?;
             return Ok(served);
         }
-        ("GET", "/") if !paired => Answer::new("200 OK", HTML, ask("").as_bytes()).send(tcp, &stopping)?,
+        ("GET", "/") if !paired => Answer::new("200 OK", HTML, ask("").as_bytes()).send(wire, &stopping)?,
         ("GET", path) if paired && path.starts_with("/param-docs/") => {
             let of = path.trim_start_matches("/param-docs/").parse().ok();
             match gives.param_docs.as_ref().zip(of).and_then(|(f, sysid)| f(sysid)) {
-                Some(docs) => Answer::new("200 OK", "application/json", &docs).send(tcp, &stopping)?,
-                None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(tcp, &stopping)?,
+                Some(docs) => Answer::new("200 OK", "application/json", &docs).send(wire, &stopping)?,
+                None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(wire, &stopping)?,
             }
         }
         ("GET", path) if paired => {
             let name = if path == "/" { "index.html" } else { path.trim_start_matches('/') };
             match gives.page.iter().find(|f| f.name == name) {
                 Some(f) => {
-                    let mut a = Answer::new("200 OK", content_type(name), f.gz);
-                    a.headers.push(("Content-Encoding", "gzip".into()));
+                    let mut clear = Vec::new();
+                    let packed = r.takes_brotli();
+                    if !packed {
+                        brotli_decompressor::BrotliDecompress(&mut &*f.br, &mut clear)?;
+                    }
+                    let mut a = Answer::new("200 OK", content_type(name), if packed { f.br } else { &clear });
+                    a.headers.push(("Vary", "Accept-Encoding".into()));
+                    if packed {
+                        a.headers.push(("Content-Encoding", "br".into()));
+                    }
                     // Named by their content (scripts/build-web.mjs).
                     if name.starts_with("mcs-") {
                         a.headers.retain(|h| h.0 != "Cache-Control");
                         a.headers.push(("Cache-Control", "private, max-age=31536000, immutable".into()));
                     }
-                    a.send(tcp, &stopping)?;
+                    a.send(wire, &stopping)?;
                 }
                 None if gives.page.is_empty() => {
-                    Answer::new("503 Service Unavailable", "text/plain", b"This MCS was built without its page for browsers.\n").send(tcp, &stopping)?;
+                    Answer::new("503 Service Unavailable", "text/plain", b"This MCS was built without its page for browsers.\n").send(wire, &stopping)?;
                 }
-                None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(tcp, &stopping)?,
+                None => Answer::new("404 Not Found", "text/plain", b"404 Not Found\n").send(wire, &stopping)?,
             }
         }
-        ("GET" | "POST", _) => Answer::new("403 Forbidden", "text/plain", b"403 Forbidden\n").send(tcp, &stopping)?,
-        _ => Answer::new("405 Method Not Allowed", "text/plain", b"405 Method Not Allowed\n").send(tcp, &stopping)?,
+        ("GET" | "POST", _) => Answer::new("403 Forbidden", "text/plain", b"403 Forbidden\n").send(wire, &stopping)?,
+        _ => Answer::new("405 Method Not Allowed", "text/plain", b"405 Method Not Allowed\n").send(wire, &stopping)?,
     }
     Ok(Served::Done)
 }
 
 // ------------------------------------------------------------------ WebSocket (RFC 6455)
 
-const TEXT: u8 = 1;
-const BINARY: u8 = 2;
-const CLOSE: u8 = 8;
+fn frame(kind: OpCode, bytes: Vec<u8>) -> io::Result<Vec<u8>> {
+    let mut out = Vec::new();
+    Frame::message(bytes, kind, true).format(&mut out).map_err(of_socket)?;
+    Ok(out)
+}
 
-/// A whole message of MCS's.
-fn frame(kind: u8, bytes: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(bytes.len() + 4);
-    out.push(0x80 | kind);
-    match u16::try_from(bytes.len()) {
-        Ok(n) if n < 126 => out.push(n as u8),
-        Ok(n) => {
-            out.push(126);
-            out.extend_from_slice(&n.to_be_bytes());
-        }
-        Err(_) => {
-            out.push(127);
-            out.extend_from_slice(&(bytes.len() as u64).to_be_bytes());
-        }
+fn said_frame(said: Said) -> io::Result<Vec<u8>> {
+    frame(OpCode::Data(Data::Text), serde_json::to_vec(&said)?)
+}
+
+fn of_socket(e: tungstenite::Error) -> io::Error {
+    match e {
+        tungstenite::Error::Io(e) => e,
+        // Not what a browser sends: it is let go.
+        e => io::Error::new(io::ErrorKind::ConnectionAborted, e),
     }
-    out.extend_from_slice(bytes);
-    out
 }
 
-pub(super) fn mavlink_frame(bytes: &[u8]) -> Vec<u8> {
-    frame(BINARY, bytes)
-}
-
-pub(super) fn said_frame(said: Said) -> Vec<u8> {
-    frame(TEXT, serde_json::to_string(&said).unwrap_or_default().as_bytes())
-}
-
-pub(super) fn say_last(tcp: &mut TcpStream, said: Said) -> io::Result<()> {
-    tcp.write_all(&said_frame(said))?;
-    tcp.write_all(&frame(CLOSE, &[]))?;
-    let _ = tcp.shutdown(Shutdown::Write);
+pub(super) fn say_last(wire: &mut Wire, said: Said) -> io::Result<()> {
+    wire.write_all(&said_frame(said)?)?;
+    wire.write_all(&frame(OpCode::Control(Control::Close), Vec::new())?)?;
+    wire.end();
     Ok(())
 }
 
-/// Takes the first frame out of `raw`, if all of it is there: its kind and what is in it.
-fn take_frame(raw: &mut Vec<u8>) -> io::Result<Option<(u8, Vec<u8>)>> {
-    let bad = || io::Error::from(io::ErrorKind::ConnectionAborted);
-    let [first, second, rest @ ..] = raw.as_slice() else { return Ok(None) };
-    // A browser masks all it sends.
-    if second & 0x80 == 0 {
-        return Err(bad());
+/// Where what a page is sent goes.
+pub(super) struct Socket(Mutex<Wire>, TcpStream);
+
+impl Socket {
+    pub fn of(wire: &Wire) -> io::Result<Self> {
+        Ok(Self(Mutex::new(wire.try_clone()?), wire.closer()?))
     }
-    let (length, rest) = match (second & 0x7f, rest) {
-        (126, [a, b, rest @ ..]) => (usize::from(u16::from_be_bytes([*a, *b])), rest),
-        (126, _) => return Ok(None),
-        (127, _) => return Err(bad()),
-        (n, rest) => (usize::from(n), rest),
-    };
-    if length > MAX_FRAME {
-        return Err(bad());
+
+    fn write(&self, bytes: &[u8]) -> io::Result<()> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).write_all(bytes)
     }
-    let Some((mask, rest)) = rest.split_at_checked(4) else { return Ok(None) };
-    let Some(payload) = rest.get(..length) else { return Ok(None) };
-    let clear = payload.iter().zip(mask.iter().cycle()).map(|(b, m)| b ^ m).collect();
-    let found = (first & 0x0f, clear);
-    let used = raw.len() - rest.len() + length;
-    raw.drain(..used);
-    Ok(Some(found))
+
+    pub fn mavlink(&self, bytes: &[u8]) -> io::Result<()> {
+        self.write(&frame(OpCode::Data(Data::Binary), bytes.to_vec())?)
+    }
+
+    pub fn say(&self, said: Said) -> io::Result<()> {
+        self.write(&said_frame(said)?)
+    }
+
+    /// At once, even while another thread writes.
+    pub fn close(&self) {
+        let _ = self.1.shutdown(Shutdown::Both);
+    }
 }
 
 /// The MAVLink in a page's messages, as one stream of bytes.
-pub(super) struct Bytes {
-    tcp: TcpStream,
-    raw: Vec<u8>,
+pub(super) struct Bytes<R = Wire> {
+    socket: FrameSocket<R>,
     clear: io::Cursor<Vec<u8>>,
 }
 
-impl Bytes {
-    pub fn of(tcp: TcpStream) -> Self {
+impl<R: Read> Bytes<R> {
+    pub fn of(wire: R) -> Self {
         Self {
-            tcp,
-            raw: Vec::new(),
+            socket: FrameSocket::new(wire),
             clear: io::Cursor::default(),
         }
     }
 }
 
-impl Read for Bytes {
+impl<R: Read> Read for Bytes<R> {
     fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
         if out.is_empty() {
             return Ok(0);
@@ -492,118 +565,80 @@ impl Read for Bytes {
             if n > 0 {
                 return Ok(n);
             }
-            match take_frame(&mut self.raw)? {
-                Some((CLOSE, _)) => return Ok(0),
-                // 0: a message goes on. Browsers send no pings.
-                Some((0 | BINARY, bytes)) => self.clear = io::Cursor::new(bytes),
-                Some(_) => {}
-                None => {
-                    let mut buf = [0_u8; 4096];
-                    let n = self.tcp.read(&mut buf)?;
-                    if n == 0 {
-                        return Ok(0);
-                    }
-                    self.raw.extend_from_slice(buf.get(..n).unwrap_or_default());
+            let Some(frame) = self.socket.read(Some(MAX_FRAME)).map_err(of_socket)? else {
+                return Ok(0);
+            };
+            // A browser masks all it sends.
+            let mask = frame.header().mask.ok_or(io::ErrorKind::ConnectionAborted)?;
+            match frame.header().opcode {
+                OpCode::Control(Control::Close) => return Ok(0),
+                // Continue: a message goes on. Browsers send no pings.
+                OpCode::Data(Data::Continue | Data::Binary) => {
+                    let clear = frame.payload().iter().zip(mask.iter().cycle()).map(|(b, m)| b ^ m).collect();
+                    self.clear = io::Cursor::new(clear);
                 }
+                _ => {}
             }
         }
     }
-}
-
-/// `Sec-WebSocket-Accept`: only shows that this is a WebSocket server, it protects nothing.
-fn accept_key(key: &str) -> String {
-    base64(&sha1(format!("{key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11").as_bytes()))
-}
-
-fn base64(bytes: &[u8]) -> String {
-    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for three in bytes.chunks(3) {
-        let n = (0..3).fold(0_usize, |n, i| (n << 8) | three.get(i).copied().map_or(0, usize::from));
-        for i in 0..4 {
-            let digit = DIGITS.get((n >> (18 - 6 * i)) & 63).copied().unwrap_or(b'=');
-            out.push(if i <= three.len() { char::from(digit) } else { '=' });
-        }
-    }
-    out
-}
-
-/// FIPS 180-4, 6.1.
-fn sha1(bytes: &[u8]) -> [u8; 20] {
-    let mut data = bytes.to_vec();
-    data.push(0x80);
-    data.resize((bytes.len() + 9).next_multiple_of(64) - 8, 0);
-    data.extend_from_slice(&(bytes.len() as u64 * 8).to_be_bytes());
-    let mut h: [u32; 5] = [0x6745_2301, 0xefcd_ab89, 0x98ba_dcfe, 0x1032_5476, 0xc3d2_e1f0];
-    for block in data.as_chunks::<64>().0 {
-        let mut w: Vec<u32> = block.as_chunks::<4>().0.iter().map(|b| u32::from_be_bytes(*b)).collect();
-        for i in 16..80 {
-            let at = |back: usize| w.get(i - back).copied().unwrap_or_default();
-            w.push((at(3) ^ at(8) ^ at(14) ^ at(16)).rotate_left(1));
-        }
-        let [mut a, mut b, mut c, mut d, mut e] = h;
-        for (i, w) in w.iter().enumerate() {
-            let (f, k) = match i {
-                0..20 => ((b & c) | (!b & d), 0x5a82_7999),
-                20..40 => (b ^ c ^ d, 0x6ed9_eba1),
-                40..60 => ((b & c) | (b & d) | (c & d), 0x8f1b_bcdc),
-                _ => (b ^ c ^ d, 0xca62_c1d6_u32),
-            };
-            let next = a.rotate_left(5).wrapping_add(f).wrapping_add(e).wrapping_add(k).wrapping_add(*w);
-            (e, d, c, b, a) = (d, c, b.rotate_left(30), a, next);
-        }
-        for (h, n) in h.iter_mut().zip([a, b, c, d, e]) {
-            *h = h.wrapping_add(n);
-        }
-    }
-    let mut out = [0; 20];
-    for (o, b) in out.iter_mut().zip(h.iter().flat_map(|n| n.to_be_bytes())) {
-        *o = b;
-    }
-    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_handshake_of_the_standard() {
-        // FIPS 180-4's examples, one block and two; RFC 6455, 1.3.
-        let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&sha1(b"abc")), "a9993e364706816aba3e25717850c26c9cd0d89d");
-        let two = b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-        assert_eq!(hex(&sha1(two)), "84983e441c3bd26ebaae4aa1f95129e5e54670f1");
-        assert_eq!(hex(&sha1(b"")), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
-        assert_eq!(accept_key("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+    /// Gives `1` bytes at a time, and between them nothing yet.
+    struct Slowly(Vec<u8>, usize, bool);
+
+    impl Read for Slowly {
+        fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+            self.2 = !self.2;
+            if self.2 {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            let n = self.1.min(self.0.len()).min(out.len());
+            for (o, b) in out.iter_mut().zip(self.0.drain(..n)) {
+                *o = b;
+            }
+            Ok(n)
+        }
+    }
+
+    fn all_of(raw: Vec<u8>, at_once: usize) -> io::Result<Vec<u8>> {
+        let mut b = Bytes::of(Slowly(raw, at_once, false));
+        let (mut got, mut buf) = (Vec::new(), [0; 100]);
+        loop {
+            match b.read(&mut buf) {
+                Ok(0) => return Ok(got),
+                Ok(n) => got.extend_from_slice(&buf[..n]),
+                Err(e) if waits(&e) => {}
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     #[test]
-    fn frames_come_whole_and_masked_or_not_at_all() {
-        let masked = |kind: u8, p: &[u8]| {
-            let mask = [1, 2, 3, 4];
-            let mut f = frame(kind, p);
-            f[1] |= 0x80;
-            let at = f.len() - p.len();
-            for (i, b) in f[at..].iter_mut().enumerate() {
-                *b ^= mask[i % 4];
-            }
-            f.splice(at..at, mask);
-            f
+    fn messages_come_whole_and_masked_or_not_at_all() {
+        let masked = |kind: Data, p: &[u8]| {
+            let mut f = Frame::message(p.to_vec(), OpCode::Data(kind), true);
+            f.header_mut().mask = Some([1, 2, 3, 4]);
+            let mut out = Vec::new();
+            f.format(&mut out).unwrap();
+            out
         };
-        for n in [0, 5, 125, 126, 300, 5000] {
-            let sent: Vec<u8> = (0..n).map(|i| i as u8).collect();
-            let all = masked(BINARY, &sent);
-            for cut in [0, 1, 2, 3, 5, all.len() - 1] {
-                assert!(take_frame(&mut all[..cut.min(all.len() - 1)].to_vec()).unwrap().is_none(), "{n} {cut}");
-            }
-            let mut two = [all.clone(), all].concat();
-            assert_eq!(take_frame(&mut two).unwrap(), Some((BINARY, sent.clone())));
-            assert_eq!(take_frame(&mut two).unwrap(), Some((BINARY, sent)));
-            assert!(two.is_empty());
+        let sent: Vec<u8> = (0..5000).map(|i| i as u8).collect();
+        let parts = [&sent[..0], &sent[..5], &sent[5..130], &sent[130..256], &sent[256..]];
+        let raw: Vec<u8> = parts
+            .iter()
+            .flat_map(|p| [masked(Data::Text, b"no MAVLink"), masked(Data::Binary, p)].concat())
+            .collect();
+        for at_once in [1, 3, 300, 100_000] {
+            assert_eq!(all_of(raw.clone(), at_once).unwrap(), sent, "{at_once}");
         }
-        assert!(take_frame(&mut frame(BINARY, b"not masked")).is_err());
-        assert!(take_frame(&mut vec![0x82, 0xff, 0, 0, 0, 0, 9, 0, 0, 0]).is_err(), "far too long");
+        assert!(all_of(frame(OpCode::Data(Data::Binary), b"not masked".to_vec()).unwrap(), 9).is_err());
+        assert!(all_of(vec![0x82, 0xff, 0, 0, 0, 0, 9, 0, 0, 0, 1, 1, 1, 1], 99).is_err(), "far too long");
+        let huge = masked(Data::Binary, &vec![0; MAX_FRAME + 1]);
+        assert!(all_of(huge, 9000).is_err());
     }
 
     #[test]
@@ -637,10 +672,17 @@ mod tests {
         let r = Request::parse(raw).unwrap().unwrap();
         assert_eq!((r.method.as_str(), r.path.as_str(), r.code().as_str()), ("POST", "/pair", "123456"));
         assert_eq!(r.cookie("mcs-relay-9"), Some("tok"));
-        assert!(r.is_from_own_page());
+        assert!(r.is_from_own_page(false) && !r.is_from_own_page(true));
         let other = String::from_utf8_lossy(raw).replace("Origin: http://127.0.0.1:9", "Origin: http://bad.example");
-        assert!(!Request::parse(other.as_bytes()).unwrap().unwrap().is_from_own_page());
+        assert!(!Request::parse(other.as_bytes()).unwrap().unwrap().is_from_own_page(false));
         assert!(Request::parse(b"hello\r\n\r\n").is_none());
+        assert!(Request::parse(b"POST /pair HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n").is_none());
+        let takes = |v: &str| {
+            let raw = format!("GET / HTTP/1.1\r\nAccept-Encoding: {v}\r\n\r\n");
+            Request::parse(raw.as_bytes()).unwrap().unwrap().takes_brotli()
+        };
+        assert!(takes("gzip, deflate, br, zstd") && takes("br;q=0.5"));
+        assert!(!takes("gzip, deflate") && !takes("gzip, br;q=0") && !takes("br;Q=0"));
         assert!(Request::parse(b"GET / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n").is_none());
     }
 }

@@ -968,11 +968,11 @@ fn only_the_ack_to_the_uploading_station_makes_its_mission_known() {
 static PAGE: &[PageFile] = &[
     PageFile {
         name: "index.html",
-        gz: b"the page",
+        br: &[139, 3, 128, 116, 104, 101, 32, 112, 97, 103, 101, 3],
     },
     PageFile {
         name: "mcs-1.wasm",
-        gz: b"the program",
+        br: &[27, 10, 0, 248, 165, 65, 202, 208, 232, 68, 41, 129, 197, 9],
     },
 ];
 
@@ -980,10 +980,97 @@ fn web() -> RelayTransport {
     RelayTransport::Web { port: 0, local_only: true }
 }
 
+trait Wired: Read + Write {}
+impl<T: Read + Write> Wired for T {}
+
+thread_local! {
+    /// The fingerprint this test's browsers trust; None: plain HTTP.
+    static TRUSTED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// From here on this test's endpoints for this PC are encrypted too.
+fn encrypt(relay: &Relay) {
+    relay.core.always_encrypted.store(true, Ordering::Relaxed);
+}
+
+/// Start a web browser endpoint, and trust its certificate if it has one.
+fn start_web(relay: &Relay, ep: RelayEndpoint) -> u16 {
+    let port = start(relay, ep);
+    TRUSTED.set(relay.status().endpoints[0].fingerprint.clone());
+    port
+}
+
+/// The address a browser shows.
+fn own(port: u16) -> String {
+    let s = if TRUSTED.with_borrow(Option::is_some) { "s" } else { "" };
+    format!("http{s}://127.0.0.1:{port}")
+}
+
+/// Trusts the one certificate with this fingerprint, as a user who compared it.
+#[derive(Debug)]
+struct Pinned(String, rustls::crypto::CryptoProvider);
+
+impl rustls::client::danger::ServerCertVerifier for Pinned {
+    fn verify_server_cert(
+        &self,
+        cert: &rustls::pki_types::CertificateDer<'_>,
+        _: &[rustls::pki_types::CertificateDer<'_>],
+        _: &rustls::pki_types::ServerName<'_>,
+        _: &[u8],
+        _: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        let hash = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, cert);
+        let of = hash.as_ref().iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":");
+        if of == self.0 {
+            Ok(rustls::client::danger::ServerCertVerified::assertion())
+        } else {
+            Err(rustls::Error::General("another certificate".into()))
+        }
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Err(rustls::Error::General("TLS 1.2".into()))
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &rustls::pki_types::CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.1.signature_verification_algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.1.signature_verification_algorithms.supported_schemes()
+    }
+}
+
+fn connect(port: u16, timeout: Duration) -> Box<dyn Wired> {
+    let tcp = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    tcp.set_read_timeout(Some(timeout)).unwrap();
+    let Some(trusted) = TRUSTED.with_borrow(Clone::clone) else {
+        return Box::new(tcp);
+    };
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider.clone()))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(Pinned(trusted, provider)))
+        .with_no_client_auth();
+    let tls = rustls::ClientConnection::new(Arc::new(config), "127.0.0.1".try_into().unwrap()).unwrap();
+    Box::new(rustls::StreamOwned::new(tls, tcp))
+}
+
 /// One request of a browser's; the whole answer.
 fn ask(port: u16, method: &str, path: &str, origin: &str, cookie: &str, body: &str) -> String {
-    let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let mut s = connect(port, Duration::from_secs(5));
     let n = body.len();
     let request = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: {origin}\r\nCookie: {cookie}\r\nContent-Length: {n}\r\n\r\n{body}");
     s.write_all(request.as_bytes()).unwrap();
@@ -995,7 +1082,7 @@ fn ask(port: u16, method: &str, path: &str, origin: &str, cookie: &str, body: &s
 /// Paired with the code MCS shows: the browser's cookie.
 fn pair(relay: &Relay, port: u16) -> String {
     let code = relay.status().endpoints[0].pairing_code.clone().unwrap();
-    let a = ask(port, "POST", "/pair", &format!("http://127.0.0.1:{port}"), "", &format!("code={code}"));
+    let a = ask(port, "POST", "/pair", &own(port), "", &format!("code={code}"));
     assert!(a.starts_with("HTTP/1.1 303 ") && a.contains("HttpOnly; SameSite=Strict"), "{a}");
     let cookie = a.split("Set-Cookie: ").nth(1).unwrap();
     cookie.split(';').next().unwrap().to_string()
@@ -1003,14 +1090,13 @@ fn pair(relay: &Relay, port: u16) -> String {
 
 /// A page's link.
 struct Page {
-    tcp: TcpStream,
+    tcp: Box<dyn Wired>,
     raw: Vec<u8>,
 }
 
 impl Page {
     fn open(port: u16, origin: &str, cookie: &str) -> Result<Page, String> {
-        let mut tcp = TcpStream::connect(("127.0.0.1", port)).unwrap();
-        tcp.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
+        let mut tcp = connect(port, Duration::from_millis(100));
         let key = "dGhlIHNhbXBsZSBub25jZQ==";
         let head = format!(
             "GET /link HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: {origin}\r\nCookie: {cookie}\r\nUpgrade: websocket\r\nSec-WebSocket-Key: {key}\r\n\r\n"
@@ -1111,8 +1197,19 @@ impl Page {
 #[test]
 fn a_browser_gets_the_page_only_with_the_code() {
     let (relay, _, notes) = relay();
-    let port = start(&relay, endpoint("w", web(), RelayAccess::Control, true));
-    let own = format!("http://127.0.0.1:{port}");
+    the_page_only_with_the_code(&relay, &notes);
+}
+
+#[test]
+fn a_browser_gets_the_page_encrypted() {
+    let (relay, _, notes) = relay();
+    encrypt(&relay);
+    the_page_only_with_the_code(&relay, &notes);
+}
+
+fn the_page_only_with_the_code(relay: &Relay, notes: &Notes) {
+    let port = start_web(relay, endpoint("w", web(), RelayAccess::Control, true));
+    let own = own(port);
     let get = |path: &str, cookie: &str| ask(port, "GET", path, &own, cookie, "");
     assert!(get("/", "").contains("pairing code"));
     assert!(get("/mcs-1.wasm", "").starts_with("HTTP/1.1 403 "));
@@ -1121,12 +1218,12 @@ fn a_browser_gets_the_page_only_with_the_code() {
     let elsewhere = ask(port, "POST", "/pair", "http://bad.example", "", &format!("code={code}"));
     assert!(elsewhere.starts_with("HTTP/1.1 403 ") && !elsewhere.contains("Set-Cookie"), "{elsewhere}");
 
-    let cookie = pair(&relay, port);
+    let cookie = pair(relay, port);
     assert!(get("/", &cookie).starts_with("HTTP/1.1 503 "), "built without a page");
     relay.set_page(PAGE);
     let page = get("/", &cookie);
     assert!(
-        page.contains("Content-Encoding: gzip") && page.contains("X-Frame-Options: DENY") && page.ends_with("the page"),
+        !page.contains("Content-Encoding") && page.contains("X-Frame-Options: DENY") && page.ends_with("the page"),
         "{page}"
     );
     let program = get("/mcs-1.wasm", &cookie);
@@ -1134,6 +1231,12 @@ fn a_browser_gets_the_page_only_with_the_code() {
         program.contains("application/wasm") && program.contains("immutable") && program.ends_with("the program"),
         "{program}"
     );
+    let request = format!("GET / HTTP/1.1\r\nHost: x\r\nAccept-Encoding: gzip, br\r\nCookie: {cookie}\r\n\r\n");
+    let mut s = connect(port, Duration::from_secs(5));
+    s.write_all(request.as_bytes()).unwrap();
+    let mut packed = Vec::new();
+    s.read_to_end(&mut packed).unwrap();
+    assert!(String::from_utf8_lossy(&packed).contains("Content-Encoding: br\r\n") && packed.ends_with(PAGE[0].br));
     assert!(get("/../Cargo.toml", &cookie).starts_with("HTTP/1.1 404 "));
 
     // The descriptions of a vehicle's parameters: for a paired browser, of a vehicle MCS has them for.
@@ -1156,13 +1259,24 @@ fn a_browser_gets_the_page_only_with_the_code() {
 #[test]
 fn a_browser_is_a_ground_station_with_an_id_of_its_own() {
     let (relay, sent, _) = relay();
+    a_browser_is_a_ground_station(&relay, &sent);
+}
+
+#[test]
+fn a_browser_is_a_ground_station_over_an_encrypted_link_too() {
+    let (relay, sent, _) = relay();
+    encrypt(&relay);
+    a_browser_is_a_ground_station(&relay, &sent);
+}
+
+fn a_browser_is_a_ground_station(relay: &Relay, sent: &Sent) {
     let monitor = endpoint("w", web(), RelayAccess::Monitor, true);
-    let port = start(&relay, monitor.clone());
-    let own = format!("http://127.0.0.1:{port}");
-    vehicle_heard(&relay);
+    let port = start_web(relay, monitor.clone());
+    let own = own(port);
+    vehicle_heard(relay);
 
     assert_eq!(Page::open(port, &own, "").unwrap().said(), Some(Said::Unpaired));
-    let cookie = pair(&relay, port);
+    let cookie = pair(relay, port);
     assert!(Page::open(port, "http://bad.example", &cookie).is_err(), "another website's page");
 
     let id = |p: &mut Page| match p.said() {
@@ -1179,7 +1293,7 @@ fn a_browser_is_a_ground_station_with_an_id_of_its_own() {
     let a_id = of_a.0;
     assert!(wait_until(|| relay.status().endpoints[0].clients.len() == 2));
 
-    vehicle_heard(&relay);
+    vehicle_heard(relay);
     assert!(matches!(a.heard(), Some((h, MavMessage::HEARTBEAT(_))) if h.system_id == 1));
 
     // Watching: refused at once, and nothing reaches the vehicle.
@@ -1238,15 +1352,15 @@ fn a_browser_is_a_ground_station_with_an_id_of_its_own() {
 #[test]
 fn a_browser_never_gets_the_id_of_a_ground_station_already_heard() {
     let (relay, _, _) = relay();
-    let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let port = start_web(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
     relay.core.heard.lock().unwrap().insert(254);
     let cookie = pair(&relay, port);
-    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    let mut p = Page::open(port, &own(port), &cookie).unwrap();
     assert!(matches!(p.said(), Some(Said::Station { sysid: 253, .. })));
 
     // One is still given when every id was heard.
     relay.core.heard.lock().unwrap().extend(200..=254);
-    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    let mut p = Page::open(port, &own(port), &cookie).unwrap();
     assert!(matches!(p.said(), Some(Said::Station { sysid: 254, .. })));
 }
 
@@ -1261,9 +1375,9 @@ fn a_ground_stations_id_is_noted() {
 #[test]
 fn a_page_learns_that_the_vehicles_link_changed_and_that_mcs_is_there() {
     let (relay, _, _) = relay();
-    let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let port = start_web(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
     let cookie = pair(&relay, port);
-    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    let mut p = Page::open(port, &own(port), &cookie).unwrap();
     let epoch = |s| match s {
         Some(Said::Station { epoch, .. }) => epoch,
         other => panic!("{other:?}"),
@@ -1279,9 +1393,9 @@ fn a_page_learns_that_the_vehicles_link_changed_and_that_mcs_is_there() {
 #[test]
 fn a_page_never_gets_the_old_links_telemetry_after_the_new_links_epoch() {
     let (relay, _, _) = relay();
-    let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let port = start_web(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
     let cookie = pair(&relay, port);
-    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    let mut p = Page::open(port, &own(port), &cookie).unwrap();
     let Some(Said::Station { epoch: first, .. }) = p.said() else {
         panic!("no station")
     };
@@ -1314,6 +1428,47 @@ fn a_page_never_gets_the_old_links_telemetry_after_the_new_links_epoch() {
             other => panic!("{other:?}"),
         }
     }
+}
+
+#[test]
+fn an_encrypted_endpoint_speaks_nothing_else() {
+    let (relay, _, _) = relay();
+    encrypt(&relay);
+    let port = start_web(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let cookie = pair(&relay, port);
+    assert!(cookie.starts_with("__Host-"), "{cookie}");
+    let http = format!("http://127.0.0.1:{port}");
+    assert!(Page::open(port, &http, &cookie).is_err(), "a page that wasn't encrypted");
+
+    let trusted = TRUSTED.take();
+    let to = ask(port, "GET", "/x?y", &http, &cookie, "");
+    assert!(
+        to.starts_with("HTTP/1.1 307 ") && to.contains(&format!("Location: https://127.0.0.1:{port}/x\r\n")),
+        "{to}"
+    );
+    let code = relay.status().endpoints[0].pairing_code.clone().unwrap();
+    let paired = ask(port, "POST", "/pair", &http, "", &format!("code={code}"));
+    assert!(paired.starts_with("HTTP/1.1 400 ") && !paired.contains("Set-Cookie"), "{paired}");
+
+    // Another certificate isn't taken for this one's.
+    TRUSTED.set(trusted.map(|t| t.replace(':', "-")));
+    let mut other = connect(port, Duration::from_secs(5));
+    assert!(other.write_all(b"GET / HTTP/1.1\r\n\r\n").and_then(|()| other.read(&mut [0; 9])).is_err());
+}
+
+#[test]
+fn a_connection_that_never_says_anything_holds_up_no_closing() {
+    let (relay, _, _) = relay();
+    encrypt(&relay);
+    let port = start_web(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let silent = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let mut begun = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    begun.write_all(&[0x16, 3, 1]).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    let at = Instant::now();
+    drop(relay);
+    assert!(at.elapsed() < Duration::from_secs(4), "{:?}", at.elapsed());
+    drop((silent, begun));
 }
 
 fn wait_until_for(time: Duration, mut f: impl FnMut() -> bool) -> bool {

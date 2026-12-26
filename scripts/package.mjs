@@ -61,7 +61,7 @@ if (!args.includes("--no-build")) {
   let page = process.env.MCS_WEB_PAGE;
   if (!page) {
     run(process.execPath, ["scripts/build-web.mjs", "remote"]);
-    page = path.join(meta.target_directory, "web", "remote-gz");
+    page = path.join(meta.target_directory, "web", "remote-br");
   }
   // The commit the About dialog shows.
   let commit = process.env.MCS_COMMIT;

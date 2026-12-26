@@ -12,10 +12,13 @@ use crate::params::docs_folder;
 
 include!(concat!(env!("OUT_DIR"), "/web_page.rs"));
 
-/// Give the endpoints the page, and its vehicle's parameter descriptions: this PC's copy, which the
-/// VEHICLE pages have downloaded.
+/// Give the endpoints the page, where to keep their certificate, and the vehicle's parameter
+/// descriptions: this PC's copy, which the VEHICLE pages have downloaded.
 pub fn start(hub: &Arc<Hub>, relay: &Relay) {
     relay.set_page(PAGE);
+    if let Some(folder) = mcs_services::store::dir() {
+        relay.set_folder(folder);
+    }
     let of = Arc::downgrade(hub);
     relay.set_param_docs(Arc::new(move |sysid| {
         let now = of.upgrade()?.snapshot();

@@ -129,6 +129,12 @@
         "str0m-proto": "0.8.0"
       },
       "from": "https://github.com/algesten/str0m/blob/5f2183ce7c67117cd1960dfeb11bed11fc188b66/LICENSE-MIT.txt (the same file, blob 235abe2c, at both commits these crates were published from, .cargo_vcs_info.json: 5f2183ce, 6b996d99)"
+    },
+    "alloc-stdlib": {
+      "packages": {
+        "alloc-stdlib": "0.3.0"
+      },
+      "from": "https://github.com/dropbox/rust-alloc-no-stdlib/blob/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE (the commit the crate was published from, .cargo_vcs_info.json)"
     }
   }
 }

@@ -75,7 +75,7 @@ pub fn new_endpoint(kind: Kind, endpoints: &[RelayEndpoint]) -> RelayEndpoint {
                 port: String::new(),
                 baud: 57600,
             },
-            // Not encrypted: open to the network only when the user says so.
+            // Open to the network only when the user says so.
             Kind::Web => RelayTransport::Web {
                 port: free_port(kind, endpoints),
                 local_only: true,
@@ -143,8 +143,8 @@ pub fn how_to_connect(tr: &RelayTransport) -> String {
         }
         RelayTransport::Web { port, local_only: true } => format!("In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."),
         RelayTransport::Web { port, .. } => format!(
-            "In a browser on the other device, open http:// followed by this PC's address and :{port}, and type the pairing code. The connection isn't \
-             encrypted: use it only on a network you trust."
+            "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that \
+             it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
         ),
         RelayTransport::Serial { .. } => "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.".into(),
     }

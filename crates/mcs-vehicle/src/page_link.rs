@@ -145,8 +145,9 @@ mod page {
     }
 
     fn open() -> Option<Socket> {
-        let host = web_sys::window()?.location().host().ok()?;
-        let ws = WebSocket::new(&format!("ws://{host}/link")).ok()?;
+        let here = web_sys::window()?.location();
+        let scheme = if here.protocol().ok()? == "https:" { "wss" } else { "ws" };
+        let ws = WebSocket::new(&format!("{scheme}://{}/link", here.host().ok()?)).ok()?;
         ws.set_binary_type(BinaryType::Arraybuffer);
         let heard = Closure::<dyn FnMut(MessageEvent)>::new(|e: MessageEvent| {
             LINK.with_borrow_mut(|l| {

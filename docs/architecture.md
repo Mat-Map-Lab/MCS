@@ -322,6 +322,10 @@ crates/mcs-relay/  the GCS relay, on mcs-vehicle's public API (mcs-vehicle never
                         `Relay::attach` makes it the Hub's LinkTap; the app does, before anything connects
   src/web.rs            the web browser endpoint: an HTTP server for MCS's page (`Relay::set_page`), pairing by a
                         code, and the page's MAVLink over a WebSocket; its system id is given here
+  src/certificate.rs    HTTPS when that endpoint is open to the network: MCS's own certificate, made once and
+                        kept (`Relay::set_folder`), known by the fingerprint shown beside the pairing code
+  src/wire.rs           a browser's connection, plain or encrypted (rustls)
+  src/web_none.rs       web.rs in a browser: nothing is served
 crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when

@@ -191,7 +191,8 @@ browser, which is one more ground station of the relay (`mcs-relay`, `page_link.
 - Left out on purpose: motor test and what else moves motors or flashes the board. A page stops when its tab
   is hidden or the network goes.
 - Never: SIMULATE (its simulators run on the PC), plugins, joysticks, serial ports.
-- Plain HTTP: #188. No phone layout. A browser gets its map tiles itself, from the internet.
+- HTTPS when it is open to the network, with a certificate MCS makes: browsers warn the first time, and the
+  user compares its fingerprint. Plain HTTP for this PC only. No phone layout. A browser gets its map tiles itself, from the internet.
 
 ## Release
 
