@@ -180,7 +180,6 @@ pub(crate) struct Keys {
 pub(crate) struct Keys3d {
     pub hidden: Key<Vec<String>>,
     pub exaggeration: Key<f64>,
-    pub fog: Key<bool>,
     pub ground: Key<String>,
     pub waypoints: Key<bool>,
     /// The expected path and Antenna LOS: in 2D too.
@@ -195,7 +194,6 @@ impl Keys3d {
         Self {
             hidden: layers::HIDDEN_3D.at(copy),
             exaggeration: layers::EXAGGERATION.at(copy),
-            fog: layers::FOG.at(copy),
             ground: layers::GROUND.at(copy),
             waypoints: layers::WAYPOINTS.at(copy),
             expected: layers::EXPECTED.at(copy),
@@ -209,13 +207,11 @@ impl Keys3d {
     fn synthetic(copy: &str) -> Self {
         const HIDDEN: Key<Vec<String>> = Key::new("synthVision.hidden", || vec![layers::TRAIL.id.into()]);
         const EXAGGERATION: Key<f64> = Key::new("synthVision.exaggeration", || 1.0);
-        const FOG: Key<bool> = Key::new("synthVision.fog", || false);
         const GROUND: Key<String> = Key::new("synthVision.ground", || "elevation".into());
         const WAYPOINTS: Key<bool> = Key::new("synthVision.waypoints", || true);
         Self {
             hidden: HIDDEN.at(copy),
             exaggeration: EXAGGERATION.at(copy),
-            fog: FOG.at(copy),
             ground: GROUND.at(copy),
             waypoints: WAYPOINTS.at(copy),
             // Not offered there, nor drawn.
@@ -229,7 +225,6 @@ impl Keys3d {
     fn start_as(&self, other: &Self) {
         self.hidden.set(&other.hidden.get());
         self.exaggeration.set(&other.exaggeration.get());
-        self.fog.set(&other.fog.get());
         self.ground.set(&other.ground.get());
         self.waypoints.set(&other.waypoints.get());
         self.expected.set(&other.expected.get());
@@ -247,7 +242,6 @@ impl Keys3d {
         let hidden = self.hidden.get();
         Look {
             exaggeration: self.exaggeration.get().clamp(1.0, 10.0),
-            fog: self.fog.get(),
             grid: layers::GRID.shown(&hidden),
             contours: layers::CONTOURS.shown(&hidden),
             elevation: self.elevation(),

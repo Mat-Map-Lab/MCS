@@ -37,7 +37,7 @@ Press **Layers**.
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Ground**                      | **Elevation colors**, or **Map** for the base map laid over the terrain                                     |
 | **Exaggeration**                | Draws the terrain up to 5 times taller. It starts at 3×; choose **1×** for true shapes                      |
-| **Fog**, **Grid**, **Contours** | Haze in the distance, lines every 200 m, and lines of equal height                                          |
+| **Grid**, **Contours**          | Lines every 200 m, and lines of equal height                                                                |
 | **Waypoints**                   | Numbered markers, each on a line down to the ground                                                         |
 | **Terrain warnings**            | Marks where the route is too close to the ground                                                            |
 | **Expected path**               | An estimate of how a plane will fly the route, with its turns and climbs. It needs the vehicle's parameters |

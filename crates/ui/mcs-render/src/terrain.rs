@@ -192,7 +192,7 @@ impl Frame {
     /// The world point where the ground is seen at `px` (physical, from the view's center, y
     /// down). `height`: the terrain there, m AMSL. None: the sky.
     pub fn ground_at(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<[f64; 2]> {
-        /// Drawing coordinates; further is the haze.
+        /// Drawing coordinates; further is the sky.
         const FAR: f64 = 400_000.0;
         let back = cross(self.right, self.up);
         let k = 2.0 / self.size_px[1] / f64::from(self.view_proj_focal());
@@ -287,8 +287,6 @@ fn look(eye: [f64; 3], target: [f64; 3], [bearing, roll]: [f64; 2], aspect: f64,
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Look {
     pub exaggeration: f64,
-    /// Haze toward the horizon.
-    pub fog: bool,
     pub grid: bool,
     pub contours: bool,
     /// Colors by height in place of the map.
@@ -301,7 +299,6 @@ impl Default for Look {
     fn default() -> Self {
         Self {
             exaggeration: 1.0,
-            fog: false,
             grid: false,
             contours: false,
             elevation: false,
@@ -544,7 +541,7 @@ impl Terrain3d {
         self.range.found.map(|r| contour_interval(r, self.look.alt_unit))
     }
 
-    /// For the shader: (fog, grid, contour interval, colors by height) and (lowest, highest ground),
+    /// For the shader: (unused, grid, contour interval, colors by height) and (lowest, highest ground),
     /// and the grid's place.
     pub fn looks(&self) -> [[f32; 4]; 3] {
         let on = |b: bool| f32::from(u8::from(b));
@@ -552,13 +549,13 @@ impl Terrain3d {
         let interval = self.contours().filter(|_| l.contours).unwrap_or(0.0);
         let (lo, hi) = self.range.found.unwrap_or_default();
         [
-            [on(l.fog), on(l.grid), interval as f32, on(l.elevation && self.range.found.is_some())],
+            [0.0, on(l.grid), interval as f32, on(l.elevation && self.range.found.is_some())],
             [lo as f32, hi.max(lo + 1.0) as f32, 0.0, 0.0],
             grid(self.orbit.pivot),
         ]
     }
 
-    /// Fog, plane and edge for the shader: (plane height, radius, its fade, far).
+    /// Plane and edge for the shader: (plane height, radius, its fade, far).
     pub fn edge(&self) -> [f32; 4] {
         let fade = mcs_map::terrain_heatmap::Radius3d::new(self.radius_m).fade();
         [self.plane.unwrap_or(0.0) as f32, self.radius_m as f32, fade as f32, FAR_M as f32]
