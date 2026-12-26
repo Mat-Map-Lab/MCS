@@ -1,0 +1,11 @@
+[package]
+name = "mcs-size"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "What makes the MCS program and its browser version as large as they are: a report by crate, module and function (for developers, not shipped)"
+publish = false
+
+[dependencies]
+serde_json = "1"

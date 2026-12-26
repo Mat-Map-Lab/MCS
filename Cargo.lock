@@ -2650,6 +2650,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-size"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "mcs-ui"
 version = "0.1.0"
 dependencies = [

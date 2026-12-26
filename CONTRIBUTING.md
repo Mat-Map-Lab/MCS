@@ -27,6 +27,7 @@ node scripts/dev.mjs                   # the same, rebuilt and reopened on every
 node scripts/dev.mjs --web             # and with the page it serves to browsers (SETTINGS > GCS Relay)
 .\dev --web                            # the same, shorter (Windows)
 cargo clippy --workspace --all-targets --no-deps -- -D warnings
+cargo run -p mcs-size                  # what makes the program and its browser version large (builds both: minutes)
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
 cargo test -p mcs-map                  # map tiles, overlays, terrain

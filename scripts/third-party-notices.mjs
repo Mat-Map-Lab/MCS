@@ -64,8 +64,10 @@ const nested = (name, dir) =>
 const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin", "wasm32-unknown-unknown"];
 const cargoDir = ROOT;
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
+// Tools for developing MCS: nobody is given them.
+const DEV = meta.packages.filter((p) => path.relative(ROOT, p.manifest_path).replaceAll("\\", "/").startsWith("crates/dev/")).map((p) => p.name);
 const built = new Set(
-  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", ...(t.startsWith("wasm32") ? ["-p", "mcs"] : ["--workspace"])], cargoDir).split("\n"))
+  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", ...(t.startsWith("wasm32") ? ["-p", "mcs"] : ["--workspace", ...DEV.flatMap((d) => ["--exclude", d])])], cargoDir).split("\n"))
     .map((l) =>
       l
         .replace(/ \(\*\)$/, "")

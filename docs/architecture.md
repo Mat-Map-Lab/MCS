@@ -49,15 +49,17 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, WebRTC (WHEP), MJPEG, and the HTTP requests of HLS and video files; nothing is decoded here                                                                            | `mcs-net`                                                                                                                                                                      |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                                                         |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
-| `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools and `mcs-serve` |
+| `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools, `mcs-serve` and `crates/dev/` |
 | `mcs-convert`           | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog                                                                                | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle`                                                                                                                                  |
 | `mcs-web-std` | what Rust's `std` lacks in a browser: a clock, files (kept in the browser's storage), waits that never block; every other crate takes it for `std` there, and only there | nothing |
 | `mcs-serve` | a small web server of static files, std only, for a browser build | nothing |
+| `mcs-size` (`crates/dev/`) | the `mcs-size` developer tool: what the program and its browser version are made of, by crate, module and function | nothing of ours |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
 `crates/mcs-net/tests/crate_layers.rs` holds this table's dependencies and fails on any other.
 
-A crate with UI code (it depends on egui or wgpu) goes in `crates/ui/`, every other one in `crates/`; the
+A crate with UI code (it depends on egui or wgpu) goes in `crates/ui/`; a tool only for
+developing MCS, never shipped, in `crates/dev/` (no other crate uses it); every other one in `crates/`; the
 same test checks it. The app's UI moves there in steps (RFC #323).
 
 ```
@@ -163,6 +165,8 @@ crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
 crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
 crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
 crates/mcs-serve/  a web server for one folder: GET / HEAD, never outside it; std only
+crates/dev/mcs-size/  `cargo run -p mcs-size`: what mcs.exe (its linker's map) and the browser version (its WebAssembly) are
+                        made of; builds both in target/size/, writes report.html there, a tree and a treemap
 crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
                         mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig

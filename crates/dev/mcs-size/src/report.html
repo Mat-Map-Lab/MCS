@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What MCS is made of</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #191919); --plane: light-dark(#f9f9f9, #0b0b0b);
+  --ink: light-dark(#191919, #efefef); --dim: light-dark(#666666, #9c9c9c); --line: light-dark(#e7e7e7, #303030);
+  --g0: light-dark(#257de0, #338ced); --g1: light-dark(#f47230, #e76624); --g2: light-dark(#00b894, #00a888); --g3: light-dark(#8a8a8a, #808080);
+}
+* { box-sizing: border-box; }
+body { display: grid; grid-template: auto minmax(0, 1fr) / 100%; height: 100vh; margin: 0; font: 14px/1.5 system-ui, sans-serif; background: var(--plane); color: var(--ink); }
+header { padding: 12px 20px 8px; }
+h1 { display: inline; margin: 0 16px 0 0; font-size: 18px; }
+#note { margin: 6px 0 0; color: var(--dim); max-width: 120ch; }
+button, input { font: inherit; padding: 3px 10px; color: inherit; background: var(--surface); border: 1px solid light-dark(#c2c2c2, #474747); border-radius: 4px; }
+button { cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--g0); box-shadow: inset 0 0 0 1px var(--g0); }
+#split { display: grid; grid-template-columns: clamp(220px, var(--left, 40%), calc(100% - 260px)) 9px minmax(0, 1fr); border-top: 1px solid var(--line); min-height: 0; }
+#left, #sides { overflow: auto; background: var(--surface); padding: 0 16px 16px; }
+.bar { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--surface); }
+.bar input { width: 100%; }
+#divider { cursor: col-resize; touch-action: none; background: var(--line); }
+#divider:hover, #divider:focus-visible { background: var(--g0); outline: none; }
+#right { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 10px 12px 12px; min-width: 0; }
+#crumbs { min-height: 30px; overflow-wrap: anywhere; }
+#crumbs a { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--dim); }
+#map { position: relative; overflow: hidden; }
+#legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.key { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--g); }
+ul { margin: 0; padding-left: 16px; list-style: none; }
+#tree { padding: 0; }
+.row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 1px 4px; border: 0; background: none; text-align: left; border-radius: 3px; }
+.row:hover { background: light-dark(#eef1f4, #2a2e33); }
+.row.picked { outline: 2px solid var(--g0); outline-offset: -2px; }
+.row .arrow { flex: none; width: 12px; color: var(--dim); }
+.row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .size { flex: none; margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+.box { position: absolute; overflow: hidden; padding: 1px 5px; font-size: 12px; line-height: 17px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; border-radius: 3px; color: var(--ink); }
+.outer { background: color-mix(in srgb, var(--g) 48%, var(--surface)); font-weight: 600; }
+.inner { background: color-mix(in srgb, var(--g) 22%, var(--surface)); }
+.box:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+#tip { position: fixed; z-index: 2; max-width: 460px; padding: 6px 10px; pointer-events: none; overflow-wrap: anywhere; background: var(--surface); border: 1px solid light-dark(#c2c2c2, #474747); border-radius: 4px; box-shadow: 0 2px 8px #0003; }
+#tip small { color: var(--dim); }
+table { border-collapse: collapse; }
+th, td { padding: 3px 14px 3px 0; text-align: left; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 54px; background: var(--surface); }
+th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.n a { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--dim); }
+#sides .bar input { width: min(360px, 100%); }
+[hidden] { display: none !important; }
+</style>
+<header>
+  <h1>What MCS is made of</h1> <span id="tabs"></span>
+  <p id="note"></p>
+  <div id="legend"></div>
+</header>
+<div id="split">
+  <div id="left">
+    <div class="bar"><input id="find" type="search" placeholder="Find a crate, module, function or file" aria-label="Find a crate, module, function or file"></div>
+    <ul id="tree"></ul>
+  </div>
+  <div id="divider" role="separator" aria-orientation="vertical" aria-label="Resize" tabindex="0" title="Drag to resize, double-click to reset"></div>
+  <div id="right"><div id="crumbs"></div><div id="map"></div></div>
+</div>
+<div id="sides" hidden>
+  <div class="bar"><input id="find-side" type="search" placeholder="Find a crate or file" aria-label="Find a crate or file"></div>
+  <table><thead></thead><tbody></tbody></table>
+</div>
+<div id="tip" hidden></div>
+<script>
+const programs = "DATA";
+const COLORS = { "MCS's code": 0, "Other code": 1, "Embedded files": 2, "Data": 3 };
+const $ = (id) => document.getElementById(id);
+const make = (tag, cls, text) => Object.assign(document.createElement(tag), cls && { className: cls }, text !== undefined && { textContent: text });
+const kb = (n) => (n / 1000).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kB";
+const percent = (n, of) => ((n / of) * 100).toFixed(1) + " %";
+
+// [name, bytes, functions, parts] -> a node that knows what it is in.
+const grow = ([name, bytes, functions, parts], up, group) => {
+  const node = { name, bytes, functions, up, group };
+  node.kids = parts.map((p) => grow(p, node, group ?? COLORS[p[0]]));
+  return node;
+};
+const roots = programs.map((p) => grow(p.root));
+const trail = (node) => (node.up ? [...trail(node.up), node] : [node]);
+const colored = (el, node) => (node.group === undefined || el.style.setProperty("--g", `var(--g${node.group})`), el);
+
+let root = roots[0];
+let picked = root;
+
+// The tree: a node's parts are made when it is first opened.
+const rows = new Map();
+function item(node) {
+  const li = make("li");
+  const row = make("button", "row");
+  const arrow = make("span", "arrow", node.kids.length ? "▸" : "");
+  row.append(arrow, ...(node.group === undefined ? [] : [colored(make("span", "key"), node)]), make("span", "name", node.name), make("span", "size", `${kb(node.bytes)}, ${percent(node.bytes, root.bytes)}`));
+  row.title = node.name;
+  li.append(row);
+  let list;
+  const open = (on) => {
+    if (!node.kids.length) return;
+    if (!list) li.append((list = make("ul"))), list.append(...node.kids.map(item));
+    list.hidden = !on;
+    arrow.textContent = on ? "▾" : "▸";
+    row.setAttribute("aria-expanded", on);
+  };
+  if (node.kids.length) row.setAttribute("aria-expanded", false);
+  row.onclick = () => {
+    if (picked === node || !list || list.hidden) open(!list || list.hidden);
+    pick(node);
+  };
+  rows.set(node, { row, open });
+  return li;
+}
+function showTree() {
+  rows.clear();
+  $("tree").replaceChildren(item(root));
+  rows.get(root).open(true);
+}
+const LIMIT = 300;
+$("find").oninput = () => {
+  const q = $("find").value.trim().toLowerCase();
+  if (!q) return showTree(), pick(picked);
+  const found = [];
+  const look = (n) => (n.name.toLowerCase().includes(q) && found.push(n), n.kids.forEach(look));
+  root.kids.forEach(look);
+  found.sort((a, b) => b.bytes - a.bytes);
+  rows.clear();
+  $("tree").replaceChildren(...found.slice(0, LIMIT).map((n) => {
+    const li = item(n);
+    li.querySelector(".name").textContent = trail(n).slice(2).map((t) => t.name).join(" / ") || n.name;
+    rows.get(n).row.title = trail(n).map((t) => t.name).join(" / ");
+    return li;
+  }), ...(found.length > LIMIT ? [make("li", "", `and ${found.length - LIMIT} smaller`)] : found.length ? [] : [make("li", "", "Nothing found")]));
+};
+
+function pick(node) {
+  picked = node;
+  document.querySelector(".picked")?.classList.remove("picked");
+  if (!$("find").value.trim()) trail(node).slice(0, -1).forEach((n) => rows.get(n)?.open(true));
+  const row = rows.get(node)?.row;
+  row?.classList.add("picked");
+  row?.scrollIntoView({ block: "nearest" });
+  $("crumbs").replaceChildren(...trail(node).flatMap((n, i) => {
+    const a = make(n === node ? "b" : "a", "", n.name);
+    if (n !== node) a.onclick = () => pick(n);
+    return i ? [" / ", a] : [a];
+  }), ` ${kb(node.bytes)}, ${percent(node.bytes, root.bytes)}${node.functions ? `, ${node.functions.toLocaleString("en-US")} function${node.functions > 1 ? "s" : ""}` : ""}`);
+  drawMap();
+}
+
+// A squarified treemap: rows of boxes, each row as long as its boxes stay closest to squares.
+function squares(nodes, x, y, w, h) {
+  const out = [];
+  const left = nodes.filter((n) => n.bytes > 0);
+  const total = left.reduce((s, n) => s + n.bytes, 0);
+  const scale = (w * h) / total;
+  while (left.length && w > 0 && h > 0) {
+    const side = Math.min(w, h);
+    let sum = 0, count = 0, worst = Infinity;
+    while (count < left.length) {
+      const next = sum + left[count].bytes * scale;
+      const thick = next / side;
+      const ratio = (a) => Math.max((a * scale) / thick / thick, (thick * thick) / (a * scale));
+      const now = Math.max(ratio(left[0].bytes), ratio(left[count].bytes));
+      if (now > worst) break;
+      worst = now, sum = next, count++;
+    }
+    const thick = sum / side;
+    let at = 0;
+    for (const n of left.splice(0, count)) {
+      const long = (n.bytes * scale) / thick;
+      out.push(w >= h ? [n, x, y + at, thick, long] : [n, x + at, y, long, thick]);
+      at += long;
+    }
+    if (w >= h) x += thick, w -= thick;
+    else y += thick, h -= thick;
+  }
+  return out;
+}
+function drawMap() {
+  const map = $("map");
+  const boxes = [];
+  const box = (cls, [node, x, y, w, h]) => {
+    if (w < 4 || h < 4) return;
+    // Two pixels of the background between boxes.
+    const el = colored(make("div", `box ${cls}`, w > 30 && h > 16 ? (node.group === 2 ? node.name.split("/").pop() : node.name) : ""), node);
+    Object.assign(el.style, { left: `${x + 1}px`, top: `${y + 1}px`, width: `${w - 2}px`, height: `${h - 2}px`, ...(w < 14 && { padding: 0 }) });
+    el.node = node;
+    boxes.push(el);
+  };
+  for (const one of squares(picked.kids.length ? picked.kids : [picked], 0, 0, map.clientWidth, map.clientHeight)) {
+    const [node, x, y, w, h] = one;
+    const nested = node !== picked && node.kids.length && w > 40 && h > 40;
+    box(nested ? "outer" : "inner", one);
+    if (nested) for (const inner of squares(node.kids, x + 3, y + 20, w - 6, h - 23)) box("inner", inner);
+  }
+  map.replaceChildren(...boxes);
+}
+$("map").onclick = (e) => {
+  const node = e.target.node;
+  if (node) $("tip").hidden = true, pick(node);
+};
+$("map").onpointermove = (e) => {
+  const node = e.target.node;
+  const tip = $("tip");
+  tip.hidden = !node;
+  if (!node) return;
+  tip.replaceChildren(make("b", "", `${kb(node.bytes)}, ${percent(node.bytes, root.bytes)}`), make("br"), node.name, make("br"), make("small", "", trail(node).slice(1, -1).map((n) => n.name).join(" / ")));
+  tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${e.clientY + 18 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 18}px`;
+};
+$("map").onpointerleave = () => ($("tip").hidden = true);
+new ResizeObserver(drawMap).observe($("map"));
+
+// Both programs side by side: crates, files and the rest, by their size in the larger one.
+const together = new Map();
+roots.forEach((r, i) => r.kids.forEach((g) => g.kids.forEach((n) => {
+  const key = `${g.name}/${n.name}`;
+  if (!together.has(key)) together.set(key, { name: n.name, group: n.group, in: [] });
+  together.get(key).in[i] = n;
+})));
+const largest = (t) => Math.max(...roots.map((_, i) => t.in[i]?.bytes ?? 0));
+function showSides() {
+  const q = $("find-side").value.trim().toLowerCase();
+  const head = make("tr");
+  head.append(make("th", "", "Part"), ...roots.map((r) => make("th", "n", r.name)));
+  const all = make("tr");
+  all.append(make("td", "", "All of it"), ...roots.map((r) => make("td", "n", kb(r.bytes))));
+  document.querySelector("thead").replaceChildren(head);
+  const list = [...together.values()].filter((t) => t.name.toLowerCase().includes(q)).sort((a, b) => largest(b) - largest(a));
+  document.querySelector("tbody").replaceChildren(...(q ? [] : [all]), ...list.map((t) => {
+    const tr = make("tr");
+    const name = make("td");
+    name.append(colored(make("span", "key"), t), ` ${t.name}`);
+    tr.append(name, ...roots.map((_, i) => {
+      const td = make("td", "n");
+      const n = t.in[i];
+      if (!n) return Object.assign(td, { textContent: "–" });
+      const a = make("a", "", kb(n.bytes));
+      a.onclick = () => (tab(i), pick(n));
+      td.append(a);
+      return td;
+    }));
+    return tr;
+  }));
+}
+$("find-side").oninput = showSides;
+
+const tabs = [...roots.map((r) => r.name), ...(roots.length > 1 ? ["Side by side"] : [])].map((name, i) => {
+  const b = make("button", "", name);
+  b.onclick = () => tab(i);
+  return b;
+});
+tabs.forEach((b) => $("tabs").append(b, " "));
+function tab(i) {
+  tabs.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  const sides = i === roots.length;
+  $("split").hidden = sides;
+  $("sides").hidden = !sides;
+  $("note").textContent = sides ? "The same parts in each program. Machine code and WebAssembly differ in size for the same source, and each has code the other lacks. Click a size to see what is in it." : programs[i].note;
+  if (sides) return showSides();
+  root = roots[i];
+  $("find").value = "";
+  showTree();
+  pick(root);
+}
+for (const [name, group] of Object.entries(COLORS)) {
+  const span = make("span");
+  span.append(colored(make("span", "key"), { group }), ` ${name}`);
+  $("legend").append(span);
+}
+
+const divider = $("divider");
+const left = (px) => $("split").style.setProperty("--left", `${(px / innerWidth) * 100}%`);
+divider.onpointerdown = (e) => (e.preventDefault(), divider.setPointerCapture(e.pointerId));
+divider.onpointermove = (e) => divider.hasPointerCapture(e.pointerId) && left(e.clientX - 4);
+divider.ondblclick = () => $("split").style.removeProperty("--left");
+divider.onkeydown = (e) => {
+  const step = { ArrowLeft: -40, ArrowRight: 40 }[e.key];
+  if (step) left(divider.offsetLeft + step);
+};
+tab(0);
+</script>
+</html>
