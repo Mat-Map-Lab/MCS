@@ -30,7 +30,7 @@ const run = (cmd, args) =>
     p.on("exit", (code) => done(code === 0));
   });
 const page = () => run(process.execPath, ["scripts/build-web.mjs", "remote", "--dev"]);
-const cargo = () => run("cargo", ["build", "--quiet", "--bin", "mcs"]);
+const cargo = () => run("cargo", ["build", "--bin", "mcs"]);
 
 /** What building the page needs. */
 async function webTools() {
