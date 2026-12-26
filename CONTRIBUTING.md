@@ -69,6 +69,7 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 - `crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
   terrain. Nothing vehicle-side.
 - `crates/mcs-logic`: logic functions, running beside the link.
+- `crates/mcs-relay`: the GCS relay: other ground stations sharing the link.
 - `crates/mcs-util`: small helpers that know nothing about vehicles, maps or the UI.
 - `crates/mcs-net`: the one gate every request to an outside service goes through (the
   service table, the HTTP client); no other crate makes HTTP requests.

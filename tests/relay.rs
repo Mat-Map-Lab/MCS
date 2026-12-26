@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use common::{fake_vehicle, listen, wait_for};
 use mcs::services::relay::runner::{Keep, Runner};
+use mcs_relay::{Relay, RelayAccess, RelayConfig, RelayEndpoint, RelayTransport};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
-use mcs_vehicle::relay::{Relay, RelayAccess, RelayConfig, RelayEndpoint, RelayTransport};
 
 const VEHICLE: MavHeader = header(1, 1);
 const OTHER_GCS: MavHeader = header(200, 190);

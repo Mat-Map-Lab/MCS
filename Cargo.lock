@@ -2234,6 +2234,7 @@ dependencies = [
  "mcs-param-docs",
  "mcs-planner",
  "mcs-platform",
+ "mcs-relay",
  "mcs-render",
  "mcs-review",
  "mcs-rtk",
@@ -2478,6 +2479,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-relay"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mcs-util",
+ "mcs-vehicle",
+ "mcs-web-std",
+ "serde",
+ "serialport",
+]
+
+[[package]]
 name = "mcs-render"
 version = "0.1.0"
 dependencies = [
@@ -2547,6 +2560,7 @@ dependencies = [
  "mcs-planner",
  "mcs-platform",
  "mcs-plugin",
+ "mcs-relay",
  "mcs-rtk",
  "mcs-sitl",
  "mcs-ui",

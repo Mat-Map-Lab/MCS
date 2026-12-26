@@ -22,8 +22,8 @@ pub mod widgets;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use mcs_mission::{Mission, MissionKind};
+use mcs_relay::Relay;
 use mcs_vehicle::hub::Snapshot;
-use mcs_vehicle::relay::Relay;
 use mcs_vehicle::vehicle::VehicleState;
 
 use mcs_pages::Commands;

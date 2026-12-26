@@ -1,6 +1,6 @@
 //! SETTINGS > GCS Relay (src/system/GcsRelay.tsx): other ground stations (Mission Planner,
 //! QGroundControl, MAVProxy…) on another PC connect to MCS instead of the vehicle. The relaying is
-//! `mcs_vehicle::relay`'s; each endpoint decides whether its ground stations may command the
+//! `mcs_relay`'s; each endpoint decides whether its ground stations may command the
 //! vehicle, and whether MCS answers their parameter and mission reads itself.
 
 pub mod config;
@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::{self, Button, Color32, Frame, Label, Margin, RichText, Stroke, Ui, vec2};
+use mcs_relay::{Relay, RelayAccess, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport};
 use mcs_vehicle::link::{PortInfo, list_serial_ports};
-use mcs_vehicle::relay::{Relay, RelayAccess, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport};
 
 use super::{Env, widgets};
 use crate::store;

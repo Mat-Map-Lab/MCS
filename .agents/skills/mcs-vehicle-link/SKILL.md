@@ -36,10 +36,10 @@ in SI), `modes.rs` (flight modes per firmware). In the app: `src/telemetry.rs` (
 - Answers come from a sender thread, paced; a block not available yet is skipped (the vehicle asks
   again) and its area shown (`VehicleState.terrain_supply`).
 
-## GCS relay (`relay.rs`; page `relay/` (`mcs-services`))
-- Endpoints get all vehicle messages of a live link. Monitor: nothing reaches the vehicle; control:
-  `Link::send_as` (the other station's ids). Reads are answered from what MCS overheard: the relay
-  never sends the vehicle messages of its own.
+## GCS relay (`mcs-relay`; page: `mcs-services` `relay/`)
+- The Hub's one `LinkTap`: on the link's threads, never wait or call the Hub.
+- Endpoints get all messages of a live link. Monitor: nothing reaches the vehicle; control:
+  `send_as` (the station's ids). Reads are answered from what MCS overheard, never asked.
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
 - The Hub records every live link into the folder `tlog.rs` (`mcs-pages`) says: on by default; SETTINGS >

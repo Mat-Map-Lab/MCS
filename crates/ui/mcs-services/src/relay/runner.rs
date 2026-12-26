@@ -4,9 +4,9 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
+use mcs_relay::{Relay, RelayConfig};
 use mcs_util::sync::lock;
 use mcs_vehicle::hub::Hub;
-use mcs_vehicle::relay::{Relay, RelayConfig};
 
 /// Where the settings are kept.
 pub trait Keep: Send + 'static {

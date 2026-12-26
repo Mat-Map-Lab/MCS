@@ -27,6 +27,7 @@ const OWN = new Set([
   "mcs-dataflash",
   "mcs-ulog",
   "mcs-joystick",
+  "mcs-relay",
   "mcs-rtk",
   "mcs-video",
   "mcs-firmware",

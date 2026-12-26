@@ -65,10 +65,10 @@ use std::time::Duration;
 
 use eframe::egui;
 use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, wgpu};
+use mcs_relay::Relay;
 use mcs_vehicle::hub::{Hub, Snapshot};
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
-use mcs_vehicle::relay::Relay;
 use mcs_vehicle::vehicle::VehicleState;
 
 use actions::{Actions, Commands};

@@ -20,6 +20,10 @@
 
 #![allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES, GET_HOME_POSITION, MISSION_ITEM: what GCSs still send
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
@@ -30,19 +34,18 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
-use mavlink::{MavHeader, MavlinkReader, Message, MessageData};
 use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
-
-use crate::ftp;
-use crate::hub::Hub;
-use crate::link::gcs_sysid;
-use crate::link_tap::LinkTap;
-use crate::params::id_str;
-use crate::serial::ReadWhenReady;
-use crate::vehicle::is_vehicle_heartbeat;
+use mcs_vehicle::ftp;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::gcs_sysid;
+use mcs_vehicle::link_tap::LinkTap;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
+use mcs_vehicle::mavlink::{self, MavHeader, MavlinkReader, Message, MessageData};
+use mcs_vehicle::params::id_str;
+use mcs_vehicle::serial::ReadWhenReady;
+use mcs_vehicle::vehicle::is_vehicle_heartbeat;
 
 // ------------------------------------------------------------------ settings and status
 
@@ -1621,5 +1624,4 @@ fn item_to_float(i: &apm::MISSION_ITEM_INT_DATA) -> apm::MISSION_ITEM_DATA {
 }
 
 #[cfg(test)]
-#[path = "relay_tests.rs"]
 mod tests;

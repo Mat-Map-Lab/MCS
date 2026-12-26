@@ -34,7 +34,6 @@ pub mod passthrough_fake;
 pub mod playback;
 pub mod readouts;
 pub mod reconnect;
-pub mod relay;
 pub mod rtcm_inject;
 pub mod serial;
 pub mod serial_passthrough;
