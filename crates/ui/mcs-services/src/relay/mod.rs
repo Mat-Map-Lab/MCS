@@ -393,6 +393,12 @@ impl Card<'_> {
                 ui.add(Label::new(RichText::new(text).color(t.warn)).wrap());
             }
         });
+        if let Some(of) = self.status.and_then(|s| s.fingerprint.as_ref()).filter(|_| self.has_page) {
+            ui.horizontal(|ui| {
+                label(ui, "Fingerprint");
+                ui.add(Label::new(RichText::new(of).monospace()).wrap());
+            });
+        }
     }
 
     fn access(&self, ui: &mut Ui, t: Theme, next: &mut RelayEndpoint) {

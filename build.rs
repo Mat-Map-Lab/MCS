@@ -30,7 +30,7 @@ fn main() {
     }
 }
 
-/// `PAGE` of src/web_page.rs: the gzipped files in MCS_WEB_PAGE, a folder from here; without it, none.
+/// `PAGE` of src/web_page.rs: the files in MCS_WEB_PAGE, a folder from here; without it, none.
 fn web_page() {
     use std::path::{Path, PathBuf};
     println!("cargo:rerun-if-env-changed=MCS_WEB_PAGE");
@@ -41,7 +41,7 @@ fn web_page() {
         println!("cargo:rerun-if-changed={}", dir.display());
         for e in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("MCS_WEB_PAGE, {}: {e}", dir.display())) {
             let path = e.expect("a file of the page").path();
-            let name = path.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".gz")).map(String::from);
+            let name = path.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".br")).map(String::from);
             files.extend(name.map(|n| (n, path)));
         }
         files.sort();
@@ -53,7 +53,7 @@ fn web_page() {
     }
     let list: String = files
         .iter()
-        .map(|(n, p)| format!("PageFile {{ name: {n:?}, gz: include_bytes!({p:?}) }},"))
+        .map(|(n, p)| format!("PageFile {{ name: {n:?}, br: include_bytes!({p:?}) }},"))
         .collect();
     let out = std::env::var_os("OUT_DIR").expect("Cargo sets it");
     std::fs::write(Path::new(&out).join("web_page.rs"), format!("pub static PAGE: &[PageFile] = &[{list}];")).expect("the page's list");

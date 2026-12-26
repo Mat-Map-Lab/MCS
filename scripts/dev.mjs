@@ -16,7 +16,7 @@ const exe = process.platform === "win32" ? "mcs.exe" : "mcs";
 const dir = join(root, "target", "dev-watch");
 const options = process.argv.slice(2).filter((a) => a !== "--web");
 const web = process.argv.includes("--web");
-const env = { ...process.env, ...(web && { MCS_WEB_PAGE: "target/web/remote-gz" }) };
+const env = { ...process.env, ...(web && { MCS_WEB_PAGE: "target/web/remote-br" }) };
 let app = null;
 let building = false;
 let again = false;

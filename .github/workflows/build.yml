@@ -246,7 +246,7 @@ jobs:
         with:
           name: web-page
           if-no-files-found: error
-          path: target/web/remote-gz
+          path: target/web/remote-br
 
   macos:
     name: macOS app (${{ matrix.name }})

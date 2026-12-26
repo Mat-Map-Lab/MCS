@@ -29,6 +29,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
@@ -48,11 +49,15 @@ use mcs_vehicle::params::id_str;
 use mcs_vehicle::serial::ReadWhenReady;
 use mcs_vehicle::vehicle::is_vehicle_heartbeat;
 
+#[cfg(not(target_arch = "wasm32"))]
+mod certificate;
+#[cfg_attr(target_arch = "wasm32", path = "web_none.rs")]
 mod web;
+#[cfg(not(target_arch = "wasm32"))]
+mod wire;
 pub use mcs_vehicle::page_link::RelayAccess;
 use mcs_vehicle::page_link::Said;
-pub use web::{PageFile, ParamDocs};
-use web::{Pairing, Served};
+use web::Web;
 
 // ------------------------------------------------------------------ settings and status
 
@@ -152,6 +157,8 @@ pub struct RelayEndpointStatus {
     pub local_port: Option<u16>,
     /// What a browser is paired with, on a web browser endpoint.
     pub pairing_code: Option<String>,
+    /// The fingerprint of its certificate, as browsers show it; None: it isn't encrypted.
+    pub fingerprint: Option<String>,
     pub clients: Vec<RelayClientStatus>,
 }
 
@@ -198,6 +205,23 @@ const TCP_WRITE_TIMEOUT: Duration = Duration::from_millis(500);
 /// Pause between the PARAM_VALUEs of a list answered from the cache (about 1000 a second).
 const PARAM_PACE: Duration = Duration::from_millis(1);
 
+/// A file of MCS's page, compressed with brotli.
+#[derive(Debug, Clone, Copy)]
+pub struct PageFile {
+    pub name: &'static str,
+    pub br: &'static [u8],
+}
+
+/// The descriptions of a vehicle's parameters, as JSON for the page; None: the PC has none.
+pub type ParamDocs = Arc<dyn Fn(u8) -> Option<Vec<u8>> + Send + Sync>;
+
+/// What a paired browser can get.
+#[derive(Clone, Default)]
+struct Gives {
+    page: &'static [PageFile],
+    param_docs: Option<ParamDocs>,
+}
+
 pub struct Relay {
     core: Arc<Core>,
     endpoints: Mutex<Vec<Endpoint>>,
@@ -216,19 +240,36 @@ struct Core {
     /// Counts link changes ([`LinkTap::cleared`]): answers made for an earlier link are dropped.
     epoch: AtomicU64,
     /// What browsers are given; empty: this MCS was built without it.
-    gives: RwLock<web::Gives>,
+    gives: RwLock<Gives>,
+    /// Where the certificate of web browser endpoints is kept.
+    folder: RwLock<Option<PathBuf>>,
+    /// Encrypted for this PC only too.
+    #[cfg(test)]
+    always_encrypted: AtomicBool,
     /// The system ids browsers have now.
     given: Mutex<BTreeSet<u8>>,
     /// The system ids other ground stations chose, connected now or before.
     heard: Mutex<BTreeSet<u8>>,
 }
 
+impl Core {
+    fn encrypts(&self, local_only: bool) -> bool {
+        #[cfg(test)]
+        if self.always_encrypted.load(Ordering::Relaxed) {
+            return true;
+        }
+        !local_only
+    }
+}
+
 /// A browser's system id, its own until this is dropped.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct GivenId {
     id: u8,
     core: Arc<Core>,
 }
 
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 impl GivenId {
     /// From 254 down: not MCS's own, a vehicle's or another browser's, nor one another ground
     /// station uses while there are others. None: all are taken.
@@ -278,6 +319,9 @@ impl Relay {
                 next_client: AtomicU64::new(1),
                 epoch: AtomicU64::new(0),
                 gives: RwLock::default(),
+                folder: RwLock::default(),
+                #[cfg(test)]
+                always_encrypted: AtomicBool::default(),
                 given: Mutex::default(),
                 heard: Mutex::default(),
             }),
@@ -290,6 +334,12 @@ impl Relay {
     /// What web browser endpoints serve.
     pub fn set_page(&self, files: &'static [PageFile]) {
         self.core.gives.write().unwrap_or_else(PoisonError::into_inner).page = files;
+    }
+
+    /// Where they keep their certificate, before any opens. Without it, each time they open they have
+    /// a new one, and browsers ask again whether to trust it.
+    pub fn set_folder(&self, folder: PathBuf) {
+        *self.core.folder.write().unwrap_or_else(PoisonError::into_inner) = Some(folder);
     }
 
     /// Where their pages get a vehicle's parameter descriptions. Runs on a browser's thread, and must
@@ -372,8 +422,8 @@ impl Relay {
         let c = ep.remove_client(client).ok_or("that ground station isn't connected")?;
         if let Some(ip) = c.ip {
             ep.kicked.lock().unwrap_or_else(PoisonError::into_inner).insert(ip);
-            if let Some(p) = &ep.pairing {
-                p.forget(ip);
+            if let Some(web) = &ep.web {
+                web.forget(ip);
             }
         }
         c.close();
@@ -458,7 +508,8 @@ fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
                     running: error.is_none(),
                     error,
                     local_port: ep.local_port,
-                    pairing_code: ep.pairing.as_ref().map(Pairing::code),
+                    pairing_code: ep.web.as_ref().map(Web::code),
+                    fingerprint: ep.web.as_ref().and_then(Web::fingerprint),
                     clients: ep.clients.lock().unwrap_or_else(PoisonError::into_inner).iter().map(|c| c.status()).collect(),
                 }
             })
@@ -526,7 +577,7 @@ struct EpShared {
     /// A UDP / TCP / web server (ground stations connect to it; allowed addresses apply).
     server: bool,
     /// Of a web browser endpoint.
-    pairing: Option<Pairing>,
+    web: Option<Web>,
     /// Reader threads of TCP clients.
     client_threads: Mutex<Vec<JoinHandle<()>>>,
     core: Arc<Core>,
@@ -538,8 +589,8 @@ impl Endpoint {
         let (tx, rx) = mpsc::sync_channel(QUEUE);
         let label = config.transport.describe();
         let log_label = config.transport.describe_for_log();
-        let mut opened = Transport::open(&config.transport);
-        let pairing = match &mut opened {
+        let mut opened = Transport::open(&config.transport, &core);
+        let web = match &mut opened {
             Ok(Transport::Web(_, p)) => p.take(),
             _ => None,
         };
@@ -555,7 +606,7 @@ impl Endpoint {
             error: Mutex::new(None),
             local_port,
             server: config.transport.is_server(),
-            pairing,
+            web,
             client_threads: Mutex::default(),
             core,
         });
@@ -708,7 +759,8 @@ enum Sink {
     Udp(Arc<UdpSocket>, SocketAddr),
     Stream(Mutex<Box<dyn Write + Send>>, Option<TcpStream>),
     /// A page's WebSocket.
-    Web(Mutex<TcpStream>, TcpStream),
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Web(web::Socket),
 }
 
 struct Client {
@@ -786,13 +838,15 @@ impl Client {
         match &self.sink {
             Sink::Udp(socket, to) => socket.send_to(bytes, to).map(|_| ()),
             Sink::Stream(w, _) => w.lock().unwrap_or_else(PoisonError::into_inner).write_all(bytes),
-            Sink::Web(w, _) => w.lock().unwrap_or_else(PoisonError::into_inner).write_all(&web::mavlink_frame(bytes)),
+            Sink::Web(socket) => socket.mavlink(bytes),
         }
     }
 
     fn close(&self) {
-        if let Sink::Stream(_, Some(tcp)) | Sink::Web(_, tcp) = &self.sink {
-            let _ = tcp.shutdown(Shutdown::Both);
+        match &self.sink {
+            Sink::Stream(_, Some(tcp)) => _ = tcp.shutdown(Shutdown::Both),
+            Sink::Web(socket) => socket.close(),
+            _ => {}
         }
     }
 }
@@ -870,18 +924,16 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
 
 /// Each second, and when the link changed: what they may do now, and that this PC is still there.
 fn say_to_pages(ep: &EpShared) {
-    if ep.pairing.is_none() {
+    if ep.web.is_none() {
         return;
     }
     let clients = ep.clients.lock().unwrap_or_else(PoisonError::into_inner).clone();
     for c in clients {
-        if let (Sink::Web(w, _), Some(given)) = (&c.sink, &c.given) {
-            let said = web::said_frame(ep.said(given.id));
-            let sent = w.lock().unwrap_or_else(PoisonError::into_inner).write_all(&said);
-            if sent.is_err() {
-                c.close();
-                ep.client_left(&c);
-            }
+        if let (Sink::Web(socket), Some(given)) = (&c.sink, &c.given)
+            && socket.say(ep.said(given.id)).is_err()
+        {
+            c.close();
+            ep.client_left(&c);
         }
     }
 }
@@ -893,7 +945,7 @@ enum Transport {
     UdpClient(Arc<UdpSocket>, SocketAddr, String),
     TcpServer(TcpListener),
     Serial(Box<dyn serialport::SerialPort>, String),
-    Web(TcpListener, Option<Pairing>),
+    Web(TcpListener, Option<Web>),
 }
 
 fn bind_ip(local_only: bool) -> IpAddr {
@@ -901,7 +953,7 @@ fn bind_ip(local_only: bool) -> IpAddr {
 }
 
 impl Transport {
-    fn open(t: &RelayTransport) -> io::Result<Transport> {
+    fn open(t: &RelayTransport, core: &Core) -> io::Result<Transport> {
         Ok(match t {
             RelayTransport::UdpServer { port, local_only } => {
                 let s = UdpSocket::bind((bind_ip(*local_only), *port))?;
@@ -930,7 +982,8 @@ impl Transport {
             RelayTransport::Web { port, local_only } => {
                 let l = TcpListener::bind((bind_ip(*local_only), *port))?;
                 l.set_nonblocking(true)?;
-                Transport::Web(l, Some(Pairing::new()?))
+                let folder = core.folder.read().unwrap_or_else(PoisonError::into_inner).clone();
+                Transport::Web(l, Some(Web::open(core.encrypts(*local_only), folder.as_deref())?))
             }
         })
     }
@@ -1060,7 +1113,11 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+fn web_accept_loop(_: &Arc<EpShared>, _: &TcpListener) {}
+
 /// Browsers: each request has its thread, a page's link keeps it.
+#[cfg(not(target_arch = "wasm32"))]
 fn web_accept_loop(ep: &Arc<EpShared>, listener: &TcpListener) {
     while !ep.stopping() {
         let Ok((stream, from)) = listener.accept() else {
@@ -1086,14 +1143,17 @@ fn web_accept_loop(ep: &Arc<EpShared>, listener: &TcpListener) {
 }
 
 /// One request of a browser, or its page's link until that ends.
-fn web_connection(ep: &Arc<EpShared>, mut tcp: TcpStream, from: SocketAddr) -> io::Result<()> {
-    let Some(pairing) = &ep.pairing else { return Ok(()) };
+#[cfg(not(target_arch = "wasm32"))]
+fn web_connection(ep: &Arc<EpShared>, tcp: TcpStream, from: SocketAddr) -> io::Result<()> {
+    use web::Served;
+    let Some(web) = &ep.web else { return Ok(()) };
     tcp.set_nonblocking(false)?;
     tcp.set_nodelay(true)?;
     tcp.set_read_timeout(Some(POLL))?;
     tcp.set_write_timeout(Some(TCP_WRITE_TIMEOUT))?;
     let gives = ep.core.gives.read().unwrap_or_else(PoisonError::into_inner).clone();
-    match web::serve(&mut tcp, from, ep.local_port.unwrap_or(0), pairing, &gives, || ep.stopping())? {
+    let Some(mut wire) = web.accept(tcp, || ep.stopping())? else { return Ok(()) };
+    match web::serve(&mut wire, from, ep.local_port.unwrap_or(0), web, &gives, || ep.stopping())? {
         Served::Done => return Ok(()),
         Served::Paired => {
             ep.say(6, "a web browser was paired".into());
@@ -1106,19 +1166,19 @@ fn web_connection(ep: &Arc<EpShared>, mut tcp: TcpStream, from: SocketAddr) -> i
         Served::Link => {}
     }
     let Some(given) = GivenId::take(&ep.core) else {
-        return web::say_last(&mut tcp, Said::Full);
+        return web::say_last(&mut wire, Said::Full);
     };
     // Before anything else reaches it: the page takes this id first.
-    tcp.write_all(&web::said_frame(ep.said(given.id)))?;
-    let sink = Sink::Web(Mutex::new(tcp.try_clone()?), tcp.try_clone()?);
-    let c = ep.add_client_as(Some(given), from.to_string(), Some(from.ip()), sink, false);
+    let socket = web::Socket::of(&wire)?;
+    socket.say(ep.said(given.id))?;
+    let c = ep.add_client_as(Some(given), from.to_string(), Some(from.ip()), Sink::Web(socket), false);
     // Disconnected by the user, or the endpoint closed, since it was let in.
     if ep.stopping() || !ep.allowed(from.ip()) {
         ep.remove_client(c.id);
         c.close();
         return Ok(());
     }
-    let ended = stream_loop(ep, &c, web::Bytes::of(tcp));
+    let ended = stream_loop(ep, &c, web::Bytes::of(wire));
     c.close();
     ep.client_left(&c);
     ended

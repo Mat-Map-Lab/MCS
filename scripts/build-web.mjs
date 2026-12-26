@@ -5,7 +5,7 @@
 //   node scripts/build-web.mjs [planner] [demo] [remote] [--dev] [--no-build] [--zip]
 //
 // None named: the planner and the demo, which any web server can serve. `remote` is only for MCS to
-// serve: also gzipped, in <target folder>/web/remote-gz/, for MCS_WEB_PAGE (build.rs).
+// serve: also compressed (brotli), in <target folder>/web/remote-br/, for MCS_WEB_PAGE (build.rs).
 //
 // They go to <target folder>/web/<name>/; `--zip`: the planner and the demo also as <target folder>/package/web/
 // mcs-web-<planner | demo>-<version>.zip. `--dev`: quick to build, slow and large. Needs the Rust
@@ -93,10 +93,13 @@ for (const app of apps) {
   fs.copyFileSync(path.join(ROOT, "packaging/icons/128x128.png"), path.join(out, "icon.png"));
   for (const f of ["LICENSE", "THIRD-PARTY-NOTICES.txt"]) fs.copyFileSync(path.join(ROOT, f), path.join(out, f));
   if (app === "remote") {
-    const gz = `${out}-gz`;
-    fs.rmSync(gz, { recursive: true, force: true });
-    fs.mkdirSync(gz);
-    for (const f of fs.readdirSync(out)) fs.writeFileSync(path.join(gz, `${f}.gz`), zlib.gzipSync(fs.readFileSync(path.join(out, f)), { level: has("--dev") ? 1 : 9 }));
+    const br = `${out}-br`;
+    fs.rmSync(br, { recursive: true, force: true });
+    fs.mkdirSync(br);
+    const { BROTLI_PARAM_QUALITY: QUALITY, BROTLI_PARAM_LGWIN: WINDOW } = zlib.constants;
+    // 11 takes most of a minute, and makes it a third smaller than gzip does.
+    const params = { [QUALITY]: has("--dev") ? 1 : 11, [WINDOW]: 24 };
+    for (const f of fs.readdirSync(out)) fs.writeFileSync(path.join(br, `${f}.br`), zlib.brotliCompressSync(fs.readFileSync(path.join(out, f)), { params }));
   } else if (has("--zip")) {
     const to = path.join(meta.target_directory, "package/web", `mcs-web-${app}-${version}.zip`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
