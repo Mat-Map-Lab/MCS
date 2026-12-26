@@ -10,7 +10,7 @@ struct Scene {
     zenith: vec4f,
     // half size (px), z0, the horizon above the middle (half heights)
     misc: vec4f,
-    // on or off: fog, grid; the contours' interval (m; 0 none); colors by height
+    // unused; grid on or off; the contours' interval (m; 0 none); colors by height
     look: vec4f,
     // lowest and highest ground (m); physical px per point
     relief: vec4f,
@@ -202,9 +202,8 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
         color = mix(color, vec3f(1.0), lines.y);
     }
     let d = distance(in.world, scene.eye.xyz) / scene.edge.w;
-    // Without fog only the far end of the plane goes over into the sky.
-    let fog = mix(smoothstep(0.7, 0.97, d), smoothstep(0.03, 0.5, d), scene.look.x);
-    return vec4f(mix(color, scene.horizon.rgb, fog), 1.0);
+    // The far end of the plane goes over into the sky.
+    return vec4f(mix(color, scene.horizon.rgb, smoothstep(0.7, 0.97, d)), 1.0);
 }
 
 struct SkyOut {

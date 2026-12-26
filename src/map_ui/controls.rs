@@ -408,10 +408,6 @@ impl MapView {
                 keys.exaggeration.set(&now);
             }
         });
-        let mut fog = keys.fog.get();
-        if layers::switch(ui, &mut fog, "Fog", Swatch::Blank, "Haze toward the horizon").changed() {
-            keys.fog.set(&fog);
-        }
         layers::GRID.ui(ui, hidden);
         let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
         let label = step.map_or("Contours".into(), |s| format!("Contours ({s})"));

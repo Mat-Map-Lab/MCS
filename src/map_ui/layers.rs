@@ -18,7 +18,6 @@ const LENGTHS: [usize; 8] = [50, 200, 500, 1000, 2000, 5000, 10_000, 20_000];
 pub const HIDDEN_3D: Key<Vec<String>> = Key::new("map3d.hidden", Vec::new);
 pub const EXAGGERATION: Key<f64> = Key::new("map3d.exaggeration", || 3.0);
 pub const EXAGGERATIONS: [f64; 5] = [1.0, 1.5, 2.0, 3.0, 5.0];
-pub const FOG: Key<bool> = Key::new("map3d.fog", || false);
 /// What covers the terrain: "elevation" (colors by height) or "map".
 pub const GROUND: Key<String> = Key::new("map3d.ground", || "elevation".into());
 pub const EXPECTED: Key<bool> = Key::new("map3d.expectedPath", || false);
