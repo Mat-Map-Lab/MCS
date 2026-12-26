@@ -7,6 +7,7 @@ extern crate mcs_web_std as std;
 
 pub mod cache;
 pub mod camera;
+pub mod globe;
 pub mod gpu;
 pub mod heights;
 pub mod line;

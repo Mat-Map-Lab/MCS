@@ -7,6 +7,8 @@ struct TileView {
     relief_opacity: f32,
     // WebGL2 takes only multiples of 16 bytes
     pad: vec2f,
+    // of a globe (globe.wgsl)
+    globe: vec4f,
 }
 @group(0) @binding(0) var<uniform> view: TileView;
 @group(0) @binding(1) var tiles: texture_2d_array<f32>;
@@ -85,6 +87,7 @@ struct LineView {
     // px per line unit
     scale: f32,
     half_width: f32,
+    globe: vec4f,
 }
 @group(0) @binding(0) var<uniform> line: LineView;
 

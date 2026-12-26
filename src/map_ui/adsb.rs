@@ -343,7 +343,7 @@ pub fn paint(
     list: &[AdsbAircraft],
     vehicle: Option<&VehicleState>,
     pointer: Option<Pos2>,
-    place: impl Fn(f64, f64) -> Pos2,
+    place: impl Fn(f64, f64) -> Option<(Pos2, f32)>,
 ) -> Option<(Pos2, String)> {
     if list.is_empty() {
         return None;
@@ -352,12 +352,12 @@ pub fn paint(
     let u = units::of(p.ctx());
     let colors = d.colors();
     let half = ICON * d.size.clamp(*SIZES.start(), *SIZES.end()) / 2.0;
-    let mut shown: Vec<(Shown<'_>, Pos2)> = filter(list, vehicle, &d)
+    let mut shown: Vec<(Shown<'_>, Pos2, f32)> = filter(list, vehicle, &d)
         .into_iter()
         .take(MOST)
-        .map(|s| {
-            let at = place(s.a.lat, s.a.lon);
-            (s, at)
+        .filter_map(|s| {
+            let (at, north) = place(s.a.lat, s.a.lon)?;
+            Some((s, at, north))
         })
         .filter(|s| super::seen(rect, s.1, half + 40.0))
         .collect();
@@ -366,17 +366,17 @@ pub fn paint(
     let hovered = near.filter(|n| n.1 <= half).min_by(|a, b| a.1.total_cmp(&b.1)).map(|n| n.0);
     // The nearest over the others, the one pointed at over all.
     let hovered = hovered.map(|i| shown.remove(i));
-    for (s, at) in shown.iter().rev().chain(&hovered) {
+    for (s, at, north) in shown.iter().rev().chain(&hovered) {
         let fade = if s.a.age > STALE_S { 0.45 } else { 1.0 };
         let color = if s.alert { colors[1] } else { colors[0] };
-        icon(p, *at, &d, s.a.category, s.a.heading.unwrap_or(0.0), color.gamma_multiply(fade));
+        icon(p, *at, &d, s.a.category, s.a.heading.unwrap_or(0.0) + *north, color.gamma_multiply(fade));
         let mut top = at.y + half + 1.0;
         for line in label(s.a, &d, &u).lines() {
             vehicles::label(p, pos2(at.x, top), line, 11.0);
             top += 14.0;
         }
     }
-    hovered.map(|(s, at)| (at, details(&s, &u)))
+    hovered.map(|(s, at, _)| (at, details(&s, &u)))
 }
 
 /// The box beside an aircraft: at its left near the map's right edge.

@@ -49,9 +49,16 @@ pub struct View {
 }
 
 impl View {
-    pub fn screen(&self, w: [f64; 2]) -> Pos2 {
+    /// None: on the far side of the globe.
+    pub fn screen(&self, w: [f64; 2]) -> Option<Pos2> {
         let [x, y] = self.camera.to_px(w);
-        self.rect.center() + egui::vec2((x / self.ppp) as f32, (y / self.ppp) as f32)
+        let at = self.rect.center() + egui::vec2((x / self.ppp) as f32, (y / self.ppp) as f32);
+        self.camera.sees(w).then_some(at)
+    }
+
+    /// The same, and which way north is there: degrees clockwise from up.
+    pub fn screen_north(&self, w: [f64; 2]) -> Option<(Pos2, f32)> {
+        Some((self.screen(w)?, self.camera.north(w) as f32))
     }
 
     pub fn from_center(&self, p: Pos2) -> [f64; 2] {
@@ -59,9 +66,10 @@ impl View {
         [f64::from(d.x) * self.ppp, f64::from(d.y) * self.ppp]
     }
 
-    pub fn lat_lon(&self, p: Pos2) -> (f64, f64) {
-        let [x, y] = self.camera.from_px(self.from_center(p));
-        lat_lon([x.rem_euclid(1.0), y.clamp(0.0, 1.0)])
+    /// None: beside the globe.
+    pub fn ground(&self, p: Pos2) -> Option<LatLon> {
+        let [x, y] = self.camera.ground(self.from_center(p))?;
+        Some(lat_lon([x.rem_euclid(1.0), y.clamp(0.0, 1.0)]))
     }
 }
 
@@ -69,9 +77,9 @@ impl View {
 #[derive(Clone, Copy)]
 pub struct Space<'a> {
     pub rect: Rect,
-    /// Where a world point at an altitude (m AMSL) is; None: behind the 3D camera.
+    /// Where a world point at an altitude (m AMSL) is; None: behind the 3D camera, or the globe.
     pub screen: &'a dyn Fn([f64; 2], f64) -> Option<Pos2>,
-    /// The ground at a place on the screen; None: the sky.
+    /// The ground at a place on the screen; None: the sky, or beside the globe.
     pub ground: &'a dyn Fn(Pos2) -> Option<LatLon>,
 }
 
@@ -798,7 +806,7 @@ impl MissionLayer {
         }
     }
 
-    /// The numbered markers, for `MarkerSet::paint`. In 2D they are set again only when what they
+    /// The numbered markers, for `MarkerSet::paint`. On a flat map they are set again only when what they
     /// show or the zoom changes (which decides what is a dot).
     pub fn markers(&mut self, plan: &Plan, s: &Shown<'_>, view: &View, flat: bool) -> &mut MarkerSet {
         let of = (
@@ -823,9 +831,9 @@ impl MissionLayer {
         &mut self.set
     }
 
-    /// The areas: under the lines.
-    pub fn under(&self, painter: &Painter, space: &Space<'_>) {
-        self.layers.iter().for_each(|l| l.under(painter, space.screen));
+    /// The areas: under the lines. `flat`: neither in 3D nor on a globe.
+    pub fn under(&self, painter: &Painter, space: &Space<'_>, flat: bool) {
+        self.layers.iter().for_each(|l| l.under(painter, space.screen, flat));
     }
 
     /// Antenna LOS's lines from the ground stations. `flat`: in 2D; `aircraft`: where the vehicle is drawn.

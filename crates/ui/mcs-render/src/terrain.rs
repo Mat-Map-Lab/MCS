@@ -75,6 +75,7 @@ impl Orbit {
             x: self.pivot[0],
             y: self.pivot[1],
             zoom: zoom.clamp(crate::camera::MIN_ZOOM, crate::camera::MAX_ZOOM),
+            globe: false,
         }
     }
 

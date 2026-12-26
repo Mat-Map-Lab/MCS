@@ -72,7 +72,9 @@ CI and packages are worked on beside it, see "Release".
 | 2D: a loiter's exit tangent is part of the path, not an orange dashed line | Done | `extraLines.ts`, `tangents.ts`, #302 |
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
-from the opposite one.
+from the opposite one; **Globe** in Layers (off at first) shows the 2D map as a globe when zoomed out
+(`crates/ui/mcs-render/src/{globe.rs,globe.wgsl}`, `Camera::round`). Not tried: in a browser, or with a
+real vehicle; the user guide doesn't have it yet.
 
 ## Review and Simulate
 

@@ -91,7 +91,7 @@ impl Bench {
             ..Default::default()
         };
         let mut out = self.ctx.run_ui(input, |ui| {
-            self.layer.under(ui.painter(), &project);
+            self.layer.under(ui.painter(), &project, heights.is_none());
             self.layer.over(ui.painter(), &project);
         });
         out.textures_delta.clear();

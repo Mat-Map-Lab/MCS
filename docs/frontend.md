@@ -69,4 +69,4 @@ made-up JPEG tiles that take 20 ms each to arrive. Still / Pan (800 px/s) / Zoom
 
 ## Missing
 
-The survey kinds above, the Mission Graph panel, the plan kept between runs, ADS-B traffic, a globe. egui has no right-to-left text yet (Hebrew).
+The survey kinds above, the Mission Graph panel, the plan kept between runs, ADS-B traffic. egui has no right-to-left text yet (Hebrew).

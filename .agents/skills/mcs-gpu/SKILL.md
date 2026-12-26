@@ -22,6 +22,10 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
   uniform offsets are multiples of 256; limits come from `gpu::device_limits`. A line set drawn with
   a first instance other than 0 isn't tried there yet.
 - Egui paints what is small and changes each frame (labels, vehicles): `Painter` over the map.
+- **The globe is the 2D map** (`Camera::round`, `globe.rs`, `globe.wgsl`): seen from far away, north up,
+  flat again from zoom 14 on. It has pipelines of its own, made when first drawn. Places go through
+  `View::screen` and `View::ground`, which are None on its far side and beside it; never add up px from
+  `Camera::scale`. North is up only in its middle: `View::screen_north`.
 - Tiles are 256 px in the atlas; a larger source is scaled down.
 - Zoom is the tile level: MapLibre's zoom (the earlier app, saved views) + 1.
 - Loading is behind `TileSource` and `HeightSource`, off the UI thread; the wanted list is replaced each

@@ -145,19 +145,26 @@ impl Layer {
         }
     }
 
-    fn pin_at(&self, p: Pos2, place: impl Fn(f64, f64) -> Pos2) -> Option<(&Pin, Pos2)> {
-        let pins = self.pins.iter().rev().map(|pin| (pin, place(pin.at.0, pin.at.1)));
+    fn pin_at(&self, p: Pos2, place: impl Fn(f64, f64) -> Option<Pos2>) -> Option<(&Pin, Pos2)> {
+        let pins = self.pins.iter().rev().filter_map(|pin| Some((pin, place(pin.at.0, pin.at.1)?)));
         pins.into_iter().find(|(_, at)| area(*at).contains(p))
     }
 
     /// Whether a drag from there moves a marker.
-    pub fn grabs(&self, response: &Response, place: impl Fn(f64, f64) -> Pos2) -> bool {
+    pub fn grabs(&self, response: &Response, place: impl Fn(f64, f64) -> Option<Pos2>) -> bool {
         let at = response.hover_pos().filter(|_| !self.pins.is_empty());
         at.is_some_and(|p| self.pin_at(p, place).is_some_and(|(pin, _)| pin.draggable))
     }
 
     /// Drag a marker. True while one is held.
-    pub fn input(&self, ui: &Ui, response: &Response, held: &mut Option<Held>, place: impl Fn(f64, f64) -> Pos2, ground: impl Fn(Pos2) -> (f64, f64)) -> bool {
+    pub fn input(
+        &self,
+        ui: &Ui,
+        response: &Response,
+        held: &mut Option<Held>,
+        place: impl Fn(f64, f64) -> Option<Pos2>,
+        ground: impl Fn(Pos2) -> Option<(f64, f64)>,
+    ) -> bool {
         if self.pins.is_empty() {
             *held = None;
             return false;
@@ -173,8 +180,7 @@ impl Layer {
                 h.3 = p + h.2;
             }
             if response.drag_stopped() {
-                let (lat, lon) = ground(h.3);
-                if let Some(d) = &self.drawings {
+                if let (Some(d), Some((lat, lon))) = (&self.drawings, ground(h.3)) {
                     d.marker_moved(&h.0, &h.1, lat, lon);
                 }
                 *held = None;
@@ -193,14 +199,25 @@ impl Layer {
         false
     }
 
-    /// The areas: under the lines.
-    pub fn under(&self, painter: &Painter, screen: impl Fn([f64; 2]) -> Pos2) {
+    /// The areas: under the lines. `flat`: not on a globe.
+    pub fn under(&self, painter: &Painter, flat: bool, screen: impl Fn([f64; 2]) -> Option<Pos2>) {
         for a in &self.areas {
             let Some(first) = a.triangles.first().map(|t| t[0]) else { continue };
-            // From one corner: each on its own would go the short way round the world.
-            let from = screen(first);
-            let scale = f64::from(screen([first[0], first[1] + 0.01]).y - from.y) / 0.01;
             let mut mesh = Mesh::default();
+            if !flat {
+                for t in a.triangles.iter().filter_map(|t| Some([screen(t[0])?, screen(t[1])?, screen(t[2])?])) {
+                    let i = mesh.vertices.len() as u32;
+                    t.into_iter().for_each(|p| mesh.colored_vertex(p, a.color));
+                    mesh.add_triangle(i, i + 1, i + 2);
+                }
+                painter.add(Shape::mesh(mesh));
+                continue;
+            }
+            // From one corner: each on its own would go the short way round the world.
+            let (Some(from), Some(below)) = (screen(first), screen([first[0], first[1] + 0.01])) else {
+                continue;
+            };
+            let scale = f64::from(below.y - from.y) / 0.01;
             for (i, t) in a.triangles.iter().enumerate() {
                 for q in t {
                     let d = [q[0] - first[0], q[1] - first[1]].map(|d| (d * scale) as f32);
@@ -214,19 +231,18 @@ impl Layer {
     }
 
     /// Points and markers: over the lines.
-    pub fn over(&self, painter: &Painter, rect: Rect, held: Option<&Held>, screen: impl Fn([f64; 2]) -> Pos2) {
+    pub fn over(&self, painter: &Painter, rect: Rect, held: Option<&Held>, screen: impl Fn([f64; 2]) -> Option<Pos2>) {
         let black = Color32::from_black_alpha(153);
         for (at, color) in &self.dots {
-            let p = screen(*at);
-            if seen(rect, p, 6.0) {
+            if let Some(p) = screen(*at).filter(|p| seen(rect, *p, 6.0)) {
                 painter.circle(p, 5.0, *color, Stroke::new(1.0, black));
             }
         }
         let accent = theme::of(painter.ctx()).accent;
         for pin in &self.pins {
             let own = held.filter(|h| (&h.0, &h.1) == (&pin.plugin, &pin.key));
-            let p = own.map_or_else(|| screen(world(pin.at.0, pin.at.1)), |h| h.3);
-            if seen(rect, p, 60.0) {
+            let p = own.map_or_else(|| screen(world(pin.at.0, pin.at.1)), |h| Some(h.3));
+            if let Some(p) = p.filter(|p| seen(rect, *p, 60.0)) {
                 guided::pin(painter, p, PIN.x, accent, black);
                 if !pin.label.is_empty() {
                     vehicles::label(painter, p + vec2(0.0, 2.0), &pin.label, 11.0);
