@@ -31,8 +31,9 @@ fn heartbeat() -> MavMessage {
     })
 }
 
-/// Vehicle side: stores the MISSION_ITEM_INTs it is sent (per list) and serves them back.
-fn run_fake_vehicle(port: u16, lists: Lists) {
+/// Vehicle side: stores the MISSION_ITEM_INTs it is sent (per list) and serves them back. `shared`:
+/// it answers another ground station (254) too, each time just before MCS.
+fn run_fake_vehicle(port: u16, lists: Lists, shared: bool) {
     let conn = Arc::new(fake_vehicle(port));
     let h = MavHeader {
         system_id: SYSID as u32,
@@ -58,6 +59,9 @@ fn run_fake_vehicle(port: u16, lists: Lists) {
             let reply = |m: MavMessage| {
                 let _ = conn.send(&h, &m);
             };
+            if shared {
+                answer_another(&reply, &msg);
+            }
             match msg {
                 // --- download
                 MavMessage::MISSION_REQUEST_LIST(r) => reply(MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
@@ -73,7 +77,11 @@ fn run_fake_vehicle(port: u16, lists: Lists) {
                         continue;
                     }
                     if let Some(item) = lists.lock().unwrap().get(&(r.mission_type as u8)).and_then(|l| l.get(r.seq as usize)) {
-                        reply(MavMessage::MISSION_ITEM_INT(item.clone()));
+                        reply(MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+                            target_system: 255,
+                            target_component: 190,
+                            ..item.clone()
+                        }));
                     }
                 }
                 // --- upload
@@ -115,6 +123,41 @@ fn run_fake_vehicle(port: u16, lists: Lists) {
     });
 }
 
+/// What could pass for the answer to MCS's `msg`, but is for ground station 254.
+fn answer_another(reply: &dyn Fn(MavMessage), msg: &MavMessage) {
+    let ack = |mavtype, mission_type| {
+        MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
+            target_system: 254,
+            target_component: 190,
+            mavtype,
+            mission_type,
+            ..Default::default()
+        })
+    };
+    match msg {
+        MavMessage::MISSION_REQUEST_LIST(r) => reply(MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
+            count: 1,
+            target_system: 254,
+            target_component: 190,
+            mission_type: r.mission_type,
+            ..Default::default()
+        })),
+        MavMessage::MISSION_REQUEST_INT(r) => reply(MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+            seq: r.seq,
+            x: 10_000_000,
+            target_system: 254,
+            target_component: 190,
+            mission_type: r.mission_type,
+            ..Default::default()
+        })),
+        // Its Fly To Here was taken.
+        MavMessage::MISSION_COUNT(c) => reply(ack(MavMissionResult::MAV_MISSION_ACCEPTED, c.mission_type)),
+        // Its own upload was refused.
+        MavMessage::MISSION_ITEM_INT(i) => reply(ack(MavMissionResult::MAV_MISSION_DENIED, i.mission_type)),
+        _ => {}
+    }
+}
+
 fn wp(lat: f64, lon: f64, alt: f64) -> MissionItem {
     MissionItem {
         command: 16,
@@ -131,12 +174,33 @@ fn wp(lat: f64, lon: f64, alt: f64) -> MissionItem {
 }
 
 fn setup() -> (Hub, Lists) {
+    setup_shared(false)
+}
+
+fn setup_shared(shared: bool) -> (Hub, Lists) {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let lists: Lists = Arc::new(Mutex::new(HashMap::new()));
-    run_fake_vehicle(port, lists.clone());
+    run_fake_vehicle(port, lists.clone(), shared);
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
     (hub, lists)
+}
+
+#[test]
+fn answers_to_another_ground_station_are_not_taken_for_ours() {
+    let (hub, lists) = setup_shared(true);
+    let mission = Mission {
+        home: Some(MissionItem::home(-35.363, 149.165, 584.0)),
+        items: vec![wp(-35.359, 149.164, 100.0), wp(-35.361, 149.170, 100.0), wp(-35.365, 149.172, 90.0)],
+    };
+    for upload in [mission::upload, mission::upload_fast] {
+        lists.lock().unwrap().clear();
+        upload(&hub, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
+        let stored = lists.lock().unwrap()[&(MavMissionType::MAV_MISSION_TYPE_MISSION as u8)].len();
+        assert_eq!(stored, 4, "written means that the vehicle has all of it");
+    }
+    let back = mission::download(&hub, SYSID, MissionKind::Mission, &|_, _| {}).unwrap();
+    assert_eq!(back, mission);
 }
 
 #[test]
@@ -274,7 +338,7 @@ fn a_recorded_session_plays_back() {
     hub.set_log_dir(Some(dir.clone()));
     let port = listen(&hub);
     let lists: Lists = Arc::new(Mutex::new(HashMap::new()));
-    run_fake_vehicle(port, lists);
+    run_fake_vehicle(port, lists, false);
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
     let recording = hub.recording().expect("recording");
     assert_eq!(recording.parent(), Some(dir.as_path()));
