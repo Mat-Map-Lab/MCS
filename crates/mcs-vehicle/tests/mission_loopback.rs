@@ -555,3 +555,26 @@ fn an_upload_the_vehicle_never_takes_ends_with_an_error() {
     let err = mission::upload_fast(&hub, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap_err();
     assert!(err.contains("stalled at item 2"), "{err}");
 }
+
+#[test]
+fn an_upload_never_goes_on_with_another_links_vehicle() {
+    let (hub, first) = setup();
+    let second: Lists = Arc::default();
+    let mission = Mission {
+        home: None,
+        items: (0..6).map(|i| wp(47.0 + f64::from(i) * 0.01, 8.0, 50.0)).collect(),
+    };
+    // Midway, a vehicle with the same system id on another link.
+    let result = mission::upload(&hub, SYSID, MissionKind::Mission, &mission, &|sent, _| {
+        if sent == 3 && second.lock().unwrap().is_empty() {
+            run_fake_vehicle(listen(&hub), second.clone());
+            assert!(
+                wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()),
+                "second vehicle not found"
+            );
+        }
+    });
+    assert_eq!(result, Err("the link changed".into()));
+    assert!(second.lock().unwrap().is_empty(), "the second vehicle was sent something");
+    assert!(first.lock().unwrap()[&0].len() < mission.items.len());
+}

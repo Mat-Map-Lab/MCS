@@ -1253,6 +1253,46 @@ fn a_page_learns_that_the_vehicles_link_changed_and_that_mcs_is_there() {
     assert!(wait_until(|| p.next().is_none()), "the endpoint closed");
 }
 
+#[test]
+fn a_page_never_gets_the_old_links_telemetry_after_the_new_links_epoch() {
+    let (relay, _, _) = relay();
+    let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    let cookie = pair(&relay, port);
+    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    let Some(Said::Station { epoch: first, .. }) = p.said() else {
+        panic!("no station")
+    };
+    assert!(wait_until(|| relay.status().endpoints[0].clients.len() == 1));
+    let from = |system_id| MavHeader {
+        system_id,
+        ..vehicle_header(0)
+    };
+    // More than the writer sends at once: some still wait when the link changes.
+    for _ in 0..1500 {
+        relay.from_vehicle(&from(1), &gcs_heartbeat());
+    }
+    relay.clear();
+    relay.from_vehicle(&from(2), &gcs_heartbeat());
+    let mut now = first;
+    loop {
+        match p.next() {
+            Some((1, text)) => {
+                if let Ok(Said::Station { epoch, .. }) = serde_json::from_slice(&text) {
+                    now = epoch;
+                }
+            }
+            Some((2, bytes)) => {
+                let (h, _) = MavlinkReader::new(bytes.as_slice()).read_any_message::<MavMessage>().unwrap();
+                assert_eq!(h.system_id == 2, now != first, "system {} in epoch {now}", h.system_id);
+                if h.system_id == 2 {
+                    break;
+                }
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
 fn wait_until_for(time: Duration, mut f: impl FnMut() -> bool) -> bool {
     let end = Instant::now() + time;
     while Instant::now() < end {

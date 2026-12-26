@@ -1341,7 +1341,9 @@ impl Hub {
     /// [`Hub::command_long_ack`], sent a second time only when `resend`.
     async fn command_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration, resend: bool) -> Result<String, String> {
         let (compid, _) = self.component_target(sysid, None)?;
-        let sub = self.subscribe(move |h, m| u32::from(h.system_id) == u32::from(sysid) && matches!(m, MavMessage::COMMAND_ACK(a) if a.command == cmd));
+        let sub = self.subscribe(move |h, m| {
+            u32::from(h.system_id) == u32::from(sysid) && matches!(m, MavMessage::COMMAND_ACK(a) if a.command == cmd) && crate::mission::is_for_us(m)
+        });
         let start = Instant::now();
         let mut msg = command_long_msg(sysid, compid, cmd, p);
         self.send(&msg)?;

@@ -99,7 +99,11 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, mut lists: BTreeMa
                 ..Default::default()
             }),
             MavMessage::MISSION_REQUEST_INT(r) => match lists.get(&(r.mission_type as u8)).and_then(|l| l.get(usize::from(r.seq))) {
-                Some(i) => MavMessage::MISSION_ITEM_INT(i.clone()),
+                Some(i) => MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+                    target_system,
+                    target_component,
+                    ..i.clone()
+                }),
                 None => continue,
             },
             MavMessage::MISSION_CLEAR_ALL(c) => {

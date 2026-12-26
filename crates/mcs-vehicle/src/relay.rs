@@ -289,10 +289,19 @@ impl Relay {
     /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
     /// Runs on the link's reader thread: a cache update and queue pushes only.
     pub fn from_vehicle(&self, h: &MavHeader, m: &MavMessage) {
-        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).vehicle_side(h, m);
+        let epoch = {
+            let mut cache = self.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
+            cache.vehicle_side(h, m);
+            self.core.epoch.load(Ordering::SeqCst) // changes under this lock
+        };
         let outs = self.outs.read().unwrap_or_else(PoisonError::into_inner);
         for out in outs.iter() {
-            let _ = out.try_send(Out::All(*h, m.clone())); // full: dropped (telemetry comes again)
+            // Full: dropped (telemetry comes again).
+            let _ = out.try_send(Out::All {
+                epoch,
+                header: *h,
+                msg: m.clone(),
+            });
         }
     }
 
@@ -319,7 +328,7 @@ impl Relay {
             .insert((sysid, compid), table);
     }
 
-    /// The link closed: what was heard on it no longer describes a vehicle, and answers still
+    /// The link closed: what was heard on it no longer describes a vehicle, and messages still
     /// queued from it are dropped.
     pub fn clear(&self) {
         let mut cache = self.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
@@ -461,8 +470,8 @@ impl Settings {
 }
 
 enum Out {
-    /// From the vehicle, to every client.
-    All(MavHeader, MavMessage),
+    /// From the vehicle, to every client, heard during link `epoch`: dropped once the link changed.
+    All { epoch: u64, header: MavHeader, msg: MavMessage },
     /// Made by MCS for one client (an answer, a refusal, a notice), during link `epoch`:
     /// dropped once the link changed.
     To {
@@ -766,17 +775,25 @@ impl Client {
 
 fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
     let mut last_prune = Instant::now();
+    let mut told = ep.core.epoch.load(Ordering::SeqCst);
     while !ep.stopping() {
         match rx.recv_timeout(POLL) {
             Ok(out) => {
-                // An answer made for the link before: its vehicle may not be this one.
-                if matches!(&out, Out::To { epoch, .. } if *epoch != ep.core.epoch.load(Ordering::SeqCst)) {
+                // Pages hear of another link before anything that was heard on it.
+                let now = ep.core.epoch.load(Ordering::SeqCst);
+                if now != told {
+                    told = now;
+                    say_to_pages(ep);
+                }
+                // Of the link before: its vehicle may not be this one.
+                let (Out::All { epoch, .. } | Out::To { epoch, .. }) = &out;
+                if *epoch != ep.core.epoch.load(Ordering::SeqCst) {
                     continue;
                 }
                 let clients = ep.clients.lock().unwrap_or_else(PoisonError::into_inner).clone();
                 for c in clients {
                     let bytes = match &out {
-                        Out::All(h, m) => c.frame(h, m, false),
+                        Out::All { header, msg, .. } => c.frame(header, msg, false),
                         Out::To { client, header, msg, .. } if *client == c.id => c.frame(header, msg, true),
                         Out::To { .. } => continue,
                     };
@@ -827,7 +844,7 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
     }
 }
 
-/// Each second: what they may do now, and that this PC is still there.
+/// Each second, and when the link changed: what they may do now, and that this PC is still there.
 fn say_to_pages(ep: &EpShared) {
     if ep.pairing.is_none() {
         return;

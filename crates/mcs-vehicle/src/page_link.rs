@@ -111,6 +111,13 @@ mod page {
         }
     }
 
+    fn epoch_of(said: Option<Said>) -> Option<u64> {
+        match said {
+            Some(Said::Station { epoch, .. }) => Some(epoch),
+            _ => None,
+        }
+    }
+
     fn open() -> Option<Socket> {
         let host = web_sys::window()?.location().host().ok()?;
         let ws = WebSocket::new(&format!("ws://{host}/link")).ok()?;
@@ -119,7 +126,11 @@ mod page {
             LINK.with_borrow_mut(|l| {
                 l.heard = Some(Instant::now());
                 if let Some(text) = e.data().as_string() {
-                    l.said = serde_json::from_str(&text).ok().or(l.said);
+                    let said = serde_json::from_str(&text).ok().or(l.said);
+                    if epoch_of(said) != epoch_of(l.said) {
+                        l.queue.clear(); // heard on the link before, maybe from another vehicle
+                    }
+                    l.said = said;
                 } else if let Ok(b) = e.data().dyn_into::<js_sys::ArrayBuffer>() {
                     let bytes = js_sys::Uint8Array::new(&b).to_vec();
                     let mut reader = MavlinkReader::new(bytes.as_slice());

@@ -61,8 +61,9 @@ if (!has("--no-build")) {
     // not a git checkout: "commit unknown"
   }
   run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
+    // MCS_WEB_PAGE is for the program that serves the page: the page itself holds none.
     // With debug info the program is 1 GB, and wasm-bindgen takes 16 GB of memory for it.
-    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }) },
+    env: { ...process.env, MCS_WEB_PAGE: "", ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }) },
   });
 }
 const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");
