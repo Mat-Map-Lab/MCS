@@ -41,7 +41,7 @@ roll**, **Altitude and target** or **Battery sag: voltage, current, throttle**.
 
 To pick values yourself:
 
-1. Press **＋ Values**.
+1. Press **+ Values**.
 2. Type part of a name in **Find a source…**.
 3. Click a value to add it, and click it again to remove it.
 4. Press **Done**.
@@ -57,7 +57,7 @@ If a Lua script sends a value by name, type that name exactly in **Named value�
 
 - Time runs from left to right, with now at the right edge. The numbers above each graph are the latest values.
 - Point at a graph to read every value at that moment.
-- **Pause** holds the graph still. Recording goes on behind it.
+- **⏸ Pause** holds the graph still. Recording goes on behind it.
 - The time menu goes from 10 seconds to 10 minutes. The last 10 minutes are kept.
 - The vertical scale fits itself to the data. A line that looks wild may be moving very little, so read the
   numbers at the side.
@@ -140,8 +140,12 @@ This one graphs the plan, not the flight. Use it before you press **Write**.
 | **Turn at each waypoint**     | Sharp turns, which a plane flies wide.                                    |
 
 The numbers along the top are waypoints. Point at the graph to read it and light up that leg on the Mission Map,
-or click to select the nearest waypoint. The clearance distance is 30 m unless you change it in SETTINGS >
-**General**.
+or click to select the nearest waypoint. The mouse wheel zooms in; then drag sideways to move along, and
+double-click to see the whole route again. The clearance distance is 30 m unless you change
+**Terrain caution distance** in SETTINGS > **General**.
+
+On **Height above terrain** and **Altitude and terrain**, you can drag a waypoint up or down to change its
+altitude in the plan.
 
 ::: warning
 The graph uses stored terrain data and draws the planned path. Trees, buildings, towers and wires can be missing

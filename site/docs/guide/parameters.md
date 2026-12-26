@@ -35,6 +35,7 @@ at the top right, then press **⟳ Refresh Params**. Descriptions are only avail
 - Tick **Non-default** for values that differ from the firmware's default. This needs a list read over
   MAVFTP, which MCS tries first.
 - Click ☆ on a row to make it a favorite. Favorites come first in the list, and **★** shows only them.
+- **★ Favorites** and your own [groups](#param-groups) are at the top of the tree. Click one to see only its parameters.
 
 The search and the filters work inside the prefix you picked. If a parameter doesn't appear, click
 **All** and clear the filters.
@@ -44,8 +45,8 @@ The search and the filters work inside the prefix you picked. If a parameter doe
 Select a parameter to see its full description, units, range and default at the bottom of the page.
 **Reboot required** there means the change takes effect after the autopilot restarts.
 
-The descriptions come from ArduPilot's documentation for your firmware version. The text at the right
-of the status line says which version is shown. If ArduPilot has none for your exact version, MCS uses
+The descriptions come from ArduPilot's documentation for your firmware version. **Parameter dictionary**,
+at the right of the status line, says which version is shown. If ArduPilot has none for your exact version, MCS uses
 the closest one. They are downloaded when first needed; to have them in the field, get them in
 advance in SETTINGS > **Online services** > **Parameter dictionaries**. PX4 parameters have no
 descriptions in MCS.
@@ -121,7 +122,7 @@ tuning. Use **Compare Params** and take only what you mean to change.
 
 Keep parameters you often change together in a group of your own, on VEHICLE > **Param Groups**.
 
-1. Double-click a tab, or press **✎**, to name the group. **＋ New group** adds another, up to 20.
+1. Double-click a tab, or press **✎**, to name the group. **+ New group** adds another, up to 20.
 2. In any parameter list, right-click a parameter and choose **Add to** your group.
 3. Open **Param Groups** to edit them side by side.
 

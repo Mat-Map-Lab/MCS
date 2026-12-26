@@ -23,13 +23,14 @@ Field in Chicago when the page opens. Everything it reports is made up.
   what you write. **Load** and **Save** plan files as in the
   [web planner](/guide/web-planner).
 - **[VEHICLE](/guide/parameters):** read the plane's parameters (a few dozen, with descriptions), change them, and
-  see the setup pages.
+  see the setup pages that work without real hardware.
 - **[SIMULATE](/guide/simulator):** the same screen as in the desktop app, running the demo plane instead of
   ArduPilot's simulator. Pick a start position on the map, a heading and a speed-up, and
   **Restart**: the plane is on the ground there, disarmed. Arm it in Auto and it takes off and
   flies its mission. **Reset parameters** also clears its mission, fence and rally points.
   Plane only: the other vehicles need the desktop app.
-- **[SETTINGS](/guide/settings):** the HUD and Actions tab editors, profiles, units and theme.
+- **[SETTINGS](/guide/settings):** the HUD and Actions tab editors, confirmations, ADS-B traffic, profiles,
+  units and theme.
 
 The simulation is simple kinematics, not a flight model, so don't judge a mission's flying by
 it: for that, use ArduPilot's own simulator (SITL) on the **SIMULATE** screen of the
@@ -40,12 +41,9 @@ Your layouts and settings stay in this browser. The map and terrain providers se
 ## What needs the desktop app
 
 A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, motor test,
-DroneCAN, MAVFTP, flight log review, telemetry logs, spoken alerts, a joystick, the GCS relay,
-online services, video, buttons and switches, logic functions, plugins, Google and Bing maps, weather
-radar and the terrain overlay. The demo still lists them, so you can see what the desktop app has:
-**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, RTK / GPS Inject, Video streams, Online services and Plugins,
-**VEHICLE** shows DroneCAN / UAVCAN, MAVFTP, Install Firmware, the calibration pages and Motor Test, **REVIEW**
-is in the top menu, **SETTINGS › General** names the desktop app's other settings, the add-panel
-menu lists the Log Playback, Log Graph, Log Parameters, Log Messages, Link Stats, Video, Logic Controls, Joystick and MAVLink Inspector panels, and the
-map menus list Google and Bing (and Hybrid), IEM and NOAA radar and the Terrain overlay. Each is
-marked **Not available in the web demo**, and the demo says so if you try one.
+DroneCAN, MAVFTP, firmware, flight log review, telemetry logs, spoken alerts, a joystick, the GCS relay, RTK
+corrections, online services, video, buttons and switches, logic functions, plugins, panels in their own
+window, Google and Bing maps, and weather radar. The demo leaves these out: it has no **REVIEW** screen, and
+**VEHICLE** and **SETTINGS** show only the pages that work in a browser.
+
+The demo isn't laid out for phones. On one it says so first, and you can go on anyway.

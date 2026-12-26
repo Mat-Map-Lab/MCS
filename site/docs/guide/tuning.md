@@ -56,7 +56,7 @@ The graph at the top shows one PID loop as the vehicle runs it.
 
 1. Before you arm, tick the loop beside **Stream**, for example **Roll rate**. The vehicle then sends it.
 2. Pick the same loop in the first list. The section with its gains is marked **● on the graph**.
-3. Fly, and move that axis. **Pause** holds the picture still; **Resume** goes on.
+3. Fly, and move that axis. **⏸ Pause** holds the picture still; **▶ Resume** goes on.
 4. When you are done, click **Restore** to put back the setting that was there before.
 
 The upper graph shows **Desired**, what the autopilot asks for, and **Achieved**, what the vehicle does. The lower one shows how much each of **P**, **I**, **D** and **FF** contributes.

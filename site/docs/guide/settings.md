@@ -1,5 +1,5 @@
 ---
-description: Units, language, theme, spoken alerts, logs, ADS-B traffic, profiles and the joystick.
+description: Units, theme, spoken alerts, logs, ADS-B traffic, profiles and the joystick.
 ---
 
 # Settings and profiles
@@ -7,7 +7,7 @@ description: Units, language, theme, spoken alerts, logs, ADS-B traffic, profile
 **SETTINGS** holds everything about MCS on this PC. Settings of the vehicle itself are on **VEHICLE**.
 Type in **Find a page…** to search. Changes are saved as you make them.
 
-![SETTINGS, General: the list of pages on the left, with Language and Units at the top of the page](./images/settings/overview.webp)
+![SETTINGS, General: the list of pages on the left, with Units at the top of the page](./images/settings/overview.webp)
 
 | Page                                                                            | Described in                                          |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -15,16 +15,12 @@ Type in **Find a page…** to search. Changes are saved as you make them.
 | **AHRS / HUD**                                                                  | [HUD](/guide/hud)                                     |
 | **ADS-B traffic**                                                               | [Below](#ads-b-traffic)                               |
 | **GCS Relay**, **RTK / GPS Inject**                                             | [Connections, relay and RTK](/guide/connections)      |
+| **Video streams**                                                               | [Video](/guide/video)                                 |
 | **Online services**                                                             | [Online, offline and map data](/guide/online-offline) |
 | **General**, **Profiles**                                                       | This page                                             |
 | **Plugins**                                                                     | [Plugins](/guide/plugins)                             |
 
 ## General
-
-### Language
-
-English is the default. You can choose **Same as Windows** or one of the listed languages. Parameter
-names, flight modes and the vehicle's messages stay as the vehicle sends them.
 
 ### Units
 
@@ -51,28 +47,38 @@ ground than this, and red when it goes into the ground. See [Missions](/guide/mi
 
 ### Motion smoothing
 
-On by default. Vehicles on the maps, and the HUD's flight path marker, glide between telemetry messages.
+On by default. Vehicles on the maps, and the HUD's roll, pitch and flight path marker, glide between telemetry messages.
 MCS estimates the position in between from the last speed and turn rate. Turn it off to see each value as
 the vehicle reported it, in steps.
 
 While a log plays, **Smooth playback** in **Log Playback** sets this for the HUD instead. See
 [Logs and playback](/guide/logs).
 
+### Frame rate
+
+**Limit the frame rate to the display's refresh rate** is on by default. Without it, MCS draws as fast as the
+PC can while something moves. That shows things a little sooner, but uses more battery and makes more heat, and the
+picture may tear.
+
 ### Connection
 
-- **Reconnect automatically** opens a USB or serial link again after it drops. MCS tries for up to a
-  minute. It doesn't apply to UDP or TCP, or after you press **DISCONNECT**.
-- **This GCS ID** is this ground station's MAVLink system id, 255 by default. Change it only if you know
-  why. ArduPilot compares it with its own `MAV_GCS_SYSID` parameter (`SYSID_MYGCS` on older firmware)
-  before it accepts [joystick control](https://ardupilot.org/copter/docs/common-joystick.html).
+**Reconnect automatically after a USB / serial link drops** opens the link again. MCS tries for up to a
+minute. It doesn't apply to UDP or TCP, or after you press **DISCONNECT**.
+
+### This GCS ID
+
+This ground station's MAVLink system id, 255 by default. Change it only if you know why: type the new id and
+press **Apply**. ArduPilot compares it with its own `MAV_GCS_SYSID` parameter (`SYSID_MYGCS` on older firmware)
+before it accepts [joystick control](https://ardupilot.org/copter/docs/common-joystick.html).
 
 ### Sleep and screen lock
 
-While this is on (the default), MCS keeps the PC awake. Leave it on when you fly.
+While this is on (the default), MCS keeps the PC awake and the screen on as long as a vehicle is connected.
+Leave it on when you fly.
 
 ### Spoken alerts
 
-Tick this to hear about the vehicle without looking at the screen. It is off by default.
+Tick **Read out vehicle alerts** to hear about the vehicle without looking at the screen. It is off by default.
 
 ![The spoken alerts settings, with a check box for each kind of alert](./images/settings/spoken-alerts.webp)
 
@@ -115,7 +121,7 @@ receiver, set up to send traffic to the ground station: see
 - **Icon**, **Size**, **Color** and **Label** set how an aircraft looks. The label is its callsign,
   with its altitude if you choose.
 - The alert color marks an aircraft within 2 nautical miles **and** 1000 ft of altitude of your vehicle, or one
-  that sends an emergency code (7500, 7600 or 7700).
+  that sends an emergency code (7500, 7600 or 7700). You can change both distances.
 - The filters hide aircraft by distance, altitude or type. One that doesn't report its altitude
   always shows.
 - An aircraft that isn't heard for 10 seconds fades. It goes away after 30 seconds, or the time you set.
@@ -145,7 +151,7 @@ The parts under **This computer** are off by default, because they rarely suit a
 
 1. Press **Import from file…**, or **Load…** beside a preset.
 2. Tick the parts you want.
-3. Press **Apply and reload**. The window reloads, and the vehicle stays connected.
+3. Press **Apply**. The setup changes at once, and the vehicle stays connected.
 
 MCS lists anything it couldn't use. Your own screens are never deleted. **Load…** beside **MCS
 defaults** brings back the original setup.

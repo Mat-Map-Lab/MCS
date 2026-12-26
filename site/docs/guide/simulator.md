@@ -54,6 +54,7 @@ The simulator also ends when you close MCS.
 | **Heading (°)**              | The direction the vehicle faces at the start.                                                                                                |
 | **Speed-up**                 | Runs the simulation at 1×, 2×, 3×, 5× or 10×.                                                                                                |
 | **TCP port**                 | The port the simulator listens on for MCS, normally 5760. Change it when another program uses that port.                                     |
+| **Parameter file**           | Optional. A `.parm` or `.param` file to load at the start. See [below](#start-with-your-own-parameters).                                     |
 | **Reset parameters**         | Starts with default parameters again.                                                                                                        |
 | **Re-download simulator**    | Downloads the simulator again at the next start, even if it is already on this PC.                                                           |
 
@@ -71,6 +72,12 @@ press **Restart**.
 The simulated vehicle remembers its parameters between runs, as a real autopilot does. If you have
 changed so much that it no longer flies well, tick **Reset parameters** and press **Start** or
 **Restart**. Untick it afterwards: while it is ticked, every start resets them.
+
+### Start with your own parameters
+
+Pick a file under **Parameter file** to fly the simulated vehicle with its values. They are loaded after
+the physics model's defaults, so the file's values win. Values already saved on the simulated vehicle
+stay as they are: tick **Reset parameters** for one start to begin from the file.
 
 ## Use it without internet
 
@@ -96,14 +103,15 @@ and MCS shows the flight.
 2. In RealFlight, set both "Pause Sim…" options to No.
 3. In MCS, press **RealFlight** beside **Extra arguments**. If RealFlight runs on another PC, replace
    127.0.0.1 with that PC's IP address.
-4. Press **Start**, then reset the aircraft in RealFlight with the spacebar.
-5. Load the aircraft's `.parm` file on VEHICLE > **Full Parameter Tree** and
-   [write it](/guide/parameters#save-and-load-files).
+4. Pick the aircraft's `.parm` file under **Parameter file**, and tick **Reset parameters** for the first
+   start.
+5. Under **Flying site (RealFlight)**, pick the airport that is open in RealFlight. This makes MCS's map
+   match: **Heading (°)** is the way the aircraft faces there.
+6. Press **Start**, then reset the aircraft in RealFlight with the spacebar.
 
-With RealFlight the speed-up is always 1×, and the heading comes from RealFlight. To make MCS's map
-match, open the same airport in RealFlight as you pick under **Flying site (RealFlight)**. ArduPilot's
-page on [SITL with RealFlight](https://ardupilot.org/dev/docs/sitl-with-realflight.html) has the full
-setup.
+With RealFlight the speed-up is always 1×. The flight mode follows the channel 8 switch on your
+RealFlight controller, at the start and whenever you move it. ArduPilot's page on
+[SITL with RealFlight](https://ardupilot.org/dev/docs/sitl-with-realflight.html) has the full setup.
 
 ## Run your own simulator build
 

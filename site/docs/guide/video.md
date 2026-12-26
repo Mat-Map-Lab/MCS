@@ -15,6 +15,8 @@ MCS shows a camera in a **Video** panel beside your map, or behind the HUD.
 | **UDP stream**     | H.264 and H.265 sent to this PC as RTP                         |
 | **Capture device** | A webcam, or an HDMI or analog video receiver plugged into USB |
 
+On Linux and macOS, MCS plays only MJPEG, and no capture devices.
+
 ::: warning Don't fly by video alone
 The picture can freeze or arrive late. Keep the vehicle in sight, and watch the HUD and map.
 :::
@@ -96,8 +98,7 @@ Only one program at a time can listen on a port: close Mission Planner's video, 
 ## A capture device
 
 1. Plug the device in and pick **Capture device**.
-2. If you see **Allow the camera to list devices**, press it.
-3. Pick the **Device** and press **Save** (in a panel, **Watch**).
+2. Pick the **Device** and press **Save** (in a panel, **Watch**).
 
 ## While you watch
 
@@ -106,12 +107,12 @@ Point at a panel's picture to see its buttons:
 - The list shows another stream, or adds one.
 - **Stop** ends the video. **Watch** starts it again.
 - **Edit** opens the stream's form.
+- A video file also has a pause button and a slider, at the bottom.
 
 If the video is lost, MCS keeps trying to get it back. It stops about 10 seconds after you hide the panel, to save
 the link, and starts again when you come back.
 
-An RTSP camera, UDP or MJPEG stream shown in several places is received once, so it uses the link once. HLS, WebRTC and
-video files are received again for each.
+A stream shown in several places is received once, so it uses the link once.
 
 MCS plays no sound and doesn't record.
 

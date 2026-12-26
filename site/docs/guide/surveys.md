@@ -68,7 +68,7 @@ You see only the settings that the pattern uses.
 | Setting              | What it does                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Spacing**          | The distance between lines, rings or loops                                                                                                 |
-| **Skip lines**       | Flies every second or third line first and comes back for the others, so turns are wider. Useful for planes                                |
+| **Skip lines**       | How many lines to skip between one pass and the next, up to 20, so turns are wider. The skipped lines are flown later. Useful for planes   |
 | **Passes**           | Sector only: how many times it crosses the center. 3 is the standard sector search                                                         |
 | **Angle**            | The direction of the lines, or of the first leg, in degrees true. **Along longest edge** usually gives the fewest turns                    |
 | **Search speed**     | Sector and expanding square: the speed to fly, set at the first waypoint and **kept after the search**. 0 leaves the speed alone           |

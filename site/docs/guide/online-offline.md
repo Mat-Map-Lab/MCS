@@ -145,31 +145,125 @@ Check that the map providers' terms allow the copy.
 An administrator can set or lock all of this for a PC. Locked settings show 🔒, and the page names
 where the policy comes from.
 
-The policy is in the registry under `HKEY_LOCAL_MACHINE\Software\MCS`:
+MCS reads the policy once, when it starts. After a change, restart MCS and look at **SETTINGS › Online
+services**: the settings you locked must show 🔒.
+
+### In the registry
+
+The policy is under `HKEY_LOCAL_MACHINE\Software\MCS`, not under `Software\Policies`:
 
 | Name                      | Type   | Value                                                                   |
 | ------------------------- | ------ | ----------------------------------------------------------------------- |
 | `Network`                 | String | `Off`, `MirrorsOnly` or `Online`: what a new install starts with        |
-| `NetworkLocked`           | DWORD  | `1`: users can't change it                                              |
-| `MirrorHosts`             | String | The only hosts that mirrors and tile servers may use, separated by `;`  |
+| `NetworkLocked`           | DWORD  | `1`: users can't change `Network`. Does nothing without it              |
+| `MirrorHosts`             | String | The only hosts MCS may use for addresses of your own, separated by `;`  |
 | `Proxy`                   | String | Used instead of Windows' proxy, such as `http://proxy.example.org:8080` |
 | `CommercialTileDownloads` | DWORD  | `0`: Google Maps and Bing Maps are locked off                           |
 
-Three subkeys hold one string value per service or group:
+`MirrorHosts` covers mirrors, those in the policy too, and users' tile servers, NTRIP casters and video streams.
+
+With `Proxy` set, NTRIP casters, RTSP cameras and WebRTC streams can't connect: their streams can't go through a proxy.
+
+Three subkeys hold one string value per service or group. The value's name is an id from the
+[tables below](#group-and-service-ids):
 
 - `Groups`: `On`, `Ask` or `Off`, locked. For example `google` = `Off`.
 - `GroupDefaults`: the same, but users may change it.
 - `Mirrors`: a mirror's address, locked. For example `srtmTerrain` = `https://mirror.example.org/terrain`.
 
-For the portable version, the file `mcs-policy.json` beside `mcs.exe` does the same job:
+### With Group Policy
+
+MCS has no ADMX template. Deploy the values as registry preference items:
+
+1. In the **Group Policy Management Console**, edit the Group Policy Object for the PCs that run MCS.
+2. Open **Computer Configuration › Preferences › Windows Settings › Registry**.
+3. Right-click **Registry** and pick **New › Registry Item**.
+4. Pick the action **Update** and the hive `HKEY_LOCAL_MACHINE`. As the key path, type `Software\MCS`, or a
+   subkey such as `Software\MCS\Groups`.
+5. Fill in the value's name, type and data from the tables here. **String** is `REG_SZ`, **DWORD** is `REG_DWORD`.
+6. Repeat for each value. On one PC, restart MCS and check that 🔒 shows.
+
+Microsoft describes the steps and the actions in
+[Working with Windows Settings Preference Items](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/dn789188(v=ws.11)#registry-extension).
+
+### In a file
+
+The file `mcs-policy.json` in the same folder as the MCS program does the same job, installed or portable, and on
+Linux too (`/usr/lib/MCS/mcs-policy.json`). The portable version comes with one that makes it start
+**Offline**: edit that one.
 
 ```json
 {
   "network": { "value": "mirrorsOnly", "locked": true },
   "mirrorHosts": ["mirror.example.org"],
-  "groups": { "google": { "value": "off", "locked": true } },
+  "proxy": "http://proxy.example.org:8080",
+  "groups": {
+    "google": { "value": "off", "locked": true },
+    "video": { "value": "ask", "locked": false }
+  },
   "mirrors": { "srtmTerrain": "https://mirror.example.org/terrain" }
 }
 ```
 
-Where both set something, the registry wins. A policy that can't be read locks MCS **Offline**.
+A group with `"locked": false` is a default that users may change. Always write `locked`. Capital letters
+count in the file, so copy the ids and values exactly. In the registry they don't.
+
+Where both the file and the registry set something, the registry wins.
+
+### Mistakes in a policy
+
+::: warning A mistake in the registry can lock nothing
+An unknown group or service id, an unknown group value or a mirror address that isn't `http://` or
+`https://` is ignored. Only MCS's log mentions it. Check for 🔒 after each change.
+:::
+
+These lock MCS **Offline** instead:
+
+- a `Network` value that isn't one of the three;
+- a registry value that can't be read, for example because it has the wrong type;
+- a file that can't be read, or that has an unknown id or value in it.
+
+While a policy locks MCS **Offline**, cameras on the local network don't play either, except UDP streams.
+
+### Group and service ids
+
+Groups, for `Groups`, `GroupDefaults` and `"groups"`:
+
+| Group id             | In **SETTINGS › Online services**                    |
+| -------------------- | ---------------------------------------------------- |
+| `openStreetMap`      | **OpenStreetMap**                                    |
+| `eox`                | **EOX imagery**                                      |
+| `usgs`               | **USGS maps**                                        |
+| `google`             | **Google Maps**                                      |
+| `bing`               | **Bing Maps**                                        |
+| `userServers`        | **Your tile servers**                                |
+| `faa`                | **FAA sectional chart**                              |
+| `iem`                | **IEM weather radar**                                |
+| `noaa`               | **NOAA weather radar**                               |
+| `arduPilotTerrain`   | **ArduPilot terrain (SRTM)**                         |
+| `awsTerrain`         | **Terrain Tiles (AWS Open Data)**                    |
+| `arduPilotDownloads` | **ArduPilot downloads (docs, simulators, firmware)** |
+| `cubePilot`          | **CubePilot firmware**                               |
+| `ntrip`              | **NTRIP casters (RTK corrections)**                  |
+| `video`              | **Video streams**                                    |
+
+Services, for `Mirrors` and `"mirrors"`:
+
+| Service id          | Group                | What it is                                            |
+| ------------------- | -------------------- | ----------------------------------------------------- |
+| `openStreetMap`     | `openStreetMap`      | **OpenStreetMap**                                     |
+| `eoxImagery`        | `eox`                | **EOX Sentinel-2 cloudless**                          |
+| `usgsMaps`          | `usgs`               | **USGS The National Map**                             |
+| `googleMaps`        | `google`             | **Google Maps**                                       |
+| `bingMaps`          | `bing`               | **Bing Maps**                                         |
+| `faaChart`          | `faa`                | **FAA VFR sectional chart**                           |
+| `iemRadar`          | `iem`                | **IEM weather radar**                                 |
+| `noaaRadar`         | `noaa`               | **NOAA weather radar**                                |
+| `srtmTerrain`       | `arduPilotTerrain`   | **SRTM terrain (ArduPilot)**                          |
+| `terrainTiles`      | `awsTerrain`         | **Terrain Tiles (AWS Open Data)**                     |
+| `paramDocs`         | `arduPilotDownloads` | **ArduPilot parameter docs**                          |
+| `sitl`              | `arduPilotDownloads` | **ArduPilot simulator downloads**                     |
+| `arduPilotFirmware` | `arduPilotDownloads` | **ArduPilot firmware (flight controllers, DroneCAN)** |
+| `cubePilotFirmware` | `cubePilot`          | **CubePilot firmware (DroneCAN)**                     |
+
+Tile servers, NTRIP casters and video streams have no mirror: users type those addresses themselves.

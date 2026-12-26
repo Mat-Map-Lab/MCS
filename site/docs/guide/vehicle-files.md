@@ -1,11 +1,12 @@
 ---
-description: Browse the vehicle's files, see its sensors, manage DroneCAN devices and load firmware.
+description: Browse the vehicle's files, see its sensors, manage DroneCAN devices, reach a radio or GPS through the autopilot, and load firmware.
 ---
 
 # Files, CAN and firmware
 
-The last section of the VEHICLE screen, **HARDWARE & FILES**, has four pages for looking inside the
-autopilot: its files, its sensors, the devices on its CAN bus, and its firmware.
+The last section of the VEHICLE screen, **HARDWARE & FILES**, has five pages for looking inside the
+autopilot: its files, its sensors, the devices on its CAN bus, the devices on its serial ports, and its
+firmware.
 
 ![The MAVFTP page showing the system reports in the vehicle's @SYS folder](./images/vehicle-files/mavftp.webp)
 
@@ -94,6 +95,8 @@ when an autopilot is on the bus, since it already hands out the numbers.
 - **Filter** appears with a MAVLink CAN connection. It limits which messages the autopilot forwards, to
   save bandwidth on a slow link.
 
+Tick **Log** to record the bus to a `.can` file in the logs folder.
+
 ### Update a device's firmware
 
 Select the device, then choose **Update from file…**, **Update** (the latest published version) or
@@ -104,6 +107,54 @@ updates** to have MCS look for newer versions of every device on the bus.
 A device is out of action while it updates or restarts. Update only on the ground, disarmed, with the
 propellers off and steady power.
 :::
+
+### Use u-center with a CAN GPS
+
+A Here3+ or Here4 GPS can talk to u-center, u-blox's own program, while MCS stays connected.
+
+1. Connect to the bus with **MAVLink CAN1** or **MAVLink CAN2**.
+2. Under **Nodes**, right-click the GPS and choose **GPS: u-center tunnel**.
+3. In u-center, add a network connection (TCP client) to `127.0.0.1:5792`.
+
+To send RTCM corrections to a CAN GPS from another program, choose **GPS: inject RTCM** instead, and point that
+program at `127.0.0.1:5791`.
+
+## Passthrough: reach a radio or GPS through the autopilot
+
+**Passthrough** lets a program on this PC talk to a device wired to one of the autopilot's serial ports,
+such as a telemetry radio with the RFD900 tools or a GPS with u-center. You don't have to unplug the
+device from the vehicle. It is for ArduPilot only.
+
+::: warning
+Work on the ground, disarmed, with the propellers off. MCS is disconnected from the vehicle while the
+other program uses the port.
+:::
+
+1. Connect MCS to the vehicle with the USB cable, and wait until the parameters are read.
+2. In **The device is on**, pick the serial port the device is wired to.
+3. Set **Baud rate** to the device's own rate.
+4. Leave **Ends after** at 60 s without data, or pick another time. The autopilot ends passthrough by
+   itself when the program has been silent for that long.
+5. Press **Start passthrough**, then press it again when it asks **Hand the port over?** MCS changes the
+   settings it needs and lets the COM port go.
+6. When MCS says **Ready**, open the COM port it names in the other program, at the device's own baud
+   rate. Don't connect MCS to that port meanwhile.
+7. When you are done, close the port in the program and press **Finish**. MCS waits for passthrough to
+   end, connects again and puts the settings back.
+
+Many boards have a second USB port. If yours does, you can tick **Use the board's second USB port**, and MCS
+stays connected while you work.
+
+| You see                                                        | What to do                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| The program gets no answer                                     | Passthrough may have ended. Press **Finish** and start again.                              |
+| **the autopilot restarts** is set in **Ends after**            | Unplug USB and the battery before you press **Finish**.                                    |
+| A note that your ArduPilot version stops reading its USB port  | Be ready to unplug USB and the battery afterwards. **Finish** then puts the settings back. |
+| **An earlier passthrough's settings are still on the vehicle** | Press **Put the settings back**.                                                           |
+
+ArduPilot's page on [serial passthrough](https://ardupilot.org/plane/docs/common-serial-passthrough.html)
+explains the parameters behind it. For a GPS on the CAN bus, see
+[Use u-center with a CAN GPS](#use-u-center-with-a-can-gps).
 
 ## Install Firmware
 

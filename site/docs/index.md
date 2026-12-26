@@ -4,7 +4,7 @@ layout: home
 hero:
   name: MCS
   text: Mission Control System
-  tagline: A fast, crash-resistant ground control station for ArduPilot and PX4. Laid out the way ground station users expect, with a Rust core.
+  tagline: A fast, crash-resistant ground control station for ArduPilot and PX4. Laid out the way ground station users expect, written in Rust.
   image:
     src: /logo.svg
     alt: MCS
@@ -50,5 +50,5 @@ features:
     details: Build screens from any of the panels, and extend MCS with plugins.
     link: /guide/layout
   - title: Never crash, never block
-    details: Vehicle links run in Rust, isolated from the UI. A panel that fails is contained; the rest keeps running.
+    details: Vehicle links run apart from the UI. A panel that fails is contained; the rest keeps running.
 ---

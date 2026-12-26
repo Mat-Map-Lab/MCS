@@ -25,7 +25,8 @@ that Mission Planner recorded.
 
 MCS records every connection by itself, in `Documents\MCS\logs`. Each connection gets its own file, named
 by the date and time it started. When you disconnect, the file moves to a folder for the vehicle's type
-and system ID, such as `FIXED_WING\1`. If no vehicle was heard, no file is kept.
+and system ID, such as `FIXED_WING\1`. If no vehicle was heard, no file is kept. If you close MCS while connected, the
+file stays in the `logs` folder itself.
 
 To change the folder or turn recording off, open SETTINGS > **General** > **Telemetry logs**. A change
 applies from the next connection. **Logs folder** on REVIEW opens the folder.
@@ -39,7 +40,8 @@ explains the parameters that control what is logged and when. For PX4, see its p
 
 1. Connect to the vehicle and disarm it. It sends logs only while disarmed. USB is much faster than a
    telemetry radio.
-2. On REVIEW, press **Download via MAVLink…**. The newest log is at the top.
+2. On REVIEW, press **Download via MAVLink…**. The newest log is at the top. The same button is under
+   **LOG** in the top bar and on VEHICLE > **MAVFTP**.
 3. Tick the logs you want and press **Download**. You can close the window while it works.
 4. Press **Review** beside a finished log to open it, or **Show file** to find it on your PC.
 
@@ -70,12 +72,12 @@ The shaded background shows the flight mode. **Waypoints** and **Messages** turn
 and the map on or off. In the legend, click **L** or **R** to move a line to the other axis, or **✕** to
 remove it.
 
-| To                 | Do this                        |
-| ------------------ | ------------------------------ |
-| Zoom               | Turn the mouse wheel           |
-| Move along the log | Hold Shift and drag            |
-| Select a stretch   | Drag                           |
-| See the whole log  | Double-click, or press **All** |
+| To                 | Do this                                     |
+| ------------------ | ------------------------------------------- |
+| Zoom               | Turn the mouse wheel, or press **Zoom out** |
+| Move along the log | Hold Shift and drag                         |
+| Select a stretch   | Drag                                        |
+| See the whole log  | Double-click, or press **All**              |
 
 With a stretch selected, **Zoom to selection** shows only that part. **Fit line** gives each value's
 minimum, maximum, mean and slope over it: a quick way to measure a climb rate or how fast the battery
@@ -86,8 +88,10 @@ went down.
 ## See it on the map
 
 **Log Map** draws the track from each GPS and the position the autopilot itself estimated, along with
-the mission. A PX4 log doesn't hold the mission, only when each of its waypoints was reached. Point at a track to see that moment on the graph, or click it to stay there. Turn single
-tracks off under **Layers** > **Log tracks**.
+the mission. A PX4 log doesn't hold the mission, only when each of its waypoints was reached. Point at a track to see that moment on the graph, or click it to stay there.
+
+Turn single tracks off under **Layers** > **Log tracks**. Below them, **On this map** has a switch each for
+the mission, its waypoints, terrain warnings, messages, bookmarks and your overlay files.
 
 ![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
 
@@ -118,6 +122,8 @@ it was, so you can switch to FLIGHT and watch it there. A log opened on REVIEW i
 - Drag the slider, or click the graph, to jump to another moment. **⟲ 10 s** goes back ten seconds.
 - **Pause logic functions** is on by default, so your [logic functions](/guide/logic) don't react to the
   recording. No commands are sent to a vehicle even if you turn it off.
+- **Smooth playback** makes the HUD glide between the recorded values. Untick it to see each value as it was
+  logged.
 - **■ Stop** ends playback, as **DISCONNECT** does.
 
 Playback uses MCS's connection, so it can't run while a vehicle is connected.
@@ -125,7 +131,7 @@ Playback uses MCS's connection, so it can't run while a vehicle is connected.
 ## Bookmark a moment
 
 Right-click the graph or a track on the map and choose **Add bookmark here**, or press **+ Bookmark**
-during playback. Bookmarks appear as numbers on the graph, the map and the slider; click one in
+during playback. On the map you can also use the **Bookmark** tool: click it, then click the track. Bookmarks appear as numbers on the graph, the map and the slider; click one in
 **Log Playback** to play from there. **Play from here**, in the same right-click menu, does it without a
 bookmark.
 

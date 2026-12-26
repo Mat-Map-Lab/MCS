@@ -5,7 +5,7 @@ description: Add a plugin to MCS, decide what it may do, and run it.
 # Plugins
 
 A plugin adds a tool to MCS: a check of your mission, something drawn on the maps, a panel with
-its own page. It is a separate program that MCS starts and talks to. If it crashes, MCS keeps running.
+values and buttons. It is a separate program that MCS starts and talks to. If it crashes, MCS keeps running.
 
 ![The Plugins page with the Breadcrumbs example: its folder and program, settings, permissions, service and last run](./images/plugins/settings.webp)
 
@@ -19,7 +19,7 @@ network.
 
 1. Put the plugin's folder where it can stay. It holds a file named `mcs-plugin.json`.
 2. In **SETTINGS › Plugins**, press **Add plugin folder…** and pick the folder.
-3. Read what the page says about it: its **Program**, and what it **Gets** from MCS.
+3. Read what the page says about it: its **Program**, what it **Gets** from MCS, and where it is **Shown in**.
 4. Tick the permissions you agree to.
 
 A plugin you add this way is turned on. Folders in `%LOCALAPPDATA%\MCS\plugins` are listed by
@@ -71,18 +71,26 @@ Some plugins have **Settings** of their own on the same page. Press **Save setti
 
 ## The Plugin panel
 
-A plugin with a page can show it in a panel, on any screen:
+Most plugins have something to see. Add a panel for it to any screen:
 
-1. Right-click a tab bar, or press its **▾**. Under **Mission**, pick the plugin's name.
-2. Press **Run** in the panel to make the page.
+1. Right-click a tab bar, or press its **▾**. Under **Mission**, pick **Plugin**.
+2. Pick the plugin in the list at the top of the panel. It lists the ones that are turned on.
+3. Press **Start** or **Run now**, whichever the plugin has.
 
-The page can't reach the network or your files. It can move, be tabbed and pop out like any other panel:
-see [Screens, panels and windows](/guide/layout).
+What you see then is up to the plugin:
+
+- **In the panel**: its values, buttons, tables and graphs.
+- **In a window of its own**, outside MCS: press **Open window**.
+- **In your browser**, from this PC only: press **Open page**, or **Open result** after a run.
+
+The panel can move, be tabbed and pop out like any other, and you can add one for each plugin:
+see [Screens, panels and windows](/guide/layout). **Open window**, **Open page** and **Open result** are
+in **SETTINGS › Plugins** too.
 
 ## Try it: Breadcrumbs
 
 Breadcrumbs is an example that comes with MCS's source code. It draws the vehicle's track, and a **Base** marker you can
-drag. Its page shows the distance between the two and has a button that sends RTL.
+drag. Its panel shows the distance between the two and has a **Return to launch** button.
 
 ![The Flight Map with the orange track and the green Base marker drawn by Breadcrumbs](./images/plugins/map.webp)
 
@@ -95,7 +103,7 @@ You need [Node.js](https://nodejs.org/) 18 or newer, or Python 3.8 or newer.
    `examples\plugins\node\breadcrumbs`, or `examples\plugins\python\breadcrumbs`.
 4. Tick its three permissions, then press **Start** under **Service**.
 5. Open FLIGHT. The orange track grows behind the vehicle. Drag **Base** somewhere else.
-6. Add its panel, press **Run**, and watch the distance change.
+6. Add a **Plugin** panel, pick Breadcrumbs in it, and watch the distance change.
 
 The map's attribution names the plugin while it draws. Press **Stop** and its drawings go away.
 

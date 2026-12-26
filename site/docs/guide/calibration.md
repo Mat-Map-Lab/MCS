@@ -1,5 +1,5 @@
 ---
-description: Check that the vehicle is ready, and calibrate its accelerometers, compasses and radio.
+description: Check that the vehicle is ready, and calibrate its accelerometers, compasses, radio and ESCs.
 ---
 
 # Calibration
@@ -19,7 +19,7 @@ Take the propellers off before you calibrate anything on the bench, and keep the
 1. Connect to the vehicle ([Connections](/guide/connections)) and leave it disarmed. The calibration buttons are off while it is armed.
 2. Wait until the parameters are read. If a page says they weren't read, click **Refresh Params**.
 3. If the autopilot is not mounted with its arrow pointing forward, set `AHRS_ORIENTATION` first, in **VEHICLE > Full Parameter Tree** ([Parameters](/guide/parameters)).
-4. Calibrate the accelerometers, then the compasses, then the radio.
+4. Calibrate the accelerometers, then the compasses, then the radio. If your ESCs need it, calibrate them last.
 
 Some results only take effect after a restart. A **Reboot needed** banner then appears on the setup pages: click **⟳ Reboot autopilot**, then click again to confirm. The link drops for a few seconds.
 
@@ -27,13 +27,13 @@ Some results only take effect after a restart. A **Reboot needed** banner then a
 
 **VEHICLE > Preflight check** gathers what to look at before a flight. It changes nothing.
 
-| Section          | What it shows                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ready to arm** | The autopilot's own pre-arm checks. Each failure is listed in the autopilot's words. **Fix ›** opens the page that deals with it, where there is one. |
-| **Setup**        | Accelerometer, compass, radio, failsafes and battery monitor: ✓ in order, ⚠ needs a look, – switched off. **Open ›** goes to the page.                |
-| **Battery**      | Voltage, percent left and current of each battery.                                                                                                    |
-| **Vibration**    | Below 30 m/s² is good, above 60 is a problem. The clipping counts should stay at 0.                                                                   |
-| **EKF status**   | How well the sensors agree on the vehicle's attitude, speed and position.                                                                             |
+| Section          | What it shows                                                                                                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ready to arm** | The autopilot's own pre-arm checks. Each failure is listed in the autopilot's words. **Fix ›** opens the page that deals with it, where there is one.                                                     |
+| **Setup**        | Accelerometer, compass, radio, failsafes and battery monitor: ✓ in order, ⚠ needs a look, – switched off. **Open ›** goes to the page. **ESC Calibration** is listed only when a calibration was left on. |
+| **Battery**      | Voltage, percent left and current of each battery.                                                                                                                                                        |
+| **Vibration**    | Below 30 m/s² is good, above 60 is a problem. The clipping counts should stay at 0.                                                                                                                       |
+| **EKF status**   | How well the sensors agree on the vehicle's attitude, speed and position.                                                                                                                                 |
 
 While the vehicle is disarmed, the page runs the checks again every 5 seconds. **Re-check** runs them now. The same marks appear beside the pages in the list on the left.
 
@@ -177,6 +177,56 @@ For the other channels, **Option** sets what the switch does. For the sticks it 
 ### Bind a Spektrum receiver
 
 **Bind DSM2**, **Bind DSMX** and **Bind DSM8** put a Spektrum satellite receiver on the autopilot's SPKT / DSM port into bind mode. Click twice, then bind the transmitter with the same protocol. See [ArduPilot on Spektrum receivers](https://ardupilot.org/copter/docs/common-spektrum-rc.html).
+
+## ESC Calibration
+
+An ESC drives one motor. Calibrating teaches it which signal means stop and which means full throttle, so that all the motors start together and turn at the same speed.
+
+Only ESCs driven by PWM need it: normal, OneShot and OneShot125. DShot and CAN ESCs don't, and the page says so when it finds them. Calibrate the radio first. The beeps differ between ESCs, so follow your ESC's manual where it says otherwise.
+
+::: danger REMOVE ALL PROPELLERS
+This sends **full throttle** to the motors. An ESC that doesn't enter calibration spins its motor at full speed. Take every propeller off before you connect the battery, and hold the vehicle down.
+:::
+
+**VEHICLE > ESC Calibration** shows only the methods that fit your vehicle. ArduPilot has none for helicopters: follow the ESC's manual.
+
+### Copter: all ESCs at once
+
+1. Take the propellers off and disconnect the battery. Power the autopilot from USB only.
+2. Click **Calibrate at next start**, then click again when it asks **Props off? Set it?** Nothing moves yet.
+3. Unplug the USB cable, so that the autopilot powers down.
+4. Connect the battery, not USB. If there is a safety switch, press it until its light is solid.
+5. Listen. A tone and two beeps mean that full throttle is learned. A few seconds later come beeps for the battery's cells, then one long beep: done.
+6. Disconnect the battery. Power up normally, connect, and click **Refresh Params**.
+7. Still without propellers, check on [Motor Test](/guide/vehicle-setup#motor-test) that every motor starts at the same throttle.
+
+Changed your mind after step 2? Click **Cancel calibration** before you restart the autopilot.
+
+::: warning
+While the calibration is set, never restart the autopilot with the battery connected, except in step 4. The motors could run at full throttle.
+:::
+
+If the radio isn't calibrated, ArduCopter skips the ESC calibration. More in [ArduPilot's ESC calibration guide](https://ardupilot.org/copter/docs/esc-calibration.html).
+
+### QuadPlane: the VTOL motors
+
+1. Take the propellers off. Power the autopilot from USB, with the battery disconnected.
+2. Click **Throttle stick**, then click again when it asks **Props off?**
+3. Switch to QSTABILIZE, turn the safety switch off and arm.
+4. Move the throttle stick to maximum.
+5. Connect the battery, and wait for the beeps that say full throttle is learned.
+6. Lower the stick to zero and disarm. The ESCs beep again.
+7. Click **Turn calibration off**. Don't fly before you have.
+
+**Full throttle** does the same without the stick: arming sends full throttle, and disarming sends zero. See [ArduPilot's QuadPlane guide](https://ardupilot.org/plane/docs/quadplane-esc-calibration.html).
+
+### Plane and rover: by hand
+
+**Throttle (forward motor): by hand**, or **Rover motors: by hand**, leads you through it with your throttle stick. The ESC must get its power apart from the autopilot: USB for the autopilot, the battery for the ESC. Follow the steps on the page. Each one ticks itself off when the vehicle shows that it is done, or when you click its button.
+
+If the motor turns instead of beeping, the ESC didn't enter calibration. Lower the stick, disarm and disconnect the battery. **Start again** goes back to the first step.
+
+Some ESCs can't be calibrated. For those, set the output's **Min** and **Max** to fit the ESC, at the bottom of the same section. [ArduPilot's guide](https://ardupilot.org/plane/docs/common-esc-calibration.html) covers both ways.
 
 ## Next
 

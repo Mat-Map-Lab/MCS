@@ -12,7 +12,7 @@ saved at once and show on every HUD in MCS. What the HUD tells you in flight is 
 
 ## Choose what is behind it
 
-Right-click a **HUD** tab. Under **Tab settings › Background**, pick:
+Right-click a **HUD** tab. Under **Background**, pick:
 
 - **Horizon**: sky and ground.
 - **Synthetic Vision**: the [3D terrain ahead](/guide/maps#synthetic-vision).
@@ -39,12 +39,12 @@ Each HUD has its own background. **Add another HUD** in the same menu gives you 
 
 ![Dragging the flight mode, with guide lines where it lines up with other elements](./images/hud/snap.webp)
 
-Hold **Alt** while you drag to stop the snapping, or untick **Snap**. **Grid** snaps to a grid of 4 to
-24 pixels instead.
+Hold **Alt** while you drag to stop the snapping, or untick **Snap**. **Grid** divides the HUD
+into equal parts, from 4 to 24 each way, and elements snap to its lines too.
 
 For exact values, click an element's name in the list. You can type its size (40–300%) and its
-position. The tapes and other long elements also have a **Width**. **Center ↔** and **Center ↕** put
-it in the middle, and **Reset element** puts it back.
+position. The **Climb rate bar** has a **Height** and a **Width** instead of a size. **Center ↔** and
+**Center ↕** put an element in the middle, and **Reset element** puts it back.
 
 ## Show or hide an element
 

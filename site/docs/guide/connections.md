@@ -1,5 +1,5 @@
 ---
-description: Connect MCS to a vehicle by serial, UDP or TCP, share the link with other ground stations, and send RTK corrections.
+description: Connect MCS to a vehicle by serial, UDP or TCP, share the link with other ground stations or a browser, and send RTK corrections.
 ---
 
 # Connections, relay and RTK
@@ -99,12 +99,14 @@ counting MCS's heartbeats and its GCS failsafe can trigger.
 ## Share the link: GCS Relay
 
 **SETTINGS › GCS Relay** lets another ground station (Mission Planner, QGroundControl, MAVProxy)
-connect to MCS instead of the vehicle. It sees everything the vehicle sends.
+connect to MCS instead of the vehicle. It sees everything the vehicle sends. You can also
+[open MCS in a browser](#open-mcs-in-a-browser) on another device.
 
 ![The GCS Relay page: a TCP server on port 14552 for this PC only, set to Monitor only, with one ground station connected](./images/connections/relay.webp)
 
 1. Add an endpoint with one of the buttons at the bottom.
-2. Check its port, **Access** and **Allowed** addresses.
+2. Check its port, **Access** and **Allowed** addresses. **UDP to an address** and **Serial port** start
+   off: fill in where they connect, then tick the endpoint's box.
 3. Tick **Share the vehicle link with other ground stations**. The endpoint says **Open**.
 4. Connect from the other program. The line under the port says how.
 
@@ -114,8 +116,41 @@ connect to MCS instead of the vehicle. It sees everything the vehicle sends.
 | **UDP to an address** | Listens on UDP; MCS sends to it                        |
 | **TCP server**        | Connects by TCP to this PC                             |
 | **Serial port**       | Is on the other end of a serial cable or a radio pair  |
+| **Web browser**       | Is MCS itself, in a browser: see below                 |
 
 New servers start at port 14552, clear of Mission Planner's own 14550.
+
+### Open MCS in a browser
+
+A **Web browser** endpoint shows MCS in a browser, on this PC or on a tablet or another computer on your
+network. Nothing is installed there.
+
+1. Press **+ Web browser**. It starts with **This PC only (127.0.0.1)** ticked and **Monitor only**.
+2. To open it on another device, untick **This PC only (127.0.0.1)**.
+3. Tick **Share the vehicle link with other ground stations**.
+4. In the browser, open the address in the line under the port. It starts with `https://` on another device
+   and with `http://` on this PC.
+5. On another device, the browser warns the first time that it doesn't know this PC's certificate. Compare
+   the certificate's SHA-256 fingerprint with the **Fingerprint** in MCS. Go on only if they are the same.
+6. Type the **Code** shown in MCS.
+
+A browser needs the code once, until the endpoint is opened again. After five wrong codes in a row, MCS makes
+a new code and takes none for 30 seconds.
+
+The browser is one more ground station, with its own settings, screens and plan. It has:
+
+- **FLIGHT**, and **MISSION** with **Read** and **Write**;
+- the pages of **VEHICLE** that are made of parameters, such as failsafes and tuning. Press **Refresh Params**
+  to read them;
+- a few pages of **SETTINGS**.
+
+It can't calibrate, test motors, install firmware, or use the joystick, logs or plugins, and it doesn't show
+the plan or the logic functions of MCS on the PC. After one side writes a mission or parameters, read them
+again on the other. The browser gets its map tiles from the internet itself. The page isn't laid out for phones.
+
+::: warning Don't fly by the browser alone
+The page stops when its tab is hidden or the network drops. Keep MCS running on the PC, where you can take over.
+:::
 
 ### Who may control the vehicle
 
@@ -123,6 +158,7 @@ Each endpoint has its own **Access**:
 
 - **Monitor only** (the default): nothing they send reaches the vehicle. Their commands are refused at once.
 - **Full control**: everything they send goes to the vehicle, including arming, modes, missions and parameters.
+  MCS asks before it allows this.
 
 MCS keeps its own control either way.
 
@@ -139,9 +175,10 @@ table warns **same as MCS**, give the other ground station a different system id
 ::: warning The relay has no password
 A server endpoint listens on all of this PC's network connections. Anyone who can reach the port sees
 the vehicle's position and telemetry, and with **Full control** can command it. The traffic isn't
-encrypted.
+encrypted. Only **Web browser** differs: it asks for its code, and is encrypted when it is open to the
+network.
 
-- Tick **This PC only (127.0.0.1)** when the other program runs on this PC.
+- Tick **This PC only (127.0.0.1)** when the other program or the browser runs on this PC.
 - Otherwise type the other PCs' addresses in **Allowed**. Left empty, any address may connect.
 - Don't open the port to the internet. Use a VPN.
 - Turn sharing off when you no longer need it. The setting is kept: endpoints that were on open again

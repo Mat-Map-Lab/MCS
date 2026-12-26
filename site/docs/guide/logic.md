@@ -29,7 +29,7 @@ On **SIMULATE**, pick **Plane** and press **Start**. Wait until the HUD shows **
 
 ### 2. Make a logic function
 
-1. Open **SETTINGS › Logic Functions** and press **＋ New**.
+1. Open **SETTINGS › Logic Functions** and press **+ New**.
 2. Name it `Above 40 m`.
 3. Under **When**, add the condition **Armed** and leave it at **Yes**.
 4. Add the condition **Altitude**, choose **is above (>)** and type `40`.
@@ -45,7 +45,7 @@ shows the value at this moment. So far, this function only informs you.
 
 ### 3. Make a button
 
-1. Open **SETTINGS › Buttons & Switches** and press **＋ Button**.
+1. Open **SETTINGS › Buttons & Switches** and press **+ Button**.
 2. Name it `Loiter here`.
 3. Under **When pressed**, add **Change flight mode** and pick **Loiter**.
 
@@ -166,7 +166,7 @@ keep one mode on a button, choose **Always this mode**.
 
 ### A different tab for each vehicle type
 
-1. Press **＋ New preset**. It starts as a copy of the one you see.
+1. Press **+ New preset**. It starts as a copy of the one you see.
 2. Name it, and tick the vehicle types it is for.
 3. Change its grid.
 

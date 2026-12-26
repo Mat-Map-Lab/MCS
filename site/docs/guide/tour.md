@@ -30,7 +30,7 @@ From left to right:
 - **RESET SCREENS** puts the built-in screens and their panels back as they came. Click it twice. Screens you made are not changed. Use it when a panel has gone missing.
 - **The network state**: **Online**, **Mirrors only** or **Offline**. See [below](#the-network-state).
 - **LOG** names the flight log that is open, or says **No log**.
-- **⚙** opens a small menu: units, resetting the layout, **Report an issue…** and **About MCS…**
+- **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** and **About MCS…**
 - **The padlock** locks screens and panels, so nothing can be moved or closed by accident in the field.
 - **The vehicle list** picks which vehicle, or which device on the link, MCS shows.
 - **The connection controls** and **CONNECT** / **DISCONNECT**. See [Getting started](/guide/getting-started#connect-to-a-vehicle).
@@ -99,12 +99,12 @@ How MCS itself looks and works.
 
 ![The SETTINGS screen: its pages under Controls, Display, Connections and Program](./images/overview/settings.webp)
 
-| Group       | Pages                                                           | Read                                                                                                    |
-| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Controls    | Buttons & Switches, Logic Functions, Actions tab, Confirmations | [Buttons and logic functions](/guide/logic), [Actions and modes](/guide/actions)                        |
-| Display     | AHRS / HUD, ADS-B traffic                                       | [HUD](/guide/hud), [Maps and layers](/guide/maps)                                                       |
-| Connections | GCS Relay, RTK / GPS Inject, Online services                    | [Connections, relay and RTK](/guide/connections), [Online, offline and map data](/guide/online-offline) |
-| Program     | General, Profiles, Plugins                                      | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins)                                     |
+| Group       | Pages                                                           | Read                                                                                                                           |
+| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Controls    | Buttons & Switches, Logic Functions, Actions tab, Confirmations | [Buttons and logic functions](/guide/logic), [Actions and modes](/guide/actions)                                               |
+| Display     | AHRS / HUD, ADS-B traffic                                       | [HUD](/guide/hud), [Maps and layers](/guide/maps)                                                                              |
+| Connections | GCS Relay, RTK / GPS Inject, Video streams, Online services     | [Connections, relay and RTK](/guide/connections), [Video](/guide/video), [Online, offline and map data](/guide/online-offline) |
+| Program     | General, Profiles, Plugins                                      | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins)                                                            |
 
 ## Moving things around
 
