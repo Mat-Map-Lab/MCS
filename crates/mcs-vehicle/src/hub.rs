@@ -984,6 +984,11 @@ impl Hub {
         self.link.lock().unwrap().is_some()
     }
 
+    /// The version a [`Self::snapshot`] taken now would carry: cheap, to look whether one is worth taking.
+    pub fn version(&self) -> u64 {
+        self.shared.version.load(Ordering::Relaxed)
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         let player = self.playback(); // before the vehicles' lock: one lock at a time
         let vehicles = self.shared.vehicles.read().unwrap();
