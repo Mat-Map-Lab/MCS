@@ -20,6 +20,10 @@
 
 #![allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES, GET_HOME_POSITION, MISSION_ITEM: what GCSs still send
 
+// In a browser std panics on the clock and has no files: this one has both.
+#[cfg(target_arch = "wasm32")]
+extern crate mcs_web_std as std;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{self, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket};
@@ -30,17 +34,18 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
-use mavlink::{MavHeader, MavlinkReader, Message, MessageData};
 use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
-
-use crate::ftp;
-use crate::link::gcs_sysid;
-use crate::params::id_str;
-use crate::serial::ReadWhenReady;
-use crate::vehicle::is_vehicle_heartbeat;
+use mcs_vehicle::ftp;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::gcs_sysid;
+use mcs_vehicle::link_tap::LinkTap;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
+use mcs_vehicle::mavlink::{self, MavHeader, MavlinkReader, Message, MessageData};
+use mcs_vehicle::params::id_str;
+use mcs_vehicle::serial::ReadWhenReady;
+use mcs_vehicle::vehicle::is_vehicle_heartbeat;
 
 // ------------------------------------------------------------------ settings and status
 
@@ -190,7 +195,7 @@ const PARAM_PACE: Duration = Duration::from_millis(1);
 pub struct Relay {
     core: Arc<Core>,
     endpoints: Mutex<Vec<Endpoint>>,
-    /// The running endpoints' queues, for [`Relay::from_vehicle`] (never waits on `endpoints`).
+    /// The running endpoints' queues, for [`LinkTap::received`] (never waits on `endpoints`).
     outs: RwLock<Vec<SyncSender<Out>>>,
     /// The endpoints by id, for [`Relay::status`] and [`Relay::kick`]: never wait on a
     /// [`Relay::configure`] that is opening ports.
@@ -202,11 +207,25 @@ struct Core {
     to_vehicle: ToVehicle,
     notice: Notice,
     next_client: AtomicU64,
-    /// Counts link changes ([`Relay::clear`]): answers made for an earlier link are dropped.
+    /// Counts link changes ([`LinkTap::cleared`]): answers made for an earlier link are dropped.
     epoch: AtomicU64,
 }
 
 impl Relay {
+    /// The relay of this Hub's link, with no endpoint yet. Before a link opens: what passed
+    /// earlier it hasn't heard.
+    pub fn attach(hub: &Hub) -> Arc<Relay> {
+        let (vehicle, user) = (hub.tap_sender(), hub.tap_sender());
+        let relay = Arc::new(Relay::new(
+            Arc::new(move |h, m| vehicle.send_as(h, m)),
+            Arc::new(move |severity, text| user.notice(severity, text)),
+        ));
+        if !hub.set_tap(relay.clone()) {
+            log::error!("the GCS relay hears nothing: the link is shared already");
+        }
+        relay
+    }
+
     pub fn new(to_vehicle: ToVehicle, notice: Notice) -> Relay {
         Relay {
             core: Arc::new(Core {
@@ -220,47 +239,6 @@ impl Relay {
             outs: RwLock::default(),
             views: RwLock::default(),
         }
-    }
-
-    /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
-    /// Runs on the link's reader thread: a cache update and queue pushes only.
-    pub fn from_vehicle(&self, h: &MavHeader, m: &MavMessage) {
-        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).vehicle_side(h, m);
-        let outs = self.outs.read().unwrap_or_else(PoisonError::into_inner);
-        for out in outs.iter() {
-            let _ = out.try_send(Out::All(*h, m.clone())); // full: dropped (telemetry comes again)
-        }
-    }
-
-    /// Every message sent to the vehicle (by MCS, or a secondary with control): noted only, so
-    /// the mission written to the vehicle is known.
-    pub fn from_ground(&self, h: &MavHeader, m: &MavMessage) {
-        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).ground_side(h, m);
-    }
-
-    /// A component's parameter list read without PARAM_VALUEs on the link (MAVFTP), numbered in
-    /// its order: answered as heard ones are, and kept up to date by name from then on.
-    pub fn params_read(&self, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
-        let count = values.len() as u16;
-        let table = ParamTable {
-            count,
-            by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(),
-            by_name: true,
-        };
-        self.core
-            .cache
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .params
-            .insert((sysid, compid), table);
-    }
-
-    /// The link closed: what was heard on it no longer describes a vehicle, and answers still
-    /// queued from it are dropped.
-    pub fn clear(&self) {
-        let mut cache = self.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        *cache = Cache::default();
-        self.core.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
     /// Run the endpoints `config` asks for: ones that changed transport (or failed) are opened
@@ -336,6 +314,54 @@ impl Relay {
         c.close();
         ep.say(6, format!("disconnected the ground station {}", c.who()));
         Ok(())
+    }
+}
+
+impl LinkTap for Relay {
+    /// Every message the vehicle side of the link sent: noted, and passed to every endpoint.
+    /// Runs on the link's reader thread: a cache update and queue pushes only.
+    fn received(&self, h: &MavHeader, m: &MavMessage) {
+        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).vehicle_side(h, m);
+        let outs = self.outs.read().unwrap_or_else(PoisonError::into_inner);
+        for out in outs.iter() {
+            let _ = out.try_send(Out::All(*h, m.clone())); // full: dropped (telemetry comes again)
+        }
+    }
+
+    /// Every message sent to the vehicle (by MCS, or a secondary with control): noted only, so
+    /// the mission written to the vehicle is known.
+    fn sent(&self, h: &MavHeader, m: &MavMessage) {
+        self.core.cache.lock().unwrap_or_else(PoisonError::into_inner).ground_side(h, m);
+    }
+
+    /// A component's parameter list read without PARAM_VALUEs on the link (MAVFTP), numbered in
+    /// its order: answered as heard ones are, and kept up to date by name from then on.
+    fn params_read(&self, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
+        let count = values.len() as u16;
+        let table = ParamTable {
+            count,
+            by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(),
+            by_name: true,
+        };
+        self.core
+            .cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .params
+            .insert((sysid, compid), table);
+    }
+
+    /// The link closed: what was heard on it no longer describes a vehicle, and answers still
+    /// queued from it are dropped.
+    fn cleared(&self) {
+        let mut cache = self.core.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        *cache = Cache::default();
+        self.core.epoch.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// The ports close, and the threads end.
+    fn closing(&self) {
+        let _ = self.configure(&RelayConfig::default());
     }
 }
 
@@ -1598,5 +1624,4 @@ fn item_to_float(i: &apm::MISSION_ITEM_INT_DATA) -> apm::MISSION_ITEM_DATA {
 }
 
 #[cfg(test)]
-#[path = "relay_tests.rs"]
 mod tests;

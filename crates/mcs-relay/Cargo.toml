@@ -1,0 +1,18 @@
+[package]
+name = "mcs-relay"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS's GCS relay: shares the vehicle link with other ground stations"
+
+[dependencies]
+mcs-util = { path = "../mcs-util" }
+mcs-vehicle = { path = "../mcs-vehicle" }
+log = "0.4.35"
+serde = { version = "1.0.229", features = ["derive"] }
+serialport = "4.10.1"
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }

@@ -111,7 +111,7 @@ fn param_type(n: u8) -> MavParamType {
     MavParamType::from_u8(n).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32)
 }
 
-pub(crate) fn id_str(id: &mavlink::types::CharArray<16>) -> String {
+pub fn id_str(id: &mavlink::types::CharArray<16>) -> String {
     id.to_str().unwrap_or("").trim_end_matches('\0').to_string()
 }
 

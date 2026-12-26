@@ -22,6 +22,7 @@ pub mod widgets;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use mcs_mission::{Mission, MissionKind};
+use mcs_relay::Relay;
 use mcs_vehicle::hub::Snapshot;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -99,13 +100,13 @@ pub struct Services {
 }
 
 impl Services {
-    pub fn start(c: &Commands, params: &Params, ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands, params: &Params, relay: Arc<Relay>, ctx: &egui::Context) -> Self {
         let planned = Planned::default();
         let logic = logic::LogicFunctions::start(c, params, planned.clone(), ctx);
         Self {
             joystick: joystick::Joystick::start(c, &logic.handle(), ctx),
             rtk: rtk::RtkInject::start(c, ctx),
-            relay: relay::GcsRelay::start(c, ctx),
+            relay: relay::GcsRelay::start(c, relay, ctx),
             plugins: plugins::Plugins::start(c, logic.handle(), planned.clone(), ctx),
             logic,
             planned,
@@ -135,7 +136,7 @@ impl Services {
         match page {
             Page::Controls => self.logic.controls_page(ui, env),
             Page::Logic => self.logic.functions_page(ui, env),
-            Page::Relay => self.relay.ui(ui, env),
+            Page::Relay => self.relay.ui(ui),
             Page::Rtk => self.rtk.ui(ui, env),
             Page::Plugins => self.plugins.ui(ui, env),
         }

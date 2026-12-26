@@ -25,6 +25,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                                                                |
 | `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-util`                                                                                                                                                                     |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params | `mcs-geo`, `mcs-util`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back) |
+| `mcs-relay` | the GCS relay: other ground stations sharing the vehicle link, what each may send, and what MCS answers them itself | `mcs-util`, `mcs-vehicle` (whose Hub knows only its `LinkTap`) |
 | `mcs-dronecan` | DroneCAN: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast; the fake vehicle for development | `mcs-firmware` (.apj files and the manifest), `mcs-net`, `mcs-vehicle` |
 | `mcs-param-docs` | ArduPilot's documentation of parameters and logged messages, downloaded for the vehicle's firmware and kept | `mcs-net`, `mcs-util`, `mcs-vehicle` (which firmware) |
 | `mcs-sitl` | ArduPilot's simulator: downloading, starting and stopping it, the relay to RealFlight | `mcs-net`, `mcs-util`; `mcs-vehicle` only for its tests |
@@ -36,7 +37,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
 | `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-param-docs`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
 | `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
-| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-relay`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-dronecan`, `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-param-docs`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
@@ -172,11 +173,8 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
                         COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SETTINGS > General)
   src/rtcm_inject.rs    an RTK correction frame (mcs-rtk) as GPS_RTCM_DATA: fragments of 180, at most 4 (`Hub::send_rtcm`)
-  src/relay.rs          GCS relay (SETTINGS > GCS Relay): other ground stations share the link through
-                        endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
-                        monitor (nothing to the vehicle, commands refused at once) or control (sent
-                        under the secondary's ids, `Link::send_as`); parameter / mission / message
-                        reads answered from what MCS overheard, never asked of the vehicle by the relay
+  src/link_tap.rs       LinkTap: the one listener that hears every message on the open link, both ways, and sends under
+                        another station's ids (mcs-relay); the Hub knows nothing else of the relay
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
@@ -311,6 +309,13 @@ crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mc
                         with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
                         sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
                         tests/logic_loopback (fake ArduPlane on loopback)
+crates/mcs-relay/  the GCS relay, on mcs-vehicle's public API (mcs-vehicle never depends on it)
+  src/lib.rs            Relay (SETTINGS > GCS Relay): other ground stations share the link through
+                        endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
+                        monitor (nothing to the vehicle, commands refused at once) or control (sent
+                        under the secondary's ids, `Link::send_as`); parameter / mission / message
+                        reads answered from what MCS overheard, never asked of the vehicle by the relay
+                        `Relay::attach` makes it the Hub's LinkTap; the app does, before anything connects
 crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when

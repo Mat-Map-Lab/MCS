@@ -65,6 +65,7 @@ use std::time::Duration;
 
 use eframe::egui;
 use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, wgpu};
+use mcs_relay::Relay;
 use mcs_vehicle::hub::{Hub, Snapshot};
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
@@ -292,6 +293,8 @@ impl App {
     fn new(cc: &eframe::CreationContext<'_>, o: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources, mut dock: Dock) -> Result<Self, String> {
         let rs = cc.wgpu_render_state.as_ref().ok_or("no GPU to draw the map with")?;
         let info = rs.adapter.get_info();
+        // Before anything connects: it answers from what it heard.
+        let relay = Relay::attach(&hub);
         map_ui::edge_wrap::OFF.store(o.script.is_some(), std::sync::atomic::Ordering::Relaxed);
         let wake = cc.egui_ctx.clone();
         let first = settings::file().filter(|_| o.bench.is_none()).is_some_and(|f| settings::open(&f));
@@ -373,7 +376,7 @@ impl App {
         }
         sim.autostart(&sim::options::OPTIONS.get());
         let params = Params::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
-        let services = Services::start(&commands, &params, &cc.egui_ctx);
+        let services = Services::start(&commands, &params, relay, &cc.egui_ctx);
         maps.world.plugins.drawings = Some(services.plugins.drawings());
         Ok(Self {
             services,
