@@ -378,6 +378,8 @@ const MAP_KEYS: &[&str] = &[
     "omniMap.planType",
     "omniMap.orbit",
     "omniMap.planOrbit",
+    "omniMap.globe",
+    "omniMap.planGlobe",
 ];
 
 /// "quick~lq3x8a" is a copy of "quick".

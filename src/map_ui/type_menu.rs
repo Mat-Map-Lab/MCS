@@ -3,6 +3,7 @@
 
 use eframe::egui::{ComboBox, RichText, Slider, Ui};
 
+use super::layers::{self, Swatch};
 use super::overlays::{self, NONE};
 use super::sources::{self, KIND_SOURCE, Kind};
 use crate::map_view::MapView;
@@ -98,6 +99,13 @@ impl MapView {
                     .on_disabled_hover_text("Pick an overlay first");
             });
         });
+        if self.three_d.is_none() {
+            let mut on = self.keys.globe.get();
+            if layers::switch(ui, &mut on, "Globe", Swatch::None, "Zoomed out, show the Earth as a globe").changed() {
+                self.keys.globe.set(&on);
+                ui.ctx().request_repaint();
+            }
+        }
         if choice != was {
             self.overlay_key().set(&choice);
             ui.ctx().request_repaint();

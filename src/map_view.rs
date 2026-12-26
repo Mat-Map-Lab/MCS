@@ -8,9 +8,10 @@ use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, St
 use serde::{Deserialize, Serialize};
 
 use crate::cache::TileCache;
-use crate::camera::{Camera, MAX_ZOOM, MIN_ZOOM, lat_lon, world};
+use crate::camera::{Camera, Globe, MIN_ZOOM, lat_lon, world};
 use crate::data_dir;
 use crate::dock::{Pane, Panel, Screen};
+use crate::globe::{self, CAP};
 use crate::gpu::{TileInstance, Tiles, ViewGpu};
 use crate::log_map::LogLayers;
 use crate::map_edit::{MissionLayer, Space, View};
@@ -84,6 +85,8 @@ pub struct MapView {
     turned: Option<[f64; 2]>,
     /// A trial's camera, whatever the setting is.
     pub seat: Option<Seat>,
+    /// A trial's globe or flat map, whatever the setting is.
+    pub globe: Option<bool>,
     /// In 3D on a map that is no Flight Map: it stays with the vehicle.
     with_vehicle: bool,
     /// The Log Map: the log's vehicle at the moment to look from, and at the one pointed at.
@@ -165,6 +168,8 @@ pub(crate) struct Keys {
     view: Key<Option<SavedView>>,
     orbit: Key<Option<SavedOrbit>>,
     map_type: Key<String>,
+    /// Zoomed out the 2D map is a globe.
+    pub globe: Key<bool>,
     overlay_3d: Key<Choice>,
     /// While it shows a flight, and while the plan is edited on it.
     pub hidden: [Key<Vec<String>>; 2],
@@ -265,6 +270,7 @@ impl Keys {
             keys.view.set(&first.view.get());
             keys.orbit.set(&first.orbit.get());
             keys.map_type.set(&first.map_type.get());
+            keys.globe.set(&first.globe.get());
             keys.hidden.iter().zip(&first.hidden).for_each(|(k, of)| k.set(&of.get()));
             keys.three_d.start_as(&first.three_d);
         }
@@ -276,6 +282,7 @@ impl Keys {
         const VIEWS: [Key<Option<SavedView>>; 2] = [Key::new("omniMap.view", || None), Key::new("omniMap.planView", || None)];
         const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
         const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
+        const GLOBES: [Key<bool>; 2] = [Key::new("omniMap.globe", || false), Key::new("omniMap.planGlobe", || false)];
         const OVERLAYS: [Key<Choice>; 2] = [Key::new("map3d.overlay", Choice::default), Key::new("map3d.planOverlay", Choice::default)];
         let map = pane.panel == Panel::Map;
         fn one<T>(map: bool, [of_map, of_plan]: [T; 2]) -> T {
@@ -286,6 +293,7 @@ impl Keys {
             view: one(map, VIEWS).at(copy),
             orbit: one(map, ORBITS).at(copy),
             map_type: one(map, TYPES).at(copy),
+            globe: one(map, GLOBES).at(copy),
             overlay_3d: one(map, OVERLAYS).at(copy),
             hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
             three_d: Keys3d::at(copy),
@@ -344,7 +352,13 @@ impl SavedView {
     fn camera(&self) -> Option<Camera> {
         let ([lon, lat], zoom) = (self.center, self.zoom + MAPLIBRE_ZOOM);
         let ok = lat.abs() <= 90.0 && lon.abs() <= 180.0 && zoom.is_finite();
-        ok.then(|| Camera::at(lat, lon, zoom.clamp(MIN_ZOOM, MAX_ZOOM)))
+        ok.then(|| {
+            let mut c = Camera::at(lat, lon, MIN_ZOOM);
+            // A globe's may be lower; `set_globe` sees to it for a flat map.
+            c.set_globe(true);
+            c.zoom_at(zoom - c.zoom, [0.0; 2]);
+            c
+        })
     }
 
     fn of(c: &Camera) -> Self {
@@ -374,7 +388,8 @@ impl MapView {
         let left = || keys.view.get().and_then(|v| v.camera());
         // Never moved: at the last home, else Meigs Field, MCS's default location.
         let (lat, lon) = last_home().unwrap_or((41.859_374_7, -87.608_471_8));
-        let camera = camera.or_else(left).unwrap_or_else(|| Camera::at(lat, lon, 15.0));
+        let mut camera = camera.or_else(left).unwrap_or_else(|| Camera::at(lat, lon, 15.0));
+        camera.set_globe(keys.globe.get());
         Self {
             camera,
             follow: keep && keys.follow.get(),
@@ -404,6 +419,7 @@ impl MapView {
             mover: Mover::default(),
             turned: None,
             seat: None,
+            globe: None,
             with_vehicle: false,
             log_pose: None,
         }
@@ -460,6 +476,7 @@ impl MapView {
         self.closed_3d = other.three_d.as_ref().map(|t| t.orbit).or(other.closed_3d);
         self.fixed = other.fixed;
         self.set_map_type(other.map_type.clone());
+        self.keys.globe.set(&other.keys.globe.get());
         self.set_follow((other.flight || other.planning) && other.follow);
         self.keys.hidden.iter().zip(&other.keys.hidden).for_each(|(k, of)| k.set(&of.get()));
         self.keys.three_d.start_as(&other.keys.three_d);
@@ -561,7 +578,8 @@ impl MapView {
         self.ease.as_ref().map_or(self.camera, |e| e.to)
     }
 
-    pub fn ease_to(&mut self, to: Camera, s: f64) {
+    pub fn ease_to(&mut self, mut to: Camera, s: f64) {
+        to.set_globe(self.camera.globe);
         self.ease = Some(Ease {
             from: self.camera,
             to,
@@ -686,7 +704,7 @@ impl MapView {
     pub fn place(&self, rect: egui::Rect, ppp: f64, w: [f64; 2], alt: f64) -> Option<Pos2> {
         let Some(f) = self.frame.filter(|_| self.three_d.is_some()) else {
             let camera = self.camera;
-            return Some(View { camera, rect, ppp }.screen(w));
+            return View { camera, rect, ppp }.screen(w);
         };
         let (p, _) = f.project(f.local(w, alt))?;
         Some(rect.center() + egui::vec2((p[0] / ppp) as f32, (p[1] / ppp) as f32))
@@ -735,10 +753,7 @@ impl MapView {
             return;
         }
         let c = self.shown_view();
-        let half = self.size_px.map(|s| s / 2.0 / c.scale());
-        let (north, west) = lat_lon([c.x - half[0], (c.y - half[1]).max(0.0)]);
-        let (south, east) = lat_lon([c.x + half[0], (c.y + half[1]).min(1.0)]);
-        let area = ([west, south, east, north], c.zoom.floor() as u8);
+        let area = (c.bounds(self.size_px), c.zoom.floor() as u8);
         self.relief.get_or_insert_default().update(ui, &w.source, &mut w.cache, area);
     }
 
@@ -968,7 +983,8 @@ impl MapView {
         let Some(e) = &self.ease else { return false };
         let x = (now.saturating_duration_since(e.start).as_secs_f64() / e.s).min(1.0);
         let x = x * x * (3.0 - 2.0 * x);
-        let far = e.from.to_px([e.to.x, e.to.y]);
+        // On a globe too as the way is on the flat map.
+        let far = Camera { globe: false, ..e.from }.to_px([e.to.x, e.to.y]);
         // Too far to see the way: there at once.
         if x >= 1.0 || far[0].hypot(far[1]) > 4.0 * self.size_px[0].max(500.0) {
             self.camera = e.to;
@@ -994,20 +1010,22 @@ impl MapView {
     fn vehicle_at(w: &MapWorld, view: &View, p: Pos2, now: Instant) -> Option<u8> {
         w.vehicles.iter().rev().find_map(|(id, v)| {
             let pose = v.motion.shown(now)?;
-            (view.screen(world(pose.lat, pose.lon)).distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
+            (view.screen(world(pose.lat, pose.lon))?.distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
         })
     }
 
     fn ui_2d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
         let now = Instant::now();
         let rect = response.rect;
+        let globe = self.globe.unwrap_or_else(|| self.keys.globe.get());
+        self.camera.set_globe(globe);
         // On the markers as they were drawn last: what the user aimed at.
         let seen = View {
             camera: self.camera,
             rect,
             ppp,
         };
-        let (screen, ground) = (|w, _| Some(seen.screen(w)), |p| Some(seen.lat_lon(p)));
+        let (screen, ground) = (|w, _| seen.screen(w), |p| seen.ground(p));
         let space = Space {
             rect,
             screen: &screen,
@@ -1015,11 +1033,11 @@ impl MapView {
         };
         self.menus(w, response, plan, &space, cx);
         // The measuring tool first, then the vehicles, then the mission.
-        let measuring = self.over.measure.input(ui, response, |p| Some(seen.lat_lon(p)));
+        let measuring = self.over.measure.input(ui, response, |p| seen.ground(p));
         let plugins = self.shows_plugins();
         let holding = plugins && !measuring && {
             let place = |lat, lon| seen.screen(world(lat, lon));
-            w.plugins.input(ui, response, &mut self.over.held, place, |p| seen.lat_lon(p))
+            w.plugins.input(ui, response, &mut self.over.held, place, |p| seen.ground(p))
         };
         let measuring = measuring || holding;
         let pointed = response
@@ -1039,12 +1057,16 @@ impl MapView {
                 self.set_follow(false);
                 self.fixed = Some(w.epoch);
                 self.ease = None;
-                self.camera.pan_px(f64::from(d.x) * ppp, f64::from(d.y) * ppp);
+                let to = response.interact_pointer_pos().unwrap_or(rect.center());
+                self.camera.drag(seen.from_center(to - d), seen.from_center(to));
             }
         }
         if let Some(p) = response.hover_pos() {
             let levels = zoom_levels(ui);
-            self.over.cursor.moved(seen.lat_lon(p), self.camera.zoom);
+            match seen.ground(p) {
+                Some(at) => self.over.cursor.moved(at, self.camera.zoom),
+                None => self.over.cursor.off(),
+            }
             if levels != 0.0 {
                 self.ease = None;
                 // Following: zoom about the vehicle, which stays in the center.
@@ -1064,6 +1086,8 @@ impl MapView {
         if let Some(p) = self.followed(w, now) {
             [self.camera.x, self.camera.y] = world(p.lat, p.lon);
         }
+        // What was put in its place is a view of a flat map.
+        self.camera.set_globe(globe);
 
         self.renew_look(w, ui.ctx());
         self.renew_relief(w, ui);
@@ -1079,7 +1103,7 @@ impl MapView {
         if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
             ui.ctx().request_repaint();
         }
-        let (screen, ground) = (|w, _| Some(view.screen(w)), |p| Some(view.lat_lon(p)));
+        let (screen, ground) = (|w, _| view.screen(w), |p| view.ground(p));
         let space = Space {
             rect,
             screen: &screen,
@@ -1088,13 +1112,14 @@ impl MapView {
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
         // A map watching a flight never jumps.
-        if self.sim_start.take_moved() && w.vehicles.is_empty() && !rect.contains(view.screen(start)) {
+        if self.sim_start.take_moved() && w.vehicles.is_empty() && !view.screen(start).is_some_and(|p| rect.contains(p)) {
             [self.camera.x, self.camera.y] = start;
             ui.ctx().request_repaint();
         }
 
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 0.0, Color32::from_gray(40));
+        let flat = self.camera.round().is_none();
+        map_ui::globe::under(&painter, rect, &self.camera, ppp);
         let hidden = self.hidden().get();
         let on = |l: &layers::Layer| !self.flight || l.shown(&hidden);
         let tracks = self.flight && on(&layers::TRACK);
@@ -1118,15 +1143,16 @@ impl MapView {
             opacity: self.look.opacity,
         };
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, tiles, std::iter::empty()));
+        map_ui::globe::edge(&painter, rect, &self.camera, ppp);
         if plugins {
-            w.plugins.under(&painter, |at| view.screen(at));
+            w.plugins.under(&painter, flat, |at| view.screen(at));
         }
-        self.mission.under(&painter, &space);
+        self.mission.under(&painter, &space, flat);
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, Tiles::default(), lines));
         if plugins {
             w.plugins.over(&painter, rect, self.over.held.as_ref(), |at| view.screen(at));
         }
-        let place = |lat, lon| Some(view.screen(world(lat, lon)));
+        let place = |lat, lon| view.screen(world(lat, lon));
         if self.flight && on(&layers::GUIDED) {
             for (id, t) in w.targets.list() {
                 let radius = cx.params.view();
@@ -1134,13 +1160,13 @@ impl MapView {
                 guided::paint(&painter, &t, circle.and_then(|_| guided::loiter(&radius)), place);
             }
         }
-        let markers = self.mission.markers(plan, &cx.shown, &view, true);
+        let markers = self.mission.markers(plan, &cx.shown, &view, flat);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
         self.mission.over(&painter, &cx.shown, &space, |_| 0.0);
 
         let pointer = response.hover_pos().filter(|_| pointed.is_none() && !measuring);
         let traffic = if self.flight { &*w.traffic.list } else { &[] };
-        let at = |lat, lon| view.screen(world(lat, lon));
+        let at = |lat, lon| view.screen_north(world(lat, lon));
         let aircraft = adsb::paint(&painter, rect, traffic, cx.vehicle, pointer, at);
 
         let mut moving = false;
@@ -1162,27 +1188,31 @@ impl MapView {
             }
             let Some(pose) = v.motion.shown(now) else { continue };
             moving |= v.motion.moving(now);
-            let p = view.screen(world(pose.lat, pose.lon));
+            let Some((p, north)) = view.screen_north(world(pose.lat, pose.lon)) else {
+                continue;
+            };
             // From the last message's position to where smoothing draws the vehicle.
-            if let Some((last, _)) = v.last_point.filter(|_| tracks) {
-                painter.line_segment([view.screen(last), p], Stroke::new(v.track.line.width, v.track.line.color));
+            if let Some(last) = v.last_point.filter(|_| tracks).and_then(|l| view.screen(l.0)) {
+                painter.line_segment([last, p], Stroke::new(v.track.line.width, v.track.line.color));
             }
             if !map_ui::seen(rect, p, 220.0) {
                 continue;
             }
             if heading {
-                vehicles::nav_line(&painter, p, pose.angles[2] as f32, vehicles::HEADING);
+                vehicles::nav_line(&painter, p, pose.angles[2] as f32 + north, vehicles::HEADING);
             }
             if bearing
                 && v.nav.is_some()
                 && let Some(to) = v.bearing.at(&pose, now)
             {
-                vehicles::nav_line(&painter, p, to as f32, vehicles::BEARING);
+                vehicles::nav_line(&painter, p, to as f32 + north, vehicles::BEARING);
             }
             let color = vehicles::color(v.connected, Some(*id) == w.selected);
-            vehicles::icon(&painter, p, pose.angles[2] as f32, v.class, color);
+            vehicles::icon(&painter, p, pose.angles[2] as f32 + north, v.class, color);
         }
-        self.sim_start.paint(&painter, view.screen(start));
+        if let Some(p) = view.screen(start) {
+            self.sim_start.paint(&painter, p);
+        }
         if let Some(sight) = sight {
             self.mission.sight_labels(&painter, response, &cx.shown, &space, sight);
         }
@@ -1407,7 +1437,7 @@ impl MapView {
             rect,
             ppp,
         };
-        self.mission.under(&painter, &space);
+        self.mission.under(&painter, &space, false);
         let markers = self.mission.markers(plan, &cx.shown, &view, false);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
         self.mission
@@ -1498,6 +1528,9 @@ impl MapView {
         self.instances.clear();
         self.relief_tiles = 0..0;
         self.wanted.clear();
+        if let Some(g) = self.camera.round() {
+            return self.lay_out_globe(cache, &g);
+        }
         let (cam, scale) = (self.camera, self.camera.scale());
         let half = [self.size_px[0] / 2.0, self.size_px[1] / 2.0];
         let mut ring = Vec::new();
@@ -1515,9 +1548,7 @@ impl MapView {
             let from = self.instances.len();
             let relief = l.layer.name == relief::TILES.name;
             if relief {
-                // How wide a texel counts (map.wgsl): slopes drawn from coarse heights come out flat.
-                let m = crate::terrain::meters_per_world([cam.x, cam.y]) / f64::from(1u32 << z) / 256.0;
-                opacity = (m / f64::exp2(0.3 * (15.0 - f64::from(z)))) as f32;
+                opacity = texel_m(cam.y, z);
             }
             let n = f64::from(1u32 << z);
             let range = |c: f64, half: f64| (((c - half / scale) * n).floor() as i64, ((c + half / scale) * n).floor() as i64);
@@ -1587,6 +1618,112 @@ impl MapView {
         self.wanted.extend(ring.into_iter().chain(shown).map(|(_, k)| k));
         self.wanted.extend(coarse);
         cache.want(&mut self.wanted);
+    }
+
+    /// As [`Self::lay_out`], for a globe: places are in world units, and a tile's level is by how
+    /// large it shows.
+    fn lay_out_globe(&mut self, cache: &mut TileCache, g: &Globe) {
+        /// A loop's frames on the GPU beside the rest, as [`Shown::level_for`].
+        const MOST: usize = 450;
+        let cam = self.camera;
+        let (mut shown, mut ahead, mut coarse) = (Vec::new(), Vec::new(), Vec::new());
+        for (li, l) in self.look.layers.iter().enumerate() {
+            let Some(least) = l.level(cam.zoom.round() as u8).map(|_| l.layer.min_zoom) else {
+                continue;
+            };
+            let from = self.instances.len();
+            let relief = l.layer.name == relief::TILES.name;
+            let mut tiles = globe::tiles(&cam, g, self.size_px, least, l.layer.max_zoom);
+            while l.of > 1
+                && tiles.len() * l.of > MOST
+                && let Some(z) = tiles.iter().map(|t| t.z).max().filter(|z| *z > least)
+            {
+                tiles = globe::tiles(&cam, g, self.size_px, least, z - 1);
+            }
+            for t in tiles {
+                let k = TileKey {
+                    layer: l.number,
+                    z: t.z,
+                    x: t.x,
+                    y: t.y,
+                };
+                let load = cache.should_load(&k);
+                if l.opacity == 0.0 {
+                    if load {
+                        ahead.push((t.away, k));
+                    }
+                    cache.show(k);
+                    continue;
+                }
+                if load {
+                    shown.push((t.away, k));
+                    if t.z >= least + COARSE_BY {
+                        let up = k.parent(COARSE_BY);
+                        if cache.should_load(&up) && !coarse.contains(&up) {
+                            coarse.push(up);
+                        }
+                    }
+                }
+                let opacity = if relief {
+                    texel_m(cam.y + (t.rect[1] + t.rect[3]) / 2.0, t.z)
+                } else {
+                    l.opacity
+                };
+                let rect = t.rect.map(|v| v as f32);
+                let first = self.instances.len();
+                if let Some(slot) = cache.show(k) {
+                    self.instances.push(TileInstance {
+                        rect,
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        slot,
+                        opacity,
+                    });
+                } else if li == 0 || !cache.is_missing(&k) {
+                    stand_in(&mut self.instances, cache, k, rect, opacity, relief);
+                }
+                to_poles(&mut self.instances, first, &cam, rect, [t.y == 0, t.y + 1 == 1 << t.z]);
+            }
+            if relief {
+                self.relief_tiles = from..self.instances.len();
+            }
+        }
+        for list in [&mut ahead, &mut shown] {
+            list.sort_by(|a, b| b.0.total_cmp(&a.0));
+        }
+        self.wanted.extend(ahead.into_iter().chain(shown).map(|(_, k)| k));
+        self.wanted.extend(coarse);
+        cache.want(&mut self.wanted);
+    }
+}
+
+/// How wide a texel of heights counts (map.wgsl) at a height on the map: slopes drawn from coarse
+/// heights come out flat.
+fn texel_m(y: f64, z: u8) -> f32 {
+    let m = crate::terrain::meters_per_world([0.5, y]) / f64::from(1u32 << z) / 256.0;
+    (m / f64::exp2(0.3 * (15.0 - f64::from(z)))) as f32
+}
+
+/// Past the map's end a globe goes on to its poles in the colors at that end. `rect`: the tile the
+/// instances from `first` on are of; `ends`: whether it is at the top and at the bottom of the map.
+fn to_poles(instances: &mut Vec<TileInstance>, first: usize, cam: &Camera, rect: [f32; 4], ends: [bool; 2]) {
+    let (top, bottom) = ((-CAP - cam.y) as f32, (1.0 + CAP - cam.y) as f32);
+    for i in first..instances.len() {
+        let Some(t) = instances.get(i).copied() else { return };
+        let ([left, _, right, _], [u0, v0, u1, v1]) = (t.rect, t.uv);
+        if ends[0] && t.rect[1] == rect[1] {
+            instances.push(TileInstance {
+                rect: [left, top, right, t.rect[1]],
+                uv: [u0, v0, u1, v0],
+                ..t
+            });
+        }
+        if ends[1] && t.rect[3] == rect[3] {
+            instances.push(TileInstance {
+                rect: [left, t.rect[3], right, bottom],
+                uv: [u0, v1, u1, v1],
+                ..t
+            });
+        }
     }
 }
 

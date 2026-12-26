@@ -13,7 +13,7 @@ use crate::plan::Uid;
 use crate::theme;
 use crate::units::{self, Quantity};
 
-/// Where a world point at an altitude (m AMSL) is on the screen; None: behind the 3D camera.
+/// Where a world point at an altitude (m AMSL) is on the screen; None: behind the 3D camera, or the globe.
 pub type Project<'a> = &'a dyn Fn([f64; 2], f64) -> Option<Pos2>;
 
 pub(super) const DARK: Color32 = rgb(0x1d1f22);
@@ -121,13 +121,13 @@ fn place(project: Project, p: &At) -> Option<Pos2> {
 
 impl PlanLayer {
     /// The areas: under the lines.
-    pub fn under(&self, painter: &Painter, project: Project) {
+    pub fn under(&self, painter: &Painter, project: Project, flat: bool) {
         let now = (painter.ctx().pixels_per_point(), theme::of(painter.ctx()), units::of(painter.ctx()));
         if self.seen.replace(now) != now {
             painter.ctx().request_repaint(); // the lines are made for these
         }
         for f in self.fence_fills.iter().chain(&self.survey_fills) {
-            self.fill(painter, project, f);
+            self.fill(painter, project, f, flat);
         }
         let clip = painter.clip_rect().expand(6.0);
         for d in &self.dots {
@@ -137,11 +137,11 @@ impl PlanLayer {
         }
     }
 
-    fn fill(&self, painter: &Painter, project: Project, f: &Fill) {
+    fn fill(&self, painter: &Painter, project: Project, f: &Fill, flat: bool) {
         let Some(first) = f.corners.first() else { return };
-        // In 2D from one corner: each on its own would go the short way round the world, and an
+        // On a flat map from one corner: each on its own would go the short way round the world, and an
         // area on its far side would be torn.
-        let flat = (!self.three_d).then(|| {
+        let flat = flat.then(|| {
             let (a, b) = (project(first.0, 0.0)?, project([first.0[0], first.0[1] + 0.01], 0.0)?);
             Some((a, f64::from(b.y - a.y) / 0.01))
         });

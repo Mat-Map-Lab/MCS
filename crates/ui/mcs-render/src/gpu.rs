@@ -2,8 +2,13 @@
 //! one instanced call; lines from point buffers that only grow. Tiles, lines and pipelines are shared
 //! by all maps; each has its own view of them ([`ViewGpu`]).
 //!
-//! The 2D map must never pay for a 3D one: a 3D view (terrain, globe) gets its own pipelines and
+//! Zoomed out it can be a globe (globe.wgsl): the same tiles and lines through pipelines of its own,
+//! made when the first one is drawn.
+//!
+//! The 2D map must never pay for a 3D one: a 3D view (terrain) gets its own pipelines and
 //! depth buffer, made when it first opens, and shares only data ([`TileAtlas`], the loader).
+
+use std::sync::OnceLock;
 
 use bytemuck::{Pod, Zeroable};
 use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, wgpu};
@@ -16,11 +21,13 @@ pub const MAX_SLOTS: u32 = 1024;
 const MAX_LINES: usize = 256;
 /// Uniform offsets are multiples of 256 (wgpu's default limit).
 const LINE_STRIDE: u64 = 256;
+/// A tile on a globe is a net of this many cells each way (globe.wgsl).
+const GLOBE_CELLS: u32 = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct TileInstance {
-    /// Left, top, right, bottom in physical px from the center.
+    /// Left, top, right, bottom from the center, in physical px; on a globe in world units.
     pub rect: [f32; 4],
     pub uv: [f32; 4],
     pub slot: u32,
@@ -36,6 +43,7 @@ struct LineView {
     half_size: [f32; 2],
     scale: f32,
     half_width: f32,
+    globe: [f32; 4],
 }
 
 /// What egui's own pass has beside its colors, so everything drawn in it is made for it. In a
@@ -104,6 +112,7 @@ struct TileView {
     relief: [f32; 2],
     relief_opacity: f32,
     _pad: [f32; 3],
+    globe: [f32; 4],
 }
 
 /// A map's tiles, bottom first.
@@ -148,13 +157,101 @@ pub struct LinePipelines {
     pub edge: wgpu::RenderPipeline,
 }
 
+/// What draws a flat map, or a globe.
+struct Pipelines {
+    tiles: wgpu::RenderPipeline,
+    relief: wgpu::RenderPipeline,
+    lines: LinePipelines,
+    /// Of a tile.
+    vertices: u32,
+}
+
+impl Pipelines {
+    /// `layouts`: of the tiles, and of the lines.
+    fn new(device: &wgpu::Device, shader: &wgpu::ShaderModule, format: wgpu::TextureFormat, layouts: [&wgpu::BindGroupLayout; 2], globe: bool) -> Self {
+        let [tile_layout, line_layout] = layouts;
+        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], core, primitive| {
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some(label),
+                bind_group_layouts: &[Some(layout)],
+                immediate_size: 0,
+            });
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: shader,
+                    entry_point: Some(vs),
+                    compilation_options: Default::default(),
+                    buffers,
+                },
+                primitive,
+                depth_stencil: in_eguis_pass(core),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: shader,
+                    entry_point: Some(fs),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let per_instance = |stride, attributes| {
+            Some(wgpu::VertexBufferLayout {
+                array_stride: stride,
+                step_mode: wgpu::VertexStepMode::Instance,
+                attributes,
+            })
+        };
+        let quad = wgpu::PrimitiveState {
+            topology: wgpu::PrimitiveTopology::TriangleStrip,
+            ..Default::default()
+        };
+        // The far side of the globe faces away.
+        let net = wgpu::PrimitiveState {
+            cull_mode: Some(wgpu::Face::Back),
+            ..Default::default()
+        };
+        let (tile_vs, tile, line_vs) = if globe {
+            ("globe_tile_vs", net, "globe_line_vs")
+        } else {
+            ("tile_vs", quad, "line_vs")
+        };
+        let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32, 3 => Float32];
+        let tile_buffers = [per_instance(size_of::<TileInstance>() as u64, &tile_attrs)];
+        let of_tiles = |fs| pipeline("map tiles", tile_layout, tile_vs, fs, &tile_buffers, None, tile);
+        let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
+        let ends = ends.map(|a| [wgpu::VertexAttribute { offset: 0, ..a }]);
+        let ends = ends.each_ref().map(|a| per_instance(8, a));
+        let line = |fs, core| pipeline("map lines", line_layout, line_vs, fs, &ends, core, quad);
+        Self {
+            tiles: of_tiles("tile_fs"),
+            relief: of_tiles("relief_fs"),
+            lines: LinePipelines {
+                solid: line("line_fs", None),
+                core: line("line_core_fs", Some(true)),
+                edge: line("line_fs", Some(false)),
+            },
+            vertices: if globe { GLOBE_CELLS * GLOBE_CELLS * 6 } else { 4 },
+        }
+    }
+}
+
 /// The 2D maps' pipelines, one for all of them.
 pub struct MapGpu {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
-    tile_pipeline: wgpu::RenderPipeline,
-    relief_pipeline: wgpu::RenderPipeline,
-    lines: LinePipelines,
+    shader: wgpu::ShaderModule,
+    format: wgpu::TextureFormat,
+    flat: Pipelines,
+    /// Made when the first globe is drawn.
+    globe: OnceLock<Pipelines>,
     tile_layout: wgpu::BindGroupLayout,
     line_layout: wgpu::BindGroupLayout,
     tiles: wgpu::TextureView,
@@ -275,75 +372,40 @@ impl MapGpu {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("map"),
-            source: wgpu::ShaderSource::Wgsl(concat!(include_str!("line.wgsl"), include_str!("relief.wgsl"), include_str!("map.wgsl")).into()),
+            source: wgpu::ShaderSource::Wgsl(
+                concat!(
+                    include_str!("line.wgsl"),
+                    include_str!("relief.wgsl"),
+                    include_str!("map.wgsl"),
+                    include_str!("globe.wgsl")
+                )
+                .into(),
+            ),
         });
-        let pipeline = |label, layout: &wgpu::BindGroupLayout, vs, fs, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], core| {
-            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some(label),
-                bind_group_layouts: &[Some(layout)],
-                immediate_size: 0,
-            });
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&layout),
-                vertex: wgpu::VertexState {
-                    module: &shader,
-                    entry_point: Some(vs),
-                    compilation_options: Default::default(),
-                    buffers,
-                },
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::TriangleStrip,
-                    ..Default::default()
-                },
-                depth_stencil: in_eguis_pass(core),
-                multisample: Default::default(),
-                fragment: Some(wgpu::FragmentState {
-                    module: &shader,
-                    entry_point: Some(fs),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: rs.target_format,
-                        blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-        let per_instance = |stride, attributes| {
-            Some(wgpu::VertexBufferLayout {
-                array_stride: stride,
-                step_mode: wgpu::VertexStepMode::Instance,
-                attributes,
-            })
-        };
-        let tile_attrs = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Uint32, 3 => Float32];
-        let tile_buffers = [per_instance(size_of::<TileInstance>() as u64, &tile_attrs)];
-        let of_tiles = |fs| pipeline("map tiles", &tile_layout, "tile_vs", fs, &tile_buffers, None);
-        let (tile_pipeline, relief_pipeline) = (of_tiles("tile_fs"), of_tiles("relief_fs"));
-        let ends = wgpu::vertex_attr_array![0 => Sint32x2, 1 => Sint32x2, 2 => Sint32x2, 3 => Sint32x2];
-        let ends = ends.map(|a| [wgpu::VertexAttribute { offset: 0, ..a }]);
-        let ends = ends.each_ref().map(|a| per_instance(8, a));
-        let line = |fs, core| pipeline("map lines", &line_layout, "line_vs", fs, &ends, core);
-        let lines = LinePipelines {
-            solid: line("line_fs", None),
-            core: line("line_core_fs", Some(true)),
-            edge: line("line_fs", Some(false)),
-        };
+        let format = rs.target_format;
+        let flat = Pipelines::new(&device, &shader, format, [&tile_layout, &line_layout], false);
         Self {
             device,
             queue,
-            tile_pipeline,
-            relief_pipeline,
-            lines,
+            shader,
+            format,
+            flat,
+            globe: OnceLock::new(),
             tile_layout,
             line_layout,
             tiles: texture_view,
             slots: atlas.slots,
             sampler,
         }
+    }
+
+    fn pipelines(&self, globe: bool) -> &Pipelines {
+        if !globe {
+            return &self.flat;
+        }
+        let layouts = [&self.tile_layout, &self.line_layout];
+        self.globe
+            .get_or_init(|| Pipelines::new(&self.device, &self.shader, self.format, layouts, true))
     }
 }
 
@@ -414,6 +476,9 @@ impl ViewGpu {
         lines: impl Iterator<Item = &'a GpuLine>,
     ) -> egui::Shape {
         let half = rect.size() * pixels_per_point / 2.0;
+        let round = camera.round();
+        let globe = round.map_or([0.0; 4], |g| [g.radius, g.psi, g.sin, g.cos].map(|v| v as f32));
+        let pipelines = gpu.pipelines(round.is_some());
         let max = (self.instances.size() / size_of::<TileInstance>() as u64) as usize;
         let all = tiles.all.get(..tiles.all.len().min(max)).unwrap_or_default();
         // The second shape of a frame has lines only: it leaves the first one's as they are.
@@ -423,6 +488,7 @@ impl ViewGpu {
                 relief: tiles.scale,
                 relief_opacity: tiles.opacity,
                 _pad: [0.0; 3],
+                globe,
             };
             gpu.queue.write_buffer(&self.tile_view, 0, bytemuck::bytes_of(&view));
             gpu.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(all));
@@ -430,17 +496,19 @@ impl ViewGpu {
         let [a, b] = [tiles.relief.start, tiles.relief.end].map(|i| i.min(all.len()));
         let part = |r: std::ops::Range<usize>, pipeline: &wgpu::RenderPipeline| (!r.is_empty()).then(|| (pipeline.clone(), r));
         let parts = [
-            part(0..a, &gpu.tile_pipeline),
-            part(a..b, &gpu.relief_pipeline),
-            part(b..all.len(), &gpu.tile_pipeline),
+            part(0..a, &pipelines.tiles),
+            part(a..b, &pipelines.relief),
+            part(b..all.len(), &pipelines.tiles),
         ];
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
         let (center, rest) = split([camera.x, camera.y]);
         let scale = camera.scale() / UNITS;
+        // On a globe the equator is drawn larger than the middle of the view.
+        let largest = round.map_or(scale, |g| scale / g.cos);
         for l in lines.take(MAX_LINES) {
-            let Some((buffer, segments)) = l.at_scale(scale) else { continue };
+            let Some((buffer, segments)) = l.at_scale(largest) else { continue };
             let view = LineView {
                 // Premultiplied and gamma-encoded, as egui's own colors.
                 color: l.color.to_array().map(|c| f32::from(c) / 255.0),
@@ -449,6 +517,7 @@ impl ViewGpu {
                 half_size: [half.x, half.y],
                 scale: scale as f32,
                 half_width: l.width * pixels_per_point / 2.0,
+                globe,
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));
@@ -461,7 +530,8 @@ impl ViewGpu {
                 parts,
                 tile_bind: self.tile_bind.clone(),
                 instances: self.instances.clone(),
-                pipelines: gpu.lines.clone(),
+                vertices: pipelines.vertices,
+                pipelines: pipelines.lines.clone(),
                 line_bind: self.line_bind.clone(),
                 lines: draws,
             },
@@ -473,6 +543,8 @@ impl ViewGpu {
 struct Paint {
     /// The tiles, bottom first: heights are drawn otherwise.
     parts: [Option<(wgpu::RenderPipeline, std::ops::Range<usize>)>; 3],
+    /// Of a tile.
+    vertices: u32,
     tile_bind: wgpu::BindGroup,
     instances: wgpu::Buffer,
     pipelines: LinePipelines,
@@ -488,7 +560,7 @@ impl CallbackTrait for Paint {
             pass.set_bind_group(0, &self.tile_bind, &[]);
             // From where they start, not with a first instance: WebGL2 has none.
             pass.set_vertex_buffer(0, self.instances.slice((r.start * size_of::<TileInstance>()) as u64..));
-            pass.draw(0..4, 0..r.len() as u32);
+            pass.draw(0..self.vertices, 0..r.len() as u32);
         }
         let viewport = info.viewport_in_pixels();
         let depth = |pass: &mut wgpu::RenderPass<'_>, from, to| {

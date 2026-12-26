@@ -25,6 +25,8 @@ enum Scene {
     Still,
     Pan,
     Zoom,
+    /// Zoomed out, turning.
+    Globe,
     /// Around a point, looking over the mountains.
     Orbit,
     /// Low over the ground at 300 m/s: new terrain all the time.
@@ -40,7 +42,7 @@ pub enum Kind {
 impl Kind {
     fn steps(self) -> (&'static [Scene], &'static [usize]) {
         match self {
-            Self::TwoD => (&[Scene::Still, Scene::Pan, Scene::Zoom], TRACKS_2D),
+            Self::TwoD => (&[Scene::Still, Scene::Pan, Scene::Zoom, Scene::Globe], TRACKS_2D),
             Self::ThreeD => (&[Scene::Orbit, Scene::Fly], TRACKS_3D),
         }
     }
@@ -113,7 +115,9 @@ impl Bench {
         if let (Some(t), Some(o)) = (&mut map.three_d, view) {
             t.orbit = o;
         }
+        map.globe = Some(matches!(scene, Scene::Globe));
         map.camera = match scene {
+            Scene::Globe => Camera::at(CENTER.0, (t * 20.0).rem_euclid(360.0) - 180.0, 3.0),
             Scene::Pan => {
                 // 800 px/s, as the MapLibre benchmark's drags.
                 let mut c = still;

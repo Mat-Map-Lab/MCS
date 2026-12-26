@@ -12,7 +12,7 @@ pub use mcs_hud::{self as hud, link_stats, plots, readouts};
 pub use mcs_pages::{messages, motion, params, registry, setup_screen, tlog, transfer};
 pub use mcs_planner::plan;
 pub use mcs_platform::{self as platform, settings};
-pub use mcs_render::{cache, camera, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
+pub use mcs_render::{cache, camera, globe, gpu, heights, line, markers, terrain, terrain_gpu, tiles, vehicle_models};
 pub use mcs_review as review;
 use mcs_services::confirm_editor;
 pub use mcs_services::{self as services, actions, sim, speech, spoken};

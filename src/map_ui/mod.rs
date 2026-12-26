@@ -7,6 +7,7 @@ pub mod cursor;
 pub mod edge_wrap;
 pub mod fly_to;
 pub mod geo;
+pub mod globe;
 pub mod guided;
 pub use mcs_ui::icons;
 pub mod jump;
