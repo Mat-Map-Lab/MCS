@@ -194,6 +194,21 @@ pub fn fitted_size(ui: &Ui, text: &str, font: fn(f32) -> FontId, room: egui::Vec
     size
 }
 
+/// `font`, smaller where `text` would be wider than `room` in one line; never under 7 points.
+pub fn no_wider(ui: &Ui, text: &str, mut font: FontId, room: f32) -> FontId {
+    const LEAST: f32 = 7.0;
+    let width = |font: &FontId| ui.painter().layout_no_wrap(text.into(), font.clone(), Color32::WHITE).size().x;
+    let wide = width(&font);
+    if wide > room {
+        font.size = (font.size * room / wide).max(LEAST);
+    }
+    // Letters don't shrink quite evenly.
+    while font.size > LEAST && width(&font) > room {
+        font.size = (font.size - 0.25).max(LEAST);
+    }
+    font
+}
+
 /// Every text that isn't scrolled or cut away, with where it is.
 pub fn each_text(shapes: &[ClippedShape], f: &mut dyn FnMut(&TextShape, Rect)) {
     fn look(s: &Shape, clip: Rect, f: &mut dyn FnMut(&TextShape, Rect)) {
@@ -309,6 +324,21 @@ mod tests {
             }
             assert_eq!(fitted_size(ui, "Reboot Vehicle", FontId::proportional, egui::vec2(5.0, 5.0), 8.0), 8.0);
         });
+    }
+
+    #[test]
+    fn a_label_too_wide_shrinks_and_others_stay() {
+        let ctx = egui::Context::default();
+        crate::theme::set_fonts(&ctx);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            for size in [11.0, 13.0, 16.0, 20.0] {
+                let font = no_wider(ui, "DISCONNECT", crate::theme::bold(size), 86.0);
+                let wide = ui.painter().layout_no_wrap("DISCONNECT".into(), font.clone(), Color32::WHITE).size().x;
+                assert!(wide <= 86.0 && font.size > 7.0, "{size}: {wide} wide at {}", font.size);
+                assert_eq!(no_wider(ui, "OK", crate::theme::bold(size), 86.0).size, size);
+            }
+        });
+        out.textures_delta.clear();
     }
 
     #[test]
