@@ -1274,6 +1274,13 @@ impl Hub {
         self.command_long(sysid, cmd, p)
     }
 
+    /// [`Hub::set_mode`], only if the link `link_id` named is still the open one.
+    pub fn set_mode_on(&self, link_id: u64, sysid: u8, mode: u32) -> Result<(), String> {
+        let (cmd, p) = self.mode_command(sysid, mode);
+        let (compid, _) = self.component_target(sysid, None)?;
+        self.send_on(link_id, &command_long_msg(sysid, compid, cmd, p))
+    }
+
     /// The COMMAND_LONG for RTL: the firmware's RTL mode, else NAV_RETURN_TO_LAUNCH.
     pub fn rtl_command(&self, sysid: u8) -> (MavCmd, [f32; 7]) {
         match modes::rtl_mode(self.firmware_of(sysid)) {

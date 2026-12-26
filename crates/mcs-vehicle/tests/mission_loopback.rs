@@ -578,3 +578,33 @@ fn an_upload_never_goes_on_with_another_links_vehicle() {
     assert!(second.lock().unwrap().is_empty(), "the second vehicle was sent something");
     assert!(first.lock().unwrap()[&0].len() < mission.items.len());
 }
+
+#[test]
+fn a_mode_change_never_goes_to_another_links_vehicle() {
+    let (hub, _) = setup();
+    let old = hub.link_id();
+    let conn = fake_vehicle(listen(&hub));
+    let h = MavHeader {
+        system_id: SYSID as u32,
+        component_id: 1,
+        sequence: 0,
+    };
+    let found = wait_for(Duration::from_secs(3), || {
+        let _ = conn.send(&h, &heartbeat());
+        hub.vehicle_target(SYSID).is_ok()
+    });
+    assert!(found, "second vehicle not found");
+    assert_eq!(hub.set_mode_on(old, SYSID, 4), Err("the link changed".into()));
+    assert_eq!(hub.set_mode_on(hub.link_id(), SYSID, 5), Ok(()));
+    // The first one it hears is the second one sent.
+    let mut mode = None;
+    wait_for(Duration::from_secs(3), || {
+        if let Ok((_, MavMessage::COMMAND_LONG(c))) = conn.recv()
+            && c.command == apm::MavCmd::MAV_CMD_DO_SET_MODE
+        {
+            mode = Some(c.param2);
+        }
+        mode.is_some()
+    });
+    assert_eq!(mode, Some(5.0));
+}

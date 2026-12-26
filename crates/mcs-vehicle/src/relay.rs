@@ -223,6 +223,8 @@ struct Core {
     gives: RwLock<web::Gives>,
     /// The system ids browsers have now.
     given: Mutex<BTreeSet<u8>>,
+    /// The system ids other ground stations chose, connected now or before.
+    heard: Mutex<BTreeSet<u8>>,
 }
 
 /// A browser's system id, its own until this is dropped.
@@ -232,7 +234,8 @@ struct GivenId {
 }
 
 impl GivenId {
-    /// From 254 down: not MCS's own, a vehicle's or another browser's. None: all are taken.
+    /// From 254 down: not MCS's own, a vehicle's or another browser's, nor one another ground
+    /// station uses while there are others. None: all are taken.
     fn take(core: &Arc<Core>) -> Option<GivenId> {
         let vehicles: Vec<u8> = {
             let cache = core.cache.lock().unwrap_or_else(PoisonError::into_inner);
@@ -240,7 +243,10 @@ impl GivenId {
         };
         let mut given = core.given.lock().unwrap_or_else(PoisonError::into_inner);
         let free = |id: &u8| *id != gcs_sysid() && !vehicles.contains(id) && !given.contains(id);
-        let id = (200..=254).rev().find(free)?;
+        let heard = core.heard.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let mut ids = (200..=254).rev().filter(free);
+        let first = ids.next()?;
+        let id = std::iter::once(first).chain(ids).find(|id| !heard.contains(id)).unwrap_or(first);
         given.insert(id);
         Some(GivenId { id, core: core.clone() })
     }
@@ -263,6 +269,7 @@ impl Relay {
                 epoch: AtomicU64::new(0),
                 gives: RwLock::default(),
                 given: Mutex::default(),
+                heard: Mutex::default(),
             }),
             endpoints: Mutex::default(),
             outs: RwLock::default(),
@@ -1144,6 +1151,9 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, mut h: MavHeader, m: MavMes
         h.system_id = given.id.into();
     }
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
+    if c.given.is_none() {
+        ep.core.heard.lock().unwrap_or_else(PoisonError::into_inner).insert(sysid);
+    }
     let settings = ep.settings.read().unwrap_or_else(PoisonError::into_inner).clone();
     let (first, warn_sysid) = {
         let mut s = c.state.lock().unwrap_or_else(PoisonError::into_inner);

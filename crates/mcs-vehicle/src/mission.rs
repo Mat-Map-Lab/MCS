@@ -251,9 +251,12 @@ pub async fn fly_to_async(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, fr
     let guided = crate::modes::guided_mode(fw).ok_or_else(|| format!("Fly To Here works with ArduPilot vehicles only for now (this one is {fw:?})"))?;
     let mode_now = || hub.vehicle_snapshot(sysid).map(|v| v.mode_num);
     if mode_now() != Some(guided) {
-        hub.set_mode(sysid, guided)?;
+        hub.set_mode_on(link, sysid, guided)?;
         let deadline = Instant::now() + MODE_SWITCH_TIMEOUT;
         while mode_now() != Some(guided) {
+            if hub.link_id() != link {
+                return Err("the link changed; no point was sent".into());
+            }
             if Instant::now() >= deadline {
                 let still = hub.vehicle_snapshot(sysid).map(|v| v.mode_name).unwrap_or_default();
                 return Err(format!("the vehicle didn't switch to Guided (still in {still}); no point was sent"));

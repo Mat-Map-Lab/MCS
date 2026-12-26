@@ -1236,6 +1236,29 @@ fn a_browser_is_a_ground_station_with_an_id_of_its_own() {
 }
 
 #[test]
+fn a_browser_never_gets_the_id_of_a_ground_station_already_heard() {
+    let (relay, _, _) = relay();
+    let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
+    relay.core.heard.lock().unwrap().insert(254);
+    let cookie = pair(&relay, port);
+    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    assert!(matches!(p.said(), Some(Said::Station { sysid: 253, .. })));
+
+    // One is still given when every id was heard.
+    relay.core.heard.lock().unwrap().extend(200..=254);
+    let mut p = Page::open(port, &format!("http://127.0.0.1:{port}"), &cookie).unwrap();
+    assert!(matches!(p.said(), Some(Said::Station { sysid: 254, .. })));
+}
+
+#[test]
+fn a_ground_stations_id_is_noted() {
+    let (relay, _, _) = relay();
+    let port = start(&relay, endpoint("a", udp_server(), RelayAccess::Monitor, true));
+    let _gcs = Gcs::connect(port, 254);
+    assert!(wait_until(|| relay.core.heard.lock().unwrap().contains(&254)));
+}
+
+#[test]
 fn a_page_learns_that_the_vehicles_link_changed_and_that_mcs_is_there() {
     let (relay, _, _) = relay();
     let port = start(&relay, endpoint("w", web(), RelayAccess::Monitor, true));
