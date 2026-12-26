@@ -43,7 +43,7 @@ pub fn shown(path: &Path) -> String {
     }
 }
 
-/// Which MCS this is: the program, or one of the two web pages (`data-mcs` in packaging/web/).
+/// Which MCS this is: the program, or one of the three web pages (`data-mcs` in packaging/web/).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edition {
     Desktop,
@@ -51,6 +51,15 @@ pub enum Edition {
     Planner,
     /// With a pretend vehicle in the page.
     Demo,
+    /// Served by an MCS on a PC, whose vehicle it shares as one more ground station.
+    Remote,
+}
+
+/// Whether work can wait for the vehicle's answer (missions, parameters, files, setup commands).
+/// Not in a page whose vehicle is behind the network: nothing arrives while a page waits. What needs
+/// it isn't shown there. The demo's plane is in the page, and answers at once.
+pub fn can_wait() -> bool {
+    edition() != Edition::Remote
 }
 
 /// What a [`Worker`] does after a step.

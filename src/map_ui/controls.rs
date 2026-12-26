@@ -130,7 +130,7 @@ impl MapView {
             }
             if flight {
                 let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
-                if tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
+                if crate::platform::can_wait() && tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
                     self.over.edit_plan = true;
                 }
                 if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {

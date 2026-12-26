@@ -40,6 +40,8 @@ pub struct GcsRelay {
     shown: Option<Instant>,
     /// The endpoint whose allowed addresses were typed wrong, and what is no address.
     bad_ip: Option<(String, String)>,
+    /// This MCS has a page for browsers.
+    has_page: bool,
 }
 
 /// What was clicked on an endpoint's card.
@@ -61,6 +63,7 @@ impl GcsRelay {
             listing: Job::default(),
             shown: None,
             bad_ip: None,
+            has_page: c.hub.relay().has_page(),
         }
     }
 
@@ -160,6 +163,7 @@ impl GcsRelay {
                 on: c.enabled,
                 status,
                 ports: &self.ports,
+                has_page: self.has_page,
                 bad_ip: &mut self.bad_ip,
             };
             if let Some(click) = ui.push_id(&e.id, |ui| card.ui(ui, t)).inner {
@@ -233,6 +237,8 @@ struct Card<'a> {
     on: bool,
     status: Option<&'a RelayEndpointStatus>,
     ports: &'a [PortInfo],
+    /// There is a page to serve to browsers.
+    has_page: bool,
     bad_ip: &'a mut Option<(String, String)>,
 }
 
@@ -266,6 +272,7 @@ impl Card<'_> {
                     ui.add_space(LABEL + 8.0);
                     small_wrapped(ui, &config::how_to_connect(&self.e.transport));
                 });
+                self.pairing(ui, t);
                 self.access(ui, t, &mut next);
                 check(ui, &mut next.answer_reads, |ui| {
                     ui.add(Label::new("Answer their parameter and mission reads from MCS").selectable(false));
@@ -326,7 +333,7 @@ impl Card<'_> {
 
     fn transport(&self, ui: &mut Ui, next: &mut RelayEndpoint) {
         ui.horizontal(|ui| match &mut next.transport {
-            RelayTransport::UdpServer { port, local_only } | RelayTransport::TcpServer { port, local_only } => {
+            RelayTransport::UdpServer { port, local_only } | RelayTransport::TcpServer { port, local_only } | RelayTransport::Web { port, local_only } => {
                 label(ui, "Port");
                 port_field(ui, port);
                 ui.checkbox(local_only, "This PC only (127.0.0.1)");
@@ -364,6 +371,23 @@ impl Card<'_> {
                 if let Some(b) = widgets::choose(ui, "baud", 90.0, baud, &rates) {
                     *baud = b;
                 }
+            }
+        });
+    }
+
+    /// Of a web browser endpoint that is open.
+    fn pairing(&self, ui: &mut Ui, t: Theme) {
+        let Some(code) = self.status.and_then(|s| s.pairing_code.as_ref()).filter(|_| self.on && self.e.enabled) else {
+            return;
+        };
+        ui.horizontal(|ui| {
+            label(ui, "Code");
+            if self.has_page {
+                ui.label(RichText::new(code).font(theme::bold(18.0)));
+                small_wrapped(ui, "A browser asks for it once, until this endpoint is opened again.");
+            } else {
+                let text = "This MCS was built without its page for browsers: there is nothing to open. The released packages have it.";
+                ui.add(Label::new(RichText::new(text).color(t.warn)).wrap());
             }
         });
     }

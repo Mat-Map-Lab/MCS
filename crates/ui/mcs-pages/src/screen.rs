@@ -63,6 +63,7 @@ impl Screen {
             Edition::Desktop => true,
             Edition::Planner => matches!(self, Self::Mission | Self::Settings),
             Edition::Demo => self != Self::Review,
+            Edition::Remote => matches!(self, Self::Flight | Self::Settings),
         }
     }
 

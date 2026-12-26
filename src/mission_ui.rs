@@ -447,6 +447,9 @@ impl MissionPanel {
                 return;
             }
         }
+        if !crate::platform::can_wait() {
+            return;
+        }
         let now = Instant::now();
         for v in s.vehicles.iter().filter(|v| v.connected) {
             let first = Appeared {

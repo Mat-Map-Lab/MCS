@@ -132,6 +132,16 @@ pub const TILE_DEFS: [TileDef; 19] = [
     ),
 ];
 
+/// Whether this MCS has it. A page of a PC's MCS: not what needs the vehicle's mission or parameters,
+/// waits for its answer, or runs on the PC.
+pub fn is_here(kind: Kind) -> bool {
+    mcs_platform::can_wait()
+        || !matches!(
+            kind,
+            Kind::WpPick | Kind::WpPrev | Kind::WpNext | Kind::RestartMission | Kind::Altitude | Kind::Loiter | Kind::Joystick | Kind::Control
+        )
+}
+
 pub fn def_of(kind: Kind) -> &'static TileDef {
     TILE_DEFS.iter().find(|d| d.kind == kind).unwrap_or(&TILE_DEFS[0])
 }
@@ -614,7 +624,11 @@ impl Tiles {
             s.spacing.icon_width = font;
             s.spacing.icon_width_inner = 0.6 * font;
             s.spacing.item_spacing = vec2(0.3 * font, 0.0);
-            for tile in &grid.tiles {
+            for tile in grid
+                .tiles
+                .iter()
+                .filter(|t| is_here(t.kind) && (mcs_platform::can_wait() || t.info != Some(Info::Mission)))
+            {
                 let rect = place(area, grid, row, tile.cells());
                 ui.scope_builder(UiBuilder::new().id_salt(&tile.key).max_rect(rect), |ui| {
                     ui.spacing_mut().interact_size.y = rect.height();

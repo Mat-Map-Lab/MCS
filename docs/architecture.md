@@ -69,6 +69,7 @@ src/                    the app
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   log_map.rs, debug/    the map of a flight log; the system log and link panels
   web.rs                the page's start, in a browser
+  web_page.rs           the page MCS serves to browsers, built in by build.rs (packages only)
   settings_ui/          the SETTINGS pages
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
@@ -173,10 +174,13 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
                         COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SETTINGS > General)
   src/rtcm_inject.rs    an RTK correction frame (mcs-rtk) as GPS_RTCM_DATA: fragments of 180, at most 4 (`Hub::send_rtcm`)
   src/relay.rs          GCS relay (SETTINGS > GCS Relay): other ground stations share the link through
-                        endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
+                        endpoints (UDP server / UDP to an address / TCP server / serial / web browser); per endpoint
                         monitor (nothing to the vehicle, commands refused at once) or control (sent
                         under the secondary's ids, `Link::send_as`); parameter / mission / message
                         reads answered from what MCS overheard, never asked of the vehicle by the relay
+  src/relay_web.rs      the web browser endpoint: an HTTP server for MCS's page (`Relay::set_page`), pairing by a
+                        code, and the page's MAVLink over a WebSocket; its system id is given here
+  src/page_link.rs      the other end, in the page: the WebSocket as a link of the Hub, opened again after a loss
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS

@@ -121,8 +121,8 @@ impl Params {
         let version = version.cloned();
         self.away("param-docs", move |me| {
             let set = {
-                // The web demo brings its vehicle's.
-                let online = mcs_platform::edition() != mcs_platform::Edition::Demo;
+                // The web demo brings its vehicle's; a page shows no parameters of a real one.
+                let online = !matches!(mcs_platform::edition(), mcs_platform::Edition::Demo | mcs_platform::Edition::Remote);
                 param_meta::load(fw, version.as_ref(), &folder(), online)
             };
             let mut s = me.state();

@@ -128,7 +128,7 @@ impl Extra {
         }
         let names = lines.iter().filter_map(|l| picker::find(&l.id)).flat_map(|s| s.params).copied();
         let names: Vec<_> = names.filter(|n| self.tried.insert(n)).collect();
-        if names.is_empty() {
+        if names.is_empty() || !mcs_platform::can_wait() {
             return;
         }
         let hub = hub.clone();

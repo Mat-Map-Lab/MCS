@@ -158,6 +158,9 @@ impl Params {
     /// Read these from the shown vehicle one by one, unless its full list is here. Each is asked
     /// for once per connection, so it may be called every frame; one it doesn't have stays unknown.
     pub fn ask_for(&self, names: &[&str]) {
+        if !platform::can_wait() {
+            return;
+        }
         let mut s = self.look();
         let Some(sysid) = s.view.shown.as_ref().filter(|v| v.connected).map(|v| v.sysid) else {
             return;

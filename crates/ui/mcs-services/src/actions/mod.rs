@@ -47,6 +47,13 @@ impl Actions {
             ui.centered_and_justified(|ui| ui.weak("No vehicle connected."));
             return;
         };
+        let area = if mcs_vehicle::page_link::only_watches() {
+            let r = ui.label(egui::RichText::new("Monitor only: MCS on the PC lets this browser watch, not command.").weak());
+            ui.disable();
+            ui.max_rect().with_min_y(r.rect.bottom() + 4.0)
+        } else {
+            ui.max_rect()
+        };
         let view = View {
             v,
             items: cx.mission.map_or(&[], |m| &m.items),
@@ -57,7 +64,7 @@ impl Actions {
             live: true,
         };
         let mut frame = ALT_FRAME.get();
-        self.0.ui(ui, ui.max_rect(), &grid::for_tab(v.vehicle_class), &view, &mut frame);
+        self.0.ui(ui, area, &grid::for_tab(v.vehicle_class), &view, &mut frame);
         ALT_FRAME.set(&frame);
     }
 }

@@ -17,7 +17,11 @@ use super::{Edition, FileDialog, Next};
 pub fn edition() -> Edition {
     thread_local!(static EDITION: Edition = {
         let of = document().and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-mcs"));
-        if of.as_deref() == Some("demo") { Edition::Demo } else { Edition::Planner }
+        match of.as_deref() {
+            Some("demo") => Edition::Demo,
+            Some("remote") => Edition::Remote,
+            _ => Edition::Planner,
+        }
     });
     EDITION.with(|e| *e)
 }

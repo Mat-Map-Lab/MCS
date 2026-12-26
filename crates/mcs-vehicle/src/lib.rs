@@ -28,6 +28,7 @@ mod log_sender;
 pub mod mission;
 pub mod modes;
 pub mod open_log;
+pub mod page_link;
 pub mod params;
 pub mod passthrough_fake;
 pub mod playback;

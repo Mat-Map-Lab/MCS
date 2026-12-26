@@ -153,6 +153,7 @@ fn is_in(id: &str, e: Edition) -> bool {
         Edition::Desktop => true,
         Edition::Planner => ["settings", "confirm"].contains(&id),
         Edition::Demo => ["settings", "confirm", "actions", "hud", "adsb", "profiles"].contains(&id),
+        Edition::Remote => ["settings", "confirm", "actions", "hud"].contains(&id),
     }
 }
 
@@ -184,5 +185,6 @@ mod tests {
         let shown = |e| groups.iter().flat_map(|g| &g.pages).map(|p| p.id).filter(|id| is_in(id, e)).collect::<Vec<_>>();
         assert_eq!(shown(Edition::Demo), ["actions", "confirm", "hud", "adsb", "settings", "profiles"]);
         assert_eq!(shown(Edition::Planner), ["confirm", "settings"]);
+        assert_eq!(shown(Edition::Remote), ["actions", "confirm", "hud", "settings"]);
     }
 }

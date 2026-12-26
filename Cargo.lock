@@ -2626,6 +2626,8 @@ dependencies = [
 name = "mcs-vehicle"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.4",
+ "js-sys",
  "log",
  "mavlink",
  "mcs-dataflash",
@@ -2638,6 +2640,8 @@ dependencies = [
  "serde",
  "serde_json",
  "serialport",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

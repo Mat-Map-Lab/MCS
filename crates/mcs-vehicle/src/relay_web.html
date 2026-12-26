@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MCS</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; background: #1e2022; color: #cfd3d6; font: 16px system-ui, sans-serif; }
+      form { display: grid; gap: 14px; max-width: 340px; }
+      h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; }
+      p { margin: 0; line-height: 1.4; }
+      .note { color: #ff9b8f; min-height: 1.4em; }
+      input, button { font: inherit; padding: 10px; border-radius: 4px; border: 1px solid #4a4f54; }
+      input { background: #15171a; color: inherit; font-size: 24px; letter-spacing: 0.3em; text-align: center; }
+      button { background: #3f6212; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <form method="post" action="/pair">
+      <h1>MCS</h1>
+      <p><label for="code">Type the pairing code that MCS shows on its PC, on SETTINGS &gt; GCS Relay.</label></p>
+      <input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="7" required autofocus />
+      <button>Pair</button>
+      <p class="note" role="alert">{{note}}</p>
+    </form>
+  </body>
+</html>

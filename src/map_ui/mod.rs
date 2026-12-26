@@ -90,13 +90,15 @@ impl MapUi {
                 ui.set_min_width(190.0);
                 position(ui, at);
                 ui.separator();
-                self.fly_items(ui, cx, targets, at);
-                ui.separator();
+                if crate::platform::can_wait() {
+                    self.fly_items(ui, cx, targets, at);
+                    ui.separator();
+                }
                 self.map_items(ui, at);
                 more(ui, at);
                 ui.separator();
                 let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
-                if ui.button("Edit plan").on_hover_text(hint).clicked() {
+                if crate::platform::can_wait() && ui.button("Edit plan").on_hover_text(hint).clicked() {
                     self.edit_plan = true;
                     ui.close();
                 }

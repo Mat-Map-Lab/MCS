@@ -172,7 +172,17 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 - Not tried: WebGPU, Firefox, Safari.
 - The symbols come from the same two fonts as in the Linux program, see "Release" (0.7 MB).
 
-#184 is the related "Web browser" relay endpoint.
+### MCS's own page (the "Web browser" relay endpoint, in place of #184)
+
+SETTINGS > GCS Relay > Web browser serves this same WebAssembly program (`data-mcs="remote"`) to a paired
+browser, which is one more ground station of the relay (`relay_web.rs`, `page_link.rs`).
+
+- Has: FLIGHT (map, HUD, Actions, Quick, Status, Messages, live graphs, health) and SETTINGS of its own.
+- **Differs** from #184, which showed the PC's own UI: the browser has its own Hub, layout and settings, and
+  doesn't see the PC's plan, logic functions, plugins or logs.
+- Not yet: whatever waits for the vehicle's answer (missions, parameters, VEHICLE, Fly To Here, Change Altitude).
+  A page can't wait (`platform::can_wait`); `mcs-vehicle`'s waits have to become async first.
+- Plain HTTP: #188. No phone layout. A browser gets its map tiles itself, from the internet.
 
 ## Release
 
