@@ -68,7 +68,11 @@ fn run_fake_vehicle(port: u16) {
                     ..Default::default()
                 }),
                 MavMessage::MISSION_REQUEST_INT(r) => match items.get(r.seq as usize) {
-                    Some(i) => MavMessage::MISSION_ITEM_INT(i.clone()),
+                    Some(i) => MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+                        target_system,
+                        target_component,
+                        ..i.clone()
+                    }),
                     None => continue,
                 },
                 MavMessage::MISSION_COUNT(c) => {

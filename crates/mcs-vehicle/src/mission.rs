@@ -148,11 +148,10 @@ async fn request<T>(
     Err(format!("no reply from vehicle ({what})"))
 }
 
-/// A page also hears the transfers and command answers of MCS on the PC, and of its other ground
-/// stations: none of those may pass for an answer to the page.
+/// Not an answer to another ground station, which the vehicle may share its link with (the GCS relay,
+/// a radio network): it must not pass for ours. A target of 0 is everyone.
 pub(crate) fn is_for_us(m: &MavMessage) -> bool {
     let to = match m {
-        _ if !crate::page_link::is_page() => return true,
         MavMessage::MISSION_COUNT(m) => m.target_system,
         MavMessage::MISSION_ITEM_INT(m) => m.target_system,
         MavMessage::MISSION_ITEM(m) => m.target_system,

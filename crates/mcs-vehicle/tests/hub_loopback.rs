@@ -385,7 +385,8 @@ fn port_in_use_gives_a_clear_error() {
 }
 
 /// A command that waits for the vehicle's answer: accepted, refused, "in progress" then accepted,
-/// and no answer (sent once more, with `confirmation` 1, before giving up).
+/// and no answer (sent once more, with `confirmation` 1, before giving up). An answer to another
+/// ground station is none.
 #[test]
 fn command_long_ack_reports_the_vehicles_answer() {
     let hub = Hub::new(|_| {});
@@ -404,16 +405,20 @@ fn command_long_ack_reports_the_vehicles_answer() {
             loop {
                 let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
                 seen.lock().unwrap().push((c.command, c.confirmation));
-                let ack = |result| {
+                let ack_to = |target_system, result| {
                     let _ = vehicle.send(
                         &h,
                         &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
                             command: c.command,
                             result,
+                            target_system,
                             ..Default::default()
                         }),
                     );
                 };
+                let ack = |result| ack_to(0, result);
+                // To another ground station that sent the same: never taken for ours.
+                ack_to(200, apm::MavResult::MAV_RESULT_DENIED);
                 match c.command {
                     MavCmd::MAV_CMD_DO_SET_MODE => ack(apm::MavResult::MAV_RESULT_ACCEPTED),
                     MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN => ack(apm::MavResult::MAV_RESULT_FAILED),
