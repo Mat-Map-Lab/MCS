@@ -61,7 +61,8 @@ if (!has("--no-build")) {
     // not a git checkout: "commit unknown"
   }
   run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
-    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }) },
+    // With debug info the program is 1 GB, and wasm-bindgen takes 16 GB of memory for it.
+    env: { ...process.env, ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }) },
   });
 }
 const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");
@@ -70,7 +71,7 @@ if (!fs.existsSync(built)) fail(`${built} isn't built`);
 const WEB = path.join(meta.target_directory, "web");
 const bound = path.join(WEB, "bound");
 fs.rmSync(bound, { recursive: true, force: true });
-run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? ["--keep-debug"] : ["--remove-producers-section"])]);
+run(bindgen, [built, "--target", "web", "--no-typescript", "--out-dir", bound, "--out-name", "mcs", ...(has("--dev") ? [] : ["--remove-producers-section"])]);
 
 // Named by their content: a browser never puts a new script with an old program from its cache.
 const wasmBytes = fs.readFileSync(path.join(bound, "mcs_bg.wasm"));
@@ -94,7 +95,7 @@ for (const app of apps) {
     const gz = `${out}-gz`;
     fs.rmSync(gz, { recursive: true, force: true });
     fs.mkdirSync(gz);
-    for (const f of fs.readdirSync(out)) fs.writeFileSync(path.join(gz, `${f}.gz`), zlib.gzipSync(fs.readFileSync(path.join(out, f)), { level: 9 }));
+    for (const f of fs.readdirSync(out)) fs.writeFileSync(path.join(gz, `${f}.gz`), zlib.gzipSync(fs.readFileSync(path.join(out, f)), { level: has("--dev") ? 1 : 9 }));
   } else if (has("--zip")) {
     const to = path.join(meta.target_directory, "package/web", `mcs-web-${app}-${version}.zip`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
