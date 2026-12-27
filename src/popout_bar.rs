@@ -1,10 +1,11 @@
-//! The title bar and the edges of a panel's window (src/shell/PopoutTitleBar.tsx), in place of the
-//! system's: what the window shows, 📌, ⇲, minimize, maximize and close.
+//! The title bar and the edges of MCS's windows, in place of the system's: what the window shows,
+//! minimize, maximize and close; in a panel's window also 📌 and ⇲, in the main one the menus.
 
 use eframe::egui::{
     self, Button, Color32, CursorIcon, PointerButton, Pos2, Rect, ResizeDirection, Response, Sense, Stroke, Ui, ViewportCommand, WidgetInfo, pos2, vec2,
 };
 
+use crate::platform::DESKTOP;
 use crate::theme;
 use crate::tiling::Act;
 
@@ -35,29 +36,15 @@ impl Bar<'_> {
     pub fn ui(self, ui: &mut Ui, rect: Rect, acts: &mut Vec<Act>) -> (Response, Option<Response>) {
         let t = theme::of(ui.ctx());
         ui.painter().rect_filled(rect, 0.0, t.bg);
-        let bar = ui.interact(rect, ui.scope_id().with("title bar"), Sense::click_and_drag());
-        let maximized = is_maximized(ui);
-        if bar.double_clicked() {
-            command(ui, ViewportCommand::Maximized(!maximized));
-        } else if bar.drag_started_by(PointerButton::Primary) {
-            command(ui, ViewportCommand::StartDrag);
-        }
-
+        let bar = moves(ui, rect);
         let mut right = rect.right();
+        if controls(ui, rect, &mut right, "Close (returns the panels to MCS)") {
+            acts.push(Act::Return);
+        }
         let mut place = |wide: f32| {
             right -= wide;
             Rect::from_min_size(pos2(right, rect.top()), vec2(wide, HEIGHT))
         };
-        let size = if maximized { Control::Restore } else { Control::Maximize };
-        if control(ui, place(WIDE), Control::Close) {
-            acts.push(Act::Return);
-        }
-        if control(ui, place(WIDE), size) {
-            command(ui, ViewportCommand::Maximized(!maximized));
-        }
-        if control(ui, place(WIDE), Control::Minimize) {
-            command(ui, ViewportCommand::Minimized(true));
-        }
         place(4.0);
         let flat = |s: &str| Button::new(s.to_string()).frame_when_inactive(false);
         let back = self.returns.then(|| {
@@ -76,18 +63,71 @@ impl Bar<'_> {
             acts.push(Act::Pin);
         }
 
-        let icon = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(16.0, 16.0));
-        if let Some(texture) = app_icon(ui.ctx()) {
-            egui::Image::new((texture.id(), icon.size())).paint_at(ui, icon);
-        }
-        let title = Rect::from_min_max(pos2(icon.right() + 8.0, rect.top()), pos2(right - 4.0, rect.bottom()));
-        if title.width() > 0.0 {
-            let layout = egui::Layout::left_to_right(egui::Align::Center);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(title).layout(layout), |ui| {
-                ui.add(egui::Label::new(egui::RichText::new(self.title).size(12.0)).truncate().selectable(false));
-            });
-        }
+        let from = icon(ui, rect);
+        title(ui, Rect::from_min_max(pos2(from, rect.top()), pos2(right - 4.0, rect.bottom())), self.title);
         (bar, back)
+    }
+}
+
+/// The main window's: `menus` draws them in the place given, and returns where they end. True: close.
+pub fn main(ui: &mut Ui, rect: Rect, text: &str, menus: impl FnOnce(&mut Ui, Rect) -> f32) -> bool {
+    let t = theme::of(ui.ctx());
+    ui.painter().rect_filled(rect, 0.0, t.bg);
+    let (mut right, mut close) = (rect.right(), false);
+    if DESKTOP {
+        moves(ui, rect);
+        close = controls(ui, rect, &mut right, "Close");
+    }
+    let from = icon(ui, rect);
+    let end = menus(ui, Rect::from_min_max(pos2(from, rect.top()), pos2(right, rect.bottom())));
+    title(ui, Rect::from_min_max(pos2(end + 12.0, rect.top()), pos2(right - 4.0, rect.bottom())), text);
+    close
+}
+
+/// Dragging the bar moves the window, a double click maximizes it.
+fn moves(ui: &mut Ui, rect: Rect) -> Response {
+    let bar = ui.interact(rect, ui.scope_id().with("title bar"), Sense::click_and_drag());
+    if bar.double_clicked() {
+        command(ui, ViewportCommand::Maximized(!is_maximized(ui)));
+    } else if bar.drag_started_by(PointerButton::Primary) {
+        command(ui, ViewportCommand::StartDrag);
+    }
+    bar
+}
+
+/// Minimize, maximize and close, from the right. True: close.
+fn controls(ui: &mut Ui, rect: Rect, right: &mut f32, close: &str) -> bool {
+    let mut place = || {
+        *right -= WIDE;
+        Rect::from_min_size(pos2(*right, rect.top()), vec2(WIDE, HEIGHT))
+    };
+    let maximized = is_maximized(ui);
+    let size = if maximized { Control::Restore } else { Control::Maximize };
+    let closed = control(ui, place(), Control::Close, close);
+    if control(ui, place(), size, if maximized { "Restore" } else { "Maximize" }) {
+        command(ui, ViewportCommand::Maximized(!maximized));
+    }
+    if control(ui, place(), Control::Minimize, "Minimize") {
+        command(ui, ViewportCommand::Minimized(true));
+    }
+    closed
+}
+
+/// MCS's, and where what follows it begins.
+fn icon(ui: &Ui, rect: Rect) -> f32 {
+    let icon = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(16.0, 16.0));
+    if let Some(texture) = app_icon(ui.ctx()) {
+        egui::Image::new((texture.id(), icon.size())).paint_at(ui, icon);
+    }
+    icon.right() + 8.0
+}
+
+fn title(ui: &mut Ui, at: Rect, text: &str) {
+    if at.width() > 0.0 {
+        let layout = egui::Layout::left_to_right(egui::Align::Center);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(layout), |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(text).size(12.0)).truncate().selectable(false));
+        });
     }
 }
 
@@ -97,18 +137,18 @@ fn is_maximized(ui: &Ui) -> bool {
 
 /// To this window; in a picture all windows are drawn in the main one, which isn't meant.
 fn command(ui: &Ui, c: ViewportCommand) {
-    if ui.ctx().viewport_id() != egui::ViewportId::ROOT {
+    if ui.ctx().viewport_id() != egui::ViewportId::ROOT || !ui.ctx().embed_viewports() {
         ui.ctx().send_viewport_cmd(c);
     }
 }
 
-fn control(ui: &mut Ui, rect: Rect, what: Control) -> bool {
+fn control(ui: &mut Ui, rect: Rect, what: Control, hint: &str) -> bool {
     let t = theme::of(ui.ctx());
-    let (name, hint) = match what {
-        Control::Minimize => ("Minimize", "Minimize"),
-        Control::Maximize => ("Maximize", "Maximize"),
-        Control::Restore => ("Restore", "Restore"),
-        Control::Close => ("Close", "Close (returns the panels to MCS)"),
+    let name = match what {
+        Control::Minimize => "Minimize",
+        Control::Maximize => "Maximize",
+        Control::Restore => "Restore",
+        Control::Close => "Close",
     };
     let r = ui.interact(rect, ui.scope_id().with(name), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, name));

@@ -1,0 +1,216 @@
+//! The mission's elements: what shapes the lists or is there to look at, and is never sent to the
+//! vehicle itself. Surveys, runways, ground stations and overlays; one of them is selected.
+
+use super::*;
+
+/// In the order they are listed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, PartialOrd, Ord)]
+pub enum Element {
+    Survey(u32),
+    Runway(u32),
+    /// The ground station at home: always there.
+    Home,
+    Station(u32),
+    Overlay(u32),
+}
+
+/// One after those taken.
+pub(super) fn free_id(taken: impl Iterator<Item = u32>) -> u32 {
+    let taken: BTreeSet<u32> = taken.collect();
+    let next = taken.last().map_or(Some(1), |l| l.checked_add(1));
+    next.or_else(|| (1..).find(|i| !taken.contains(i))).unwrap_or(1)
+}
+
+impl Plan {
+    pub fn elements(&self) -> Vec<Element> {
+        let surveys = self.surveys().iter().map(|v| Element::Survey(v.id));
+        let runways = self.runways().iter().map(|r| Element::Runway(r.id));
+        let stations = self.gcs.points.iter().map(|p| Element::Station(p.id));
+        let overlays = self.overlays.iter().map(|o| Element::Overlay(o.id));
+        surveys.chain(runways).chain([Element::Home]).chain(stations).chain(overlays).collect()
+    }
+
+    pub fn overlays(&self) -> &[MapOverlay] {
+        &self.overlays
+    }
+
+    pub fn gcs(&self) -> &GroundStations {
+        &self.gcs
+    }
+
+    pub fn station(&self, id: u32) -> Option<&GcsPoint> {
+        self.gcs.points.iter().find(|p| p.id == id)
+    }
+
+    pub fn overlay(&self, id: u32) -> Option<&MapOverlay> {
+        self.overlays.iter().find(|o| o.id == id)
+    }
+
+    /// Change the ground stations. `live`: as for `edit`. Whether something changed.
+    pub fn edit_gcs(&mut self, live: Option<u64>, f: impl FnOnce(&mut GroundStations)) -> bool {
+        let was = self.gcs.clone();
+        f(&mut self.gcs);
+        if self.gcs == was {
+            return false;
+        }
+        let gcs = Some(was);
+        self.record(live, Step { gcs, ..Step::default() });
+        self.settle();
+        true
+    }
+
+    pub fn edit_station(&mut self, id: u32, live: Option<u64>, f: impl FnOnce(&mut GcsPoint)) -> bool {
+        self.edit_gcs(live, |g| {
+            if let Some(p) = g.points.iter_mut().find(|p| p.id == id) {
+                f(p);
+                p.lon = wrap_lon(p.lon);
+            }
+        })
+    }
+
+    pub fn edit_overlays(&mut self, live: Option<u64>, f: impl FnOnce(&mut Vec<MapOverlay>)) -> bool {
+        let was = self.overlays.clone();
+        f(&mut self.overlays);
+        if self.overlays == was {
+            return false;
+        }
+        let overlays = Some(was);
+        self.record(live, Step { overlays, ..Step::default() });
+        self.settle();
+        true
+    }
+
+    pub fn edit_overlay(&mut self, id: u32, live: Option<u64>, f: impl FnOnce(&mut MapOverlay)) -> bool {
+        self.edit_overlays(live, |all| {
+            if let Some(o) = all.iter_mut().find(|o| o.id == id) {
+                f(o);
+            }
+        })
+    }
+
+    /// Drawn with the overlays of another plan (a flight log's map).
+    pub fn show_overlays(&mut self, all: &[MapOverlay]) {
+        self.overlays = all.to_vec();
+        self.revision += 1;
+    }
+
+    pub fn element(&self) -> Option<Element> {
+        self.element
+    }
+
+    pub fn select_element(&mut self, e: Option<Element>) {
+        self.element = e.filter(|e| self.has_element(*e));
+    }
+
+    pub fn has_element(&self, e: Element) -> bool {
+        match e {
+            Element::Survey(id) => self.survey_of(id).is_some(),
+            Element::Runway(id) => self.runway_of(id).is_some(),
+            Element::Home => true,
+            Element::Station(id) => self.station(id).is_some(),
+            Element::Overlay(id) => self.overlay(id).is_some(),
+        }
+    }
+
+    /// The survey selected.
+    pub fn survey(&self) -> Option<u32> {
+        match self.element {
+            Some(Element::Survey(id)) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// Not drawn on the maps. What it does in the mission it still does.
+    pub fn is_hidden(&self, e: Element) -> bool {
+        match e {
+            Element::Survey(id) => self.survey_of(id).is_some_and(|v| v.hidden),
+            Element::Runway(id) => self.runway_of(id).is_some_and(|r| r.hidden),
+            Element::Home => false,
+            Element::Station(id) => self.station(id).is_some_and(|p| p.hidden),
+            Element::Overlay(id) => self.overlay(id).is_some_and(|o| !o.visible),
+        }
+    }
+
+    pub fn set_hidden(&mut self, e: Element, hidden: bool) {
+        match e {
+            Element::Survey(id) => self.edit_look(|s| {
+                if let Some(v) = s.surveys.iter_mut().find(|v| v.id == id) {
+                    v.hidden = hidden;
+                }
+            }),
+            Element::Runway(id) => self.edit_runway_look(id, |r| r.hidden = hidden),
+            Element::Home => {}
+            Element::Station(id) => _ = self.edit_station(id, None, |p| p.hidden = hidden),
+            Element::Overlay(id) => _ = self.edit_overlay(id, None, |o| o.visible = !hidden),
+        }
+    }
+
+    pub fn remove_element(&mut self, e: Element) {
+        match e {
+            Element::Survey(id) => self.remove_survey(id),
+            Element::Runway(id) => self.remove_runway(id),
+            Element::Home => {}
+            Element::Station(id) => _ = self.edit_gcs(None, |g| g.points.retain(|p| p.id != id)),
+            Element::Overlay(id) => _ = self.edit_overlays(None, |all| all.retain(|o| o.id != id)),
+        }
+    }
+
+    /// What named something that is gone (deleted, undone) lets go of it.
+    pub(super) fn settle(&mut self) {
+        self.revision += 1;
+        self.element = self.element.filter(|e| self.has_element(*e));
+        self.settle_hand();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hidden_element_does_what_it_did_and_deleting_it_can_be_undone() {
+        let mut p = Plan::default();
+        p.set_home(41.0, -87.0, Some(180.0), None);
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        let v = survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+        p.edit_surveys(None, |all| all.push(v));
+        p.runway_click((41.0, -87.0));
+        p.runway_click((41.0, -86.99));
+        let gcs = p.add_station(41.3, -87.0);
+        p.add_overlay("Roads".into(), "roads.kml".into(), Vec::new());
+        let all = p.elements();
+        assert_eq!(
+            all,
+            [
+                Element::Survey(1),
+                Element::Runway(1),
+                Element::Home,
+                Element::Station(gcs),
+                Element::Overlay(1)
+            ]
+        );
+        // As a file from another program may have it: not where MCS would put it.
+        if let Some(r) = p.mission.state.rows.first_mut() {
+            r.item.x += 0.001;
+        }
+        let rev = p.mission.revision;
+        p.mark_saved(MissionKind::Mission, rev);
+        let rows = p.rows().to_vec();
+        for e in all {
+            p.set_hidden(e, true);
+            assert_eq!(p.is_hidden(e), e != Element::Home);
+        }
+        assert_eq!(p.rows(), rows, "the track stays");
+        assert!(!p.doc(MissionKind::Mission).dirty, "nothing new to write");
+        let file = p.file();
+        assert!(file.surveys[0].hidden && file.runways[0].hidden && file.gcs.points[0].hidden && file.gcs.points[0].enabled);
+        for e in p.elements() {
+            p.select_element(Some(e));
+            p.remove_element(e);
+            assert_eq!(p.element(), (e == Element::Home).then_some(e));
+        }
+        assert_eq!(p.elements(), [Element::Home]);
+        (0..4).for_each(|_| p.undo());
+        assert_eq!((p.file(), p.rows().len()), (file, rows.len()));
+    }
+}

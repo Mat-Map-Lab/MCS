@@ -36,6 +36,7 @@ pub mod map_ui;
 pub mod map_view;
 pub mod map_world;
 pub mod maps;
+mod menus;
 pub mod mission;
 pub mod mission_ui;
 pub mod net_ui;
@@ -95,6 +96,7 @@ use mcs_ui::tries::{Tries, in_its_place, restarted};
 use messages::{Inbox, Messages};
 use mission::analysis::VehicleParams;
 use mission::analysis::{Analysis, Rally};
+use mission::elements_ui::{self, ElementsPanel};
 use mission::fallbacks::fallback_params;
 use mission::files::GENERATOR;
 use mission::geo::LatLon;
@@ -104,7 +106,7 @@ use mission::kept::{self, Kept};
 use mission::los::Aircraft;
 use mission::table::selected_legs;
 use mission::{Known, lengths, waker};
-use mission_ui::{MissionPanel, Target};
+use mission_ui::{FileAct, MissionPanel, Target};
 use motion::{Attitude, Fix};
 use params::Params;
 use plan::{KINDS, Plan};
@@ -254,6 +256,9 @@ struct App {
     heights: Arc<dyn HeightSource>,
     plan: Plan,
     mission: MissionPanel,
+    elements: Copies<ElementsPanel>,
+    /// Of the File menu, by its keys: in the next frame.
+    file_later: Option<FileAct>,
     home_ground: HomeGround,
     kept: Kept,
     /// The Mission Graphs, by screen and copy, and where one is pointed at (for the maps).
@@ -403,6 +408,8 @@ impl App {
             heights: sources.heights,
             plan,
             mission,
+            elements: Copies::default(),
+            file_later: None,
             home_ground: HomeGround::default(),
             kept,
             graphs: BTreeMap::new(),
@@ -550,7 +557,7 @@ impl App {
         for p in [&mut self.plan, &mut self.on_vehicle] {
             if p.family != family {
                 p.family = family;
-                p.touch();
+                p.revision += 1;
             }
         }
         let v = selected(self.snapshot.as_ref(), self.selected).filter(|v| v.connected);
@@ -578,8 +585,9 @@ impl App {
             alt: f64::from(v.alt_msl),
         });
         // Not at every step of a drag.
-        self.of_plan.check_los(&self.plan, &self.plan.gcs, home, now, Duration::from_millis(400), &wake);
-        self.of_vehicle.check_los(&self.on_vehicle, &self.plan.gcs, home, now, Duration::ZERO, &wake);
+        self.of_plan
+            .check_los(&self.plan, self.plan.gcs(), home, now, Duration::from_millis(400), &wake);
+        self.of_vehicle.check_los(&self.on_vehicle, self.plan.gcs(), home, now, Duration::ZERO, &wake);
         self.plan.lit_legs.0 = selected_legs(&self.plan, &self.of_plan.legs);
         // Started with a view to look at: the plan it was started with doesn't move it.
         if self.plan.fit.is_some() && std::mem::take(&mut self.view_given) {
@@ -648,6 +656,8 @@ impl App {
         });
         self.part(ctx, Part::Mission, |s| {
             s.mission.poll(&mut s.plan, &s.commands, s.snapshot.as_ref());
+            let target = s.target();
+            s.mission.go_on(&s.plan, &s.commands, target, ctx);
             if let Some(now) = &s.snapshot {
                 s.mission.follow(now, s.commands.hub.is_connected(), &s.commands, ctx);
             }
@@ -694,13 +704,7 @@ impl App {
             let pass = &mut |plan: &mut Plan, p| s.mission.take_passed(p, plan, &s.commands, s.snapshot.as_ref());
             s.services.poll(env, &mut s.plan, pass, &mut s.dock.screen, ctx);
         });
-        self.part(ctx, Part::Keys, |s| {
-            // Only where the plan is seen: Delete must not reach it from another screen.
-            let shown = [Panel::PlanMap, Panel::Waypoints, Panel::MissionGraph].iter().any(|p| s.dock.shows_here(*p));
-            if s.dock.kind() == Screen::Mission || shown || (s.maps.planning() && s.dock.shows_here(Panel::Map)) {
-                mission_ui::shortcuts(ctx, &mut s.plan);
-            }
-        });
+        self.part(ctx, Part::Keys, |s| s.mission_keys(ctx));
     }
 
     /// The VEHICLE pages' work goes on whichever screen shows.
@@ -734,6 +738,8 @@ impl App {
             maps,
             plan,
             mission,
+            elements,
+            file_later,
             commands,
             snapshot,
             failed,
@@ -788,6 +794,7 @@ impl App {
         review.keep(is_open);
         shared.keep(is_open);
         debug.keep(is_open);
+        elements.keep(|s, copy| is_open(Panel::Elements, s, copy));
         actions.keep(|s, copy| is_open(Panel::Actions, s, copy));
         message_lists.keep(|s, copy| is_open(Panel::Messages, s, copy));
         log_maps.keep(|s, copy| is_open(Panel::LogMap, s, copy));
@@ -803,6 +810,10 @@ impl App {
         let main = ui.ctx().viewport_id();
         let mut fix = None;
         let mut detail = None;
+        let mut wish = None;
+        let mut file_key = None;
+        // Where the mouse went down: a map that edits, or another panel.
+        let mut pressed = None;
         dock.ui(ui, |ui, at| {
             let p = at.panel;
             let pane = Pane {
@@ -810,8 +821,25 @@ impl App {
                 copy: at.copy.clone(),
             };
             // A window has its own keys.
-            if matches!(p, Panel::PlanMap | Panel::Waypoints | Panel::MissionGraph) && ui.ctx().viewport_id() != main {
+            if matches!(
+                p,
+                Panel::PlanMap | Panel::Waypoints | Panel::MissionGraph | Panel::Elements | Panel::UndoHistory
+            ) && ui.ctx().viewport_id() != main
+            {
                 mission_ui::shortcuts(ui.ctx(), plan);
+            }
+            if ui.ctx().viewport_id() != main {
+                file_key = file_key.or_else(|| menus::file_keys(ui.ctx()));
+            }
+            let map_id = egui::Id::unique(("tool map", at.screen, &pane.copy, p)).value();
+            if let Some(on) = press(ui) {
+                let edits = matches!(p, Panel::Map | Panel::PlanMap) && {
+                    let (_, map) = maps.get(at.screen, &pane, ui.ctx());
+                    map.role() == mission::layers::Role::Plan
+                };
+                if ui.max_rect().contains(on) {
+                    pressed = Some(edits.then_some(map_id));
+                }
             }
             let frame = ui.ctx().cumulative_frame_nr();
             if !failed.may_run(&pane, std::time::Instant::now(), frame) {
@@ -832,6 +860,7 @@ impl App {
                     let (world, map) = maps.get(at.screen, &pane, ui.ctx());
                     let mut o = sim::options::OPTIONS.get();
                     map.sim_start.take(&o, at.screen);
+                    map.mission.id = map_id;
                     map.ui(world, ui, plan, &cx);
                     if map.planning() && ui.ctx().viewport_id() != main {
                         mission_ui::shortcuts(ui.ctx(), plan);
@@ -896,7 +925,17 @@ impl App {
                             };
                             actions.of(at).ui(ui, &cx, &at.copy);
                         }
-                        Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan, los),
+                        Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan),
+                        Panel::Elements => {
+                            let home = target.sysid.and_then(|id| mission_ui::reported_home(snapshot.as_ref(), id));
+                            let cx = elements_ui::Cx {
+                                copy: &pane.copy,
+                                vehicle_home: home.map(|h| (h.0, h.1)),
+                                los,
+                            };
+                            wish = wish.or(elements.of(at).ui(ui, plan, &cx));
+                        }
+                        Panel::UndoHistory => menus::undo_history(ui, plan),
                         Panel::Joystick => {
                             let snapshot = snapshot.as_ref();
                             services.joystick.ui(ui, Env { commands, snapshot, v });
@@ -948,6 +987,18 @@ impl App {
                 detail = Some((at.screen, p, at.panel));
             }
         });
+        // In the main window also beside the panels: its bars and tabs.
+        let beside = || press(ui).map(|_| None);
+        if let Some(map) = pressed.or_else(beside) {
+            plan.pressed_on(map);
+        }
+        if file_key.is_some() {
+            *file_later = file_key;
+            ui.ctx().request_repaint();
+        }
+        if wish == Some(elements_ui::Wish::OverlayFile) {
+            mission.act(FileAct::ImportKml, plan, target, ui.ctx());
+        }
         if let Some((screen, p, host)) = detail {
             dock.show_on(screen, p, &hud::DETAILS_BESIDE, host);
         }
@@ -965,7 +1016,7 @@ impl App {
         // What follows from the plan (its lines, legs, checks) was worked out before this change, and
         // some panels were drawn before it: draw the frame again rather than show the two apart.
         if self.plan.revision != before {
-            ui.ctx().request_discard("the plan was changed");
+            ui.ctx().request_discard("the mission was changed");
             ui.ctx().request_repaint();
         } else if ui.input(|i| i.pointer.any_released()) {
             ui.ctx().request_repaint();
@@ -1039,7 +1090,7 @@ impl App {
 
     /// Changes that won't be there at the next start: ask before the window closes.
     fn closing(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_dirty() && !self.kept.works() {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_unsaved() && !self.plan.is_empty() && !self.kept.works() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.ask_close = true;
         }
@@ -1047,7 +1098,7 @@ impl App {
             return;
         }
         let answer = egui::Modal::new(egui::Id::unique("close")).show(ctx, |ui| {
-            ui.label("The plan has unsaved changes.");
+            ui.label("The mission has unsaved changes.");
             ui.horizontal(|ui| (ui.button("Close without saving").clicked(), ui.button("Cancel").clicked()))
                 .inner
         });
@@ -1095,6 +1146,13 @@ impl App {
             self.draw_always = !self.draw_always;
         }
     }
+}
+
+/// Where a mouse button just went down in this window; not on a menu, which is part of what opened it.
+fn press(ui: &egui::Ui) -> Option<egui::Pos2> {
+    let at = ui.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten())?;
+    let menu = egui::Popup::is_any_open(ui.ctx()) && ui.ctx().layer_id_at(at).is_some_and(|l| l.order >= egui::Order::Foreground);
+    (!menu).then_some(at)
 }
 
 /// No more frames than the display shows (vsync); SETTINGS > General. A benchmark has `--vsync` instead.
@@ -1169,7 +1227,14 @@ impl eframe::App for App {
         self.work(&ctx);
 
         ui.spacing_mut().item_spacing.y = 0.0;
+        let window = ui.max_rect();
         if self.bench.is_none() {
+            let top = ui.available_rect_before_wrap();
+            let top = top.with_max_y(top.top() + popout_bar::HEIGHT);
+            if self.part(&ctx, Part::TitleBar, |s| s.title_bar(ui, top)).is_none() && popout_bar::main(ui, top, "MCS", |_, at| at.left()) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            ui.advance_cursor_after_rect(top);
             let top = ui.available_rect_before_wrap();
             let top = top.with_max_y(top.top() + top_bar::HEIGHT);
             let bar = || egui::UiBuilder::new().max_rect(top);
@@ -1196,7 +1261,13 @@ impl eframe::App for App {
                 ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(egui::vec2(6.0, 2.0))), |ui| s.status(ui));
             });
         }
-        self.part(&ctx, Part::KmlQuestion, |s| s.mission.ask_kml(&ctx, &mut s.plan, &s.commands));
+        if platform::DESKTOP {
+            popout_bar::edges(ui, window);
+        }
+        self.part(&ctx, Part::MissionQuestions, |s| {
+            let target = s.target();
+            s.mission.ask(&ctx, &mut s.plan, &s.commands, target);
+        });
         self.part(&ctx, Part::ParamQuestions, |s| s.params.dialogs(&ctx));
         self.part(&ctx, Part::ServiceQuestions, |s| s.services.overlay(&ctx));
         self.part(&ctx, Part::Toasts, |s| {

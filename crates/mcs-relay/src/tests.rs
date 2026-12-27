@@ -1253,7 +1253,9 @@ fn the_page_only_with_the_code(relay: &Relay, notes: &Notes) {
         ask(port, "POST", "/pair", &own, "", "code=0");
     }
     assert_ne!(relay.status().endpoints[0].pairing_code.as_deref(), Some(code.as_str()));
-    assert!(notes.lock().unwrap().iter().any(|n| n.1.contains("wrong pairing codes")));
+    // Said just after the browser has its answer.
+    let said = || notes.lock().unwrap().iter().any(|n| n.1.contains("wrong pairing codes"));
+    assert!(wait_until(said));
 }
 
 #[test]

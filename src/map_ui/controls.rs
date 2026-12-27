@@ -9,9 +9,10 @@ use super::view_3d::Seat;
 use crate::map_view::MapView;
 use crate::map_world::{MapWorld, Offer};
 use crate::mission::layers::Role;
-use crate::plan::{Mode, Plan};
+use crate::plan::Plan;
 use crate::theme;
 use crate::units::{self, Quantity};
+use mcs_mission::MissionKind;
 use mcs_ui::icons::{self, Icon, plate, side, view};
 
 pub const TOOL: egui::Vec2 = vec2(58.0, 42.0);
@@ -139,8 +140,8 @@ impl MapView {
                 return ui.min_rect().bottom();
             }
             if flight {
-                let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
-                if tool(ui, icons::WAYPOINT, "Edit plan", false, hint) {
+                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
+                if tool(ui, icons::WAYPOINT, "Edit mission", false, hint) {
                     self.over.edit_plan = true;
                 }
                 if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {
@@ -230,7 +231,7 @@ impl MapView {
         let (none, hint) = match &self.log {
             Some(l) => (l.extent.is_empty(), "Zoom to the log's tracks"),
             None => {
-                let hint = "Fit: zoom to show the whole plan (mission, geofence, rally points, survey areas, runways, ground stations)";
+                let hint = "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)";
                 (
                     self.to_fit(plan, cx).is_empty(),
                     if flight {
@@ -274,12 +275,12 @@ impl MapView {
                 no_path: of.expected.off,
                 sight: cx.shown.sighted(!self.flight).los.note(),
             };
-            self.layers_panel(ui, rect, top, plan.mode(), &w.offer, &notes);
+            self.layers_panel(ui, rect, top, plan.active(), &w.offer, &notes);
         }
     }
 
     /// The only button over Synthetic Vision, top left.
-    pub(crate) fn layers_button(&mut self, ui: &mut Ui, rect: Rect, mode: Mode, offer: &Offer) {
+    pub(crate) fn layers_button(&mut self, ui: &mut Ui, rect: Rect, mode: MissionKind, offer: &Offer) {
         let at = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(VIEW, rect.height()));
         column(ui, at, |ui| {
             let usual = ui.spacing().interact_size;
@@ -323,7 +324,7 @@ impl MapView {
         }
     }
 
-    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: Mode, offer: &Offer, notes: &Notes) {
+    fn layers_panel(&mut self, ui: &mut Ui, rect: Rect, top: f32, mode: MissionKind, offer: &Offer, notes: &Notes) {
         const WIDTH: f32 = 250.0;
         // Beside its button; higher when there is no room below.
         let right = if self.synthetic {
@@ -368,7 +369,7 @@ impl MapView {
         }
     }
 
-    fn layers_content(&mut self, ui: &mut Ui, mode: Mode, offer: &Offer, notes: &Notes) {
+    fn layers_content(&mut self, ui: &mut Ui, mode: MissionKind, offer: &Offer, notes: &Notes) {
         let three_d = self.three_d.is_some();
         let mut hidden = if three_d { self.keys.three_d.hidden.get() } else { self.hidden().get() };
         let was = hidden.clone();
@@ -434,7 +435,7 @@ impl MapView {
         layers::CONTOURS.ui_as(ui, hidden, &label);
     }
 
-    fn layers_3d(&mut self, ui: &mut Ui, mode: Mode, hidden: &mut Vec<String>) {
+    fn layers_3d(&mut self, ui: &mut Ui, mode: MissionKind, hidden: &mut Vec<String>) {
         section(ui, "On this map");
         let mut waypoints = self.keys.three_d.waypoints.get();
         if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {

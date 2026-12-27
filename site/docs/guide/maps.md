@@ -24,7 +24,7 @@ controls work the same on both.
 | Dial at the top right   | The wind (see [Wind](#wind)).                                                                             |
 
 Nothing on the Flight Map can be dragged by accident. To change the mission there, press **Edit
-plan**: the map gets a frame and the planning tools, and **Done** switches back. See
+mission**: the map gets a frame and the planning tools, and **Done** switches back. See
 [Missions](/guide/missions).
 
 The boxes at the bottom left show the scale, the ground elevation under the mouse (above mean sea
@@ -36,7 +36,7 @@ closer to download it. The zoom level is the number under the **+** and **−** 
 - **Follow** (the arrow button) keeps the selected vehicle centered. Dragging the map turns it off.
 - **Center** (the target button) moves to the vehicle once.
 - **Fit** zooms out or in to show the mission, geofence and rally points. On the Mission Map it shows the
-  whole plan, with survey areas, runways and ground stations.
+  whole mission, with survey areas, runways and ground stations.
 - Right-click the map and choose **Jump to…** to go to typed coordinates: decimal degrees,
   degrees-minutes-seconds, UTM or MGRS.
 
@@ -50,34 +50,35 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Base map**    | The kind of map, its source, and one overlay with its opacity. **Globe** shows [the Earth as a globe](#show-the-earth-as-a-globe). |
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
-| **Plan**        | The same three lists as you are editing them in MCS. On the Mission Map also survey areas, runways and ground stations. |
-| **On this map** | Track, heading, target bearing, the **Fly To Here point**, overlay files, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
+| **Editing**     | The same three lists as you are editing them in MCS.                                                                    |
+| **Elements**    | Survey areas, runways, ground stations and overlays.                                                                    |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
 
-When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
-vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.
+When your mission and the vehicle hold the same thing, it is drawn once and the map says **Mission matches
+vehicle**. When they differ, both are drawn: the vehicle's as a solid line and yours dashed.
 
-### Compare the plan with the vehicle
+### Compare the mission with the vehicle
 
 The box in the corner of the map compares the two when both are shown. On FLIGHT they are
 from the start; on MISSION, turn on the lists under **On vehicle** in **Layers**. It works the same in the
 3D view.
 
-![The box on the Mission Map: Plan matches vehicle, and in amber that the vehicle's home is 220 m away and 15 m higher](./images/maps/plan-status.webp)
+![The box on the Mission Map: Mission matches vehicle, and in amber that the vehicle's home is 220 m away and 15 m higher](./images/maps/plan-status.webp)
 
 | The box says                                          | What it means                                                                                             |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Plan matches vehicle**                              | The vehicle holds the lists in your plan                                                                  |
-| **Plan differs from vehicle**                         | You haven't written your changes, or the vehicle holds something else                                     |
-| **Home matches**                                      | The vehicle's home is within 10 m of the plan's, and 5 m in height                                        |
+| **Mission matches vehicle**                              | The vehicle holds your lists                                                                              |
+| **Mission differs from vehicle**                         | You haven't written your changes, or the vehicle holds something else                                     |
+| **Home matches**                                      | The vehicle's home is within 10 m of yours, and 5 m in height                                        |
 | **Vehicle home 220 m away, 15 m higher**              | Altitudes in the **Rel** frame are measured from the vehicle's home, so the route is that much higher too |
 | **No vehicle home yet**                               | The vehicle hasn't set its home. It needs a GPS fix                                                       |
-| **No vehicle home yet: heights from the plan's home** | The same: the vehicle's waypoints are drawn above the plan's home until it has its own                    |
+| **No vehicle home yet: heights from the mission's home** | The same: the vehicle's waypoints are drawn above your mission's home until it has its own                    |
 
 The home line follows the vehicle. ArduPilot sets home again when it arms, so look at it once more after you
-arm. To move the plan's home there, press **Use vehicle home** on MISSION.
+arm. To move your mission's home there, press **Use vehicle home** on MISSION.
 
 ::: warning
-The vehicle flies the mission that is on the vehicle, not the plan on your screen. If the map says the
+The vehicle flies the mission that is on the vehicle, not the one on your screen. If the map says the
 two differ, press **Write** on MISSION before you rely on your changes.
 :::
 
@@ -85,7 +86,7 @@ two differ, press **Write** on MISSION before you rely on your changes.
 
 Turn on **Expected path** in Layers to see how a plane is likely to fly the mission: where it cuts or
 overshoots turns, and how it joins and leaves loiters. It is a pink line over the mission. The Flight
-Map uses the mission on the vehicle; the Mission Map uses your plan and follows it as you edit.
+Map uses the mission on the vehicle; the Mission Map uses yours and follows it as you edit.
 
 ![Flight Map with the expected path in pink, rounding the corners of the yellow mission](./images/maps/expected-path.webp)
 
@@ -192,8 +193,8 @@ judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) 
 
 ### KML files
 
-To draw a field boundary or a site plan from a KML or KMZ file, open **Overlay** in the Mission panel on
-MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
+To draw a field boundary or a site plan from a KML or KMZ file, use **+ Add** > **Overlay from a
+file…** in the **Elements** panel on MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
 Hide them with **Overlays** in Layers. To turn shapes into waypoints or fences instead, see
 [Missions](/guide/missions) and [Fence and rally points](/guide/fence-rally).
 

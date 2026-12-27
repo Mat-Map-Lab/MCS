@@ -68,7 +68,9 @@ impl Window {
         let b = egui::ViewportBuilder::default()
             .with_inner_size(self.size.max(MIN))
             .with_min_inner_size(MIN)
-            .with_maximized(self.maximized);
+            .with_maximized(self.maximized)
+            // MCS draws its own title bar (`popout_bar`).
+            .with_decorations(false);
         #[cfg(windows)]
         if let Some(at) = self.at.and_then(on_desktop) {
             return b.with_position(at);

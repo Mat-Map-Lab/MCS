@@ -1314,7 +1314,7 @@ mod tests {
             let up = t.alt(1);
             assert!(up > 100.0 && up.fract() == 0.0, "{up}");
             assert_eq!((t.alt(0), t.alt(2)), (100.0, 100.0));
-            t.plan.undo(MissionKind::Mission);
+            t.plan.undo();
             assert_eq!(t.alt(1), 100.0, "one step");
             // Two drags are two steps.
             t.settle();
@@ -1324,7 +1324,7 @@ mod tests {
                 t.settle();
             }
             let last = t.alt(1);
-            t.plan.undo(MissionKind::Mission);
+            t.plan.undo();
             assert!(t.alt(1) > 100.0 && t.alt(1) < last);
         }
     }

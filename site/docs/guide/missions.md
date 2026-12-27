@@ -5,27 +5,45 @@ description: Plan a mission on the map and in a table, check it against the terr
 # Missions
 
 The MISSION screen is where you plan what the vehicle flies in Auto: takeoff, waypoints, loiters, jumps
-and landing. You can plan with no vehicle connected, save the plan to a file, and write it later.
+and landing. You can plan with no vehicle connected, save the mission to a file, and write it later.
 
 ![The MISSION screen: the map with a numbered route from takeoff to landing, the mission table below it, and a graph of height above the terrain](./images/missions/overview.webp)
 
-- **Mission Map** (top): the plan drawn over the map, with the tools on the left.
-- **Mission** (bottom left): the same plan as a table. Its tabs are **Command**, **Fence**, **Rally**,
-  **Overlay**, **Survey**, **RWY** and **GCS**. A dot on a tab means that list has unsaved changes.
-- **Mission Graph** (bottom right): the plan from the side, against the ground.
+- **Mission Map** (top): the mission drawn over the map, with the tools on the left.
+- **Elements** (right of the map): the mission's surveys, runways, ground stations and overlays. See
+  [Elements](#elements).
+- **Mission** (bottom left): the same mission as a table. Its tabs are **Command**, **Fence** and
+  **Rally**. A dot on a tab means that list has changes you haven't written or saved.
+- **Mission Graph** (bottom right): the mission from the side, against the ground.
+
+The **File** and **Edit** menus at the top left of the window act on the whole mission: see
+[Save, open and import files](#save-open-and-import-files).
 
 This page covers the **Command** tab. For the others, see [Fence and rally points](/guide/fence-rally),
 [Surveys](/guide/surveys) and [3D view](/guide/view-3d).
+
+## Elements
+
+The **Elements** panel lists the surveys, runways, ground stations and overlays in one place. Click one, in
+the list or on the map, and its settings show below. Drag the bar between the two to give the list more or
+less room; double-click it to go back.
+
+| To do this         | Do this                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Add one            | **+ Add**, or the tools on the map                                                          |
+| Hide it on the map | Click the eye on its row. What it does in the mission stays: a hidden survey is still flown |
+| Delete it          | **✕** on its row, or right-click it in the list or on the map. Undo brings it back          |
+
+**Home** is always there, as the first ground station.
 
 ## A mission from takeoff to landing
 
 This example is for a plane at Meigs Field, Chicago, where the MCS simulator starts. Start a simulated
 plane first (see [Simulator](/guide/simulator)); nothing here needs a real aircraft.
 
-1. Open **MISSION**. If a plan is already there and you don't need it, press **Clear**, then press it
-   again to confirm.
+1. Open **MISSION**. If a mission is already there and you don't need it, choose **File** > **New mission**.
 2. Press **Use vehicle home**. Row **H** in the table takes the vehicle's home position and altitude.
-3. The **Waypoint** tool is on. Click the map once for each item: once near the runway, then around the
+3. Pick the **Waypoint** tool on the map. Click the map once for each item: once near the runway, then around the
    lake and back to the runway. You need 8 items.
 4. In the table, set each row's **Command** and values:
 
@@ -41,12 +59,12 @@ plane first (see [Simulator](/guide/simulator)); nothing here needs a real aircr
    | 8   | LAND         | On the runway                         | 0       |                                                             |
 
 5. Leave **Frame** at **Rel**, so every altitude is above home.
-6. Click the **Waypoint** tool again to put it down. Drag any marker that isn't where you want it.
+6. Press Esc to put the tool down. Drag any marker that isn't where you want it.
 7. Look at the **Angle** column for leg 7 → 8. This is the approach slope: here, about −3°. If it's
    steep, move waypoint 7 farther out or lower it.
 8. Look at the **Mission Graph**. The route should stay above the **Clearance** line everywhere except
    takeoff and landing.
-9. Press **⇧ Write**. The button fills as items are sent, and **Unsaved changes** goes away.
+9. Press **⇧ Write**. The button fills as items are sent, and the dot on **Command** goes away.
 10. Press **⇩ Read** to check that the vehicle holds the same mission and the same home. See
     [Check the mission before you fly](#check-the-mission-before-you-fly).
 
@@ -72,7 +90,7 @@ place. Home's altitude is always above sea level.
 ::: warning
 ArduPilot sets the real home where the vehicle is when it arms, and measures relative altitudes from there
 (see [Planning a mission](https://ardupilot.org/copter/docs/common-planning-a-mission-with-waypoints-and-events.html)).
-Put the plan's home where you will arm. If the two differ in height, the terrain check is wrong by the same
+Put the mission's home where you will arm. If the two differ in height, the terrain check is wrong by the same
 amount.
 :::
 
@@ -86,10 +104,20 @@ amount.
 | Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
 | Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |
 | Delete                       | **✕** on the row, the Delete key for everything selected, or right-click the marker    |
-| Reverse part of a route      | Select two or more rows, **Reverse**                                                   |
-| Swap two items               | Select exactly two, **Swap**                                                           |
-| Shorten a route              | Select three or more waypoints in a row, **Shortest**                                  |
-| Undo, redo                   | Ctrl+Z and Ctrl+Y, or **↶ Undo** and **↷ Redo**. Each list keeps its last 200 steps    |
+| Reverse part of a route      | Select two or more rows, right-click them, **Reverse selected**                        |
+| Swap two items               | Select exactly two, right-click them, **Swap selected**                                |
+| Shorten a route              | Select three or more waypoints in a row, right-click them, **Shortest route**          |
+| Undo, redo                   | Ctrl+Z and Ctrl+Y, or the **Edit** menu, which names the step                          |
+
+The **Edit** menu has the same actions for what is selected. There is one undo history for the whole
+mission: commands, fence, rally points, elements and imports, with the last 200 steps. The **Undo History**
+panel lists them, and a click on a step goes back to it.
+
+### Pick up and put down a tool
+
+No tool is on until you pick one. It stays on while you click, drag and zoom that map. Press Esc, or click
+anywhere outside the map, to put it down. While you draw an area, Esc or a click outside the map finishes it
+first.
 
 New waypoints get the **Default Alt** and the frame next to it. A jump keeps pointing at the same item
 when you insert, delete or reorder rows.
@@ -184,9 +212,9 @@ distance, bearing or climb angle. The padlock in a header locks the whole column
 
 ![The right side of the mission table: altitude 120 locked on waypoint 3, and the bearing of leg 3 to 4 locked at 174 degrees](./images/missions/legs.webp)
 
-When a change can't be made without breaking a lock, MCS leaves the plan alone and tells you to unlock
-something. **Unlock** clears the locks on the selected rows. Locks help you plan: they're saved in the
-plan file but never sent to the vehicle.
+When a change can't be made without breaking a lock, MCS leaves the mission alone and tells you to unlock
+something. **Unlock selected** clears the locks on the selected rows. Locks help you plan: they're saved in the
+`.mission` file but never sent to the vehicle.
 
 ### Line up on a runway
 
@@ -197,18 +225,18 @@ plan file but never sent to the vehicle.
 
 MCS names the runway as real ones are: the magnetic headings of its two directions, in tens of degrees.
 Each end shows its own number on the map. Turn the runway and the name follows, unless you typed your own
-on the **RWY** tab. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
+in **Elements**. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
 
 The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
 the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
-**Reverse** on the **RWY** tab lands the other way and moves them to the other end. Each end keeps its own
+**Reverse** in the runway's settings lands the other way and moves them to the other end. Each end keeps its own
 approach settings.
 
-Turn on **Show distances** on the **RWY** tab to see how far each held waypoint is from the runway. The
+Turn on **Show distances** in a runway's settings to see how far each held waypoint is from the runway. The
 maps draw it beside the centerline, like a dimension on a drawing: **WP 7 [600 m]**, measured from the
 nearer end.
 
-For a glide path, pick the runway on the **RWY** tab and type an **Approach angle**, 3° for example. Each
+For a glide path, select the runway in **Elements** and type an **Approach angle**, 3° for example. Each
 direction has its own, so 09 and 27 can differ. The waypoints on that side of the runway then get their
 altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
 On a 3D map, the dashed approach line climbs from the aim point at this angle; with no angle, it lies on
@@ -281,7 +309,7 @@ How it behaves:
 ArduPilot's
 [mission commands page](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html)
 describes how a plane leaves a loiter (**Exit tangent**) but not how it enters one. Check the first flight
-of a new plan in the [simulator](/guide/simulator).
+of a new mission in the [simulator](/guide/simulator).
 
 ### LOITER_TO_ALT: place the waypoint yourself
 
@@ -306,7 +334,7 @@ To enter a LOITER_TO_ALT along its circle:
 If you move the loiter or change its radius later, move this waypoint too: MCS doesn't keep it on the
 circle.
 
-## Check the plan against the terrain
+## Check the mission against the terrain
 
 MCS compares the route with ground heights and marks where it gets too low: **yellow** within the caution
 distance, **red** where it goes into the ground. The marks show in the **Alt** column, as **!** on the
@@ -329,13 +357,14 @@ it to see that place on the map; click to select the nearest waypoint.
 
 ## Read from and write to the vehicle
 
-**⇩ Read** and **⇧ Write** work on the list whose tab is open. On **Command**, **Survey** and **RWY** that's the
-mission; on **Fence** and **Rally** it's that list. Write each list you changed.
+**⇩ Read** and **⇧ Write** work on the list whose tab is open: the commands, the fence or the rally
+points. To do several at once, choose **File** > **Write to vehicle…** or **Read from vehicle…** and tick the
+lists. The ones you changed are ticked already.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.
-- Read replaces the list on the screen. **↶ Undo** brings back what was there.
+- Read replaces the list on the screen. Undo brings back what was there.
 - If the vehicle already holds the same list, Read changes nothing and says so. Your surveys and locks stay.
-- When MCS connects, it reads the vehicle's lists. They go into the plan only where the plan is empty, so
+- When MCS connects, it reads the vehicle's lists. They go into the mission only where it is empty, so
   your work isn't replaced.
 
 On a slow or poor radio link, press **⇧ Write Fast** instead. It sends several items at a time and doesn't
@@ -357,35 +386,47 @@ Do this at the takeoff spot, once the vehicle has a GPS fix.
 1. Press **⇧ Write** and wait for the button to finish filling.
 2. Press **⇩ Read**. A message at the bottom of the window says what MCS found:
 
-   ![The message after a Read: the mission is identical, but the vehicle's home is away from the plan's](./images/missions/read-check.webp)
+   ![The message after a Read: the mission is identical, but the vehicle's home is away from the mission's](./images/missions/read-check.webp)
 
 | Message                                                                | What it means                                                                                                         |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of the plan's, and 5 m in height                          |
-| **…but the vehicle's home is 220 m from the plan's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
+| **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of yours, and 5 m in height                          |
+| **…but the vehicle's home is 220 m from this mission's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
 | **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
-| **Mission read: 12 items**                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it    |
-| **The vehicle has no home yet: the plan keeps its own.**               | The vehicle's mission was different, and has replaced your plan, except its home. Wait for a GPS fix, then read again |
+| **Mission read: 12 items**                                             | The vehicle's mission was different, and has replaced yours. Undo brings yours back, so you can write it    |
+| **The vehicle has no home yet: the mission keeps its own.**               | The vehicle's mission was different, and has replaced yours, except its home. Wait for a GPS fix, then read again |
 
 3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the
    **Rel** frame are measured from home, so the whole route has moved up or down with it. If that changed
    the mission, as it can for a survey, write it again.
 
 Read can't check the home you wrote. ArduPilot doesn't keep it: it answers with the home it has now, and
-sets home again when it arms. The box on the map [follows it](/guide/maps#compare-the-plan-with-the-vehicle), so look
+sets home again when it arms. The box on the map [follows it](/guide/maps#compare-the-mission-with-the-vehicle), so look
 there again after you arm.
 
-You can also edit from **FLIGHT**: press **Edit plan** on the map, and **Done** when you finish.
+You can also edit from **FLIGHT**: press **Edit mission** on the map, and **Done** when you finish.
 
-## Save and load files
+## Save, open and import files
 
-| Button                | What it does                                                                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Save**, **Save as** | Saves everything in one `.mission` file: mission, fence, rally points, surveys, overlays, ground stations and locks                                  |
-| **Load**              | Opens `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and `.rally` files, and the mission inside a flight log |
-| **Export ▾**          | Saves for another program: this list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, or `.kml` for Google Earth                    |
+The **File** menu acts on the whole mission, whichever tab or screen is open. Its first line names the file and
+says when it has unsaved changes.
+
+| Menu item                             | What it does                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **New mission**                       | Starts an empty one                                                                                                              |
+| **Open mission…** (Ctrl+O)            | Opens a `.mission` file in place of what is there                                                                                |
+| **Save mission** (Ctrl+S)             | Saves everything in one `.mission` file: commands, fence, rally points, surveys, runways, ground stations, overlays and locks     |
+| **Save mission as…** (Ctrl+Shift+S)   | The same, in another file                                                                                                        |
+| **Import into mission…** (Ctrl+I)     | Adds parts of another file to this mission                                                                                       |
+| **Export**                            | Saves for another program: one list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, or `.kml` for Google Earth |
+
+New and Open ask first if there are unsaved changes.
+
+**Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
+`.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
+each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.
 
 An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
 left out. Keep a `.mission` file as your original.
 
-MCS also keeps the plan between restarts, saved or not.
+MCS also keeps the mission between restarts, saved or not.

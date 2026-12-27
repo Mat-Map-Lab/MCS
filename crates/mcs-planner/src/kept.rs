@@ -1,6 +1,6 @@
 //! The plan kept between runs (src/mission/planAutosave.ts): one .mission file, the same as the app
 //! before this one used, read at start and written a moment after each change. It isn't the user's
-//! own file: keeping it marks no list saved. Also the last home (lastHome.ts), for when the plan
+//! own file: what isn't in that still isn't at the next start. Also the last home (lastHome.ts), for when the plan
 //! has none.
 
 use std::path::{Path, PathBuf};
@@ -24,6 +24,8 @@ const SAVE_DELAY: Duration = Duration::from_millis(1000);
 const READ_WAIT: Duration = Duration::from_secs(3);
 /// The .mission file the plan was opened from or last saved to.
 const FILE: Key<Option<PathBuf>> = Key::new("plan.file", || None);
+/// It has changes that aren't in that file.
+const UNSAVED: Key<bool> = Key::new("plan.unsaved", || false);
 const LAST_HOME: Key<Option<HomePlace>> = Key::new("plan.lastHome", || None);
 
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -67,7 +69,7 @@ fn read(path: &Path) -> Found {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Found::default(),
         Err(e) => {
             let problem = format!(
-                "The plan from the last run couldn't be read ({}: {e}); it is left as it is, and changes aren't kept until MCS starts again",
+                "The mission from the last run couldn't be read ({}: {e}); it is left as it is, and changes aren't kept until MCS starts again",
                 path.display()
             );
             return Found {
@@ -99,7 +101,7 @@ fn read(path: &Path) -> Found {
     };
     Found {
         plan: None,
-        problem: Some(format!("The plan from the last run couldn't be opened: {e}{moved}")),
+        problem: Some(format!("The mission from the last run couldn't be opened: {e}{moved}")),
         keep_off,
     }
 }
@@ -129,6 +131,7 @@ pub struct Kept {
     /// The last write failed.
     broken: bool,
     path: Option<PathBuf>,
+    unsaved: bool,
 }
 
 impl Kept {
@@ -153,7 +156,7 @@ impl Kept {
                 // Said once until it works again.
                 if error.is_some() != said {
                     said = error.is_some();
-                    let _ = failed_tx.send(error.map(|e| format!("The plan couldn't be kept for the next run: {e}")));
+                    let _ = failed_tx.send(error.map(|e| format!("The mission couldn't be kept for the next run: {e}")));
                     wake.now();
                 }
             }
@@ -203,6 +206,10 @@ impl Kept {
         if self.path != plan.path {
             self.path.clone_from(&plan.path);
             FILE.set(&self.path);
+        }
+        if self.unsaved != plan.is_unsaved() {
+            self.unsaved = plan.is_unsaved();
+            UNSAVED.set(&self.unsaved);
         }
         if plan.revision != self.revision {
             self.revision = plan.revision;
@@ -268,11 +275,11 @@ impl Reading {
         }
         let found = self.found.recv_timeout(READ_WAIT).unwrap_or_else(|_| Found {
             plan: None,
-            problem: Some("The plan from the last run couldn't be read in time; it is left as it is, and changes aren't kept until MCS starts again".into()),
+            problem: Some("The mission from the last run couldn't be read in time; it is left as it is, and changes aren't kept until MCS starts again".into()),
             keep_off: true,
         });
         if let Some(p) = found.plan {
-            plan.restore(p, FILE.get());
+            plan.restore(p, FILE.get(), UNSAVED.get());
         }
         if found.keep_off {
             // Not waited for either: the disk may never answer.
@@ -282,6 +289,7 @@ impl Reading {
             log::warn!("{p}");
         }
         (kept.revision, kept.last, kept.path) = (plan.revision, Some(plan.file()), plan.path.clone());
+        kept.unsaved = plan.is_unsaved();
         (kept, found.problem)
     }
 }
@@ -316,7 +324,7 @@ mod tests {
         kept.stop(&p);
         let (mut back, mut kept, _) = open(&file);
         assert_eq!(back.file(), p.file());
-        assert!(!back.doc(MissionKind::Mission).can_undo() && !back.is_dirty());
+        assert!(!back.can_undo() && !back.is_unsaved());
         // Nothing changed: nothing written.
         std::fs::remove_file(&file).unwrap();
         kept.stop(&back);

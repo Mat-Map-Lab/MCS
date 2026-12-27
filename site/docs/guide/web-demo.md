@@ -20,7 +20,7 @@ Field in Chicago when the page opens. Everything it reports is made up.
   **Fly To Here**, change its altitude, or jump to another mission item. Disarming in the air
   needs force, as on a real plane; a disarmed plane glides down.
 - **[MISSION](/guide/missions):** edit the mission, **Read** it from the plane and **Write** it back; the plane flies
-  what you write. **Load** and **Save** plan files as in the
+  what you write. Open and save mission files with the **File** menu, as in the
   [web planner](/guide/web-planner).
 - **[VEHICLE](/guide/parameters):** read the plane's parameters (a few dozen, with descriptions), change them, and
   see the setup pages that work without real hardware.

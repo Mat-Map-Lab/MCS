@@ -163,7 +163,7 @@ fn odd_plans() {
             altitude_mode: AltitudeMode::RelativeToGround,
         }],
     );
-    plan.overlays[0].color = "red".into();
+    plan.edit_overlays(None, |all| all[0].color = "red".into());
     b.frame(&plan, Camera::at(40.0, 180.0, f64::NAN), Some(&heights));
     b.frame(&Plan::default(), Camera::at(0.0, 0.0, 2.0), None);
     assert_eq!(b.layer.tracks().count(), 0);
@@ -271,7 +271,7 @@ fn antenna_los_colors_the_path() {
     let c = Camera::at(40.01, -87.0, 14.0);
     b.frame(&plan, c, None);
     b.layer.show.los = true;
-    let gcs = plan.gcs.clone();
+    let gcs = plan.gcs().clone();
     let update = |b: &mut Bench, plan: &Plan| {
         let wake = crate::mission::waker(&b.ctx);
         b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &wake);

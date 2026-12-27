@@ -77,6 +77,7 @@ pub const RETURN: Icon = &[
     Line("M9 16.5s5-4.6 5-8.5a5 5 0 0 0-10 0c0 3.9 5 8.5 5 8.5Z", W),
     Line("M7.5 11V5h2a1.6 1.6 0 0 1 0 3.2h-2M9.5 8.2l1.5 2.8", 1.3),
 ];
+pub const OVERLAY: Icon = &[Line("m2.5 13 4-7 4 5.5 5-8", W)];
 pub const BOX: Icon = &[Dashed("M2.5 3.5h13v11h-13Z", 2.5, 2.0)];
 pub const LASSO: Icon = &[
     Dashed("M3 7a6.5 4.5 0 1 0 13 0a6.5 4.5 0 1 0-13 0", 2.5, 2.0),

@@ -126,7 +126,7 @@ and a copter can climb away at full throttle ([ArduPilot's explanation](https://
 
 ## Mission Graph
 
-This one graphs the plan, not the flight. Use it before you press **Write**.
+This one graphs the mission you are editing, not the flight. Use it before you press **Write**.
 
 ![Mission Graph showing the planned altitude above the terrain, with a dashed clearance line](./images/graphs/mission-graph.webp)
 
@@ -145,7 +145,7 @@ double-click to see the whole route again. The clearance distance is 30 m unless
 **Terrain caution distance** in SETTINGS > **General**.
 
 On **Height above terrain** and **Altitude and terrain**, you can drag a waypoint up or down to change its
-altitude in the plan.
+altitude in the mission.
 
 ::: warning
 The graph uses stored terrain data and draws the planned path. Trees, buildings, towers and wires can be missing

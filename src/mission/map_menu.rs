@@ -1,4 +1,5 @@
-//! The right-click menu of a map that edits the plan (src/panels/plan/PlanMenu.tsx).
+//! The right-click menu of a map that edits the mission. What it adds never changes the
+//! Mission panel's tab.
 
 use std::collections::BTreeSet;
 
@@ -10,10 +11,10 @@ use super::analysis::Analysis;
 use super::geo::LatLon;
 use super::runway_ui::REVERSE;
 use super::survey::{Point, survey_handles};
-use super::tools::{Tool, add_circle_survey, kind_name, start_survey};
-use super::{runway, survey_rows, survey_ui};
+use super::tools::{add_circle_survey, start_survey};
+use super::{runway, selection, survey_rows};
 use crate::map_edit::{Hit, MissionLayer, Space};
-use crate::plan::{KINDS, Mode, Plan, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex, leg_touches_survey};
+use crate::plan::{Drawing, Element, Plan, Tool, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex, leg_touches_survey};
 
 /// What was right-clicked, and where.
 #[derive(Clone, Copy)]
@@ -23,8 +24,8 @@ pub struct At {
     item: Option<(MissionKind, Uid)>,
     /// A survey's corner, and where it was: another may have its number by now.
     corner: Option<(u32, usize, Point)>,
-    /// The runway whose end it is.
-    runway: Option<u32>,
+    /// The element it is (of).
+    element: Option<Element>,
     /// The row a leg goes to.
     leg: Option<Uid>,
 }
@@ -45,6 +46,13 @@ impl MissionLayer {
                 _ => None,
             };
             let home = plan.home().filter(|_| hit == Some(Hit::Home)).map(|h| (h.x, h.y));
+            let element = match hit {
+                Some(Hit::Survey(id, _)) => Some(Element::Survey(id)),
+                Some(Hit::Runway(id, _)) => Some(Element::Runway(id)),
+                Some(Hit::Station(id)) => Some(Element::Station(id)),
+                Some(_) => None,
+                None => self.element_at(plan, p, space),
+            };
             self.menu = Some(At {
                 at: item.map(|(_, r)| r.at()).or(home).or(runway.map(|r| r.1)).unwrap_or(ground),
                 item: item.map(|(k, r)| (k, r.uid)),
@@ -52,11 +60,11 @@ impl MissionLayer {
                     Some(Hit::Survey(id, i)) => plan.survey_of(id).and_then(|v| Some((id, i, *survey_handles(v).get(i)?))),
                     _ => None,
                 },
-                runway: runway.map(|r| r.0),
+                element,
                 leg: self.leg_at(p, space).filter(|_| hit.is_none()).and_then(|r| Some(plan.rows().get(r)?.uid)),
             });
-            if let Some((id, _)) = runway {
-                plan.runway = Some(id);
+            if element.is_some() {
+                plan.select_element(element);
             }
         }
         egui::Popup::context_menu(response).show(|ui| {
@@ -67,10 +75,17 @@ impl MissionLayer {
             if let Some((id, i, at)) = m.corner {
                 survey_corner(ui, plan, id, i, at);
                 ui.separator();
-            } else if let Some(id) = m.runway {
-                runway_end(ui, plan, id);
+            }
+            if let Some(e) = m.element {
+                if let Element::Runway(id) = e {
+                    reverse(ui, plan, id);
+                }
+                element_items(ui, plan, e);
                 ui.separator();
-            } else if m.item.is_none() {
+            }
+            // Inside a survey and on an overlay something can still be added.
+            let on = matches!(m.element, None | Some(Element::Survey(_) | Element::Overlay(_)));
+            if m.corner.is_none() && m.item.is_none() && on {
                 self.add_items(ui, plan, m.at);
                 ui.separator();
             }
@@ -81,43 +96,42 @@ impl MissionLayer {
             if let Some((k, uid)) = m.item {
                 self.item(ui, plan, a, k, uid);
             }
-            delete_selected(ui, plan, m.item.map(|i| i.0));
+            selected(ui, plan, m.item);
         });
     }
 
     /// What every list can add there; an area being drawn first.
     fn add_items(&mut self, ui: &mut Ui, plan: &mut Plan, at: LatLon) {
         let item = |ui: &mut Ui, text: &str| ui.button(text).clicked();
-        if self.drawing.is_some() {
-            if item(ui, "Add corner here") {
-                plan.set_mode(Mode::Fence);
-                self.click_fence(plan, at, Tool::PolyIn);
+        match self.drawing(plan) {
+            Some(Drawing::Fence(_)) => {
+                if item(ui, "Add corner here") {
+                    Self::click_fence(plan, at, Tool::PolyIn);
+                }
+                if item(ui, "Finish polygon") {
+                    plan.finish_drawing();
+                }
+                ui.separator();
             }
-            if item(ui, "Finish polygon") {
-                self.drawing = None;
+            Some(Drawing::Survey(id)) => {
+                let line = plan.survey_of(id).is_some_and(|v| v.line.is_some());
+                if item(ui, if line { "Add point here" } else { "Add corner here" }) {
+                    plan.edit_survey(id, None, |v| {
+                        survey_rows::add_corner(v, [at.0, at.1], None);
+                    });
+                }
+                if item(ui, if line { "Finish line" } else { "Finish area" }) {
+                    plan.finish_drawing();
+                }
+                ui.separator();
             }
-            ui.separator();
-        }
-        let drawn = plan.survey_drawing.and_then(|id| plan.survey_of(id)).map(|v| (v.id, v.line.is_some()));
-        if let Some((id, line)) = drawn {
-            if item(ui, if line { "Add point here" } else { "Add corner here" }) {
-                plan.set_mode(Mode::Survey);
-                plan.edit_survey(id, None, |v| {
-                    survey_rows::add_corner(v, [at.0, at.1], None);
-                });
-            }
-            if item(ui, if line { "Finish line" } else { "Finish area" }) {
-                plan.survey_drawing = None;
-            }
-            ui.separator();
+            Some(Drawing::Runway(_)) | None => {}
         }
         heading(ui, "Mission");
         if item(ui, "Add waypoint here") {
-            plan.set_mode(Mode::Mission);
             plan.add_waypoint(at.0, at.1, true);
         }
         if item(ui, "Insert waypoint after selected") {
-            plan.set_mode(Mode::Mission);
             plan.add_waypoint(at.0, at.1, false);
         }
         if item(ui, "Set home here") {
@@ -133,34 +147,28 @@ impl MissionLayer {
         ];
         for (text, tool) in fence {
             if item(ui, text) {
-                plan.set_mode(Mode::Fence);
                 if matches!(tool, Tool::PolyIn | Tool::PolyOut) {
-                    self.drawing = None;
-                    plan.survey_drawing = None;
+                    plan.put_down();
                 }
-                self.click_fence(plan, at, tool);
+                Self::click_fence(plan, at, tool);
             }
         }
         heading(ui, "Rally points and surveys");
         if item(ui, "Add rally point here") {
-            plan.set_mode(Mode::Rally);
             plan.add_rally(at.0, at.1);
         }
         for (text, line) in [("Start a survey area here", false), ("Start a survey line here", true)] {
             if item(ui, text) {
-                plan.set_mode(Mode::Survey);
-                self.drawing = None;
+                plan.put_down();
                 start_survey(plan, at, line);
             }
         }
         if item(ui, "Survey circle here") {
-            plan.set_mode(Mode::Survey);
             add_circle_survey(plan, at);
         }
         if item(ui, "Start a runway here") {
-            plan.set_mode(Mode::Runway);
             // Its threshold; the next click puts the far end. An area being drawn ends.
-            (self.drawing, plan.survey_drawing, plan.runway_drawing) = (None, None, None);
+            plan.put_down();
             plan.runway_click(at);
         }
     }
@@ -207,7 +215,7 @@ impl MissionLayer {
                     plan.set_fence_type(uid, to, None);
                 }
                 if ui.button("Add corners to this polygon").clicked() {
-                    (self.drawing, self.area, plan.survey_drawing) = (it.poly, None, None);
+                    it.poly.iter().for_each(|p| plan.draw(Drawing::Fence(*p)));
                 }
             }
             MissionKind::Fence if is_circle(command) => {
@@ -292,16 +300,41 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
     }
 }
 
-fn runway_end(ui: &mut Ui, plan: &mut Plan, id: u32) {
-    let Some(r) = plan.runway_of(id) else { return };
-    heading(ui, &r.name);
-    if ui.button("Reverse landing direction").on_hover_text(REVERSE).clicked() {
-        plan.set_mode(Mode::Runway);
+fn reverse(ui: &mut Ui, plan: &mut Plan, id: u32) {
+    if plan.runway_of(id).is_some() && ui.button("Reverse landing direction").on_hover_text(REVERSE).clicked() {
         plan.reverse_runway(id);
     }
-    if ui.button("Delete runway").clicked() {
-        plan.set_mode(Mode::Runway);
-        plan.remove_runway(id);
+}
+
+/// What the menu of an element has, on the map and in the Elements panel.
+pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
+    // Home is always there. Deleted or undone since: gone.
+    if e == Element::Home || !plan.has_element(e) {
+        return;
+    }
+    let hidden = plan.is_hidden(e);
+    let hint = match e {
+        Element::Survey(_) => "Its area and corners on the maps; its track is always shown",
+        Element::Runway(_) => "The runway and its approaches on the maps; waypoints stay held on it",
+        Element::Station(_) => "Its marker on the maps; Antenna LOS still uses it",
+        Element::Home | Element::Overlay(_) => "Its lines on the maps",
+    };
+    if ui.button(if hidden { "Show" } else { "Hide" }).on_hover_text(hint).clicked() {
+        plan.set_hidden(e, !hidden);
+        ui.close();
+    }
+    if let Element::Survey(id) = e
+        && ui
+            .button("Decompose")
+            .on_hover_text("Turn it into plain waypoints; the survey is gone")
+            .clicked()
+    {
+        plan.decompose_survey(id);
+        ui.close();
+    }
+    if ui.button("Delete").clicked() {
+        plan.remove_element(e);
+        ui.close();
     }
 }
 
@@ -345,25 +378,19 @@ fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
         });
     }
     if ui.button(if line { "Add points to this line" } else { "Add corners to this area" }).clicked() {
-        plan.set_mode(Mode::Survey);
-        survey_ui::select(plan, id);
-        survey_ui::draw(plan, Some(id));
+        plan.select_element(Some(Element::Survey(id)));
+        plan.draw(Drawing::Survey(id));
     }
 }
 
-fn delete_selected(ui: &mut Ui, plan: &mut Plan, of: Option<MissionKind>) {
+/// Of a selection of several: on one of its items, or on the map when it spans lists.
+fn selected(ui: &mut Ui, plan: &mut Plan, item: Option<(MissionKind, Uid)>) {
     let n = plan.selected_counts();
-    let lists: Vec<&str> = KINDS.into_iter().zip(n).filter(|(_, n)| *n > 0).map(|(k, _)| kind_name(k)).collect();
-    if lists.len() > 1 {
-        let text = format!("Delete the {} selected ({})", n.iter().sum::<usize>(), lists.join(", "));
-        if ui.button(text).on_hover_text("Every selected item, of every list (as Delete)").clicked() {
-            plan.delete_selected();
-        }
-    } else if let Some(k) = of
-        && let Some(n) = Some(plan.doc(k).selected().len()).filter(|n| *n > 1)
-        && ui.button(format!("Delete the {n} selected")).clicked()
-    {
-        plan.delete_selected();
+    let (all, lists) = (n.iter().sum::<usize>(), n.iter().filter(|n| **n > 0).count());
+    let on = item.map_or(lists > 1, |(k, uid)| plan.doc(k).selected().contains(&uid));
+    if all > 1 && on {
+        ui.separator();
+        selection::items(ui, plan, item.map_or(plan.active(), |i| i.0));
     }
 }
 

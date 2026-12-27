@@ -30,7 +30,7 @@ Adding a panel: `mcs-ui`.
   made from.
 - A popped-out group stays in its screen's layout, hidden, so its place is kept; a saved layout has
   it there. Windows of all screens are drawn whichever screen shows.
-- A window has MCS's own title bar (`src/popout_bar.rs`), and a tab bar only for two panels or more. A panel
+- Every window has MCS's own title bar (`src/popout_bar.rs`; the main one with the menus, `src/menus.rs`), and a tab bar only for two panels or more. A panel
   with a size of its own tells it (`mcs_ui::fit`) and its window is made to fit.
 - Dragging between windows: `src/window_drag.rs`. The window the button went down in gets the pointer
   everywhere; the one under it shades the place and takes the panels.
@@ -39,7 +39,7 @@ Adding a panel: `mcs-ui`.
 - Where a dragged tab lands is chosen in `src/tile_drop.rs`, not by egui_tiles, which also makes tabs
   of whole rows and columns ("Horizontal", "Vertical"): a tab is always a panel.
 - A map opened in any way is pushed to `Dock::opened` with the one beside it, to start at its view.
-- Planning keys (`mission_ui::shortcuts`) work only where the plan is seen, and in windows that show
+- Planning keys (`mission_ui::shortcuts`) work only where the mission is seen, and in windows that show
   it: Delete must not reach it from another screen.
 
 ## Saved layouts

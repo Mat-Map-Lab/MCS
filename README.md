@@ -9,7 +9,7 @@ untested and without the simulator. Working screens:
 - **FLIGHT:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
   live graphs of any telemetry value (Data Graph) and of every onboard gyro and accelerometer compared,
   serial / UDP / TCP connections, multiple vehicles.
-- **MISSION:** mission, fence and rally editor with read/write to the vehicle; plans are saved as
+- **MISSION:** mission, fence and rally editor with read/write to the vehicle; missions are saved as
   `.mission` files.
 - **VEHICLE:** the aircraft: a preflight check, calibrations, servo output, failsafes, battery
   monitor, motor test, full parameter tree, parameter groups, MAVFTP file browser.
@@ -62,10 +62,10 @@ cargo run -p mcs-dronecan --example sim_vehicle
 
 ## Planning missions (MISSION)
 
-- **Home** (map toolbar): click the map to put the plan's home there, on the ground.
+- **Home** (map toolbar): click the map to put the mission's home there, on the ground.
 - **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
   move them; **right-click** for add / insert / set home / delete / clear.
-- **3D** (top right) edits the same plan over the terrain, with the same tools, Fit and right-click
+- **3D** (top right) edits the same mission over the terrain, with the same tools, Fit and right-click
   menu. There a waypoint goes after the selected one, and **Shift+drag** changes a marker's altitude.
 - The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
   Jump to #, Repeat, Option… A column shows only while some row's command uses it (Yaw,
@@ -75,9 +75,10 @@ cargo run -p mcs-dronecan --example sim_vehicle
 - A **+n** badge on a row means it holds values its command doesn't use on this vehicle (hover
   to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
-  armed). **Load / Save** use `.mission` files, which hold the whole plan. Load also opens Mission
-  Planner's `.waypoints` files, and **Export** writes them.
-- **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
+  armed). The **File** menu opens and saves `.mission` files, which hold the whole mission, imports
+  parts of others (Mission Planner, QGroundControl, KML, flight logs), and exports them.
+- **Ctrl+Z / Ctrl+Y** undo/redo (one history for the whole mission; **Undo History** panel), **Delete** removes the
+  selected items.
 - A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
   within 60 seconds; after that, press **CONNECT**. **RECONNECTING** meanwhile, click it to stop
   (SETTINGS > General turns this off).
@@ -86,7 +87,7 @@ cargo run -p mcs-dronecan --example sim_vehicle
 
 ### Fence and rally points
 
-The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on MISSION and the FLIGHT
+The **Command | Fence | Rally** switch (Mission panel toolbar, on MISSION and the FLIGHT
 screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
 
 - **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
@@ -94,13 +95,16 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
   corners, circle centers and the radius handle; **+** on an edge inserts a corner; right-click
   for delete / convert inclusion ↔ exclusion. Corner counts are filled in automatically.
 - **Rally:** click the map to add rally points.
-- **Load KML** (any mode) opens a Google Earth `.kml` / `.kmz` file and asks what it becomes:
-  **inclusion zone** or **exclusion zone** (its polygons join the fence), or **overlay**: drawn on
-  both maps as fixed lines for reference, never sent to the vehicle and never in the way of
-  editing. **Overlay** mode (next to Rally) lists them: show / hide, line color, name, zoom, remove.
-- **Read / Write** act on the list being edited, **Load / Save** on the whole plan. **Export** can
-  write one list in Mission Planner's `.waypoints` format; a fence or rally file loaded in another
-  mode goes to its own list.
+- **File > Import into mission…** opens a Google Earth `.kml` / `.kmz` file and asks what its shapes
+  become: **inclusion** or **exclusion zones**, or an **overlay**: drawn on both maps as fixed lines for
+  reference, never sent to the vehicle.
+- **Read / Write** act on the list being edited, the **File** menu on the whole mission. **Export** can
+  write one list in Mission Planner's `.waypoints` format.
+
+### Elements
+
+The **Elements** panel lists the surveys, runways, ground stations and overlays, each with show / hide,
+delete and its settings. **+ Add** or the map's tools make new ones.
 - The vehicle's fence and rally points are read on connect and drawn on the FLIGHT map. The vehicle
   only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
 
@@ -146,7 +150,7 @@ How often they are checked, and what that costs:
 A plugin is a program in any language, such as an `.exe` or a Python or Node script, that MCS
 starts beside itself. A plugin can:
 
-- run on the MISSION plan and terrain;
+- run on the mission on MISSION and terrain;
 - follow telemetry;
 - draw on the maps;
 - show a panel in MCS, a window of its own or a page in your browser;

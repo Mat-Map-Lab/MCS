@@ -87,7 +87,9 @@ impl Arranged for Screen {
                 let table = tabs(&mut tiles, &[Panel::Waypoints]);
                 let graph = tabs(&mut tiles, &[Panel::MissionGraph]);
                 let below = split(&mut tiles, LinearDir::Horizontal, (table, 0.5), (graph, 0.5));
-                split(&mut tiles, LinearDir::Vertical, (map, 0.64), (below, 0.36))
+                let elements = tabs(&mut tiles, &[Panel::Elements]);
+                let above = split(&mut tiles, LinearDir::Horizontal, (map, 1.0 - ELEMENTS), (elements, ELEMENTS));
+                split(&mut tiles, LinearDir::Vertical, (above, 0.64), (below, 0.36))
             }
             // src/shell/ReviewView.tsx: the messages 400 wide, the playback 260 high.
             Self::Review => {
@@ -168,8 +170,12 @@ struct Saved {
     offered: u32,
 }
 
-/// 1: the Mission Graph beside the Mission panel. 2: Log Playback and the graphs on FLIGHT.
-const OFFERED: u32 = 2;
+/// 1: the Mission Graph beside the Mission panel. 2: Log Playback and the graphs on FLIGHT. 3: the
+/// Elements to the right of the Mission Map.
+const OFFERED: u32 = 3;
+
+/// The Elements panel's share of the map's row: about 360 points of a 1600 wide window.
+const ELEMENTS: f32 = 0.225;
 
 /// The Mission Graph beside the table, where MISSION is still as it was before there was one.
 fn offer_graph(tree: &mut Tree<Pane>) {
@@ -197,6 +203,19 @@ fn offer_graphs(tree: &mut Tree<Pane>) {
                 c.add_child(pane);
             }
         }
+    }
+}
+
+/// The Elements, which had tabs in the Mission panel, to the right of MISSION's map.
+fn offer_elements(tree: &mut Tree<Pane>) {
+    let panes = tiling::panes(tree);
+    if panes.iter().any(|p| p.1.panel == Panel::Elements) {
+        return;
+    }
+    let map = panes.iter().find(|p| p.1.panel == Panel::PlanMap);
+    if let Some(host) = map.and_then(|t| tree.tiles.parent_of(t.0)) {
+        let elements = tree.tiles.insert_pane(Panel::Elements.into());
+        split_off(tree, host, elements, LinearDir::Horizontal, 1.0 - ELEMENTS);
     }
 }
 
@@ -311,6 +330,9 @@ impl Dock {
                     }
                     if s.offered < 2 && screen == Screen::Flight {
                         offer_graphs(&mut tree);
+                    }
+                    if s.offered < 3 && screen == Screen::Mission {
+                        offer_elements(&mut tree);
                     }
                     dock.trees.insert(screen, tree);
                 }
@@ -515,12 +537,16 @@ mod tests {
         d.screen = Screen::Mission;
         assert!(d.is_open(Panel::MissionGraph));
         d.toggle(Panel::MissionGraph);
+        d.toggle(Panel::Elements);
         d.save();
-        assert!(!Dock::new(Some(file.clone())).is_open(Panel::MissionGraph), "closed by the user");
-        let old = std::fs::read_to_string(&file).unwrap().replace("\"offered\":2", "\"offered\":0");
+        let mut d = Dock::new(Some(file.clone()));
+        assert!(!d.is_open(Panel::MissionGraph) && !d.is_open(Panel::Elements), "closed by the user");
+        let old = std::fs::read_to_string(&file).unwrap().replace("\"offered\":3", "\"offered\":0");
         std::fs::write(&file, old).unwrap();
         let mut d = Dock::new(Some(file.clone()));
-        assert!(d.is_open(Panel::MissionGraph) && d.is_open(Panel::Waypoints) && d.is_open(Panel::PlanMap));
+        for p in [Panel::MissionGraph, Panel::Waypoints, Panel::PlanMap, Panel::Elements] {
+            assert!(d.is_open(p), "{p:?}");
+        }
         std::fs::remove_file(file).unwrap();
         let mut own = Screen::Flight.default_tree();
         let was = tiling::panes(&own).len();
@@ -540,7 +566,7 @@ mod tests {
         let read = read_tree(tree.id(), serde_json::from_str(&text).unwrap(), true).unwrap();
         assert_eq!(
             tiling::panes(&read).into_iter().map(|p| p.1).collect::<Vec<_>>(),
-            [Panel::PlanMap.into(), Panel::MissionGraph.into()]
+            [Panel::PlanMap.into(), Panel::Elements.into(), Panel::MissionGraph.into()]
         );
     }
 }

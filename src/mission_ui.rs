@@ -1,7 +1,6 @@
-//! The Mission panel (src/panels/plan/): the switch between the plan's lists, the vehicle's Read
-//! and Write, files, editing, and the line under the table. The table is `mission::table`; the
-//! Overlay, Survey and GCS tabs have panels of their own. Also what each vehicle holds, read when
-//! it appears (src/mission/vehicleMission.ts).
+//! The Mission panel: the switch between the lists written to the vehicle, Read and Write, what new
+//! points get, and the line under the table. The table is `mission::table`; the File menu's work and
+//! its windows are in `windows`. Also what each vehicle holds, read when it appears.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,9 +10,8 @@ use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, CornerRadius, Key, Modifiers, Sense, Stroke, StrokeKind, Ui, vec2};
-use mcs_mission::kml::Shape;
 use mcs_mission::mission_commands as catalog;
-use mcs_mission::missionfile::LoadedFile;
+use mcs_mission::missionfile::PlanFile;
 use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
 use mcs_mission::{Mission, MissionKind};
 use mcs_vehicle::hub::Snapshot;
@@ -23,20 +21,22 @@ use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
 use crate::dock::Screen;
 use crate::mission::analysis::Analysis;
-use crate::mission::files::{self, Save};
+use crate::mission::files::{self, Contents, Save};
 use crate::mission::holds::{self, HomeMatch};
-use crate::mission::los::LosReport;
-use crate::mission::overlay_ui::{self, plural};
-use crate::mission::survey_ui::{self, SurveyPanel};
+use crate::mission::overlay_ui::plural;
+use crate::mission::survey_ui;
 use crate::mission::table::{FRAMES, RAW, Table};
-use crate::mission::{gcs_ui, runway_ui};
-use crate::plan::{self, KINDS, Mode, Plan};
+use crate::plan::{self, KINDS, Plan};
 use crate::platform::{self, Ask, Edition, FileDialog, edition};
 use crate::services::Passed;
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
 
-/// The vehicle the plan is for: the one connected, else the family chosen.
+mod windows;
+pub use windows::FileAct;
+use windows::{Importing, Question};
+
+/// The vehicle the mission is for: the one connected, else the family chosen.
 #[derive(Clone, Copy)]
 pub struct Target {
     pub sysid: Option<u8>,
@@ -100,11 +100,11 @@ fn index(k: MissionKind) -> usize {
 }
 
 fn noun(k: MissionKind) -> &'static str {
-    by_kind(k, ["mission", "fence", "rally points"])
+    by_kind(k, ["commands", "fence", "rally points"])
 }
 
 fn capital(k: MissionKind) -> &'static str {
-    by_kind(k, ["Mission", "Fence", "Rally points"])
+    by_kind(k, ["Commands", "Fence", "Rally points"])
 }
 
 fn count(k: MissionKind, n: usize) -> String {
@@ -119,10 +119,13 @@ enum Done {
     Read(Whose, Result<Mission, String>),
     /// The list's revision that was written.
     Written(Whose, u64, Result<Mission, String>),
-    Opened(PathBuf, Result<Box<LoadedFile>, String>),
-    Kml(PathBuf, Result<Vec<Shape>, String>),
-    /// The lists' revisions saved in it, and what the format couldn't hold.
-    Saved(Save, PathBuf, [u64; 3], Result<Vec<String>, String>),
+    Opened(PathBuf, Result<Box<PlanFile>, String>),
+    /// To import: asked what of it.
+    Parts(PathBuf, Result<Contents, String>),
+    /// MCS was started with it.
+    Given(PathBuf, Result<Contents, String>),
+    /// The lists' revisions and the count of edits saved in it, and what the format couldn't hold.
+    Saved(Save, PathBuf, ([u64; 3], u64), Result<Vec<String>, String>),
     Canceled,
 }
 
@@ -178,16 +181,11 @@ pub struct MissionPanel {
     on_vehicles: BTreeMap<u8, [Option<Mission>; 3]>,
     /// Goes up with each change of them.
     pub vehicles_revision: u64,
-    /// A .kml read, waiting for what it is to become.
-    kml: Option<(PathBuf, Vec<Shape>)>,
+    question: Option<Question>,
+    /// Lists still to be read, or written (true), one after the other.
+    queue: Vec<(u8, MissionKind, bool)>,
     /// What each panel is at, by its screen and copy.
-    views: BTreeMap<(Screen, String), View>,
-}
-
-#[derive(Default)]
-struct View {
-    table: Table,
-    survey: SurveyPanel,
+    views: BTreeMap<(Screen, String), Table>,
 }
 
 type Progress<'a> = &'a (dyn Fn(usize, usize) + Sync);
@@ -271,9 +269,13 @@ const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
     crate::platform::FileDialog::new()
-        .set_title("Load")
-        .add_filter("Plans and waypoint files", &[&PLAN_FILES[..], &LOG_FILES].concat())
-        .add_filter("MCS plan", &["mission"])
+        .set_title("Import into mission")
+        .add_filter(
+            "Missions, waypoint files, KML and flight logs",
+            &[&PLAN_FILES[..], &["kml", "kmz"], &LOG_FILES].concat(),
+        )
+        .add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"])
+        .add_filter("MCS mission", &["mission"])
         .add_filter("QGroundControl plan", &["plan"])
         .add_filter("Waypoint files (Mission Planner)", &PLAN_FILES[2..])
         .add_filter("Flight logs (the mission in them)", &LOG_FILES)
@@ -282,7 +284,7 @@ fn open_dialog() -> Ask {
 
 fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
     let filter = match what {
-        Save::Plan => "MCS plan",
+        Save::Plan => "MCS mission",
         Save::Qgc => "QGroundControl plan",
         Save::Kml => "Google Earth",
         Save::List(_) | Save::Set => "Waypoint files",
@@ -361,6 +363,8 @@ impl MissionPanel {
     fn fail(&mut self, c: &Commands, text: String) {
         c.inbox.say(3, text.clone());
         self.messages.push(Message::Problem(text));
+        // Not on with the next list after one that failed.
+        self.queue.clear();
     }
 
     fn take(&mut self, done: Done, plan: &mut Plan, c: &Commands, s: Option<&Snapshot>) {
@@ -378,23 +382,45 @@ impl MissionPanel {
             }
             Done::Written(from, _, Err(e)) => self.fail(c, format!("Write {} failed: {e}", noun(from.kind))),
             Done::Opened(path, Ok(file)) => {
-                let (what, warnings) = files::open(plan, &path, *file);
                 let name = name_of(&path);
-                c.inbox.say(6, format!("Loaded {name}: {what}"));
-                self.with_losses(c, format!("Loaded {name}: {what}"), &warnings);
+                let what = KINDS.into_iter().zip(files::counts(&file)).filter(|l| l.1 > 0);
+                let what: Vec<String> = what
+                    .map(|(k, n)| {
+                        by_kind(
+                            k,
+                            [
+                                plural(n, "command", "commands"),
+                                plural(n, "fence item", "fence items"),
+                                plural(n, "rally point", "rally points"),
+                            ],
+                        )
+                    })
+                    .collect();
+                let what = if what.is_empty() {
+                    "no commands, fence or rally points".into()
+                } else {
+                    what.join(", ")
+                };
+                plan.open(*file, Some(path));
+                c.inbox.say(6, format!("Opened {name}: {what}"));
+                self.messages.push(Message::Fine(format!("Opened {name}: {what}")));
             }
-            Done::Opened(path, Err(e)) => self.fail(c, format!("{} not loaded: {e}", name_of(&path))),
-            Done::Kml(path, Ok(shapes)) => self.kml = Some((path, shapes)),
-            Done::Kml(path, Err(e)) => self.fail(c, format!("{} not loaded: {e}", name_of(&path))),
-            Done::Saved(what, path, revisions, Ok(losses)) => {
-                // The lists stay unsaved in the other formats: those can't be opened as the same plan.
+            Done::Parts(path, Ok(contents)) => self.question = Some(Question::Import(Box::new(Importing::new(path, contents)))),
+            Done::Given(path, Ok(contents)) => {
+                let all = windows::all_of(&path, contents);
+                self.import(all, plan, c);
+            }
+            Done::Opened(path, Err(e)) => self.fail(c, format!("{} not opened: {e}", name_of(&path))),
+            Done::Parts(path, Err(e)) | Done::Given(path, Err(e)) => self.fail(c, format!("{} not imported: {e}", name_of(&path))),
+            Done::Saved(what, path, (revisions, edits), Ok(losses)) => {
+                // The lists stay changed in the other formats: those can't be opened as the same mission.
                 for (k, r) in KINDS.into_iter().zip(revisions) {
                     if matches!(what, Save::Plan | Save::Set) || what == Save::List(k) {
                         plan.mark_saved(k, r);
                     }
                 }
                 if what == Save::Plan {
-                    plan.path = Some(path.clone());
+                    plan.saved(edits, path.clone());
                 }
                 let names: Vec<String> = what.paths(&path).iter().map(|p| name_of(p)).collect();
                 c.inbox.say(6, format!("Saved {}", names.join(", ")));
@@ -465,7 +491,7 @@ impl MissionPanel {
             return;
         }
         self.messages.push(if kept {
-            Message::Warn("The vehicle has no home yet: the plan keeps its own.".into())
+            Message::Warn("The vehicle has no home yet: the mission keeps its own.".into())
         } else {
             Message::Fine(format!("{} read: {what}", capital(k)))
         });
@@ -552,36 +578,27 @@ impl MissionPanel {
     }
 
     pub fn open_path(&mut self, path: PathBuf, ctx: &egui::Context) {
-        let job = start("Load", ctx, move |_| {
-            let r = files::read(&path);
-            Done::Opened(path, r.map(Box::new))
+        let job = start("Open", ctx, move |_| {
+            if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("mission")) {
+                let r = files::read_mission(&path);
+                return Done::Opened(path, r.map(Box::new));
+            }
+            let r = files::read_parts(&path);
+            Done::Given(path, r)
         });
         self.begin(job, false);
     }
 
     /// `ask`: where to; else the plan's own file, when it has one.
     fn save(&mut self, what: Save, plan: &Plan, target: Target, ask: bool, ctx: &egui::Context) {
-        let (file, revisions, path) = (plan.file(), plan.revisions(), plan.path.clone());
+        let (file, at, path) = (plan.file(), (plan.revisions(), plan.edits()), plan.path.clone());
         let own = path.clone().filter(|_| !ask);
         let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, path.as_deref()) };
         let job = start_asking(dialog, "Save", ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
             let r = what.write(&to, &file, target.qgc());
-            Done::Saved(what, to, revisions, r)
-        });
-        self.begin(job, false);
-    }
-
-    fn load_kml(&mut self, ctx: &egui::Context) {
-        let dialog = FileDialog::new().set_title("Load KML");
-        let dialog = dialog.add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"]).open();
-        let job = start_asking(dialog, "Load KML", ctx, |picked, _| match picked {
-            Some(p) => {
-                let r = files::read_kml(&p);
-                Done::Kml(p, r)
-            }
-            None => Done::Canceled,
+            Done::Saved(what, to, at, r)
         });
         self.begin(job, false);
     }
@@ -613,108 +630,71 @@ impl MissionPanel {
         self.begin(job, true);
     }
 
-    pub fn is_busy(&self) -> bool {
-        self.transfer.is_some() || self.file.is_some()
+    /// A list is being read or written.
+    pub fn is_moving(&self) -> bool {
+        self.transfer.is_some()
+    }
+
+    /// A file is.
+    pub fn is_filing(&self) -> bool {
+        self.file.is_some()
     }
 
     // ------------------------------------------------------------ the panel
 
-    /// `at`: the screen and copy of the panel. `los`: from a map in 3D that checks it.
+    /// `at`: the screen and copy of the panel.
     #[allow(clippy::too_many_arguments)]
-    pub fn ui(
-        &mut self,
-        ui: &mut Ui,
-        at: (Screen, &str),
-        plan: &mut Plan,
-        c: &Commands,
-        s: Option<&Snapshot>,
-        target: Target,
-        a: &Analysis,
-        los: Option<&LosReport>,
-    ) {
-        // Taken out while it is used beside `self`.
-        let key = (at.0, at.1.to_string());
-        let mut view = self.views.remove(&key).unwrap_or_default();
-        view.table.copy.clone_from(&key.1);
-        self.panel(ui, &mut view, plan, c, s, target, a, los);
-        self.views.insert(key, view);
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn panel(
-        &mut self,
-        ui: &mut Ui,
-        view: &mut View,
-        plan: &mut Plan,
-        c: &Commands,
-        s: Option<&Snapshot>,
-        target: Target,
-        a: &Analysis,
-        los: Option<&LosReport>,
-    ) {
+    pub fn ui(&mut self, ui: &mut Ui, at: (Screen, &str), plan: &mut Plan, c: &Commands, s: Option<&Snapshot>, target: Target, a: &Analysis) {
         let vehicle_home = target.sysid.and_then(|id| reported_home(s, id));
+        let k = plan.active();
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
             switch(ui, plan);
             ui.separator();
-            match plan.mode() {
-                Mode::Overlay => {
-                    self.kml_button(ui);
-                    overlay_ui::toolbar(ui, plan);
-                }
-                Mode::Survey => survey_ui::toolbar(ui, plan),
-                Mode::Runway => runway_ui::toolbar(ui, plan),
-                Mode::Gcs => gcs_ui::toolbar(ui, plan),
-                Mode::Mission | Mode::Fence | Mode::Rally => self.toolbar(ui, &view.table.copy, plan, c, target, vehicle_home),
+            if let Some(id) = target.sysid {
+                ui.weak("For");
+                ui.strong(format!("SYS {id} · {:?}", target.firmware));
             }
+            if target.own_family().is_none() {
+                together(ui, "family", |ui| families(ui, plan));
+            }
+            if edition() != Edition::Planner {
+                self.transfers(ui, plan, c, target, k);
+            }
+            clear_button(ui, plan, k);
         });
-        match plan.mode() {
-            Mode::Overlay => overlay_ui::ui(ui, plan),
-            Mode::Survey => view.survey.ui(ui, plan),
-            Mode::Runway => runway_ui::ui(ui, plan),
-            Mode::Gcs => gcs_ui::ui(ui, plan, vehicle_home.map(|h| (h.0, h.1)), los),
-            Mode::Mission | Mode::Fence | Mode::Rally => {
-                let k = plan.active();
-                let all = ui.available_rect_before_wrap();
-                // Below the toolbar, even where that leaves the summary no room.
-                let (table, summary) = all.split_top_bottom_at_y((all.bottom() - 22.0).max(all.top()));
-                ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| {
-                    // A low panel has no room for even a row.
-                    ui.shrink_clip_rect(table);
-                    view.table.ui(ui, plan, k, a);
-                });
-                ui.scope_builder(egui::UiBuilder::new().max_rect(summary), |ui| summary_line(ui, plan, k, a));
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+            if k == MissionKind::Mission && edition() != Edition::Planner {
+                let hint = "Set home to the vehicle's home position (or right-click the map: Set home here)";
+                if tool(ui, vehicle_home.is_some(), "Use vehicle home", hint)
+                    && let Some((lat, lon, alt)) = vehicle_home
+                {
+                    plan.set_home(lat, lon, Some(alt), None);
+                }
+                ui.separator();
             }
-        }
-    }
-
-    fn toolbar(&mut self, ui: &mut Ui, copy: &str, plan: &mut Plan, c: &Commands, target: Target, vehicle_home: Option<Place>) {
-        let k = plan.active();
-        if let Some(id) = target.sysid {
-            ui.weak("For");
-            ui.strong(format!("SYS {id} · {:?}", target.firmware));
-        }
-        if target.own_family().is_none() {
-            together(ui, "family", |ui| families(ui, plan));
-        }
-        if edition() != Edition::Planner {
-            self.transfers(ui, plan, c, target, k);
+            let raw = RAW.at(at.1);
+            let mut on = raw.get();
+            let hint = "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle";
+            if ui.checkbox(&mut on, "Raw P1–P4").on_hover_text(hint).changed() {
+                raw.set(&on);
+            }
             ui.separator();
-        }
-        self.files_ui(ui, plan, target, k);
-        ui.separator();
-        edit_buttons(ui, plan, k, vehicle_home);
-        ui.separator();
-        let raw = RAW.at(copy);
-        let mut on = raw.get();
-        let hint = "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle";
-        if ui.checkbox(&mut on, "Raw P1–P4").on_hover_text(hint).changed() {
-            raw.set(&on);
-        }
-        ui.separator();
-        row_tools(ui, plan, k);
-        ui.separator();
-        defaults(ui, k);
+            defaults(ui, k);
+        });
+        let k = plan.active();
+        let all = ui.available_rect_before_wrap();
+        // Below the toolbar, even where that leaves the summary no room.
+        let (table, summary) = all.split_top_bottom_at_y((all.bottom() - 22.0).max(all.top()));
+        let view = self.views.entry((at.0, at.1.to_string())).or_default();
+        at.1.clone_into(&mut view.copy);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(table), |ui| {
+            // A low panel has no room for even a row.
+            ui.shrink_clip_rect(table);
+            view.ui(ui, plan, k, a);
+        });
+        ui.scope_builder(egui::UiBuilder::new().max_rect(summary), |ui| summary_line(ui, plan, k, a));
     }
 
     fn transfers(&mut self, ui: &mut Ui, plan: &Plan, c: &Commands, target: Target, k: MissionKind) {
@@ -796,143 +776,6 @@ impl MissionPanel {
             }
         }
     }
-
-    fn files_ui(&mut self, ui: &mut Ui, plan: &Plan, target: Target, k: MissionKind) {
-        let ctx = ui.ctx().clone();
-        let idle = self.file.is_none();
-        let button = |ui: &mut Ui, text: &str, hint: &str| ui.add_enabled(idle, egui::Button::new(text)).on_hover_text(hint).clicked();
-        let hint = "Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list), or a flight log (.bin, .tlog: the mission in it)";
-        if button(ui, "Load", hint) {
-            let job = start_asking(open_dialog(), "Load", &ctx, |picked, _| match picked {
-                Some(p) => {
-                    let r = files::read(&p);
-                    Done::Opened(p, r.map(Box::new))
-                }
-                None => Done::Canceled,
-            });
-            self.begin(job, false);
-        }
-        let to = plan.path.as_ref().map_or("a .mission file".into(), |p| crate::platform::shown(p));
-        if button(
-            ui,
-            "Save",
-            &format!("Save the whole plan (mission, fence, rally points, surveys, overlays) to {to}"),
-        ) {
-            self.save(Save::Plan, plan, target, false, &ctx);
-        }
-        if button(ui, "Save as", "Save the whole plan to another .mission file, which Save then writes to") {
-            self.save(Save::Plan, plan, target, true, &ctx);
-        }
-        let mut export = None;
-        // As one: in a nested `Ui` the button would squeeze into what the row has left, a letter per line.
-        together(ui, "export", |ui| {
-            if !idle {
-                ui.disable();
-            }
-            let hint = "Save files for other programs (surveys become plain waypoints; locks and overlays aren't in them)";
-            let menu = ui.menu_button("Export ▾", |ui| {
-                let items = [
-                    (
-                        format!("This list ({}) as .waypoints…", noun(k)),
-                        format!("The {} only, as one .waypoints file", noun(k)),
-                        Save::List(k),
-                    ),
-                    (
-                        "Mission Planner set (.waypoints, .fence, .rally)…".into(),
-                        "Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally".into(),
-                        Save::Set,
-                    ),
-                    (
-                        "QGroundControl plan (.plan)…".into(),
-                        "Mission, fence and rally points in one QGroundControl .plan file".into(),
-                        Save::Qgc,
-                    ),
-                    (
-                        "Google Earth (.kml)…".into(),
-                        "The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)".into(),
-                        Save::Kml,
-                    ),
-                ];
-                for (text, hint, what) in items {
-                    if ui.button(text).on_hover_text(hint).clicked() {
-                        export = Some(what);
-                        ui.close();
-                    }
-                }
-            });
-            menu.response.on_hover_text(hint);
-        });
-        if let Some(what) = export {
-            self.save(what, plan, target, true, &ctx);
-        }
-        self.kml_button(ui);
-    }
-
-    fn kml_button(&mut self, ui: &mut Ui) {
-        let hint = "Load a Google Earth .kml / .kmz file as an inclusion zone, an exclusion zone (fence), or a map overlay (lines for reference)";
-        let r = ui.add_enabled(self.file.is_none(), egui::Button::new("Load KML"));
-        if r.on_hover_text(hint).clicked() {
-            self.load_kml(&ui.ctx().clone());
-        }
-    }
-
-    /// What the .kml file just read is to become.
-    pub fn ask_kml(&mut self, ctx: &egui::Context, plan: &mut Plan, c: &Commands) {
-        let Some((path, shapes)) = &self.kml else { return };
-        let polygons = files::polygons(shapes);
-        let answer = egui::Modal::new(egui::Id::unique("load-kml")).show(ctx, |ui| {
-            ui.set_max_width(380.0);
-            ui.label(egui::RichText::new("Load KML").font(theme::bold(15.0)));
-            ui.weak(format!("{}: {}", name_of(path), files::describe(shapes)));
-            ui.add_space(4.0);
-            let stay = |where_: &str| match polygons {
-                0 => "No polygons in this file".to_string(),
-                1 => format!("Fence: the vehicle must stay {where_} this polygon"),
-                n => format!("Fence: the vehicle must stay {where_} these {n} polygons"),
-            };
-            let options = [
-                ("Load as inclusion zone", stay("inside"), polygons > 0),
-                ("Load as exclusion zone", stay("out of"), polygons > 0),
-                (
-                    "Load as overlay",
-                    "Lines on the maps, for reference only: never sent to the vehicle".into(),
-                    true,
-                ),
-            ];
-            let mut chosen = None;
-            for (i, (label, hint, on)) in options.into_iter().enumerate() {
-                let mut text = egui::text::LayoutJob::default();
-                let part = |font, color| egui::TextFormat::simple(font, color);
-                let v = ui.visuals();
-                text.append(label, 0.0, part(theme::bold(13.0), v.text_color()));
-                text.append(&format!("\n{hint}"), 0.0, part(egui::FontId::proportional(12.0), v.weak_text_color()));
-                let b = egui::Button::new(text).min_size(vec2(360.0, 42.0));
-                if ui.add_enabled(on, b).clicked() {
-                    chosen = Some(Some(i));
-                }
-            }
-            if ui.button("Cancel").clicked() {
-                chosen = Some(None);
-            }
-            chosen
-        });
-        let Some(choice) = answer.inner.or(answer.should_close().then_some(None)) else {
-            return;
-        };
-        let Some((path, shapes)) = self.kml.take() else { return };
-        let what = match choice {
-            None => return,
-            Some(2) => {
-                let what = files::describe(&shapes);
-                files::kml_as_overlay(plan, &path, shapes);
-                format!("loaded as a map overlay ({what})")
-            }
-            Some(i) => files::kml_as_fence(plan, &shapes, i == 0),
-        };
-        let text = format!("{}: {what}", name_of(&path));
-        c.inbox.say(6, text.clone());
-        self.messages.push(Message::Fine(text));
-    }
 }
 
 /// What a Read says of a list identical to the plan's.
@@ -949,43 +792,23 @@ fn identical(k: MissionKind, plan: Option<Place>, vehicle: Option<Place>) -> Mes
         HomeMatch::Off { distance, height, higher } => {
             let how = if higher { "higher" } else { "lower" };
             Message::Warn(format!(
-                "The mission on the vehicle is identical, but the vehicle's home is {distance} from the plan's and {height} {how}."
+                "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} {how}."
             ))
         }
     }
 }
 
-const TABS: [(Mode, &str, &str); 7] = [
-    (Mode::Mission, "Command", "Plan the mission (waypoints and commands)"),
+const TABS: [(MissionKind, &str, &str); 3] = [
+    (MissionKind::Mission, "Command", "The commands: waypoints and what is done along the way"),
     (
-        Mode::Fence,
+        MissionKind::Fence,
         "Fence",
-        "Plan the geofence: inclusion / exclusion polygons and circles, return point",
+        "The geofence: inclusion / exclusion polygons and circles, return point",
     ),
-    (Mode::Rally, "Rally", "Plan rally points: alternative places to return to instead of home"),
-    (
-        Mode::Overlay,
-        "Overlay",
-        "Map overlays loaded from KML files (lines for reference only): show / hide, color, remove",
-    ),
-    (
-        Mode::Survey,
-        "Survey",
-        "Survey areas: draw an area on the map (or start from a fence or KML polygon) and cover it with a pattern of waypoints",
-    ),
-    (
-        Mode::Runway,
-        "RWY",
-        "Runways: drawn on the map, to hold waypoints on their approach (never sent to the vehicle)",
-    ),
-    (
-        Mode::Gcs,
-        "GCS",
-        "Ground stations: home and other crews' antennas Antenna LOS (a map in 3D) checks the path from, and their radio (never sent to the vehicle)",
-    ),
+    (MissionKind::Rally, "Rally", "Rally points: alternative places to return to instead of home"),
 ];
 
-/// The list being edited, on every map and in every Mission panel. A dot marks unsaved changes.
+/// The list being edited, on every map and in every Mission panel. A dot marks changes not written or saved.
 fn switch(ui: &mut Ui, plan: &mut Plan) {
     let t = theme::of(ui.ctx());
     let height = ui.spacing().interact_size.y;
@@ -993,31 +816,25 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         // One piece: it doesn't break over two lines.
-        let size = |ui: &Ui, text: &str, n: usize| {
-            let wide = |s: &str, f| ui.painter().layout_no_wrap(s.into(), f, t.text).size().x;
-            wide(text, theme::bold(13.0)) + 20.0 + if n > 0 { wide(&n.to_string(), theme::bold(10.0)) + 12.0 } else { 0.0 }
-        };
-        let counts = [0, 0, 0, plan.overlays.len(), plan.surveys().len(), plan.runways().len(), plan.gcs.points.len()];
-        let widths: Vec<f32> = TABS.iter().zip(counts).map(|(tab, n)| size(ui, tab.1, n)).collect();
+        let size = |ui: &Ui, text: &str| ui.painter().layout_no_wrap(text.into(), theme::bold(13.0), t.text).size().x + 20.0;
+        let widths: Vec<f32> = TABS.iter().map(|tab| size(ui, tab.1)).collect();
         let (all, _) = ui.allocate_exact_size(vec2(widths.iter().sum(), height), Sense::hover());
         let mut x = all.left();
-        for (i, (((mode, text, hint), w), count)) in TABS.into_iter().zip(widths).zip(counts).enumerate() {
+        for (i, ((kind, text, hint), w)) in TABS.into_iter().zip(widths).enumerate() {
             let r = egui::Rect::from_min_size(egui::pos2(x, all.top()), vec2(w, height));
             x += w;
-            let active = plan.mode() == mode;
-            let dirty = !matches!(mode, Mode::Survey | Mode::Runway) && mode.list().is_some_and(|k| plan.doc(k).dirty);
+            let active = plan.active() == kind;
+            let dirty = plan.doc(kind).dirty;
             let response = ui.interact(r, ui.scope_id().with(("tab", i)), Sense::click());
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, text));
-            let color = match mode {
-                // Not the plan's cyan on the map: too near Overlay's.
-                Mode::Mission => Color32::from_rgb(0xff, 0xe1, 0x4d),
-                Mode::Fence => Color32::from_rgb(0x3d, 0xdc, 0x84),
-                Mode::Rally => Color32::from_rgb(0xc0, 0x84, 0xfc),
-                Mode::Overlay => Color32::from_rgb(0, 0xe5, 0xff),
-                Mode::Survey => t.survey,
-                Mode::Runway => Color32::from_rgb(0xd8, 0xde, 0xe6),
-                Mode::Gcs => Color32::from_rgb(0x7a, 0xb8, 0xff),
-            };
+            let color = by_kind(
+                kind,
+                [
+                    Color32::from_rgb(0xff, 0xe1, 0x4d),
+                    Color32::from_rgb(0x3d, 0xdc, 0x84),
+                    Color32::from_rgb(0xc0, 0x84, 0xfc),
+                ],
+            );
             let p = ui.painter();
             let end = |on: bool| if on { 4 } else { 0 };
             let round = CornerRadius {
@@ -1037,33 +854,23 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
             let ink = if active { Color32::BLACK } else { t.text };
             let font = if active { theme::bold(13.0) } else { egui::FontId::proportional(13.0) };
             let label = p.layout_no_wrap(text.into(), font, ink);
-            let from = if count > 0 { r.left() + 10.0 } else { r.center().x - label.size().x / 2.0 };
-            let at = egui::pos2(from, r.center().y - label.size().y / 2.0);
-            let after = at.x + label.size().x + 4.0;
-            p.galley(at, label, ink);
-            if count > 0 {
-                let n = p.layout_no_wrap(count.to_string(), theme::bold(10.0), ink);
-                let pill = egui::Rect::from_center_size(egui::pos2(after + n.size().x / 2.0 + 4.0, r.center().y), n.size() + vec2(8.0, 2.0));
-                let back = if active {
-                    Color32::from_black_alpha(50)
-                } else {
-                    Color32::from_rgba_unmultiplied(0, 229, 255, 64)
-                };
-                p.rect_filled(pill, 6.0, back);
-                p.galley(pill.center() - n.size() / 2.0, n, ink);
-            }
+            p.galley(r.center() - label.size() / 2.0, label, ink);
             if dirty {
                 p.circle_filled(r.right_top() + vec2(-5.0, 5.0), 2.5, Color32::from_rgb(0xff, 0x9f, 0x43));
             }
-            let hint = if dirty { format!("{hint} (unsaved changes)") } else { hint.into() };
+            let hint = if dirty {
+                format!("{hint} (changed since it was last written or saved)")
+            } else {
+                hint.into()
+            };
             if response.on_hover_text(hint).clicked() {
-                picked = Some(mode);
+                picked = Some(kind);
             }
         }
         ui.painter().rect_stroke(all, 4.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
     });
-    if let Some(m) = picked {
-        plan.set_mode(m);
+    if let Some(k) = picked {
+        plan.show_list(k);
     }
 }
 
@@ -1087,14 +894,8 @@ fn tool(ui: &mut Ui, on: bool, text: &str, hint: &str) -> bool {
     r.on_hover_text(hint).on_disabled_hover_text(hint).clicked()
 }
 
-fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Option<Place>) {
+fn clear_button(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     let t = theme::of(ui.ctx());
-    if tool(ui, plan.doc(k).can_undo(), "↶ Undo", "Undo (Ctrl+Z)") {
-        plan.undo(k);
-    }
-    if tool(ui, plan.doc(k).can_redo(), "↷ Redo", "Redo (Ctrl+Y)") {
-        plan.redo(k);
-    }
     let hint = format!("Remove every item from the {} (Undo brings it back)", noun(k));
     let size = vec2(62.0, ui.spacing().interact_size.y);
     room_for(ui, size.x);
@@ -1112,44 +913,6 @@ fn edit_buttons(ui: &mut Ui, plan: &mut Plan, k: MissionKind, vehicle_home: Opti
             plan.clear(k);
         }
     });
-    if k == MissionKind::Mission && edition() != Edition::Planner {
-        let hint = "Set home to the vehicle's home position (or right-click the map: Set home here)";
-        if tool(ui, vehicle_home.is_some(), "Use vehicle home", hint)
-            && let Some((lat, lon, alt)) = vehicle_home
-        {
-            plan.set_home(lat, lon, Some(alt), None);
-        }
-    }
-}
-
-fn row_tools(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
-    let n = plan.picked(k).len();
-    if tool(ui, n >= 2, "Reverse", "Reverse the order of the selected rows") {
-        plan.reverse_selected(k);
-    }
-    if tool(ui, n == 2, "Swap", "Swap the two selected rows") {
-        plan.reverse_selected(k);
-    }
-    let mission = k == MissionKind::Mission;
-    if mission {
-        let hint = "Shortest path through the selected rows (a survey is one stop, flown from its best corner)";
-        if tool(ui, plan.can_shorten(), "Shortest", hint) {
-            plan.shortest_route();
-        }
-    }
-    // Its place is kept, so the buttons after it don't move.
-    let text = if n > 1 { format!("{n} selected") } else { String::new() };
-    ui.add_sized(vec2(72.0, 18.0), egui::Label::new(egui::RichText::new(text).weak()));
-    if mission {
-        let locked = plan
-            .rows()
-            .iter()
-            .any(|r| plan.selected().contains(&r.uid) && (!r.locks.is_empty() || r.runway.is_some()));
-        if tool(ui, locked, "Unlock", "Unlock the selected rows") {
-            let uids = plan.selected().clone();
-            plan.clear_locks(&uids);
-        }
-    }
 }
 
 /// The next row of a wrapped toolbar, unless this has room for `width` more: a widget wraps by
@@ -1300,39 +1063,36 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
             ui.add_space(8.0);
             ui.weak(name_of(p)).on_hover_text(crate::platform::shown(p));
         }
-        if plan.doc(k).dirty {
+        if plan.is_unsaved() && !plan.is_empty() {
             ui.add_space(8.0);
             ui.colored_label(t.warn, "Unsaved changes");
         }
     });
 }
 
-/// A field is typed in or a window is open over the app: its keys are its own.
-fn keys_taken(ctx: &egui::Context) -> bool {
-    ctx.egui_wants_keyboard_input() || ctx.memory(|m| m.top_modal_layer().is_some())
+pub fn window_open(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.top_modal_layer().is_some())
 }
 
-/// Undo, redo, delete, select all: wherever the pointer is, unless a field is typed in. In Overlay
-/// and GCS they would act on a list that isn't shown; Survey and RWY edit the mission through its
-/// surveys and runways.
+/// A field is typed in or a window is open over the app: its keys are its own.
+pub fn keys_taken(ctx: &egui::Context) -> bool {
+    ctx.egui_wants_keyboard_input() || window_open(ctx)
+}
+
+/// Undo, redo, delete, select all: wherever the pointer is, unless a field is typed in.
 pub fn shortcuts(ctx: &egui::Context, plan: &mut Plan) {
-    if keys_taken(ctx) || matches!(plan.mode(), Mode::Overlay | Mode::Gcs) {
+    if keys_taken(ctx) {
         return;
     }
-    let survey = matches!(plan.mode(), Mode::Survey | Mode::Runway);
-    let k = if survey { MissionKind::Mission } else { plan.active() };
     let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
     if pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) || pressed(Modifiers::COMMAND, Key::Y) {
-        plan.redo(k);
+        plan.redo();
     }
     if pressed(Modifiers::COMMAND, Key::Z) {
-        plan.undo(k);
-    }
-    if survey {
-        return;
+        plan.undo();
     }
     if pressed(Modifiers::COMMAND, Key::A) {
-        plan.select_all(k);
+        plan.select_all(plan.active());
     }
     if pressed(Modifiers::NONE, Key::Delete) {
         plan.delete_selected();
@@ -1386,7 +1146,7 @@ mod tests {
         for i in 1..=3 {
             plan.add_waypoint(41.0 + 0.01 * f64::from(i), -87.0, true);
         }
-        plan.set_mode(Mode::Mission);
+        plan.show_list(MissionKind::Mission);
         let (mut panel, mut a) = (MissionPanel::default(), None);
         let mut draw = |ui: &mut Ui, plan: &mut Plan| {
             let a = a.get_or_insert_with(|| Analysis::new(Arc::new(FakeHeights), &crate::mission::waker(ui.ctx())));
@@ -1397,32 +1157,20 @@ mod tests {
                 &crate::mission::lengths(ui.ctx()),
                 &crate::mission::waker(ui.ctx()),
             );
-            panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a, None);
+            panel.ui(ui, (Screen::Mission, ""), plan, &c, None, target, a);
         };
         let mut h = Hand::new(plan);
         h.idle(&mut draw);
         assert!(h.shows("3 items") && h.shows("3.34 km") && !h.shows("-0"));
-        for (tab, mode, shows) in [
-            ("Rally", Mode::Rally, "0 rally points"),
-            ("Overlay", Mode::Overlay, "No overlays."),
-            ("Survey", Mode::Survey, "No surveys."),
-            ("RWY", Mode::Runway, "No runways."),
-            ("GCS", Mode::Gcs, "Add on map"),
-            ("Fence", Mode::Fence, "empty"),
-            ("Command", Mode::Mission, "3 items"),
+        for (tab, kind, shows) in [
+            ("Rally", MissionKind::Rally, "0 rally points"),
+            ("Fence", MissionKind::Fence, "empty"),
+            ("Command", MissionKind::Mission, "3 items"),
         ] {
             h.click(tab, &mut draw);
-            assert_eq!(h.plan.mode(), mode);
+            assert_eq!(h.plan.active(), kind);
             assert!(h.shows(shows), "{tab}");
         }
-        let lats = |p: &Plan| p.rows().iter().map(|r| (r.item.x * 100.0).round() as i32).collect::<Vec<_>>();
-        h.plan.select_all(MissionKind::Mission);
-        h.idle(&mut draw);
-        assert!(h.shows("3 selected"));
-        h.click("Reverse", &mut draw);
-        assert_eq!(lats(&h.plan), [4103, 4102, 4101]);
-        h.click("↶ Undo", &mut draw);
-        assert_eq!(lats(&h.plan), [4101, 4102, 4103]);
         // Asks first.
         h.click("Clear", &mut draw);
         assert_eq!(h.plan.rows().len(), 3);
@@ -1430,7 +1178,7 @@ mod tests {
         assert!(h.plan.rows().is_empty() && h.shows("0 items"));
         // Nothing to write to: the button is off.
         h.click("⇧ Write", &mut draw);
-        assert!(!panel.is_busy());
+        assert!(!panel.is_moving());
     }
 
     /// What a vehicle that appears has goes into an empty plan, never over one being worked on.
@@ -1448,7 +1196,7 @@ mod tests {
             plan.add_waypoint(41.01, -87.0, true);
             plan.add_circle(41.0, -87.0, false);
             assert_eq!(dirty(&plan), [true, true, false]);
-            let at = plan.revisions();
+            let at = (plan.revisions(), plan.edits());
             if change_since {
                 plan.add_waypoint(41.02, -87.0, true);
             }
@@ -1555,18 +1303,18 @@ mod tests {
         let mut panel = MissionPanel::default();
         let mut plan = Plan::default();
         panel.take_read(from(true), Ok(list.clone()), &mut plan, &c, None);
-        assert_eq!((plan.rows().len(), plan.is_dirty()), (1, false));
+        assert_eq!((plan.rows().len(), plan.is_unsaved()), (1, false));
         assert!(panel.on_vehicle(1, k).is_some() && panel.on_vehicle(1, MissionKind::Fence).is_none());
 
         let mut own = Plan::default();
         own.add_waypoint(42.0, -88.0, true);
         own.add_waypoint(42.1, -88.0, true);
         panel.take_read(from(true), Ok(list.clone()), &mut own, &c, None);
-        assert_eq!((own.rows().len(), own.is_dirty()), (2, true));
+        assert_eq!((own.rows().len(), own.is_unsaved()), (2, true));
         // Asked for: it replaces it, and Undo brings the user's back.
         panel.take_read(from(false), Ok(list.clone()), &mut own, &c, None);
         assert_eq!(own.rows().len(), 1);
-        own.undo(k);
+        own.undo();
         assert_eq!(own.rows().len(), 2);
 
         // The same list: the plan keeps its selection, and counts as saved.

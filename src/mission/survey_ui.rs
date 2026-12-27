@@ -1,31 +1,28 @@
-//! Survey mode of the Mission panel (src/panels/plan/SurveyPanel.tsx): the survey areas, and the
-//! one editor for a survey's settings. In the mission a survey is one block of rows, made again by
-//! `Plan` with every change here. The area is drawn and edited on the map.
+//! A survey's settings in the Elements panel: the one editor for them. In the mission a survey is
+//! one block of rows, made again by `Plan` with every change here. Its area is drawn and edited on
+//! the map.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use eframe::egui::{self, Align2, Color32, ComboBox, FontId, Grid, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, vec2};
+use eframe::egui::{self, Align2, Color32, ComboBox, FontId, Grid, Sense, Stroke, StrokeKind, TextEdit, Ui, vec2};
 use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
-use super::gcs_ui::{position_input, toggle};
+use super::elements_ui::tool_toggle;
+use super::gcs_ui::position_input;
 use super::geo::{distance_m, wrap_lon};
-use super::overlay_ui::{FONT, empty, plural, rich};
+use super::overlay_ui::{FONT, plural, rich};
 use super::survey::{
     MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, ends_only,
     flies_pattern, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, start_corner_names,
 };
 use super::survey_rows::{self, AreaSource, FencePolygon};
-use crate::plan::{ABSOLUTE, DEFAULT_ALT, DEFAULT_FRAME, Plan, RELATIVE, TERRAIN, is_inclusion, is_vertex};
+use crate::plan::{ABSOLUTE, Drawing, Plan, RELATIVE, TERRAIN, Tool, is_inclusion, is_vertex};
 use crate::theme;
 use crate::units::{self, Input, Quantity, Units, parse_number, trimmed};
 
 const MISSION: MissionKind = MissionKind::Mission;
-/// A new circle, in `Plan::survey_pick`.
-const NEW: u32 = 0;
-const LIST: f32 = 150.0;
-const ROW: f32 = 24.0;
 /// Wheel ticks less than this apart (s) are one undo step.
 const WHEEL_BURST: f64 = 1.0;
 
@@ -79,57 +76,8 @@ const PATTERNS: [(SurveyPattern, &str, &str); 10] = [
 
 const FRAMES: [(u8, &str); 3] = [(RELATIVE, "Relative"), (ABSOLUTE, "Absolute (AMSL)"), (TERRAIN, "Terrain")];
 
-// ---------------------------------------------------------------- selecting, drawing, picking
-
-/// Select a survey; one whose area was being drawn stops being drawn.
-pub fn select(plan: &mut Plan, id: u32) {
-    plan.survey_drawing = plan.survey_drawing.filter(|d| *d == id);
-    plan.survey = Some(id);
-}
-
-/// Clicks add corners to this one (None: no more). One thing at a time: corners or a center.
-pub fn draw(plan: &mut Plan, id: Option<u32>) {
-    plan.survey_drawing = id;
-    if id.is_some() {
-        (plan.survey_pick, plan.gcs_pick) = (None, None);
-    }
-}
-
-fn pick(plan: &mut Plan, target: u32) {
-    let on = plan.survey_pick != Some(target);
-    plan.survey_pick = on.then_some(target);
-    plan.gcs_pick = None;
-    if on {
-        plan.survey_drawing = None;
-    }
-}
-
-/// What named a survey that is gone (deleted, undone) lets go of it.
-fn settle(plan: &mut Plan) {
-    let gone = |id: Option<u32>| id.is_some_and(|id| plan.survey_of(id).is_none());
-    let (selected, drawing, picking) = (gone(plan.survey), gone(plan.survey_drawing), gone(plan.survey_pick.filter(|p| *p != NEW)));
-    if selected {
-        plan.survey = plan.surveys().first().map(|v| v.id);
-    }
-    if drawing {
-        plan.survey_drawing = None;
-    }
-    if picking {
-        plan.survey_pick = None;
-    }
-}
-
-pub fn add(plan: &mut Plan, points: Vec<Point>, line: bool) -> u32 {
-    let make = if line { survey_rows::new_line_survey } else { survey_rows::new_survey };
-    let v = make(plan.surveys(), points, DEFAULT_ALT.get(), DEFAULT_FRAME.get());
-    let id = v.id;
-    plan.edit_surveys(None, |all| all.push(v));
-    select(plan, id);
-    id
-}
-
 /// The fence's polygons and the overlays' shapes a survey can start from.
-fn sources(plan: &Plan) -> Vec<AreaSource> {
+pub(super) fn sources(plan: &Plan) -> Vec<AreaSource> {
     let mut polygons: Vec<FencePolygon> = Vec::new();
     for r in plan.doc(MissionKind::Fence).rows().iter().filter(|r| is_vertex(r.item.command)) {
         let Some(key) = r.poly else { continue };
@@ -144,86 +92,8 @@ fn sources(plan: &Plan) -> Vec<AreaSource> {
         }
     }
     let mut all = survey_rows::fence_areas(&polygons);
-    all.extend(survey_rows::overlay_areas(&plan.overlays));
+    all.extend(survey_rows::overlay_areas(plan.overlays()));
     all
-}
-
-/// The toolbar's part after the mode switch.
-pub fn toolbar(ui: &mut Ui, plan: &mut Plan) {
-    settle(plan);
-    let hint = "Start a survey area: click the map for each corner, then Finish (or Esc)";
-    if ui.button("+ Survey polygon").on_hover_text(hint).clicked() {
-        let id = add(plan, Vec::new(), false);
-        draw(plan, Some(id));
-    }
-    let picking = plan.survey_pick == Some(NEW);
-    let hint = if picking {
-        "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
-    } else {
-        "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
-    };
-    if toggle(ui, picking, "+ Survey circle", hint) {
-        pick(plan, NEW);
-    }
-    let hint = "Start a survey line: click the map along a road, river or shore, then Finish (or Esc)";
-    if ui.button("+ Survey line").on_hover_text(hint).clicked() {
-        let id = add(plan, Vec::new(), true);
-        draw(plan, Some(id));
-    }
-    new_from_shape(ui, plan);
-    ui.separator();
-    let (undo, redo) = (plan.doc(MISSION).can_undo(), plan.doc(MISSION).can_redo());
-    let hint = "Undo (Ctrl+Z): survey edits and their waypoints go back together";
-    let r = ui.add_enabled(undo, egui::Button::new("↶ Undo"));
-    if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
-        plan.undo(MISSION);
-    }
-    let r = ui.add_enabled(redo, egui::Button::new("↷ Redo"));
-    if r.on_hover_text("Redo (Ctrl+Y)").on_disabled_hover_text("Redo (Ctrl+Y)").clicked() {
-        plan.redo(MISSION);
-    }
-}
-
-fn new_from_shape(ui: &mut Ui, plan: &mut Plan) {
-    use mcs_mission::kml::Shape;
-    let overlay = plan.overlays.iter().flat_map(|o| &o.shapes).any(|s| match s {
-        Shape::Polygon { .. } => true,
-        Shape::Line { points, .. } => points.len() >= 2,
-        Shape::Point { .. } => false,
-    });
-    // A polygon's rows say how many corners it has.
-    let any = overlay
-        || plan
-            .doc(MissionKind::Fence)
-            .rows()
-            .iter()
-            .any(|r| is_vertex(r.item.command) && r.item.param1 >= 3.0);
-    let mut chosen = None;
-    // With its size said first, it goes to the next line where there is no room.
-    ui.allocate_ui(vec2(148.0, ui.spacing().interact_size.y), |ui| {
-        if !any {
-            ui.disable();
-        }
-        let r = ComboBox::from_id_salt("from shape")
-            .width(140.0)
-            .truncate()
-            .selected_text("New from a shape…")
-            .show_ui(ui, |ui| {
-                for s in sources(plan) {
-                    if ui.selectable_label(false, &s.label).clicked() {
-                        chosen = Some(s);
-                    }
-                }
-            });
-        let hint = "Start a survey from a fence polygon, or a KML overlay's polygon or line (it is copied: changing one doesn't change the other)";
-        r.response
-            .on_hover_text(hint)
-            .on_disabled_hover_text("No fence polygons, KML overlay polygons or lines to start from");
-    });
-    if let Some(s) = chosen {
-        add(plan, s.area, s.line);
-        plan.fit = Some(Vec::new());
-    }
 }
 
 // ---------------------------------------------------------------- the panel
@@ -288,112 +158,18 @@ impl Facts {
 #[derive(Default)]
 pub struct SurveyPanel {
     facts: Option<Facts>,
-    /// The survey the editor showed last.
-    shown: Option<u32>,
 }
 
 impl SurveyPanel {
-    /// Everything below the toolbar.
-    pub fn ui(&mut self, ui: &mut Ui, plan: &mut Plan) {
-        settle(plan);
-        let all = ui.available_rect_before_wrap();
-        let mut main = all;
-        if !plan.surveys().is_empty() {
-            let (left, right) = all.split_left_right_at_x(all.left() + LIST.min(all.width() / 2.0));
-            main = right;
-            ui.painter()
-                .vline(left.right() - 0.5, left.y_range(), Stroke::new(1.0, theme::of(ui.ctx()).border));
-            ui.scope_builder(UiBuilder::new().max_rect(left.with_max_x(left.right() - 1.0)), |ui| list(ui, plan));
+    /// `right`: the panel's edge, where what wraps does so.
+    pub(super) fn ui(&mut self, ui: &mut Ui, plan: &mut Plan, id: u32, right: f32) {
+        let Some(v) = plan.shown_survey(id).cloned() else { return };
+        if self.facts.as_ref().is_none_or(|f| f.of != (plan.revision, plan.draft_revision(), v.id)) {
+            self.facts = Some(Facts::new(&v, plan));
         }
-        // The one shown before is drawn once more when another is chosen: what was being typed in
-        // it counts.
-        let last = self.shown.filter(|id| plan.survey_of(*id).is_some());
-        let id = if self.shown == plan.survey { plan.survey } else { last.or(plan.survey) };
-        if self.shown != plan.survey {
-            self.shown = plan.survey;
-            ui.ctx().request_repaint();
-        }
-        ui.scope_builder(UiBuilder::new().max_rect(main), |ui| {
-            let Some(v) = id.and_then(|id| plan.shown_survey(id)).cloned() else {
-                let rest = " and click the map for each corner of the area, or start from a fence or KML polygon. \
-                            Once it has 3 corners it is in the mission; pick a pattern, spacing and altitude.";
-                return empty(ui, &[("No surveys. ", false), ("+ Survey polygon", true), (rest, false)]);
-            };
-            if self.facts.as_ref().is_none_or(|f| f.of != (plan.revision, plan.draft_revision(), v.id)) {
-                self.facts = Some(Facts::new(&v, plan));
-            }
-            let Some(facts) = &self.facts else { return };
-            egui::ScrollArea::both().id_salt(("survey", v.id)).auto_shrink(false).show(ui, |ui| {
-                // What wraps does so at the panel's edge, whatever is wider beside it.
-                let right = ui.max_rect().left() + main.width() - 8.0;
-                ui.style_mut().override_font_id = Some(FontId::proportional(FONT));
-                editor(ui, plan, &v, facts, right);
-                summary(ui, &v, facts, right);
-            });
-        });
-    }
-}
-
-fn list(ui: &mut Ui, plan: &mut Plan) {
-    let t = theme::of(ui.ctx());
-    let (mut chosen, mut gone) = (None, None);
-    egui::ScrollArea::vertical().id_salt("surveys").auto_shrink(false).show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        for v in plan.surveys() {
-            let active = plan.survey == Some(v.id);
-            let added = survey_rows::block_start(plan.rows(), v.id).is_some();
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-            let (name_at, delete_at) = r.split_left_right_at_x(r.right() - 24.0);
-            let id = ui.scope_id().with(("survey", v.id));
-            let name = ui.interact(name_at, id, Sense::click());
-            let delete = ui.interact(delete_at, id.with("delete"), Sense::click());
-            let p = ui.painter();
-            if active {
-                p.rect_filled(r, 0.0, t.bg_raised);
-            }
-            let dot = egui::pos2(r.left() + 12.0, r.center().y);
-            if added {
-                p.circle_filled(dot, 4.0, t.survey);
-            } else {
-                let round: Vec<egui::Pos2> = (0..=16)
-                    .map(|k| dot + 3.5 * egui::Vec2::angled(k as f32 * std::f32::consts::TAU / 16.0))
-                    .collect();
-                p.extend(egui::Shape::dashed_line(&round, Stroke::new(1.0, t.text_muted), 2.0, 2.0));
-            }
-            let size = t.font_size;
-            let (font, color) = if active {
-                (theme::semibold(size), t.accent)
-            } else {
-                (FontId::proportional(size), t.text)
-            };
-            let mut job = egui::text::LayoutJob::simple_singleline(v.name.clone(), font, color);
-            job.wrap = egui::text::TextWrapping::truncate_at_width(name_at.right() - dot.x - 10.0);
-            let text = p.layout_job(job);
-            p.galley(egui::pos2(dot.x + 10.0, r.center().y - text.size().y / 2.0), text, color);
-            let color = if delete.hovered() { t.text } else { t.text_muted };
-            p.text(delete_at.center(), Align2::CENTER_CENTER, "✕", FontId::proportional(size), color);
-            if name.clicked() {
-                chosen = Some(v.id);
-            }
-            if delete.clicked() {
-                gone = Some(v.id);
-            }
-            name.on_hover_text(if added {
-                "In the mission"
-            } else if v.line.is_some() {
-                "Not in the mission until it has a path (at least 2 points)"
-            } else {
-                "Not in the mission until it has a path (at least 3 corners)"
-            });
-            delete.on_hover_text("Delete the survey and its waypoints (Undo brings them back)");
-        }
-    });
-    if let Some(id) = chosen {
-        select(plan, id);
-    }
-    if let Some(id) = gone {
-        plan.remove_survey(id);
-        settle(plan);
+        let Some(facts) = &self.facts else { return };
+        editor(ui, plan, &v, facts, right);
+        summary(ui, &v, facts, right);
     }
 }
 
@@ -574,7 +350,7 @@ fn patterns(ui: &mut Ui, v: &Survey, right: f32) -> Option<SurveyPattern> {
 }
 
 /// Adding corners on or off, with room for either name.
-fn corners_button(ui: &mut Ui, on: bool, line: bool) -> bool {
+fn corners_button(ui: &mut Ui, on: bool, line: bool) -> egui::Response {
     let t = theme::of(ui.ctx());
     let names = if line {
         ["Add points", "Finish points"]
@@ -602,7 +378,7 @@ fn corners_button(ui: &mut Ui, on: bool, line: bool) -> bool {
         .fill(if on { t.accent_dim } else { t.bg_raised })
         .stroke(stroke)
         .min_size(vec2(width, 0.0));
-    ui.add(button).on_hover_text(hint).clicked()
+    ui.add(button).on_hover_text(hint)
 }
 
 /// Every setting of one survey (the only editor for them).
@@ -660,9 +436,19 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 format!("· {:.2} ha", facts.area / 10000.0)
             });
         }
-        let on = plan.survey_drawing == Some(v.id);
-        if v.circle.is_none() && corners_button(ui, on, v.line.is_some()) {
-            draw(plan, (!on).then_some(v.id));
+        let on = plan.survey_drawing() == Some(v.id);
+        if v.circle.is_none() {
+            let r = corners_button(ui, on, v.line.is_some());
+            if on && r.is_pointer_button_down_on() {
+                plan.keep_tool();
+            }
+            if r.clicked() {
+                if on {
+                    plan.put_down();
+                } else {
+                    plan.draw(Drawing::Survey(v.id));
+                }
+            }
         }
     });
     ui.end_row();
@@ -674,15 +460,7 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
             if let Some((lat, lon)) = position_input(ui, v.id, (c.lat, c.lon), 190.0, hint) {
                 set_circle(plan, v.id, |c| (c.lat, c.lon) = (lat, wrap_lon(lon)));
             }
-            let picking = plan.survey_pick == Some(v.id);
-            let hint = if picking {
-                "Click the MISSION map or a 3D map's terrain to place its center (Esc cancels)"
-            } else {
-                "Place the center with a click on the MISSION map or a 3D map's terrain"
-            };
-            if toggle(ui, picking, "Pick", hint) {
-                pick(plan, v.id);
-            }
+            tool_toggle(ui, plan, Tool::Center(v.id), "Pick", "Place the center with a click on a map");
         });
         ui.end_row();
 
@@ -1080,17 +858,23 @@ fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::elements_ui::{self, ElementsPanel};
     use super::super::overlay_ui::tests::Hand;
+    use super::super::tools::add_survey as add;
     use super::*;
+    use crate::plan::Element;
     use eframe::egui::Modifiers;
 
     fn square() -> Vec<Point> {
         vec![[41.0, -87.0], [41.0, -86.99], [41.01, -86.99], [41.01, -87.0]]
     }
 
-    fn drawn(panel: &mut SurveyPanel, ui: &mut Ui, plan: &mut Plan) {
-        ui.horizontal_wrapped(|ui| toolbar(ui, plan));
-        panel.ui(ui, plan);
+    fn drawn(panel: &mut ElementsPanel, ui: &mut Ui, plan: &mut Plan) {
+        elements_ui::tests::draw(panel, ui, plan);
+    }
+
+    fn select(plan: &mut Plan, id: u32) {
+        plan.select_element(Some(Element::Survey(id)));
     }
 
     #[test]
@@ -1107,7 +891,7 @@ mod tests {
             (s.settings.spacing, s.settings.start, s.settings.frame) = (f64::NAN, SurveyStart::Corner(3), 5);
         });
         let mut h = Hand::new(plan);
-        let mut panel = SurveyPanel::default();
+        let mut panel = ElementsPanel::default();
         let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
         let ids: Vec<u32> = h.plan.surveys().iter().map(|v| v.id).collect();
         for id in ids {
@@ -1126,7 +910,7 @@ mod tests {
         let mut plan = Plan::default();
         add(&mut plan, square(), false);
         let mut h = Hand::new(plan);
-        let mut panel = SurveyPanel::default();
+        let mut panel = ElementsPanel::default();
         let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
         h.idle(draw);
         let rows = h.plan.rows().len();
@@ -1138,21 +922,18 @@ mod tests {
         h.retype("60", "0.1", draw);
         h.enter(draw);
         assert_eq!(h.plan.surveys()[0].settings.spacing, MIN_SPACING, "brought within the limits");
-        h.click("↶ Undo", draw);
-        h.click("↶ Undo", draw);
+        h.plan.undo();
+        h.idle(draw);
+        h.plan.undo();
+        h.idle(draw);
         assert_eq!((h.plan.surveys()[0].settings.spacing, h.plan.rows().len()), (30.0, rows));
         h.click("Spiral", draw);
         assert_eq!(h.plan.surveys()[0].settings.pattern, SurveyPattern::Spiral);
         assert!(h.shows("Outside to inside"));
         h.click("Add corners", draw);
-        assert_eq!(h.plan.survey_drawing, Some(1));
-        h.click("+ Survey circle", draw);
-        assert_eq!((h.plan.survey_drawing, h.plan.survey_pick), (None, Some(NEW)));
-        h.click("+ Survey polygon", draw);
-        assert_eq!((h.plan.survey, h.plan.survey_drawing, h.plan.survey_pick), (Some(2), Some(2), None));
-        assert!(h.shows("Draw at least 3 corners"));
-        h.click("↶ Undo", draw);
-        assert_eq!((h.plan.survey, h.plan.survey_drawing), (Some(1), None), "the undone one is let go");
+        assert_eq!(h.plan.survey_drawing(), Some(1));
+        h.click("Finish corners", draw);
+        assert_eq!((h.plan.survey_drawing(), h.plan.tool()), (None, None));
     }
 
     /// Choosing another survey takes the one's typed value, never into the other.
@@ -1163,13 +944,13 @@ mod tests {
         add(&mut plan, square(), false);
         select(&mut plan, 1);
         let mut h = Hand::new(plan);
-        let mut panel = SurveyPanel::default();
+        let mut panel = ElementsPanel::default();
         let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
         h.idle(draw);
         h.retype("30", "45", draw);
         h.click("Survey 2", draw);
         let spacing = |h: &Hand, i: usize| h.plan.surveys()[i].settings.spacing;
-        assert_eq!((h.plan.survey, spacing(&h, 0), spacing(&h, 1)), (Some(2), 45.0, 30.0));
+        assert_eq!((h.plan.survey(), spacing(&h, 0), spacing(&h, 1)), (Some(2), 45.0, 30.0));
     }
 
     #[test]
@@ -1181,7 +962,7 @@ mod tests {
         let mut plan = Plan::default();
         add(&mut plan, square(), false);
         let mut h = Hand::new(plan);
-        let mut panel = SurveyPanel::default();
+        let mut panel = ElementsPanel::default();
         let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
         h.idle(draw);
         let at = h.find("30");
@@ -1196,9 +977,9 @@ mod tests {
         h.wheel(at, false, Modifiers::NONE, draw);
         assert_eq!(h.plan.surveys()[0].settings.spacing, 39.0);
         h.enter(draw);
-        h.plan.undo(MISSION);
+        h.plan.undo();
         assert_eq!(h.plan.surveys()[0].settings.spacing, 40.0);
-        h.plan.undo(MISSION);
+        h.plan.undo();
         assert_eq!(h.plan.surveys()[0].settings.spacing, 30.0);
     }
 
@@ -1216,14 +997,16 @@ mod tests {
         };
         plan.add_overlay("Farm".into(), "farm.kml".into(), vec![area]);
         let mut h = Hand::new(plan);
-        let mut panel = SurveyPanel::default();
+        let mut panel = ElementsPanel::default();
         let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
         h.idle(draw);
-        assert!(h.shows("No surveys."));
-        h.click("New from a shape…", draw);
+        h.click("+ Add ▾", draw);
+        h.click("Survey from a shape…", draw);
         h.click("Farm: Field", draw);
         assert!(h.plan.surveys()[0].area == square() && !h.plan.rows().is_empty() && h.plan.fit == Some(Vec::new()));
-        h.click("✕", draw);
-        assert!(h.plan.surveys().is_empty() && h.plan.rows().is_empty() && h.plan.survey.is_none());
+        let survey = Element::Survey(1);
+        assert_eq!(h.plan.element(), Some(survey));
+        h.plan.remove_element(survey);
+        assert!(h.plan.surveys().is_empty() && h.plan.rows().is_empty() && h.plan.survey().is_none());
     }
 }

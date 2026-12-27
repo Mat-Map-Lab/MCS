@@ -221,9 +221,13 @@ impl Plan {
         self.runways().iter().find(|r| r.id == id)
     }
 
-    /// The runway the RWY tab edits: the one picked, else the first.
-    pub fn shown_runway(&self) -> Option<&Runway> {
-        self.runway.and_then(|id| self.runway_of(id)).or(self.runways().first())
+    /// Change what isn't about where it is: nothing held on it moves.
+    pub(super) fn edit_runway_look(&mut self, id: u32, f: impl FnOnce(&mut Runway)) {
+        self.edit_look(|s| {
+            if let Some(r) = s.runways.iter_mut().find(|r| r.id == id) {
+                f(r);
+            }
+        });
     }
 
     /// Where the glide path has mission row `i`.
@@ -283,6 +287,7 @@ impl Plan {
         let dirty = self.mission.dirty;
         self.mission.changed();
         self.mission.dirty = dirty || moved;
+        self.changed_file();
         self.revision += 1;
     }
 
@@ -354,9 +359,8 @@ impl Plan {
     /// A click with the runway tool: the threshold first, then the far end, which makes the runway.
     pub fn runway_click(&mut self, at: LatLon) {
         let at = (at.0, wrap_lon(at.1));
-        let Some(from) = self.runway_drawing else {
-            self.runway_drawing = Some(at);
-            return;
+        let Some(from) = self.runway_drawing() else {
+            return self.draw(Drawing::Runway(at));
         };
         let mut r = Runway {
             id: self.runways().iter().map(|r| r.id).max().unwrap_or(0) + 1,
@@ -367,12 +371,14 @@ impl Plan {
             end_lon: at.1,
             approach: RunwayApproach::default(),
             far: None,
+            hidden: false,
         };
         r.name = runway::default_name(&r, self.runways());
         let id = r.id;
         // On the threshold itself: still waiting for the far end.
         if self.put_runway(r, None, false) {
-            (self.runway_drawing, self.runway) = (None, Some(id));
+            self.finish_drawing();
+            self.element = Some(Element::Runway(id));
         }
     }
 
@@ -576,7 +582,7 @@ impl Plan {
             if height_frame(&a) == TERRAIN {
                 self.warn(format!(
                     "{}'s approach angle starts from the ground at its aim point, and the height there isn't known: choose Abs or Rel for its \
-                     elevation on the RWY tab, and type it.",
+                     elevation in the runway's settings, and type it.",
                     r.name
                 ));
             }
