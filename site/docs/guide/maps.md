@@ -124,6 +124,9 @@ A flat map stretches the land toward the poles. Turn on **Globe** in Layers, und
 Earth from far away when you zoom out, with north up. Closer in, from about zoom level 14, the map is
 flat as before.
 
+The stars around the globe are the real ones: those behind the Earth at this moment, seen from above the
+middle of the map. They follow your computer's clock and work offline too.
+
 Missions, overlays, measuring and the other tools work the same on the globe. The map data ends near the
 poles, at 85° of latitude, so you see only streaks of color there. Each map has its own **Globe** switch,
 and it is off to begin with. The 3D view doesn't have it.

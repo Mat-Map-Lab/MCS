@@ -1,4 +1,4 @@
-//! What is around a globe: space, and a thin air at its edge, which also smooths it.
+//! What is around a globe: space with its stars, and a thin air at its edge, which also smooths it.
 
 use eframe::egui::{Color32, Mesh, Painter, Rect, Shape, Stroke, Vec2};
 
@@ -19,14 +19,15 @@ fn radius(rect: Rect, camera: &Camera, ppp: f64) -> Option<f32> {
     camera.round().filter(|_| seen).map(|g| (g.radius / ppp) as f32)
 }
 
-/// Under the tiles.
-pub fn under(p: &Painter, rect: Rect, camera: &Camera, ppp: f64) {
+/// Under the tiles. `stars`: what draws them, where space is seen.
+pub fn under(p: &Painter, rect: Rect, camera: &Camera, ppp: f64, stars: Option<Shape>) {
     let Some(r) = radius(rect, camera, ppp) else {
         p.rect_filled(rect, 0.0, GROUND);
         return;
     };
     const STEPS: u32 = 180;
     p.rect_filled(rect, 0.0, SPACE);
+    p.extend(stars);
     let mut air = Mesh::default();
     for i in 0..STEPS {
         let out = Vec2::angled(std::f32::consts::TAU * i as f32 / STEPS as f32);

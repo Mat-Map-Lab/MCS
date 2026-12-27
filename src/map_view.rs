@@ -2,7 +2,7 @@
 //! while it is open.
 
 use std::borrow::Cow;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
 use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, Stroke, Vec2};
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,7 @@ use crate::motion::Pose;
 use crate::plan::Plan;
 use crate::settings::Key;
 use crate::sim::flag::StartFlag;
+use crate::stars::ViewStars;
 use crate::terrain::{Frame, Look, MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, Place, Terrain3d};
 use crate::terrain_gpu::{GpuAltitudes, Ray, VehicleInstance};
 use crate::tiles::{Part, Shown, TileKey};
@@ -51,6 +52,7 @@ pub struct MapView {
     /// Its tiles among `instances`.
     relief_tiles: std::ops::Range<usize>,
     gpu: ViewGpu,
+    stars: ViewStars,
     pub mission: MissionLayer,
     pub sim_start: StartFlag,
     instances: Vec<TileInstance>,
@@ -404,6 +406,7 @@ impl MapView {
             relief: None,
             relief_tiles: 0..0,
             gpu: ViewGpu::new(&w.gpu),
+            stars: ViewStars::default(),
             mission: MissionLayer::default(),
             sim_start: StartFlag::default(),
             instances: Vec::new(),
@@ -1145,7 +1148,12 @@ impl MapView {
 
         let painter = ui.painter_at(rect);
         let flat = self.camera.round().is_none();
-        map_ui::globe::under(&painter, rect, &self.camera, ppp);
+        let stars = self.stars.paint(&w.gpu, rect, ppp as f32, &self.camera, SystemTime::now());
+        if stars.is_some() {
+            // They turn with the clock: about a pixel in 20 s.
+            ui.ctx().request_repaint_after(Duration::from_secs(10));
+        }
+        map_ui::globe::under(&painter, rect, &self.camera, ppp, stars);
         let hidden = self.hidden().get();
         let on = |l: &layers::Layer| !self.flight || l.shown(&hidden);
         let tracks = self.flight && on(&layers::TRACK);

@@ -2541,6 +2541,7 @@ dependencies = [
  "bytemuck",
  "egui",
  "egui-wgpu",
+ "flate2",
  "image",
  "log",
  "mcs-map",

@@ -76,7 +76,7 @@ CI and packages are worked on beside it, see "Release".
 
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
 from the opposite one; **Globe** in Layers (off at first) shows the 2D map as a globe when zoomed out
-(`crates/ui/mcs-render/src/{globe.rs,globe.wgsl}`, `Camera::round`). Not tried: in a browser, or with a
+(`crates/ui/mcs-render/src/{globe.rs,globe.wgsl}`, `Camera::round`), with the real stars behind it (`stars.rs`). Not tried: in a browser, or with a
 real vehicle; the user guide doesn't have it yet.
 
 ## Review and Simulate

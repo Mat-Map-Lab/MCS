@@ -12,6 +12,7 @@ pub mod gpu;
 pub mod heights;
 pub mod line;
 pub mod markers;
+pub mod stars;
 pub mod terrain;
 pub mod terrain_gpu;
 pub mod tiles;
