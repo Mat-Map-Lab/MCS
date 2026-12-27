@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Find a page…"
+msgstr "ページを検索…"
+
+msgid "No page matches."
+msgstr "一致するページはありません。"
+
+msgid "The {name} page"
+msgstr "{name}ページ"

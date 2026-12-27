@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Monitor only: MCS on the PC lets this browser watch, not command."
+msgstr "仅监视：电脑上的 MCS 允许此浏览器观看，不允许控制。"

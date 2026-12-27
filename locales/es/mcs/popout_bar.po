@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Close (returns the panels to MCS)"
+msgstr "Cerrar (devuelve los paneles a MCS)"
+
+msgid "Keep this window on top of MCS (the newest window kept on top is the top one)"
+msgstr "Mantener esta ventana encima de MCS (la última ventana que se mantuvo encima es la que queda arriba del todo)"
+
+msgid "Kept on top of MCS: click to let it go behind"
+msgstr "Mantenida encima de MCS: clic para dejarla ir detrás"
+
+msgid "Maximize"
+msgstr "Maximizar"
+
+msgid "Minimize"
+msgstr "Minimizar"
+
+msgid "Restore"
+msgstr "Restaurar"

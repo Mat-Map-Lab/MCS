@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{name} keeps failing and is off. The System Log says why."
+msgstr "{name} 持续出错，现已关闭。原因见系统日志。"
+
+msgid "{name} stopped working again. Next try in {seconds} s."
+msgstr "{name} 再次停止工作。{seconds} 秒后重试。"
+
+msgid "{name} stopped working and starts again in a moment."
+msgstr "{name} 已停止工作，稍后将重新启动。"
+
+msgid "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name} 曾停止工作，现已重新启动。如果你刚在那里点击了某项操作，请检查它是否已执行：它不会再次执行。"
+
+msgid "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name} 曾停止工作，现已重新启动。如果你刚在那里点击了某项操作，请检查它是否已执行：它不会再次执行。"

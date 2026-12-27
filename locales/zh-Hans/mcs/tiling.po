@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add another {tabBase}"
+msgstr "再添加一个{tabBase}"
+
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "在此再添加一个{title}（每个副本有各自的设置）"
+
+msgid "Add panel"
+msgstr "添加面板"
+
+msgid "Add panel here"
+msgstr "在此添加面板"
+
+msgid "Add panel…"
+msgstr "添加面板…"
+
+msgid "Add {title} here"
+msgstr "在此添加{title}"
+
+msgid "Close other tabs"
+msgstr "关闭其他标签页"
+
+msgid "Closing the window does the same"
+msgstr "关闭窗口效果相同"
+
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "独立的系统窗口：任意显示器、Windows 贴靠"
+
+msgid "Map type"
+msgstr "地图类型"
+
+msgid "Move {title} here (only one per screen)"
+msgstr "将{title}移到此处（每个屏幕仅限一个）"
+
+msgid "Pop out"
+msgstr "弹出"
+
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "弹出为独立窗口（可拖到任意位置，包括另一台显示器）"
+
+msgid "Pop out this tab"
+msgstr "弹出此标签页"
+
+msgid "Put this screen's panels back in their default places"
+msgstr "将此屏幕的面板放回默认位置"
+
+msgid "Reset {screenName} layout"
+msgstr "重置{screenName}布局"
+
+msgid "Return to MCS"
+msgstr "放回 MCS"
+
+msgid "Return to MCS (closing this window does the same), or drag it to a place in another MCS window"
+msgstr "放回 MCS（关闭此窗口效果相同），或将其拖到另一个 MCS 窗口中的某个位置"
+
+msgid "Return window to MCS"
+msgstr "将窗口放回 MCS"
+
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "屏幕已锁定（右上角 ⚙ 下的 🔒）：解锁后才能添加面板。"
+
+msgid "This screen has no panels yet."
+msgstr "此屏幕还没有面板。"
+
+msgid "This screen's panels are in their own windows."
+msgstr "此屏幕的面板都在各自的窗口中。"
+
+msgid "This tab in its own OS window"
+msgstr "在独立的系统窗口中打开此标签页"
+
+msgctxt "OS window"
+msgid "Window"
+msgstr "窗口"
+
+msgid "Window: pop out, add panels here"
+msgstr "窗口：弹出、在此添加面板"
+
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "在此"
+
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "已打开"
+
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "已打开 {count} 个"
+
+msgid "{panel} is shown in its own window."
+msgstr "{panel}显示在自己的窗口中。"
+
+msgid "{screen}'s layout stopped working. The other screens still work."
+msgstr "{screen}屏幕的布局已停止工作。其他屏幕仍可使用。"
+
+msgid "{title} is in this group: show it"
+msgstr "{title}在此组中：显示它"

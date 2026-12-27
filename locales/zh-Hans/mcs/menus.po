@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Commands"
+msgstr "命令"
+
+msgctxt "button: export the plan"
+msgid "Export"
+msgstr "导出"
+
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "围栏"
+
+msgid "For the mission: on MISSION, or where one of its panels is"
+msgstr "用于任务：在任务屏幕上，或有任务面板的屏幕上"
+
+msgid "Google Earth (.kml)…"
+msgstr "Google Earth（.kml）…"
+
+msgid "Import into mission…"
+msgstr "导入到任务…"
+
+msgid "Mission Planner set (3 files)…"
+msgstr "Mission Planner 文件组（3 个文件）…"
+
+msgid "New mission"
+msgstr "新建任务"
+
+msgid "Not saved in a file yet"
+msgstr "尚未保存到文件"
+
+msgid "Open mission…"
+msgstr "打开任务…"
+
+msgid "QGroundControl plan (.plan)…"
+msgstr "QGroundControl 计划（.plan）…"
+
+msgid "Rally points"
+msgstr "集结点"
+
+msgid "Read from vehicle…"
+msgstr "从载具读取…"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Save mission"
+msgstr "保存任务"
+
+msgid "Save mission as…"
+msgstr "任务另存为…"
+
+msgctxt "undo history: before the first step"
+msgid "Start"
+msgstr "起始"
+
+msgid "Write to vehicle…"
+msgstr "写入载具…"
+
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "空"
+
+msgid "unsaved changes"
+msgstr "未保存的更改"

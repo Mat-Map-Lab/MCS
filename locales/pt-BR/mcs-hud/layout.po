@@ -1,0 +1,118 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "Indicador de AOA: zonas azul / verde / amarela / vermelha (ângulos definidos em \"Indicador de ângulo de ataque\" abaixo); mostrado quando o veículo envia AOA"
+
+msgid "AS and GS readouts"
+msgstr "Leituras AS e GS"
+
+msgid "Air / ground speed"
+msgstr "Velocidade do ar / de solo"
+
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "Velocidade do ar (aviões) ou velocidade de solo. Qual velocidade do ar (a do piloto automático, como informada, ou sintética), as cores da velocidade do ar na borda interna e o marcador do alvo na borda externa são definidos em \"Fita de velocidade\". Um número esmaecido é um pelo qual o piloto automático não está voando"
+
+msgid "Airspeed source"
+msgstr "Fonte da velocidade do ar"
+
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "Altitude acima do home, acima do nível do mar (MSL) ou acima do terreno (AGL), conforme escolhido em \"Fita de altitude\"; barra verde na borda externa = a altitude para a qual o piloto automático está voando (estilo em \"Fita de altitude\")"
+
+msgid "Angle of attack"
+msgstr "Ângulo de ataque"
+
+msgid "Armed state"
+msgstr "Estado de armamento"
+
+msgid "Bank angle arc with a fixed pointer"
+msgstr "Arco de ângulo de inclinação lateral com ponteiro fixo"
+
+msgid "Battery"
+msgstr "Bateria"
+
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "Ícone da bateria, tensão, corrente e % restante"
+
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "Texto DESARMADO grande enquanto desarmado; ARMADO por 5 s após armar"
+
+msgid "Climb rate bar"
+msgstr "Barra de razão de subida"
+
+msgid "Clock"
+msgstr "Relógio"
+
+msgid "Compass heading along the top"
+msgstr "Proa da bússola ao longo do topo"
+
+msgid "Current mode name"
+msgstr "Nome do modo atual"
+
+msgid "Distance to the current waypoint > its number"
+msgstr "Distância até o waypoint atual > o número dele"
+
+msgid "Estimator health (worst variance); click for details"
+msgstr "Saúde do estimador (pior variância); clique para detalhes"
+
+msgid "Flight mode"
+msgstr "Modo de voo"
+
+msgid "Flight path marker"
+msgstr "Marcador de trajetória de voo"
+
+msgid "GPS status"
+msgstr "Status do GPS"
+
+msgid "Heading tape"
+msgstr "Fita de proa"
+
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "Última mensagem do veículo, por alguns segundos"
+
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "% de qualidade do link, mais o RSSI do rádio (local/remoto) quando um rádio de telemetria o informa"
+
+msgid "Local time; while a log plays, the time in the log"
+msgstr "Hora local; durante a reprodução de um log, a hora do log"
+
+msgid "Ready / Not Ready to Arm"
+msgstr "Pronto / Não pronto para armar"
+
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "Caixa vermelha sem fix 3D; com ele, tipo de fix e satélites"
+
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "Círculo vermelho com asas onde o veículo está realmente indo (deriva e ângulo de subida), alinhado com o horizonte; mantenha-o no centro. Oculto abaixo de 1 m/s"
+
+msgid "Roll indicator"
+msgstr "Indicador de roll"
+
+msgid "Status message"
+msgstr "Mensagem de status"
+
+msgid "Telemetry link"
+msgstr "Link de telemetria"
+
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "Texto das funções lógicas ativas (CONFIGURAÇÕES > Funções lógicas), empilhado a partir do topo da caixa"
+
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "Velocidade vertical, fundo de escala ±5 m/s"
+
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "Nível de vibração (limites de 30 / 60 m/s²); clique para detalhes"
+
+msgid "Waypoint"
+msgstr "Waypoint"
+
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "O que o controlador de velocidade / altura do ArduPlane (TECS) usa como velocidade do ar: AIR = o sensor de velocidade do ar, SYN = sintética (velocidade de solo menos vento, TECS_SYNAIRSPEED; âmbar quando há um sensor instalado que não está sendo usado), NO SRC = nenhuma (acelerador de THR_CRUISE). Qual velocidade do ar a fita de velocidade mostra é definido em \"Fita de velocidade\". Oculto para outros veículos"
+
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "Enquanto desarmado: Não pronto para armar em vermelho enquanto as verificações pré-armamento falham, Pronto para armar em verde quando passam; oculto quando armado. Clique para ver os motivos"
+
+msgid "Your own text and value"
+msgstr "Seu próprio texto e valor"

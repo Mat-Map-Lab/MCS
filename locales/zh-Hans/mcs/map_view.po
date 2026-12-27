@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to Flight mode"
+msgstr "返回飞行模式"
+
+msgid "Editing the mission"
+msgstr "正在编辑任务"
+
+msgid "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
+msgstr "⚠ 载具已解锁：你正在编辑任务。“写入”会将其发送到载具。"

@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "已用一个简易版代替。"
+
+msgid "A window of its own"
+msgstr "独立窗口"
+
+msgid "About MCS"
+msgstr "关于 MCS"
+
+msgid "Actions (RTL…)"
+msgstr "动作（RTL…）"
+
+msgid "Asking before MCS closes"
+msgstr "关闭 MCS 前的询问"
+
+msgid "Following the vehicle's parameters"
+msgstr "跟踪载具参数"
+
+msgid "Go to the Actions panel"
+msgstr "转到动作面板"
+
+msgid "Keeping the mission for the next start"
+msgstr "为下次启动保留任务"
+
+msgid "Keeping the window's layout"
+msgstr "保存窗口布局"
+
+msgid "Loading a profile"
+msgstr "加载配置文件"
+
+msgid "Log playback"
+msgstr "日志播放"
+
+msgid "NO DATA"
+msgstr "无数据"
+
+msgid "No vehicle"
+msgstr "无载具"
+
+msgid "Questions about downloads"
+msgstr "关于下载的询问"
+
+msgid "Questions about missions and files"
+msgstr "关于任务和文件的询问"
+
+msgid "Questions about parameters"
+msgstr "关于参数的询问"
+
+msgid "Questions of logic functions"
+msgstr "逻辑功能的询问"
+
+msgid "Reading and writing missions"
+msgstr "读取和写入任务"
+
+msgid "Restart MCS to use it again."
+msgstr "请重启 MCS 以再次使用。"
+
+msgid "Restart MCS to use them again."
+msgstr "请重启 MCS 以再次使用。"
+
+msgid "Save the mission to a file."
+msgstr "请将任务保存到文件。"
+
+msgid "Short messages like this one"
+msgstr "像这样的短消息"
+
+msgid "The HUD's data"
+msgstr "HUD 的数据"
+
+msgid "The colors and units"
+msgstr "颜色和单位"
+
+msgid "The connection's messages"
+msgstr "连接的消息"
+
+msgid "The debug bar"
+msgstr "调试栏"
+
+msgid "The layout of the {screen} screen"
+msgstr "{screen}屏幕的布局"
+
+msgid "The list of messages"
+msgstr "消息列表"
+
+msgid "The mission's lines and checks"
+msgstr "任务的航线和检查"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "其他屏幕仍可使用，“重置屏幕”可能会使其恢复。"
+
+msgid "The other screens still work."
+msgstr "其他屏幕仍可使用。"
+
+msgid "The panels"
+msgstr "面板"
+
+msgid "The planning keys (undo, delete)"
+msgstr "规划快捷键（撤销、删除）"
+
+msgid "The right-click menu of text fields"
+msgstr "文本框的右键菜单"
+
+msgid "The title bar"
+msgstr "标题栏"
+
+msgid "The top bar"
+msgstr "顶栏"
+
+msgid "The vehicle's data on screen"
+msgstr "屏幕上的载具数据"
+
+msgid "The vehicle's mission on the maps"
+msgstr "地图上的载具任务"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "窗口中负责逻辑功能、摇杆、RTK 和插件的部分"
+
+msgid "The work of the VEHICLE pages"
+msgstr "载具页面的后台工作"
+
+msgid "The {screen} screen"
+msgstr "{screen}屏幕"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "它们会自行继续运行；来自摇杆的询问不会显示。"
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "载具 {sysid}：{state}，{mode}"
+
+msgid "What asks first can't be written."
+msgstr "需要先确认的参数无法写入。"
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "面板上显示的载具数据是旧的。"
+
+msgid "{name} stopped working and are off."
+msgstr "{name} 已停止工作，现已关闭。"
+
+msgid "{name} stopped working and is off."
+msgstr "{name} 已停止工作，现已关闭。"

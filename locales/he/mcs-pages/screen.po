@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "טיסה"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "משימה"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "סקירה"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "מסך"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "הגדרות"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "הדמיה"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "כלי"

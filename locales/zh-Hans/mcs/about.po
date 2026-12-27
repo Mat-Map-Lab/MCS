@@ -1,0 +1,46 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ local changes"
+msgstr "+ 本地更改"
+
+msgid "ArduPilot source:"
+msgstr "ArduPilot 源码："
+
+msgid "Built with changes that weren't committed yet"
+msgstr "构建时包含尚未提交的更改"
+
+msgid "Bundled simulators"
+msgstr "内置模拟器"
+
+msgid "Created by"
+msgstr "创建者"
+
+msgid "Cygwin runtime source:"
+msgstr "Cygwin 运行时源码："
+
+msgid "Ground control station for ArduPilot and PX4 vehicles."
+msgstr "适用于 ArduPilot 和 PX4 载具的地面站。"
+
+msgid "License"
+msgstr "许可证"
+
+msgid "Licenses: sitl\\NOTICE.txt in the program folder"
+msgstr "许可证：程序文件夹中的 sitl\\NOTICE.txt"
+
+msgid "MCS nightly release"
+msgstr "MCS 每夜构建版"
+
+msgid "MCS v{version} release"
+msgstr "MCS v{version} 发布版"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "commit {commit}"
+msgstr "提交 {commit}"
+
+msgid "· commit unknown"
+msgstr "· 提交未知"

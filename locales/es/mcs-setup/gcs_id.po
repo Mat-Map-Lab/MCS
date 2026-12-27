@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "255 por defecto, como Mission Planner. Da a cada estación de tierra del mismo vehículo su propio ID. ArduPilot solo acepta anulaciones de joystick / RC y solo cuenta los heartbeats para el failsafe de GCS si vienen del ID de su parámetro SYSID_MYGCS (MAV_GCS_SYSID en firmware más reciente): cámbialo para que coincida. Un cambio se aplica de inmediato a un enlace abierto."
+
+msgid "A whole number from 1 to 255"
+msgstr "Un número entero de 1 a 255"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Back to 255"
+msgstr "Volver a 255"
+
+msgid "Change id?"
+msgstr "¿Cambiar el id?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "Predeterminado"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "ID de sistema MAVLink con el que envía MCS"
+
+msgid "Send with this id from now on"
+msgstr "Enviar con este ID a partir de ahora"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "Enviar con este ID a partir de ahora: el enlace abierto cambia al instante"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "Vehículo {vehicle}: {param} es {value}, no {id}. Ignora las anulaciones RC de esta GCS, y su failsafe de GCS no cuenta los heartbeats de esta GCS."
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "Vehículo {vehicle}: {param} es {value}, el mismo."
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "Con SYSID_ENFORCE activado ignora todo lo que envía esta GCS, también las escrituras de parámetros: vuelve a poner este ID en {value} para cambiarlos."

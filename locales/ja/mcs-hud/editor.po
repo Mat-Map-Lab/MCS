@@ -1,0 +1,494 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(not set)"
+msgstr "(未設定)"
+
+msgid "(the minimum is used)"
+msgstr "(最小速度を使用)"
+
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "色の代わりに使う.pngまたは.jpg画像です。画像の中央が地平線になります(上が空、下が地面)。機体に合わせてロールとピッチが動き、ピッチラダーとHUDの全要素はその上に描かれます。"
+
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL、AIRSPEED_MIN、AIRSPEED_MAX、すべての色帯を表示、デフォルトの幅"
+
+msgid "Above terrain (AGL)"
+msgstr "地形基準(AGL)"
+
+msgid "Absolute (MSL)"
+msgstr "絶対(MSL)"
+
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "ライブの値を入れた自由な文字の行を追加します。機体の表示値、センサー、バッテリー、サーボなど何でも使えます…"
+
+msgid "Add user item"
+msgstr "自作項目を追加"
+
+msgid "Airspeed colors"
+msgstr "対気速度の色帯"
+
+msgid "Airspeed parameters"
+msgstr "対気速度パラメータ"
+
+msgid "Airspeed shown"
+msgstr "表示する対気速度"
+
+msgid "Align"
+msgstr "揃え"
+
+msgid "Altitude shown"
+msgstr "表示する高度"
+
+msgid "Altitude tape"
+msgstr "高度テープ"
+
+msgid "Angle of attack gauge"
+msgstr "迎え角ゲージ"
+
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Autopilot's airspeed"
+msgstr "オートパイロットの対気速度"
+
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "Mission Plannerの角度(0°、15.6°、25°)に戻します"
+
+msgid "Back to the default colors"
+msgstr "デフォルトの色に戻します"
+
+msgid "Background image"
+msgstr "背景画像"
+
+msgid "Bar width"
+msgstr "バーの幅"
+
+msgid "Blue below"
+msgstr "未満は青"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "中央揃え"
+
+msgctxt "text alignment"
+msgid "Center"
+msgstr "中央"
+
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "中央"
+
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "左右の中心位置、HUDに対する%(50 = 中央)"
+
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "HUDの縦の中心線に合わせて中央揃え(左右)"
+
+msgid "Center on the horizon line (up-down)"
+msgstr "地平線に合わせて中央揃え(上下)"
+
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "上下の中心位置、HUDに対する%(50 = 中央)"
+
+msgid "Change image…"
+msgstr "画像を変更…"
+
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "シェブロン"
+
+msgid "Choose the value this item shows"
+msgstr "この項目に表示する値を選んでください"
+
+msgid "Color"
+msgstr "色"
+
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "内側の端の色帯です(飛行機とVTOL)。各限界値は機体のパラメータか、入力した速度を使います。"
+
+msgid "Custom layout (not saved)"
+msgstr "カスタムレイアウト(未保存)"
+
+msgid "Decimals"
+msgstr "小数桁数"
+
+msgid "Default (system)"
+msgstr "デフォルト(システム)"
+
+msgid "Default airspeed colors"
+msgstr "デフォルトの対気速度色帯"
+
+msgid "Default airspeed target marker"
+msgstr "デフォルトの目標対気速度マーカー"
+
+msgid "Default altitude target marker"
+msgstr "デフォルトの目標高度マーカー"
+
+msgid "Default angles"
+msgstr "デフォルトの角度"
+
+msgid "Default colors"
+msgstr "デフォルトの色"
+
+msgid "Delete it?"
+msgstr "削除しますか?"
+
+msgid "Delete item"
+msgstr "項目を削除"
+
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "この項目を削除します(「非表示」なら後で使えるよう残ります)"
+
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "ドラッグで移動(Alt: スナップなし) · スクロールでサイズ変更 · 矢印キーで微調整(Shift ×10)"
+
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "HUDの中央1/3にある要素です。設定は右の列に表示されます"
+
+msgid "Enter a speed"
+msgstr "速度を入力"
+
+msgid "Green"
+msgstr "緑"
+
+msgid "Green from"
+msgstr "緑の開始"
+
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "この角度から黄までは緑、これ未満は青"
+
+msgid "Green from this speed up to the maximum"
+msgstr "この速度から最大速度までは緑"
+
+msgid "Green, minimum to maximum"
+msgstr "最小〜最大は緑"
+
+msgid "Grid"
+msgstr "グリッド"
+
+msgid "Ground (bottom)"
+msgstr "地面(下端)"
+
+msgid "Ground (horizon)"
+msgstr "地面(地平線側)"
+
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "対地速度からオートパイロットの風推定値を引いたものです。ArduPilotの合成対気速度と同様の方法でMCSが計算します(近い値ですが同一ではありません)。風推定値が得られるまでは「---」、オートパイロットがこの値で飛行していないときは薄く表示されます。"
+
+msgid "Height"
+msgstr "高さ"
+
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "オートパイロットが報告する、平均海面からの高さです。単位の後に「MSL」と表示します。"
+
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "機体の地形データベース(ArduPilotのTERRAIN_ENABLE)による、機体直下の地面からの高さです。単位の後に「AGL」と表示します。機体がその場所の地形高度を報告していない間は「---」、地形の報告が3秒以上途絶えると黄色(最後に送られた高さ)になります。目標バーは残りの上昇・降下量を示します。"
+
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "オートパイロットが報告する、ホーム位置からの高さです。単位だけを付けて表示します。"
+
+msgid "Hide"
+msgstr "非表示"
+
+msgid "Horizon (AHI)"
+msgstr "水平儀(AHI)"
+
+msgid "Horizon line"
+msgstr "地平線"
+
+msgid "Images"
+msgstr "画像"
+
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "HUDのデフォルトサイズでのpx値です。テープに合わせて拡大・縮小します"
+
+msgid "Layout"
+msgstr "レイアウト"
+
+msgid "Layout in use"
+msgstr "使用中のレイアウト"
+
+msgctxt "text alignment"
+msgid "Left"
+msgstr "左"
+
+msgid "Left side"
+msgstr "左側"
+
+msgid "Live vehicle"
+msgstr "実際の機体"
+
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "保存したHUDレイアウトを読み込みます。「デフォルト(システム)」は組み込みのレイアウトです。"
+
+msgctxt "button: load a preset"
+msgid "Load {name}"
+msgstr "{name}を読み込む"
+
+msgctxt "target marker"
+msgid "Marker"
+msgstr "マーカー"
+
+msgid "Marker size"
+msgstr "マーカーのサイズ"
+
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "フライトHUDに合わせる(一度フライト画面を開いてください)"
+
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "フライトHUDに合わせる({hudW}×{hudH})"
+
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "「フライトHUDに合わせる」は、フライト画面のHUDと同じ実寸でプレビューします(見たままになります)。ほかの形はレイアウトの適応を確認するためのものです"
+
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "最大"
+
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "最小"
+
+msgid "None (text only)"
+msgstr "なし(文字のみ)"
+
+msgid "Not read from a vehicle"
+msgstr "機体から読み込んでいません"
+
+msgid "Nothing here: drag an element over."
+msgstr "何もありません。要素をドラッグしてきてください。"
+
+msgctxt "no grid"
+msgid "Off"
+msgstr "オフ"
+
+msgid "Other speeds (m/s)"
+msgstr "その他の速度(m/s)"
+
+msgid "Overwrite?"
+msgstr "上書きしますか?"
+
+msgid "Position"
+msgstr "位置"
+
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "プリセット{id}"
+
+msgid "Presets"
+msgstr "プリセット"
+
+msgid "Preview"
+msgstr "プレビュー"
+
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "すべての要素をデフォルトの位置とサイズに戻します。自作の項目は削除されず、非表示になります"
+
+msgid "Red"
+msgstr "赤"
+
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "赤({red}°)は黄({yellow}°)より大きくしてください。"
+
+msgid "Red below stall"
+msgstr "失速速度未満は赤"
+
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "この速度未満は赤、ここから最小速度までは黄になります。0または未設定の場合は最小速度未満が赤になります(ArduPilotが最小速度を失速速度として使うため)"
+
+msgid "Red from"
+msgstr "赤の開始"
+
+msgid "Relative (above home)"
+msgstr "相対(ホーム基準)"
+
+msgid "Remove image"
+msgstr "画像を削除"
+
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "{name}({saved}に保存)を現在のレイアウトで置き換えます"
+
+msgid "Reported airspeed"
+msgstr "報告された対気速度"
+
+msgid "Reset HUD"
+msgstr "HUDをリセット"
+
+msgid "Reset element"
+msgstr "要素をリセット"
+
+msgctxt "text alignment"
+msgid "Right"
+msgstr "右"
+
+msgid "Right side"
+msgstr "右側"
+
+msgid "Sample data"
+msgstr "サンプルデータ"
+
+msgid "Save as"
+msgstr "名前を付けて保存"
+
+msgid "Save the current layout as {name}"
+msgstr "現在のレイアウトを{name}として保存します"
+
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "画面とパネルはロックされています(トップバーの🔓で解除)"
+
+msgid "Shape"
+msgstr "形"
+
+msgid "Show"
+msgstr "表示"
+
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "HUDを等分するグリッドを表示します(中心線は常に含まれます)。スナップがオンのとき、要素はグリッドにも吸着します。"
+
+msgid "Show bar"
+msgstr "バーを表示"
+
+msgid "Show marker"
+msgstr "マーカーを表示"
+
+msgid "Show the unit"
+msgstr "単位を表示"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Sky (horizon)"
+msgstr "空(地平線側)"
+
+msgid "Sky (top)"
+msgstr "空(上端)"
+
+msgid "Snap"
+msgstr "スナップ"
+
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "取得元"
+
+msgid "Speed tape"
+msgstr "速度テープ"
+
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "正方形"
+
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "失速"
+
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "オートパイロットが飛行に使っている対気速度に自動で切り替わります: センサー(AIR)、合成推定値(SYN、未使用のセンサーがまだ報告している間はMCSが計算)、どちらも使っていないときは報告値を薄く表示(NO SRC)。PX4などは報告された対気速度を表示します。"
+
+msgid "Synthetic estimate"
+msgstr "合成推定値"
+
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "縦長"
+
+msgid "Target marker"
+msgstr "目標マーカー"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "オートパイロットが送る対気速度(VFR_HUD)です。センサーが動作していれば、オートパイロットがもう使っていなくてもその値になります。オートパイロットがこの値で飛行していないときは薄く表示されます。"
+
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "臨界迎え角: この角度以上は赤になります(ゲージの見出しも赤くなります)"
+
+msgid "The current layout isn't saved in a preset and will be replaced."
+msgstr "現在のレイアウトはプリセットに保存されておらず、置き換えられます。"
+
+msgid "The one SETTINGS > HUD layout edits"
+msgstr "「設定 > HUDレイアウト」で編集するレイアウト"
+
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "値は文字の後ろ、または{mark}と書いた位置に入ります。"
+
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "失速、最小、最大の順に速度が大きくなっていないため、一部の色帯が表示されません。"
+
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "目盛り"
+
+msgid "Upload image…"
+msgstr "画像をアップロード…"
+
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "オートパイロットが目指している値です: 現在値から伸びる緑のバーと、目標位置のマーカー。"
+
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "項目に表示する文字です。値はその後ろ、または{mark}と書いた位置に入ります"
+
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "AOAゲージの各色が始まる角度です。デフォルトはMission Plannerと同じです(緑0°、黄15.6°、赤25°)。"
+
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "文字の長さが変わったときに固定する側"
+
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "ドラッグ中、要素をHUDの中央(地平線)、端、ほかの要素、ほかの要素の左右対称の位置に揃えます。Altを押している間は自由に動かせます。"
+
+msgid "Width"
+msgstr "幅"
+
+msgid "Yellow"
+msgstr "黄"
+
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "黄({yellow}°)は緑({green}°)より大きくしてください。"
+
+msgid "Yellow above maximum"
+msgstr "最大速度超過は黄"
+
+msgid "Yellow above this speed"
+msgstr "この速度を超えると黄"
+
+msgid "Yellow from"
+msgstr "黄の開始"
+
+msgid "Yellow from this angle up to red"
+msgstr "この角度から赤までは黄"
+
+msgid "Yellow, stall to minimum"
+msgstr "失速〜最小は黄"
+
+msgid "Your text"
+msgstr "表示する文字"
+
+msgid "left third of the HUD"
+msgstr "HUDの左1/3"
+
+msgid "right third of the HUD"
+msgstr "HUDの右1/3"
+
+msgid "uses {uses}°"
+msgstr "{uses}°を使用中"
+
+msgid "{activeName} (modified)"
+msgstr "{activeName}(変更あり)"
+
+msgid "{name} (default)"
+msgstr "{name}(デフォルト)"
+
+msgctxt "a preset slot"
+msgid "{name} (empty)"
+msgstr "{name}(空)"
+
+msgid "{name}: enter a number of degrees."
+msgstr "{name}: 角度(度)を数値で入力してください。"

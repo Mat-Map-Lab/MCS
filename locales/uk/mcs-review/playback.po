@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to the start of the log"
+msgstr "Назад на початок логу"
+
+msgid "Back {n} second"
+msgid_plural "Back {n} seconds"
+msgstr[0] "Назад на {n} секунду"
+msgstr[1] "Назад на {n} секунди"
+msgstr[2] "Назад на {n} секунд"
+
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "Закладка"
+
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "Поставити закладку на показаному моменті, щоб повернутися до нього (зберігається, доки цей лог відкрито на АНАЛІЗ або відтворюється)"
+
+msgid "Bookmark {n}"
+msgstr "Закладка {n}"
+
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "Закладка {n} ({at}): відтворити звідси"
+
+msgid "Drag to move in the log"
+msgstr "Перетягніть, щоб переміститися в лозі"
+
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "Кінець логу. «Відтворити» починає його спочатку; перетягніть повзунок, щоб побачити інший момент."
+
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "Логічні функції не реагують на записаний політ (жодних запитань, надсилань, звуків чи текстів на HUD від них). Зніміть позначку, щоб побачити, як вони працюють на лозі, наче наживо; команди апарату все одно ніколи не надсилаються."
+
+msgid "Pause logic functions"
+msgstr "Призупинити логічні функції"
+
+msgid "Play"
+msgstr "Відтворити"
+
+msgid "Play again from the start"
+msgstr "Відтворити знову з початку"
+
+msgid "Play from bookmark {n} ({at})"
+msgstr "Відтворити із закладки {n} ({at})"
+
+msgid "Playback speed (1× = as recorded)"
+msgstr "Швидкість відтворення (1× = як записано)"
+
+msgid "Position / length of the log"
+msgstr "Позиція / тривалість логу"
+
+msgid "Remove this bookmark"
+msgstr "Прибрати цю закладку"
+
+msgid "Smooth playback"
+msgstr "Плавне відтворення"
+
+msgid "Speed"
+msgstr "Швидкість"
+
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "Припинити відтворення цього логу (як і ВІД’ЄДНАТИ)"
+
+msgid "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged."
+msgstr "HUD плавно переходить між записаними значеннями просторового положення (горизонт, курс), а не стрибає на кожному. Зніміть позначку, щоб бачити кожне значення таким, яким його записано."
+
+msgid "recorded {when}"
+msgstr "записано {when}"

@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "edit menu"
+msgid "Copy"
+msgstr "复制"
+
+msgctxt "edit menu"
+msgid "Cut"
+msgstr "剪切"
+
+msgctxt "edit menu"
+msgid "Paste"
+msgstr "粘贴"
+
+msgctxt "edit menu"
+msgid "Select all"
+msgstr "全选"

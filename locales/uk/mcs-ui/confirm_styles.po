@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED: write?"
+msgstr "ЗААРМЛЕНО: записати?"
+
+msgid "Actions tab"
+msgstr "Вкладка «Дії»"
+
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "Після змін, які потребують перезапуску; автопілот відмовляє, коли апарат заармлено"
+
+msgctxt "button"
+msgid "Apply"
+msgstr "Застосувати"
+
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "ArduPilot перезаписує свій завантажувач; якщо під час запису зникне живлення, плату доведеться відновлювати в режимі DFU"
+
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "Прив’язати супутниковий приймач Spektrum (АПАРАТ > Калібрування радіо)"
+
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "Змінити ID цієї GCS (НАЛАШТУВАННЯ > Загальні, АПАРАТ > Фейлсейфи)"
+
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Clear the mission"
+msgstr "Очистити місію"
+
+msgid "Click again to delete"
+msgstr "Клацніть ще раз, щоб видалити"
+
+msgid "Click again: deletes your screens"
+msgstr "Клацніть ще раз: ваші екрани буде видалено"
+
+msgid "Click again: resets the layouts"
+msgstr "Натисніть ще раз: скине компонування"
+
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "Закриває MAVLink на цьому порту, доки DroneCAN не від’єднається"
+
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "Закриває зв’язок з апаратом. ПІД’ЄДНАТИ й завершення відтворення логу ніколи не питають"
+
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "Під’єднати"
+
+msgid "Connection"
+msgstr "З’єднання"
+
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "Копіювати"
+
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "Копіювати розкладку екрана OSD (АПАРАТ > OSD)"
+
+msgid "DISCONNECT"
+msgstr "ВІД’ЄДНАТИ"
+
+msgid "DISCONNECT (top bar)"
+msgstr "ВІД’ЄДНАТИ (верхня панель)"
+
+msgid "DISCONNECT?"
+msgstr "ВІД’ЄДНАТИ?"
+
+msgctxt "button"
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "Видалити (логічні функції, кнопки, групи, пресети, оверлеї, зйомки)"
+
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "Видалити файл або папку на апараті (АПАРАТ > MAVFTP)"
+
+msgid "Delete a screen"
+msgstr "Видалити екран"
+
+msgid "Delete screen"
+msgstr "Видалити екран"
+
+msgid "Editing"
+msgstr "Редагування"
+
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "Стирає його збережені параметри: після перезапуску будуть типові"
+
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "Стирає прошивку плати й записує прошивку з файлу; плата не працюватиме, доки запис не завершиться"
+
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "Стирає початок флешпам’яті чипа й записує файл завантажувача"
+
+msgid "Flight map"
+msgstr "Карта польоту"
+
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "Летіти"
+
+msgid "Fly To Here"
+msgstr "Летіти сюди"
+
+msgid "Fly To Here (map right-click)"
+msgstr "Летіти сюди (права кнопка на карті)"
+
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "Летіти сюди на висоті: кнопка «Летіти» у вікні висоти"
+
+msgid "Fly here? Click again"
+msgstr "Летіти сюди? Клацніть ще раз"
+
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "Надати керування ретрансльованій наземній станції (НАЛАШТУВАННЯ > Ретрансляція GCS)"
+
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "Встановити завантажувач у режимі DFU (АПАРАТ > Встановлення прошивки)"
+
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "Залишити налаштування наскрізного доступу на апараті (АПАРАТ > Наскрізний доступ)"
+
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "Дозволяє наземним станціям на цій кінцевій точці виконувати армінг, змінювати режими, записувати місії та параметри"
+
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "Записати прошивку в політний контролер (АПАРАТ > Встановлення прошивки)"
+
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS від’єднується й залишає USB-порт автопілота іншій програмі"
+
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS забуде значення, які параметри мали раніше"
+
+msgid "Make servos live (Servos Safed)"
+msgstr "Розблокувати серво (Серво заблоковано)"
+
+msgid "Makes mission item 1 the current one"
+msgstr "Робить поточним елемент місії 1"
+
+msgid "Overwrite a HUD preset"
+msgstr "Перезаписати пресет HUD"
+
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "Перезаписує елементи та позиції іншого екрана на апараті"
+
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Перезаписує елементи та позиції екрана на апараті"
+
+msgid "Planning"
+msgstr "Планування"
+
+msgid "Preset 1"
+msgstr "Пресет 1"
+
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "Переводить супутниковий приймач на порту DSM у режим прив’язки; надсилається, лише коли апарат дизармлено"
+
+msgid "RESET SCREENS"
+msgstr "СКИНУТИ ЕКРАНИ"
+
+msgid "RTL"
+msgstr "RTL"
+
+msgid "RTL mode button"
+msgstr "Кнопка режиму RTL"
+
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "Перезавантажити автопілот (сторінки екрана АПАРАТ)"
+
+msgid "Reload with default layouts"
+msgstr "Перезавантажити з типовим компонуванням"
+
+msgid "Reload with default layouts (recovery page)"
+msgstr "Перезавантажити з типовим компонуванням (сторінка відновлення)"
+
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "Видаляє його зі сховища апарата: скасувати це неможливо"
+
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "Скинути параметри вузла CAN до типових (АПАРАТ > DroneCAN)"
+
+msgid "Reset all UI (⚙ menu)"
+msgstr "Скинути весь інтерфейс (меню ⚙)"
+
+msgid "Reset all UI…"
+msgstr "Скинути весь інтерфейс…"
+
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Скинути розкладку екрана OSD до типової (АПАРАТ > OSD)"
+
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "Перезапустити"
+
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "Перезапустити вузол CAN (АПАРАТ > DroneCAN)"
+
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "Перезапустити survey-in бази RTK або задати їй збережену позицію (НАЛАШТУВАННЯ > RTK / GPS Inject)"
+
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "Перезапускає автопілот; він відмовляє, коли апарат заармлено"
+
+msgid "Safe the servos (Servos Active)"
+msgstr "Заблокувати серво (Серво активні)"
+
+msgid "Screens and settings"
+msgstr "Екрани й налаштування"
+
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "Надсилає дію, вибрану в списку; деякі з них зупиняють мотори"
+
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "Встановити калібрування ESC (АПАРАТ > Калібрування ESC)"
+
+msgid "Spin A (Motor 1)"
+msgstr "Прокрутити A (мотор 1)"
+
+msgid "Spin A? Props off?"
+msgstr "Прокрутити A? Пропелери знято?"
+
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "Прокрутити всі мотори по черзі (АПАРАТ > Тест моторів)"
+
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "Прокрутити один мотор (АПАРАТ > Тест моторів)"
+
+msgid "Spins every motor in turn: propellers off first"
+msgstr "Обертає кожен мотор по черзі: спершу зніміть пропелери"
+
+msgid "Spins the motor for real: propellers off first"
+msgstr "Мотор справді обертатиметься: спершу зніміть пропелери"
+
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "Почати наскрізний доступ до послідовного порту (АПАРАТ > Наскрізний доступ)"
+
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "Перемкнути USB автопілота на SLCAN (АПАРАТ > DroneCAN)"
+
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "Перемикає в Guided і летить до вибраної точки на поточній висоті"
+
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "Поправки припиняться або зміняться, доки база починає заново: апарат, який їх використовує, втратить RTK Fixed"
+
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "Пристрій (GPS, компас, ESC…) не працює, доки перезапускається"
+
+msgid "The device is out of action until the update ends"
+msgstr "Пристрій не працюватиме, доки оновлення не завершиться"
+
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "Джойстик або геймпад починає керувати апаратом. Вимкнення ніколи не питає."
+
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "Під час калібрування мотори отримують повний газ: спершу зніміть пропелери"
+
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "Відкрите з’єднання перемикається одразу: апарат, у якого SYSID_MYGCS дорівнює старому ID, перестає враховувати heartbeat від MCS (спрацьовує його фейлсейф GCS) і перевизначення RC"
+
+msgid "The small delete / remove buttons in editors"
+msgstr "Малі кнопки видалення / прибирання в редакторах"
+
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "Увімкнути джойстик (вкладка «Дії», панель «Джойстик»)"
+
+msgid "Turns the safety switch off"
+msgstr "Вимикає запобіжник"
+
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "Вмикає запобіжник: серво й мотори зупиняються. У польоті це небезпечно, тому за замовчуванням кнопку треба утримувати."
+
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "Введення висоти вже є свідомим кроком, тому за замовчуванням дія виконується від першого клацання"
+
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "Оновити"
+
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "Оновити прошивку вузла CAN (АПАРАТ > DroneCAN)"
+
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "Оновити завантажувач автопілота (АПАРАТ > Встановлення прошивки)"
+
+msgid "Vehicle files"
+msgstr "Файли апарата"
+
+msgid "Vehicle setup"
+msgstr "Налаштування апарата"
+
+msgid "Write mission / fence / rally while armed"
+msgstr "Записати місію / геозону / точки збору, коли заармлено"
+
+msgid "⇧ Write"
+msgstr "⇧ Записати"
+
+msgid "⟲ CONFIRM"
+msgstr "⟲ ПІДТВЕРДИТИ"
+
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ СКИНУТИ ЕКРАНИ"

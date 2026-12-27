@@ -1,0 +1,46 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ local changes"
+msgstr "+ ローカルの変更"
+
+msgid "ArduPilot source:"
+msgstr "ArduPilotのソース:"
+
+msgid "Built with changes that weren't committed yet"
+msgstr "まだコミットされていない変更を含めてビルドされています"
+
+msgid "Bundled simulators"
+msgstr "同梱シミュレーター"
+
+msgid "Created by"
+msgstr "作成者"
+
+msgid "Cygwin runtime source:"
+msgstr "Cygwinランタイムのソース:"
+
+msgid "Ground control station for ArduPilot and PX4 vehicles."
+msgstr "ArduPilotおよびPX4機体用の地上管制ステーションです。"
+
+msgid "License"
+msgstr "ライセンス"
+
+msgid "Licenses: sitl\\NOTICE.txt in the program folder"
+msgstr "ライセンス: プログラムフォルダーのsitl\\NOTICE.txt"
+
+msgid "MCS nightly release"
+msgstr "MCSナイトリーリリース"
+
+msgid "MCS v{version} release"
+msgstr "MCS v{version}リリース"
+
+msgid "Version"
+msgstr "バージョン"
+
+msgid "commit {commit}"
+msgstr "コミット{commit}"
+
+msgid "· commit unknown"
+msgstr "· コミット不明"

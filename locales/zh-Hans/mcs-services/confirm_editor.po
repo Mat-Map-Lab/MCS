@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "全部恢复默认"
+
+msgid "Allow while armed"
+msgstr "载具解锁状态下允许"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "载具解锁状态下允许：未勾选时，该按钮仅在载具上锁时可用"
+
+msgid "Ask only while armed"
+msgstr "仅在解锁时询问"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "仅在解锁时询问：勾选后，该按钮仅在载具解锁时询问，上锁时第一次点击即执行"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "仅在向载具发送内容时询问"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "恢复默认：{defaultMode}"
+
+msgid "Button"
+msgstr "按钮"
+
+msgid "Confirmation"
+msgstr "确认方式"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "默认"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "所有 MCS 按钮恢复默认（你自己的按钮和开关保持其设置）"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "按住"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "每个有风险的按钮在执行前如何询问。*点击两次*：点击，然后在 3 秒内再次点击。*点击并按住*：点击，然后按住设定的时间；提前松开即取消，因此双击或有故障的鼠标按键不会触发它。*确认窗口*：弹出窗口询问“确认”或“取消”。*无需确认*：第一次点击即执行。*载具解锁状态下允许*：未勾选的按钮仅在载具已上锁时可用。*仅在解锁时询问*（断开）：勾选后，在已上锁时第一次点击即执行。你自己的按钮和开关（设置 › 按钮和开关）在末尾；其确认方式随它们一起保存。"
+
+msgid "How long to hold"
+msgstr "按住时长"
+
+msgid "No safety check"
+msgstr "无安全检查"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "尚未向载具发送任何内容，因此不询问"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "按钮在 MCS 中的外观：可在此试用其确认方式（不会执行任何操作）"
+
+msgid "Try it"
+msgstr "试用"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "试用此确认方式（不执行任何操作）"
+
+msgid "Turn on?"
+msgstr "开启？"
+
+msgid "Your buttons & switches"
+msgstr "你的按钮和开关"
+
+msgid "{name} (switch)"
+msgstr "{name}（开关）"
+
+msgid "{name}?"
+msgstr "{name}？"

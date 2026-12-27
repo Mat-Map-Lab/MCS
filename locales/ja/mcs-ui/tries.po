@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{name} keeps failing and is off. The System Log says why."
+msgstr "{name}: 繰り返し失敗するため、オフになっています。理由はシステムログにあります。"
+
+msgid "{name} stopped working again. Next try in {seconds} s."
+msgstr "{name}: 再び動作が停止しました。{seconds}秒後に再試行します。"
+
+msgid "{name} stopped working and starts again in a moment."
+msgstr "{name}: 動作が停止しました。まもなく再開します。"
+
+msgid "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: 動作が停止したため、再開しました。直前にそこで何かをクリックした場合は、実行されたか確認してください。自動で再実行はされません。"
+
+msgid "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: 動作が停止したため、再開しました。直前にそこで何かをクリックした場合は、実行されたか確認してください。自動で再実行はされません。"

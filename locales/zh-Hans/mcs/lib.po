@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A window of its own stopped working: its panels are back in MCS."
+msgstr "一个独立窗口已停止工作：其面板已放回 MCS。"
+
+msgid "Close without saving"
+msgstr "不保存并关闭"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "The mission has unsaved changes."
+msgstr "任务有未保存的更改。"
+
+msgid "The {panel} panel"
+msgstr "{panel}面板"
+
+msgid "This screen stopped working. The other screens still work."
+msgstr "此屏幕已停止工作。其他屏幕仍可使用。"
+
+msgid "tiles {drawn} drawn, {loading} loading"
+msgstr "瓦片：已绘制 {drawn}，加载中 {loading}"
+
+msgid "zoom {zoom}"
+msgstr "缩放 {zoom}"
+
+msgid "{fps} FPS"
+msgstr "{fps} FPS"
+
+msgid "{ms} ms per frame. Click: draw all the time, to measure."
+msgstr "每帧 {ms} ms。点击：持续绘制，以便测量。"
+
+msgid "{points} track points"
+msgstr "{points} 个轨迹点"

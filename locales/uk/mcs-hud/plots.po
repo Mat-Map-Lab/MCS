@@ -1,0 +1,227 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1, 2, 3: IMU. Числа — середні за {averageS} s."
+
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1, 2, 3: IMU. Числа — окремі відліки, порівняні так, як це робить перевірка перед армінгом ArduPilot."
+
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "Значення, яке апарат надсилає за назвою (NAMED_VALUE_FLOAT, наприклад, зі скрипту Lua). Введіть його назву точно; ті, що надійшли від моменту під’єднання, є в списку вище"
+
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "ARMING_ACCTHRESH з апарата не прочитано: використано типове значення, {defaultThreshold} m/s²."
+
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s², з апарата."
+
+msgid "Accel"
+msgstr "Аксел."
+
+msgid "Accels consistent"
+msgstr "Акселерометри узгоджені"
+
+msgid "Accels inconsistent"
+msgstr "Акселерометри неузгоджені"
+
+msgid "Accels: nothing to compare"
+msgstr "Акселерометри: немає з чим порівнювати"
+
+msgid "Airspeed, target and throttle"
+msgstr "Повітряна швидкість, ціль і газ"
+
+msgid "Altitude and target"
+msgstr "Висота й ціль"
+
+msgid "ArduPilot check"
+msgstr "Перевірка ArduPilot"
+
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot надсилає значення PID лише для контурів, позначених у «Потік» (GCS_PID_MASK)."
+
+msgid "Battery sag: voltage, current, throttle"
+msgstr "Просідання акумулятора: напруга, струм, газ"
+
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "Між найбільшим і найменшим. ⚠ понад {limit}"
+
+msgid "Choose the values to graph"
+msgstr "Вибрати значення для графіка"
+
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Click a value to add it, again to remove it."
+msgstr "Клацніть значення, щоб додати його, ще раз — щоб прибрати."
+
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nUnticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n\nTicked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n\nMCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "Порівнювати IMU так, як це робить перевірка перед армінгом ArduPilot («Gyros inconsistent», «Accels inconsistent»).\n\nБез позначки (власний підхід MCS, щоб знайти датчик, який дрейфує або показує неправильно): кожна вісь окремо; середнє за 5 s кожного IMU порівнюється із медіанним; ⚠, коли найбільше й найменше розходяться більше ніж на 5 °/s або 0.75 m/s². Усереднення приховує короткі сплески.\n\nЗ позначкою (правило ArduPilot): кожен відлік, без усереднення; кожен IMU порівнюється з основним (IMU 1, якщо він не відмовив) як одна різниця за всіма трьома осями разом; складова Z цієї різниці для акселерометрів ділиться навпіл; межі — 5 °/s для гіроскопів, ARMING_ACCTHRESH (типово 0.75 m/s²) для акселерометрів і втричі більше для IMU 3. Один відлік понад межу — і перевірку не пройдено, і так лишається, доки всі відліки не будуть узгоджені протягом 10 s, тож через поштовх або вібрацію повідомлення показується щонайменше стільки. Після перезавантаження ArduPilot повідомляє про це приблизно стільки ж часу, навіть коли IMU узгоджені.\n\nMCS бачить лише ті відліки, які надсилає апарат (не більше 50 на секунду; збільште частоту повідомлень), а плата перевіряє кожен, тому сплеск, що припав між ними, видно лише у власному лозі плати."
+
+msgid "Differences"
+msgstr "Різниці"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "Найбільше відхилення кожного IMU від основного (IMU {imu}) за останні {seconds} s порівняно з межею ArduPilot, {unit}."
+
+msgid "Find a source…"
+msgstr "Знайти джерело…"
+
+msgid "Gyro"
+msgstr "Гіро"
+
+msgid "Gyros consistent"
+msgstr "Гіроскопи узгоджені"
+
+msgid "Gyros inconsistent"
+msgstr "Гіроскопи неузгоджені"
+
+msgid "Gyros: nothing to compare"
+msgstr "Гіроскопи: немає з чим порівнювати"
+
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}, {difference} від середнього"
+
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}, {difference} від основного"
+
+msgid "Main readouts"
+msgstr "Основні показники"
+
+msgid "Named values"
+msgstr "Іменовані значення"
+
+msgid "Named value…"
+msgstr "Іменоване значення…"
+
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "Значень гіроскопа чи акселерометра від апарата ще не отримано."
+
+msgid "Not connected."
+msgstr "Не під’єднано."
+
+msgid "Not received from the vehicle yet: {names}."
+msgstr "Ще не отримано від апарата: {names}."
+
+msgid "Nothing matches."
+msgstr "Нічого не знайдено."
+
+msgid "Pick the values to graph with + Values, or a set."
+msgstr "Виберіть значення для графіка через «+ Значення» або набір."
+
+msgid "Pitch PID: desired and achieved"
+msgstr "PID тангажа: бажане й досягнуте"
+
+msgid "Pitch PID: terms"
+msgstr "PID тангажа: складові"
+
+msgid "Pitch and demanded pitch"
+msgstr "Тангаж і заданий тангаж"
+
+msgid "Readings"
+msgstr "Показання"
+
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "Показання: що вимірює кожен датчик. Різниці: відхилення кожного відліку від основного IMU, без усереднення"
+
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "Показання: що вимірює кожен датчик. Різниці: наскільки кожен відхиляється від середнього за величиною (якщо їх два — від середини між ними), усереднено за 1 s, що показує дрейф"
+
+msgid "Remove every value from the graph"
+msgstr "Прибрати всі значення з графіка"
+
+msgid "Remove from the graph"
+msgstr "Прибрати з графіка"
+
+msgid "Roll PID: desired and achieved"
+msgstr "PID крену: бажане й досягнуте"
+
+msgid "Roll PID: terms"
+msgstr "PID крену: складові"
+
+msgid "Roll and demanded roll"
+msgstr "Крен і заданий крен"
+
+msgid "Roll, pitch and yaw rates"
+msgstr "Кутові швидкості крену, тангажа й рискання"
+
+msgid "Servo / motor outputs 1-4"
+msgstr "Виходи серво / моторів 1-4"
+
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "Набори…"
+
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "Показати один із цих наборів замість значень, які зараз на графіку"
+
+msgid "Steering PID: desired and achieved"
+msgstr "PID кермування: бажане й досягнуте"
+
+msgid "Steering PID: terms"
+msgstr "PID кермування: складові"
+
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "Апарат повідомляє лише про IMU {only}: немає з чим порівняти."
+
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "Використати"
+
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "Значення"
+
+msgid "Values at {time}"
+msgstr "Значення на {time}"
+
+msgid "Velocity east PID: desired and achieved"
+msgstr "PID швидкості на схід: бажане й досягнуте"
+
+msgid "Velocity east PID: terms"
+msgstr "PID швидкості на схід: складові"
+
+msgid "Velocity north PID: desired and achieved"
+msgstr "PID швидкості на північ: бажане й досягнуте"
+
+msgid "Velocity north PID: terms"
+msgstr "PID швидкості на північ: складові"
+
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "PID вертикального прискорення / швидкості: бажане й досягнуте"
+
+msgid "Vertical accel / speed PID: terms"
+msgstr "PID вертикального прискорення / швидкості: складові"
+
+msgid "Vibration"
+msgstr "Вібрація"
+
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "Коли їх два, лише за цим не можна визначити, який із них хибний."
+
+msgid "Yaw PID: desired and achieved"
+msgstr "PID рискання: бажане й досягнуте"
+
+msgid "Yaw PID: terms"
+msgstr "PID рискання: складові"
+
+msgid "passes {seconds} s after they agree"
+msgstr "буде пройдено через {seconds} s після узгодження"
+
+msgid "spread {spread}"
+msgstr "розкид {spread}"
+
+msgid "spread {spread} (IMU {odd})"
+msgstr "розкид {spread} (IMU {odd})"
+
+msgid "{n} values at most: remove one first."
+msgstr "Не більше {n} значень: спершу приберіть одне."

@@ -1,0 +1,46 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ local changes"
+msgstr "+ alterações locais"
+
+msgid "ArduPilot source:"
+msgstr "Código-fonte do ArduPilot:"
+
+msgid "Built with changes that weren't committed yet"
+msgstr "Compilado com alterações que ainda não tinham commit"
+
+msgid "Bundled simulators"
+msgstr "Simuladores incluídos"
+
+msgid "Created by"
+msgstr "Criado por"
+
+msgid "Cygwin runtime source:"
+msgstr "Fonte do runtime do Cygwin:"
+
+msgid "Ground control station for ArduPilot and PX4 vehicles."
+msgstr "Estação de controle de solo para veículos ArduPilot e PX4."
+
+msgid "License"
+msgstr "Licença"
+
+msgid "Licenses: sitl\\NOTICE.txt in the program folder"
+msgstr "Licenças: sitl\\NOTICE.txt na pasta do programa"
+
+msgid "MCS nightly release"
+msgstr "Versão nightly do MCS"
+
+msgid "MCS v{version} release"
+msgstr "Versão v{version} do MCS"
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "commit {commit}"
+msgstr "commit {commit}"
+
+msgid "· commit unknown"
+msgstr "· commit desconhecido"

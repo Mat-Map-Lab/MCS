@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "Alles"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "Am Anfang"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "Auswahl aufheben (oder auf das Diagramm klicken)"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "Klicken Sie links auf ein Feld, um es auf der linken Achse darzustellen, Rechtsklick für die rechte Achse."
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Klick: dorthin springen · Ziehen: auswählen · Umschalt+Ziehen: verschieben · Mausrad: zoomen · Doppelklick: alles"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Ziehen: auswählen · Umschalt+Ziehen: verschieben · Mausrad: zoomen · Doppelklick: alles"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "Feld"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "Felder"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "Eine Gerade an jedes dargestellte Feld über die Auswahl anpassen (kleinste Quadrate): Min, Max, Mittel, Steigung"
+
+msgid "Fit line"
+msgstr "Gerade anpassen"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "Wie gut die Gerade passt: Bei 1 liegen alle Messwerte darauf"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "Max"
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "Mittel"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "Meldungen"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "Min"
+
+msgid "On the left axis: click for the right"
+msgstr "Auf der linken Achse: Klick für die rechte"
+
+msgid "On the right axis: click for the left"
+msgstr "Auf der rechten Achse: Klick für die linke"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "Messwerte"
+
+msgid "Selection ({selLength})"
+msgstr "Auswahl ({selLength})"
+
+msgid "Show only the stretch selected"
+msgstr "Nur den ausgewählten Abschnitt anzeigen"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "Die Felder des Logs ein- oder ausblenden: Klick stellt eines dar (linke Achse), Rechtsklick auf der rechten Achse"
+
+msgid "Show the whole log"
+msgstr "Das ganze Log anzeigen"
+
+msgid "Show twice as much"
+msgstr "Doppelt so viel anzeigen"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "Steigung (/s)"
+
+msgid "Take it off the graph"
+msgstr "Aus dem Diagramm nehmen"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "Die Missionselemente, wie sie begonnen (.bin) oder erreicht (.ulg, .tlog) wurden, in diesem Diagramm"
+
+msgid "The vehicle's messages on this graph"
+msgstr "Die Meldungen des Fahrzeugs in diesem Diagramm"
+
+msgid "Waypoints ({eventCount})"
+msgstr "Wegpunkte ({eventCount})"
+
+msgid "Which messages this graph shows"
+msgstr "Welche Meldungen dieses Diagramm zeigt"
+
+msgid "Zoom out"
+msgstr "Herauszoomen"
+
+msgid "Zoom to selection"
+msgstr "Auf Auswahl zoomen"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "Max"
+
+msgctxt "average"
+msgid "mean"
+msgstr "Mittel"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "Min"
+
+msgid "no samples"
+msgstr "keine Messwerte"

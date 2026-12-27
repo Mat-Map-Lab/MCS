@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1. Connect to …\n2. Click …"
+msgstr "1. Під’єднатися до …\n2. Клацнути …"
+
+msgid "Bandwidth"
+msgstr "Смуга пропускання"
+
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Close every open message"
+msgstr "Закрити всі відкриті повідомлення"
+
+msgid "Comp {compid}"
+msgstr "Комп. {compid}"
+
+msgid "Copied {n} line"
+msgid_plural "Copied {n} lines"
+msgstr[0] "Скопійовано {n} рядок"
+msgstr[1] "Скопійовано {n} рядки"
+msgstr[2] "Скопійовано {n} рядків"
+
+msgid "Copy report"
+msgstr "Копіювати звіт"
+
+msgid "Could not open the folder"
+msgstr "Не вдалося відкрити папку"
+
+msgctxt "log level"
+msgid "Debug"
+msgstr "Налагодження"
+
+msgid "End of the last run's log, if it crashed (none)"
+msgstr "Кінець журналу минулого запуску, якщо стався збій (немає)"
+
+msgid "End of the last run's log, which crashed"
+msgstr "Кінець журналу минулого запуску, що завершився збоєм"
+
+msgctxt "log level"
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Filter by name or id…"
+msgstr "Фільтр за назвою або id…"
+
+msgid "Filter…"
+msgstr "Фільтр…"
+
+msgid "GCS traffic"
+msgstr "Трафік GCS"
+
+msgid "GitHub opens in your browser: check the report there and submit it."
+msgstr "GitHub відкриється у вашому браузері: перевірте там звіт і надішліть його."
+
+msgid "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+msgstr "GitHub відкриється у вашому браузері; повний звіт — у буфері обміну: вставте його в опис."
+
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "Сховати показані зараз рядки (вони лишаються у файлі журналу)"
+
+msgctxt "message id column"
+msgid "ID"
+msgstr "ID"
+
+msgctxt "log level"
+msgid "Info"
+msgstr "Інформація"
+
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "Останні рядки системного журналу: {REPORT_LINES}"
+
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "Рядків показано / збережено (останні 2000; MCS_LOG=debug — докладніше)"
+
+msgid "Lowest level shown: it and everything more serious"
+msgstr "Найнижчий показуваний рівень: він і все серйозніше"
+
+msgid "MCS (sent)"
+msgstr "MCS (надіслано)"
+
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "Повідомлення наземних станцій: те, що надсилає MCS, і будь-яка інша GCS на каналі зв’язку"
+
+msgid "New issue on {repo}"
+msgstr "Нова проблема в {repo}"
+
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "Повідомлень MAVLink ще немає. Під’єднайтеся до апарата: тут буде перелічено кожен тип повідомлень, які він надсилає, з частотою; клацніть тип, щоб побачити його значення."
+
+msgid "No fields"
+msgstr "Немає полів"
+
+msgid "No lines match."
+msgstr "Немає відповідних рядків."
+
+msgid "No messages match."
+msgstr "Немає відповідних повідомлень."
+
+msgid "Nothing logged yet."
+msgstr "Журнал поки порожній."
+
+msgid "One line: what went wrong"
+msgstr "Один рядок: що пішло не так"
+
+msgid "Open on GitHub"
+msgstr "Відкрити на GitHub"
+
+msgid "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+msgstr "Прочитайте звіт, перш ніж надсилати. MCS вилучає шляхи до файлів, імена користувачів, адреси й логіни з того, що додає сама, але не з того, що пишете ви. Нічого не надсилається, доки ви не надішлете звіт на GitHub."
+
+msgctxt "issue report"
+msgid "Report"
+msgstr "Звіт"
+
+msgid "Report an issue"
+msgstr "Повідомити про проблему"
+
+msgid "Report copied."
+msgstr "Звіт скопійовано."
+
+msgid "Steps to reproduce"
+msgstr "Кроки для відтворення"
+
+msgid "Summary"
+msgstr "Короткий опис"
+
+msgid "System {sysid}"
+msgstr "Система {sysid}"
+
+msgctxt "log level"
+msgid "Trace"
+msgstr "Трасування"
+
+msgctxt "log level"
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "What happened"
+msgstr "Що сталося"
+
+msgid "What you expected, and what MCS did instead"
+msgstr "Чого ви очікували і що натомість зробила MCS"
+
+msgid "Write a summary first"
+msgstr "Спершу напишіть короткий опис"
+
+msgid "{component} (comp {compid})"
+msgstr "{component} (комп. {compid})"
+
+msgid "{count} received · last {age}"
+msgstr "отримано {count} · останнє {age}"
+
+msgid "{hours} h ago"
+msgstr "{hours} h тому"
+
+msgid "{mins} min ago"
+msgstr "{mins} min тому"
+
+msgid "{n} ground station component hidden"
+msgid_plural "{n} ground station components hidden"
+msgstr[0] "приховано {n} компонент наземних станцій"
+msgstr[1] "приховано {n} компоненти наземних станцій"
+msgstr[2] "приховано {n} компонентів наземних станцій"
+
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n} тип"
+msgstr[1] "{n} типи"
+msgstr[2] "{n} типів"

@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "代わりに簡易版を表示しています。"
+
+msgid "A window of its own"
+msgstr "独立したウィンドウ"
+
+msgid "About MCS"
+msgstr "MCSについて"
+
+msgid "Actions (RTL…)"
+msgstr "アクション(RTL…)"
+
+msgid "Asking before MCS closes"
+msgstr "MCSを閉じる前の確認"
+
+msgid "Following the vehicle's parameters"
+msgstr "機体のパラメータの追跡"
+
+msgid "Go to the Actions panel"
+msgstr "アクションパネルに移動します"
+
+msgid "Keeping the mission for the next start"
+msgstr "次回起動用のミッションの保存"
+
+msgid "Keeping the window's layout"
+msgstr "ウィンドウのレイアウトの保存"
+
+msgid "Loading a profile"
+msgstr "プロファイルの読み込み"
+
+msgid "Log playback"
+msgstr "ログ再生"
+
+msgid "NO DATA"
+msgstr "データなし"
+
+msgid "No vehicle"
+msgstr "機体なし"
+
+msgid "Questions about downloads"
+msgstr "ダウンロードに関する確認"
+
+msgid "Questions about missions and files"
+msgstr "ミッションとファイルに関する確認"
+
+msgid "Questions about parameters"
+msgstr "パラメータに関する確認"
+
+msgid "Questions of logic functions"
+msgstr "ロジック機能からの確認"
+
+msgid "Reading and writing missions"
+msgstr "ミッションの読み込みと書き込み"
+
+msgid "Restart MCS to use it again."
+msgstr "再び使うにはMCSを再起動してください。"
+
+msgid "Restart MCS to use them again."
+msgstr "再び使うにはMCSを再起動してください。"
+
+msgid "Save the mission to a file."
+msgstr "ミッションをファイルに保存してください。"
+
+msgid "Short messages like this one"
+msgstr "このような短いメッセージ"
+
+msgid "The HUD's data"
+msgstr "HUDのデータ"
+
+msgid "The colors and units"
+msgstr "色と単位"
+
+msgid "The connection's messages"
+msgstr "接続のメッセージ"
+
+msgid "The debug bar"
+msgstr "デバッグバー"
+
+msgid "The layout of the {screen} screen"
+msgstr "{screen}画面のレイアウト"
+
+msgid "The list of messages"
+msgstr "メッセージの一覧"
+
+msgid "The mission's lines and checks"
+msgstr "ミッションの線とチェック"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "ほかの画面は引き続き使えます。「画面をリセット」で元に戻る場合があります。"
+
+msgid "The other screens still work."
+msgstr "ほかの画面は引き続き使えます。"
+
+msgid "The panels"
+msgstr "パネル"
+
+msgid "The planning keys (undo, delete)"
+msgstr "計画用のキー(元に戻す、削除)"
+
+msgid "The right-click menu of text fields"
+msgstr "テキスト欄の右クリックメニュー"
+
+msgid "The title bar"
+msgstr "タイトルバー"
+
+msgid "The top bar"
+msgstr "トップバー"
+
+msgid "The vehicle's data on screen"
+msgstr "画面上の機体データ"
+
+msgid "The vehicle's mission on the maps"
+msgstr "マップ上の機体のミッション"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "ロジック機能、ジョイスティック、RTK、プラグインのウィンドウ側の処理"
+
+msgid "The work of the VEHICLE pages"
+msgstr "機体ページの処理"
+
+msgid "The {screen} screen"
+msgstr "{screen}画面"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "これらの機能自体は動作を続けます。ジョイスティックからの確認は表示されません。"
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "機体{sysid}: {state}、{mode}"
+
+msgid "What asks first can't be written."
+msgstr "書き込み前に確認が必要なパラメータは、現在書き込めません。"
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "パネルに表示されている機体の情報は古いものです。"
+
+msgid "{name} stopped working and are off."
+msgstr "動作が停止したため、オフになっています: {name}。"
+
+msgid "{name} stopped working and is off."
+msgstr "動作が停止したため、オフになっています: {name}。"

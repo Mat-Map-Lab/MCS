@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(was {first})"
+msgstr "(було {first})"
+
+msgctxt "all parameters"
+msgid "All"
+msgstr "Усі"
+
+msgid "Changed during the log"
+msgstr "Змінено протягом логу"
+
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "Типове"
+
+msgctxt "table column"
+msgid "Description"
+msgstr "Опис"
+
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "Фільтр"
+
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "Назва"
+
+msgid "Not default or changed in flight"
+msgstr "Нетипові або змінені в польоті"
+
+msgid "This log recorded no parameters."
+msgstr "У цьому лозі немає параметрів."
+
+msgctxt "table column"
+msgid "Units"
+msgstr "Одиниці"
+
+msgctxt "table column"
+msgid "Value"
+msgstr "Значення"
+
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} з {totalCount}"

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Feet (ft)"
+msgstr "Pés (ft)"
+
+msgid "Feet per minute (ft/min)"
+msgstr "Pés por minuto (ft/min)"
+
+msgid "Feet per second (ft/s)"
+msgstr "Pés por segundo (ft/s)"
+
+msgid "Kilometers per hour (kph)"
+msgstr "Quilômetros por hora (kph)"
+
+msgid "Knots (kts)"
+msgstr "Nós (kts)"
+
+msgid "Meters (m)"
+msgstr "Metros (m)"
+
+msgid "Meters per second (m/s)"
+msgstr "Metros por segundo (m/s)"
+
+msgid "Miles per hour (mph)"
+msgstr "Milhas por hora (mph)"
+
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "Milhas náuticas (nm, 1852 m)"
+
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "Milhas terrestres (mi, 5280 ft)"

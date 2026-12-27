@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1. Connect to …\n2. Click …"
+msgstr "1. 连接到 …\n2. 点击 …"
+
+msgid "Bandwidth"
+msgstr "带宽"
+
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "清除"
+
+msgid "Close every open message"
+msgstr "关闭所有展开的消息"
+
+msgid "Comp {compid}"
+msgstr "组件 {compid}"
+
+msgid "Copied {n} line"
+msgid_plural "Copied {n} lines"
+msgstr[0] "已复制 {n} 行"
+
+msgid "Copy report"
+msgstr "复制报告"
+
+msgid "Could not open the folder"
+msgstr "无法打开文件夹"
+
+msgctxt "log level"
+msgid "Debug"
+msgstr "调试"
+
+msgid "End of the last run's log, if it crashed (none)"
+msgstr "上次运行崩溃时的日志末尾（无）"
+
+msgid "End of the last run's log, which crashed"
+msgstr "上次运行（已崩溃）的日志末尾"
+
+msgctxt "log level"
+msgid "Error"
+msgstr "错误"
+
+msgid "Filter by name or id…"
+msgstr "按名称或 ID 筛选…"
+
+msgid "Filter…"
+msgstr "筛选…"
+
+msgid "GCS traffic"
+msgstr "GCS 流量"
+
+msgid "GitHub opens in your browser: check the report there and submit it."
+msgstr "GitHub 将在浏览器中打开：请在那里检查报告并提交。"
+
+msgid "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+msgstr "GitHub 将在浏览器中打开；完整报告已在剪贴板中：请粘贴到说明中。"
+
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "隐藏当前显示的行（它们仍保留在日志文件中）"
+
+msgctxt "message id column"
+msgid "ID"
+msgstr "ID"
+
+msgctxt "log level"
+msgid "Info"
+msgstr "信息"
+
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "最后 {REPORT_LINES} 行系统日志"
+
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "显示 / 保留的行数（最近 2000 行；设置 MCS_LOG=debug 可获得更多细节）"
+
+msgid "Lowest level shown: it and everything more serious"
+msgstr "显示的最低级别：该级别及所有更严重的级别"
+
+msgid "MCS (sent)"
+msgstr "MCS（已发送）"
+
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "来自地面站的消息：MCS 发送的内容，以及链路上其他 GCS 的消息"
+
+msgid "New issue on {repo}"
+msgstr "在 {repo} 上新建 issue"
+
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "尚无 MAVLink 消息。连接载具后，它发送的每种消息类型及其速率都会列在这里；点击一项可查看其数值。"
+
+msgid "No fields"
+msgstr "无字段"
+
+msgid "No lines match."
+msgstr "没有匹配的行。"
+
+msgid "No messages match."
+msgstr "没有匹配的消息。"
+
+msgid "Nothing logged yet."
+msgstr "尚无日志记录。"
+
+msgid "One line: what went wrong"
+msgstr "一句话：出了什么问题"
+
+msgid "Open on GitHub"
+msgstr "在 GitHub 上打开"
+
+msgid "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+msgstr "发送前请先阅读报告。MCS 会从自己添加的内容中去除文件路径、用户名、地址和登录信息，但不会处理你填写的内容。在你于 GitHub 上提交之前，不会发送任何内容。"
+
+msgctxt "issue report"
+msgid "Report"
+msgstr "报告"
+
+msgid "Report an issue"
+msgstr "报告问题"
+
+msgid "Report copied."
+msgstr "报告已复制。"
+
+msgid "Steps to reproduce"
+msgstr "重现步骤"
+
+msgid "Summary"
+msgstr "摘要"
+
+msgid "System {sysid}"
+msgstr "系统 {sysid}"
+
+msgctxt "log level"
+msgid "Trace"
+msgstr "跟踪"
+
+msgctxt "log level"
+msgid "Warning"
+msgstr "警告"
+
+msgid "What happened"
+msgstr "发生了什么"
+
+msgid "What you expected, and what MCS did instead"
+msgstr "你期望的结果，以及 MCS 实际的行为"
+
+msgid "Write a summary first"
+msgstr "请先填写摘要"
+
+msgid "{component} (comp {compid})"
+msgstr "{component}（组件 {compid}）"
+
+msgid "{count} received · last {age}"
+msgstr "已接收 {count} · 最近 {age}"
+
+msgid "{hours} h ago"
+msgstr "{hours} 小时前"
+
+msgid "{mins} min ago"
+msgstr "{mins} 分钟前"
+
+msgid "{n} ground station component hidden"
+msgid_plural "{n} ground station components hidden"
+msgstr[0] "已隐藏 {n} 个地面站组件"
+
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n} 种类型"

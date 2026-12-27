@@ -1,0 +1,354 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(network)"
+msgstr "(мережевий)"
+
+msgid "(none)"
+msgstr "(немає)"
+
+msgid "95% within"
+msgstr "95% у межах"
+
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "TCP-сервер, що передає RTCM 3 (база в мережі, інша програма)."
+
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "Точність ({accuracyUnit})"
+
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "Усі"
+
+msgid "Ask the caster for its source table"
+msgstr "Запитати в кастера його таблицю джерел"
+
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "Запит…"
+
+msgid "Base GPS (serial)"
+msgstr "Базовий GPS (послідовний порт)"
+
+msgid "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}"
+msgstr "Фіксація бази: супутників {satellites}, горизонтальна точність ±{accuracy}"
+
+msgid "Caster"
+msgstr "Кастер"
+
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Connect"
+msgstr "Під’єднати"
+
+msgid "Connect the base GPS first"
+msgstr "Спершу під’єднайте базовий GPS"
+
+msgid "Connect the base GPS to survey in."
+msgstr "Під’єднайте базовий GPS, щоб виконати survey-in."
+
+msgid "Connected to {source}"
+msgstr "Під’єднано до {source}"
+
+msgid "Connecting to {source}…"
+msgstr "Під’єднання до {source}…"
+
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "Поправки для RTK GPS на апараті, що надсилаються каналом зв’язку з апаратом (GPS_RTCM_DATA). Вони надходять від базового GPS, під’єднаного до цього ПК, від NTRIP-кастера в інтернеті або від іншої програми через TCP чи UDP. Апарату спершу потрібна 3D-фіксація; тоді він переходить у RTK Float і RTK Fixed."
+
+msgid "Couldn't connect: {error}"
+msgstr "Не вдалося під’єднатися: {error}"
+
+msgid "Couldn't disconnect: {error}"
+msgstr "Не вдалося від’єднатися: {error}"
+
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "Не вдалося отримати точки монтування: {error}"
+
+msgid "Couldn't set the base: {error}"
+msgstr "Не вдалося налаштувати базу: {error}"
+
+msgid "Couldn't start the survey-in: {error}"
+msgstr "Не вдалося почати survey-in: {error}"
+
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "Кількість"
+
+msgid "Country"
+msgstr "Країна"
+
+msgid "Disconnect to change the source"
+msgstr "Від’єднайтеся, щоб змінити джерело"
+
+msgid "Distance"
+msgstr "Відстань"
+
+msgid "Every position of the last minute"
+msgid_plural "Every position of the last {n} minutes"
+msgstr[0] "Усі позиції за останню {n} хвилину"
+msgstr[1] "Усі позиції за останні {n} хвилини"
+msgstr[2] "Усі позиції за останні {n} хвилин"
+
+msgid "Field name"
+msgstr "Назва поля"
+
+msgid "Fix type, satellites: last minute"
+msgid_plural "Fix type, satellites: last {n} minutes"
+msgstr[0] "Тип фіксації, супутники: остання {n} хвилина"
+msgstr[1] "Тип фіксації, супутники: останні {n} хвилини"
+msgstr[2] "Тип фіксації, супутники: останні {n} хвилин"
+
+msgid "Fixed base at {position}"
+msgstr "Фіксована база в {position}"
+
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "Формат"
+
+msgid "Half within"
+msgstr "Половина в межах"
+
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "База отримує команду надсилати поправки RTCM 3 (позиція бази, MSM4 для GPS, GLONASS, Galileo й BeiDou) і перебіг survey-in, після чого survey-in починається. Вимкнено: база надсилає те, на що її налаштовано."
+
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "Останнє"
+
+msgid "List mountpoints"
+msgstr "Список точок монтування"
+
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "Зробити базу нерухомою станцією тут: поправки починаються одразу"
+
+msgid "Message"
+msgstr "Повідомлення"
+
+msgid "Mount"
+msgstr "Точка монт."
+
+msgid "Mountpoint"
+msgstr "Точка монтування"
+
+msgid "NTRIP caster"
+msgstr "NTRIP-кастер"
+
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "Потрібно для мережевих потоків (віртуальна референцна станція, найближча база): без цього вони нічого не надсилають. Тоді кастер знає, де апарат. Надсилається кожні 10 s."
+
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "Потребує позиції апарата (мережевий потік)"
+
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "Немає фіксації"
+
+msgid "No fixes from the base yet."
+msgstr "Від бази ще немає фіксацій."
+
+msgid "No survey-in reported yet."
+msgstr "Про survey-in ще не повідомлено."
+
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "Ще немає: виконайте survey-in, потім «Зберегти позицію». Використовуйте збережену позицію, лише коли антена бази стоїть точно в тому місці."
+
+msgid "Not connected"
+msgstr "Не під’єднано"
+
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "Не надсилається на апарат («Надсилати поправки на апарат» вимкнено)"
+
+msgid "Not surveying"
+msgstr "Survey-in не виконується"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Paste"
+msgstr "Вставити"
+
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "Позиція"
+
+msgid "Position is valid"
+msgstr "Позиція дійсна"
+
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3, надіслані на цей порт."
+
+msgid "Restart it?"
+msgstr "Перезапустити?"
+
+msgid "Restart survey-in"
+msgstr "Перезапустити survey-in"
+
+msgid "Satellites"
+msgstr "Супутники"
+
+msgid "Save position"
+msgstr "Зберегти позицію"
+
+msgid "Saved base positions"
+msgstr "Збережені позиції бази"
+
+msgid "Send corrections to the vehicle"
+msgstr "Надсилати поправки на апарат"
+
+msgid "Send the vehicle's position to the caster"
+msgstr "Надсилати позицію апарата кастеру"
+
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "Налаштовувати базу u-blox (M8P, F9P) під час під’єднання"
+
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "Джерело"
+
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "Почати графіки заново (наприклад, після переміщення апарата)"
+
+msgid "Start the survey-in again with these limits"
+msgstr "Почати survey-in знову з цими межами"
+
+msgid "Starting the survey-in…"
+msgstr "Запуск survey-in…"
+
+msgid "Survey-in"
+msgstr "Survey-in"
+
+msgid "Surveying in…"
+msgstr "Виконується survey-in…"
+
+msgid "Systems"
+msgstr "Системи"
+
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "База усереднює свою позицію, доки не досягне заданої точності й не мине заданий час; тоді починаються поправки. u-blox рекомендує 5 m або менше; зазвичай беруть 2 m і 60 s. Коли виконано обидві умови, база припиняє усереднення й зберігає цю позицію: щоб отримати кращу, зменште значення точності або збільште час і перезапустіть. Збережіть позицію, щоб знову використати її на цьому місці без очікування."
+
+msgid "The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+msgid_plural "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)."
+msgstr[0] "База відхилила {n} налаштування: деяких повідомлень у неї може не бути (M8P не має Galileo)."
+msgstr[1] "База відхилила {n} налаштування: деяких повідомлень у неї може не бути (M8P не має Galileo)."
+msgstr[2] "База відхилила {n} налаштувань: деяких повідомлень у неї може не бути (M8P не має Galileo)."
+
+msgid "The caster listed no streams"
+msgstr "Кастер не повернув жодного потоку"
+
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "Кастер чекає на позицію апарата: її ще немає (під’єднайте апарат; йому потрібна GPS-фіксація)."
+
+msgid "The positions since the fix type last changed"
+msgstr "Позиції після останньої зміни типу фіксації"
+
+msgid "The survey-in didn't start: {error}"
+msgstr "Survey-in не почався: {error}"
+
+msgid "This fix"
+msgstr "Ця фіксація"
+
+msgid "Time (s)"
+msgstr "Час (s)"
+
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "Використати"
+
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "Використати"
+
+msgid "Use it?"
+msgstr "Використати?"
+
+msgctxt "label: user name"
+msgid "User"
+msgstr "Користувач"
+
+msgid "Vehicle GPS"
+msgstr "GPS апарата"
+
+msgid "Waiting for a position…"
+msgstr "Очікування позиції…"
+
+msgid "What"
+msgstr "Що"
+
+msgid "Where"
+msgstr "Де"
+
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://користувач:пароль@кастер:2101/MOUNT (заповнює поля)"
+
+msgid "last: {ago}"
+msgstr "останнє: {ago}"
+
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "зараз"
+
+msgid "{error}: trying again…"
+msgstr "{error}: нова спроба…"
+
+msgid "{min} min {sec} s ago"
+msgstr "{min} min {sec} s тому"
+
+msgid "{n} damaged"
+msgid_plural "{n} damaged"
+msgstr[0] "{n} пошкоджене"
+msgstr[1] "{n} пошкоджені"
+msgstr[2] "{n} пошкоджених"
+
+msgid "{n} not sent"
+msgid_plural "{n} not sent"
+msgstr[0] "{n} не надіслано"
+msgstr[1] "{n} не надіслано"
+msgstr[2] "{n} не надіслано"
+
+msgid "{n} observation"
+msgid_plural "{n} observations"
+msgstr[0] "{n} спостереження"
+msgstr[1] "{n} спостереження"
+msgstr[2] "{n} спостережень"
+
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} позиція"
+msgstr[1] "{n} позиції"
+msgstr[2] "{n} позицій"
+
+msgid "{n} sent to the vehicle"
+msgid_plural "{n} sent to the vehicle"
+msgstr[0] "{n} надіслано на апарат"
+msgstr[1] "{n} надіслано на апарат"
+msgstr[2] "{n} надіслано на апарат"
+
+msgid "{n} too long"
+msgid_plural "{n} too long"
+msgstr[0] "{n} задовге"
+msgstr[1] "{n} задовгі"
+msgstr[2] "{n} задовгих"
+
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (еліпсоїд) · ±{accuracy}"
+
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "Супутники: {sats}, HDOP {hdop}"
+
+msgid "{state} · {secs} s · {observations}"
+msgstr "{state} · {secs} s · {observations}"
+
+msgid "−{minutes} min"
+msgstr "−{minutes} min"

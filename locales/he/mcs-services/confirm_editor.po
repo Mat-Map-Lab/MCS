@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "הכול לברירות המחדל"
+
+msgid "Allow while armed"
+msgstr "אפשר כשחמוש"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "אפשר כשחמוש: כשאינו מסומן, הלחצן פועל רק כשהכלי לא חמוש"
+
+msgid "Ask only while armed"
+msgstr "בקשת אישור רק כשחמוש"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "בקשת אישור רק כשחמוש: כשמסומן, הלחצן מבקש אישור רק כשכלי חמוש, ופועל בלחיצה הראשונה כשהכלי לא חמוש"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "מבקש אישור רק כשהוא שולח משהו לכלי"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "חזרה לברירת המחדל: {defaultMode}"
+
+msgid "Button"
+msgstr "לחצן"
+
+msgid "Confirmation"
+msgstr "אישור"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "כל לחצני MCS חוזרים לברירת המחדל (הלחצנים והמתגים שלך שומרים על שלהם)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "החזקה"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "איך כל לחצן מסוכן מבקש אישור לפני שהוא פועל. *לחץ פעמיים*: לחיצה, ואז לחיצה נוספת בתוך 3 s. *לחץ והחזק*: לחיצה, ואז לחיצה והחזקה למשך הזמן שנקבע; שחרור מוקדם מבטל, כך שלחיצה כפולה או לחצן עכבר תקול לא יכולים להפעיל אותו. *חלון אישור*: חלון שואל אישור או ביטול. *ללא אישור*: פועל בלחיצה הראשונה. *אפשר כשחמוש*: לחצנים לא מסומנים עובדים רק כשהכלי אינו חמוש. *בקשת אישור רק כשחמוש* (התנתק): כשמסומן, הוא פועל בלחיצה הראשונה כשהכלי אינו חמוש. הלחצנים והמתגים שלך (הגדרות › לחצנים ומתגים) נמצאים בסוף; ההגדרה שלהם נשמרת איתם."
+
+msgid "How long to hold"
+msgstr "משך ההחזקה"
+
+msgid "No safety check"
+msgstr "ללא בדיקת בטיחות"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "עדיין לא שולח דבר לכלי, לכן אינו מבקש אישור"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "הלחצן כפי שהוא נראה ב-MCS: נסה כאן את האישור שלו (הוא לא עושה דבר)"
+
+msgid "Try it"
+msgstr "נסה"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "נסה את האישור הזה (לא עושה דבר)"
+
+msgid "Turn on?"
+msgstr "להפעיל?"
+
+msgid "Your buttons & switches"
+msgstr "הלחצנים והמתגים שלך"
+
+msgid "{name} (switch)"
+msgstr "{name} (מתג)"
+
+msgid "{name}?"
+msgstr "{name}?"

@@ -1,0 +1,118 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "AOA-Anzeige: blaue / grüne / gelbe / rote Zonen (Winkel unten unter „Anstellwinkel-Anzeige“ einstellbar); wird angezeigt, wenn das Fahrzeug AOA sendet"
+
+msgid "AS and GS readouts"
+msgstr "AS- und GS-Anzeige"
+
+msgid "Air / ground speed"
+msgstr "Airspeed / Groundspeed"
+
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "Airspeed (Flugzeuge) oder Groundspeed. Welche Airspeed (die des Autopiloten, wie gemeldet oder synthetisch), die Airspeed-Farben am inneren Rand und der Zielmarker am äußeren Rand werden unter „Geschwindigkeitsskala“ eingestellt. Nach einem gedimmten Wert fliegt der Autopilot nicht"
+
+msgid "Airspeed source"
+msgstr "Airspeed-Quelle"
+
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "Höhe über Home, über dem Meeresspiegel (MSL) oder über Gelände (AGL), wie unter „Höhenskala“ gewählt; grüner Balken am äußeren Rand = die Höhe, die der Autopilot anfliegt (Stil unter „Höhenskala“)"
+
+msgid "Angle of attack"
+msgstr "Anstellwinkel"
+
+msgid "Armed state"
+msgstr "Scharf-Zustand"
+
+msgid "Bank angle arc with a fixed pointer"
+msgstr "Querneigungsbogen mit festem Zeiger"
+
+msgid "Battery"
+msgstr "Akku"
+
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "Akkusymbol, Spannung, Strom und Restladung in %"
+
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "Großer Text ENTSCHÄRFT, solange entschärft; SCHARF für 5 s nach dem Scharfschalten"
+
+msgid "Climb rate bar"
+msgstr "Steigratenbalken"
+
+msgid "Clock"
+msgstr "Uhr"
+
+msgid "Compass heading along the top"
+msgstr "Kompass-Steuerkurs am oberen Rand"
+
+msgid "Current mode name"
+msgstr "Name des aktuellen Modus"
+
+msgid "Distance to the current waypoint > its number"
+msgstr "Entfernung zum aktuellen Wegpunkt > dessen Nummer"
+
+msgid "Estimator health (worst variance); click for details"
+msgstr "Zustand des Schätzers (schlechteste Varianz); für Details klicken"
+
+msgid "Flight mode"
+msgstr "Flugmodus"
+
+msgid "Flight path marker"
+msgstr "Flugwegmarker"
+
+msgid "GPS status"
+msgstr "GPS-Status"
+
+msgid "Heading tape"
+msgstr "Steuerkursskala"
+
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "Neueste Meldung des Fahrzeugs, für einige Sekunden"
+
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "Verbindungsqualität in %, dazu Funk-RSSI (lokal/fern), wenn ein Telemetriefunkmodul sie meldet"
+
+msgid "Local time; while a log plays, the time in the log"
+msgstr "Ortszeit; während der Log-Wiedergabe die Zeit im Log"
+
+msgid "Ready / Not Ready to Arm"
+msgstr "Bereit / Nicht bereit zum Scharfschalten"
+
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "Roter Kasten ohne 3D-Fix, sonst Fix-Typ und Satelliten"
+
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "Roter Kreis mit Flügeln dort, wohin das Fahrzeug tatsächlich fliegt (Abdrift und Steigwinkel), am Horizont ausgerichtet; halten Sie ihn in der Mitte. Unter 1 m/s ausgeblendet"
+
+msgid "Roll indicator"
+msgstr "Roll-Anzeige"
+
+msgid "Status message"
+msgstr "Statusmeldung"
+
+msgid "Telemetry link"
+msgstr "Telemetrieverbindung"
+
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "Text aktiver Logikfunktionen (EINSTELLUNGEN > Logikfunktionen), von oben im Kasten gestapelt"
+
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "Vertikalgeschwindigkeit, Vollausschlag ±5 m/s"
+
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "Vibrationspegel (Schwellen 30 / 60 m/s²); für Details klicken"
+
+msgid "Waypoint"
+msgstr "Wegpunkt"
+
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "Was der Geschwindigkeits- / Höhenregler (TECS) von ArduPlane als Airspeed verwendet: AIR = der Airspeed-Sensor, SYN = synthetisch (Groundspeed minus Wind, TECS_SYNAIRSPEED; gelb, wenn ein eingebauter Sensor nicht verwendet wird), NO SRC = keine (Gas aus THR_CRUISE). Welche Airspeed die Geschwindigkeitsskala zeigt, wird unter „Geschwindigkeitsskala“ eingestellt. Bei anderen Fahrzeugen ausgeblendet"
+
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "Im entschärften Zustand: rotes „Nicht bereit zum Scharfschalten“, solange Pre-Arm-Prüfungen fehlschlagen, grünes „Bereit zum Scharfschalten“, sobald sie bestanden sind; im scharfen Zustand ausgeblendet. Für die Gründe klicken"
+
+msgid "Your own text and value"
+msgstr "Ihr eigener Text und Wert"

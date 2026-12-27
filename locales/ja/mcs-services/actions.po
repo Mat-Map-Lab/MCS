@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "「{name}」が邪魔になっています。先に移動または削除してください。"
+
+msgid "(current)"
+msgstr "(現在)"
+
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(ほかのプリセットでチェックされていないすべての機体の種類)"
+
+msgid "(grid locked)"
+msgstr "(グリッドはロック中)"
+
+msgid "(on the grid: click to select it)"
+msgstr "(グリッド上: クリックで選択)"
+
+msgid "(unnamed)"
+msgstr "(名前なし)"
+
+msgid "+ New preset"
+msgstr "+ 新規プリセット"
+
+msgid "A button or switch made on SETTINGS > Buttons & Switches"
+msgstr "「設定 > ボタンとスイッチ」で作成したボタンまたはスイッチ"
+
+msgid "A new preset, starting as a copy of this one"
+msgstr "新しいプリセット(現在のプリセットのコピーから始めます)"
+
+msgid "A section heading (its text, optionally the current mode / mission item)"
+msgstr "区画の見出し(文字と、必要に応じて現在のモード / ミッション項目)"
+
+msgid "ARMED / DISARMED"
+msgstr "アーム中 / ディスアーム中"
+
+msgid "Above mean sea level"
+msgstr "平均海面からの高さ"
+
+msgid "Above the ground below (needs terrain data on the vehicle)"
+msgstr "直下の地面からの高さ(機体に地形データが必要)"
+
+msgid "Above the home position"
+msgstr "ホーム位置からの高さ"
+
+msgid "Airspeed"
+msgstr "対気速度"
+
+msgid "Already at the first item"
+msgstr "すでに最初の項目です"
+
+msgid "Already at the last item"
+msgstr "すでに最後の項目です"
+
+msgid "Also show"
+msgstr "追加表示"
+
+msgid "Altitude"
+msgstr "高度"
+
+msgid "Always this mode: {firmware}"
+msgstr "常にこのモード: {firmware}"
+
+msgid "ArduPlane only changes speed in Auto or Guided; in other modes it refuses"
+msgstr "ArduPlaneが速度を変更できるのはAutoまたはGuidedだけです。ほかのモードでは拒否します"
+
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "アーム"
+
+msgid "Arm / Disarm"
+msgstr "アーム / ディスアーム"
+
+msgid "Arm, or Disarm when armed"
+msgstr "アーム(アーム中はディスアーム)"
+
+msgid "Armed indicator"
+msgstr "アーム状態の表示"
+
+msgctxt "Actions tab button group"
+msgid "Arming"
+msgstr "アーム"
+
+msgid "Back to mission item 1 (asks first)"
+msgstr "ミッション項目1に戻ります(先に確認します)"
+
+msgid "Back to the previous mission item"
+msgstr "前のミッション項目に戻ります"
+
+msgctxt "kind of vehicle"
+msgid "Boat"
+msgstr "ボート"
+
+msgid "Button bank"
+msgstr "ボタン一覧"
+
+msgid "Buttons shown"
+msgstr "表示するボタン"
+
+msgid "By vehicle type"
+msgstr "機体の種類別"
+
+msgid "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"
+msgstr "アーム前チェックを省略 / 飛行中にディスアーム(「アーム / ディスアーム」で使用)"
+
+msgid "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care."
+msgstr "次のアーム / ディスアームに限り、アーム前チェックを省略 / 飛行中にディスアームします(送信するとチェックは外れます)。注意して使ってください。"
+
+msgid "Change Altitude"
+msgstr "高度変更"
+
+msgid "Change Speed"
+msgstr "速度変更"
+
+msgid "Choose an action…"
+msgstr "アクションを選択…"
+
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "タイルをクリックすると、オプションの選択や削除ができます。追加するには、一覧からボタンをドラッグします(またはダブルクリックすると最初の空き位置に入ります)。"
+
+msgid "Confirm?"
+msgstr "確認しますか?"
+
+msgid "Confirmations"
+msgstr "確認方法"
+
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Current flight mode"
+msgstr "現在のフライトモード"
+
+msgid "Current mode"
+msgstr "現在のモード"
+
+msgid "Current mode: {modeName}"
+msgstr "現在のモード: {modeName}"
+
+msgid "Current: {current}"
+msgstr "現在: {current}"
+
+msgid "Default grid"
+msgstr "デフォルトのグリッド"
+
+msgid "Delete preset"
+msgstr "プリセットを削除"
+
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "{name}を削除します。対象の機体の種類は{mainName}に戻ります"
+
+msgid "Deleted button"
+msgstr "削除されたボタン"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ディスアーム"
+
+msgid "Do Action"
+msgstr "アクション実行"
+
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "グリッドにドラッグするか、ダブルクリックして追加します"
+
+msgid "Drag to change the size"
+msgstr "ドラッグでサイズ変更"
+
+msgid "Drop to remove it from the grid"
+msgstr "ここにドロップするとグリッドから削除します"
+
+msgid "Every button is on the grid."
+msgstr "すべてのボタンがグリッドにあります。"
+
+msgid "Every mode of the vehicle"
+msgstr "機体のすべてのモード"
+
+msgid "Execute"
+msgstr "実行"
+
+msgid "Execute Next WP"
+msgstr "次のWPを実行"
+
+msgid "Execute Next WP ▶"
+msgstr "次のWPを実行 ▶"
+
+msgid "Execute Previous WP"
+msgstr "前のWPを実行"
+
+msgid "Fixed wing"
+msgstr "固定翼"
+
+msgctxt "Actions tab button group"
+msgid "Flight mode"
+msgstr "フライトモード"
+
+msgctxt "checkbox: force arm / disarm"
+msgid "Force"
+msgstr "強制"
+
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "すべてのプリセットを固定します。ロックを解除するまで、タイルの移動、サイズ変更、追加、削除、プリセットの変更はできません"
+
+msgid "Go to {target}"
+msgstr "{target}へ進む"
+
+msgctxt "a section heading on the Actions tab"
+msgid "Heading"
+msgstr "見出し"
+
+msgid "Heading: {heading}"
+msgstr "見出し: {heading}"
+
+msgid "Helicopter"
+msgstr "ヘリコプター"
+
+msgid "Hide used"
+msgstr "使用中を隠す"
+
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "このタブの危険なボタンが実行前に確認する方法です。確認を行うMCSの全ボタンは「設定 › 確認方法」にあります。"
+
+msgid "Its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "このボタン / スイッチは削除されています(設定 > ボタンとスイッチ)"
+
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "色は機体の状態を示すため、変更できません。"
+
+msgctxt "Actions tab button group"
+msgid "Joystick"
+msgstr "ジョイスティック"
+
+msgid "Joystick Off"
+msgstr "ジョイスティックオフ"
+
+msgid "Joystick On"
+msgstr "ジョイスティックオン"
+
+msgid "Joystick On / Off"
+msgstr "ジョイスティックオン / オフ"
+
+msgctxt "Actions tab button group"
+msgid "Layout"
+msgstr "レイアウト"
+
+msgid "Leave out the buttons already on the grid"
+msgstr "すでにグリッドにあるボタンを表示しません"
+
+msgid "Lock grid"
+msgstr "グリッドをロック"
+
+msgid "Loiter Radius"
+msgstr "旋回半径"
+
+msgid "Loiter radius"
+msgstr "旋回半径"
+
+msgctxt "altitude frame: mean sea level"
+msgid "MSL"
+msgstr "MSL"
+
+msgctxt "the main Actions tab preset"
+msgid "Main"
+msgstr "メイン"
+
+msgid "Make servos live?"
+msgstr "サーボを有効にしますか?"
+
+msgid "Make the selected item the current one (the vehicle goes to it in AUTO)"
+msgstr "選択した項目を現在の項目にします(AUTOなら機体はそこへ向かいます)"
+
+msgid "Make {firstItem} the current item (the vehicle goes there in AUTO)"
+msgstr "{firstItem}を現在の項目にします(AUTOなら機体はそこへ向かいます)"
+
+msgctxt "Actions tab button group"
+msgid "Mission"
+msgstr "ミッション"
+
+msgid "Mission item + Execute"
+msgstr "ミッション項目 + 実行"
+
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "モード"
+
+msgid "Mode button"
+msgstr "モードボタン"
+
+msgid "Mode list + Set Mode"
+msgstr "モード一覧 + モード設定"
+
+msgid "Multicopter"
+msgstr "マルチコプター"
+
+msgid "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+msgstr "機体のパラメータが必要です(飛行機ではWP_LOITER_RAD)"
+
+msgid "New target altitude; where the vehicle is going stays the same"
+msgstr "新しい目標高度です。機体の行き先は変わりません"
+
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "空いたセルがありません。行か列を追加するか、タイルを削除してください。"
+
+msgid "No mission on the vehicle"
+msgstr "機体にミッションがありません"
+
+msgid "No mission read from the vehicle"
+msgstr "機体からミッションを読み込んでいません"
+
+msgid "No safety switch"
+msgstr "セーフティスイッチなし"
+
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "なし"
+
+msgid "Now on {mainName}"
+msgstr "現在は{mainName}で使用中"
+
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "現在は{ownerName}で使用中: チェックするとここに移ります"
+
+msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
+msgstr "フライトモード1つ(機体の種類ごとのクイックモード、または固定モード)"
+
+msgid "Pick a mission item and make it the current one"
+msgstr "ミッション項目を選んで現在の項目にします"
+
+msgid "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"
+msgstr "用意されたコマンド(キャリブレーション、ミッション開始、バッテリーのリセットなど)を選んで送信します"
+
+msgid "Pick an action to send to the vehicle"
+msgstr "機体に送信するアクションを選びます"
+
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "飛行機"
+
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "プリセット"
+
+msgid "Quick mode (follows the vehicle type)"
+msgstr "クイックモード(機体の種類に従う)"
+
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "クイックモードのボタンは、機体の種類ごとによく使うモードを表示します(Plane: Auto、Loiter、RTL…、Copter: Auto、Loiter、RTL、AltHold…)。機体にそのモードがない場合、セルは空になります。常に同じモードのボタンにするには、クイックモードのボタンを追加し、オプションでモードを選びます。"
+
+msgid "Quick mode {n}"
+msgstr "クイックモード{n}"
+
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "クイック{n}({plane} / {copter})"
+
+msgid "Reboot Vehicle"
+msgstr "機体を再起動"
+
+msgid "Reboot now?"
+msgstr "今すぐ再起動しますか?"
+
+msgctxt "altitude frame"
+msgid "Relative"
+msgstr "相対"
+
+msgid "Remove it?"
+msgstr "削除しますか?"
+
+msgid "Remove tile"
+msgstr "タイルを削除"
+
+msgid "Replace this preset's grid with the built-in one"
+msgstr "このプリセットのグリッドを組み込みのものに置き換えます"
+
+msgid "Replace with the default?"
+msgstr "デフォルトに置き換えますか?"
+
+msgid "Restart Mission"
+msgstr "ミッションを最初から"
+
+msgid "Restart from 1?"
+msgstr "1からやり直しますか?"
+
+msgid "Restart the autopilot (it refuses while armed)"
+msgstr "オートパイロットを再起動します(アーム中は拒否されます)"
+
+msgid "Restart the autopilot (the link drops for a few seconds). It refuses while armed."
+msgstr "オートパイロットを再起動します(リンクが数秒切れます)。アーム中は拒否されます。"
+
+msgctxt "kind of vehicle"
+msgid "Rover"
+msgstr "ローバー"
+
+msgid "Safe the servos?"
+msgstr "サーボを無効にしますか?"
+
+msgid "Safety switch"
+msgstr "セーフティスイッチ"
+
+msgid "Servos Active"
+msgstr "サーボ有効"
+
+msgid "Servos Safed"
+msgstr "サーボ無効"
+
+msgid "Servos Safed / Servos Active"
+msgstr "サーボ無効 / サーボ有効"
+
+msgid "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+msgstr "サーボとモーターは有効です(セーフティスイッチOFF)。クリックして確認すると無効になります(セーフティON)。"
+
+msgid "Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+msgstr "サーボとモーターは無効です(セーフティスイッチON)。確認すると有効になります(セーフティOFF)。"
+
+msgid "Set Loiter Radius"
+msgstr "旋回半径を設定"
+
+msgid "Set Mode"
+msgstr "モード設定"
+
+msgid "Sets {name}"
+msgstr "{name}を設定します"
+
+msgid "Sets {name} (whole meters)"
+msgstr "{name}を設定します(メートル単位の整数)"
+
+msgid "Sets {name} (whole meters); anticlockwise kept"
+msgstr "{name}を設定します(メートル単位の整数)。反時計回りは維持されます"
+
+msgid "Sets {name}; anticlockwise kept"
+msgstr "{name}を設定します。反時計回りは維持されます"
+
+msgid "Shows the flight mode"
+msgstr "フライトモードを表示します"
+
+msgid "Skip ahead to the next mission item"
+msgstr "次のミッション項目へ進みます"
+
+msgctxt "Actions tab button group"
+msgid "Speed, altitude & loiter"
+msgstr "速度、高度、旋回"
+
+msgid "Speed, altitude & loiter radius"
+msgstr "速度、高度、旋回半径"
+
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Target airspeed"
+msgstr "目標対気速度"
+
+msgid "Target airspeed / ground speed"
+msgstr "目標対気速度 / 対地速度"
+
+msgid "Target altitude, with its frame"
+msgstr "目標高度とその基準"
+
+msgid "Target ground speed"
+msgstr "目標対地速度"
+
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "地形"
+
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "文字"
+
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+msgstr "アクションタブはタイルのグリッドで、配置はここでのみ変更します。プリセットごとに独立したグリッドがあり、チェックした機体の種類に自動で使われます。それ以外の種類には{mainName}が使われます。変更は表示中のプリセットにすぐ反映されます。追加するには一覧のボタンを空いたセルにドラッグし、タイルをドラッグして移動、角をドラッグすると複数セルに広げられます。置けるのは空いたセルだけです。タイルを一覧に戻すと削除されます。タブではグリッドが常にパネルに収まり、タイルと文字も合わせて小さくなるため、スクロールバーは出ません。"
+
+msgid "The current flight mode"
+msgstr "現在のフライトモード"
+
+msgid "The current mission item"
+msgstr "現在のミッション項目"
+
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "グリッドはロックされています。変更するには「グリッドをロック」のチェックを外してください。"
+
+msgid "The preset made for the type of the vehicle selected"
+msgstr "選択中の機体の種類用に作成されたプリセット"
+
+msgid "The preset shown below (and changed)"
+msgstr "下に表示(および変更)するプリセット"
+
+msgid "The preset's name"
+msgstr "プリセットの名前"
+
+msgid "The vehicle doesn't report a safety switch"
+msgstr "機体がセーフティスイッチの状態を報告していません"
+
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "機体の種類ごとのクイックモード{n}(固定モードにするにはタイルのオプションで選びます)"
+
+msgid "There can be {most} presets at most"
+msgstr "プリセットは最大{most}個です"
+
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "そのセルは使用中です。タイルは空いたセルにしか置けません。"
+
+msgid "Turn joystick / gamepad control on or off (set up in the Joystick panel)"
+msgstr "ジョイスティック / ゲームパッド操縦をオン / オフにします(設定はジョイスティックパネル)"
+
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "チェックを外すと、{label}は{mainName}に戻ります"
+
+msgid "Used for"
+msgstr "対象"
+
+msgid "VTOL / QuadPlane"
+msgstr "VTOL / QuadPlane"
+
+msgid "WP_LOITER_RAD / LOIT_RADIUS"
+msgstr "WP_LOITER_RAD / LOIT_RADIUS"
+
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "自作のボタン(設定 > ボタンとスイッチ)"
+
+msgid "Your button / switch"
+msgstr "自作のボタン / スイッチ"
+
+msgctxt "Actions tab button group"
+msgid "Your buttons & switches"
+msgstr "自作のボタンとスイッチ"
+
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "自作のスイッチ(設定 > ボタンとスイッチ)"
+
+msgid "no mission read"
+msgstr "ミッション未読み込み"
+
+msgid "no vehicle type"
+msgstr "機体の種類なし"
+
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "{mainName}は削除できません。ほかのプリセットにないすべての機体の種類に使われます"
+
+msgid "{name} (grid locked)"
+msgstr "{name}(グリッドはロック中)"
+
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: ドラッグで移動、ボタン一覧に戻すと削除"
+
+msgid "{w} × {h} cell, column {column}, row {row}"
+msgstr "{w} × {h}セル、{column}列目、{row}行目"
+
+msgid "{w} × {h} cells, column {column}, row {row}"
+msgstr "{w} × {h}セル、{column}列目、{row}行目"
+
+msgid "— current: {info}"
+msgstr "— 現在: {info}"
+
+msgid "◀ Execute Previous WP"
+msgstr "◀ 前のWPを実行"
+
+msgid "● On the Actions tab now"
+msgstr "● 現在アクションタブに表示中"
+
+msgid "🔒 Grid locked"
+msgstr "🔒 グリッドはロック中"

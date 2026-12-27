@@ -1,0 +1,133 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accent"
+msgstr "Destaque"
+
+msgid "Accent background"
+msgstr "Fundo de destaque"
+
+msgid "Antenna LOS overlap"
+msgstr "Cobertura dupla da visada da antena"
+
+msgid "Backgrounds"
+msgstr "Fundos"
+
+msgid "Badges"
+msgstr "Selos"
+
+msgid "Borders"
+msgstr "Bordas"
+
+msgid "Buttons and controls"
+msgstr "Botões e controles"
+
+msgid "Connect button"
+msgstr "Botão conectar"
+
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "Trechos DO_JUMP no Gráfico da missão"
+
+msgid "Danger"
+msgstr "Perigo"
+
+msgid "Danger background"
+msgstr "Fundo de perigo"
+
+msgid "Danger text"
+msgstr "Texto de perigo"
+
+msgid "Disarm and other danger buttons"
+msgstr "Desarmar e outros botões de perigo"
+
+msgid "Disconnect button"
+msgstr "Botão desconectar"
+
+msgid "Errors, confirm-to-click buttons"
+msgstr "Erros, botões de confirmação por clique"
+
+msgid "High Contrast (Sunlight)"
+msgstr "Alto contraste (luz do sol)"
+
+msgid "Highlights"
+msgstr "Realces"
+
+msgid "Indicator lights that are off"
+msgstr "Luzes indicadoras apagadas"
+
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "A cor dela, distinta da de VEÍCULO (a de destaque)"
+
+msgid "Lights off"
+msgstr "Luzes apagadas"
+
+msgid "Loiter circles on the Mission Graph"
+msgstr "Círculos de loiter no Gráfico da missão"
+
+msgid "MCS Default"
+msgstr "Padrão do MCS"
+
+msgid "Mission jumps"
+msgstr "Saltos da missão"
+
+msgid "Mission loiters"
+msgstr "Loiters da missão"
+
+msgid "Panels"
+msgstr "Painéis"
+
+msgid "Primary and active buttons"
+msgstr "Botões primários e ativos"
+
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "Texto vermelho em um controle, por exemplo um serviço em Desligado"
+
+msgid "Row separators"
+msgstr "Separadores de linhas"
+
+msgid "SETTINGS screen"
+msgstr "Tela CONFIGURAÇÕES"
+
+msgid "Secondary text"
+msgstr "Texto secundário"
+
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "Abas selecionadas, bordas em foco, estados OK / bons"
+
+msgid "Small status badges"
+msgstr "Pequenos selos de status"
+
+msgid "Survey areas"
+msgstr "Áreas de mapeamento"
+
+msgid "Surveys in the Elements panel, the mission table and on the maps"
+msgstr "Mapeamentos no painel Elementos, na tabela da missão e nos mapas"
+
+msgid "Tab bars, table headers"
+msgstr "Barras de abas, cabeçalhos de tabelas"
+
+msgid "Text and lines"
+msgstr "Texto e linhas"
+
+msgid "Text boxes"
+msgstr "Caixas de texto"
+
+msgid "The CONNECT button (not connected)"
+msgstr "O botão CONECTAR (não conectado)"
+
+msgid "The DISCONNECT button (connected)"
+msgstr "O botão DESCONECTAR (conectado)"
+
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "O trajeto da missão onde duas ou mais estações de solo veem o veículo (Visada da antena, um mapa em 3D)"
+
+msgid "Top menu (bottom)"
+msgstr "Menu superior (base)"
+
+msgid "Top menu (top)"
+msgstr "Menu superior (topo)"
+
+msgid "Window background"
+msgstr "Fundo da janela"

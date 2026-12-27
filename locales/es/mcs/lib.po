@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A window of its own stopped working: its panels are back in MCS."
+msgstr "Una ventana propia dejó de funcionar: sus paneles han vuelto a MCS."
+
+msgid "Close without saving"
+msgstr "Cerrar sin guardar"
+
+msgid "Idle"
+msgstr "Inactivo"
+
+msgid "The mission has unsaved changes."
+msgstr "La misión tiene cambios sin guardar."
+
+msgid "The {panel} panel"
+msgstr "El panel {panel}"
+
+msgid "This screen stopped working. The other screens still work."
+msgstr "Esta pantalla dejó de funcionar. Las demás pantallas siguen funcionando."
+
+msgid "tiles {drawn} drawn, {loading} loading"
+msgstr "teselas: {drawn} dibujadas, {loading} cargando"
+
+msgid "zoom {zoom}"
+msgstr "zoom {zoom}"
+
+msgid "{fps} FPS"
+msgstr "{fps} FPS"
+
+msgid "{ms} ms per frame. Click: draw all the time, to measure."
+msgstr "{ms} ms por fotograma. Clic: dibujar todo el tiempo, para medir."
+
+msgid "{points} track points"
+msgstr "{points} puntos de traza"

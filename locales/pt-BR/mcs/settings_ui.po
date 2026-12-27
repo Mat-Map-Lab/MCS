@@ -1,0 +1,1167 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"Armed\", \"Disarmed\""
+msgstr "\"Armado\", \"Desarmado\""
+
+msgid "\"Mode Loiter\""
+msgstr "\"Modo Loiter\""
+
+msgid "\"Waypoint 3\""
+msgstr "\"Waypoint 3\""
+
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "\"{n}\" é um tema integrado: escolha outro nome."
+
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(desligadas a menos que você as marque: podem não servir para outro PC)"
+
+msgid "(over satellite)"
+msgstr "(sobre satélite)"
+
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "({frames} quadros, a cada {step} min, atraso de {delay} min)"
+
+msgid "({n} now)"
+msgstr "({n} agora)"
+
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = mais ou menos o tamanho do ícone do próprio veículo"
+
+msgid "1 is normal"
+msgstr "1 é normal"
+
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "Quadrados de 1° de terrain.ardupilot.org, como o Mission Planner usa (guardados em {folder}). Uma superfície de radar: inclui construções e árvores."
+
+msgid "3D Flight Map"
+msgstr "Mapa de voo 3D"
+
+msgid "3D terrain radius"
+msgstr "Raio do terreno 3D"
+
+msgid "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}."
+msgstr "Um trecho mais perto do terreno do que isto é marcado em amarelo na tabela da missão, e um que entra nele, em vermelho; é a linha de folga do Gráfico da missão. O terreno não inclui torres nem fios. 0: só os trechos que entram nele. Até {max}."
+
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "Um perfil é a sua configuração do MCS: telas e seus painéis, o HUD, a aba Ações, confirmações, tema, unidades, funções lógicas, grupos de parâmetros e mais. Salve-o como preset neste computador ou exporte-o para um arquivo para usar em outro. Você escolhe quais partes salvar e quais carregar. Um perfil feito por um MCS mais novo ou mais antigo carrega o que esta versão tem e lista o que não conseguiu."
+
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "Um receptor para de informar uma aeronave que não ouve mais; ela é desenhada esmaecida após 10 s"
+
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "Uma camada transparente (rótulos, cartas) desenhada sobre as imagens de satélite abertas"
+
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+msgid "Add a release"
+msgstr "Adicionar uma versão"
+
+msgid "Add a tile server…"
+msgstr "Adicionar um servidor de tiles…"
+
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "Adicionar dicionários que faltam neste PC a partir de um arquivo (ou de um perfil de interface que os tenha): escolha quais"
+
+msgid "Add server"
+msgstr "Adicionar servidor"
+
+msgid "Add these to this PC:"
+msgstr "Adicionar estes a este PC:"
+
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "Velocidade do ar e de solo, vento, mudanças de velocidade da missão"
+
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "Aeronaves ouvidas pelo receptor ADS-B do veículo (ArduPilot: ADSB_TYPE definido, enviadas na taxa MAVn_ADSB, ou SRn_ADSB no firmware 4.6 e anteriores), desenhadas no Mapa de voo e giradas para a proa delas. Passe o mouse sobre uma para ver os detalhes."
+
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "Aeronaves no Mapa de voo: ligar / desligar, ícones, alcance, altitude, tipos"
+
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "Aeronaves que não informam altitude são sempre mostradas."
+
+msgid "Airliner"
+msgstr "Avião comercial"
+
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "Avião"
+
+msgid "Alert"
+msgstr "Alerta"
+
+msgid "Alert color"
+msgstr "Cor de alerta"
+
+msgid "Alerts"
+msgstr "Alertas"
+
+msgctxt "select all parts"
+msgid "All"
+msgstr "Todas"
+
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "Altitude acima do home enquanto armado (\"Altitude 400 pés\"); vazio ou 0: desligado"
+
+msgid "Altitude callout every"
+msgstr "Falar altitude a cada"
+
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "Altitudes no HUD, leituras, altitudes de missão / rally, solo do SITL"
+
+msgctxt "any altitude"
+msgid "Any"
+msgstr "Qualquer"
+
+msgid "Apply these parts:"
+msgstr "Aplicar estas partes:"
+
+msgid "Apply this preset (you choose which parts)"
+msgstr "Aplicar este preset (você escolhe quais partes)"
+
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "Não foi possível acessar o servidor do ArduPilot: só os dicionários deste PC estão listados."
+
+msgid "Armed / disarmed"
+msgstr "Armado / desarmado"
+
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "Seta"
+
+msgid "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "Perguntar antes faz a pergunta na primeira vez em que um serviço é necessário (permitir, ou só até o MCS fechar). Um espelho é a sua própria cópia de um serviço: as solicitações dele vão para lá, com os mesmos caminhos, em Online e em Só espelhos. As contagens são desde que o MCS iniciou."
+
+msgid "Asks first on a metered connection"
+msgstr "Pergunta antes em uma conexão limitada"
+
+msgid "Attribution"
+msgstr "Atribuição"
+
+msgid "Back to Documents\\MCS\\logs"
+msgstr "Voltar para Documents\\MCS\\logs"
+
+msgid "Back to the colors of \"{presetName}\""
+msgstr "Voltar às cores de \"{presetName}\""
+
+msgid "Back to the default caution distance"
+msgstr "Voltar à distância de atenção padrão"
+
+msgid "Back to the default radius"
+msgstr "Voltar ao raio padrão"
+
+msgid "Balloon"
+msgstr "Balão"
+
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "Entre"
+
+msgid "Bing Hybrid"
+msgstr "Bing Híbrido"
+
+msgid "Bing Satellite"
+msgstr "Bing Satélite"
+
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "Integrado · telas, layouts, HUD, tema e configurações como o MCS vem"
+
+msgid "Built-in"
+msgstr "Integrados"
+
+msgid "Buttons & Switches"
+msgstr "Botões e chaves"
+
+msgid "By aircraft type"
+msgstr "Por tipo de aeronave"
+
+msgid "Callsign"
+msgstr "Indicativo de chamada"
+
+msgid "Callsign and altitude"
+msgstr "Indicativo e altitude"
+
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "Câmeras, transmissões web e UDP e dispositivos de captura para o painel Vídeo e o HUD"
+
+msgid "Checking the folder…"
+msgstr "Verificando a pasta…"
+
+msgid "Checking which releases are available…"
+msgstr "Verificando quais versões estão disponíveis…"
+
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "Escolhida quando o MCS foi instalado; caso contrário, a pasta do Mission Planner, se ele estiver instalado, ou então %ProgramData%\\MCS."
+
+msgid "Climb / descent rate"
+msgstr "Razão de subida / descida"
+
+msgid "Closer than"
+msgstr "Mais perto que"
+
+msgid "Connections"
+msgstr "Conexões"
+
+msgid "Controls"
+msgstr "Controles"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter e Heli"
+
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "Correções para o GPS RTK do veículo: um GPS base (survey-in), um caster NTRIP, TCP ou UDP"
+
+msgid "Could not remove {what}: {error}"
+msgstr "Não foi possível remover {what}: {error}"
+
+msgid "Critical and worse"
+msgstr "Crítico e mais graves"
+
+msgid "Custom folder"
+msgstr "Pasta personalizada"
+
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Default ({fallback})"
+msgstr "Padrão ({fallback})"
+
+msgid "Default folder"
+msgstr "Pasta padrão"
+
+msgctxt "tile server: minutes until a frame is there"
+msgid "Delay"
+msgstr "Atraso"
+
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "Preset \"{name}\" excluído (as cores dele continuam em uso até você escolher outro tema)."
+
+msgid "Display"
+msgstr "Exibição"
+
+msgid "Display on Flight Map"
+msgstr "Exibição no Mapa de voo"
+
+msgid "Distance callout every"
+msgstr "Falar distância a cada"
+
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "Distância do home enquanto armado (\"Distância 500 metros\"); vazio ou 0: desligado"
+
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "Distância até o waypoint / home, trechos e comprimento da missão, medição no mapa"
+
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "Ponto"
+
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "Baixar o dicionário de parâmetros atual (master) do ArduPilot"
+
+msgid "Downloaded on this date"
+msgstr "Baixado nesta data"
+
+msgid "Downloads from {service}"
+msgstr "Downloads de {service}"
+
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "Downloads desligados: {blocked} Exportar… e Importar… continuam funcionando."
+
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "Desenhadas na cor de alerta: aeronaves dentro das duas distâncias do veículo selecionado e qualquer aeronave com squawk 7500, 7600 ou 7700."
+
+msgid "Drone"
+msgstr "Drone"
+
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Cada quadrado de 1° ocupa até 25 MB. Acima do limite, os usados há mais tempo são descartados e lidos novamente da pasta de dados quando necessário. Aumente se as missões ou os voos cruzarem muitos quadrados."
+
+msgid "Error and worse"
+msgstr "Erro e mais graves"
+
+msgctxt "tile server: minutes between frames"
+msgid "Every"
+msgstr "A cada"
+
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. QUADROTOR\\1\\) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on REVIEW > Log Playback. Applies from the next connection."
+msgstr "Todas as mensagens MAVLink de e para o veículo, como o Mission Planner as grava (cada programa reproduz os logs do outro). Cada conexão tem seu próprio arquivo, com o nome dado pela hora em que começou, guardado por tipo de veículo e system id (p. ex. QUADROTOR\\1\\) quando a conexão fecha; uma conexão que não ouviu nenhum veículo não deixa arquivo. Reproduza-os em ANÁLISE > Reprodução do log. Vale a partir da próxima conexão."
+
+msgid "Every choice on this page back to its default"
+msgstr "Todas as opções desta página de volta ao padrão"
+
+msgid "Export current setup"
+msgstr "Exportar configuração atual"
+
+msgid "Export current setup…"
+msgstr "Exportar configuração atual…"
+
+msgid "Export parameter dictionaries"
+msgstr "Exportar dicionários de parâmetros"
+
+msgid "Exported {n} dictionary to {path}"
+msgid_plural "Exported {n} dictionaries to {path}"
+msgstr[0] "{n} dicionário exportado para {path}"
+msgstr[1] "{n} dicionários exportados para {path}"
+
+msgid "Exported {n} part to {path}"
+msgid_plural "Exported {n} parts to {path}"
+msgstr[0] "{n} parte exportada para {path}"
+msgstr[1] "{n} partes exportadas para {path}"
+
+msgid "Export…"
+msgstr "Exportar…"
+
+msgid "Files"
+msgstr "Arquivos"
+
+msgid "Flight mode changes"
+msgstr "Mudanças de modo de voo"
+
+msgid "Folder for telemetry logs (empty: the default, Documents\\MCS\\logs)"
+msgstr "Pasta dos logs de telemetria (vazio: a padrão, Documents\\MCS\\logs)"
+
+msgid "Folder that holds gmapcache and srtm"
+msgstr "Pasta que contém gmapcache e srtm"
+
+msgid "Frame rate"
+msgstr "Taxa de quadros"
+
+msgctxt "tile server: how many frames"
+msgid "Frames"
+msgstr "Quadros"
+
+msgid "GCS Relay"
+msgstr "Retransmissão GCS"
+
+msgid "General"
+msgstr "Geral"
+
+msgid "Give the server a name."
+msgstr "Dê um nome ao servidor."
+
+msgid "Google Hybrid labels"
+msgstr "Rótulos do Google Híbrido"
+
+msgid "Google Map"
+msgstr "Google Mapa"
+
+msgid "Google Satellite"
+msgstr "Google Satélite"
+
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+msgstr "O Google e a Microsoft oferecem as imagens de mapa deles a outros programas somente pelas próprias APIs pagas, com chave. O MCS baixaria dos servidores de tiles que os mapas deles usam, como faz o Mission Planner; os termos de serviço deles não permitem isso."
+
+msgid "Ground heights for the mission, home altitude"
+msgstr "Alturas do solo para a missão, altitude do home"
+
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "Os heartbeats de um veículo param ou voltam"
+
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "Alturas enviadas ao banco de dados de terreno do piloto automático (seguimento de terreno)"
+
+msgid "Hide after"
+msgstr "Ocultar após"
+
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "Como cada botão de risco pergunta: clicar duas vezes, segurar, janela…"
+
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "Até que distância ao redor do veículo (ou do home) as vistas 3D mostram terreno, de {min} a {max}; além disso, o solo é plano. Um raio maior lê e, em Online, baixa mais terreno, e demora mais para preencher."
+
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "Quanto tempo depois do horário de um quadro o servidor o tem: o quadro mais novo solicitado tem pelo menos essa idade"
+
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "Quantos quadros a animação mostra (2 a 48)"
+
+msgid "How the server writes a frame's time where {time} is in the address (UTC)"
+msgstr "Como o servidor escreve o horário de um quadro onde está {time} no endereço (UTC)"
+
+msgid "I understand, turn on"
+msgstr "Entendo, ligar"
+
+msgid "Icon"
+msgstr "Ícone"
+
+msgid "Icons"
+msgstr "Ícones"
+
+msgid "Import from file…"
+msgstr "Importar de arquivo…"
+
+msgid "Import parameter dictionaries from {source}"
+msgstr "Importar dicionários de parâmetros de {source}"
+
+msgid "Imported {n} dictionary."
+msgid_plural "Imported {n} dictionaries."
+msgstr[0] "{n} dicionário importado."
+msgstr[1] "{n} dicionários importados."
+
+msgid "Info and worse"
+msgstr "Info e mais graves"
+
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "As solicitações dele mostram ao provedor onde o mapa ou o veículo está"
+
+msgid "Joystick off by itself"
+msgstr "Joystick desligado sozinho"
+
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "Guardar estas cores com um nome, para escolhê-las de novo depois"
+
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "Mantém a tela ligada e o PC ativo, para que ele não suspenda nem bloqueie por inatividade durante um voo (um simulador também conta como veículo). O Windows volta aos tempos normais de suspensão e bloqueio quando o último veículo desconecta ou o MCS fecha. Bloqueá-lo você mesmo (Windows+L) continua funcionando, e um tempo de bloqueio definido pela política da sua organização continua valendo."
+
+msgid "Kept in this browser"
+msgstr "Guardado neste navegador"
+
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "Tipo"
+
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "Rótulo"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgctxt "color scheme"
+msgid "Light"
+msgstr "Claro"
+
+msgid "Limit the frame rate to the display's refresh rate"
+msgstr "Limitar a taxa de quadros à taxa de atualização da tela"
+
+msgid "Link lost / regained"
+msgstr "Link perdido / recuperado"
+
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "Carregar um arquivo de perfil (você escolhe quais partes aplicar)"
+
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "Carregar um tema de um arquivo .mcstheme (ele também é adicionado aos seus presets)"
+
+msgid "Load profile from {source}"
+msgstr "Carregar perfil de {source}"
+
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "\"{name}\" carregado como \"{imported}\" (um tema integrado tem esse nome)."
+
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "Tema \"{name}\" carregado e adicionado aos seus presets."
+
+msgid "Loaded: {loaded}."
+msgstr "Carregado: {loaded}."
+
+msgid "Loading…"
+msgstr "Carregando…"
+
+msgid "Load…"
+msgstr "Carregar…"
+
+msgid "Logic Functions"
+msgstr "Funções lógicas"
+
+msgid "Logs go to {folder}"
+msgstr "Os logs vão para {folder}"
+
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "Raios de loiter, aceitação e cerca, desvio lateral, Raio do WP"
+
+msgid "Low battery"
+msgstr "Bateria baixa"
+
+msgid "Low battery at"
+msgstr "Bateria baixa em"
+
+msgid "MCS UI profile"
+msgstr "Perfil de interface do MCS"
+
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "Perfil de interface do MCS (com um dicionário de parâmetros)"
+
+msgid "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+msgstr "O MCS não desenha mais quadros por segundo do que a tela mostra (vsync). Desmarque para desenhar tão rápido quanto o PC conseguir enquanto algo se move: menos atraso, mas mais carga da GPU, calor e consumo de bateria, e a imagem pode apresentar cortes."
+
+msgid "MCS is offline (the network button at the top)."
+msgstr "O MCS está offline (o botão de rede no topo)."
+
+msgid "MCS parameter dictionary"
+msgstr "Dicionário de parâmetros do MCS"
+
+msgid "MCS theme"
+msgstr "Tema do MCS"
+
+msgid "Made by MCS {version} on {when}."
+msgstr "Feito pelo MCS {version} em {when}."
+
+msgid "Made by MCS {version}."
+msgstr "Feito pelo MCS {version}."
+
+msgid "Map and terrain data"
+msgstr "Dados de mapa e terreno"
+
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "Imagens de mapa de qualquer servidor de tiles que você possa usar (o da sua organização ou um na sua própria rede): uma fonte do tipo de mapa que você escolher em todos os mapas, em cache para uso offline como as outras, ou uma sobreposição. Verifique se os termos do servidor permitem este uso."
+
+msgid "Maps"
+msgstr "Mapas"
+
+msgid "Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})"
+msgstr "Mapas, tabela da missão, Voar para cá, início da SIMULAÇÃO (p. ex. {example})"
+
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "Terrain Tiles da Mapzen no AWS Open Data (guardados em {folder}): SRTM combinado com modelos nacionais de elevação, solo nu em lugares como os EUA (~10 m lá)."
+
+msgid "Max level"
+msgstr "Nível máx."
+
+msgid "Measured from the selected vehicle"
+msgstr "Medido a partir do veículo selecionado"
+
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "Mensagens do piloto automático (como na aba Mensagens) com esta gravidade ou maior; a mesma no máximo uma vez por minuto"
+
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "Conexão limitada: downloads grandes (simuladores, firmware, animações de radar) perguntam antes."
+
+msgid "Meters and meters per second everywhere"
+msgstr "Metros e metros por segundo em todo lugar"
+
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "Minutos entre quadros (os quadros seguem este passo a partir da meia-noite UTC)"
+
+msgid "Mirror (optional): https://…"
+msgstr "Espelho (opcional): https://…"
+
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "Hosts de espelho permitidos: {mirrorHosts}"
+
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "Só espelhos, e {service} não tem espelho (acima)."
+
+msgid "Mirror…"
+msgstr "Espelho…"
+
+msgid "Mission checks"
+msgstr "Verificações da missão"
+
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "Modo Loiter. Bateria baixa, 20 por cento"
+
+msgid "Motion smoothing"
+msgstr "Suavização de movimento"
+
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "Mover, redimensionar, mostrar ou ocultar os elementos do HUD"
+
+msgid "No aircraft heard now."
+msgstr "Nenhuma aeronave ouvida agora."
+
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "Sem conexão: as solicitações estão falhando (a rede parece estar fora do ar)."
+
+msgid "No connection: the network seems down."
+msgstr "Sem conexão: a rede parece estar fora do ar."
+
+msgid "No presets yet."
+msgstr "Nenhum preset ainda."
+
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "Nenhum"
+
+msgctxt "select no parts"
+msgid "None"
+msgstr "Nenhuma"
+
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "Nenhuma"
+
+msgid "Not in this version of MCS"
+msgstr "Não existe nesta versão do MCS"
+
+msgid "Not loaded: {error}"
+msgstr "Não carregado: {error}"
+
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "Não oferecido a outros programas: os tiles em cache (do Mission Planner ou do MPDataFetcher) sempre aparecem, e eles só estão nos menus de mapa quando o cache os tem ou o download está ligado. Ao ligar, você precisa aceitar os termos deles."
+
+msgid "Not recording."
+msgstr "Sem gravar."
+
+msgid "Not saved: {error}"
+msgstr "Não salvo: {error}"
+
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "Nada neste PC é removido nem substituído por uma cópia mais antiga."
+
+msgid "Notice and worse"
+msgstr "Notificação e mais graves"
+
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "Desligado"
+
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "Desligado"
+
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "Ligado"
+
+msgid "On now: a vehicle is connected"
+msgstr "Ligado agora: um veículo está conectado"
+
+msgid "On now: {n} vehicle is connected"
+msgid_plural "On now: {n} vehicles are connected"
+msgstr[0] "Ligado agora: {n} veículo está conectado"
+msgstr[1] "Ligado agora: {n} veículos estão conectados"
+
+msgid "Online services"
+msgstr "Serviços online"
+
+msgid "Only within"
+msgstr "Somente até"
+
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+msgid "Over satellite"
+msgstr "Sobre satélite"
+
+msgid "Parameter dictionaries"
+msgstr "Dicionários de parâmetros"
+
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "Porcentagem restante e / ou volts; 0 desliga esse"
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Policy: {policy}"
+msgstr "Política: {policy}"
+
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "Preset \"{name}\" exportado para {path}"
+
+msgid "Preset \"{saved}\" saved"
+msgstr "Preset \"{saved}\" salvo"
+
+msgid "Preset name"
+msgstr "Nome do preset"
+
+msgid "Presets on this computer"
+msgstr "Presets neste computador"
+
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "Impedir que o Windows suspenda / bloqueie enquanto um veículo está conectado"
+
+msgid "Profile \"{name}\" applied"
+msgstr "Perfil \"{name}\" aplicado"
+
+msgid "Profiles"
+msgstr "Perfis"
+
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "Programas que ampliam o MCS: adicione a pasta deles, configure-os e execute-os"
+
+msgid "Proxy: none"
+msgstr "Proxy: nenhum"
+
+msgid "Proxy: {proxy} from {from}"
+msgstr "Proxy: {proxy} de {from}"
+
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "Voltar as partes que você escolher a como o MCS vem: telas integradas e seus layouts, HUD, aba Ações, confirmações, tema, unidades, mapa e outras configurações. Suas próprias telas, funções lógicas, presets salvos, servidores de tiles, grupos de parâmetros e as configurações de Este computador não são alterados."
+
+msgid "Put these in the file:"
+msgstr "Colocar estes no arquivo:"
+
+msgid "RTK / GPS Inject"
+msgstr "RTK / Injeção de GPS"
+
+msgid "Radius / short distance"
+msgstr "Raio / distância curta"
+
+msgid "Read out vehicle alerts"
+msgstr "Ler em voz alta os alertas do veículo"
+
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "Reconectar automaticamente quando um link USB / serial cair"
+
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "Gravar um log de telemetria (.tlog) enquanto conectado"
+
+msgid "Recording now: {recording}"
+msgstr "Gravando agora: {recording}"
+
+msgid "Releases on this PC"
+msgstr "Versões neste PC"
+
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "Remover o dicionário de parâmetros {what} deste PC"
+
+msgid "Remove the {what} parameter dictionary from this PC?"
+msgstr "Remover o dicionário de parâmetros {what} deste PC?"
+
+msgid "Replace this preset with the current setup"
+msgstr "Substituir este preset pela configuração atual"
+
+msgid "Reset to metric"
+msgstr "Redefinir para métrico"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover e Barco"
+
+msgid "SRTM squares kept in memory"
+msgstr "Quadrados SRTM mantidos na memória"
+
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "Falados quando acontecem, para cada veículo conectado (\"Veículo 2, Armado\" quando há mais de um). Não durante a reprodução de um log de telemetria. A ação \"Speak\" das funções lógicas é falada de qualquer forma."
+
+msgid "Same as Windows"
+msgstr "Igual ao do Windows"
+
+msgid "Same as the system"
+msgstr "Igual ao do sistema"
+
+msgid "Save as preset"
+msgstr "Salvar como preset"
+
+msgid "Save as preset…"
+msgstr "Salvar como preset…"
+
+msgid "Save current setup as preset…"
+msgstr "Salvar configuração atual como preset…"
+
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "Salvar dicionários deste PC em um arquivo, para outro PC: escolha quais"
+
+msgid "Save over \"{overName}\""
+msgstr "Salvar sobre \"{overName}\""
+
+msgid "Save over…"
+msgstr "Salvar sobre…"
+
+msgid "Save preset"
+msgstr "Salvar preset"
+
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "Salvar a configuração atual (as partes que você escolher) em um arquivo"
+
+msgid "Save the current setup as a new preset"
+msgstr "Salvar a configuração atual como novo preset"
+
+msgid "Save the whole setup or parts of it, load one, MCS defaults"
+msgstr "Salvar a configuração inteira ou partes dela, carregar uma, padrões do MCS"
+
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "Salvar estas cores em um arquivo .mcstheme, por exemplo para usar em outro PC"
+
+msgid "Save these parts:"
+msgstr "Salvar estas partes:"
+
+msgid "Save this preset to a file"
+msgstr "Salvar este preset em um arquivo"
+
+msgid "Saved the preset \"{name}\"."
+msgstr "Preset \"{name}\" salvo."
+
+msgid "Saved to {file}."
+msgstr "Salvo em {file}."
+
+msgid "Saving failed: {why}"
+msgstr "Falha ao salvar: {why}"
+
+msgid "Say a sample line in the chosen voice"
+msgstr "Falar uma frase de exemplo na voz escolhida"
+
+msgid "Send this service's requests to your own copy of it"
+msgstr "Enviar as solicitações deste serviço para a sua própria cópia dele"
+
+msgid "Sent · failed · held back by MCS"
+msgstr "Enviadas · com falha · retidas pelo MCS"
+
+msgid "Sentinel-2 satellite"
+msgstr "Satélite Sentinel-2"
+
+msgid "Services"
+msgstr "Serviços"
+
+msgid "Set by your organization's policy"
+msgstr "Definido pela política da sua organização"
+
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "Compartilhar o link do veículo com outras estações de solo, com ou sem controle"
+
+msgid "Show ADS-B aircraft on every Flight Map"
+msgstr "Mostrar aeronaves ADS-B em todos os Mapas de voo"
+
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "Mostrada no mapa, p. ex. © Imagens Exemplo"
+
+msgid "Simulator home"
+msgstr "Home do simulador"
+
+msgid "Sleep and screen lock"
+msgstr "Suspensão e bloqueio de tela"
+
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "Suavizar o movimento do veículo entre mensagens de telemetria"
+
+msgid "Speaking rate"
+msgstr "Velocidade da fala"
+
+msgid "Spoken alerts"
+msgstr "Alertas falados"
+
+msgid "Takes effect when a vehicle connects."
+msgstr "Passa a valer quando um veículo conectar."
+
+msgid "Telemetry logs"
+msgstr "Logs de telemetria"
+
+msgid "Terrain caution distance"
+msgstr "Distância de atenção do terreno"
+
+msgid "Terrain heights"
+msgstr "Alturas do terreno"
+
+msgid "Terrain memory"
+msgstr "Memória do terreno"
+
+msgid "Test voice"
+msgstr "Testar voz"
+
+msgid "Text size"
+msgstr "Tamanho do texto"
+
+msgid "Texts without a translation are in English, as are the log and MCS's own messages."
+msgstr "Os textos sem tradução ficam em inglês, assim como o log e as mensagens do próprio MCS."
+
+msgid "That file has no dictionaries."
+msgstr "Esse arquivo não tem dicionários."
+
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "A vista 3D de cada aba Mapa (o botão 3D dela)"
+
+msgid "The Ground readout under the mouse and the 3D view"
+msgstr "A leitura Solo sob o mouse e a vista 3D"
+
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "O piloto automático entrando em failsafe (estado crítico ou de emergência), uma violação de cerca e qualquer mensagem do veículo sobre um failsafe"
+
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors."
+msgstr "As cores das janelas, menus e painéis do MCS. As mudanças aparecem na hora e são mantidas. O HUD e os mapas mantêm suas próprias cores."
+
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "As cores foram alteradas: salve-as como preset para mantê-las com um nome"
+
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "As descrições, opções e faixas de cada parâmetro, do ArduPilot, um dicionário por versão de firmware. Quando um veículo conecta, o MCS usa o dicionário da versão que ele roda, baixando-o na primeira vez. Para um PC usado sem internet, baixe aqui as versões que seus veículos rodam, depois use Exportar… para salvá-las em um arquivo e Importar… no outro PC (um perfil de interface exportado com \"Dicionário de parâmetros\" marcado também os leva). Um dicionário removido é baixado de novo quando um veículo com essa versão conecta estando online."
+
+msgid "The folder doesn't exist yet (it is made with the first log)"
+msgstr "A pasta ainda não existe (é criada com o primeiro log)"
+
+msgid "The ground height the simulator starts at"
+msgstr "A altura do solo em que o simulador inicia"
+
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "O nível de tile mais alto que o servidor tem; além dele, os mapas o ampliam"
+
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "O joystick foi desconectado, o link foi perdido ou um dos botões dele o desligou (painel Joystick)"
+
+msgid "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "O perfil é aplicado na hora; um veículo conectado continua conectado. As partes que você não marcar ficam como estão; as telas que não estão no perfil são mantidas. As configurações mais novas que o perfil (feito por um MCS mais antigo) mantêm os valores daqui."
+
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "O veículo selecionado não tem posição: distância e altitude relativa só filtram quando ele tiver."
+
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "A grade de botões da aba (bloqueável); como os botões dela pedem confirmação"
+
+msgid "The voices installed in Windows"
+msgstr "As vozes instaladas no Windows"
+
+msgid "There are no dictionaries on this PC to export."
+msgstr "Não há dicionários neste PC para exportar."
+
+msgid "There are {most} presets: save over one or delete one"
+msgstr "Há {most} presets: salve sobre um deles ou exclua um"
+
+msgid "These downloads may also stop working at any time."
+msgstr "Estes downloads também podem parar de funcionar a qualquer momento."
+
+msgid "This GCS ID: it changes when MCS is started again, not while a vehicle is connected."
+msgstr "ID desta GCS: muda quando o MCS é iniciado de novo, não enquanto um veículo está conectado."
+
+msgid "This program on this PC, not the vehicle"
+msgstr "Este programa neste PC, não o veículo"
+
+msgctxt "tile server: how a frame's time is written"
+msgid "Time"
+msgstr "Horário"
+
+msgid "Types"
+msgstr "Tipos"
+
+msgid "USGS Topo"
+msgstr "USGS Topo"
+
+msgid "USGS imagery"
+msgstr "Imagens USGS"
+
+msgid "Units, mission planning, 3D terrain, theme"
+msgstr "Unidades, planejamento de missão, terreno 3D, tema"
+
+msgid "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+msgstr "Unidades, planejamento de missão, conexão, alertas falados, logs de telemetria, dados de mapa e terreno, tema"
+
+msgid "Unix milliseconds (1796442000000)"
+msgstr "Milissegundos Unix (1796442000000)"
+
+msgid "Unix seconds (1796442000)"
+msgstr "Segundos Unix (1796442000)"
+
+msgid "Updated the preset \"{name}\"."
+msgstr "Preset \"{name}\" atualizado."
+
+msgid "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "Usadas em todo lugar em que o MCS mostra ou recebe um valor: VOO, MISSÃO, o HUD e os mapas. O que é enviado ao veículo (missões, cercas, pontos de rally, comandos) está sempre nas unidades do próprio veículo, metros e m/s, e os parâmetros nunca são convertidos."
+
+msgid "Vehicle messages"
+msgstr "Mensagens do veículo"
+
+msgid "Vehicle terrain data"
+msgstr "Dados de terreno do veículo"
+
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+msgstr "Os veículos nos mapas (2D e 3D) e o marcador de trajetória de voo do HUD deslizam, com a posição entre mensagens estimada pela última velocidade e taxa de curva. Desmarque para ver cada valor como informado, em passos."
+
+msgid "Vertical speed"
+msgstr "Velocidade vertical"
+
+msgid "Video streams"
+msgstr "Transmissões de vídeo"
+
+msgid "Voice"
+msgstr "Voz"
+
+msgid "Warning and worse"
+msgstr "Aviso e mais graves"
+
+msgid "Waypoint reached"
+msgstr "Waypoint alcançado"
+
+msgid "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"
+msgstr "O que o MCS pode acessar fora deste PC: Online, Só espelhos ou Offline, e cada serviço"
+
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "O que o MCS pode acessar fora deste PC: tiles de mapa, radar meteorológico, terreno, a documentação de parâmetros, os simuladores e o firmware do ArduPilot. Offline, mapas e terreno vêm do que já está neste PC."
+
+msgid "What the address may hold"
+msgstr "O que o endereço pode conter"
+
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "Quando ela cai até os níveis abaixo; de novo a cada minuto enquanto armado"
+
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "Quando o piloto automático reinicia ou o cabo é desconectado, o MCS espera até um minuto a mesma porta COM voltar e conecta de novo. Pressionar DESCONECTAR nunca reconecta. Links de rede (UDP, TCP) não estão incluídos."
+
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "Quando … então …: texto no HUD, fala, sons, comandos"
+
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+msgstr "De onde são lidos os tiles de mapa e as alturas do terreno, e onde são salvos os tiles de mapa baixados em Online. Uma pasta personalizada precisa estar organizada como a do Mission Planner, da forma como o MPDataFetcher a empacota: gmapcache\\TileDBv3\\… para tiles de mapa e srtm\\*.hgt para terreno (o MCS guarda os Terrain Tiles da AWS em terrarium\\ ao lado delas)."
+
+msgid "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."
+msgstr "De onde vêm as alturas do solo: a leitura Solo, as verificações de solo da missão, o terreno que o veículo pede e o home do simulador."
+
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "Onde {chosen} não tem dados, usar {other} para:"
+
+msgid "Which aircraft"
+msgstr "Quais aeronaves"
+
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "Em qual menu de mapa ele é listado (o nome dele é a fonte), ou uma sobreposição: no menu de sobreposições dos mapas"
+
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows (Configurações > Rede e Internet > Proxy)"
+
+msgid "Within ± of the vehicle"
+msgstr "Dentro de ± do veículo"
+
+msgid "You are responsible for complying with Google's and Microsoft's terms."
+msgstr "Você é responsável por cumprir os termos do Google e da Microsoft."
+
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "Seus próprios botões e chaves: modos, comandos, reinício…"
+
+msgid "Your themes"
+msgstr "Seus temas"
+
+msgid "above sea level"
+msgstr "acima do nível do mar"
+
+msgid "all on this PC"
+msgstr "todas neste PC"
+
+msgid "already on this PC"
+msgstr "já está neste PC"
+
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "e"
+
+msgid "and within ±"
+msgstr "e dentro de ±"
+
+msgid "can't be imported"
+msgstr "não pode ser importado"
+
+msgid "downloaded {date}"
+msgstr "baixado em {date}"
+
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "editado"
+
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "de {date}; mais novo que o deste PC ({mine})"
+
+msgid "from {date}; not on this PC"
+msgstr "de {date}; não está neste PC"
+
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "de {date}; o deste PC é tão novo quanto ({mine})"
+
+msgid "horizontally"
+msgstr "na horizontal"
+
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "grande"
+
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "localização"
+
+msgctxt "no releases"
+msgid "none"
+msgstr "nenhuma"
+
+msgid "none (direct)"
+msgstr "nenhum (direto)"
+
+msgid "not heard"
+msgstr "não ouvido"
+
+msgid "not on this PC"
+msgstr "não está neste PC"
+
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "nada"
+
+msgid "of its altitude"
+msgstr "da altitude dele"
+
+msgid "of the selected vehicle's altitude"
+msgstr "da altitude do veículo selecionado"
+
+msgid "of the vehicle"
+msgstr "do veículo"
+
+msgctxt "no distance limit"
+msgid "off"
+msgstr "desligado"
+
+msgid "offline"
+msgstr "offline"
+
+msgid "preset \"{name}\""
+msgstr "preset \"{name}\""
+
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "as variáveis HTTPS_PROXY / HTTP_PROXY"
+
+msgid "the lower one is higher: nothing is shown"
+msgstr "o limite inferior é o mais alto: nada é mostrado"
+
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "este perfil de interface não tem dicionário de parâmetros (foi exportado sem um)"
+
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "este não é um arquivo de dicionário de parâmetros (não é JSON)"
+
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "este não é um arquivo de dicionário de parâmetros nem um perfil de interface"
+
+msgid "this isn't an MCS theme file"
+msgstr "este não é um arquivo de tema do MCS"
+
+msgid "to level {level}"
+msgstr "até o nível {level}"
+
+msgid "your organization's policy"
+msgstr "a política da sua organização"
+
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (padrão)"
+
+msgid "{n} aircraft heard now, {shownNow} shown with these choices."
+msgid_plural "{n} aircraft heard now, {shownNow} shown with these choices."
+msgstr[0] "{n} aeronave ouvida agora, {shownNow} mostrada com estas opções."
+msgstr[1] "{n} aeronaves ouvidas agora, {shownNow} mostradas com estas opções."
+
+msgctxt "requests to a service"
+msgid "{n} failed"
+msgstr "com falha: {n}"
+
+msgctxt "requests to a service"
+msgid "{n} held back"
+msgstr "retidas: {n}"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} parte"
+msgstr[1] "{n} partes"
+
+msgid "{n} px (default)"
+msgstr "{n} px (padrão)"
+
+msgctxt "requests to a service"
+msgid "{n} sent"
+msgstr "enviadas: {n}"
+
+msgid "{n} thing could not be imported:"
+msgid_plural "{n} things could not be imported:"
+msgstr[0] "{n} coisa não pôde ser importada:"
+msgstr[1] "{n} coisas não puderam ser importadas:"
+
+msgid "{service} is off (above)."
+msgstr "{service} está desligado (acima)."
+
+msgid "{service} is off by your organization's policy."
+msgstr "{service} está desligado pela política da sua organização."
+
+msgctxt "a firmware's parameter dictionary"
+msgid "{vehicle} latest"
+msgstr "{vehicle} mais recente"
+
+msgid "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "{z}, {x} e {y} (ou {quadkey}, ou {bbox}: a caixa do tile em web mercator, para servidores do tipo WMS); {s} vira a, b ou c. Um servidor de Sobreposição (animação) tem quadros com horário: o endereço dele contém {time}, e os mapas animam os últimos quadros dele como o radar (mantidos só na memória, nunca em cache)."

@@ -8,13 +8,13 @@ msgid "Clear"
 msgstr "ניקוי"
 
 msgid "Copy all messages"
-msgstr ""
+msgstr "העתקת כל ההודעות"
 
 msgid "Copy message"
-msgstr ""
+msgstr "העתקת הודעה"
 
 msgid "Empty this panel's list"
-msgstr ""
+msgstr "ריקון הרשימה של חלונית זו"
 
 msgid "Errors only"
 msgstr "שגיאות בלבד"

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "Lesezeichen hier setzen"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "Ein Lesezeichen für diesen Moment setzen, um später ab hier abzuspielen (bleibt, solange dieses Log geöffnet ist oder abgespielt wird)"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "Lesezeichen {bookmarkN}, {bookmarkTime}"
+
+msgid "Play from here"
+msgstr "Ab hier abspielen"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "Das Log ab diesem Moment abspielen: Alle Panels zeigen den aufgezeichneten Flug. Nicht, solange ein Fahrzeug verbunden ist."
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "Lesezeichen {bookmarkN} entfernen"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "Rechtsklick auf eine Spur oder einen Meldungspunkt: dessen Moment"

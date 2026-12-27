@@ -1,0 +1,43 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "Виберіть папку. До того часу використовується типова."
+
+msgid "Map tiles: {names}"
+msgstr "Тайли карт: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "Тут немає тайлів карт (немає папки gmapcache\\TileDBv3\\en)."
+
+msgid "No terrain here (no srtm folder)."
+msgstr "Тут немає рельєфу (немає папки srtm)."
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "У папці srtm немає тайлів рельєфу (.hgt)."
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "Виберіть папку, яка містить gmapcache і srtm, а не одну з них."
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "Terrain Tiles (AWS): {n} тайл"
+msgstr[1] "Terrain Tiles (AWS): {n} тайли"
+msgstr[2] "Terrain Tiles (AWS): {n} тайлів"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "Рельєф: {n} тайл (.hgt)"
+msgstr[1] "Рельєф: {n} тайли (.hgt)"
+msgstr[2] "Рельєф: {n} тайлів (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "Кеш карт порожній."
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} ще не існує: папку буде створено, коли завантажаться тайли карти."
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} не існує."

@@ -1,0 +1,771 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D terrain"
+msgstr "3D-рельєф"
+
+msgid "A line ahead of the vehicle's nose"
+msgstr "Лінія вперед від носа апарата"
+
+msgid "A line toward the waypoint or point the vehicle is flying to (while armed)"
+msgstr "Лінія до точки маршруту або точки, до якої летить апарат (поки заармлено)"
+
+msgid "ADS-B traffic"
+msgstr "Рух ADS-B"
+
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "Повітряні судна з ADS-B-приймачів апаратів, на кожній карті польоту (докладніше — НАЛАШТУВАННЯ > Рух ADS-B)"
+
+msgid "Airliners and heavy"
+msgstr "Авіалайнери й важкі судна"
+
+msgctxt "ADS-B: altitude, short"
+msgid "Alt: {alt}"
+msgstr "Вис.: {alt}"
+
+msgctxt "month, short"
+msgid "Apr"
+msgstr "кві"
+
+msgctxt "month, short"
+msgid "Aug"
+msgstr "сер"
+
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "Аеростат / дирижабль"
+
+msgid "Balloons and airships"
+msgstr "Аеростати й дирижаблі"
+
+msgid "Base map"
+msgstr "Базова карта"
+
+msgid "Callsign: {callsign}"
+msgstr "Позивний: {callsign}"
+
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "Штиль"
+
+msgid "Cancel measuring"
+msgstr "Скасувати вимірювання"
+
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "Центр"
+
+msgid "Center on the selected vehicle"
+msgstr "Центрувати на вибраному апараті"
+
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "Слідом"
+
+msgid "Chase: behind and above the vehicle"
+msgstr "Слідом: позаду й вище апарата"
+
+msgid "Clear measurement"
+msgstr "Очистити вимірювання"
+
+msgid "Clear the line behind the vehicle"
+msgstr "Очистити лінію за апаратом"
+
+msgid "Clear track"
+msgstr "Очистити трек"
+
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "Клацайте, щоб додати точки; подвійне клацання або Enter — завершити, Esc — скасувати"
+
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "Кабіна"
+
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "Кабіна: з апарата, погляд уперед"
+
+msgid "Contours"
+msgstr "Горизонталі"
+
+msgid "Contours ({contourStep})"
+msgstr "Горизонталі ({contourStep})"
+
+msgctxt "month, short"
+msgid "Dec"
+msgstr "гру"
+
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS."
+msgstr "Десяткові градуси, градуси-мінути-секунди, UTM або MGRS."
+
+msgid "Distance: {distance}"
+msgstr "Відстань: {distance}"
+
+msgid "Draw the HUD over the cockpit view"
+msgstr "Малювати HUD поверх вигляду з кабіни"
+
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "Дрон (БпЛА)"
+
+msgid "Drones (UAV)"
+msgstr "Дрони (БпЛА)"
+
+msgid "Edit mission"
+msgstr "Редагувати місію"
+
+msgid "Edit mission: change the commands, geofence and rally points on this map (Done switches back)"
+msgstr "Редагувати місію: змінювати команди, геозону й точки збору на цій карті («Готово» повертає назад)"
+
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "Видання {edition}, чинне до {validTo}. Поточне видання: {current}."
+
+msgid "Elevation colors"
+msgstr "Кольори висоти"
+
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "Аварійний і службовий наземний транспорт, нерухомі перешкоди, космічні апарати"
+
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "Аварійний транспорт (наземний)"
+
+msgid "Exaggeration"
+msgstr "Перебільшення"
+
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+msgctxt "month, short"
+msgid "Feb"
+msgstr "лют"
+
+msgid "Finish measuring"
+msgstr "Завершити вимірювання"
+
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "Умістити"
+
+msgid "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Умістити: показати всю місію (шлях, геозону, точки збору, ділянки зйомки, смуги, наземні станції)"
+
+msgid "Fit: zoom to the mission, geofence and rally points"
+msgstr "Умістити: наблизити до місії, геозони й точок збору"
+
+msgid "Fly To Here Alt…"
+msgstr "Летіти сюди на висоті…"
+
+msgid "Fly To Here point"
+msgstr "Точка «Летіти сюди»"
+
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "«Летіти сюди» поки працює лише з апаратами ArduPilot"
+
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "Стежити"
+
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "Стежити: тримати вибраний апарат у центрі (перетягування карти припиняє це)"
+
+msgid "Glider"
+msgstr "Планер"
+
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "Планери, надлегкі судна / дельтаплани / параплани, парашутисти"
+
+msgid "Gliders, ultralights, parachutes"
+msgstr "Планери, надлегкі судна, парашути"
+
+msgid "Globe"
+msgstr "Глобус"
+
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "Перейти"
+
+msgid "Go online to load it."
+msgstr "Перейдіть в онлайн, щоб завантажити."
+
+msgid "Go online to load the current edition."
+msgstr "Перейдіть в онлайн, щоб завантажити поточне видання."
+
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "Сітка"
+
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "Земля"
+
+msgid "Ground elevation under the mouse (above mean sea level)."
+msgstr "Висота землі під вказівником миші (над середнім рівнем моря)."
+
+msgid "Ground vehicles, obstacles, space"
+msgstr "Наземний транспорт, перешкоди, космос"
+
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "Земля {elevation}"
+
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Курс"
+
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "Зустрічний вітер {along}, боковий {across} зліва"
+
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "Зустрічний вітер {along}, боковий {across} справа"
+
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "Важке"
+
+msgid "Helicopters"
+msgstr "Гелікоптери"
+
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "Велике з сильним вихровим слідом"
+
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "Високоманеврене"
+
+msgid "How much taller the terrain is drawn than it is"
+msgstr "У скільки разів рельєф намальовано вищим, ніж він є"
+
+msgid "How see-through {overlay} is"
+msgstr "Наскільки прозорий оверлей: {overlay}"
+
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "Гібридна"
+
+msgid "IEM Radar"
+msgstr "Радар IEM"
+
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "Сервер відповів «too many requests»: MCS не звертатиметься до нього кілька хвилин. Уже завантажені кадри показано й далі."
+
+msgctxt "month, short"
+msgid "Jan"
+msgstr "січ"
+
+msgctxt "month, short"
+msgid "Jul"
+msgstr "лип"
+
+msgid "Jump to"
+msgstr "Перейти до"
+
+msgid "Jump to…"
+msgstr "Перейти до…"
+
+msgctxt "month, short"
+msgid "Jun"
+msgstr "чер"
+
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "Велике"
+
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "Великі судна, великі з сильним вихровим слідом і важкі"
+
+msgid "Last heard: {seconds} s ago"
+msgstr "Востаннє чути: {seconds} s тому"
+
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "Останній кадр: радар станом на {time} ({local} місцевого часу)."
+
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "Останній кадр: {name} станом на {time} ({local} місцевого часу)."
+
+msgid "Latest radar frame is {age} old"
+msgstr "Вік останнього кадру радара — {age}"
+
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "Накласти на цю карту кольори рельєфу, навігаційну карту, метеорадар або один із ваших серверів оверлеїв"
+
+msgid "Layers"
+msgstr "Шари"
+
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "Легке"
+
+msgid "Light and small aircraft"
+msgstr "Легкі й малі судна"
+
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "Легкі, малі й високоманеврені судна"
+
+msgid "Lighter than air"
+msgstr "Легші за повітря"
+
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "Лінії однакової висоти землі, кожна 5-та товстіша; інтервал залежить від землі навколо апарата"
+
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "Лінії на землі через кожні 200 m (кожен 1 km — товстіша), щоб було видно її висоту й нахил там, де немає орієнтирів"
+
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCS офлайн (кнопка мережі вгорі)"
+
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "Карта"
+
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "Карта"
+
+msgid "Map source: {source}"
+msgstr "Джерело карти: {source}"
+
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "Джерело карти: {source} (єдине для цієї базової карти)"
+
+msgid "Map type and what the map shows"
+msgstr "Тип карти й те, що на ній показано"
+
+msgctxt "month, short"
+msgid "Mar"
+msgstr "бер"
+
+msgctxt "month, short"
+msgid "May"
+msgstr "тра"
+
+msgid "Measure distance from here"
+msgstr "Виміряти відстань звідси"
+
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "вибрано «Лише дзеркала», а дзеркала немає (НАЛАШТУВАННЯ > Онлайн-сервіси)"
+
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "Перемістити карту до координат (десяткові градуси, градуси-мінути-секунди, UTM або MGRS)"
+
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not a weather briefing."
+msgstr "Мозаїка радарів NEXRAD континентальної частини США від Iowa Environmental Mesonet, кадр кожні 5 хвилин. Лише для загальної обізнаності, це не метеорологічний брифінг."
+
+msgid "NOAA Radar"
+msgstr "Радар NOAA"
+
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "Тайли карти ще не показано: наблизьте до рівня 8 або більше над США"
+
+msgid "No frames yet"
+msgstr "Кадрів ще немає"
+
+msgid "No overlay"
+msgstr "Без оверлею"
+
+msgid "No vehicle selected"
+msgstr "Апарат не вибрано"
+
+msgid "North up"
+msgstr "Північ угорі"
+
+msgid "Not a position MCS reads."
+msgstr "MCS не розпізнає цю позицію."
+
+msgctxt "month, short"
+msgid "Nov"
+msgstr "лис"
+
+msgid "Now: {alt} ({frame})."
+msgstr "Зараз: {alt} ({frame})."
+
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "Перешкода"
+
+msgctxt "month, short"
+msgid "Oct"
+msgstr "жов"
+
+msgid "Offline: go online for newer frames."
+msgstr "Офлайн: перейдіть в онлайн, щоб отримати новіші кадри."
+
+msgid "Only what is already in the cache is shown for:"
+msgstr "Лише те, що вже є в кеші, показано для:"
+
+msgid "Opacity"
+msgstr "Непрозорість"
+
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "Відкриті (Sentinel-2, USGS)"
+
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "Обліт"
+
+msgid "Orbit home"
+msgstr "Облітати домашню точку"
+
+msgid "Orbit home again (Home)"
+msgstr "Знову облітати домашню точку (Home)"
+
+msgid "Orbit the vehicle"
+msgstr "Облітати апарат"
+
+msgid "Orbit the vehicle again (Home)"
+msgstr "Знову облітати апарат (Home)"
+
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "Знову облітати апарат (камера «Обліт»)"
+
+msgid "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "Обліт: перетягування: переміщення · Перетягування правою кнопкою: поворот · Коліщатко: масштаб до вказівника (зі стеженням за апаратом — до нього) · Подвійне клацання: облітати цю точку · Home: назад до апарата (якщо його немає — до домашньої точки)"
+
+msgid "Orbiting the vehicle"
+msgstr "Обліт апарата"
+
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "Інша"
+
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "Оверлей"
+
+msgid "Overlay (loop)"
+msgstr "Оверлей (анімація)"
+
+msgid "Overlay (static)"
+msgstr "Оверлей (статичний)"
+
+msgid "Overlay: {overlayTitle}"
+msgstr "Оверлей: {overlayTitle}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "Парашут"
+
+msgid "Pause the loop"
+msgstr "Призупинити анімацію"
+
+msgid "Pick an overlay first"
+msgstr "Спершу виберіть оверлей"
+
+msgid "Play the last {n} frame of {name}"
+msgid_plural "Play the last {n} frames of {name}"
+msgstr[0] "Відтворити останній {n} кадр {name}"
+msgstr[1] "Відтворити останні {n} кадри {name}"
+msgstr[2] "Відтворити останні {n} кадрів {name}"
+
+msgid "Radar: looking for the latest frame…"
+msgstr "Радар: пошук останнього кадру…"
+
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt: {alt}"
+msgstr "Відн. вис.: {alt}"
+
+msgid "Remove the measurement (Esc)"
+msgstr "Прибрати вимірювання (Esc)"
+
+msgid "Rotorcraft"
+msgstr "Гвинтокрилі"
+
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "Супутник"
+
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "Sectional"
+
+msgctxt "month, short"
+msgid "Sep"
+msgstr "вер"
+
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "Службовий транспорт (наземний)"
+
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "Симульоване"
+
+msgid "Simulator start"
+msgstr "Старт симулятора"
+
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "Мале"
+
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "Джерело"
+
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "Космічний апарат"
+
+msgid "Speed: {speed}"
+msgstr "Швидкість: {speed}"
+
+msgctxt "ADS-B transponder code"
+msgid "Squawk: {squawk}"
+msgstr "Squawk: {squawk}"
+
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "Припинити вимірювання й залишити лінію на карті (або подвійне клацання / Enter)"
+
+msgid "Street map"
+msgstr "Карта вулиць"
+
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Перейти в Guided, прилетіти сюди на вибраній вами висоті й утримувати позицію"
+
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Перейти в Guided, прилетіти сюди на поточній висоті й утримувати позицію"
+
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "Попутний вітер {along}, боковий {across} зліва"
+
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "Попутний вітер {along}, боковий {across} справа"
+
+msgid "Target bearing"
+msgstr "Пеленг на ціль"
+
+msgid "Terrain"
+msgstr "Рельєф"
+
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "Рельєф"
+
+msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+msgstr "Кольори рельєфу: від найнижчої до найвищої землі в полі зору (над середнім рівнем моря). Шкала змінюється, коли карта зупиняється."
+
+msgid "Terrain: downloading…"
+msgstr "Рельєф: завантаження…"
+
+msgid "Terrain: no data here"
+msgstr "Рельєф: тут немає даних"
+
+msgid "Terrain: zoom in to level {level}"
+msgstr "Рельєф: наблизьте до рівня {level}"
+
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "Карта FAA VFR Sectional (лише США; рівень масштабу 8 і ближче)"
+
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "HUD поверх зображення (камера «Кабіна»)"
+
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
+msgstr "Радар Національної метеорологічної служби США з контролем якості (MRMS): континентальна частина США, Аляска, Гаваї, Кариби й Гуам, кадр кожні 6-8 хвилин. Лише для загальної обізнаності, це не метеорологічний брифінг."
+
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "Земля, забарвлена від найнижчої (фіолетовий) до найвищої (червоний) точки в полі зору, з тінями рельєфу, за даними SRTM (рівень масштабу 9 і ближче; відсутній рельєф завантажується в режимі «Онлайн»). Не для оцінювання запасу висоти над рельєфом."
+
+msgid "The transponder doesn't say what it is"
+msgstr "Відповідач не повідомляє, що це"
+
+msgid "The vehicle isn't connected"
+msgstr "Апарат не під’єднано"
+
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "Апарат переходить у Guided, летить сюди й утримує тут позицію."
+
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "Топографічна"
+
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "Разом {distance}"
+
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "Трек"
+
+msgid "Type an altitude"
+msgstr "Введіть висоту"
+
+msgctxt "ADS-B aircraft"
+msgid "Type: {kind}"
+msgstr "Тип: {kind}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "Надлегке"
+
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgid "Unknown type"
+msgstr "Невідомий тип"
+
+msgid "Unmanned aircraft"
+msgstr "Безпілотні судна"
+
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "Карта VFR {edition}, чинна до {validToShort}"
+
+msgid "VFR chart: zoom in to see it"
+msgstr "Карта VFR: наблизьте, щоб побачити її"
+
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed: {speed}"
+msgstr "Верт. шв.: {speed}"
+
+msgid "Vertical down {vertical}"
+msgstr "Вертикальний униз {vertical}"
+
+msgid "Vertical up {vertical}"
+msgstr "Вертикальний угору {vertical}"
+
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "Чим вкрито рельєф: кольорами за висотою або картою (базові карти 2D-карт)"
+
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "Де СИМУЛЯЦІЯ запускає симульований апарат (клацніть карту правою кнопкою: «Задати старт симулятора тут»)"
+
+msgid "Where the vehicle has flown"
+msgstr "Де пролетів апарат"
+
+msgid "Where the vehicle was sent with Fly To Here, while it is in Guided"
+msgstr "Куди апарат надіслано командою «Летіти сюди», поки він у Guided"
+
+msgid "Whose maps and terrain these are"
+msgstr "Чиї це карти й рельєф"
+
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "Вітер із {direction}°, {windSpeed} (оцінка автопілота)"
+
+msgid "Your tile server: {url}"
+msgstr "Ваш сервер тайлів: {url}"
+
+msgid "Your tile servers"
+msgstr "Ваші сервери тайлів"
+
+msgid "Zoom in"
+msgstr "Наблизити"
+
+msgid "Zoom level"
+msgstr "Рівень масштабу"
+
+msgid "Zoom to the log's tracks"
+msgstr "Наблизити до треків логу"
+
+msgid "Zoomed out, show the Earth as a globe"
+msgstr "За малого масштабу показувати Землю як глобус"
+
+msgid "downloading terrain…"
+msgstr "завантаження рельєфу…"
+
+msgid "downloading…"
+msgstr "завантаження…"
+
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "завантаження вимкнено (НАЛАШТУВАННЯ > Онлайн-сервіси)"
+
+msgid "downloads are off by your organization's policy"
+msgstr "завантаження вимкнено політикою вашої організації"
+
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "аварійна ситуація"
+
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "з {direction}°"
+
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "захоплення"
+
+msgid "no connection: the network seems down"
+msgstr "немає з’єднання: схоже, мережа не працює"
+
+msgid "no terrain data"
+msgstr "немає даних рельєфу"
+
+msgid "no terrain data (offline)"
+msgstr "немає даних рельєфу (офлайн)"
+
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "відмова радіозв’язку"
+
+msgid "zoom in for terrain"
+msgstr "наблизьте, щоб побачити рельєф"
+
+msgid "{count} pts"
+msgstr "{count} тчк."
+
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL (море)"
+
+msgid "{names}: cached only"
+msgstr "{names}: лише з кешу"
+
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name} ({pluginTitle}): перетягніть, щоб перемістити"
+
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name} станом на {time} (останній кадр)"
+
+msgid "{name} as of {time}, {n} minute before the latest frame"
+msgid_plural "{name} as of {time}, {n} minutes before the latest frame"
+msgstr[0] "{name} станом на {time}, за {n} хвилину до останнього кадру"
+msgstr[1] "{name} станом на {time}, за {n} хвилини до останнього кадру"
+msgstr[2] "{name} станом на {time}, за {n} хвилин до останнього кадру"
+
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: вік останнього кадру — {age}"
+
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: пошук останнього кадру…"
+
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: офлайн, кадрів не завантажено"
+
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: сервер відхиляє запити, нова спроба через {min} min"
+
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} година"
+msgstr[1] "{n} години"
+msgstr[2] "{n} годин"
+
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} хвилина"
+msgstr[1] "{n} хвилини"
+msgstr[2] "{n} хвилин"
+
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title} (потрібна позиція апарата)"
+
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ Увага: термін дії карти VFR закінчився сьогодні"
+
+msgid "⚠ Caution: VFR chart is {n} day out of date"
+msgid_plural "⚠ Caution: VFR chart is {n} days out of date"
+msgstr[0] "⚠ Увага: карта VFR застаріла на {n} день"
+msgstr[1] "⚠ Увага: карта VFR застаріла на {n} дні"
+msgstr[2] "⚠ Увага: карта VFR застаріла на {n} днів"
+
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ Увага: вік останнього кадру радара — {age}"
+
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ Радар: офлайн, кадрів не завантажено"
+
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: сервіс відхиляє запити, нова спроба через {min} min"

@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr ".binに記録されるのはエラー(ERR)とイベント(EV)の重大度で、テキストメッセージの重大度は記録されません。同じ飛行の.tlogを関連付けるまで、それらは「情報」として扱われます。"
+
+msgid "A .tlog recorded during this flight"
+msgstr "この飛行中に記録された.tlog"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "このログ自体の重大度に戻します(エラーとイベントのみ)"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "絞り込み"
+
+msgid "Link a .tlog…"
+msgstr ".tlogを関連付け…"
+
+msgid "Link {bestName}"
+msgstr "{bestName}を関連付け"
+
+msgid "Linking…"
+msgstr "関連付け中…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "この飛行の.tlogを探しています…"
+
+msgid "Message severities from {path}"
+msgstr "メッセージの重大度の取得元: {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "このログのメッセージの大半がその.tlogにありません。別の飛行かもしれません"
+
+msgid "No .tlog of this flight found"
+msgstr "この飛行の.tlogは見つかりませんでした"
+
+msgid "Other .tlog…"
+msgstr "別の.tlog…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "同じ飛行のテレメトリログ(.tlog)を選びます。そのメッセージの重大度がこのログのメッセージに付きます"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "この飛行のうち{overlap}を記録しています。そのメッセージの重大度(エラー、警告、情報)がこのログのメッセージに付きます。"
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "重大度の取得元: {name}({total}件中{matched}件のメッセージ)"
+
+msgid "Unlink"
+msgstr "関連付けを解除"
+
+msgid "few matched"
+msgstr "一致が少ない"

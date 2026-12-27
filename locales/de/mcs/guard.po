@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "An ihrer Stelle ist eine einfache zu sehen."
+
+msgid "A window of its own"
+msgstr "Ein eigenes Fenster"
+
+msgid "About MCS"
+msgstr "Über MCS"
+
+msgid "Actions (RTL…)"
+msgstr "Aktionen (RTL…)"
+
+msgid "Asking before MCS closes"
+msgstr "Die Nachfrage vor dem Schließen von MCS"
+
+msgid "Following the vehicle's parameters"
+msgstr "Das Verfolgen der Fahrzeugparameter"
+
+msgid "Go to the Actions panel"
+msgstr "Zum Panel „Aktionen“"
+
+msgid "Keeping the mission for the next start"
+msgstr "Das Aufbewahren der Mission für den nächsten Start"
+
+msgid "Keeping the window's layout"
+msgstr "Das Aufbewahren des Fensterlayouts"
+
+msgid "Loading a profile"
+msgstr "Das Laden eines Profils"
+
+msgid "Log playback"
+msgstr "Die Log-Wiedergabe"
+
+msgid "NO DATA"
+msgstr "KEINE DATEN"
+
+msgid "No vehicle"
+msgstr "Kein Fahrzeug"
+
+msgid "Questions about downloads"
+msgstr "Fragen zu Downloads"
+
+msgid "Questions about missions and files"
+msgstr "Fragen zu Missionen und Dateien"
+
+msgid "Questions about parameters"
+msgstr "Fragen zu Parametern"
+
+msgid "Questions of logic functions"
+msgstr "Fragen von Logikfunktionen"
+
+msgid "Reading and writing missions"
+msgstr "Das Lesen und Schreiben von Missionen"
+
+msgid "Restart MCS to use it again."
+msgstr "Starten Sie MCS neu, um das wieder zu verwenden."
+
+msgid "Restart MCS to use them again."
+msgstr "Starten Sie MCS neu, um sie wieder zu verwenden."
+
+msgid "Save the mission to a file."
+msgstr "Speichern Sie die Mission in einer Datei."
+
+msgid "Short messages like this one"
+msgstr "Kurze Meldungen wie diese"
+
+msgid "The HUD's data"
+msgstr "Die Daten des HUD"
+
+msgid "The colors and units"
+msgstr "Die Farben und Einheiten"
+
+msgid "The connection's messages"
+msgstr "Die Meldungen der Verbindung"
+
+msgid "The debug bar"
+msgstr "Die Debug-Leiste"
+
+msgid "The layout of the {screen} screen"
+msgstr "Das Layout des Bildschirms {screen}"
+
+msgid "The list of messages"
+msgstr "Die Meldungsliste"
+
+msgid "The mission's lines and checks"
+msgstr "Die Linien und Prüfungen der Mission"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "Die anderen Bildschirme funktionieren weiterhin, und BILDSCHIRM-RESET bringt es vielleicht zurück."
+
+msgid "The other screens still work."
+msgstr "Die anderen Bildschirme funktionieren weiterhin."
+
+msgid "The panels"
+msgstr "Die Panels"
+
+msgid "The planning keys (undo, delete)"
+msgstr "Die Planungstasten (rückgängig, löschen)"
+
+msgid "The right-click menu of text fields"
+msgstr "Das Rechtsklickmenü der Textfelder"
+
+msgid "The title bar"
+msgstr "Die Titelleiste"
+
+msgid "The top bar"
+msgstr "Die obere Leiste"
+
+msgid "The vehicle's data on screen"
+msgstr "Die Anzeige der Fahrzeugdaten"
+
+msgid "The vehicle's mission on the maps"
+msgstr "Die Anzeige der Fahrzeugmission auf den Karten"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "Der Fensterteil von Logikfunktionen, Joystick, RTK und Plugins"
+
+msgid "The work of the VEHICLE pages"
+msgstr "Die Arbeit der FAHRZEUG-Seiten"
+
+msgid "The {screen} screen"
+msgstr "Der Bildschirm {screen}"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "Sie laufen von selbst weiter; Fragen vom Joystick werden nicht angezeigt."
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "Fahrzeug {sysid}: {state}, {mode}"
+
+msgid "What asks first can't be written."
+msgstr "Parameter, vor deren Schreiben MCS nachfragt, können jetzt nicht geschrieben werden."
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "Was die Panels vom Fahrzeug zeigen, ist ALT."
+
+msgid "{name} stopped working and are off."
+msgstr "{name} funktionieren nicht mehr und sind aus."
+
+msgid "{name} stopped working and is off."
+msgstr "{name} funktioniert nicht mehr und ist aus."

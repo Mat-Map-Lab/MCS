@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED: write?"
+msgstr "SCHARF: schreiben?"
+
+msgid "Actions tab"
+msgstr "Aktionen-Tab"
+
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "Nach Änderungen, die einen Neustart erfordern; im scharfen Zustand lehnt der Autopilot ab"
+
+msgctxt "button"
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "ArduPilot schreibt seinen Bootloader neu; bei einem Stromausfall während des Schreibens braucht das Board den DFU-Modus"
+
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "Spektrum-Satellit binden (FAHRZEUG > RC-Kalibrierung)"
+
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "Diese GCS-ID ändern (EINSTELLUNGEN > Allgemein, FAHRZEUG > Failsafes)"
+
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Clear the mission"
+msgstr "Mission leeren"
+
+msgid "Click again to delete"
+msgstr "Zum Löschen erneut klicken"
+
+msgid "Click again: deletes your screens"
+msgstr "Erneut klicken: löscht Ihre Bildschirme"
+
+msgid "Click again: resets the layouts"
+msgstr "Nochmals klicken: setzt die Layouts zurück"
+
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "Schließt MAVLink auf diesem Port, bis DroneCAN getrennt wird"
+
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "Schließt die Verbindung zum Fahrzeug. VERBINDEN und das Beenden einer Log-Wiedergabe fragen nie nach"
+
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "Layout eines OSD-Bildschirms kopieren (FAHRZEUG > OSD)"
+
+msgid "DISCONNECT"
+msgstr "TRENNEN"
+
+msgid "DISCONNECT (top bar)"
+msgstr "TRENNEN (obere Leiste)"
+
+msgid "DISCONNECT?"
+msgstr "TRENNEN?"
+
+msgctxt "button"
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "Löschen (Logikfunktionen, Buttons, Gruppen, Presets, Overlays, Vermessungen)"
+
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "Datei oder Ordner auf dem Fahrzeug löschen (FAHRZEUG > MAVFTP)"
+
+msgid "Delete a screen"
+msgstr "Bildschirm löschen"
+
+msgid "Delete screen"
+msgstr "Bildschirm löschen"
+
+msgid "Editing"
+msgstr "Bearbeitung"
+
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "Löscht die gespeicherten Parameter des Geräts: nach dessen Neustart gelten die Standardwerte"
+
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "Löscht die Firmware des Boards und schreibt die der Datei; das Board ist bis zum Ende außer Betrieb"
+
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "Löscht den Anfang des Flash-Speichers und schreibt die Bootloader-Datei"
+
+msgid "Flight map"
+msgstr "Flugkarte"
+
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "Fliegen"
+
+msgid "Fly To Here"
+msgstr "Hierher fliegen"
+
+msgid "Fly To Here (map right-click)"
+msgstr "Hierher fliegen (Rechtsklick auf die Karte)"
+
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "Hierher fliegen (Höhe): Button „Fliegen“ im Höhenfenster"
+
+msgid "Fly here? Click again"
+msgstr "Hierher? Erneut klicken"
+
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "Einer Bodenstation der Weiterleitung die Steuerung geben (EINSTELLUNGEN > GCS-Weiterleitung)"
+
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "Bootloader über den DFU-Modus installieren (FAHRZEUG > Firmware installieren)"
+
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "Die Einstellungen eines Passthrough auf dem Fahrzeug belassen (FAHRZEUG > Passthrough)"
+
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "Damit können die Bodenstationen an diesem Endpunkt scharfschalten, Modi wechseln sowie Missionen und Parameter schreiben"
+
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "Firmware auf den Flugcontroller laden (FAHRZEUG > Firmware installieren)"
+
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS trennt die Verbindung und überlässt den USB-Port des Autopiloten einem anderen Programm"
+
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS vergisst die Werte, die die Parameter vorher hatten"
+
+msgid "Make servos live (Servos Safed)"
+msgstr "Servos freigeben (Servos gesichert)"
+
+msgid "Makes mission item 1 the current one"
+msgstr "Macht Missionselement 1 zum aktuellen"
+
+msgid "Overwrite a HUD preset"
+msgstr "HUD-Preset überschreiben"
+
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "Überschreibt die Elemente und Positionen des anderen Bildschirms auf dem Fahrzeug"
+
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "Überschreibt die Elemente und Positionen des Bildschirms auf dem Fahrzeug"
+
+msgid "Planning"
+msgstr "Planung"
+
+msgid "Preset 1"
+msgstr "Preset 1"
+
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "Versetzt den Satellitenempfänger am DSM-Port in den Bindemodus; wird nur im entschärften Zustand gesendet"
+
+msgid "RESET SCREENS"
+msgstr "BILDSCHIRM-RESET"
+
+msgid "RTL"
+msgstr "RTL"
+
+msgid "RTL mode button"
+msgstr "RTL-Modus-Button"
+
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "Autopilot neu starten (FAHRZEUG-Seiten)"
+
+msgid "Reload with default layouts"
+msgstr "Mit Standardlayouts neu laden"
+
+msgid "Reload with default layouts (recovery page)"
+msgstr "Mit Standardlayouts neu laden (Wiederherstellungsseite)"
+
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "Entfernt den Eintrag aus dem Speicher des Fahrzeugs: Das lässt sich nicht rückgängig machen"
+
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "Parameter eines CAN-Knotens auf Standard zurücksetzen (FAHRZEUG > DroneCAN)"
+
+msgid "Reset all UI (⚙ menu)"
+msgstr "Gesamte Oberfläche zurücksetzen (Menü ⚙)"
+
+msgid "Reset all UI…"
+msgstr "Gesamte Oberfläche zurücksetzen…"
+
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "Layout eines OSD-Bildschirms auf Standard zurücksetzen (FAHRZEUG > OSD)"
+
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "CAN-Knoten neu starten (FAHRZEUG > DroneCAN)"
+
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "Survey-in der RTK-Basis neu starten oder die Basis auf eine gespeicherte Position setzen (EINSTELLUNGEN > RTK / GPS Inject)"
+
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "Startet den Autopiloten neu, der dies im scharfen Zustand ablehnt"
+
+msgid "Safe the servos (Servos Active)"
+msgstr "Servos sichern (Servos aktiv)"
+
+msgid "Screens and settings"
+msgstr "Bildschirme und Einstellungen"
+
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "Sendet die in der Liste gewählte Aktion; einige stoppen die Motoren"
+
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "Eine ESC-Kalibrierung setzen (FAHRZEUG > ESC-Kalibrierung)"
+
+msgid "Spin A (Motor 1)"
+msgstr "A drehen (Motor 1)"
+
+msgid "Spin A? Props off?"
+msgstr "A drehen? Propeller ab?"
+
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "Alle Motoren nacheinander drehen (FAHRZEUG > Motortest)"
+
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "Einen Motor drehen (FAHRZEUG > Motortest)"
+
+msgid "Spins every motor in turn: propellers off first"
+msgstr "Dreht alle Motoren nacheinander: zuerst Propeller abnehmen"
+
+msgid "Spins the motor for real: propellers off first"
+msgstr "Dreht den Motor wirklich: zuerst Propeller abnehmen"
+
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "Seriellen Passthrough starten (FAHRZEUG > Passthrough)"
+
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "USB des Autopiloten auf SLCAN umschalten (FAHRZEUG > DroneCAN)"
+
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "Wechselt zu Guided und fliegt in der aktuellen Höhe zum angeklickten Punkt"
+
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "Die Korrekturdaten bleiben aus oder ändern sich, während die Basis neu beginnt: Ein Fahrzeug, das sie nutzt, verliert RTK Fixed"
+
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "Das Gerät (GPS, Kompass, ESC …) funktioniert während seines Neustarts nicht"
+
+msgid "The device is out of action until the update ends"
+msgstr "Das Gerät ist bis zum Ende des Updates außer Betrieb"
+
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "Der Joystick oder das Gamepad beginnt, das Fahrzeug zu steuern. Beim Ausschalten wird nie nachgefragt."
+
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "Die Motoren bekommen Vollgas, wenn sie läuft: zuerst Propeller abnehmen"
+
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "Die offene Verbindung wechselt sofort: Ein Fahrzeug, dessen SYSID_MYGCS die alte ID ist, zählt die Heartbeats von MCS nicht mehr (sein GCS-Failsafe löst aus) und nimmt keine RC-Overrides mehr an"
+
+msgid "The small delete / remove buttons in editors"
+msgstr "Die kleinen Buttons zum Löschen / Entfernen in Editoren"
+
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "Joystick einschalten (Aktionen-Tab, Panel „Joystick“)"
+
+msgid "Turns the safety switch off"
+msgstr "Schaltet den Sicherheitsschalter aus"
+
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "Schaltet den Sicherheitsschalter ein: Servos und Motoren stoppen. Im Flug gefährlich, daher standardmäßig mit Halten."
+
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "Das Eingeben einer Höhe ist bereits ein bewusster Schritt, daher standardmäßig Ausführung beim ersten Klick"
+
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "Firmware eines CAN-Knotens aktualisieren (FAHRZEUG > DroneCAN)"
+
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "Bootloader des Autopiloten aktualisieren (FAHRZEUG > Firmware installieren)"
+
+msgid "Vehicle files"
+msgstr "Fahrzeugdateien"
+
+msgid "Vehicle setup"
+msgstr "Fahrzeugeinrichtung"
+
+msgid "Write mission / fence / rally while armed"
+msgstr "Mission / Geofence / Rally im scharfen Zustand schreiben"
+
+msgid "⇧ Write"
+msgstr "⇧ Schreiben"
+
+msgid "⟲ CONFIRM"
+msgstr "⟲ BESTÄTIGEN"
+
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ BILDSCHIRM-RESET"

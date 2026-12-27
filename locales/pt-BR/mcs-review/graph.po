@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "Tudo"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "No início"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "Limpar a seleção (ou clique no gráfico)"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "Clique em um campo à esquerda para traçá-lo no eixo esquerdo, com o botão direito para o eixo direito."
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Clique: ir para lá · Arrastar: selecionar · Shift+arrastar: deslocar · Roda: zoom · Clique duplo: tudo"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Arrastar: selecionar · Shift+arrastar: deslocar · Roda: zoom · Clique duplo: tudo"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "Campo"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "Campos"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "Ajustar uma reta a cada campo traçado na seleção (mínimos quadrados): mín., máx., média, inclinação"
+
+msgid "Fit line"
+msgstr "Ajustar reta"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "O quanto a linha se ajusta: 1 é todas as amostras sobre ela"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "Máx."
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "Média"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "Mensagens"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "Mín."
+
+msgid "On the left axis: click for the right"
+msgstr "No eixo esquerdo: clique para o direito"
+
+msgid "On the right axis: click for the left"
+msgstr "No eixo direito: clique para o esquerdo"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "Amostras"
+
+msgid "Selection ({selLength})"
+msgstr "Seleção ({selLength})"
+
+msgid "Show only the stretch selected"
+msgstr "Mostrar só o trecho selecionado"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "Mostrar ou ocultar os campos do log: clique em um para traçá-lo (eixo esquerdo), com o botão direito para o eixo direito"
+
+msgid "Show the whole log"
+msgstr "Mostrar o log inteiro"
+
+msgid "Show twice as much"
+msgstr "Mostrar o dobro"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "Inclinação (/s)"
+
+msgid "Take it off the graph"
+msgstr "Tirar do gráfico"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "Os itens da missão quando iniciaram (.bin) ou foram alcançados (.ulg, .tlog), neste gráfico"
+
+msgid "The vehicle's messages on this graph"
+msgstr "As mensagens do veículo neste gráfico"
+
+msgid "Waypoints ({eventCount})"
+msgstr "Waypoints ({eventCount})"
+
+msgid "Which messages this graph shows"
+msgstr "Quais mensagens este gráfico mostra"
+
+msgid "Zoom out"
+msgstr "Diminuir zoom"
+
+msgid "Zoom to selection"
+msgstr "Zoom na seleção"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "máx."
+
+msgctxt "average"
+msgid "mean"
+msgstr "média"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "mín."
+
+msgid "no samples"
+msgstr "sem amostras"

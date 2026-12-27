@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A dot where the vehicle was at each message; point at one to read it"
+msgstr "各メッセージの時点の機体位置に点を表示します。点を指すと内容が読めます"
+
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "各ミッション項目に到達した時点の機体位置に番号付きの旗を表示します"
+
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "各ミッション項目を開始した時点の機体位置に番号付きの旗を表示します"
+
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "ログの各ブックマークの時点の機体位置に番号付きの印を表示します"
+
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "ブックマーク"
+
+msgid "Bookmark which pass?"
+msgstr "どの通過をブックマークしますか?"
+
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "ブックマーク{n}({time}): クリックで表示、右クリックでそこから再生または削除"
+
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "ブックマーク: 飛行経路またはメッセージの点をクリックして、その時点をブックマークします(経路が2回以上通る場所では、どの通過かを選びます)。もう一度クリックするとツールを終了します。"
+
+msgid "Bookmarks"
+msgstr "ブックマーク"
+
+msgid "Click: each time in turn"
+msgstr "クリック: 各時刻を順に表示"
+
+msgid "Errors"
+msgstr "エラー"
+
+msgid "Log tracks"
+msgstr "ログの飛行経路"
+
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "メッセージ"
+
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "ミッション"
+
+msgid "No log open: LOG in the top bar opens one"
+msgstr "開いているログはありません。トップバーの「ログ」から開きます"
+
+msgid "No positions in this log"
+msgstr "このログに位置情報はありません"
+
+msgid "Numbered markers at the mission's waypoints"
+msgstr "ミッションのウェイポイントに番号付きのマーカーを表示します"
+
+msgid "On this map"
+msgstr "このマップ"
+
+msgid "Overlays"
+msgstr "オーバーレイ"
+
+msgid "Terrain warnings"
+msgstr "地形の警告"
+
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog)"
+msgstr "ログのミッション(機体に保存されたもの、または.tlogで最後に送信されたもの)"
+
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why."
+msgstr "ミッションの地面チェックです。経路が地形の注意距離(設定 > 一般)以内に地面へ近づく場所に黄色の「!」、地面にぶつかる場所に赤い「!」を表示します。指すと理由が表示されます。"
+
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "ミッション画面で読み込んだオーバーレイファイル(オーバーレイ)"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Waypoints"
+msgstr "ウェイポイント"
+
+msgid "Waypoints reached"
+msgstr "到達したウェイポイント"
+
+msgid "Waypoints started"
+msgstr "開始したウェイポイント"
+
+msgid "Whether the messages of this level have a dot"
+msgstr "このレベルのメッセージに点を表示するかどうか"
+
+msgid "and {more} more"
+msgstr "ほか{more}件"
+
+msgid "{event} at {time}"
+msgstr "{time}に{event}"
+
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name}(保存されたミッション)、{timeList}に到達"
+
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name}(保存されたミッション)、{timeList}に開始"
+
+msgid "{points} points"
+msgstr "{points}点"

@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "ПОЛІТ"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "МІСІЯ"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "АНАЛІЗ"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "ЕКРАН"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "НАЛАШТУВАННЯ"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "СИМУЛЯЦІЯ"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "АПАРАТ"

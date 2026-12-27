@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "panel name"
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "Data Graph"
+msgstr "Gráfica de datos"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "Depuración"
+
+msgid "EKF status"
+msgstr "Estado del EKF"
+
+msgid "Elements"
+msgstr "Elementos"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "Vuelo"
+
+msgid "Flight Map"
+msgstr "Mapa de vuelo"
+
+msgid "Gyro / Accel"
+msgstr "Giro / Acel"
+
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Joystick"
+msgstr "Joystick"
+
+msgid "Link Stats"
+msgstr "Estadísticas del enlace"
+
+msgid "Log Graph"
+msgstr "Gráfica de registro"
+
+msgid "Log Map"
+msgstr "Mapa de registro"
+
+msgid "Log Messages"
+msgstr "Mensajes del registro"
+
+msgid "Log Parameters"
+msgstr "Parámetros del registro"
+
+msgid "Log Playback"
+msgstr "Reproducción de registro"
+
+msgid "Logic Controls"
+msgstr "Controles lógicos"
+
+msgid "MAVLink Inspector"
+msgstr "Inspector MAVLink"
+
+msgctxt "panel name"
+msgid "Messages"
+msgstr "Mensajes"
+
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "Misión"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "Misión"
+
+msgid "Mission Graph"
+msgstr "Gráfica de misión"
+
+msgid "Mission Map"
+msgstr "Mapa de misión"
+
+msgid "PID Graph"
+msgstr "Gráfica de PID"
+
+msgid "PID Tuning"
+msgstr "Sintonización de PID"
+
+msgid "Param Groups"
+msgstr "Grupos de parámetros"
+
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "Complemento"
+
+msgid "Pre-arm checks"
+msgstr "Comprobaciones previas al armado"
+
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "Rápido"
+
+msgid "Review"
+msgstr "Revisar"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "Simular"
+
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "Simulador"
+
+msgid "Simulator Log"
+msgstr "Registro del simulador"
+
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "Estado"
+
+msgid "System Log"
+msgstr "Registro del sistema"
+
+msgid "Undo History"
+msgstr "Historial de deshacer"
+
+msgid "Vehicle"
+msgstr "Vehículo"
+
+msgid "Vibration (m/s²)"
+msgstr "Vibración (m/s²)"
+
+msgctxt "panel name"
+msgid "Video"
+msgstr "Video"

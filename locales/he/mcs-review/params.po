@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(was {first})"
+msgstr "(היה {first})"
+
+msgctxt "all parameters"
+msgid "All"
+msgstr "הכול"
+
+msgid "Changed during the log"
+msgstr "שונה במהלך היומן"
+
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgctxt "table column"
+msgid "Description"
+msgstr "תיאור"
+
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "סינון"
+
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "שם"
+
+msgid "Not default or changed in flight"
+msgstr "לא ברירת מחדל או שונה בטיסה"
+
+msgid "This log recorded no parameters."
+msgstr "יומן זה לא הקליט פרמטרים."
+
+msgctxt "table column"
+msgid "Units"
+msgstr "יחידות"
+
+msgctxt "table column"
+msgid "Value"
+msgstr "ערך"
+
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} מתוך {totalCount}"

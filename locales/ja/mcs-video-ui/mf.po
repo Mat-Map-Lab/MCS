@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS にカメラの使用が許可されていません。このコンピューターのプライバシー設定で許可してから、もう一度お試しください。"
+
+msgid "The device can't be opened: another program may be using it."
+msgstr "デバイスを開けません。別のプログラムが使用している可能性があります。"
+
+msgid "The device isn't connected."
+msgstr "デバイスが接続されていません。"

@@ -1,0 +1,761 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D terrain"
+msgstr "3D 地形"
+
+msgid "A line ahead of the vehicle's nose"
+msgstr "载具机头前方的延长线"
+
+msgid "A line toward the waypoint or point the vehicle is flying to (while armed)"
+msgstr "指向载具正在飞往的航点或位置的线（解锁时）"
+
+msgid "ADS-B traffic"
+msgstr "ADS-B 交通"
+
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "来自载具 ADS-B 接收机的飞行器，显示在所有飞行地图上（更多设置见“设置 > ADS-B 交通”）"
+
+msgid "Airliners and heavy"
+msgstr "客机和重型机"
+
+msgctxt "ADS-B: altitude, short"
+msgid "Alt: {alt}"
+msgstr "高度：{alt}"
+
+msgctxt "month, short"
+msgid "Apr"
+msgstr "4月"
+
+msgctxt "month, short"
+msgid "Aug"
+msgstr "8月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "气球 / 飞艇"
+
+msgid "Balloons and airships"
+msgstr "气球和飞艇"
+
+msgid "Base map"
+msgstr "底图"
+
+msgid "Callsign: {callsign}"
+msgstr "呼号：{callsign}"
+
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "无风"
+
+msgid "Cancel measuring"
+msgstr "取消测量"
+
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "居中"
+
+msgid "Center on the selected vehicle"
+msgstr "以所选载具为中心"
+
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "跟随"
+
+msgid "Chase: behind and above the vehicle"
+msgstr "跟随：在载具后上方"
+
+msgid "Clear measurement"
+msgstr "清除测量"
+
+msgid "Clear the line behind the vehicle"
+msgstr "清除载具身后的轨迹线"
+
+msgid "Clear track"
+msgstr "清除轨迹"
+
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "点击添加点；双击或 Enter 完成，Esc 取消"
+
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "驾驶舱"
+
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "驾驶舱：从载具向前看"
+
+msgid "Contours"
+msgstr "等高线"
+
+msgid "Contours ({contourStep})"
+msgstr "等高线（{contourStep}）"
+
+msgctxt "month, short"
+msgid "Dec"
+msgstr "12月"
+
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS."
+msgstr "十进制度、度分秒、UTM 或 MGRS。"
+
+msgid "Distance: {distance}"
+msgstr "距离：{distance}"
+
+msgid "Draw the HUD over the cockpit view"
+msgstr "在驾驶舱视图上绘制 HUD"
+
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "无人机（UAV）"
+
+msgid "Drones (UAV)"
+msgstr "无人机（UAV）"
+
+msgid "Edit mission"
+msgstr "编辑任务"
+
+msgid "Edit mission: change the commands, geofence and rally points on this map (Done switches back)"
+msgstr "编辑任务：在此地图上更改命令、电子围栏和集结点（点“完成”切换回来）"
+
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "版本 {edition}，有效期至 {validTo}。当前版本：{current}。"
+
+msgid "Elevation colors"
+msgstr "高程着色"
+
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "紧急和服务地面车辆、固定障碍物、航天器"
+
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "紧急车辆（地面）"
+
+msgid "Exaggeration"
+msgstr "夸大"
+
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR 区域航图"
+
+msgctxt "month, short"
+msgid "Feb"
+msgstr "2月"
+
+msgid "Finish measuring"
+msgstr "完成测量"
+
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "适应"
+
+msgid "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "适应：缩放以显示整个任务（航线、电子围栏、集结点、测绘区域、跑道、地面站）"
+
+msgid "Fit: zoom to the mission, geofence and rally points"
+msgstr "适应：缩放到任务、电子围栏和集结点"
+
+msgid "Fly To Here Alt…"
+msgstr "飞到这里（指定高度）…"
+
+msgid "Fly To Here point"
+msgstr "“飞到这里”目标点"
+
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "飞到这里目前仅支持 ArduPilot 载具"
+
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "跟随"
+
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "跟随：保持所选载具居中（拖动地图即停止）"
+
+msgid "Glider"
+msgstr "滑翔机"
+
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "滑翔机、超轻型机 / 悬挂滑翔机 / 滑翔伞、跳伞者"
+
+msgid "Gliders, ultralights, parachutes"
+msgstr "滑翔机、超轻型机、降落伞"
+
+msgid "Globe"
+msgstr "地球仪"
+
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "前往"
+
+msgid "Go online to load it."
+msgstr "联网以加载。"
+
+msgid "Go online to load the current edition."
+msgstr "联网以加载当前版本。"
+
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "网格"
+
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "地面"
+
+msgid "Ground elevation under the mouse (above mean sea level)."
+msgstr "鼠标处的地面高程（高于平均海平面）。"
+
+msgid "Ground vehicles, obstacles, space"
+msgstr "地面车辆、障碍物、航天器"
+
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "地面 {elevation}"
+
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "航向"
+
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "逆风 {along}，左侧侧风 {across}"
+
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "逆风 {along}，右侧侧风 {across}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "重型"
+
+msgid "Helicopters"
+msgstr "直升机"
+
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "高涡流大型"
+
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "高机动"
+
+msgid "How much taller the terrain is drawn than it is"
+msgstr "地形绘制时的高度夸大倍数"
+
+msgid "How see-through {overlay} is"
+msgstr "{overlay} 的透明程度"
+
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "混合"
+
+msgid "IEM Radar"
+msgstr "IEM 雷达"
+
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "它返回了“请求过多”：MCS 会在几分钟内不再向其请求。已加载的帧仍会显示。"
+
+msgctxt "month, short"
+msgid "Jan"
+msgstr "1月"
+
+msgctxt "month, short"
+msgid "Jul"
+msgstr "7月"
+
+msgid "Jump to"
+msgstr "跳转到"
+
+msgid "Jump to…"
+msgstr "跳转到…"
+
+msgctxt "month, short"
+msgid "Jun"
+msgstr "6月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "大型"
+
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "大型、高涡流大型及重型飞行器"
+
+msgid "Last heard: {seconds} s ago"
+msgstr "最后接收：{seconds} 秒前"
+
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "最新帧：雷达，截至 {time}（当地时间 {local}）。"
+
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "最新帧：{name}，截至 {time}（当地时间 {local}）。"
+
+msgid "Latest radar frame is {age} old"
+msgstr "最新雷达帧已是 {age} 前的"
+
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "在此地图上叠加地形颜色、航图、天气雷达或你的某个叠加层服务器"
+
+msgid "Layers"
+msgstr "图层"
+
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "轻型"
+
+msgid "Light and small aircraft"
+msgstr "轻型和小型飞行器"
+
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "轻型、小型及高机动飞行器"
+
+msgid "Lighter than air"
+msgstr "轻于空气"
+
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "等高线，每第 5 条加粗；间隔随载具周围地面自动调整"
+
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "每 200 m 在地面上画一条线（每 1 km 加粗），在缺少特征的地方显示其高度和坡度"
+
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCS 处于离线状态（顶部的网络按钮）"
+
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "地图"
+
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "地图"
+
+msgid "Map source: {source}"
+msgstr "地图源：{source}"
+
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "地图源：{source}（此底图唯一的地图源）"
+
+msgid "Map type and what the map shows"
+msgstr "地图类型及地图显示的内容"
+
+msgctxt "month, short"
+msgid "Mar"
+msgstr "3月"
+
+msgctxt "month, short"
+msgid "May"
+msgstr "5月"
+
+msgid "Measure distance from here"
+msgstr "从此处测量距离"
+
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "仅限镜像，但它没有镜像（设置 > 在线服务）"
+
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "将地图移动到坐标（十进制度、度分秒、UTM 或 MGRS）"
+
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not a weather briefing."
+msgstr "爱荷华环境观测网（Iowa Environmental Mesonet）提供的美国本土 NEXRAD 雷达拼图，每 5 分钟一帧。仅供了解态势，不能作为气象简报。"
+
+msgid "NOAA Radar"
+msgstr "NOAA 雷达"
+
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "尚未显示航图瓦片：请在美国上空放大到 8 级或更近"
+
+msgid "No frames yet"
+msgstr "尚无帧"
+
+msgid "No overlay"
+msgstr "无叠加层"
+
+msgid "No vehicle selected"
+msgstr "未选择载具"
+
+msgid "North up"
+msgstr "北朝上"
+
+msgid "Not a position MCS reads."
+msgstr "MCS 无法识别此位置。"
+
+msgctxt "month, short"
+msgid "Nov"
+msgstr "11月"
+
+msgid "Now: {alt} ({frame})."
+msgstr "当前：{alt}（{frame}）。"
+
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "障碍物"
+
+msgctxt "month, short"
+msgid "Oct"
+msgstr "10月"
+
+msgid "Offline: go online for newer frames."
+msgstr "离线：联网以获取更新的帧。"
+
+msgid "Only what is already in the cache is shown for:"
+msgstr "以下仅显示缓存中已有的内容："
+
+msgid "Opacity"
+msgstr "不透明度"
+
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "开放（Sentinel-2、USGS）"
+
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "环绕"
+
+msgid "Orbit home"
+msgstr "环绕家"
+
+msgid "Orbit home again (Home)"
+msgstr "重新环绕家（Home）"
+
+msgid "Orbit the vehicle"
+msgstr "环绕载具"
+
+msgid "Orbit the vehicle again (Home)"
+msgstr "重新环绕载具（Home）"
+
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "重新环绕载具（环绕相机）"
+
+msgid "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "环绕：拖动：移动 · 右键拖动：转动 · 滚轮：以鼠标处为中心缩放（跟随载具时：以载具为中心）· 双击：环绕该点 · Home：回到载具（无载具时：回到家）"
+
+msgid "Orbiting the vehicle"
+msgstr "正在环绕载具"
+
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "其他"
+
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "叠加层"
+
+msgid "Overlay (loop)"
+msgstr "叠加层（循环）"
+
+msgid "Overlay (static)"
+msgstr "叠加层（静态）"
+
+msgid "Overlay: {overlayTitle}"
+msgstr "叠加层：{overlayTitle}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "降落伞"
+
+msgid "Pause the loop"
+msgstr "暂停循环"
+
+msgid "Pick an overlay first"
+msgstr "请先选择叠加层"
+
+msgid "Play the last {n} frame of {name}"
+msgid_plural "Play the last {n} frames of {name}"
+msgstr[0] "播放 {name} 的最近 {n} 帧"
+
+msgid "Radar: looking for the latest frame…"
+msgstr "雷达：正在查找最新帧…"
+
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt: {alt}"
+msgstr "相对高度：{alt}"
+
+msgid "Remove the measurement (Esc)"
+msgstr "移除测量（Esc）"
+
+msgid "Rotorcraft"
+msgstr "旋翼机"
+
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "卫星"
+
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "区域航图"
+
+msgctxt "month, short"
+msgid "Sep"
+msgstr "9月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "服务车辆（地面）"
+
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "模拟"
+
+msgid "Simulator start"
+msgstr "模拟器起点"
+
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "小型"
+
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "来源"
+
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "航天器"
+
+msgid "Speed: {speed}"
+msgstr "速度：{speed}"
+
+msgctxt "ADS-B transponder code"
+msgid "Squawk: {squawk}"
+msgstr "应答码：{squawk}"
+
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "停止测量并将线保留在地图上（或双击 / Enter）"
+
+msgid "Street map"
+msgstr "街道地图"
+
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "切换到 Guided 并以你选择的高度飞到这里，然后在此保持位置"
+
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "切换到 Guided 并以当前高度飞到这里，然后在此保持位置"
+
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "顺风 {along}，左侧侧风 {across}"
+
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "顺风 {along}，右侧侧风 {across}"
+
+msgid "Target bearing"
+msgstr "目标方位"
+
+msgid "Terrain"
+msgstr "地形"
+
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "地形"
+
+msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+msgstr "地形着色：从视野内最低到最高的地面（高于平均海平面）。地图停止移动后色标会更新。"
+
+msgid "Terrain: downloading…"
+msgstr "地形：下载中…"
+
+msgid "Terrain: no data here"
+msgstr "地形：此处无数据"
+
+msgid "Terrain: zoom in to level {level}"
+msgstr "地形：放大到级别 {level}"
+
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "FAA VFR 区域航图（仅限美国；缩放级别 8 及更近）"
+
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "视图上的 HUD（驾驶舱相机）"
+
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
+msgstr "美国国家气象局经质量控制的雷达（MRMS），覆盖美国本土、阿拉斯加、夏威夷、加勒比地区和关岛，每 6-8 分钟一帧。仅供了解态势，不能作为气象简报。"
+
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "按视野内最低（紫色）到最高（红色）点为地面着色，带山体阴影，数据来自 SRTM 地形（缩放级别 9 及更近；在线时自动下载缺失的地形）。不可用于判断地形净空。"
+
+msgid "The transponder doesn't say what it is"
+msgstr "应答机未说明其类型"
+
+msgid "The vehicle isn't connected"
+msgstr "载具未连接"
+
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "载具将切换到 Guided，飞到这里并在此保持位置。"
+
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "地形图"
+
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "总计 {distance}"
+
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "轨迹"
+
+msgid "Type an altitude"
+msgstr "输入高度"
+
+msgctxt "ADS-B aircraft"
+msgid "Type: {kind}"
+msgstr "类型：{kind}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "超轻型"
+
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Unknown type"
+msgstr "未知类型"
+
+msgid "Unmanned aircraft"
+msgstr "无人机"
+
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "VFR 航图 {edition}，有效期至 {validToShort}"
+
+msgid "VFR chart: zoom in to see it"
+msgstr "VFR 航图：放大以查看"
+
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed: {speed}"
+msgstr "垂直速度：{speed}"
+
+msgid "Vertical down {vertical}"
+msgstr "垂直向下 {vertical}"
+
+msgid "Vertical up {vertical}"
+msgstr "垂直向上 {vertical}"
+
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "地形表面覆盖：按高程着色，或地图（2D 地图的底图）"
+
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "模拟屏幕启动模拟载具的位置（右键地图：在此设置模拟器起点）"
+
+msgid "Where the vehicle has flown"
+msgstr "载具飞过的地方"
+
+msgid "Where the vehicle was sent with Fly To Here, while it is in Guided"
+msgstr "用“飞到这里”指定载具前往的位置（载具处于 Guided 时显示）"
+
+msgid "Whose maps and terrain these are"
+msgstr "这些地图和地形的来源方"
+
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "风来自 {direction}°，风速 {windSpeed}（飞控估计）"
+
+msgid "Your tile server: {url}"
+msgstr "你的瓦片服务器：{url}"
+
+msgid "Your tile servers"
+msgstr "你的瓦片服务器"
+
+msgid "Zoom in"
+msgstr "放大"
+
+msgid "Zoom level"
+msgstr "缩放级别"
+
+msgid "Zoom to the log's tracks"
+msgstr "缩放到日志轨迹"
+
+msgid "Zoomed out, show the Earth as a globe"
+msgstr "缩小后，将地球显示为球体"
+
+msgid "downloading terrain…"
+msgstr "正在下载地形…"
+
+msgid "downloading…"
+msgstr "下载中…"
+
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "下载已关闭（设置 > 在线服务）"
+
+msgid "downloads are off by your organization's policy"
+msgstr "下载已被你所在组织的策略关闭"
+
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "紧急情况"
+
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "来自 {direction}°"
+
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "劫机"
+
+msgid "no connection: the network seems down"
+msgstr "无连接：网络似乎已断开"
+
+msgid "no terrain data"
+msgstr "无地形数据"
+
+msgid "no terrain data (offline)"
+msgstr "无地形数据（离线）"
+
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "无线电失效"
+
+msgid "zoom in for terrain"
+msgstr "放大以查看地形"
+
+msgid "{count} pts"
+msgstr "{count} 点"
+
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL（海洋）"
+
+msgid "{names}: cached only"
+msgstr "{names}：仅缓存"
+
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name}（{pluginTitle}）：拖动以移动"
+
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name}，截至 {time}（最新帧）"
+
+msgid "{name} as of {time}, {n} minute before the latest frame"
+msgid_plural "{name} as of {time}, {n} minutes before the latest frame"
+msgstr[0] "{name}，截至 {time}，比最新帧早 {n} 分钟"
+
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}：最新帧已是 {age} 前的"
+
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}：正在查找最新帧…"
+
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}：离线，未加载帧"
+
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}：服务器正在拒绝请求，{min} 分钟后重试"
+
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} 小时"
+
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} 分钟"
+
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title}（需要载具位置）"
+
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ 注意：VFR 航图今天已过期"
+
+msgid "⚠ Caution: VFR chart is {n} day out of date"
+msgid_plural "⚠ Caution: VFR chart is {n} days out of date"
+msgstr[0] "⚠ 注意：VFR 航图已过期 {n} 天"
+
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ 注意：最新雷达帧已是 {age} 前的"
+
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ 雷达：离线，未加载帧"
+
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}：该服务正在拒绝请求，{min} 分钟后重试"

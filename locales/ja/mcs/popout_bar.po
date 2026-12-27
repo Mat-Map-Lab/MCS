@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Close (returns the panels to MCS)"
+msgstr "閉じる(パネルはMCSに戻ります)"
+
+msgid "Keep this window on top of MCS (the newest window kept on top is the top one)"
+msgstr "このウィンドウをMCSより前面に表示し続けます(前面に固定したウィンドウのうち、最も新しいものが一番上になります)"
+
+msgid "Kept on top of MCS: click to let it go behind"
+msgstr "MCSより前面に表示中: クリックすると背面に回れるようになります"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Restore"
+msgstr "元のサイズに戻す"

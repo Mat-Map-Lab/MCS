@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "フォルダーを選んでください。それまではデフォルトのフォルダーを使います。"
+
+msgid "Map tiles: {names}"
+msgstr "マップタイル: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "ここにマップタイルはありません(gmapcache\\TileDBv3\\enフォルダーがありません)。"
+
+msgid "No terrain here (no srtm folder)."
+msgstr "ここに地形データはありません(srtmフォルダーがありません)。"
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "srtmフォルダーに地形タイル(.hgt)がありません。"
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "gmapcacheやsrtm自体ではなく、それらを含むフォルダーを選んでください。"
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "Terrain Tiles(AWS): タイル{n}枚"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "地形: タイル{n}枚(.hgt)"
+
+msgid "The map cache is empty."
+msgstr "マップのキャッシュは空です。"
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir}はまだありません。マップタイルをダウンロードすると作成されます。"
+
+msgid "{dir} doesn't exist."
+msgstr "{dir}は存在しません。"

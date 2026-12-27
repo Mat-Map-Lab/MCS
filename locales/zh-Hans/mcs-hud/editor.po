@@ -1,0 +1,494 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(not set)"
+msgstr "（未设置）"
+
+msgid "(the minimum is used)"
+msgstr "（使用最小值）"
+
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "用于替代颜色的 .png 或 .jpg：其中线为地平线（上方为天空，下方为地面）。它随载具横滚和俯仰；俯仰刻度和所有 HUD 元素绘制在其上方。"
+
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL、AIRSPEED_MIN 和 AIRSPEED_MAX，显示所有色带，默认宽度"
+
+msgid "Above terrain (AGL)"
+msgstr "离地高度（AGL）"
+
+msgid "Absolute (MSL)"
+msgstr "绝对（MSL）"
+
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "添加一行你自己的文字，其中包含实时值：载具的任何读数、传感器、电池、舵机…"
+
+msgid "Add user item"
+msgstr "添加用户项"
+
+msgid "Airspeed colors"
+msgstr "空速颜色"
+
+msgid "Airspeed parameters"
+msgstr "空速参数"
+
+msgid "Airspeed shown"
+msgstr "显示的空速"
+
+msgid "Align"
+msgstr "对齐"
+
+msgid "Altitude shown"
+msgstr "显示的高度"
+
+msgid "Altitude tape"
+msgstr "高度带"
+
+msgid "Angle of attack gauge"
+msgstr "迎角仪表"
+
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Autopilot's airspeed"
+msgstr "飞控的空速"
+
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "恢复为 Mission Planner 的角度（0°、15.6°、25°）"
+
+msgid "Back to the default colors"
+msgstr "恢复默认颜色"
+
+msgid "Background image"
+msgstr "背景图片"
+
+msgid "Bar width"
+msgstr "条宽"
+
+msgid "Blue below"
+msgstr "低于为蓝色"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "居中"
+
+msgctxt "text alignment"
+msgid "Center"
+msgstr "居中"
+
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "中心"
+
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "左右中心，占 HUD 的百分比（50 = 居中）"
+
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "在 HUD 的垂直中线上居中（左右）"
+
+msgid "Center on the horizon line (up-down)"
+msgstr "在地平线上居中（上下）"
+
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "上下中心，占 HUD 的百分比（50 = 居中）"
+
+msgid "Change image…"
+msgstr "更换图片…"
+
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "V 形"
+
+msgid "Choose the value this item shows"
+msgstr "选择此项显示的值"
+
+msgid "Color"
+msgstr "颜色"
+
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "内侧边缘的色带（固定翼和 VTOL）。每个限值可以是载具参数，也可以是你输入的速度。"
+
+msgid "Custom layout (not saved)"
+msgstr "自定义布局（未保存）"
+
+msgid "Decimals"
+msgstr "小数位"
+
+msgid "Default (system)"
+msgstr "默认（系统）"
+
+msgid "Default airspeed colors"
+msgstr "默认空速颜色"
+
+msgid "Default airspeed target marker"
+msgstr "默认空速目标标记"
+
+msgid "Default altitude target marker"
+msgstr "默认高度目标标记"
+
+msgid "Default angles"
+msgstr "默认角度"
+
+msgid "Default colors"
+msgstr "默认颜色"
+
+msgid "Delete it?"
+msgstr "删除？"
+
+msgid "Delete item"
+msgstr "删除项目"
+
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "删除此项（隐藏可保留以备后用）"
+
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "拖动以移动（Alt：不吸附）· 滚轮调整大小 · 方向键微调（Shift ×10）"
+
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "HUD 中间三分之一的元素；其设置显示在右栏"
+
+msgid "Enter a speed"
+msgstr "输入速度"
+
+msgid "Green"
+msgstr "绿色"
+
+msgid "Green from"
+msgstr "绿色起始"
+
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "从此角度到黄色为绿色；低于此角度为蓝色"
+
+msgid "Green from this speed up to the maximum"
+msgstr "从此速度到最大值为绿色"
+
+msgid "Green, minimum to maximum"
+msgstr "绿色，最小到最大"
+
+msgid "Grid"
+msgstr "网格"
+
+msgid "Ground (bottom)"
+msgstr "地面（底部）"
+
+msgid "Ground (horizon)"
+msgstr "地面（地平线处）"
+
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "地速减去飞控的风速估计，由 MCS 按 ArduPilot 计算合成空速的方式算出（接近但不完全相同）。在有风速估计之前显示“---”；飞控未使用它飞行时变暗。"
+
+msgid "Height"
+msgstr "高度"
+
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "相对于平均海平面的高度，按飞控报告的值。单位后显示“MSL”。"
+
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "相对于载具下方地面的高度，来自载具自身的地形数据库（ArduPilot TERRAIN_ENABLE）。单位后显示“AGL”；载具在该处未报告地形高度时显示“---”；其地形报告暂停超过 3 s 时显示为黄色（其最后发送的高度）。目标条显示仍需爬升或下降的高度。"
+
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "相对于返航点的高度，按飞控报告的值。仅显示单位。"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Horizon (AHI)"
+msgstr "地平仪（AHI）"
+
+msgid "Horizon line"
+msgstr "地平线"
+
+msgid "Images"
+msgstr "图片"
+
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "以默认 HUD 尺寸下的 px 计；随速度带缩放"
+
+msgid "Layout"
+msgstr "布局"
+
+msgid "Layout in use"
+msgstr "使用中的布局"
+
+msgctxt "text alignment"
+msgid "Left"
+msgstr "左"
+
+msgid "Left side"
+msgstr "左侧"
+
+msgid "Live vehicle"
+msgstr "实时载具"
+
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "加载已保存的 HUD 布局。默认（系统）为内置布局。"
+
+msgctxt "button: load a preset"
+msgid "Load {name}"
+msgstr "加载 {name}"
+
+msgctxt "target marker"
+msgid "Marker"
+msgstr "标记"
+
+msgid "Marker size"
+msgstr "标记大小"
+
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "匹配飞行 HUD（请先打开一次飞行屏幕）"
+
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "匹配飞行 HUD（{hudW}×{hudH}）"
+
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "“匹配飞行 HUD”以飞行屏幕上 HUD 的确切尺寸预览（所见即所得）；其他形状用于检查布局如何适应"
+
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "最大"
+
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "最小"
+
+msgid "None (text only)"
+msgstr "无（仅文字）"
+
+msgid "Not read from a vehicle"
+msgstr "未从载具读取"
+
+msgid "Nothing here: drag an element over."
+msgstr "此处为空：请拖入元素。"
+
+msgctxt "no grid"
+msgid "Off"
+msgstr "关"
+
+msgid "Other speeds (m/s)"
+msgstr "其他速度（m/s）"
+
+msgid "Overwrite?"
+msgstr "覆盖？"
+
+msgid "Position"
+msgstr "位置"
+
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "预设 {id}"
+
+msgid "Presets"
+msgstr "预设"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "将所有元素恢复到默认位置和大小；你自己的项目会被隐藏，而不是删除"
+
+msgid "Red"
+msgstr "红色"
+
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "红色（{red}°）必须高于黄色（{yellow}°）。"
+
+msgid "Red below stall"
+msgstr "低于失速为红色"
+
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "低于此速度为红色，从此速度到最小值为黄色。为 0 或缺失时：低于最小值为红色，因为此时 ArduPilot 将最小值用作失速速度"
+
+msgid "Red from"
+msgstr "红色起始"
+
+msgid "Relative (above home)"
+msgstr "相对（返航点以上）"
+
+msgid "Remove image"
+msgstr "移除图片"
+
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "用当前布局替换 {name}（保存于 {saved}）"
+
+msgid "Reported airspeed"
+msgstr "报告的空速"
+
+msgid "Reset HUD"
+msgstr "重置 HUD"
+
+msgid "Reset element"
+msgstr "重置元素"
+
+msgctxt "text alignment"
+msgid "Right"
+msgstr "右对齐"
+
+msgid "Right side"
+msgstr "右侧"
+
+msgid "Sample data"
+msgstr "示例数据"
+
+msgid "Save as"
+msgstr "另存为"
+
+msgid "Save the current layout as {name}"
+msgstr "将当前布局保存为 {name}"
+
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "屏幕和面板已锁定（点击顶栏中的 🔓 解锁）"
+
+msgid "Shape"
+msgstr "形状"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "显示将 HUD 等分的网格（中线始终显示）。开启“吸附”后，元素也会吸附到网格。"
+
+msgid "Show bar"
+msgstr "显示条"
+
+msgid "Show marker"
+msgstr "显示标记"
+
+msgid "Show the unit"
+msgstr "显示单位"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Sky (horizon)"
+msgstr "天空（地平线处）"
+
+msgid "Sky (top)"
+msgstr "天空（顶部）"
+
+msgid "Snap"
+msgstr "吸附"
+
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "来源"
+
+msgid "Speed tape"
+msgstr "速度带"
+
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "方形"
+
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "失速"
+
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "自动切换到飞控使用的空速：传感器（AIR）、合成估计（SYN；由 MCS 在未使用的传感器仍在报告时算出），或在飞控不使用任何空速飞行时显示变暗的报告空速（NO SRC）。PX4 及其他：报告的空速。"
+
+msgid "Synthetic estimate"
+msgstr "合成估计"
+
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "竖长"
+
+msgid "Target marker"
+msgstr "目标标记"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "飞控发送的空速（VFR_HUD）：只要有传感器工作就是传感器读数，即使飞控已不再使用该传感器。飞控未使用它飞行时变暗。"
+
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "临界迎角：达到及超过时为红色（仪表标题也会变红）"
+
+msgid "The current layout isn't saved in a preset and will be replaced."
+msgstr "当前布局未保存为预设，将被替换。"
+
+msgid "The one SETTINGS > HUD layout edits"
+msgstr "“设置 > HUD 布局”所编辑的布局"
+
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "数值跟在文字后，或放在你写 {mark} 的位置。"
+
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "这些速度没有按失速、最小、最大依次递增，因此缺少部分色带。"
+
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "刻线"
+
+msgid "Upload image…"
+msgstr "上传图片…"
+
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "飞控正在飞向的目标：从当前值开始的绿色条，以及目标处的标记。"
+
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "该项显示的文字。数值跟在其后，或放在你写 {mark} 的位置"
+
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "AOA 仪表上每种颜色的起始位置。默认值来自 Mission Planner（绿色 0°、黄色 15.6°、红色 25°）。"
+
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "文字变长或变短时哪一端保持不动"
+
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "拖动时，将元素与 HUD 中心（地平线）、边缘、其他元素以及其他元素的镜像位置对齐。按住 Alt 可自由拖动。"
+
+msgid "Width"
+msgstr "宽度"
+
+msgid "Yellow"
+msgstr "黄色"
+
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "黄色（{yellow}°）必须高于绿色（{green}°）。"
+
+msgid "Yellow above maximum"
+msgstr "高于最大值为黄色"
+
+msgid "Yellow above this speed"
+msgstr "高于此速度为黄色"
+
+msgid "Yellow from"
+msgstr "黄色起始"
+
+msgid "Yellow from this angle up to red"
+msgstr "从此角度到红色为黄色"
+
+msgid "Yellow, stall to minimum"
+msgstr "黄色，失速到最小"
+
+msgid "Your text"
+msgstr "你的文字"
+
+msgid "left third of the HUD"
+msgstr "HUD 左三分之一"
+
+msgid "right third of the HUD"
+msgstr "HUD 右三分之一"
+
+msgid "uses {uses}°"
+msgstr "使用 {uses}°"
+
+msgid "{activeName} (modified)"
+msgstr "{activeName}（已修改）"
+
+msgid "{name} (default)"
+msgstr "{name}（默认）"
+
+msgctxt "a preset slot"
+msgid "{name} (empty)"
+msgstr "{name}（空）"
+
+msgid "{name}: enter a number of degrees."
+msgstr "{name}：请输入度数。"

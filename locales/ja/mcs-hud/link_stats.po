@@ -1,0 +1,205 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Bytes"
+msgstr "バイト"
+
+msgid "Bytes per second received and sent"
+msgstr "1秒あたりの受信・送信バイト数"
+
+msgid "Bytes/s"
+msgstr "バイト/s"
+
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "コンパクト"
+
+msgid "Corrected"
+msgstr "訂正済み"
+
+msgid "Counting starts with the first packet"
+msgstr "最初のパケットから計測を始めます"
+
+msgid "Download"
+msgstr "下り"
+
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "リンク上の各システム / コンポーネントと、それぞれのシーケンス番号"
+
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "すべての合計、無線機の報告、推移、各送信元"
+
+msgid "Fade margin"
+msgstr "フェードマージン"
+
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "無線機の送信バッファの空き: 少ない場合、送信量に対して空中レートが遅すぎます"
+
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "詳細"
+
+msgid "Gaps"
+msgstr "欠落"
+
+msgid "Good link"
+msgstr "リンク良好"
+
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "地上側"
+
+msgid "Last packet"
+msgstr "最終パケット"
+
+msgid "Link closed"
+msgstr "リンク切断"
+
+msgid "Longest gap"
+msgstr "最長の途切れ"
+
+msgid "Losing many packets"
+msgstr "パケット損失が多い"
+
+msgid "Losing some packets"
+msgstr "パケット損失あり"
+
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "損失"
+
+msgid "Max gap"
+msgstr "最長途切れ"
+
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "計測開始以降に失われたパケット: 送信元ごとのMAVLinkシーケンス番号の欠落"
+
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "失われたパケット: 送信元ごとのMAVLinkシーケンス番号の欠落"
+
+msgid "No packets for {secs} s"
+msgstr "{secs}秒間パケットなし"
+
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "この期間にテレメトリ無線機の報告(RADIO_STATUS)はありません"
+
+msgid "Packets"
+msgstr "パケット"
+
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "直近3秒間に送信されたパケットのうち受信した割合"
+
+msgid "Packets the radio's error correction repaired"
+msgstr "無線機の誤り訂正で修復されたパケット"
+
+msgid "Packets/s"
+msgstr "パケット/s"
+
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "1秒ごとの受信パケットの割合と、失われたパケット(赤)"
+
+msgid "Pkt/s"
+msgstr "Pkt/s"
+
+msgctxt "link quality"
+msgid "Quality"
+msgstr "品質"
+
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "テレメトリ無線機からのRADIO_STATUS、{secs}秒前"
+
+msgid "RX errors"
+msgstr "RXエラー"
+
+msgid "Radio"
+msgstr "無線機"
+
+msgid "Received"
+msgstr "受信"
+
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "受信量、MAVLink 2フレーム換算(署名は含まない)"
+
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Sender"
+msgstr "送信元"
+
+msgid "Sent"
+msgstr "送信"
+
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "MCSの送信量、MAVLink 2フレーム換算"
+
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "信号"
+
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "信号対ノイズ、地上側 / 機体側"
+
+msgid "Signal, ground"
+msgstr "信号、地上側"
+
+msgid "Signal, vehicle"
+msgstr "信号、機体側"
+
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "計測をやり直します(合計、最長の途切れ、グラフ)"
+
+msgid "TX buffer"
+msgstr "TXバッファ"
+
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "テレメトリ無線の信号対ノイズ、dB、地上側と機体側(RADIO_STATUS)"
+
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "地上側無線機のRSSIとノイズ、0-255の生の値"
+
+msgid "The longest wait between two packets since counting started"
+msgstr "計測開始以降の、パケット間の最長の待ち時間"
+
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "1秒ごとの、パケットを待った最長時間: 途切れは急な山として表れます"
+
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "主要な数値だけを表示します(Mission PlannerのLink Statsと同様)。小さなウィンドウ向け"
+
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "機体側無線機のRSSIとノイズ、0-255の生の値"
+
+msgid "Throughput"
+msgstr "スループット"
+
+msgid "Type"
+msgstr "種類"
+
+msgid "Upload"
+msgstr "上り"
+
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "機体側"
+
+msgid "Waiting for packets"
+msgstr "パケットを待っています"
+
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "現在"
+
+msgid "{ms} ms ago"
+msgstr "{ms}ミリ秒前"
+
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / ノイズ{noise}"
+
+msgid "{secs} s ago"
+msgstr "{secs}秒前"
+
+msgid "{total} received over {duration}"
+msgstr "{duration}で{total}受信"

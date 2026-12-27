@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "Tudo para o padrão"
+
+msgid "Allow while armed"
+msgstr "Permitir quando armado"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Permitir quando armado: desmarcado, o botão só funciona com o veículo desarmado"
+
+msgid "Ask only while armed"
+msgstr "Perguntar só quando armado"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Perguntar só quando armado: marcado, o botão só pergunta com um veículo armado e executa no primeiro clique quando desarmado"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Só pergunta quando envia algo ao veículo"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "Voltar ao padrão: {defaultMode}"
+
+msgid "Button"
+msgstr "Botão"
+
+msgid "Confirmation"
+msgstr "Confirmação"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Padrão"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Todos os botões do MCS de volta ao padrão (seus próprios botões e chaves mantêm os deles)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Segurar"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Como cada botão de risco pergunta antes de agir. *Clicar duas vezes*: clique e depois clique de novo em até 3 s. *Clicar e segurar*: clique e depois pressione e segure pelo tempo definido; soltar antes cancela, então um clique duplo ou um botão de mouse com defeito não consegue acioná-lo. *Janela de confirmação*: uma janela pede Confirmar ou Cancelar. *Sem confirmação*: executa no primeiro clique. *Permitir quando armado*: os botões desmarcados só funcionam com o veículo desarmado. *Perguntar só quando armado* (DESCONECTAR): marcado, executa no primeiro clique quando desarmado. Seus próprios botões e chaves (CONFIGURAÇÕES › Botões e chaves) estão no final; a confirmação deles é salva com eles."
+
+msgid "How long to hold"
+msgstr "Por quanto tempo segurar"
+
+msgid "No safety check"
+msgstr "Sem verificação de segurança"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Ainda não envia nada ao veículo, então não pergunta"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "O botão como aparece no MCS: experimente a confirmação dele aqui (não faz nada)"
+
+msgid "Try it"
+msgstr "Experimentar"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "Experimentar esta confirmação (não faz nada)"
+
+msgid "Turn on?"
+msgstr "Ligar?"
+
+msgid "Your buttons & switches"
+msgstr "Seus botões e chaves"
+
+msgid "{name} (switch)"
+msgstr "{name} (chave)"
+
+msgid "{name}?"
+msgstr "{name}?"

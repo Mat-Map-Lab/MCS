@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add another {tabBase}"
+msgstr "{tabBase}をもう1つ追加"
+
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "{title}をここにもう1つ追加(それぞれ独自の設定を持ちます)"
+
+msgid "Add panel"
+msgstr "パネルを追加"
+
+msgid "Add panel here"
+msgstr "ここにパネルを追加"
+
+msgid "Add panel…"
+msgstr "パネルを追加…"
+
+msgid "Add {title} here"
+msgstr "{title}をここに追加"
+
+msgid "Close other tabs"
+msgstr "ほかのタブを閉じる"
+
+msgid "Closing the window does the same"
+msgstr "ウィンドウを閉じても同じです"
+
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "独立したOSウィンドウ: どのモニターでも、Windowsのスナップも使えます"
+
+msgid "Map type"
+msgstr "マップの種類"
+
+msgid "Move {title} here (only one per screen)"
+msgstr "{title}をここに移動(1画面に1つだけ)"
+
+msgid "Pop out"
+msgstr "ポップアウト"
+
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "独立したウィンドウにポップアウトします(別のモニターを含め、どこへでもドラッグできます)"
+
+msgid "Pop out this tab"
+msgstr "このタブをポップアウト"
+
+msgid "Put this screen's panels back in their default places"
+msgstr "この画面のパネルをデフォルトの位置に戻します"
+
+msgid "Reset {screenName} layout"
+msgstr "{screenName}のレイアウトをリセット"
+
+msgid "Return to MCS"
+msgstr "MCSに戻す"
+
+msgid "Return to MCS (closing this window does the same), or drag it to a place in another MCS window"
+msgstr "MCSに戻します(このウィンドウを閉じても同じです)。別のMCSウィンドウ内の場所へドラッグすることもできます"
+
+msgid "Return window to MCS"
+msgstr "ウィンドウをMCSに戻す"
+
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "画面はロックされています(右上の⚙の下の🔒)。パネルを追加するにはロックを解除してください。"
+
+msgid "This screen has no panels yet."
+msgstr "この画面にはまだパネルがありません。"
+
+msgid "This screen's panels are in their own windows."
+msgstr "この画面のパネルは独立したウィンドウにあります。"
+
+msgid "This tab in its own OS window"
+msgstr "このタブを独立したOSウィンドウで開きます"
+
+msgctxt "OS window"
+msgid "Window"
+msgstr "ウィンドウ"
+
+msgid "Window: pop out, add panels here"
+msgstr "ウィンドウ: ポップアウト、ここにパネルを追加"
+
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "ここ"
+
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "表示中"
+
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "{count}個表示中"
+
+msgid "{panel} is shown in its own window."
+msgstr "{panel}は独立したウィンドウに表示されています。"
+
+msgid "{screen}'s layout stopped working. The other screens still work."
+msgstr "{screen}のレイアウトの動作が停止しました。ほかの画面は引き続き使えます。"
+
+msgid "{title} is in this group: show it"
+msgstr "{title}はこのグループにあります: 表示する"

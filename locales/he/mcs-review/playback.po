@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to the start of the log"
+msgstr "חזרה לתחילת היומן"
+
+msgid "Back {n} second"
+msgid_plural "Back {n} seconds"
+msgstr[0] "{n} שנייה אחורה"
+msgstr[1] "{n} שניות אחורה"
+msgstr[2] "{n} שניות אחורה"
+
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "סימנייה"
+
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "סמן את הרגע המוצג כדי לחזור אליו (נשמר כל עוד היומן פתוח בסקירה או מתנגן)"
+
+msgid "Bookmark {n}"
+msgstr "סימנייה {n}"
+
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "סימנייה {n} ({at}): נגן מכאן"
+
+msgid "Drag to move in the log"
+msgstr "גרור כדי לנוע ביומן"
+
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "סוף היומן. ניגון מתחיל אותו מחדש; גרור את המחוון כדי לראות רגע אחר."
+
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "פונקציות לוגיות אינן פועלות על הטיסה המוקלטת (בלי שאלות, שום דבר לא נשלח, בלי צלילים או טקסטים ב-HUD מהן). בטל את הסימון כדי לראות אותן פועלות על היומן כפי שהיו פועלות בזמן אמת; פקודות לכלי עדיין לעולם אינן נשלחות."
+
+msgid "Pause logic functions"
+msgstr "השהיית פונקציות לוגיות"
+
+msgid "Play"
+msgstr "ניגון"
+
+msgid "Play again from the start"
+msgstr "ניגון חוזר מההתחלה"
+
+msgid "Play from bookmark {n} ({at})"
+msgstr "ניגון מסימנייה {n} ({at})"
+
+msgid "Playback speed (1× = as recorded)"
+msgstr "מהירות ניגון (1× = כפי שהוקלט)"
+
+msgid "Position / length of the log"
+msgstr "מיקום / אורך היומן"
+
+msgid "Remove this bookmark"
+msgstr "הסרת סימנייה זו"
+
+msgid "Smooth playback"
+msgstr "ניגון חלק"
+
+msgid "Speed"
+msgstr "מהירות"
+
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "עצירה"
+
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "הפסק את ניגון היומן (כמו התנתק)"
+
+msgid "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged."
+msgstr "ה-HUD נע בצורה חלקה בין ערכי המצב המרחבי הרשומים (אופק, כיוון), במקום לקפוץ בכל אחד. בטל את הסימון כדי לראות כל ערך כפי שנרשם."
+
+msgid "recorded {when}"
+msgstr "הוקלט {when}"

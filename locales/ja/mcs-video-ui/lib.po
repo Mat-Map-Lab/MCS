@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "ストリームを追加…"
+
+msgid "Choose a stream"
+msgstr "ストリームを選択"
+
+msgid "Choose a stream above."
+msgstr "上でストリームを選択してください。"
+
+msgid "Connecting…"
+msgstr "接続中…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "ライブ"
+
+msgid "No video"
+msgstr "映像なし"
+
+msgid "No video: trying again"
+msgstr "映像なし: 再試行中"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Watch"
+msgstr "視聴"

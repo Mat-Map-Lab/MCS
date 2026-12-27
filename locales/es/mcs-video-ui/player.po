@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Playing the video failed."
+msgstr "Error al reproducir el video."

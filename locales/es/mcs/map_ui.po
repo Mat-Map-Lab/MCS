@@ -1,0 +1,766 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D terrain"
+msgstr "Terreno 3D"
+
+msgid "A line ahead of the vehicle's nose"
+msgstr "Una línea por delante del morro del vehículo"
+
+msgid "A line toward the waypoint or point the vehicle is flying to (while armed)"
+msgstr "Una línea hacia el waypoint o punto al que vuela el vehículo (mientras está armado)"
+
+msgid "ADS-B traffic"
+msgstr "Tráfico ADS-B"
+
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "Aeronaves de los receptores ADS-B de los vehículos, en todos los Mapas de vuelo (más en AJUSTES > Tráfico ADS-B)"
+
+msgid "Airliners and heavy"
+msgstr "Aviones comerciales y pesados"
+
+msgctxt "ADS-B: altitude, short"
+msgid "Alt: {alt}"
+msgstr "Alt: {alt}"
+
+msgctxt "month, short"
+msgid "Apr"
+msgstr "abr"
+
+msgctxt "month, short"
+msgid "Aug"
+msgstr "ago"
+
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "Globo / dirigible"
+
+msgid "Balloons and airships"
+msgstr "Globos y dirigibles"
+
+msgid "Base map"
+msgstr "Mapa base"
+
+msgid "Callsign: {callsign}"
+msgstr "Indicativo: {callsign}"
+
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "Calma"
+
+msgid "Cancel measuring"
+msgstr "Cancelar medición"
+
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "Centrar"
+
+msgid "Center on the selected vehicle"
+msgstr "Centrar en el vehículo seleccionado"
+
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "Persecución"
+
+msgid "Chase: behind and above the vehicle"
+msgstr "Persecución: detrás y por encima del vehículo"
+
+msgid "Clear measurement"
+msgstr "Borrar medición"
+
+msgid "Clear the line behind the vehicle"
+msgstr "Borrar la línea detrás del vehículo"
+
+msgid "Clear track"
+msgstr "Borrar traza"
+
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "Haz clic para añadir puntos; doble clic o Enter para terminar, Esc para cancelar"
+
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "Cabina"
+
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "Cabina: desde el vehículo, mirando al frente"
+
+msgid "Contours"
+msgstr "Curvas de nivel"
+
+msgid "Contours ({contourStep})"
+msgstr "Curvas de nivel ({contourStep})"
+
+msgctxt "month, short"
+msgid "Dec"
+msgstr "dic"
+
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS."
+msgstr "Grados decimales, grados-minutos-segundos, UTM o MGRS."
+
+msgid "Distance: {distance}"
+msgstr "Distancia: {distance}"
+
+msgid "Draw the HUD over the cockpit view"
+msgstr "Dibujar el HUD sobre la vista de cabina"
+
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "Dron (UAV)"
+
+msgid "Drones (UAV)"
+msgstr "Drones (UAV)"
+
+msgid "Edit mission"
+msgstr "Editar misión"
+
+msgid "Edit mission: change the commands, geofence and rally points on this map (Done switches back)"
+msgstr "Editar misión: cambiar los comandos, la geovalla y los puntos de reunión en este mapa (Hecho vuelve atrás)"
+
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "Edición {edition}, válida hasta {validTo}. Edición actual: {current}."
+
+msgid "Elevation colors"
+msgstr "Colores de elevación"
+
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "Vehículos terrestres de emergencia y de servicio, obstáculos fijos, vehículos espaciales"
+
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "Vehículo de emergencia (terrestre)"
+
+msgid "Exaggeration"
+msgstr "Exageración"
+
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+msgctxt "month, short"
+msgid "Feb"
+msgstr "feb"
+
+msgid "Finish measuring"
+msgstr "Terminar de medir"
+
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "Ajustar"
+
+msgid "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "Ajustar: zoom para mostrar toda la misión (ruta, geovalla, puntos de reunión, áreas de levantamiento, pistas, estaciones de tierra)"
+
+msgid "Fit: zoom to the mission, geofence and rally points"
+msgstr "Ajustar: zoom a la misión, la geovalla y los puntos de reunión"
+
+msgid "Fly To Here Alt…"
+msgstr "Volar aquí con altitud…"
+
+msgid "Fly To Here point"
+msgstr "Punto de Volar aquí"
+
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "Volar aquí solo funciona con vehículos ArduPilot por ahora"
+
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "Seguir"
+
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "Seguir: mantener centrado el vehículo seleccionado (arrastrar el mapa lo detiene)"
+
+msgid "Glider"
+msgstr "Planeador"
+
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "Planeadores, ultraligeros / alas delta / parapentes, paracaidistas"
+
+msgid "Gliders, ultralights, parachutes"
+msgstr "Planeadores, ultraligeros, paracaídas"
+
+msgid "Globe"
+msgstr "Globo terráqueo"
+
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "Ir"
+
+msgid "Go online to load it."
+msgstr "Conéctese en línea para cargarlo."
+
+msgid "Go online to load the current edition."
+msgstr "Conéctese en línea para cargar la edición actual."
+
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "Cuadrícula"
+
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "Suelo"
+
+msgid "Ground elevation under the mouse (above mean sea level)."
+msgstr "Elevación del suelo bajo el ratón (sobre el nivel medio del mar)."
+
+msgid "Ground vehicles, obstacles, space"
+msgstr "Vehículos terrestres, obstáculos, espacio"
+
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "Suelo {elevation}"
+
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "Rumbo"
+
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "Viento de frente {along}, viento cruzado {across} desde la izquierda"
+
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "Viento de frente {along}, viento cruzado {across} desde la derecha"
+
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "Pesada"
+
+msgid "Helicopters"
+msgstr "Helicópteros"
+
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "Grande de alta estela"
+
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "Muy maniobrable"
+
+msgid "How much taller the terrain is drawn than it is"
+msgstr "Cuánto más alto se dibuja el terreno de lo que es"
+
+msgid "How see-through {overlay} is"
+msgstr "Qué tan transparente es {overlay}"
+
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "Híbrido"
+
+msgid "IEM Radar"
+msgstr "Radar IEM"
+
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "Respondió \"demasiadas solicitudes\": MCS lo deja en paz unos minutos. Los fotogramas ya cargados se siguen mostrando."
+
+msgctxt "month, short"
+msgid "Jan"
+msgstr "ene"
+
+msgctxt "month, short"
+msgid "Jul"
+msgstr "jul"
+
+msgid "Jump to"
+msgstr "Ir a"
+
+msgid "Jump to…"
+msgstr "Ir a…"
+
+msgctxt "month, short"
+msgid "Jun"
+msgstr "jun"
+
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "Grande"
+
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "Aeronaves grandes, grandes de alta estela y pesadas"
+
+msgid "Last heard: {seconds} s ago"
+msgstr "Última recepción: hace {seconds} s"
+
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "Último fotograma: radar a las {time} ({local} hora local)."
+
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "Último fotograma: {name} a las {time} ({local} hora local)."
+
+msgid "Latest radar frame is {age} old"
+msgstr "El último fotograma de radar tiene {age} de antigüedad"
+
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "Superponer colores de terreno, una carta, radar meteorológico o uno de tus servidores de superposición sobre este mapa"
+
+msgid "Layers"
+msgstr "Capas"
+
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "Ligera"
+
+msgid "Light and small aircraft"
+msgstr "Aeronaves ligeras y pequeñas"
+
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "Aeronaves ligeras, pequeñas y muy maniobrables"
+
+msgid "Lighter than air"
+msgstr "Más ligeros que el aire"
+
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "Líneas de igual altura del suelo, cada 5.ª más gruesa; el intervalo se ajusta al suelo alrededor del vehículo"
+
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "Líneas en el suelo cada 200 m (cada 1 km más gruesa), para mostrar su altura y pendiente donde no tiene rasgos"
+
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCS está sin conexión (el botón de red de arriba)"
+
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "Mapa"
+
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "Mapa"
+
+msgid "Map source: {source}"
+msgstr "Fuente del mapa: {source}"
+
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "Fuente del mapa: {source} (la única para este mapa base)"
+
+msgid "Map type and what the map shows"
+msgstr "Tipo de mapa y qué muestra el mapa"
+
+msgctxt "month, short"
+msgid "Mar"
+msgstr "mar"
+
+msgctxt "month, short"
+msgid "May"
+msgstr "may"
+
+msgid "Measure distance from here"
+msgstr "Medir distancia desde aquí"
+
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "Solo espejos, y no tiene espejo (AJUSTES > Servicios en línea)"
+
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "Mover el mapa a unas coordenadas (grados decimales, grados-minutos-segundos, UTM o MGRS)"
+
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not a weather briefing."
+msgstr "Mosaico de radar NEXRAD de los Estados Unidos continentales, de la Iowa Environmental Mesonet, un fotograma cada 5 minutos. Solo para conciencia situacional, no es un informe meteorológico."
+
+msgid "NOAA Radar"
+msgstr "Radar NOAA"
+
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "Aún no se muestran teselas de la carta: acerca el mapa al nivel 8 o más sobre EE. UU."
+
+msgid "No frames yet"
+msgstr "Aún no hay fotogramas"
+
+msgid "No overlay"
+msgstr "Sin superposición"
+
+msgid "No vehicle selected"
+msgstr "Ningún vehículo seleccionado"
+
+msgid "North up"
+msgstr "Norte arriba"
+
+msgid "Not a position MCS reads."
+msgstr "No es una posición que MCS entienda."
+
+msgctxt "month, short"
+msgid "Nov"
+msgstr "nov"
+
+msgid "Now: {alt} ({frame})."
+msgstr "Ahora: {alt} ({frame})."
+
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "Obstáculo"
+
+msgctxt "month, short"
+msgid "Oct"
+msgstr "oct"
+
+msgid "Offline: go online for newer frames."
+msgstr "Sin conexión: conéctese para obtener fotogramas más recientes."
+
+msgid "Only what is already in the cache is shown for:"
+msgstr "Solo se muestra lo que ya está en la caché para:"
+
+msgid "Opacity"
+msgstr "Opacidad"
+
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "Abierto (Sentinel-2, USGS)"
+
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "Órbita"
+
+msgid "Orbit home"
+msgstr "Orbitar Home"
+
+msgid "Orbit home again (Home)"
+msgstr "Orbitar de nuevo Home (Inicio)"
+
+msgid "Orbit the vehicle"
+msgstr "Orbitar el vehículo"
+
+msgid "Orbit the vehicle again (Home)"
+msgstr "Orbitar de nuevo el vehículo (Inicio)"
+
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "Orbitar de nuevo el vehículo (cámara Órbita)"
+
+msgid "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "Órbita: Arrastrar: mover · Arrastrar con el botón derecho: girar · Rueda: zoom hacia el ratón (con el vehículo: hacia él) · Doble clic: orbitar ese punto · Inicio: volver al vehículo (si no hay ninguno: a Home)"
+
+msgid "Orbiting the vehicle"
+msgstr "Orbitando el vehículo"
+
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "Otro"
+
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "Superposición"
+
+msgid "Overlay (loop)"
+msgstr "Superposición (bucle)"
+
+msgid "Overlay (static)"
+msgstr "Superposición (estática)"
+
+msgid "Overlay: {overlayTitle}"
+msgstr "Superposición: {overlayTitle}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "Paracaídas"
+
+msgid "Pause the loop"
+msgstr "Pausar el bucle"
+
+msgid "Pick an overlay first"
+msgstr "Elige primero una superposición"
+
+msgid "Play the last {n} frame of {name}"
+msgid_plural "Play the last {n} frames of {name}"
+msgstr[0] "Reproducir el último {n} fotograma de {name}"
+msgstr[1] "Reproducir los últimos {n} fotogramas de {name}"
+
+msgid "Radar: looking for the latest frame…"
+msgstr "Radar: buscando el último fotograma…"
+
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt: {alt}"
+msgstr "Alt. rel.: {alt}"
+
+msgid "Remove the measurement (Esc)"
+msgstr "Quitar la medición (Esc)"
+
+msgid "Rotorcraft"
+msgstr "Aeronaves de ala rotatoria"
+
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "Satélite"
+
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "Seccional"
+
+msgctxt "month, short"
+msgid "Sep"
+msgstr "sep"
+
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "Vehículo de servicio (terrestre)"
+
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "Simulada"
+
+msgid "Simulator start"
+msgstr "Inicio del simulador"
+
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "Pequeña"
+
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "Fuente"
+
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "Vehículo espacial"
+
+msgid "Speed: {speed}"
+msgstr "Velocidad: {speed}"
+
+msgctxt "ADS-B transponder code"
+msgid "Squawk: {squawk}"
+msgstr "Squawk: {squawk}"
+
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "Dejar de medir y mantener la línea en el mapa (o doble clic / Enter)"
+
+msgid "Street map"
+msgstr "Mapa de calles"
+
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Cambiar a Guided y volar aquí a la altitud que elijas, luego mantenerse aquí"
+
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Cambiar a Guided y volar aquí a la altitud actual, luego mantenerse aquí"
+
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "Viento de cola {along}, viento cruzado {across} desde la izquierda"
+
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "Viento de cola {along}, viento cruzado {across} desde la derecha"
+
+msgid "Target bearing"
+msgstr "Rumbo al objetivo"
+
+msgid "Terrain"
+msgstr "Terreno"
+
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "Terreno"
+
+msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+msgstr "Colores del terreno: del suelo más bajo al más alto a la vista (sobre el nivel medio del mar). La escala cambia cuando el mapa deja de moverse."
+
+msgid "Terrain: downloading…"
+msgstr "Terreno: descargando…"
+
+msgid "Terrain: no data here"
+msgstr "Terreno: sin datos aquí"
+
+msgid "Terrain: zoom in to level {level}"
+msgstr "Terreno: acércate al nivel {level}"
+
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "La carta seccional VFR de la FAA (solo EE. UU.; nivel de zoom 8 y más cerca)"
+
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "El HUD sobre la vista (cámara Cabina)"
+
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
+msgstr "El radar con control de calidad (MRMS) del National Weather Service de los Estados Unidos continentales, Alaska, Hawái, el Caribe y Guam, un fotograma cada 6-8 minutos. Solo para conciencia situacional, no es un informe meteorológico."
+
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "El suelo coloreado desde el punto más bajo (morado) hasta el más alto (rojo) a la vista, con sombreado de relieve, a partir de los datos de terreno SRTM (nivel de zoom 9 y más cerca; el terreno que falta se descarga en línea). No sirve para el margen sobre el terreno."
+
+msgid "The transponder doesn't say what it is"
+msgstr "El transpondedor no indica qué es"
+
+msgid "The vehicle isn't connected"
+msgstr "El vehículo no está conectado"
+
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "El vehículo cambia a Guided, vuela aquí y se mantiene aquí."
+
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "Topográfico"
+
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "Total {distance}"
+
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "Traza"
+
+msgid "Type an altitude"
+msgstr "Escribe una altitud"
+
+msgctxt "ADS-B aircraft"
+msgid "Type: {kind}"
+msgstr "Tipo: {kind}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "Ultraligero"
+
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "Desconocido"
+
+msgid "Unknown type"
+msgstr "Tipo desconocido"
+
+msgid "Unmanned aircraft"
+msgstr "Aeronaves no tripuladas"
+
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "Carta VFR {edition}, válida hasta {validToShort}"
+
+msgid "VFR chart: zoom in to see it"
+msgstr "Carta VFR: acerca el mapa para verla"
+
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed: {speed}"
+msgstr "Vel. vert.: {speed}"
+
+msgid "Vertical down {vertical}"
+msgstr "Vertical descendente {vertical}"
+
+msgid "Vertical up {vertical}"
+msgstr "Vertical ascendente {vertical}"
+
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "Qué cubre el terreno: colores por elevación o un mapa (los mapas base de los mapas 2D)"
+
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "Dónde SIMULAR inicia el vehículo simulado (clic derecho en el mapa: Inicio del simulador aquí)"
+
+msgid "Where the vehicle has flown"
+msgstr "Por dónde ha volado el vehículo"
+
+msgid "Where the vehicle was sent with Fly To Here, while it is in Guided"
+msgstr "Adónde se envió el vehículo con Volar aquí, mientras está en Guided"
+
+msgid "Whose maps and terrain these are"
+msgstr "De quién son estos mapas y este terreno"
+
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "Viento desde {direction}° a {windSpeed} (estimación del autopiloto)"
+
+msgid "Your tile server: {url}"
+msgstr "Tu servidor de teselas: {url}"
+
+msgid "Your tile servers"
+msgstr "Sus servidores de teselas"
+
+msgid "Zoom in"
+msgstr "Acercar"
+
+msgid "Zoom level"
+msgstr "Nivel de zoom"
+
+msgid "Zoom to the log's tracks"
+msgstr "Zoom a las trazas del registro"
+
+msgid "Zoomed out, show the Earth as a globe"
+msgstr "Con el mapa alejado, mostrar la Tierra como un globo"
+
+msgid "downloading terrain…"
+msgstr "descargando terreno…"
+
+msgid "downloading…"
+msgstr "descargando…"
+
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "las descargas están desactivadas (AJUSTES > Servicios en línea)"
+
+msgid "downloads are off by your organization's policy"
+msgstr "las descargas están desactivadas por la directiva de tu organización"
+
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "emergencia"
+
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "desde {direction}°"
+
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "secuestro"
+
+msgid "no connection: the network seems down"
+msgstr "sin conexión: la red parece caída"
+
+msgid "no terrain data"
+msgstr "sin datos de terreno"
+
+msgid "no terrain data (offline)"
+msgstr "sin datos de terreno (sin conexión)"
+
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "fallo de radio"
+
+msgid "zoom in for terrain"
+msgstr "acerca el mapa para ver el terreno"
+
+msgid "{count} pts"
+msgstr "{count} pts"
+
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL (mar)"
+
+msgid "{names}: cached only"
+msgstr "{names}: solo caché"
+
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name} ({pluginTitle}): arrastrar para mover"
+
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name} a las {time} (el último fotograma)"
+
+msgid "{name} as of {time}, {n} minute before the latest frame"
+msgid_plural "{name} as of {time}, {n} minutes before the latest frame"
+msgstr[0] "{name} a las {time}, {n} minuto antes del último fotograma"
+msgstr[1] "{name} a las {time}, {n} minutos antes del último fotograma"
+
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: el último fotograma tiene {age} de antigüedad"
+
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: buscando el último fotograma…"
+
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: sin conexión, no hay fotogramas cargados"
+
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: el servidor está rechazando solicitudes, se reintentará en {min} min"
+
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} hora"
+msgstr[1] "{n} horas"
+
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} minuto"
+msgstr[1] "{n} minutos"
+
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title} (necesita la posición de un vehículo)"
+
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ Precaución: la carta VFR caducó hoy"
+
+msgid "⚠ Caution: VFR chart is {n} day out of date"
+msgid_plural "⚠ Caution: VFR chart is {n} days out of date"
+msgstr[0] "⚠ Precaución: la carta VFR está desactualizada {n} día"
+msgstr[1] "⚠ Precaución: la carta VFR está desactualizada {n} días"
+
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ Precaución: el último fotograma de radar tiene {age} de antigüedad"
+
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ Radar: sin conexión, no hay fotogramas cargados"
+
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: el servicio está rechazando solicitudes, se reintentará en {min} min"

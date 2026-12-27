@@ -1,0 +1,105 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A log is recorded while a vehicle is connected"
+msgstr "機体の接続中はログが記録されます"
+
+msgid "Close log"
+msgstr "ログを閉じる"
+
+msgid "Close the log (every log panel shows the one open)"
+msgstr "ログを閉じます(すべてのログパネルは開いているログを表示します)"
+
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "機体に接続中です。ログを開いてグラフ表示はできますが、再生は切断後になります。"
+
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "ログフォルダーを開けませんでした(まだログが記録されていない可能性があります)"
+
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "ファイル内の破損または途切れたデータを読み飛ばしました"
+
+msgid "DataFlash log"
+msgstr "DataFlashログ"
+
+msgid "Flight log"
+msgstr "フライトログ"
+
+msgctxt "top bar: the flight log open"
+msgid "LOG"
+msgstr "ログ"
+
+msgid "Logs folder"
+msgstr "ログフォルダー"
+
+msgid "No log"
+msgstr "ログなし"
+
+msgid "No log open."
+msgstr "開いているログはありません。"
+
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "ログを記録していません(設定 > 一般)"
+
+msgid "Not recording this connection"
+msgstr "この接続は記録していません"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr ".binまたは.ulg(機体側のログ)または.tlog(MCSかMission Plannerが記録したテレメトリログ)を開いて、グラフ表示や再生をします。すべてのパネルに記録された飛行が表示されます"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr ".binまたは.ulg(機体側のログ)または.tlog(MCSが記録したテレメトリログ)を開きます"
+
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "ログパネル用にフライトログ(.bin、.ulgまたは.tlog)を開きます"
+
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "フライトログを開くと、グラフ表示、再生、飛行経路やパラメータ、メッセージの確認ができます。HUD、マップなどのパネルに当時の飛行が表示されます。機体には何も送信されません。"
+
+msgid "Open log…"
+msgstr "ログを開く…"
+
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr ".binを開きましたか? 同じ飛行の.tlogを関連付けると、メッセージに重大度が付きます。MCSが自動で探します。"
+
+msgid "Opening {opening}…"
+msgstr "{opening}を開いています…"
+
+msgid "PX4 log"
+msgstr "PX4ログ"
+
+msgid "Reading…"
+msgstr "読み込み中…"
+
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "最近"
+
+msgid "Recording {name}"
+msgstr "{name}を記録中"
+
+msgid "Show the logs folder: {dir}"
+msgstr "ログフォルダーを表示: {dir}"
+
+msgid "Take it off this list (the file stays)"
+msgstr "この一覧から外します(ファイルは残ります)"
+
+msgid "Telemetry log"
+msgstr "テレメトリログ"
+
+msgid "The log every log panel shows: open another, or close it"
+msgstr "すべてのログパネルが表示しているログです。別のログを開くか、閉じることができます"
+
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "ログの開始時刻(GPS時刻から算出)、このPCのタイムゾーン"
+
+msgid "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "{bin}(ArduPilot)または{ulg}(PX4): 機体がSDカードに書き込む機体側のログ(「MAVLinkでダウンロード」で取得)、またはシミュレーターのログです。すべてのフィールドがフルレートで入っています。"
+
+msgid "{skipped} bytes skipped"
+msgstr "{skipped}バイトを読み飛ばしました"
+
+msgid "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "{tlog}: MCSが接続ごとに{dir}に記録するテレメトリログです。地上局が受信した内容で、各メッセージの重大度を含みます。"

@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "edit menu"
+msgid "Copy"
+msgstr "Copiar"
+
+msgctxt "edit menu"
+msgid "Cut"
+msgstr "Cortar"
+
+msgctxt "edit menu"
+msgid "Paste"
+msgstr "Pegar"
+
+msgctxt "edit menu"
+msgid "Select all"
+msgstr "Seleccionar todo"

@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add another {tabBase}"
+msgstr "הוספת {tabBase} נוסף"
+
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "הוספת {title} נוסף כאן (לכל עותק הגדרות משלו)"
+
+msgid "Add panel"
+msgstr "הוספת חלונית"
+
+msgid "Add panel here"
+msgstr "הוספת חלונית כאן"
+
+msgid "Add panel…"
+msgstr "הוספת חלונית…"
+
+msgid "Add {title} here"
+msgstr "הוספת {title} כאן"
+
+msgid "Close other tabs"
+msgstr "סגירת שאר הלשוניות"
+
+msgid "Closing the window does the same"
+msgstr "סגירת החלון עושה את אותו הדבר"
+
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "חלון מערכת משלו: כל צג, Windows Snap"
+
+msgid "Map type"
+msgstr "סוג מפה"
+
+msgid "Move {title} here (only one per screen)"
+msgstr "העברת {title} לכאן (רק אחד לכל מסך)"
+
+msgid "Pop out"
+msgstr "לחלון נפרד"
+
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "הוצאה לחלון נפרד (ניתן לגרור אותו לכל מקום, אפילו למסך אחר)"
+
+msgid "Pop out this tab"
+msgstr "הוצאת הלשונית הזו לחלון נפרד"
+
+msgid "Put this screen's panels back in their default places"
+msgstr "החזר את חלוניות המסך הזה למקומות ברירת המחדל שלהן"
+
+msgid "Reset {screenName} layout"
+msgstr "איפוס פריסת {screenName}"
+
+msgid "Return to MCS"
+msgstr "החזרה ל-MCS"
+
+msgid "Return to MCS (closing this window does the same), or drag it to a place in another MCS window"
+msgstr "החזרה ל-MCS (סגירת החלון עושה את אותו הדבר), או גרור אותו למקום בחלון MCS אחר"
+
+msgid "Return window to MCS"
+msgstr "החזרת החלון ל-MCS"
+
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "המסכים נעולים (🔒 תחת ⚙ בפינה הימנית העליונה): בטל את הנעילה כדי להוסיף חלוניות."
+
+msgid "This screen has no panels yet."
+msgstr "אין עדיין חלוניות במסך הזה."
+
+msgid "This screen's panels are in their own windows."
+msgstr "החלוניות של המסך הזה נמצאות בחלונות משלהן."
+
+msgid "This tab in its own OS window"
+msgstr "הלשונית הזו בחלון מערכת משלה"
+
+msgctxt "OS window"
+msgid "Window"
+msgstr "חלון"
+
+msgid "Window: pop out, add panels here"
+msgstr "חלון: הוצאה לחלון נפרד, הוספת חלוניות כאן"
+
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "כאן"
+
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "פתוח"
+
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "{count} פתוחים"
+
+msgid "{panel} is shown in its own window."
+msgstr "{panel}: מוצג בחלון נפרד."
+
+msgid "{screen}'s layout stopped working. The other screens still work."
+msgstr "הפריסה של {screen} הפסיקה לעבוד. שאר המסכים עדיין עובדים."
+
+msgid "{title} is in this group: show it"
+msgstr "{title} נמצא בקבוצה הזו: הצג אותו"

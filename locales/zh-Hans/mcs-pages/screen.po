@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "飞行"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "任务"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "回放"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "屏幕"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "设置"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "模拟"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "载具"

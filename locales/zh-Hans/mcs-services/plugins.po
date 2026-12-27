@@ -1,0 +1,283 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(no manifest)"
+msgstr "（无清单文件）"
+
+msgid "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on."
+msgstr "插件是 MCS 之外的程序，可用任何语言编写，由其文件夹中的 mcs-plugin.json 描述。MCS 在独立进程中运行它（无控制台窗口、低优先级，耗时过长或 MCS 关闭时会被停止）。根据作者的选择，它显示在插件面板、独立窗口或你的浏览器中。你添加的插件会处于开启状态：请只添加你信任的程序。{folder} 中的插件也会列出，在你开启之前保持关闭。"
+
+msgid "A plugin that is off can't run"
+msgstr "已关闭的插件无法运行"
+
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "你添加的插件会被开启：只添加你信任的程序"
+
+msgid "Add plugin folder…"
+msgstr "添加插件文件夹…"
+
+msgid "Choose a plugin."
+msgstr "请选择插件。"
+
+msgid "Defaults"
+msgstr "默认值"
+
+msgid "Done in {seconds} s"
+msgstr "已完成，用时 {seconds} s"
+
+msgid "Downloading terrain {name}"
+msgstr "正在下载地形 {name}"
+
+msgid "Draw on the maps"
+msgstr "在地图上绘制"
+
+msgid "Every setting back to the plugin's default"
+msgstr "将所有设置恢复为插件默认值"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Gets"
+msgstr "获取"
+
+msgid "In your browser, from this PC only. Starts its service if it has one."
+msgstr "在你的浏览器中显示，仅限本机访问。如有服务，会启动其服务。"
+
+msgid "It hasn't sent anything to show yet."
+msgstr "它尚未发送任何可显示的内容。"
+
+msgid "Its own window, outside MCS. Starts its service if it isn't running."
+msgstr "它自己的窗口，在 MCS 之外。如果其服务未运行，会启动该服务。"
+
+msgid "Its service isn't running: press Start."
+msgstr "其服务未运行：请按“启动”。"
+
+msgid "Last run"
+msgstr "上次运行"
+
+msgid "Mission (MISSION screen)"
+msgstr "任务（任务屏幕）"
+
+msgid "No data"
+msgstr "无数据"
+
+msgid "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins."
+msgstr "没有已开启且可显示内容的插件。请在“设置 › 插件”中添加或开启一个。"
+
+msgid "No plugins yet."
+msgstr "尚无插件。"
+
+msgctxt "service state"
+msgid "Not started"
+msgstr "未启动"
+
+msgctxt "plugin state"
+msgid "Off"
+msgstr "关"
+
+msgctxt "plugin state"
+msgid "On"
+msgstr "开"
+
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "仅适用于你在飞行中也信任的插件：其命令不经询问直接到达已解锁的载具"
+
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "仅适用于你信任的插件：其命令不经询问直接到达载具"
+
+msgid "Open SETTINGS › Plugins"
+msgstr "打开“设置 › 插件”"
+
+msgid "Open page"
+msgstr "打开页面"
+
+msgid "Open result"
+msgstr "打开结果"
+
+msgid "Open window"
+msgstr "打开窗口"
+
+msgid "PLUGINS"
+msgstr "插件"
+
+msgid "Permissions"
+msgstr "权限"
+
+msgctxt "plugin run status"
+msgid "Preparing"
+msgstr "正在准备"
+
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "问题"
+
+msgid "Program"
+msgstr "程序"
+
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "重新读取每个插件的 mcs-plugin.json"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Remove from list"
+msgstr "从列表中移除"
+
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "运行"
+
+msgid "Run now"
+msgstr "立即运行"
+
+msgctxt "service state"
+msgid "Running"
+msgstr "运行中"
+
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "任务周边的 SRTM 地形（在地图在线时先行下载）"
+
+msgid "Save settings"
+msgstr "保存设置"
+
+msgid "Send vehicle commands"
+msgstr "发送载具命令"
+
+msgid "Send without asking"
+msgstr "不经询问发送"
+
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "服务"
+
+msgctxt "where a plugin is seen"
+msgid "Shown in"
+msgstr "显示于"
+
+msgctxt "start the service"
+msgid "Start"
+msgstr "启动"
+
+msgid "Start with MCS"
+msgstr "随 MCS 启动"
+
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "插件开启时，在 MCS 打开几秒后启动"
+
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "正在启动"
+
+msgid "Starting {name}"
+msgstr "正在启动 {name}"
+
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "停止"
+
+msgctxt "service state"
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Stopped with exit code {code}"
+msgstr "已停止，退出代码 {code}"
+
+msgid "Stopped: {error}"
+msgstr "已停止：{error}"
+
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "从列表中移除（其文件夹保持不变）"
+
+msgid "The last run's output shows here."
+msgstr "上次运行的输出显示在此处。"
+
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "插件的文件夹（含其 mcs-plugin.json）"
+
+msgid "Time limit"
+msgstr "时间限制"
+
+msgid "Turned on"
+msgstr "已开启"
+
+msgid "Undo changes"
+msgstr "撤销更改"
+
+msgid "Vehicle telemetry"
+msgstr "载具遥测"
+
+msgid "What it asks for. Its service is refused what isn't ticked; a change stops its service."
+msgstr "它请求的权限。未勾选的权限，其服务会被拒绝；更改会停止其服务。"
+
+msgid "What the last run wrote, in your browser"
+msgstr "在浏览器中查看上次运行写出的内容"
+
+msgid "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"
+msgstr "插件面板：可添加到任意屏幕，在标签栏菜单（▾）的“任务”下"
+
+msgid "a window of its own, outside MCS"
+msgstr "它自己的窗口，在 MCS 之外"
+
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "每个载具的位置、姿态、速度和状态，每秒最多 10 次"
+
+msgid "here, and what it draws on the maps"
+msgstr "此处，以及它在地图上绘制的内容"
+
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "飞行中也一样；未勾选时，载具解锁期间每条命令都会询问你"
+
+msgctxt "plugin state"
+msgid "installed"
+msgstr "已安装"
+
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "载具上锁时其命令直接发送到载具（解锁和上锁仍会询问）"
+
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "模式、RTL、航点、舵机 / 继电器、参数、解锁 / 上锁、任务；除非勾选下方选项，否则会先询问你"
+
+msgid "nothing from MCS"
+msgstr "不从 MCS 获取任何内容"
+
+msgctxt "plugin state"
+msgid "running"
+msgstr "运行中"
+
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "从 MCS 打开到关闭期间在其旁运行"
+
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "任务和飞行地图上的形状和标记，可拖动的标记"
+
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "任务（任务屏幕，包括未保存的编辑）"
+
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "任务屏幕上正在编辑的任务（包括未保存的编辑）"
+
+msgid "your browser, from this PC only"
+msgstr "你的浏览器，仅限本机访问"
+
+msgid "{dir} (installed)"
+msgstr "{dir}（已安装）"
+
+msgid "{name} can't show its pages: {error}"
+msgstr "{name} 无法显示其页面：{error}"
+
+msgid "{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins."
+msgstr "{name} 不存在、已关闭或有问题：请查看“设置 › 插件”。"
+
+msgid "{setting}: type a number"
+msgstr "{setting}：请输入数字"
+
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}：{min} 到 {max}"
+
+msgid "{timeout} s a run (its service has none)"
+msgstr "每次运行 {timeout} s（其服务无限制）"
+
+msgid "…also while armed"
+msgstr "…解锁时也一样"

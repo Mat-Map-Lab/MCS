@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "Дозволити"
+
+msgid "Allowed until MCS closes"
+msgstr "Дозволено, доки MCS не закриється"
+
+msgid "Click to change."
+msgstr "Клацніть, щоб змінити."
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "Для нього встановлено «Спершу питати» (НАЛАШТУВАННЯ > Онлайн-сервіси)."
+
+msgid "Just this once"
+msgstr "Лише цього разу"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "На лімітованому з’єднанні MCS питає перед великими завантаженнями (симулятори, прошивки, анімації радара)."
+
+msgid "MCS wants to download from {label}."
+msgstr "MCS хоче завантажити дані з {label}."
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "Лише дзеркала"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "МЕРЕЖА"
+
+msgid "Network status not known yet."
+msgstr "Стан мережі ще невідомий."
+
+msgid "Network: {label}."
+msgstr "Мережа: {label}."
+
+msgid "No connection"
+msgstr "Немає з’єднання"
+
+msgid "Not asked again until MCS closes"
+msgstr "Не питатиме знову, доки MCS не закриється"
+
+msgid "Not now"
+msgstr "Не зараз"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "Нічого не виходить за межі цього ПК: карти й рельєф беруться з того, що вже є на ньому"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "Офлайн"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "Онлайн"
+
+msgid "Online services…"
+msgstr "Онлайн-сервіси…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "Лише дзеркала й сервери тайлів, задані вами або вашою організацією"
+
+msgid "Requests are failing: the network seems down."
+msgstr "Запити не проходять: схоже, мережа не працює."
+
+msgid "Set by your organization's policy."
+msgstr "Встановлено політикою вашої організації."
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "З’єднання лімітоване. Завантажити через нього дані з {label}?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "З’єднання лімітоване: перед великими завантаженнями MCS питає."
+
+msgid "The outside services, each by its setting below"
+msgstr "Зовнішні сервіси, кожен за своїм налаштуванням нижче"
+
+msgid "Turn it On: not asked again"
+msgstr "Увімкнути: більше не питатиме"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "На зв’язок з апаратами (послідовний порт, UDP, TCP, ретрансляція GCS) це ніколи не впливає."
+
+msgid "Vehicle links are never affected."
+msgstr "На зв’язок з апаратами це ніколи не впливає."
+
+msgid "metered"
+msgstr "лімітоване"

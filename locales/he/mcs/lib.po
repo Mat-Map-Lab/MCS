@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A window of its own stopped working: its panels are back in MCS."
+msgstr "חלון נפרד הפסיק לעבוד: החלוניות שלו חזרו ל-MCS."
+
+msgid "Close without saving"
+msgstr "סגירה ללא שמירה"
+
+msgid "Idle"
+msgstr "בהמתנה"
+
+msgid "The mission has unsaved changes."
+msgstr "במשימה יש שינויים שלא נשמרו."
+
+msgid "The {panel} panel"
+msgstr "חלונית {panel}"
+
+msgid "This screen stopped working. The other screens still work."
+msgstr "המסך הזה הפסיק לעבוד. שאר המסכים עדיין עובדים."
+
+msgid "tiles {drawn} drawn, {loading} loading"
+msgstr "אריחים: {drawn} מצוירים, {loading} בטעינה"
+
+msgid "zoom {zoom}"
+msgstr "זום {zoom}"
+
+msgid "{fps} FPS"
+msgstr "{fps} FPS"
+
+msgid "{ms} ms per frame. Click: draw all the time, to measure."
+msgstr "{ms} ms לפריים. לחיצה: ציור רציף, לצורך מדידה."
+
+msgid "{points} track points"
+msgstr "{points} נקודות מסלול"

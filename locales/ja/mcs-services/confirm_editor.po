@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "すべてデフォルトに戻す"
+
+msgid "Allow while armed"
+msgstr "アーム中も許可"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "アーム中も許可: チェックしないと、機体がディスアーム中のときだけボタンが動作します"
+
+msgid "Ask only while armed"
+msgstr "アーム中のみ確認"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "アーム中のみ確認: チェックすると、機体がアーム中のときだけ確認し、ディスアーム中は最初のクリックで実行します"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "機体に何かを送信するときだけ確認します"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "デフォルトに戻す: {defaultMode}"
+
+msgid "Button"
+msgstr "ボタン"
+
+msgid "Confirmation"
+msgstr "確認方法"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "MCSのすべてのボタンをデフォルトに戻します(自作のボタンとスイッチはそのまま)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "長押し"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "危険なボタンが実行前に確認する方法です。*2回クリック*: クリックし、3秒以内にもう一度クリックします。*クリック後に長押し*: クリックした後、設定した時間だけ押し続けます。早く離すとキャンセルされるため、ダブルクリックやマウスボタンの故障では作動しません。*確認ウィンドウ*: ウィンドウで「確認」か「キャンセル」を選びます。*確認なし*: 最初のクリックで実行します。*アーム中も許可*: チェックのないボタンは、機体がディスアーム中のときだけ動作します。*アーム中のみ確認*(切断): チェックすると、ディスアーム中は最初のクリックで実行します。自作のボタンとスイッチ(設定 › ボタンとスイッチ)は最後にあり、その設定はボタンやスイッチと一緒に保存されます。"
+
+msgid "How long to hold"
+msgstr "長押しする時間"
+
+msgid "No safety check"
+msgstr "安全確認なし"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "まだ機体に何も送信しないため、確認しません"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "MCSで表示されるとおりのボタンです。ここで確認方法を試せます(何も実行されません)"
+
+msgid "Try it"
+msgstr "試す"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "この確認方法を試します(何も実行されません)"
+
+msgid "Turn on?"
+msgstr "オンにしますか?"
+
+msgid "Your buttons & switches"
+msgstr "自作のボタンとスイッチ"
+
+msgid "{name} (switch)"
+msgstr "{name}(スイッチ)"
+
+msgid "{name}?"
+msgstr "{name}?"

@@ -1,0 +1,134 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+{rise} in {seconds} s"
+msgstr "+{rise} en {seconds} s"
+
+msgid "All pre-arm checks pass."
+msgstr "Todas las comprobaciones previas al armado son correctas."
+
+msgid "Ask the autopilot to run its checks now"
+msgstr "Pedir al autopiloto que ejecute sus comprobaciones ahora"
+
+msgid "Attitude"
+msgstr "Actitud"
+
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "Por debajo de 30 es bueno, por encima de 60 es un problema. Los recuentos de saturación son desde que arrancó el vehículo y deberían seguir en 0; +N en {recentSeconds} s significa que esa IMU se está saturando ahora."
+
+msgid "Clipping"
+msgstr "Saturación"
+
+msgid "Compass"
+msgstr "Brújula"
+
+msgid "Constant position mode"
+msgstr "Modo de posición constante"
+
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "Descargando terreno para {areaNames}; MCS lo envía al vehículo cuando llega."
+
+msgid "EKF not initialized"
+msgstr "EKF no inicializado"
+
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "Corregir ›"
+
+msgid "GPS glitching"
+msgstr "Fallos de GPS"
+
+msgid "Horizontal position (absolute)"
+msgstr "Posición horizontal (absoluta)"
+
+msgid "Horizontal position (relative)"
+msgstr "Posición horizontal (relativa)"
+
+msgid "Horizontal velocity"
+msgstr "Velocidad horizontal"
+
+msgid "IMU{imu}: clipped {n} time since the vehicle started, {rise} in the last {seconds} s"
+msgid_plural "IMU{imu}: clipped {n} times since the vehicle started, {rise} in the last {seconds} s"
+msgstr[0] "IMU{imu}: saturada {n} vez desde que arrancó el vehículo, {rise} en los últimos {seconds} s"
+msgstr[1] "IMU{imu}: saturada {n} veces desde que arrancó el vehículo, {rise} en los últimos {seconds} s"
+
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "Tiene todos los bloques que pidió. El autopiloto también necesita su propia posición y Home (un fix de GPS) antes de que pase esta comprobación."
+
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "Aún no tiene terreno bajo su posición: lo pedirá."
+
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS no puede enviar terreno para {areaNames}: no está en la carpeta de terreno y MCS no puede descargarlo (MCS está sin conexión, el terreno de ArduPilot está desactivado en AJUSTES > Servicios en línea o no hay internet)."
+
+msgid "No EKF status received from the vehicle yet."
+msgstr "Aún no se ha recibido el estado del EKF del vehículo."
+
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "Sin datos del vehículo: no se sabe si está listo para armar."
+
+msgid "No vibration data received from the vehicle yet."
+msgstr "Aún no se han recibido datos de vibración del vehículo."
+
+msgid "Open the VEHICLE page for this"
+msgstr "Abrir la página VEHÍCULO para esto"
+
+msgid "Position (horiz)"
+msgstr "Posición (horiz.)"
+
+msgid "Position (vert)"
+msgstr "Posición (vert.)"
+
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "Las comprobaciones previas al armado fallan. Esperando los motivos del vehículo…"
+
+msgid "Predicted horizontal position (absolute)"
+msgstr "Posición horizontal prevista (absoluta)"
+
+msgid "Predicted horizontal position (relative)"
+msgstr "Posición horizontal prevista (relativa)"
+
+msgid "Re-check"
+msgstr "Volver a comprobar"
+
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "Vuelve a comprobar cada {recheckSeconds} s mientras está abierto"
+
+msgid "Terrain alt"
+msgstr "Alt. terreno"
+
+msgid "The terrain data has no height in {areaNames}."
+msgstr "Los datos de terreno no tienen altura en {areaNames}."
+
+msgid "The vehicle is armed."
+msgstr "El vehículo está armado."
+
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "El vehículo no está ejecutando comprobaciones previas al armado, así que nada aquí indica que esté listo."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}."
+msgstr[0] "Al vehículo le falta {n} bloque de terreno y tiene {loaded}."
+msgstr[1] "Al vehículo le faltan {n} bloques de terreno y tiene {loaded}."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}; MCS has sent {sent}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}; MCS has sent {sent}."
+msgstr[0] "Al vehículo le falta {n} bloque de terreno y tiene {loaded}; MCS ha enviado {sent}."
+msgstr[1] "Al vehículo le faltan {n} bloques de terreno y tiene {loaded}; MCS ha enviado {sent}."
+
+msgid "Velocity"
+msgstr "Velocidad"
+
+msgid "Vertical position (above ground)"
+msgstr "Posición vertical (sobre el suelo)"
+
+msgid "Vertical position (absolute)"
+msgstr "Posición vertical (absoluta)"
+
+msgid "Vertical velocity"
+msgstr "Velocidad vertical"
+
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "Esperando el estado previo al armado del vehículo…"

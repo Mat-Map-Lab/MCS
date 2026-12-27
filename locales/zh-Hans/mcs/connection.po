@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "CONNECT"
+msgstr "连接"
+
+msgid "CONNECT ({link})"
+msgstr "连接（{link}）"
+
+msgid "Connect failed: the link thread stopped"
+msgstr "连接失败：链路线程已停止"
+
+msgid "Connect failed: {error}"
+msgstr "连接失败：{error}"
+
+msgid "Host"
+msgstr "主机"
+
+msgid "Listen port"
+msgstr "监听端口"
+
+msgid "Pull params on connect"
+msgstr "连接时拉取参数"
+
+msgid "RECONNECTING"
+msgstr "正在重连"
+
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "MCS 连接时从载具读取所有参数（若已解锁则等到上锁后）。取消勾选时，仅在载具屏幕上按“刷新参数”时读取参数。"
+
+msgid "STOP RECONNECTING"
+msgstr "停止重连"
+
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "{description} 已断开：端口恢复后 MCS 会重新连接。点击停止等待。"
+
+msgid "{port} (not found)"
+msgstr "{port}（未找到）"

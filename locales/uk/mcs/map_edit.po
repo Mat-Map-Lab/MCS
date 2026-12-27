@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Antenna {height} above the ground"
+msgstr "Антена на {height} над землею"
+
+msgid "Frame {frameId}"
+msgstr "Система відліку {frameId}"
+
+msgid "Radius {radius}"
+msgstr "Радіус {radius}"

@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "Усе до типових"
+
+msgid "Allow while armed"
+msgstr "Дозволити, коли заармлено"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Дозволити, коли заармлено: без позначки кнопка працює, лише коли апарат дизармлено"
+
+msgid "Ask only while armed"
+msgstr "Питати, лише коли заармлено"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Питати, лише коли заармлено: з позначкою кнопка питає, лише коли апарат заармлено, і спрацьовує від першого клацання, коли дизармлено"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Питає, лише коли щось надсилає на апарат"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "Повернути типове: {defaultMode}"
+
+msgid "Button"
+msgstr "Кнопка"
+
+msgid "Confirmation"
+msgstr "Підтвердження"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Типово"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Повернути всі кнопки MCS до типових параметрів (ваші власні кнопки й перемикачі збережуть свої)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Утримання"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Як кожна ризикована кнопка питає перед дією. *Клацнути двічі*: клацніть, потім клацніть ще раз протягом 3 s. *Клацнути й утримувати*: клацніть, потім натисніть і утримуйте заданий час; якщо відпустити раніше, дію скасовано, тож подвійне клацання чи несправна кнопка миші не може її запустити. *Вікно підтвердження*: вікно пропонує «Підтвердити» або «Скасувати». *Без підтвердження*: спрацьовує від першого клацання. *Дозволити, коли заармлено*: кнопки без позначки працюють, лише коли апарат дизармлено. *Питати, лише коли заармлено* (ВІД’ЄДНАТИ): з позначкою спрацьовує від першого клацання, коли дизармлено. Ваші власні кнопки й перемикачі (НАЛАШТУВАННЯ › Кнопки й перемикачі) — наприкінці; їхні підтвердження зберігаються разом із ними."
+
+msgid "How long to hold"
+msgstr "Скільки утримувати"
+
+msgid "No safety check"
+msgstr "Без перевірки безпеки"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Поки нічого не надсилає на апарат, тому не питає"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "Кнопка в тому вигляді, який вона має в MCS: випробуйте тут її підтвердження (вона нічого не робить)"
+
+msgid "Try it"
+msgstr "Спробувати"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "Випробувати це підтвердження (нічого не робить)"
+
+msgid "Turn on?"
+msgstr "Увімкнути?"
+
+msgid "Your buttons & switches"
+msgstr "Ваші кнопки й перемикачі"
+
+msgid "{name} (switch)"
+msgstr "{name} (перемикач)"
+
+msgid "{name}?"
+msgstr "{name}?"

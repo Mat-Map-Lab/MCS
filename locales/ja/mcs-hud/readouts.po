@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "任意の色"
+
+msgid "Change color…"
+msgstr "色を変更…"
+
+msgid "Choose readouts"
+msgstr "表示値を選択"
+
+msgid "Columns"
+msgstr "列数"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "カスタム"
+
+msgctxt "color"
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Fewer columns"
+msgstr "列を減らす"
+
+msgid "Fewer rows"
+msgstr "行を減らす"
+
+msgid "Larger text"
+msgstr "文字を大きく"
+
+msgid "More columns"
+msgstr "列を増やす"
+
+msgid "More rows"
+msgstr "行を増やす"
+
+msgid "No vehicle connected."
+msgstr "機体が接続されていません。"
+
+msgid "Reset readouts"
+msgstr "表示値をリセット"
+
+msgid "Rows"
+msgstr "行数"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Set view count…"
+msgstr "表示数を設定…"
+
+msgid "Smaller text"
+msgstr "文字を小さく"
+
+msgid "Text size %"
+msgstr "文字サイズ%"
+
+msgid "Text size…"
+msgstr "文字サイズ…"

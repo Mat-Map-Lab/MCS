@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+{rise} in {seconds} s"
+msgstr "+{rise} за {seconds} s"
+
+msgid "All pre-arm checks pass."
+msgstr "Усі перевірки перед армінгом пройдено."
+
+msgid "Ask the autopilot to run its checks now"
+msgstr "Попросити автопілот виконати перевірки зараз"
+
+msgid "Attitude"
+msgstr "Просторове положення"
+
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "Нижче 30 — добре, вище 60 — проблема. Лічильники кліпінгу рахують від запуску апарата й мають лишатися на 0; +N за {recentSeconds} s означає, що в цього IMU кліпінг триває зараз."
+
+msgid "Clipping"
+msgstr "Кліпінг"
+
+msgid "Compass"
+msgstr "Компас"
+
+msgid "Constant position mode"
+msgstr "Режим сталої позиції"
+
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "Завантажується рельєф для {areaNames}; щойно він надійде, MCS надішле його на апарат."
+
+msgid "EKF not initialized"
+msgstr "EKF не ініціалізовано"
+
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "Виправити ›"
+
+msgid "GPS glitching"
+msgstr "Збої GPS"
+
+msgid "Horizontal position (absolute)"
+msgstr "Горизонтальна позиція (абсолютна)"
+
+msgid "Horizontal position (relative)"
+msgstr "Горизонтальна позиція (відносна)"
+
+msgid "Horizontal velocity"
+msgstr "Горизонтальна швидкість"
+
+msgid "IMU{imu}: clipped {n} time since the vehicle started, {rise} in the last {seconds} s"
+msgid_plural "IMU{imu}: clipped {n} times since the vehicle started, {rise} in the last {seconds} s"
+msgstr[0] "IMU{imu}: кліпінг {n} раз від запуску апарата, {rise} за останні {seconds} s"
+msgstr[1] "IMU{imu}: кліпінг {n} рази від запуску апарата, {rise} за останні {seconds} s"
+msgstr[2] "IMU{imu}: кліпінг {n} разів від запуску апарата, {rise} за останні {seconds} s"
+
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "Він має всі блоки, які запитував. Щоб пройти цю перевірку, автопілоту також потрібні власна позиція й домашня точка (фіксація GPS)."
+
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "Він ще не має рельєфу під своєю позицією: він його запитає."
+
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS не може надіслати рельєф для {areaNames}: його немає в папці рельєфу, і MCS не може його завантажити (MCS офлайн, рельєф ArduPilot вимкнено в НАЛАШТУВАННЯ > Онлайн-сервіси або немає інтернету)."
+
+msgid "No EKF status received from the vehicle yet."
+msgstr "Стану EKF від апарата ще не отримано."
+
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "Немає даних від апарата: невідомо, чи готовий він до армінгу."
+
+msgid "No vibration data received from the vehicle yet."
+msgstr "Даних про вібрацію від апарата ще не отримано."
+
+msgid "Open the VEHICLE page for this"
+msgstr "Відкрити відповідну сторінку екрана АПАРАТ"
+
+msgid "Position (horiz)"
+msgstr "Позиція (гориз.)"
+
+msgid "Position (vert)"
+msgstr "Позиція (верт.)"
+
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "Перевірки перед армінгом не пройдено. Очікування причин від апарата…"
+
+msgid "Predicted horizontal position (absolute)"
+msgstr "Прогнозована горизонтальна позиція (абсолютна)"
+
+msgid "Predicted horizontal position (relative)"
+msgstr "Прогнозована горизонтальна позиція (відносна)"
+
+msgid "Re-check"
+msgstr "Перевірити ще раз"
+
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "Поки відкрито, перевіряє знову кожні {recheckSeconds} s"
+
+msgid "Terrain alt"
+msgstr "Висота рельєфу"
+
+msgid "The terrain data has no height in {areaNames}."
+msgstr "У даних рельєфу немає висоти для {areaNames}."
+
+msgid "The vehicle is armed."
+msgstr "Апарат заармлено."
+
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "Апарат не виконує перевірок перед армінгом, тож ніщо тут не свідчить про його готовність."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}."
+msgstr[0] "Апарату бракує {n} блока рельєфу, має: {loaded}."
+msgstr[1] "Апарату бракує {n} блоків рельєфу, має: {loaded}."
+msgstr[2] "Апарату бракує {n} блоків рельєфу, має: {loaded}."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}; MCS has sent {sent}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}; MCS has sent {sent}."
+msgstr[0] "Апарату бракує {n} блока рельєфу, має: {loaded}; MCS надіслала: {sent}."
+msgstr[1] "Апарату бракує {n} блоків рельєфу, має: {loaded}; MCS надіслала: {sent}."
+msgstr[2] "Апарату бракує {n} блоків рельєфу, має: {loaded}; MCS надіслала: {sent}."
+
+msgid "Velocity"
+msgstr "Швидкість"
+
+msgid "Vertical position (above ground)"
+msgstr "Вертикальна позиція (над землею)"
+
+msgid "Vertical position (absolute)"
+msgstr "Вертикальна позиція (абсолютна)"
+
+msgid "Vertical velocity"
+msgstr "Вертикальна швидкість"
+
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "Очікування стану готовності апарата до армінгу…"

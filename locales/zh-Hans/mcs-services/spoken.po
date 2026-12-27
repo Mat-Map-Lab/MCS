@@ -1,0 +1,85 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "高度 {length}"
+
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "已解锁"
+
+msgid "Battery low, {percent} percent"
+msgstr "电池电量低，百分之 {percent}"
+
+msgid "Battery low, {volts} volts"
+msgstr "电池电量低，{volts} 伏"
+
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "已上锁"
+
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "距离 {length}"
+
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "紧急"
+
+msgid "Failsafe"
+msgstr "失控保护"
+
+msgid "Fence breached"
+msgstr "围栏越界"
+
+msgid "Link lost"
+msgstr "链路丢失"
+
+msgid "Link regained"
+msgstr "链路已恢复"
+
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "模式 {mode}"
+
+msgid "Vehicle {sysid}, {line}"
+msgstr "载具 {sysid}，{line}"
+
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "航点 {wp}"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} feet"
+msgstr "{length} 英尺"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} meters"
+msgstr "{length} 米"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} miles"
+msgstr "{length} 英里"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} nautical miles"
+msgstr "{length} 海里"
+
+msgid "{n} foot"
+msgid_plural "{n} feet"
+msgstr[0] "{n} 英尺"
+
+msgid "{n} meter"
+msgid_plural "{n} meters"
+msgstr[0] "{n} 米"
+
+msgid "{n} mile"
+msgid_plural "{n} miles"
+msgstr[0] "{n} 英里"
+
+msgid "{n} nautical mile"
+msgid_plural "{n} nautical miles"
+msgstr[0] "{n} 海里"

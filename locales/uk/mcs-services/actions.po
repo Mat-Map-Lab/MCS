@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "«{name}» заважає: спершу перемістіть або приберіть цю плитку."
+
+msgid "(current)"
+msgstr "(поточний)"
+
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(кожен тип апарата, не позначений в іншому пресеті)"
+
+msgid "(grid locked)"
+msgstr "(сітку заблоковано)"
+
+msgid "(on the grid: click to select it)"
+msgstr "(на сітці: клацніть, щоб вибрати)"
+
+msgid "(unnamed)"
+msgstr "(без назви)"
+
+msgid "+ New preset"
+msgstr "+ Новий пресет"
+
+msgid "A button or switch made on SETTINGS > Buttons & Switches"
+msgstr "Кнопка або перемикач, створені в НАЛАШТУВАННЯ > Кнопки й перемикачі"
+
+msgid "A new preset, starting as a copy of this one"
+msgstr "Новий пресет, спершу — копія цього"
+
+msgid "A section heading (its text, optionally the current mode / mission item)"
+msgstr "Заголовок розділу (його текст, за бажання — поточний режим / елемент місії)"
+
+msgid "ARMED / DISARMED"
+msgstr "ЗААРМЛЕНО / ДИЗАРМЛЕНО"
+
+msgid "Above mean sea level"
+msgstr "Над середнім рівнем моря"
+
+msgid "Above the ground below (needs terrain data on the vehicle)"
+msgstr "Над землею внизу (апарат повинен мати дані рельєфу)"
+
+msgid "Above the home position"
+msgstr "Над домашньою точкою"
+
+msgid "Airspeed"
+msgstr "Повітряна швидкість"
+
+msgid "Already at the first item"
+msgstr "Уже на першому елементі"
+
+msgid "Already at the last item"
+msgstr "Уже на останньому елементі"
+
+msgid "Also show"
+msgstr "Також показувати"
+
+msgid "Altitude"
+msgstr "Висота"
+
+msgid "Always this mode: {firmware}"
+msgstr "Завжди цей режим: {firmware}"
+
+msgid "ArduPlane only changes speed in Auto or Guided; in other modes it refuses"
+msgstr "ArduPlane змінює швидкість лише в Auto або Guided; в інших режимах відмовляє"
+
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "Армінг"
+
+msgid "Arm / Disarm"
+msgstr "Армінг / Дизармінг"
+
+msgid "Arm, or Disarm when armed"
+msgstr "Армінг або дизармінг, коли заармлено"
+
+msgid "Armed indicator"
+msgstr "Індикатор армінгу"
+
+msgctxt "Actions tab button group"
+msgid "Arming"
+msgstr "Армінг"
+
+msgid "Back to mission item 1 (asks first)"
+msgstr "Назад до елемента місії 1 (спершу питає)"
+
+msgid "Back to the previous mission item"
+msgstr "Назад до попереднього елемента місії"
+
+msgctxt "kind of vehicle"
+msgid "Boat"
+msgstr "Човен"
+
+msgid "Button bank"
+msgstr "Банк кнопок"
+
+msgid "Buttons shown"
+msgstr "Показувані кнопки"
+
+msgid "By vehicle type"
+msgstr "За типом апарата"
+
+msgid "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"
+msgstr "Обійти перевірки перед армінгом / дизармінг у польоті (для «Армінг / Дизармінг»)"
+
+msgid "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care."
+msgstr "Обійти перевірки перед армінгом / дизармінг у польоті, лише для наступної дії «Армінг / Дизармінг» (після надсилання позначка знімається). Користуйтеся обережно."
+
+msgid "Change Altitude"
+msgstr "Змінити висоту"
+
+msgid "Change Speed"
+msgstr "Змінити швидкість"
+
+msgid "Choose an action…"
+msgstr "Виберіть дію…"
+
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "Клацніть плитку, щоб вибрати її параметри або прибрати її. Перетягніть кнопку з банку, щоб додати її (або клацніть двічі: вона стане на перше вільне місце)."
+
+msgid "Confirm?"
+msgstr "Підтвердити?"
+
+msgid "Confirmations"
+msgstr "Підтвердження"
+
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Коптер"
+
+msgid "Current flight mode"
+msgstr "Поточний режим польоту"
+
+msgid "Current mode"
+msgstr "Поточний режим"
+
+msgid "Current mode: {modeName}"
+msgstr "Поточний режим: {modeName}"
+
+msgid "Current: {current}"
+msgstr "Поточне: {current}"
+
+msgid "Default grid"
+msgstr "Типова сітка"
+
+msgid "Delete preset"
+msgstr "Видалити пресет"
+
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "Видалити «{name}»; його типи апаратів повернуться до «{mainName}»"
+
+msgid "Deleted button"
+msgstr "Видалена кнопка"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Дизармінг"
+
+msgid "Do Action"
+msgstr "Виконати дію"
+
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "Перетягніть на сітку або клацніть двічі, щоб додати"
+
+msgid "Drag to change the size"
+msgstr "Перетягніть, щоб змінити розмір"
+
+msgid "Drop to remove it from the grid"
+msgstr "Відпустіть, щоб прибрати із сітки"
+
+msgid "Every button is on the grid."
+msgstr "Усі кнопки вже на сітці."
+
+msgid "Every mode of the vehicle"
+msgstr "Усі режими апарата"
+
+msgid "Execute"
+msgstr "Виконати"
+
+msgid "Execute Next WP"
+msgstr "Виконати наступну точку"
+
+msgid "Execute Next WP ▶"
+msgstr "Виконати наступну точку ▶"
+
+msgid "Execute Previous WP"
+msgstr "Виконати попередню точку"
+
+msgid "Fixed wing"
+msgstr "Літак"
+
+msgctxt "Actions tab button group"
+msgid "Flight mode"
+msgstr "Режим польоту"
+
+msgctxt "checkbox: force arm / disarm"
+msgid "Force"
+msgstr "Примусово"
+
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "Заморозити всі пресети: жодного переміщення, зміни розміру, додавання чи прибирання плиток і змін пресетів до розблокування"
+
+msgid "Go to {target}"
+msgstr "Перейти до {target}"
+
+msgctxt "a section heading on the Actions tab"
+msgid "Heading"
+msgstr "Заголовок"
+
+msgid "Heading: {heading}"
+msgstr "Заголовок: {heading}"
+
+msgid "Helicopter"
+msgstr "Гелікоптер"
+
+msgid "Hide used"
+msgstr "Сховати використані"
+
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "Як ризиковані кнопки вкладки питають перед дією. Усі кнопки MCS, які питають, є в НАЛАШТУВАННЯ › Підтвердження."
+
+msgid "Its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "Її кнопку / перемикач видалено (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
+
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "Її колір показує стан апарата, тому його не можна змінити."
+
+msgctxt "Actions tab button group"
+msgid "Joystick"
+msgstr "Джойстик"
+
+msgid "Joystick Off"
+msgstr "Вимкнути джойстик"
+
+msgid "Joystick On"
+msgstr "Увімкнути джойстик"
+
+msgid "Joystick On / Off"
+msgstr "Джойстик: увімкнути / вимкнути"
+
+msgctxt "Actions tab button group"
+msgid "Layout"
+msgstr "Макет"
+
+msgid "Leave out the buttons already on the grid"
+msgstr "Не показувати кнопки, які вже є на сітці"
+
+msgid "Lock grid"
+msgstr "Заблокувати сітку"
+
+msgid "Loiter Radius"
+msgstr "Радіус барражування"
+
+msgid "Loiter radius"
+msgstr "Радіус барражування"
+
+msgctxt "altitude frame: mean sea level"
+msgid "MSL"
+msgstr "MSL"
+
+msgctxt "the main Actions tab preset"
+msgid "Main"
+msgstr "Основний"
+
+msgid "Make servos live?"
+msgstr "Розблокувати серво?"
+
+msgid "Make the selected item the current one (the vehicle goes to it in AUTO)"
+msgstr "Зробити вибраний елемент поточним (в AUTO апарат рушить до нього)"
+
+msgid "Make {firstItem} the current item (the vehicle goes there in AUTO)"
+msgstr "Зробити {firstItem} поточним елементом (в AUTO апарат рушить туди)"
+
+msgctxt "Actions tab button group"
+msgid "Mission"
+msgstr "Місія"
+
+msgid "Mission item + Execute"
+msgstr "Елемент місії + «Виконати»"
+
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "Режим"
+
+msgid "Mode button"
+msgstr "Кнопка режиму"
+
+msgid "Mode list + Set Mode"
+msgstr "Список режимів + «Встановити режим»"
+
+msgid "Multicopter"
+msgstr "Мультикоптер"
+
+msgid "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+msgstr "Потрібні параметри апарата (WP_LOITER_RAD для літаків)"
+
+msgid "New target altitude; where the vehicle is going stays the same"
+msgstr "Нова цільова висота; куди летить апарат, не змінюється"
+
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "Немає вільної клітинки: додайте рядок чи стовпець або приберіть плитку."
+
+msgid "No mission on the vehicle"
+msgstr "В апараті немає місії"
+
+msgid "No mission read from the vehicle"
+msgstr "Місію з апарата не прочитано"
+
+msgid "No safety switch"
+msgstr "Немає запобіжника"
+
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "Нічого"
+
+msgid "Now on {mainName}"
+msgstr "Зараз у «{mainName}»"
+
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "Зараз у «{ownerName}»: позначка перенесе сюди"
+
+msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
+msgstr "Один режим польоту (швидкий режим для типу апарата або сталий режим)"
+
+msgid "Pick a mission item and make it the current one"
+msgstr "Вибрати елемент місії і зробити його поточним"
+
+msgid "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"
+msgstr "Вибрати готову команду (калібрувати, почати місію, скинути стан акумулятора…) і надіслати її"
+
+msgid "Pick an action to send to the vehicle"
+msgstr "Вибрати дію, яку надіслати на апарат"
+
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "Літак"
+
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "Пресет"
+
+msgid "Quick mode (follows the vehicle type)"
+msgstr "Швидкий режим (залежить від типу апарата)"
+
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "Кнопки швидких режимів показують звичні режими для типу апарата (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). Якщо апарат не має такого режиму, клітинка лишається порожньою. Щоб кнопка завжди мала один режим, додайте кнопку швидкого режиму й виберіть режим у її параметрах."
+
+msgid "Quick mode {n}"
+msgstr "Швидкий режим {n}"
+
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "Швидкий {n} ({plane} / {copter})"
+
+msgid "Reboot Vehicle"
+msgstr "Перезавантажити апарат"
+
+msgid "Reboot now?"
+msgstr "Перезавантажити зараз?"
+
+msgctxt "altitude frame"
+msgid "Relative"
+msgstr "Відносна"
+
+msgid "Remove it?"
+msgstr "Прибрати?"
+
+msgid "Remove tile"
+msgstr "Прибрати плитку"
+
+msgid "Replace this preset's grid with the built-in one"
+msgstr "Замінити сітку цього пресета вбудованою"
+
+msgid "Replace with the default?"
+msgstr "Замінити типовою?"
+
+msgid "Restart Mission"
+msgstr "Почати місію спочатку"
+
+msgid "Restart from 1?"
+msgstr "Почати з 1?"
+
+msgid "Restart the autopilot (it refuses while armed)"
+msgstr "Перезапустити автопілот (відмовляє, коли апарат заармлено)"
+
+msgid "Restart the autopilot (the link drops for a few seconds). It refuses while armed."
+msgstr "Перезапустити автопілот (зв’язок зникне на кілька секунд). Він відмовляє, коли апарат заармлено."
+
+msgctxt "kind of vehicle"
+msgid "Rover"
+msgstr "Ровер"
+
+msgid "Safe the servos?"
+msgstr "Заблокувати серво?"
+
+msgid "Safety switch"
+msgstr "Запобіжник"
+
+msgid "Servos Active"
+msgstr "Серво активні"
+
+msgid "Servos Safed"
+msgstr "Серво заблоковано"
+
+msgid "Servos Safed / Servos Active"
+msgstr "Серво заблоковано / Серво активні"
+
+msgid "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+msgstr "Серво й мотори активні (запобіжник вимкнено). Клацніть, потім підтвердьте, щоб заблокувати їх (увімкнути запобіжник)."
+
+msgid "Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+msgstr "Серво й мотори заблоковано (запобіжник увімкнено). Підтвердьте, щоб розблокувати їх (вимкнути запобіжник)."
+
+msgid "Set Loiter Radius"
+msgstr "Задати радіус барражування"
+
+msgid "Set Mode"
+msgstr "Встановити режим"
+
+msgid "Sets {name}"
+msgstr "Задає {name}"
+
+msgid "Sets {name} (whole meters)"
+msgstr "Задає {name} (цілі метри)"
+
+msgid "Sets {name} (whole meters); anticlockwise kept"
+msgstr "Задає {name} (цілі метри); напрямок проти годинникової стрілки зберігається"
+
+msgid "Sets {name}; anticlockwise kept"
+msgstr "Задає {name}; напрямок проти годинникової стрілки зберігається"
+
+msgid "Shows the flight mode"
+msgstr "Показує режим польоту"
+
+msgid "Skip ahead to the next mission item"
+msgstr "Перейти до наступного елемента місії"
+
+msgctxt "Actions tab button group"
+msgid "Speed, altitude & loiter"
+msgstr "Швидкість, висота й барражування"
+
+msgid "Speed, altitude & loiter radius"
+msgstr "Швидкість, висота й радіус барражування"
+
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Підводний апарат"
+
+msgid "Target airspeed"
+msgstr "Цільова повітряна швидкість"
+
+msgid "Target airspeed / ground speed"
+msgstr "Цільова повітряна / шляхова швидкість"
+
+msgid "Target altitude, with its frame"
+msgstr "Цільова висота з її системою відліку"
+
+msgid "Target ground speed"
+msgstr "Цільова шляхова швидкість"
+
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "Рельєф"
+
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "Текст"
+
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+msgstr "Вкладка «Дії» — це сітка плиток, яка впорядковується лише тут. Кожен пресет — окрема сітка, що автоматично діє для позначених у ньому типів апаратів; «{mainName}» діє для всіх інших типів. Зміни одразу потрапляють у показаний пресет. Перетягніть кнопку з банку на вільну клітинку, щоб додати її, перетягніть плитку, щоб перемістити, а її кут — щоб вона займала більше клітинок; плитка може стати лише на вільні клітинки. Перетягніть плитку назад у банк, щоб прибрати її. На вкладці сітка завжди вміщується в панель: плитки та їхній текст зменшуються разом із нею, тому смуги прокручування ніколи немає."
+
+msgid "The current flight mode"
+msgstr "Поточний режим польоту"
+
+msgid "The current mission item"
+msgstr "Поточний елемент місії"
+
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "Сітку заблоковано. Щоб змінити її, зніміть позначку «Заблокувати сітку»."
+
+msgid "The preset made for the type of the vehicle selected"
+msgstr "Пресет, створений для типу вибраного апарата"
+
+msgid "The preset shown below (and changed)"
+msgstr "Пресет, показаний нижче (саме він змінюється)"
+
+msgid "The preset's name"
+msgstr "Назва пресета"
+
+msgid "The vehicle doesn't report a safety switch"
+msgstr "Апарат не повідомляє про запобіжник"
+
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "Швидкий режим {n} для типу апарата (сталий режим можна вибрати в параметрах плитки)"
+
+msgid "There can be {most} presets at most"
+msgstr "Найбільша кількість пресетів: {most}"
+
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "Ці клітинки зайняті: плитка може стати лише на вільні клітинки."
+
+msgid "Turn joystick / gamepad control on or off (set up in the Joystick panel)"
+msgstr "Увімкнути або вимкнути керування джойстиком / геймпадом (налаштовується на панелі «Джойстик»)"
+
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "Зняти позначку: {label} повернеться до «{mainName}»"
+
+msgid "Used for"
+msgstr "Для чого"
+
+msgid "VTOL / QuadPlane"
+msgstr "VTOL / QuadPlane"
+
+msgid "WP_LOITER_RAD / LOIT_RADIUS"
+msgstr "WP_LOITER_RAD / LOIT_RADIUS"
+
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "Ваша кнопка (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
+
+msgid "Your button / switch"
+msgstr "Ваша кнопка / перемикач"
+
+msgctxt "Actions tab button group"
+msgid "Your buttons & switches"
+msgstr "Ваші кнопки й перемикачі"
+
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "Ваш перемикач (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
+
+msgid "no mission read"
+msgstr "місію не прочитано"
+
+msgid "no vehicle type"
+msgstr "немає типу апарата"
+
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "«{mainName}» не можна видалити: він діє для кожного типу апарата, якого немає в іншому пресеті"
+
+msgid "{name} (grid locked)"
+msgstr "{name} (сітку заблоковано)"
+
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: перетягніть, щоб перемістити, або в банк кнопок, щоб прибрати"
+
+msgid "{w} × {h} cell, column {column}, row {row}"
+msgstr "Клітинка: {w} × {h}, стовпець {column}, рядок {row}"
+
+msgid "{w} × {h} cells, column {column}, row {row}"
+msgstr "Клітинки: {w} × {h}, стовпець {column}, рядок {row}"
+
+msgid "— current: {info}"
+msgstr "— поточне: {info}"
+
+msgid "◀ Execute Previous WP"
+msgstr "◀ Виконати попередню точку"
+
+msgid "● On the Actions tab now"
+msgstr "● Зараз на вкладці «Дії»"
+
+msgid "🔒 Grid locked"
+msgstr "🔒 Сітку заблоковано"

@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D-Fix"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D-Fix"
+
+msgid "ARMED"
+msgstr "SCHARF"
+
+msgid "Connect using the controls at the top right"
+msgstr "Verbinden Sie mit den Bedienelementen oben rechts"
+
+msgid "DISARMED"
+msgstr "ENTSCHÄRFT"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "O"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "VERBINDUNG VERLOREN"
+
+msgid "Logic function text"
+msgstr "Text der Logikfunktionen"
+
+msgid "MCS on the PC has none connected"
+msgstr "MCS auf dem PC ist mit keinem Fahrzeug verbunden"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "N"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "NO"
+
+msgid "NO POSITION"
+msgstr "KEINE POSITION"
+
+msgid "NO VEHICLE"
+msgstr "KEIN FAHRZEUG"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "NW"
+
+msgid "New item"
+msgstr "Neues Element"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Kein Fix"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "Kein GPS"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "Kein Heartbeat seit {seconds} s"
+
+msgid "Not Ready to Arm"
+msgstr "Nicht bereit zum Scharfschalten"
+
+msgid "Position lost: attitude only"
+msgstr "Position verloren: nur Fluglage"
+
+msgid "PreArm: example status message"
+msgstr "PreArm: Beispiel einer Statusmeldung"
+
+msgid "Press Start on SIMULATE"
+msgstr "„Starten“ auf SIMULATION drücken"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+msgid "Ready to Arm"
+msgstr "Bereit zum Scharfschalten"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "S"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "SO"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "SW"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Statisch"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "VIBE"
+msgstr "VIBE"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "W"

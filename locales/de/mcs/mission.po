@@ -1,0 +1,1822 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "% of F1"
+msgstr "% von F1"
+
+msgid "(jump, item {item})"
+msgstr "(Sprung, Element {item})"
+
+msgid "(loiter circle)"
+msgstr "(Loiter-Kreis)"
+
+msgid "+ Add ▾"
+msgstr "+ Hinzufügen ▾"
+
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "nach 1/3"
+
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "nach 1/4"
+
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60 % der ersten Fresnelzone"
+
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30 % der ersten Fresnelzone"
+
+msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "Ein Loiter mit halber Umdrehung an jedem Ende der Linie, verbunden durch Strecken, die der Linie im Abstand des Kurvenradius auf beiden Seiten folgen (ein Wegpunkt an jedem Knick): Jeder Loiter wird auf seinem Kreis angeflogen und auf seiner Tangente verlassen, Runden mit DO_JUMP"
+
+msgid "A line needs at least 2 points"
+msgstr "Eine Linie braucht mindestens 2 Punkte"
+
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "Ein Loiter an jedem Ende der Linie, in entgegengesetzter Richtung, verbunden durch Strecken, die sich dazwischen kreuzen (von einem Ende der Linie zum anderen: Knicken wird nicht gefolgt): Jeder Loiter wird auf seinem Kreis angeflogen und auf seiner Tangente verlassen, Runden mit DO_JUMP"
+
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "Abs"
+
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "Absolut (AMSL)"
+
+msgid "Add corner here"
+msgstr "Ecke hier hinzufügen"
+
+msgid "Add corners"
+msgstr "Ecken hinzufügen"
+
+msgid "Add corners to this area"
+msgstr "Ecken zu diesem Gebiet hinzufügen"
+
+msgid "Add corners to this polygon"
+msgstr "Ecken zu diesem Polygon hinzufügen"
+
+msgid "Add point here"
+msgstr "Punkt hier hinzufügen"
+
+msgid "Add points"
+msgstr "Punkte hinzufügen"
+
+msgid "Add points to this line"
+msgstr "Punkte zu dieser Linie hinzufügen"
+
+msgid "Add rally point here"
+msgstr "Rally-Punkt hier hinzufügen"
+
+msgid "Add waypoint here"
+msgstr "Wegpunkt hier hinzufügen"
+
+msgid "Add waypoints to the mission to draw it."
+msgstr "Fügen Sie der Mission Wegpunkte hinzu, um sie zu zeichnen."
+
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "Zielpunkt"
+
+msgid "All runways"
+msgstr "Alle Landebahnen"
+
+msgid "Along longest edge"
+msgstr "Entlang der längsten Kante"
+
+msgctxt "mission table column: altitude"
+msgid "Alt ({altUnit})"
+msgstr "Höhe ({altUnit})"
+
+msgid "Altitude ({altUnit})"
+msgstr "Höhe ({altUnit})"
+
+msgid "Altitude frame of every survey waypoint"
+msgstr "Höhenbezug aller Vermessungswegpunkte"
+
+msgid "Altitude frame of the survey's waypoints"
+msgstr "Höhenbezug der Wegpunkte der Vermessung"
+
+msgid "Altitude of every survey waypoint"
+msgstr "Höhe aller Vermessungswegpunkte"
+
+msgid "Altitude of every survey waypoint, in the frame next to it"
+msgstr "Höhe aller Vermessungswegpunkte, im Bezug daneben"
+
+msgid "Altitude {alt} AMSL"
+msgstr "Höhe {alt} AMSL"
+
+msgid "An area needs at least 3 corners"
+msgstr "Ein Gebiet benötigt mindestens 3 Ecken"
+
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "Eine Schätzung, was das Flugzeug von der Mission fliegen wird, aus seinen Parametern: Airspeed, Kurven (L1-Navigation, Querneigungsgrenze), Steig- und Sinkflüge (TECS). Hypothetische Leistung, keine verlässliche Vorhersage: ruhige Luft und ein Flugzeug, das erreicht, was seine Parameter verlangen. Steigflüge in steilen Kurven können etwas länger dauern als gezeigt. Nicht zur Beurteilung der Gelände- oder Hindernisfreiheit verwenden."
+
+msgctxt "direction of the survey lines"
+msgid "Angle (°)"
+msgstr "Winkel (°)"
+
+msgctxt "mission table column: leg climb angle"
+msgid "Angle (°)"
+msgstr "Winkel (°)"
+
+msgid "Antenna LOS"
+msgstr "Antennen-LOS"
+
+msgid "Antenna LOS · all ground stations"
+msgstr "Antennen-LOS · alle Bodenstationen"
+
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "Anflugwinkel (°)"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ignoriert einen Radius bei LOITER_TIME: Es fliegt immer WP_LOITER_RAD ({loiterRad}). Nur das Vorzeichen wird verwendet: negativ = gegen den Uhrzeigersinn, 0 oder positiv = Richtung von WP_LOITER_RAD (gegen den Uhrzeigersinn, da negativ). Geben Sie 0 oder den Wert von WP_LOITER_RAD ein, negativ für gegen den Uhrzeigersinn."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ignoriert einen Radius bei LOITER_TIME: Es fliegt immer WP_LOITER_RAD ({loiterRad}). Nur das Vorzeichen wird verwendet: negativ = gegen den Uhrzeigersinn, 0 oder positiv = Richtung von WP_LOITER_RAD. Geben Sie 0 oder den Wert von WP_LOITER_RAD ein, negativ für gegen den Uhrzeigersinn."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ignoriert einen Radius bei LOITER_TIME: Es fliegt immer WP_LOITER_RAD. Nur das Vorzeichen wird verwendet: negativ = gegen den Uhrzeigersinn, 0 oder positiv = Richtung von WP_LOITER_RAD. Geben Sie 0 oder den Wert von WP_LOITER_RAD ein, negativ für gegen den Uhrzeigersinn."
+
+msgctxt "survey area"
+msgid "Area"
+msgstr "Gebiet"
+
+msgctxt "mission table column: leg bearing"
+msgid "Bearing (°)"
+msgstr "Peilung (°)"
+
+msgid "Bearing from the previous waypoint (° true)"
+msgstr "Peilung ab dem vorherigen Wegpunkt (° rechtweisend)"
+
+msgctxt "line of sight"
+msgid "Blocked"
+msgstr "Blockiert"
+
+msgctxt "map tool: box select"
+msgid "Box"
+msgstr "Rechteck"
+
+msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
+msgstr "Rechteckauswahl: ein Rechteck aufziehen, um die Punkte darin auszuwählen, aus allen angezeigten Listen (Strg halten, um sie zur Auswahl hinzuzufügen). Umschalt+Ziehen macht das auch ohne das Werkzeug."
+
+msgid "Camera every ({shortUnit})"
+msgstr "Kamera alle ({shortUnit})"
+
+msgid "Can't compare these altitude frames"
+msgstr "Diese Höhenbezüge lassen sich nicht vergleichen"
+
+msgctxt "survey area"
+msgid "Center"
+msgstr "Mitte"
+
+msgid "Change the altitude frame of every mission item"
+msgstr "Den Höhenbezug aller Missionselemente ändern"
+
+msgid "Change the altitude frame of every rally point"
+msgstr "Den Höhenbezug aller Rally-Punkte ändern"
+
+msgid "Checked for line of sight. Off: it stays in the mission, not checked"
+msgstr "Wird auf Sichtlinie geprüft. Aus: Sie bleibt in der Mission, ungeprüft"
+
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "Kreis"
+
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
+msgstr "Kreis, innerhalb dessen das Fahrzeug bleiben muss: auf die Mitte klicken (Radius aus dem Standardwert „Kreisradius“; zum Ändern am Griff ziehen)"
+
+msgid "Circle the vehicle must stay out of: click the center"
+msgstr "Kreis, außerhalb dessen das Fahrzeug bleiben muss: auf die Mitte klicken"
+
+msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
+msgstr "Kreise quer über den Streifen, einer nach dem anderen entlang der Linie, um jeden Abschnitt von allen Seiten zu sehen"
+
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "Frei"
+
+msgid "Click a map to place it (Esc cancels)"
+msgstr "Zum Platzieren auf eine Karte klicken (Esc bricht ab)"
+
+msgid "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows)."
+msgstr "Klick auf eine Zeile wählt sie aus, Strg+Klick fügt eine hinzu oder entfernt sie, Umschalt+Klick wählt einen Bereich, Strg+A alle. Umschalt / Strg+Klick in Befehl, einem Parameter, Höhe oder Bezug markiert auch die Zellen dieser Spalte in den ausgewählten Zeilen: Ein in einer davon eingegebener oder gewählter Wert gilt für alle. Ziehen Sie die Nummer einer Zeile, um sie zu verschieben (mit den anderen ausgewählten Zeilen)."
+
+msgid "Click again, press Esc or click off the map to put it down."
+msgstr "Erneut klicken, Esc drücken oder neben die Karte klicken, um das Werkzeug abzulegen."
+
+msgid "Click its center on the map, then drag its edge or type the radius"
+msgstr "Auf der Karte auf die Mitte klicken, dann den Rand ziehen oder den Radius eingeben"
+
+msgid "Click its landing threshold on the map, then its far end"
+msgstr "Auf der Karte auf die Landeschwelle klicken, dann auf das andere Ende"
+
+msgid "Click the map along a road, river or shore, then Finish (or Esc)"
+msgstr "Entlang einer Straße, eines Flusses oder einer Küste auf die Karte klicken, dann „Abschließen“ (oder Esc)"
+
+msgid "Click the map for each corner, then Finish (or Esc)"
+msgstr "Für jede Ecke auf die Karte klicken, dann „Abschließen“ (oder Esc)"
+
+msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
+msgstr "Auf die Karte klicken, um Ecken am Ende dieses Gebiets hinzuzufügen (eine Ecke ziehen, um sie zu verschieben; ⊕ auf einer Kante fügt eine ein; Rechtsklick auf eine Ecke, um sie zu löschen)"
+
+msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
+msgstr "Auf die Karte klicken, um am Ende dieser Linie Punkte hinzuzufügen (einen Punkt zum Verschieben ziehen; ⊕ auf der Linie fügt einen ein; Rechtsklick auf einen Punkt löscht ihn)"
+
+msgid "Click the map where another crew's antenna is, for Antenna LOS"
+msgstr "Auf der Karte dorthin klicken, wo die Antenne eines anderen Teams steht, für Antennen-LOS"
+
+msgid "Click the runway's far end"
+msgstr "Auf das andere Ende der Landebahn klicken"
+
+msgid "Climb angle from the previous waypoint (negative = descending)"
+msgstr "Steigwinkel ab dem vorherigen Wegpunkt (negativ = sinkend)"
+
+msgid "Clockwise"
+msgstr "Im Uhrzeigersinn"
+
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "Befehl"
+
+msgid "Command not in MCS's list; parameters shown raw"
+msgstr "Befehl nicht in der Liste von MCS; Parameter werden roh angezeigt"
+
+msgctxt "survey pattern"
+msgid "Concentric"
+msgstr "Konzentrisch"
+
+msgid "Concentric rings"
+msgstr "Konzentrische Ringe"
+
+msgid "Contents"
+msgstr "Inhalt"
+
+msgctxt "copy a position"
+msgid "Copy {format}: {text}"
+msgstr "{format} kopieren: {text}"
+
+msgid "Counterclockwise"
+msgstr "Gegen den Uhrzeigersinn"
+
+msgid "Criterion"
+msgstr "Kriterium"
+
+msgctxt "survey pattern"
+msgid "Crosshatch"
+msgstr "Kreuzraster"
+
+msgctxt "cruise speed, with its unit"
+msgid "Cruise ({speedUnit})"
+msgstr "Reise ({speedUnit})"
+
+msgctxt "Earth curvature"
+msgid "Curvature"
+msgstr "Krümmung"
+
+msgid "Custom Fresnel zone"
+msgstr "Eigene Fresnelzone"
+
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (Element {jumpItem}): von Home zurück zu Element {target}. Die Schleife wird danach noch einmal gezeichnet."
+
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (Element {jumpItem}): von Element {fromItem} zurück zu Element {target}. Die Schleife wird danach noch einmal gezeichnet."
+
+msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
+msgstr "DO_SET_CAM_TRIGG_DIST: Die Kamera wird jeweils nach dieser Strecke ausgelöst, vom ersten bis zum letzten Wegpunkt (danach zurück auf 0). 0 = keine Kamerabefehle"
+
+msgctxt "button: turn a survey into plain rows"
+msgid "Decompose"
+msgstr "Auflösen"
+
+msgctxt "button: delete this row"
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete circle"
+msgstr "Kreis löschen"
+
+msgid "Delete every selected item, of every list"
+msgstr "Alle ausgewählten Elemente löschen, aus allen Listen"
+
+msgid "Delete it (Undo brings it back)"
+msgstr "Löschen („Rückgängig“ stellt es wieder her)"
+
+msgid "Delete item {itemNumber}"
+msgstr "Element {itemNumber} löschen"
+
+msgid "Delete polygon"
+msgstr "Polygon löschen"
+
+msgid "Delete rally point R{itemNumber}"
+msgstr "Rally-Punkt R{itemNumber} löschen"
+
+msgid "Delete return point"
+msgstr "Rückkehrpunkt löschen"
+
+msgid "Delete selected"
+msgstr "Auswahl löschen"
+
+msgid "Delete the survey and its waypoints (Undo brings them back)"
+msgstr "Die Vermessung und ihre Wegpunkte löschen („Rückgängig“ stellt sie wieder her)"
+
+msgid "Delete this corner"
+msgstr "Diese Ecke löschen"
+
+msgid "Delete this point"
+msgstr "Diesen Punkt löschen"
+
+msgid "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)"
+msgstr "Diese Landebahn löschen: Die auf ihr gehaltenen Wegpunkte bleiben, wo sie sind, entsperrt („Rückgängig“ stellt sie wieder her)"
+
+msgid "Delete {name}"
+msgstr "{name} löschen"
+
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "Diagonale Strecken von Seite zu Seite, mit einem Wegpunkt pro Wende"
+
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "Richtung"
+
+msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
+msgstr "Richtung um beide Loiter, wie auf der Karte gesehen: Sie bestimmt, auf welcher Seite der Linie jede gerade Strecke liegt"
+
+msgid "Direction around each ring, as seen on the map"
+msgstr "Richtung um jeden Ring, wie auf der Karte gesehen"
+
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "Richtung um die Mitte, wie auf der Karte gesehen (im Uhrzeigersinn = Rechtskurven, der Standard)"
+
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr "Richtung um den ersten Loiter, wie auf der Karte gesehen; der zweite dreht andersherum"
+
+msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
+msgstr "Richtung, in die es driftet, Grad rechtweisend (90 = nach Osten). Mausrad bei Fokus: schrittweise ändern"
+
+msgid "Direction of the first leg out from the center, degrees true. Mouse wheel while focused: steps it"
+msgstr "Richtung der ersten Strecke von der Mitte aus, Grad rechtweisend. Mausrad bei Fokus: schrittweise ändern"
+
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "Richtung der ersten Strecke von der Mitte aus, Grad rechtweisend; für eine zweite Suche über demselben Gebiet um 30° drehen. Mausrad bei Fokus: schrittweise ändern"
+
+msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
+msgstr "Richtung der Linien, Grad rechtweisend (0 = nach Nord / Süd geflogen, 90 = Ost / West). Mausrad bei Fokus: schrittweise ändern"
+
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "Richtung, in der die Strecken das Gebiet queren, Grad rechtweisend (0 = Nord / Süd, 90 = Ost / West); jede Strecke weicht schräg davon ab, um die nächste Wende zu erreichen. Mausrad bei Fokus: schrittweise ändern"
+
+msgctxt "mission table column: leg distance"
+msgid "Dist ({distUnit})"
+msgstr "Entf. ({distUnit})"
+
+msgid "Distance along the line from one loop to the next (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Abstand entlang der Linie von einem Kreis zum nächsten (mindestens {MIN_SPACING} m). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Abstand zwischen Linien (mindestens {MIN_SPACING} m). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Distance between rings (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Abstand zwischen Ringen (mindestens {MIN_SPACING} m). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Abstand zwischen Wenden auf derselben Seite (mindestens {MIN_SPACING} m). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Abstand von der Mitte zum Rand (oder den Griff am östlichen Rand des Kreises ziehen). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Distance from the previous waypoint"
+msgstr "Entfernung vom vorherigen Wegpunkt"
+
+msgid "Drag to change the radius"
+msgstr "Ziehen, um den Radius zu ändern"
+
+msgid "Drag to give the list more or less room; double-click: as it was"
+msgstr "Ziehen, um der Liste mehr oder weniger Platz zu geben; Doppelklick: wie zuvor"
+
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "Auf den Karten einzeichnen, wie weit jeder auf einem Anflug gehaltene Wegpunkt vom näheren Ende der Landebahn entfernt ist"
+
+msgid "Drift ({speedUnit})"
+msgstr "Drift ({speedUnit})"
+
+msgid "Drifts {driftText}"
+msgstr "Drift {driftText}"
+
+msgid "Drop this runway (Esc)"
+msgstr "Diese Landebahn verwerfen (Esc)"
+
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "Jede Strecke endet in diesem Abstand innerhalb der Grenze (0 = auf ihr)"
+
+msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
+msgstr "Jede Linie geht um diese Strecke über den Rand des Gebiets hinaus, damit außerhalb gewendet wird"
+
+msgid "Edge margin ({shortUnit})"
+msgstr "Randabstand ({shortUnit})"
+
+msgid "Effective Earth radius factor k"
+msgstr "Effektiver Erdradiusfaktor k"
+
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "Höhe ({altUnit})"
+
+msgctxt "mission table column"
+msgid "Entry tangent"
+msgstr "Eintrittstangente"
+
+msgid "Every leg stays at least this far inside the boundary (0 = up to it)"
+msgstr "Jede Strecke bleibt mindestens in diesem Abstand innerhalb der Grenze (0 = bis an sie)"
+
+msgctxt "fence tool: exclusion circle, abbreviated"
+msgid "Excl. circle"
+msgstr "Ausschl.-Kreis"
+
+msgctxt "fence tool: exclusion polygon"
+msgid "Exclusion"
+msgstr "Ausschluss"
+
+msgid "Exclusion circle (drag to move)"
+msgstr "Ausschlusskreis (ziehen zum Verschieben)"
+
+msgid "Exclusion circle here"
+msgstr "Ausschlusskreis hier"
+
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "Ausschlusspolygon {polygon}, Ecke {corner}"
+
+msgctxt "survey pattern"
+msgid "Expanding square"
+msgstr "Erweiterndes Quadrat"
+
+msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
+msgstr "Suche im erweiternden Quadrat: von der Mitte des Gebiets nach außen in Strecken von 1, 1, 2, 2, 3, 3… Abständen mit 90°-Kurven, bis eine Strecke das Gebiet verlassen würde"
+
+msgid "Expected path"
+msgstr "Erwarteter Pfad"
+
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "Anderes Ende"
+
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "Geofence"
+
+msgid "Fence return point"
+msgstr "Geofence-Rückkehrpunkt"
+
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "Geofence-Rückkehrpunkt: klicken, um ihn zu platzieren oder zu verschieben. ArduPlane fliegt nach einer Verletzung nur hierher, wenn FENCE_ACTION 6 oder 7 (Guided) und FENCE_RET_RALLY 0 ist"
+
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr "Acht"
+
+msgid "File > Import"
+msgstr "Datei > Importieren"
+
+msgid "File > Open mission"
+msgstr "Datei > Mission öffnen"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Finish area"
+msgstr "Gebiet abschließen"
+
+msgid "Finish corners"
+msgstr "Ecken abschließen"
+
+msgid "Finish line"
+msgstr "Linie abschließen"
+
+msgid "Finish points"
+msgstr "Punkte abschließen"
+
+msgid "Finish polygon"
+msgstr "Polygon abschließen"
+
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "Dieses Polygon abschließen (Esc); der nächste Klick beginnt ein neues"
+
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "Dieses Vermessungsgebiet abschließen (Esc); seine Ecken ziehen, um sie zu ändern"
+
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "Diese Vermessungslinie abschließen (Esc); ihre Punkte ziehen, um sie zu ändern"
+
+msgid "First point"
+msgstr "Erster Punkt"
+
+msgid "First point, left side"
+msgstr "Erster Punkt, linke Seite"
+
+msgid "First point, right side"
+msgstr "Erster Punkt, rechte Seite"
+
+msgid "Fit all columns"
+msgstr "Alle Spalten anpassen"
+
+msgid "Fit this column"
+msgstr "Diese Spalte anpassen"
+
+msgid "Flown straight from the previous waypoint's height above the ground"
+msgstr "Geradeaus geflogen ab der Höhe des vorherigen Wegpunkts über dem Boden"
+
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr "Entlang des Kreises des ersten Loiters einfliegen: Sein erster Wegpunkt liegt dort, wo die Strecke vom vorherigen Wegpunkt den Kreis in Drehrichtung berührt, und dieser Loiter dreht nur bis zu der Stelle, an der er verlassen wird"
+
+msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr "Den ersten Loiter entlang seines Kreises anfliegen: Sein erster Wegpunkt liegt dort, wo die Strecke vom vorherigen Wegpunkt den Kreis in Drehrichtung berührt"
+
+msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr "Den Loiter entlang seines Kreises anfliegen: MCS fügt davor einen Wegpunkt auf dem Kreis ein, dort, wo die Strecke vom vorherigen Punkt ihn in Drehrichtung des Loiters berührt, und verschiebt ihn mit dem Loiter, seinem Radius und seiner Richtung"
+
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr "Die Kreise als LOITER_TURNS fliegen. Aus: Ringe aus Wegpunkten"
+
+msgid "Fly the rings from the boundary in, or from the middle out"
+msgstr "Die Ringe von der Grenze nach innen oder von der Mitte nach außen fliegen"
+
+msgid "Follows the ground (with terrain data on board)"
+msgstr "Folgt dem Boden (mit Geländedaten an Bord)"
+
+msgctxt "mission table column: altitude frame"
+msgid "Frame"
+msgstr "Bezug"
+
+msgid "Frequency (MHz)"
+msgstr "Frequenz (MHz)"
+
+msgid "Fresnel"
+msgstr "Fresnel"
+
+msgid "Fresnel zone clearance (% of its radius)"
+msgstr "Freihaltung der Fresnelzone (% ihres Radius)"
+
+msgid "Fresnel zone obstructed"
+msgstr "Fresnelzone beeinträchtigt"
+
+msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
+msgstr "Aus einem Geofence-Polygon oder einem Polygon oder einer Linie eines Overlays (es wird kopiert: Eine Änderung am einen ändert das andere nicht)"
+
+msgctxt "map tool: ground station"
+msgid "GCS"
+msgstr "GCS"
+
+msgid "Geometric line of sight"
+msgstr "Geometrische Sichtlinie"
+
+msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
+msgstr "Bodenstation-Werkzeug: Ein Klick auf die Karte fügt die Bodenstation eines anderen Teams hinzu (Antennen-LOS); ziehen zum Verschieben"
+
+msgid "Ground stations"
+msgstr "Bodenstationen"
+
+msgctxt "tag on home's row in the mission table"
+msgid "HOME"
+msgstr "HOME"
+
+msgid "Height ({altUnit})"
+msgstr "Höhe ({altUnit})"
+
+msgid "Hide it on the maps: what it does in the mission stays"
+msgstr "Auf den Karten ausblenden: Was es in der Mission bewirkt, bleibt"
+
+msgid "Hide {name}"
+msgstr "{name} ausblenden"
+
+msgid "Hold on {runwayName}'s approach"
+msgstr "Auf dem Anflug von {runwayName} halten"
+
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "Hält den Wegpunkt auf dem Anflug dieser Landebahn: Er bleibt auf der verlängerten Mittellinie und bewegt sich mit der Landebahn"
+
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "Home"
+
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "Home"
+
+msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+msgstr "Home-Höhe über dem Meeresspiegel: die dortige Bodenhöhe, wenn Home verschoben wird (auf der Karte gesetzt, gezogen oder Position eingegeben)"
+
+msgid "Home matches"
+msgstr "Home stimmt überein"
+
+msgid "Home tool: a click on the map puts the mission's home there, on the ground"
+msgstr "Home-Werkzeug: Ein Klick auf die Karte setzt das Home der Mission dorthin, auf den Boden"
+
+msgid "Home: the vehicle's, else the mission's"
+msgstr "Home: das des Fahrzeugs, sonst das der Mission"
+
+msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
+msgstr "Wie schnell das Gesuchte driftet (0 = gar nicht): Jeder Wegpunkt wird dorthin verschoben, wo sein Platz im Muster ab Beginn der Suche dann ist. Benötigt die Suchgeschwindigkeit"
+
+msgid "How fast what is searched for drifts along the line, from its first point (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, and the search is repeated to the end of the line. Needs the search speed"
+msgstr "Wie schnell das Gesuchte von ihrem ersten Punkt aus entlang der Linie driftet (0 = gar nicht): Jeder Wegpunkt wird dorthin verschoben, wo sein Platz im Muster dann ist, und die Suche wird bis zum Ende der Linie wiederholt. Benötigt die Suchgeschwindigkeit"
+
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "Wie hoch der Anflugwinkel am Zielpunkt liegt, im Bezug daneben. 0 über Gelände: Er trifft dort auf den Boden; 15: Er verläuft 15 darüber"
+
+msgid "In MCS"
+msgstr "In MCS"
+
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "In jedem Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM, MGRS); Enter übernimmt"
+
+msgid "In line of sight: {names}"
+msgstr "In Sichtlinie: {names}"
+
+msgid "In the mission: one row, items {items}"
+msgstr "In der Mission: eine Zeile, Elemente {items}"
+
+msgctxt "fence tool: inclusion circle, abbreviated"
+msgid "Incl. circle"
+msgstr "Einschl.-Kreis"
+
+msgctxt "fence tool: inclusion polygon"
+msgid "Inclusion"
+msgstr "Einschluss"
+
+msgid "Inclusion circle (drag to move)"
+msgstr "Einschlusskreis (ziehen zum Verschieben)"
+
+msgid "Inclusion circle here"
+msgstr "Einschlusskreis hier"
+
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "Einschlusspolygon {polygon}, Ecke {corner}"
+
+msgid "Insert waypoint after selected"
+msgstr "Wegpunkt nach dem ausgewählten einfügen"
+
+msgid "Inside to outside"
+msgstr "Von innen nach außen"
+
+msgid "It has no polygons or lines to start from"
+msgstr "Es enthält keine Polygone oder Linien, mit denen man beginnen könnte"
+
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "Element {item}: Ein Kreis mit {radius} ist enger, als dieses Flugzeug kurven kann: etwa {least} bei {speed} und seiner Querneigungsgrenze von {bank}°, in ruhiger Luft. Es kreist möglicherweise endlos daneben und setzt die Mission nie fort, egal was der erwartete Pfad danach zeigt."
+
+msgid "Item {item}: {text}"
+msgstr "Element {item}: {text}"
+
+msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
+msgstr "Elemente {entryItem}–{loiterItem}: der Wegpunkt, den MCS für den tangentialen Eintritt pflegt, dann der Loiter"
+
+msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
+msgstr "Elemente {firstItem}–{lastItem} (wie an das Fahrzeug gesendet). Ziehen, um die Vermessung zu verschieben."
+
+msgid "Its area and corners on the maps; its track is always shown"
+msgstr "Ihr Gebiet und ihre Ecken auf den Karten; ihr Flugweg wird immer angezeigt"
+
+msgid "Its lines on the maps"
+msgstr "Die zugehörigen Linien auf den Karten"
+
+msgid "Its marker on the maps, and its name where the path is hovered"
+msgstr "Ihr Marker auf den Karten und ihr Name, wenn mit der Maus auf den Pfad gezeigt wird"
+
+msgid "Its marker on the maps; Antenna LOS still uses it"
+msgstr "Ihr Marker auf den Karten; Antennen-LOS verwendet sie weiterhin"
+
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "Sprung (Element {jumpItem}) zu {target}"
+
+msgid "Jump {target}"
+msgstr "Sprung {target}"
+
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "In Gegenrichtung landen: Die auf einem Anflug gehaltenen Wegpunkte wechseln zum anderen. Jedes Ende behält seinen eigenen Anflugwinkel"
+
+msgid "Lap length {lengthText}"
+msgstr "Rundenlänge {lengthText}"
+
+msgctxt "racetrack: times round"
+msgid "Laps"
+msgstr "Runden"
+
+msgid "Laps {forever}"
+msgstr "Runden {forever}"
+
+msgctxt "map tool: lasso select"
+msgid "Lasso"
+msgstr "Lasso"
+
+msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection)."
+msgstr "Lassoauswahl: eine Schlinge um die Punkte ziehen, die ausgewählt werden sollen, aus allen angezeigten Listen (Strg halten, um sie zur Auswahl hinzuzufügen)."
+
+msgid "Last point"
+msgstr "Letzter Punkt"
+
+msgid "Last point, left side"
+msgstr "Letzter Punkt, linke Seite"
+
+msgid "Last point, right side"
+msgstr "Letzter Punkt, rechte Seite"
+
+msgctxt "mission table column: latitude"
+msgid "Lat"
+msgstr "Breitengrad"
+
+msgctxt "mission table column: a leg between two waypoints"
+msgid "Leg"
+msgstr "Abschnitt"
+
+msgid "Leg {legName}"
+msgstr "Abschnitt {legName}"
+
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "Länge ({lengthUnit})"
+
+msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Länge der ersten Strecke und Abstand zwischen benachbarten Strecken (mindestens {MIN_SPACING} m). Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "Length {lengthText}"
+msgstr "Länge {lengthText}"
+
+msgid "Line color"
+msgstr "Linienfarbe"
+
+msgid "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there."
+msgstr "Sichtlinie von den Bodenstationen der Mission (MISSION, Panel „Elemente“), nach der jeweils besten Linie: der Missionspfad violett, wo zwei oder mehr ihn frei sehen (ein Fenster zur Übergabe der Verbindung), grün, wo eine ihn frei sieht, gelb, wo die Fresnelzone beeinträchtigt ist, rot, wo Gelände ihn blockiert, grau, wo das Gelände nicht bekannt ist. Wo Pfade einander überdecken, liegt Rot oben. Mit der Maus auf den Pfad zeigen, um die Linie jeder Bodenstation dorthin zu sehen."
+
+msgid "Line of sight not known here"
+msgstr "Sichtlinie hier nicht bekannt"
+
+msgctxt "survey pattern"
+msgid "Lines"
+msgstr "Linien"
+
+msgid "Lines along the area's longest edge: usually the fewest turns"
+msgstr "Linien entlang der längsten Kante des Gebiets: meist die wenigsten Wenden"
+
+msgid "Lines for reference: never sent to the vehicle"
+msgstr "Linien als Referenz: werden nie an das Fahrzeug gesendet"
+
+msgid "Lines from KML files, for reference"
+msgstr "Linien aus KML-Dateien, als Referenz"
+
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "Linien aus einer Google-Earth-Datei (.kml / .kmz), als Referenz (Luftraum, Grenzen, Straßen)"
+
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "Linien, die zwischen einem Durchgang und dem nächsten übersprungen werden, für weitere Wenden; sie werden später geflogen (0 = der Reihe nach, bis {MAX_SKIP}). In einem Gebiet mit wenigen Linien werden so viele wie möglich übersprungen"
+
+msgctxt "lock a column's cells"
+msgid "Lock all"
+msgstr "Alle sperren"
+
+msgid "Lock altitude"
+msgstr "Höhe sperren"
+
+msgid "Lock bearing"
+msgstr "Peilung sperren"
+
+msgid "Lock climb angle"
+msgstr "Steigwinkel sperren"
+
+msgid "Lock distance"
+msgstr "Entfernung sperren"
+
+msgid "Lock position"
+msgstr "Position sperren"
+
+msgid "Lock the altitude"
+msgstr "Die Höhe sperren"
+
+msgid "Lock the altitude on every row"
+msgstr "Die Höhe in allen Zeilen sperren"
+
+msgid "Lock the bearing from the previous waypoint"
+msgstr "Die Peilung ab dem vorherigen Wegpunkt sperren"
+
+msgid "Lock the bearing from the previous waypoint on every row"
+msgstr "Die Peilung ab dem vorherigen Wegpunkt in allen Zeilen sperren"
+
+msgid "Lock the climb angle from the previous waypoint"
+msgstr "Den Steigwinkel ab dem vorherigen Wegpunkt sperren"
+
+msgid "Lock the climb angle from the previous waypoint on every row"
+msgstr "Den Steigwinkel ab dem vorherigen Wegpunkt in allen Zeilen sperren"
+
+msgid "Lock the distance from the previous waypoint"
+msgstr "Die Entfernung vom vorherigen Wegpunkt sperren"
+
+msgid "Lock the distance from the previous waypoint on every row"
+msgstr "Die Entfernung vom vorherigen Wegpunkt in allen Zeilen sperren"
+
+msgid "Lock the position"
+msgstr "Die Position sperren"
+
+msgid "Lock the position on every row"
+msgstr "Die Position in allen Zeilen sperren"
+
+msgid "Locked: the altitude"
+msgstr "Gesperrt: die Höhe"
+
+msgid "Locked: the bearing from the previous waypoint"
+msgstr "Gesperrt: die Peilung ab dem vorherigen Wegpunkt"
+
+msgid "Locked: the climb angle from the previous waypoint"
+msgstr "Gesperrt: der Steigwinkel ab dem vorherigen Wegpunkt"
+
+msgid "Locked: the distance from the previous waypoint"
+msgstr "Gesperrt: die Entfernung vom vorherigen Wegpunkt"
+
+msgid "Locked: the position"
+msgstr "Gesperrt: die Position"
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "Loiter (Element {item}): sein Kreis, einmal umrundet ab der Stelle, an der der Anflug ihn erreicht, und weiter bis dorthin, wo er auf der Abflugtangente verlassen wird."
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "Loiter (Element {item}): sein Kreis, einmal umrundet, ab der Stelle, an der der Anflug ihn erreicht."
+
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr "Loiter-Kurven"
+
+msgid "Loiter {item}"
+msgstr "Loiter {item}"
+
+msgid "Loiter {item}, once round"
+msgstr "Loiter {item}, eine Runde"
+
+msgctxt "mission table column: longitude"
+msgid "Lon"
+msgstr "Längengrad"
+
+msgid "Looking up terrain…"
+msgstr "Gelände wird abgefragt…"
+
+msgctxt "survey pattern"
+msgid "Loops"
+msgstr "Kreise"
+
+msgid "MCS mission"
+msgstr "MCS-Mission"
+
+msgid "Make it an exclusion circle"
+msgstr "In Ausschlusskreis umwandeln"
+
+msgid "Make it an exclusion polygon"
+msgstr "In Ausschlusspolygon umwandeln"
+
+msgid "Make it an inclusion circle"
+msgstr "In Einschlusskreis umwandeln"
+
+msgid "Make it an inclusion polygon"
+msgstr "In Einschlusspolygon umwandeln"
+
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "Bahnmitte"
+
+msgid "Min turn radius ({shortUnit})"
+msgstr "Min. Kurvenradius ({shortUnit})"
+
+msgid "Mission"
+msgstr "Mission"
+
+msgid "Mission differs from vehicle"
+msgstr "Mission weicht vom Fahrzeug ab"
+
+msgid "Mission matches vehicle"
+msgstr "Mission stimmt mit dem Fahrzeug überein"
+
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "Auf dem Anflug gehaltene Wegpunkte der Mission (Spalte Landebahn der Befehlsliste)"
+
+msgctxt "altitude frames that differ"
+msgid "Mixed"
+msgstr "Gemischt"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Nearest the waypoint before it (or home)"
+msgstr "Nächstgelegen zum Wegpunkt davor (oder zu Home)"
+
+msgid "New survey from it…"
+msgstr "Neue Vermessung daraus…"
+
+msgid "No fence polygons, overlay polygons or lines to start from"
+msgstr "Keine Geofence-Polygone, Overlay-Polygone oder -Linien, mit denen man beginnen könnte"
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {open} / {import}."
+msgstr "Kein Geofence. Wählen Sie eine Form in der Werkzeugleiste der MISSION-Karte und klicken Sie auf die Karte (ein Polygon bekommt pro Klick eine Ecke), oder verwenden Sie {open} / {import}."
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {read} / {open} / {import}."
+msgstr "Kein Geofence. Wählen Sie eine Form in der Werkzeugleiste der MISSION-Karte und klicken Sie auf die Karte (ein Polygon bekommt pro Klick eine Ecke), oder verwenden Sie {read} / {open} / {import}."
+
+msgid "No ground station in clear line of sight"
+msgstr "Keine Bodenstation in freier Sichtlinie"
+
+msgid "No ground station sees the vehicle clearly:"
+msgstr "Keine Bodenstation sieht das Fahrzeug frei:"
+
+msgid "No home yet"
+msgstr "Noch kein Home"
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {open}."
+msgstr "Keine Rally-Punkte. Wählen Sie „Rally-Punkt“ in den Werkzeugen der Karte und klicken Sie auf die Karte, oder verwenden Sie {open}."
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {read} / {open}."
+msgstr "Keine Rally-Punkte. Wählen Sie „Rally-Punkt“ in den Werkzeugen der Karte und klicken Sie auf die Karte, oder verwenden Sie {read} / {open}."
+
+msgid "No terrain data for part of the route (offline?)"
+msgstr "Keine Geländedaten für einen Teil der Route (offline?)"
+
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "Keine Kurven: Die Route braucht einen Wegpunkt zwischen zwei anderen."
+
+msgid "No vehicle home yet"
+msgstr "Fahrzeug hat noch kein Home"
+
+msgid "No vehicle home yet: heights from the mission's home"
+msgstr "Fahrzeug hat noch kein Home: Höhen ab dem Home der Mission"
+
+msgid "None found, altitude or terrain not known for part of the path"
+msgstr "Keine gefunden, Höhe oder Gelände für einen Teil des Pfads nicht bekannt"
+
+msgid "None found, terrain not known for {percent}% of the path"
+msgstr "Keine gefunden, Gelände für {percent} % des Pfads nicht bekannt"
+
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+msgid "Not checked: turn Antenna LOS on in the Layers of a map"
+msgstr "Nicht geprüft: Schalten Sie Antennen-LOS in den Ebenen einer Karte ein"
+
+msgid "Not known"
+msgstr "Nicht bekannt"
+
+msgid "Nowhere along the path"
+msgstr "Nirgends entlang des Pfads"
+
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "Nummerierte Marker an den Wegpunkten, jeder auf einer Linie bis zum Boden"
+
+msgid "Obstructed"
+msgstr "Beeinträchtigt"
+
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "Auf dem Anflug"
+
+msgid "On vehicle"
+msgstr "Auf dem Fahrzeug"
+
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "Ein durchgehender Weg, der sich von der Grenze nach innen (oder nach außen bis zu ihr) windet, ohne jeden Ring zu schließen"
+
+msgid "Outside to inside"
+msgstr "Von außen nach innen"
+
+msgid "Overlap"
+msgstr "Überlappung"
+
+msgid "Overlay from a file…"
+msgstr "Overlay aus einer Datei…"
+
+msgctxt "map layer: KML overlays"
+msgid "Overlays"
+msgstr "Overlays"
+
+msgid "Overshoot ({shortUnit})"
+msgstr "Überschuss ({shortUnit})"
+
+msgid "Parallel lines across the area, flown back and forth (lawnmower)"
+msgstr "Parallele Linien über das Gebiet, hin und her geflogen (Rasenmähermuster)"
+
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "Durchgänge"
+
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "Durchgänge durch die Mitte (3 = die Standard-Sektorsuche: neun Strecken mit 120°-Wenden über einem runden Gebiet)"
+
+msgctxt "the mission's flight path"
+msgid "Path"
+msgstr "Pfad"
+
+msgctxt "survey pattern"
+msgid "Pattern"
+msgstr "Muster"
+
+msgctxt "button: pick a position on the map"
+msgid "Pick"
+msgstr "Wählen"
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {open}."
+msgstr "Wählen Sie „Wegpunkt“ in den Werkzeugen der Karte und klicken Sie auf die Karte, oder verwenden Sie {open}."
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {read} / {open}."
+msgstr "Wählen Sie „Wegpunkt“ in den Werkzeugen der Karte und klicken Sie auf die Karte, oder verwenden Sie {read} / {open}."
+
+msgid "Place it with a click on a map"
+msgstr "Mit einem Klick auf eine Karte platzieren"
+
+msgid "Place the center with a click on a map"
+msgstr "Die Mitte mit einem Klick auf eine Karte platzieren"
+
+msgid "Plugin drawings"
+msgstr "Plugin-Zeichnungen"
+
+msgctxt "mission table column: fence polygon number"
+msgid "Polygon"
+msgstr "Polygon"
+
+msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
+msgstr "Polygon, innerhalb dessen das Fahrzeug bleiben muss: für jede Ecke auf die Karte klicken, dann „Abschließen“ (oder Esc)"
+
+msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
+msgstr "Polygon, außerhalb dessen das Fahrzeug bleiben muss: für jede Ecke auf die Karte klicken, dann „Abschließen“ (oder Esc)"
+
+msgctxt "a waypoint's position"
+msgid "Position"
+msgstr "Position"
+
+msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
+msgstr "Position als {posLabel} (EINSTELLUNGEN > Allgemein > Position). Rechtsklick auf eine Zelle, um sie in einem anderen Format einzugeben oder zu kopieren."
+
+msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
+msgstr "P{s} = {v} (von diesem Befehl bei diesem Fahrzeug nicht verwendet; bleibt unverändert)"
+
+msgid "QGroundControl plan"
+msgstr "QGroundControl-Plan"
+
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+msgctxt "survey pattern"
+msgid "Racetrack"
+msgstr "Rennbahn"
+
+msgid "Radius ({shortUnit})"
+msgstr "Radius ({shortUnit})"
+
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Radius des Loiters an jedem Ende der Linie (die halbe Breite des Streifens); ArduPlane rundet über 255 m auf ein Vielfaches von 10 m ab, höchstens 2550 m. Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "Rally"
+
+msgctxt "map tool"
+msgid "Rally point"
+msgstr "Rally-Punkt"
+
+msgid "Rally point tool: a click on the map adds a rally point"
+msgstr "Rally-Punkt-Werkzeug: Ein Klick auf die Karte fügt einen Rally-Punkt hinzu"
+
+msgid "Rally point {n}"
+msgstr "Rally-Punkt {n}"
+
+msgid "Rally points and surveys"
+msgstr "Rally-Punkte und Vermessungen"
+
+msgid "Raw MAVLink parameter"
+msgstr "MAVLink-Rohparameter"
+
+msgctxt "button: read from the vehicle"
+msgid "Read"
+msgstr "Lesen"
+
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "Rel"
+
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "Relativ"
+
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "Relative Höhen werden vom Home des Fahrzeugs aus gemessen, das es beim Scharfschalten neu setzt. „Home des Fahrzeugs verwenden“ (MISSION, Missionsfenster) setzt das Home des Plans dorthin."
+
+msgid "Remove the locks of the selected rows, and let them go from their runway"
+msgstr "Die Sperren der ausgewählten Zeilen entfernen und sie von ihrer Landebahn lösen"
+
+msgctxt "fence tool: the fence return point"
+msgid "Return"
+msgstr "Rückkehr"
+
+msgid "Reverse landing direction"
+msgstr "Landerichtung umkehren"
+
+msgid "Reverse selected"
+msgstr "Auswahl umkehren"
+
+msgid "Reverse the order of the selected rows"
+msgstr "Die Reihenfolge der ausgewählten Zeilen umkehren"
+
+msgid "Right-click a column for its menu"
+msgstr "Rechtsklick auf eine Spalte für ihr Menü"
+
+msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
+msgstr "Rechtsklick, um die Position als DMS, UTM oder MGRS einzugeben oder zu kopieren"
+
+msgctxt "survey rings"
+msgid "Rings"
+msgstr "Ringe"
+
+msgid "Rings inside the boundary, each `spacing` inside the last"
+msgstr "Ringe innerhalb der Grenze, jeder um den „Abstand“ innerhalb des vorherigen"
+
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "Landebahn"
+
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "Bahnende"
+
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "Bahnanfang"
+
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "Landebahn: auf die Landeschwelle, dann auf das andere Ende klicken; Wegpunkte lassen sich danach auf dem Anflug halten"
+
+msgid "Runways"
+msgstr "Landebahnen"
+
+msgctxt "tag on a survey's row in the mission table"
+msgid "SURVEY"
+msgstr "VERMESSUNG"
+
+msgid "Search speed ({speedUnit})"
+msgstr "Suchgeschwindigkeit ({speedUnit})"
+
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "Sektor"
+
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "Sektorsuche: Durchgänge durch die Mitte des Gebiets in gleichen Winkeln, mit Anfang und Ende in der Mitte"
+
+msgid "Select an element here or on the map to change it."
+msgstr "Wählen Sie hier oder auf der Karte ein Element aus, um es zu ändern."
+
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach."
+msgstr "Von {runwayName} vorgegeben: Beide Wegpunkte werden auf dem Anflugwinkel gehalten. Ändern Sie den Winkel im Panel „Elemente“ oder lösen Sie einen davon vom Anflug."
+
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "Von {runwayName} vorgegeben: Beide Wegpunkte werden auf dem Anflug gehalten. Zum Ändern die Landebahn drehen oder einen davon vom Anflug lösen."
+
+msgid "Set home to draw the mission along its route."
+msgstr "Setzen Sie Home, um die Mission entlang ihrer Route zu zeichnen."
+
+msgid "Set home to work out its slope."
+msgstr "Setzen Sie Home, um die Neigung zu berechnen."
+
+msgid "Set return point here"
+msgstr "Rückkehrpunkt hier setzen"
+
+msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
+msgstr "Kürzester Pfad durch die ausgewählten Zeilen (eine Vermessung zählt als ein Halt, ab ihrer günstigsten Ecke geflogen)"
+
+msgid "Shortest route"
+msgstr "Kürzeste Route"
+
+msgid "Show distances"
+msgstr "Abstände anzeigen"
+
+msgid "Show it on the maps"
+msgstr "Auf den Karten anzeigen"
+
+msgid "Show the selected fence items in the Mission panel"
+msgstr "Die ausgewählten Geofence-Elemente im Panel „Mission“ anzeigen"
+
+msgid "Show the selected rally points in the Mission panel"
+msgstr "Die ausgewählten Rally-Punkte im Panel „Mission“ anzeigen"
+
+msgid "Show the selected waypoints in the Mission panel"
+msgstr "Die ausgewählten Wegpunkte im Panel „Mission“ anzeigen"
+
+msgid "Show {name}"
+msgstr "{name} anzeigen"
+
+msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
+msgstr "Im Panel „Mission“ angezeigt: Zeigen Sie dort eine andere Liste an (Befehl, Geofence, Rally), um diese auszublenden"
+
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "Linien überspringen"
+
+msgid "Spacing ({shortUnit})"
+msgstr "Abstand ({shortUnit})"
+
+msgid "Speed the search is flown at, set on the vehicle (DO_CHANGE_SPEED) at its first waypoint and kept after the search (0 = left as it is). A plane's is its airspeed: in wind, the drift is matched less closely"
+msgstr "Geschwindigkeit, mit der die Suche geflogen wird, am ersten Wegpunkt am Fahrzeug gesetzt (DO_CHANGE_SPEED) und nach der Suche beibehalten (0 = unverändert). Bei einem Flugzeug ist es die Fluggeschwindigkeit gegenüber der Luft: Bei Wind wird die Drift weniger genau getroffen"
+
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "Spirale"
+
+msgctxt "where a survey starts"
+msgid "Start"
+msgstr "Beginn"
+
+msgid "Start a runway here"
+msgstr "Landebahn hier beginnen"
+
+msgid "Start a survey area here"
+msgstr "Vermessungsgebiet hier beginnen"
+
+msgid "Start a survey from one of its polygons or lines (it is copied)"
+msgstr "Eine Vermessung aus einem der Polygone oder einer der Linien beginnen (es wird kopiert)"
+
+msgid "Start a survey line here"
+msgstr "Vermessungslinie hier beginnen"
+
+msgid "Start exclusion polygon here"
+msgstr "Ausschlusspolygon hier beginnen"
+
+msgid "Start inclusion polygon here"
+msgstr "Einschlusspolygon hier beginnen"
+
+msgid "Stop adding corners (Esc)"
+msgstr "Keine Ecken mehr hinzufügen (Esc)"
+
+msgid "Stop adding points (Esc)"
+msgstr "Keine Punkte mehr hinzufügen (Esc)"
+
+msgid "Survey"
+msgstr "Vermessung"
+
+msgid "Survey center: drag to move"
+msgstr "Mitte der Vermessung: ziehen zum Verschieben"
+
+msgid "Survey circle"
+msgstr "Vermessungskreis"
+
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Verm.-Kreis"
+
+msgid "Survey circle here"
+msgstr "Vermessungskreis hier"
+
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "Vermessungskreis: auf seine Mitte klicken, dann den Rand ziehen oder den Radius eingeben; ein Klick auf ein Gebiet wählt es aus"
+
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "Vermessungsecke {corner}: ziehen zum Verschieben, Rechtsklick für das Menü"
+
+msgid "Survey from a shape…"
+msgstr "Vermessung aus einer Form…"
+
+msgid "Survey line"
+msgstr "Vermessungslinie"
+
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "Verm.-Linie"
+
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Punkt {corner} der Vermessungslinie: zum Verschieben ziehen, Rechtsklick für das Menü"
+
+msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
+msgstr "Vermessungslinie: entlang einer Straße, eines Flusses oder einer Küste auf die Karte klicken, dann „Abschließen“; ein Klick auf ein Gebiet wählt es aus"
+
+msgid "Survey polygon"
+msgstr "Vermessungspolygon"
+
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Verm.-Polygon"
+
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "Vermessungspolygon: für jede Ecke auf die Karte klicken, dann „Abschließen“; ein Klick auf ein Gebiet wählt es aus"
+
+msgid "Surveys"
+msgstr "Vermessungen"
+
+msgid "Swap selected"
+msgstr "Auswahl tauschen"
+
+msgid "Swap the two selected rows"
+msgstr "Die beiden ausgewählten Zeilen tauschen"
+
+msgid "Take these out of the selection"
+msgstr "Diese aus der Auswahl nehmen"
+
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "Gel"
+
+msgid "Terrain blocked"
+msgstr "Durch Gelände blockiert"
+
+msgid "Terrain blocks the line of sight for {part} (no cruise speed known for a time)"
+msgstr "Gelände blockiert die Sichtlinie auf {part} (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+msgid "Terrain blocks the line of sight for {part}: about {time} at {speed}"
+msgstr "Gelände blockiert die Sichtlinie auf {part}: etwa {time} bei {speed}"
+
+msgid "Terrain not known"
+msgstr "Gelände nicht bekannt"
+
+msgid "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)"
+msgstr "Die Wölbung der Erde zwischen Antenne und Fahrzeug, mit dem effektiven Erdradiusfaktor k (4/3 in einer Standardatmosphäre)"
+
+msgid "The Fresnel zone is obstructed for {part} (no cruise speed known for a time)"
+msgstr "Die Fresnelzone ist auf {part} beeinträchtigt (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+msgid "The Fresnel zone is obstructed for {part}: about {time} at {speed}"
+msgstr "Die Fresnelzone ist auf {part} beeinträchtigt: etwa {time} bei {speed}"
+
+msgid "The antenna's height above the ground"
+msgstr "Die Höhe der Antenne über dem Boden"
+
+msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Die Position der Antenne in einem beliebigen Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM, MGRS); Eingabe übernimmt sie"
+
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "Der Anflugwinkel über der Horizontalen: Auf dem Anflug gehaltene Wegpunkte erhalten daraus ihre Höhe, bis hinunter zur Höhe am Zielpunkt. Leer: Ihre Höhen sind frei"
+
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Die Mitte in einem beliebigen Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM, MGRS); Eingabe übernimmt sie"
+
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "Der Copter hält hier an: Der Höhenbezug wechselt zwischen Gelände und einem anderen, und ArduCopter kann über diesen Wechsel hinweg keinen Spline fliegen. Um durchzufliegen, verwenden Sie auf beiden Seiten Gelände oder auf beiden Absolut / Relativ."
+
+msgid "The end landed over"
+msgstr "Das Ende, über das angeflogen wird"
+
+msgid "The first line is this far inside the boundary (0 = on it)"
+msgstr "Die erste Linie liegt um diese Strecke innerhalb der Grenze (0 = auf ihr)"
+
+msgid "The first ring is this far inside the boundary (0 = on it)"
+msgstr "Der erste Ring liegt um diese Strecke innerhalb der Grenze (0 = auf ihr)"
+
+msgid "The geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "Der Geofence auf dem Boden: Einschlussgebiete grün, Ausschlussgebiete rot"
+
+msgid "The ground stations for Antenna LOS; home's is home"
+msgstr "Die Bodenstationen für Antennen-LOS; die von Home steht am Home"
+
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "Die Landerichtung, rechtweisend: Bei Eingabe dreht sich die Landebahn um ihre Schwelle"
+
+msgid "The leg's two waypoints"
+msgstr "Die beiden Wegpunkte des Abschnitts"
+
+msgid "The line of sight to the vehicle now"
+msgstr "Die Sichtlinie zum Fahrzeug jetzt"
+
+msgid "The lines, then a second set at 90° to them"
+msgstr "Die Linien, dann ein zweiter Satz im Winkel von 90° dazu"
+
+msgid "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "Die Mission, die bearbeitet wird (MISSION, Panel „Mission“); „Schreiben“ sendet sie an das Fahrzeug"
+
+msgid "The mission's geofence (MISSION, the Mission panel)"
+msgstr "Der Geofence der Mission (MISSION, Panel „Mission“)"
+
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why."
+msgstr "Die Geländeprüfung der Mission, wie auf den 2D-Karten und in der Missionstabelle: ein gelbes !, wo ein Abschnitt oder Loiter dem Boden näher kommt als der Warnabstand zum Gelände, ein rotes !, wo er in den Boden führt. Mit der Maus darauf zeigen, um den Grund zu sehen."
+
+msgid "The mission's rally points (MISSION, the Mission panel)"
+msgstr "Die Rally-Punkte der Mission (MISSION, Panel „Mission“)"
+
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "Mission, Geofence und Rally-Punkte, wie vom ausgewählten Fahrzeug gelesen"
+
+msgid "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs"
+msgstr "Die Pfade der Missionen in ihren Höhen: der des ausgewählten Fahrzeugs und der gerade bearbeitete, wo er abweicht"
+
+msgid "The path of the mission being edited (MISSION, the Mission panel)"
+msgstr "Der Pfad der Mission, die bearbeitet wird (MISSION, Panel „Mission“)"
+
+msgid "The rally points"
+msgstr "Die Rally-Punkte"
+
+msgid "The runway and its approaches on the maps; waypoints stay held on it"
+msgstr "Die Landebahn und ihre Anflüge auf den Karten; Wegpunkte bleiben auf ihr gehalten"
+
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "Die beiden Landerichtungen der Landebahn, jede mit eigenem Anflug"
+
+msgid "The runways and their approaches"
+msgstr "Die Landebahnen und ihre Anflüge"
+
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "Der Geofence des ausgewählten Fahrzeugs, wie von ihm gelesen"
+
+msgid "The selected vehicle's mission, as read from it"
+msgstr "Die Mission des ausgewählten Fahrzeugs, wie von ihm gelesen"
+
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "Die Rally-Punkte des ausgewählten Fahrzeugs, wie von ihm gelesen"
+
+msgid "The speed the obstructed stretches are timed at"
+msgstr "Die Geschwindigkeit, mit der die Dauer der beeinträchtigten Strecken berechnet wird"
+
+msgid "The surveys' areas; their tracks are part of the mission"
+msgstr "Die Gebiete der Vermessungen; ihre Flugwege sind Teil der Mission"
+
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr "Der engste als Loiter geflogene Kreis (0 = WP_LOITER_RAD des Flugzeugs); engere sind Wegpunkte. Nicht enger einstellen, als das Flugzeug kurven kann: Es könnte sonst endlos kreisen"
+
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr "Die engste Kurve zwischen Linien (0 = WP_LOITER_RAD des Flugzeugs): Enger liegende Linien bekommen eine tropfenförmige Kurve mit diesem Radius. Nicht enger einstellen, als das Flugzeug kurven kann: Es könnte sonst endlos kreisen"
+
+msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+msgstr "Dieser Abschnitt folgt dem Boden (ein Gelände-Ende): Sein Steigwinkel lässt sich nicht sperren"
+
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "Schwelle"
+
+msgctxt "how long a search takes"
+msgid "Time {time}"
+msgstr "Zeit {time}"
+
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr "Anzahl der Runden, bevor die Mission weitergeht. Wie bei der Wiederholung eines DO_JUMP: -1 = endlos, 0 = kein DO_JUMP (eine Runde)"
+
+msgid "Too tight: min ~{least}"
+msgstr "Zu eng: min. ~{least}"
+
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr "Mit einem LOITER_TURNS außerhalb des Gebiets von einer Linie zur nächsten wenden und wieder auf der nächsten Linie sein, bevor sie beginnt. Aus: ein Wegpunkt an jedem Ende einer Linie"
+
+msgid "Turn it into plain waypoints; the survey is gone"
+msgstr "In einfache Wegpunkte umwandeln; die Vermessung ist dann weg"
+
+msgid "Turn radius ({shortUnit})"
+msgstr "Kurvenradius ({shortUnit})"
+
+msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
+msgstr "Diese Vermessung in einfache Wegpunkte und Befehle umwandeln, einzeln bearbeitbar wie jede andere Zeile. Die Vermessung selbst wird entfernt („Rückgängig“ stellt sie wieder her)"
+
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "Wenden"
+
+msgid "Two or more ground stations see the vehicle clearly for {part} (no cruise speed known for a time)"
+msgstr "Zwei oder mehr Bodenstationen sehen das Fahrzeug auf {part} frei (keine Reisegeschwindigkeit für eine Zeitangabe bekannt)"
+
+msgid "Two or more ground stations see the vehicle clearly for {part}: about {time} at {speed} to hand the link over"
+msgstr "Zwei oder mehr Bodenstationen sehen das Fahrzeug auf {part} frei: etwa {time} bei {speed} für die Übergabe der Verbindung"
+
+msgid "Typed, the far end moves"
+msgstr "Bei Eingabe verschiebt sich das andere Ende"
+
+msgctxt "lock a column's cells"
+msgid "Unlock all"
+msgstr "Alle entsperren"
+
+msgid "Unlock selected"
+msgstr "Auswahl entsperren"
+
+msgid "Unlock the altitude on every row"
+msgstr "Die Höhe in allen Zeilen entsperren"
+
+msgid "Unlock the bearing from the previous waypoint on every row"
+msgstr "Die Peilung ab dem vorherigen Wegpunkt in allen Zeilen entsperren"
+
+msgid "Unlock the climb angle from the previous waypoint on every row"
+msgstr "Den Steigwinkel ab dem vorherigen Wegpunkt in allen Zeilen entsperren"
+
+msgid "Unlock the distance from the previous waypoint on every row"
+msgstr "Die Entfernung vom vorherigen Wegpunkt in allen Zeilen entsperren"
+
+msgid "Unlock the position on every row"
+msgstr "Die Position in allen Zeilen entsperren"
+
+msgid "Use for Antenna LOS"
+msgstr "Für Antennen-LOS verwenden"
+
+msgid "Values not shown in the current columns:"
+msgstr "Werte, die in den aktuellen Spalten nicht angezeigt werden:"
+
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "Fahrzeug-Home {distance} entfernt, {height} höher"
+
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "Fahrzeug-Home {distance} entfernt, {height} tiefer"
+
+msgid "Vehicle now"
+msgstr "Fahrzeug jetzt"
+
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
+msgctxt "map tool"
+msgid "Waypoint"
+msgstr "Wegpunkt"
+
+msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
+msgstr "Wegpunkt-Werkzeug: Ein Klick auf die Karte fügt einen Wegpunkt am Ende der Mission hinzu"
+
+msgid "Waypoint {n}"
+msgstr "Wegpunkt {n}"
+
+msgid "What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone"
+msgstr "Was frei von Gelände sein muss: nur die gerade Linie oder auch ein Teil der ersten Fresnelzone des Funks"
+
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "Was Plugins mit der Kartenberechtigung zeichnen (EINSTELLUNGEN > Plugins)"
+
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "Wovon die Höhe gemessen wird: Home (Rel), Meeresspiegel (Abs) oder der Boden am Zielpunkt (Gelände). Beim Ändern bleibt der Anflug, wo er ist"
+
+msgid "Where no ground station sees the path clearly"
+msgstr "Wo keine Bodenstation den Pfad frei sieht"
+
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "Wohin auf der Landebahn der Anflugwinkel führt, gezählt ab dem überflogenen Ende"
+
+msgid "Where the first line starts"
+msgstr "Wo die erste Linie beginnt"
+
+msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"
+msgstr "Wo zwei oder mehr Bodenstationen den Pfad frei sehen: die Fenster zur Übergabe der Verbindung"
+
+msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
+msgstr "Welches Ende der Linie zuerst geflogen wird und auf welcher Seite (vom ersten Punkt aus gesehen)"
+
+msgid "Which fence polygon this corner belongs to"
+msgstr "Zu welchem Geofence-Polygon diese Ecke gehört"
+
+msgid "Width ({shortUnit})"
+msgstr "Breite ({shortUnit})"
+
+msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Breite des Streifens entlang der Linie, je zur Hälfte auf beiden Seiten; Kreise und Suchen sind ebenso breit. Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "Zickzack"
+
+msgctxt "button: zoom the maps to it"
+msgid "Zoom"
+msgstr "Zoomen"
+
+msgid "Zoom the maps to this overlay"
+msgstr "Die Karten auf dieses Overlay zoomen"
+
+msgid "along the line"
+msgstr "entlang der Linie"
+
+msgid "flight log"
+msgstr "Fluglog"
+
+msgctxt "laps of a racetrack: without end"
+msgid "forever"
+msgstr "endlos"
+
+msgctxt "a runway's waypoints, by number"
+msgid "holds {waypoints}"
+msgstr "hält {waypoints}"
+
+msgctxt "a turn's direction, after its angle"
+msgid "left"
+msgstr "links"
+
+msgid "not in the mission yet"
+msgstr "noch nicht in der Mission"
+
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "nichts"
+
+msgctxt "a turn's direction, after its angle"
+msgid "right"
+msgstr "rechts"
+
+msgctxt "a turn's direction, after its angle"
+msgid "straight on"
+msgstr "geradeaus"
+
+msgctxt "drift: toward this direction"
+msgid "toward"
+msgstr "nach"
+
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "Wegpunkt"
+
+msgid "waypoint file (Mission Planner)"
+msgstr "Wegpunktdatei (Mission Planner)"
+
+msgid "{acres} acres"
+msgstr "{acres} Acres"
+
+msgid "{commandLabel} (not for this vehicle)"
+msgstr "{commandLabel} (nicht für dieses Fahrzeug)"
+
+msgid "{hint} (P{slot}). 0: shows {source}"
+msgstr "{hint} (P{slot}). 0: zeigt {source}"
+
+msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: steigt mit {angle}° ab dem vorherigen Wegpunkt. Lässt sich nicht setzen oder sperren."
+
+msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: steigt mit {angle}° ab dem vorherigen Wegpunkt; am steilsten über {stretch}: {up}° aufwärts, {down}° abwärts. Lässt sich nicht setzen oder sperren."
+
+msgid "{how}: descends {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: sinkt mit {angle}° ab dem vorherigen Wegpunkt. Lässt sich nicht setzen oder sperren."
+
+msgid "{how}: descends {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: sinkt mit {angle}° ab dem vorherigen Wegpunkt; am steilsten über {stretch}: {up}° aufwärts, {down}° abwärts. Lässt sich nicht setzen oder sperren."
+
+msgid "{how}: looking up the terrain…"
+msgstr "{how}: Gelände wird abgefragt…"
+
+msgid "{how}: no terrain data here, so its slope is unknown."
+msgstr "{how}: hier keine Geländedaten, daher ist die Neigung unbekannt."
+
+msgid "{label} ({count} selected)"
+msgstr "{label} ({count} ausgewählt)"
+
+msgid "{legIn} in, {legOut} out"
+msgstr "an {legIn}, ab {legOut}"
+
+msgid "{length} of the path"
+msgstr "{length} des Pfads"
+
+msgid "{length} of the path in {n} stretch"
+msgid_plural "{length} of the path in {n} stretches"
+msgstr[0] "{length} des Pfads in {n} Strecke"
+msgstr[1] "{length} des Pfads in {n} Strecken"
+
+msgid "{name} corner"
+msgstr "{name}-Ecke"
+
+msgid "{name} corner, along the other way"
+msgstr "{name}-Ecke, in der anderen Richtung"
+
+msgid "{name}, corner {n}"
+msgstr "{name}, Ecke {n}"
+
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, anderes Ende: zum Verschieben ziehen, Rechtsklick für das Menü"
+
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, Landeschwelle: zum Verschieben ziehen, Rechtsklick für das Menü"
+
+msgid "{name}, point {n}"
+msgstr "{name}, Punkt {n}"
+
+msgid "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu"
+msgstr "{name}: eine Bodenstation (Antennen-LOS); zum Verschieben ziehen, Rechtsklick für das Menü"
+
+msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
+msgstr "{name}: eine Bodenstation (Antennen-LOS, nicht geprüft); zum Verschieben ziehen, Rechtsklick für das Menü"
+
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: Antenne einer Bodenstation (Antennen-LOS; MISSION > GCS)"
+
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: Elemente {first}–{last}"
+
+msgid "{n} camera command"
+msgid_plural "{n} camera commands"
+msgstr[0] "{n} Kamerabefehl"
+msgstr[1] "{n} Kamerabefehle"
+
+msgid "{n} corner"
+msgid_plural "{n} corners"
+msgstr[0] "{n} Ecke"
+msgstr[1] "{n} Ecken"
+
+msgid "{n} corner (needs {least}+)"
+msgid_plural "{n} corners (needs {least}+)"
+msgstr[0] "{n} Ecke (benötigt {least}+)"
+msgstr[1] "{n} Ecken (benötigt {least}+)"
+
+msgid "{n} fence zone"
+msgid_plural "{n} fence zones"
+msgstr[0] "{n} Geofence-Zone"
+msgstr[1] "{n} Geofence-Zonen"
+
+msgid "{n} hole made an exclusion zone"
+msgid_plural "{n} holes made exclusion zones"
+msgstr[0] "{n} Loch als Ausschlusszone übernommen"
+msgstr[1] "{n} Löcher als Ausschlusszonen übernommen"
+
+msgid "{n} lap"
+msgid_plural "{n} laps"
+msgstr[0] "{n} Runde"
+msgstr[1] "{n} Runden"
+
+msgid "{n} leg"
+msgid_plural "{n} legs"
+msgstr[0] "{n} Strecke"
+msgstr[1] "{n} Strecken"
+
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "{n} Linie"
+msgstr[1] "{n} Linien"
+
+msgid "{n} loop"
+msgid_plural "{n} loops"
+msgstr[0] "{n} Kreis"
+msgstr[1] "{n} Kreise"
+
+msgid "{n} of {of} rows are locked. Click: lock the altitude on the rest"
+msgstr "{n} von {of} Zeilen sind gesperrt. Klick: die Höhe in den übrigen sperren"
+
+msgid "{n} of {of} rows are locked. Click: lock the bearing from the previous waypoint on the rest"
+msgstr "{n} von {of} Zeilen sind gesperrt. Klick: die Peilung ab dem vorherigen Wegpunkt in den übrigen sperren"
+
+msgid "{n} of {of} rows are locked. Click: lock the climb angle from the previous waypoint on the rest"
+msgstr "{n} von {of} Zeilen sind gesperrt. Klick: den Steigwinkel ab dem vorherigen Wegpunkt in den übrigen sperren"
+
+msgid "{n} of {of} rows are locked. Click: lock the distance from the previous waypoint on the rest"
+msgstr "{n} von {of} Zeilen sind gesperrt. Klick: die Entfernung vom vorherigen Wegpunkt in den übrigen sperren"
+
+msgid "{n} of {of} rows are locked. Click: lock the position on the rest"
+msgstr "{n} von {of} Zeilen sind gesperrt. Klick: die Position in den übrigen sperren"
+
+msgid "{n} pass"
+msgid_plural "{n} passes"
+msgstr[0] "{n} Durchgang"
+msgstr[1] "{n} Durchgänge"
+
+msgid "{n} point"
+msgid_plural "{n} points"
+msgstr[0] "{n} Punkt"
+msgstr[1] "{n} Punkte"
+
+msgid "{n} point (needs {least}+)"
+msgid_plural "{n} points (needs {least}+)"
+msgstr[0] "{n} Punkt (benötigt {least}+)"
+msgstr[1] "{n} Punkte (benötigt {least}+)"
+
+msgid "{n} polygon"
+msgid_plural "{n} polygons"
+msgstr[0] "{n} Polygon"
+msgstr[1] "{n} Polygone"
+
+msgid "{n} ring"
+msgid_plural "{n} rings"
+msgstr[0] "{n} Ring"
+msgstr[1] "{n} Ringe"
+
+msgid "{n} shape in an overlay"
+msgid_plural "{n} shapes in an overlay"
+msgstr[0] "{n} Form in einem Overlay"
+msgstr[1] "{n} Formen in einem Overlay"
+
+msgid "{n} shape left out"
+msgid_plural "{n} shapes left out"
+msgstr[0] "{n} Form weggelassen"
+msgstr[1] "{n} Formen weggelassen"
+
+msgid "{n} stretch, {distance} (no cruise speed for a time)"
+msgid_plural "{n} stretches, {distance} (no cruise speed for a time)"
+msgstr[0] "{n} Strecke, {distance} (keine Reisegeschwindigkeit für eine Zeitangabe)"
+msgstr[1] "{n} Strecken, {distance} (keine Reisegeschwindigkeit für eine Zeitangabe)"
+
+msgid "{n} stretch, {handover}"
+msgid_plural "{n} stretches, shortest {handover}"
+msgstr[0] "{n} Strecke, {handover}"
+msgstr[1] "{n} Strecken, kürzeste {handover}"
+
+msgid "{n} stretch, ~{time} in all"
+msgid_plural "{n} stretches, ~{time} in all"
+msgstr[0] "{n} Strecke, insgesamt ~{time}"
+msgstr[1] "{n} Strecken, insgesamt ~{time}"
+
+msgid "{n} waypoint"
+msgid_plural "{n} waypoints"
+msgstr[0] "{n} Wegpunkt"
+msgstr[1] "{n} Wegpunkte"
+
+msgid "{n} waypoint + {cam} camera commands"
+msgid_plural "{n} waypoints + {cam} camera commands"
+msgstr[0] "{n} Wegpunkt + {cam} Kamerabefehle"
+msgstr[1] "{n} Wegpunkte + {cam} Kamerabefehle"
+
+msgid "{text}; altitude or terrain not known for part of the path"
+msgstr "{text}; Höhe oder Gelände für einen Teil des Pfads nicht bekannt"
+
+msgid "{text}; terrain not known for {percent}% of the path"
+msgstr "{text}; Gelände für {percent} % des Pfads nicht bekannt"
+
+msgid "{value} (unknown)"
+msgstr "{value} (unbekannt)"
+
+msgid "…and {more} more"
+msgstr "… und {more} weitere"

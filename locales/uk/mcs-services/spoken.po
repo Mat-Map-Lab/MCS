@@ -1,0 +1,93 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "Висота {length}"
+
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "Заармлено"
+
+msgid "Battery low, {percent} percent"
+msgstr "Низький заряд акумулятора, у відсотках: {percent}"
+
+msgid "Battery low, {volts} volts"
+msgstr "Низький заряд акумулятора, напруга {volts} вольт"
+
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "Дизармлено"
+
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "Відстань {length}"
+
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "Аварійна ситуація"
+
+msgid "Failsafe"
+msgstr "Фейлсейф"
+
+msgid "Fence breached"
+msgstr "Геозону порушено"
+
+msgid "Link lost"
+msgstr "Зв’язок втрачено"
+
+msgid "Link regained"
+msgstr "Зв’язок відновлено"
+
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "Режим {mode}"
+
+msgid "Vehicle {sysid}, {line}"
+msgstr "Апарат {sysid}, {line}"
+
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "Точка маршруту {wp}"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} feet"
+msgstr "{length} фута"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} meters"
+msgstr "{length} метра"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} miles"
+msgstr "{length} милі"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} nautical miles"
+msgstr "{length} морської милі"
+
+msgid "{n} foot"
+msgid_plural "{n} feet"
+msgstr[0] "{n} фут"
+msgstr[1] "{n} фути"
+msgstr[2] "{n} футів"
+
+msgid "{n} meter"
+msgid_plural "{n} meters"
+msgstr[0] "{n} метр"
+msgstr[1] "{n} метри"
+msgstr[2] "{n} метрів"
+
+msgid "{n} mile"
+msgid_plural "{n} miles"
+msgstr[0] "{n} миля"
+msgstr[1] "{n} милі"
+msgstr[2] "{n} миль"
+
+msgid "{n} nautical mile"
+msgid_plural "{n} nautical miles"
+msgstr[0] "{n} морська миля"
+msgstr[1] "{n} морські милі"
+msgstr[2] "{n} морських миль"

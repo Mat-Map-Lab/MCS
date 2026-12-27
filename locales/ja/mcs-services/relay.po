@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A browser asks for it once, until this endpoint is opened again."
+msgstr "ブラウザーは、このエンドポイントを開き直すまで、一度だけこれを求めます。"
+
+msgid "Access"
+msgstr "アクセス"
+
+msgid "Address"
+msgstr "アドレス"
+
+msgid "Allow control?"
+msgstr "操作を許可しますか?"
+
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "許可"
+
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "別のPCの地上局(Mission Planner、QGroundControl、MAVProxy…)が、機体の代わりにMCSに接続し、機体が送るものをすべて受け取ります。その地上局が機体にコマンドを送れるかどうかは、エンドポイントごとに決まります。どちらの場合も、MCS自身の操作は維持されます。"
+
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "相手のパラメータとミッションの読み込みにMCSが応答する"
+
+msgid "Answered by MCS"
+msgstr "MCSが応答"
+
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "すべてのアドレス(または例: 192.168.1.20, 192.168.1.21)"
+
+msgid "Baud"
+msgstr "ボー"
+
+msgctxt "pairing code"
+msgid "Code"
+msgstr "コード"
+
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "もう一方のPCをシリアルケーブルまたは無線機のペアで接続し、そのポートを同じボーレートで開いてください。"
+
+msgid "Could not change it: {error}"
+msgstr "変更できませんでした: {error}"
+
+msgid "Could not open: {error}"
+msgstr "開けませんでした: {error}"
+
+msgid "Disconnect"
+msgstr "切断"
+
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "切断します。エンドポイントをオフにしてから再びオンにするまで、そのアドレスからは接続できません"
+
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "相手が送るものはすべて機体に届きます: アーム、モード、ミッション、パラメータ。"
+
+msgid "Fill in where it connects first"
+msgstr "先に接続先を入力してください"
+
+msgid "Fingerprint"
+msgstr "フィンガープリント"
+
+msgid "Full control"
+msgstr "すべての操作"
+
+msgid "Ground station"
+msgstr "地上局"
+
+msgid "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+msgstr "別のデバイスのブラウザーで、https://に続けてこのPCのアドレスと:{port}を入力して開きます。初回は、このPCの証明書が不明だという警告がブラウザーに表示されます。証明書のSHA-256フィンガープリントをここに表示されているものと照合してから続行し、ペアリングコードを入力してください。"
+
+msgid "In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."
+msgstr "このPCのブラウザーでhttp://127.0.0.1:{port}を開き、ペアリングコードを入力してください。"
+
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "MCS自身のシステムID(設定 > 一般 > このGCSのID)を使っています。どちらの地上局への機体の応答も両方に届きます。相手側の設定で、別のMAVLinkシステムIDを割り当ててください。"
+
+msgid "Kept back"
+msgstr "送信せず"
+
+msgid "Last heard"
+msgstr "最終受信"
+
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCSはそのアドレスに送信します。相手側の地上局はポート{port}でUDPを待ち受けます(Mission Planner: UDP、ポート{port})。"
+
+msgid "Monitor only"
+msgstr "監視のみ"
+
+msgid "No endpoints yet: add one below."
+msgstr "エンドポイントはまだありません。下で追加してください。"
+
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "相手が送るものは機体に届きません。コマンドはすぐに拒否されます。"
+
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "オフ"
+
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "オフ: 開いているエンドポイントはありません(設定は維持されます)。再生中のテレメトリログは共有されません。"
+
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "もう一方のPCから、このPCのアドレスのポート{port}にTCPで接続します(Mission Planner: TCP)。"
+
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "もう一方のPCから、このPCのアドレスのポート{port}にUDPで接続します(Mission Planner: UDPCl)。最初のハートビートを送信すると下に表示されます。"
+
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "このPCで127.0.0.1のポート{port}にTCPで接続します(Mission Planner: TCP)。"
+
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "このPCで127.0.0.1のポート{port}にUDPで接続します(Mission Planner: UDPCl)。最初のハートビートを送信すると下に表示されます。"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Open this endpoint"
+msgstr "このエンドポイントを開く"
+
+msgid "Pick a port…"
+msgstr "ポートを選択…"
+
+msgid "Port"
+msgstr "ポート"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Serial port"
+msgstr "シリアルポート"
+
+msgid "Share the vehicle link with other ground stations"
+msgstr "機体リンクをほかの地上局と共有する"
+
+msgid "System id"
+msgstr "システムID"
+
+msgid "TCP server"
+msgstr "TCPサーバー"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "MCSが読み込みまたは書き込みをしたパラメータ、ミッション、フェンス、ラリーポイントを、無線で機体に再び問い合わせずに渡します。MCSがまだ読み込んでいないもの(先に機体画面でパラメータを読み込んでください)には応答できません。"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "MCSが読み込みまたは書き込みをしたパラメータ、ミッション、フェンス、ラリーポイントを、無線で機体に再び問い合わせずに渡します。MCSがまだ読み込んでいないもの(先に機体画面でパラメータを読み込んでください)は機体に問い合わせます。"
+
+msgid "This MCS was built without its page for browsers: there is nothing to open. The released packages have it."
+msgstr "このMCSはブラウザー用のページなしでビルドされているため、開くものがありません。公開されているパッケージには含まれています。"
+
+msgid "This PC only (127.0.0.1)"
+msgstr "このPCのみ(127.0.0.1)"
+
+msgid "To vehicle"
+msgstr "機体へ"
+
+msgid "UDP server"
+msgstr "UDPサーバー"
+
+msgid "UDP to an address"
+msgstr "指定アドレスへのUDP"
+
+msgid "UDP to {host}:{port}"
+msgstr "{host}:{port}へのUDP"
+
+msgid "Web browser"
+msgstr "Webブラウザー"
+
+msgctxt "last heard"
+msgid "now"
+msgstr "たった今"
+
+msgid "same as MCS"
+msgstr "MCSと同じ"
+
+msgid "{bad} is not an IP address"
+msgstr "{bad}はIPアドレスではありません"
+
+msgid "{current} (not present)"
+msgstr "{current}(存在しません)"
+
+msgid "{kind}, port {port}"
+msgstr "{kind}、ポート{port}"
+
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}、ポート{port}(このPCのみ)"
+
+msgid "{port} at {baud} baud"
+msgstr "{port}、{baud}ボー"

@@ -1,0 +1,283 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(no manifest)"
+msgstr "(sem manifesto)"
+
+msgid "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on."
+msgstr "Um plugin é um programa fora do MCS, em qualquer linguagem, descrito por um mcs-plugin.json na pasta dele. O MCS o executa em um processo próprio (sem janela de console, com baixa prioridade, parado se demorar demais ou quando o MCS fecha). Ele aparece em um painel Plugin, em uma janela própria ou no seu navegador, conforme o autor dele escolheu. Um plugin que você adiciona já vem ligado: só adicione programas em que você confia. Os plugins em {folder} também são listados, desligados até você ligá-los."
+
+msgid "A plugin that is off can't run"
+msgstr "Um plugin desligado não pode ser executado"
+
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "Um plugin que você adiciona já vem ligado: só adicione programas em que você confia"
+
+msgid "Add plugin folder…"
+msgstr "Adicionar pasta de plugin…"
+
+msgid "Choose a plugin."
+msgstr "Escolha um plugin."
+
+msgid "Defaults"
+msgstr "Padrões"
+
+msgid "Done in {seconds} s"
+msgstr "Concluído em {seconds} s"
+
+msgid "Downloading terrain {name}"
+msgstr "Baixando terreno {name}"
+
+msgid "Draw on the maps"
+msgstr "Desenhar nos mapas"
+
+msgid "Every setting back to the plugin's default"
+msgstr "Todas as configurações de volta ao padrão do plugin"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Gets"
+msgstr "Recebe"
+
+msgid "In your browser, from this PC only. Starts its service if it has one."
+msgstr "No seu navegador, só a partir deste PC. Inicia o serviço dele, se tiver um."
+
+msgid "It hasn't sent anything to show yet."
+msgstr "Ele ainda não enviou nada para mostrar."
+
+msgid "Its own window, outside MCS. Starts its service if it isn't running."
+msgstr "Uma janela própria, fora do MCS. Inicia o serviço dele se não estiver em execução."
+
+msgid "Its service isn't running: press Start."
+msgstr "O serviço dele não está em execução: pressione Iniciar."
+
+msgid "Last run"
+msgstr "Última execução"
+
+msgid "Mission (MISSION screen)"
+msgstr "Missão (tela MISSÃO)"
+
+msgid "No data"
+msgstr "Sem dados"
+
+msgid "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins."
+msgstr "Nenhum plugin que mostre algo está ligado. Adicione um, ou ligue um, em CONFIGURAÇÕES › Plugins."
+
+msgid "No plugins yet."
+msgstr "Nenhum plugin ainda."
+
+msgctxt "service state"
+msgid "Not started"
+msgstr "Não iniciado"
+
+msgctxt "plugin state"
+msgid "Off"
+msgstr "Desligado"
+
+msgctxt "plugin state"
+msgid "On"
+msgstr "Ligado"
+
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "Só para um plugin em que você confia em voo: os comandos dele chegam ao veículo armado sem perguntar"
+
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "Só para um plugin em que você confia: os comandos dele chegam ao veículo sem perguntar"
+
+msgid "Open SETTINGS › Plugins"
+msgstr "Abrir CONFIGURAÇÕES › Plugins"
+
+msgid "Open page"
+msgstr "Abrir página"
+
+msgid "Open result"
+msgstr "Abrir resultado"
+
+msgid "Open window"
+msgstr "Abrir janela"
+
+msgid "PLUGINS"
+msgstr "PLUGINS"
+
+msgid "Permissions"
+msgstr "Permissões"
+
+msgctxt "plugin run status"
+msgid "Preparing"
+msgstr "Preparando"
+
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "Problema"
+
+msgid "Program"
+msgstr "Programa"
+
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "Ler de novo o mcs-plugin.json de cada plugin"
+
+msgid "Refresh"
+msgstr "Atualizar"
+
+msgid "Remove from list"
+msgstr "Remover da lista"
+
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "Execução"
+
+msgid "Run now"
+msgstr "Executar agora"
+
+msgctxt "service state"
+msgid "Running"
+msgstr "Em execução"
+
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "Terreno SRTM em volta da missão (baixado antes, se os mapas estiverem online)"
+
+msgid "Save settings"
+msgstr "Salvar configurações"
+
+msgid "Send vehicle commands"
+msgstr "Enviar comandos ao veículo"
+
+msgid "Send without asking"
+msgstr "Enviar sem perguntar"
+
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "Serviço"
+
+msgctxt "where a plugin is seen"
+msgid "Shown in"
+msgstr "Mostrado em"
+
+msgctxt "start the service"
+msgid "Start"
+msgstr "Iniciar"
+
+msgid "Start with MCS"
+msgstr "Iniciar com o MCS"
+
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "Iniciado alguns segundos depois que o MCS abre, enquanto o plugin está ligado"
+
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "Iniciando"
+
+msgid "Starting {name}"
+msgstr "Iniciando {name}"
+
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "Parar"
+
+msgctxt "service state"
+msgid "Stopped"
+msgstr "Parado"
+
+msgid "Stopped with exit code {code}"
+msgstr "Parou com o código de saída {code}"
+
+msgid "Stopped: {error}"
+msgstr "Parou: {error}"
+
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "Tirar da lista (a pasta dele fica como está)"
+
+msgid "The last run's output shows here."
+msgstr "A saída da última execução aparece aqui."
+
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "A pasta do plugin (com o mcs-plugin.json dele)"
+
+msgid "Time limit"
+msgstr "Limite de tempo"
+
+msgid "Turned on"
+msgstr "Ligado"
+
+msgid "Undo changes"
+msgstr "Desfazer alterações"
+
+msgid "Vehicle telemetry"
+msgstr "Telemetria do veículo"
+
+msgid "What it asks for. Its service is refused what isn't ticked; a change stops its service."
+msgstr "O que ele pede. O que não estiver marcado é recusado ao serviço dele; uma alteração para o serviço."
+
+msgid "What the last run wrote, in your browser"
+msgstr "O que a última execução gravou, no seu navegador"
+
+msgid "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"
+msgstr "um painel Plugin: adicione um a qualquer tela, em Missão no menu de uma barra de abas (▾)"
+
+msgid "a window of its own, outside MCS"
+msgstr "uma janela própria, fora do MCS"
+
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "posição, atitude, velocidades e estado de cada veículo, até 10 vezes por segundo"
+
+msgid "here, and what it draws on the maps"
+msgstr "aqui, e o que ele desenha nos mapas"
+
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "também em voo; desmarcado, cada comando pergunta a você enquanto o veículo está armado"
+
+msgctxt "plugin state"
+msgid "installed"
+msgstr "instalado"
+
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "os comandos dele vão direto ao veículo enquanto ele está desarmado (armar e desarmar ainda perguntam)"
+
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "modo, RTL, waypoint, servo / relé, parâmetros, armar / desarmar, a missão; pergunta a você antes, a menos que marcado abaixo"
+
+msgid "nothing from MCS"
+msgstr "nada do MCS"
+
+msgctxt "plugin state"
+msgid "running"
+msgstr "em execução"
+
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "roda junto com o MCS desde que ele abre até fechar"
+
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "formas e marcadores nos mapas de MISSÃO e VOO, marcadores que você pode arrastar"
+
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "a missão (tela MISSÃO, inclui edições não salvas)"
+
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "a missão na tela MISSÃO enquanto você a edita (inclui edições não salvas)"
+
+msgid "your browser, from this PC only"
+msgstr "seu navegador, só a partir deste PC"
+
+msgid "{dir} (installed)"
+msgstr "{dir} (instalado)"
+
+msgid "{name} can't show its pages: {error}"
+msgstr "{name} não consegue mostrar as páginas dele: {error}"
+
+msgid "{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins."
+msgstr "{name} não está presente, está desligado ou tem um problema: veja CONFIGURAÇÕES › Plugins."
+
+msgid "{setting}: type a number"
+msgstr "{setting}: digite um número"
+
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: {min} a {max}"
+
+msgid "{timeout} s a run (its service has none)"
+msgstr "{timeout} s por execução (o serviço dele não tem limite)"
+
+msgid "…also while armed"
+msgstr "…também quando armado"

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "The address is not valid."
+msgstr "Адреса недійсна."
+
+msgid "The device was disconnected."
+msgstr "Пристрій від’єднано."
+
+msgid "The server can't send this video in parts, which MCS needs to play it."
+msgstr "Сервер не може надсилати це відео частинами, а без цього MCS не може його відтворити."
+
+msgid "The video can't be decoded."
+msgstr "Не вдається декодувати відео."
+
+msgid "This HLS stream can't be decoded on this computer."
+msgstr "Цей потік HLS неможливо декодувати на цьому комп’ютері."
+
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "Цей комп’ютер не може декодувати відео {codec}. Перемкніть камеру на H.264, якщо вона це підтримує."
+
+msgid "This video file can't be played."
+msgstr "Цей відеофайл неможливо відтворити."

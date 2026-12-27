@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Commands"
+msgstr "Comandos"
+
+msgctxt "button: export the plan"
+msgid "Export"
+msgstr "Exportar"
+
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "Geovalla"
+
+msgid "For the mission: on MISSION, or where one of its panels is"
+msgstr "Para la misión: en MISIÓN, o donde esté uno de sus paneles"
+
+msgid "Google Earth (.kml)…"
+msgstr "Google Earth (.kml)…"
+
+msgid "Import into mission…"
+msgstr "Importar en la misión…"
+
+msgid "Mission Planner set (3 files)…"
+msgstr "Conjunto de Mission Planner (3 archivos)…"
+
+msgid "New mission"
+msgstr "Nueva misión"
+
+msgid "Not saved in a file yet"
+msgstr "Aún no se ha guardado en un archivo"
+
+msgid "Open mission…"
+msgstr "Abrir misión…"
+
+msgid "QGroundControl plan (.plan)…"
+msgstr "Plan de QGroundControl (.plan)…"
+
+msgid "Rally points"
+msgstr "Puntos de reunión"
+
+msgid "Read from vehicle…"
+msgstr "Leer del vehículo…"
+
+msgid "Redo"
+msgstr "Rehacer"
+
+msgid "Save mission"
+msgstr "Guardar misión"
+
+msgid "Save mission as…"
+msgstr "Guardar misión como…"
+
+msgctxt "undo history: before the first step"
+msgid "Start"
+msgstr "Inicio"
+
+msgid "Write to vehicle…"
+msgstr "Escribir en el vehículo…"
+
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "vacía"
+
+msgid "unsaved changes"
+msgstr "cambios sin guardar"

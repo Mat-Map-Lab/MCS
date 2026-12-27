@@ -1,0 +1,3193 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(empty)"
+msgstr "（空）"
+
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "（包含外部闪存镜像：MCS 暂无法加载）"
+
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "（横滚 {roll}°，俯仰 {pitch}°）"
+
+msgid "+ New folder"
+msgstr "+ 新建文件夹"
+
+msgid "/ (root)"
+msgstr "/（根目录）"
+
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS：飞行日志"
+
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts：Lua 脚本"
+
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain：地形数据"
+
+msgid "0 (false)"
+msgstr "0（假）"
+
+msgid "1 (true)"
+msgstr "1（真）"
+
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · 将所有控制拨到两端"
+
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · 摇杆回中"
+
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM：打包的参数"
+
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS：固件文件"
+
+msgid "@SYS: system reports"
+msgstr "@SYS：系统报告"
+
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "CAN 适配器，或将飞控自身的 USB 端口切换为其某条 CAN 总线上的 SLCAN（在 DroneCAN 断开前，该端口上的 MAVLink 将停止）"
+
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "CAN 总线上的 GPS 通过 DroneCAN 页面访问。MCS 保持连接。"
+
+msgid "A firmware update is already running."
+msgstr "固件更新已在运行。"
+
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "载具上的文件夹：输入后按 Enter"
+
+msgid "A log is playing: close it first."
+msgstr "正在播放日志：请先将其关闭。"
+
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "电机测试会真实转动电机，即使载具放在工作台上，并且会忽略解锁检查。"
+
+msgid "A node's parameters"
+msgstr "节点参数"
+
+msgid "A passthrough is already on: finish it first."
+msgstr "透传已开启：请先将其结束。"
+
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "本机上的程序（RFD900 tools、u-center）通过飞控的 USB 线与其某个串口上的设备通信。MCS 设置参数、释放 COM 端口，并告诉您何时在程序中打开它。点击完成后，MCS 重新连接并恢复参数。"
+
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "测试正在进行：请停止或等待其结束"
+
+msgid "Above 600 mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "高于 600 mG：此罗盘附近是否有金属、磁铁或载流导线？"
+
+msgid "Accelerometer calibration"
+msgstr "加速度计校准"
+
+msgid "Accelerometer calibration (6 positions)"
+msgstr "加速度计校准（6 个姿态）"
+
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "接受"
+
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "接受"
+
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "校准成功但未自动保存时使用"
+
+msgctxt "select all"
+msgid "All"
+msgstr "全选"
+
+msgid "All motors (together)"
+msgstr "所有电机（同时）"
+
+msgid "Already set"
+msgstr "已设置"
+
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "另外找到但未使用（ArduPilot 最多使用三个）：{unusedList}。可在“载具 › 完整参数树”中修改优先级（COMPASS_PRIOn_ID）将其上移。"
+
+msgid "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "为此飞控板构建的 ArduPilot .apj 或 PX4 .px4 文件。在擦除任何内容之前，MCS 会检查该文件是否适用于已连接的飞控板且能装入其闪存。"
+
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "模拟 NTSC 画面只显示虚线以上的行；PAL 显示全部 16 行。"
+
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "近似预览：位置与 OSD 一致，但文字为示例，OSD 的符号和字体看起来不同。变暗的项目超出了屏幕边缘。"
+
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "之前透传的设置仍在载具上"
+
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "天线跟踪器"
+
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ArduPilot 没有直升机的电调校准：请按电调说明书操作。"
+
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilot 在固件更新后会保留参数，但新的主版本可能会更改部分参数。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilot 未发布测试版的 {vehicleLabel} 固件：请选择其他版本。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilot 未发布开发版的 {vehicleLabel} 固件：请选择其他版本。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilot 未发布稳定版的 {vehicleLabel} 固件：请选择其他版本。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilot 未发布版本 {chosenVersion} 的 {vehicleLabel} 固件：请选择其他版本。"
+
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilot 会一直等待每个姿态，且无法中止：要放弃校准，请重启飞控。"
+
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr "ArduPilot {version}（早于 4.7.4）在透传后会停止读取其 USB 端口，直到重启。请准备好在之后拔掉 USB 和电池；然后点击完成即可恢复设置。"
+
+msgid "ArduPilot's for the board"
+msgstr "ArduPilot 为该飞控板发布的"
+
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "解锁。如果载具拒绝，原因（PreArm: …）会显示在下方。"
+
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机直接跟随油门杆，没有增稳。"
+
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "在 QSTABILIZE 中解锁后，所有 VTOL 电机全油门运转。"
+
+msgid "Ask the vehicle for its logs again"
+msgstr "重新向载具请求日志"
+
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "正在向载具请求日志…（存储卡满时需要几秒钟）"
+
+msgid "Autopilot USB, CAN1"
+msgstr "飞控 USB，CAN1"
+
+msgid "Autopilot USB, CAN2"
+msgstr "飞控 USB，CAN2"
+
+msgid "Battery cells"
+msgstr "电池节数"
+
+msgid "Battery voltage"
+msgstr "电池电压"
+
+msgid "Baud rate"
+msgstr "波特率"
+
+msgid "Beeps heard"
+msgstr "已听到提示音"
+
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "测试版"
+
+msgid "Bind DSM2"
+msgstr "DSM2 对频"
+
+msgid "Bind DSM8"
+msgstr "DSM8 对频"
+
+msgid "Bind DSMX"
+msgstr "对频 DSMX"
+
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "8 通道 DSMX 对频模式（MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8）"
+
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "DSM2 遥控器对频模式"
+
+msgid "Bind mode for a DSMX transmitter"
+msgstr "DSMX 遥控器对频模式"
+
+msgid "Bind now?"
+msgstr "立即对频？"
+
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "飞艇"
+
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "飞控板"
+
+msgid "Board list not available"
+msgstr "飞控板列表不可用"
+
+msgid "Bootloader"
+msgstr "引导程序"
+
+msgid "Bootloader file: {error}"
+msgstr "引导程序文件：{error}"
+
+msgid "Bootloader for"
+msgstr "引导程序适用于"
+
+msgid "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."
+msgstr "两个 OSD 的类型相同：飞控的解锁前检查不允许这样。"
+
+msgid "Bus counters the nodes report"
+msgstr "节点报告的总线计数"
+
+msgid "CAN adapter"
+msgstr "CAN 适配器"
+
+msgid "CAN device: Here3, Here4…"
+msgstr "CAN 设备：Here3、Here4…"
+
+msgid "CRC32 of {name}"
+msgstr "{name} 的 CRC32"
+
+msgid "CRC32 of {name}: {value}"
+msgstr "{name} 的 CRC32：{value}"
+
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "校准"
+
+msgid "Calibrate Accel"
+msgstr "校准加速度计"
+
+msgid "Calibrate Baro"
+msgstr "校准气压计"
+
+msgid "Calibrate Gyros"
+msgstr "校准陀螺仪"
+
+msgid "Calibrate Level"
+msgstr "校准水平"
+
+msgid "Calibrate Radio"
+msgstr "校准遥控器"
+
+msgid "Calibrate accelerometers"
+msgstr "校准加速度计"
+
+msgid "Calibrate again"
+msgstr "重新校准"
+
+msgid "Calibrate at next start"
+msgstr "下次启动时校准"
+
+msgid "Calibrate barometer"
+msgstr "校准气压计"
+
+msgid "Calibrate every compass from this heading"
+msgstr "根据此航向校准所有罗盘"
+
+msgid "Calibrate from heading"
+msgstr "根据航向校准"
+
+msgid "Calibrate level"
+msgstr "校准水平"
+
+msgid "Calibrated {n} channel ({list})."
+msgid_plural "Calibrated {n} channels ({list})."
+msgstr[0] "已校准 {n} 个通道（{list}）。"
+
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "校准所有加速度计：飞控会依次要求六个姿态。在每个姿态保持载具静止，然后点击“完成”（或让其自动继续）。请在飞控已安装到载具上时进行。"
+
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "校准会向电机发送全油门。未进入校准的电调会让电机全速旋转。"
+
+msgid "Calibration"
+msgstr "校准"
+
+msgid "Calibration finished."
+msgstr "校准完成。"
+
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "校准偏移（COMPASS_OFS*），毫高斯"
+
+msgid "Cancel calibration"
+msgstr "取消校准"
+
+msgid "Cancelled."
+msgstr "已取消。"
+
+msgid "Cancelled. Nothing was written."
+msgstr "已取消。未写入任何内容。"
+
+msgid "Cell voltage"
+msgstr "单节电压"
+
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "将横滚、俯仰和偏航回中，油门拉到最低，开关拨到正常位置。然后保存。"
+
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "通道"
+
+msgid "Changed for the passthrough"
+msgstr "为透传所做的更改"
+
+msgid "Channels"
+msgstr "通道"
+
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "检查每个电机的转向是否与示意图一致。位置不对：调换其输出，或在“舵机输出”中设置输出功能。转向不对：调换其三根线中的任意两根（或在电调设置中反向）。"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "检查 DroneCAN 固件更新：{error}"
+
+msgid "Checking the board on {port}…"
+msgstr "正在检查 {port} 上的飞控板…"
+
+msgid "Checking the board…"
+msgstr "正在检查飞控板…"
+
+msgid "Checking the chip…"
+msgstr "正在检查芯片…"
+
+msgid "Choose a bootloader file first"
+msgstr "请先选择引导程序文件"
+
+msgid "Choose a firmware file first"
+msgstr "请先选择固件文件"
+
+msgid "Choose bootloader file…"
+msgstr "选择引导程序文件…"
+
+msgid "Choose file…"
+msgstr "选择文件…"
+
+msgid "Choose the board"
+msgstr "选择飞控板"
+
+msgid "Choose the board…"
+msgstr "选择飞控板…"
+
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "清空"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Close graph"
+msgstr "关闭图表"
+
+msgid "Close the view"
+msgstr "关闭查看"
+
+msgid "Collecting (step 1)"
+msgstr "采集中（第 1 步）"
+
+msgid "Collecting (step 2)"
+msgstr "采集中（第 2 步）"
+
+msgid "Commit to flash"
+msgstr "提交到闪存"
+
+msgid "Compare"
+msgstr "比较"
+
+msgid "Compare Params: {n} difference"
+msgid_plural "Compare Params: {n} differences"
+msgstr[0] "比较参数：{n} 处差异"
+
+msgid "Compare with a .param file and pick values to take"
+msgstr "与 .param 文件比较并选择要采用的值"
+
+msgid "Compass calibration"
+msgstr "罗盘校准"
+
+msgid "Compass heading now: {heading}°"
+msgstr "当前罗盘航向：{heading}°"
+
+msgid "Compass {n}"
+msgstr "罗盘 {n}"
+
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "罗盘"
+
+msgid "Compasses (in priority order)"
+msgstr "罗盘（按优先级排序）"
+
+msgid "Confidence {confidence}"
+msgstr "置信度 {confidence}"
+
+msgid "Confirm Arm?"
+msgstr "确认解锁？"
+
+msgid "Confirm Disarm?"
+msgstr "确认上锁？"
+
+msgid "Connect DroneCAN"
+msgstr "连接 DroneCAN"
+
+msgid "Connect a vehicle first"
+msgstr "请先连接载具"
+
+msgid "Connect a vehicle to see its files."
+msgstr "连接载具以查看其文件。"
+
+msgid "Connect the autopilot first (top bar)"
+msgstr "请先连接飞控（顶部栏）"
+
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "接上电池（不接 USB）。如有安全开关，按住直到指示灯常亮。"
+
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "接上电池，等待表示已学习全油门的提示音。"
+
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "接上电池。电调发出两到三声提示音，电机不转动。"
+
+msgid "Connect the vehicle first"
+msgstr "请先连接载具"
+
+msgid "Connect the vehicle first (system id {sysid})."
+msgstr "请先连接载具（系统 ID {sysid}）。"
+
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "通过 USB 连接载具：之后每个步骤会根据载具的报告自动勾选。"
+
+msgid "Connect to see the bus counters."
+msgstr "连接后查看总线计数。"
+
+msgid "Connect to see the bus."
+msgstr "连接后查看总线。"
+
+msgid "Connect to see the nodes on the bus."
+msgstr "连接后查看总线上的节点。"
+
+msgid "Connect to the CAN bus"
+msgstr "连接到 CAN 总线"
+
+msgid "Connect to the vehicle first"
+msgstr "请先连接载具"
+
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "请先连接载具 {sysid}，然后恢复设置。"
+
+msgid "Connecting to the vehicle again…"
+msgstr "正在重新连接载具…"
+
+msgid "Continue by itself when in position and still"
+msgstr "到位且静止时自动继续"
+
+msgid "Continues by itself once in position and still for 2 s."
+msgstr "到位并静止 2 秒后自动继续。"
+
+msgid "Copied {n} path"
+msgid_plural "Copied {n} paths"
+msgstr[0] "已复制 {n} 个路径"
+
+msgid "Copied {text}"
+msgstr "已复制 {text}"
+
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Copter motors: all ESCs at once"
+msgstr "Copter 电机：所有电调同时校准"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "将本机文件复制到此文件夹（每个文件由载具的 CRC32 校验）"
+
+msgid "Copy folder path"
+msgstr "复制文件夹路径"
+
+msgid "Copy layout to"
+msgstr "复制布局到"
+
+msgid "Copy path"
+msgstr "复制路径"
+
+msgid "Copy paths"
+msgstr "复制路径"
+
+msgid "Copy the messages as text"
+msgstr "以文本形式复制消息"
+
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "将所选项复制到本机（文件夹含全部内容）"
+
+msgid "Copy the text"
+msgstr "复制文本"
+
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "复制到屏幕 {to} 已停止：已写入 {done} / {total} 项设置"
+
+msgid "Could not list the logs: {error}"
+msgstr "无法列出日志：{error}"
+
+msgid "Could not show {path}"
+msgstr "无法显示 {path}"
+
+msgid "Create a folder here"
+msgstr "在此处新建文件夹"
+
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "严重"
+
+msgctxt "current value"
+msgid "Current"
+msgstr "当前值"
+
+msgid "DNA server"
+msgstr "DNA 服务器"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Debug log"
+msgstr "调试日志"
+
+msgid "Deca X (clockwise)"
+msgstr "Deca X（顺时针）"
+
+msgctxt "default value"
+msgid "Default"
+msgstr "默认值"
+
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "仅在通过 MAVFTP 读取时才知道默认值（ArduPilot）"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "从载具删除（文件夹须为空）"
+
+msgid "Delete it? Click again"
+msgstr "删除？再次点击"
+
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "从载具删除所选项（文件夹须为空）"
+
+msgid "Delete {n} item"
+msgid_plural "Delete {n} items"
+msgstr[0] "删除 {n} 项"
+
+msgid "Delete {n} item? Click again"
+msgid_plural "Delete {n} items? Click again"
+msgstr[0] "删除 {n} 项？再次点击"
+
+msgid "Delete {selCount}?"
+msgstr "删除 {selCount} 项？"
+
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "开发版（最新）"
+
+msgid "Disarm first"
+msgstr "请先上锁"
+
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "请先上锁：载具仅在上锁时发送日志"
+
+msgid "Disarm first: this writes many parameters"
+msgstr "请先上锁：此操作会写入许多参数"
+
+msgid "Disarm the vehicle first"
+msgstr "请先将载具上锁"
+
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "放弃"
+
+msgid "Disconnect DroneCAN"
+msgstr "断开 DroneCAN"
+
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "断开电池，然后正常上电并刷新参数：ESC_CALIBRATION 已恢复为 0。"
+
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "显示"
+
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "在此期间请勿将 MCS 连接到 {com}：其消息会发送到设备。"
+
+msgid "Done: propeller off, battery out"
+msgstr "完成：螺旋桨已拆，电池已断开"
+
+msgid "Done: vehicle is {lower}"
+msgstr "完成：载具已{lower}"
+
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "完成：{name} 已写入、回读并匹配。拔下飞控板，不按 BOOT 重新插入，然后使用上方的“加载固件”。"
+
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "完成：{name} 已写入、校验并启动（{port}）。请重新连接载具。"
+
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "完成：{name} 已写入、校验并启动。请重新连接载具。"
+
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "用完了？请在程序中关闭端口，然后点击完成。"
+
+msgid "Download failed: {error}. Nothing was written."
+msgstr "下载失败：{error}。未写入任何内容。"
+
+msgid "Download logs from the vehicle"
+msgstr "从载具下载日志"
+
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "通过 MAVLink 连接下载载具的机载日志（比 MAVFTP 快数倍）"
+
+msgid "Download via MAVLink…"
+msgstr "通过 MAVLink 下载…"
+
+msgid "Download with folder contents…"
+msgstr "下载（含文件夹内容）…"
+
+msgid "Download {first}"
+msgstr "下载 {first}"
+
+msgid "Download {n} file…"
+msgid_plural "Download {n} files…"
+msgstr[0] "下载 {n} 个文件…"
+
+msgid "Downloaded {name}"
+msgstr "已下载 {name}"
+
+msgid "Downloaded {name} ({size})"
+msgstr "已下载 {name}（{size}）"
+
+msgid "Downloaded {n} file ({size})"
+msgid_plural "Downloaded {n} files ({size})"
+msgstr[0] "已下载 {n} 个文件（{size}）"
+
+msgid "Downloaded {n} log"
+msgid_plural "Downloaded {n} logs"
+msgstr[0] "已下载 {n} 个日志"
+
+msgid "Downloading log {id}: {pct}%"
+msgstr "正在下载日志 {id}：{pct}%"
+
+msgid "Downloading {file}…"
+msgstr "正在下载 {file}…"
+
+msgid "Download…"
+msgstr "下载…"
+
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "拖动项目，或点击后使用方向键（Shift：每次 5 格）。"
+
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "自行控制电机，时间不限：可同时驱动全部电机，查看它们是否同步启动，也可逐个驱动。对于自带校准功能的电调：在其上电时给全油门，然后归零。MCS 停止发送 {MANUAL_TIMEOUT_S} 秒后电机停止。"
+
+msgid "Drive {motorLabel}? Props off?"
+msgstr "驱动{motorLabel}？已拆桨？"
+
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCAN 已连接：{description}"
+
+msgid "DroneCAN is already connected: disconnect first"
+msgstr "DroneCAN 已连接：请先断开"
+
+msgid "DroneCAN is not connected"
+msgstr "DroneCAN 未连接"
+
+msgid "DroneCAN node {node}"
+msgstr "DroneCAN 节点 {node}"
+
+msgid "DroneCAN node {node}, {chip}"
+msgstr "DroneCAN 节点 {node}，{chip}"
+
+msgid "DroneCAN was connected again since"
+msgstr "此后 DroneCAN 已重新连接"
+
+msgid "Duration"
+msgstr "持续时间"
+
+msgid "Duration is above 0 and at most 30 s on a QuadPlane"
+msgstr "QuadPlane 的持续时间须大于 0 且不超过 30 s"
+
+msgid "Duration is above 0 and at most 600 s"
+msgstr "持续时间须大于 0 且不超过 600 s"
+
+msgid "ESC calibration"
+msgstr "电调校准"
+
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "电调校准已开启（Q_ESC_CAL = {set}）：请勿飞行。"
+
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "已设置电调校准（ESC_CALIBRATION = {pending}）：自动驾驶仪下次启动时运行。"
+
+msgid "ESC settings"
+msgstr "电调设置"
+
+msgid "ESC shown"
+msgstr "显示的电调"
+
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION 为 9（关闭，油门杆高位启动时也不校准）。校准后它会变为 0：如需关闭，请之后重新设为 9。"
+
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "从 A 开始依次测试每个电机，每个 {duration} s（飞控一次只转动一个电机）"
+
+msgid "Empty folder"
+msgstr "空文件夹"
+
+msgid "Ends after"
+msgstr "结束条件"
+
+msgid "Enter the heading, 0 to 359°"
+msgstr "输入航向，0 到 359°"
+
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "擦除飞控板固件并写入此文件的固件：完成前飞控板无法使用"
+
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "擦除节点已保存的参数：重启后使用默认值"
+
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "擦除芯片闪存起始处并写入此引导程序，回读并比较"
+
+msgid "Erase them?"
+msgstr "清除它们？"
+
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "正在擦除旧固件（最多 30 s）…"
+
+msgid "Erasing the start of the chip's flash…"
+msgstr "正在擦除芯片闪存起始处…"
+
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "错误"
+
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "总线上的每条消息（已解码）；可绘制字段曲线"
+
+msgid "Every node on the bus"
+msgstr "总线上的所有节点"
+
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "外置"
+
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "失败"
+
+msgid "Failed: field strength far from expected here"
+msgstr "失败：磁场强度与此处预期相差太大"
+
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "失败：拟合太差（有干扰，或转动不够）"
+
+msgid "Failed: offsets too large (interference)"
+msgstr "失败：偏移过大（有干扰）"
+
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "失败：方向错误（COMPASS_ORIENT 似乎有误）"
+
+msgid "Failed: scaling out of range"
+msgstr "失败：比例超出范围"
+
+msgid "Field now"
+msgstr "当前磁场"
+
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "当前磁场强度（地磁场约 250-650 mG）"
+
+msgid "File"
+msgstr "文件"
+
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "过滤器"
+
+msgid "Filter names…"
+msgstr "筛选名称…"
+
+msgid "Filter on: {n} type"
+msgid_plural "Filter on: {n} types"
+msgstr[0] "过滤器开启：{n} 种类型"
+
+msgid "Filter: {error}"
+msgstr "过滤器：{error}"
+
+msgid "Find an item…"
+msgstr "查找项目…"
+
+msgid "Find beta firmware"
+msgstr "查找测试版固件"
+
+msgid "Find firmware"
+msgstr "查找固件"
+
+msgid "Finish"
+msgstr "完成"
+
+msgid "Finish passthrough"
+msgstr "结束透传"
+
+msgid "Finishing failed inside MCS: try again."
+msgstr "结束操作在 MCS 内部失败：请重试。"
+
+msgid "Firmware"
+msgstr "固件"
+
+msgid "Firmware file"
+msgstr "固件文件"
+
+msgid "Firmware file: {error}"
+msgstr "固件文件：{error}"
+
+msgid "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in."
+msgstr "固件通过飞控板的 USB 线加载：请通过 USB 连接载具，或断开连接后插入飞控板。"
+
+msgid "Firmware list not available"
+msgstr "固件列表不可用"
+
+msgid "Firmware update"
+msgstr "固件更新"
+
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "拟合度"
+
+msgid "Fitness {fitness}"
+msgstr "拟合度 {fitness}"
+
+msgid "Fix orientation"
+msgstr "修正方向"
+
+msgid "Flight modes"
+msgstr "飞行模式"
+
+msgid "Folder name"
+msgstr "文件夹名称"
+
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "ArduPilot 载具具有的文件夹（没有 SD 卡的载具缺少 SD 卡上的文件夹）"
+
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "字体"
+
+msgid "Font (DisplayPort)"
+msgstr "字体（DisplayPort）"
+
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "用于接在飞控 SPKT / DSM 端口上的 Spektrum 卫星接收机：将其置于对频模式，然后按常规用相同协议对频遥控器。"
+
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "适用于没有引导程序或引导程序已损坏的飞控板。按住飞控板的 BOOT 按钮（或短接其 BOOT0 焊盘）的同时插入 USB 线：芯片会启动自带的 DFU 模式（“STM32 BOOTLOADER”，内置于芯片中，因此总可以重来）。MCS 会将引导程序写入闪存起始处，回读并比较后再启动飞控板。"
+
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "适用于太大无法翻转的载具：载具水平，仅一个姿态（精度较低）。"
+
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "适用于太大无法转动的载具：将载具对准已知的真航向（非磁航向），输入该值并点击。使用 GPS 位置处的预期磁场，因此需要 3D 定位。不如转动载具校准彻底。"
+
+msgid "Forget all unwritten changes"
+msgstr "放弃所有未写入的更改"
+
+msgid "Forget the old values?"
+msgstr "忘记旧值？"
+
+msgid "Forward every frame"
+msgstr "转发每一帧"
+
+msgid "Forward everything"
+msgstr "转发全部"
+
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "仅转发勾选的消息类型（及服务调用），以节省链路带宽"
+
+msgid "Forward ticked only"
+msgstr "仅转发勾选项"
+
+msgid "Frame: unknown"
+msgstr "机架：未知"
+
+msgid "Frame: {className}, type {type}"
+msgstr "机架：{className}，类型 {type}"
+
+msgid "Frame: {frameName}"
+msgstr "机架：{frameName}"
+
+msgid "From a .bin file"
+msgstr "来自 .bin 文件"
+
+msgid "From a file"
+msgstr "来自文件"
+
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "根据载具姿态估计：仅供参考，飞控会自行检查"
+
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "前"
+
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "全油门"
+
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "功能"
+
+msgid "GPS passthrough"
+msgstr "GPS 透传"
+
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "到节点 {ptNode} 的 GPS 隧道，位于 127.0.0.1:{ptPort}"
+
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS：注入 RTCM（TCP 5791）"
+
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS：u-center 隧道（TCP 5792）"
+
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "为请求节点 ID 的设备分配 ID（动态节点 ID 分配）。若飞控已在执行此操作则保持关闭（飞控在其自身 CAN 总线上会执行）"
+
+msgid "Give screen {to} the same items at the same positions"
+msgstr "让屏幕 {to} 在相同位置显示相同项目"
+
+msgid "Go to…"
+msgstr "转到…"
+
+msgid "Graph this field"
+msgstr "绘制此字段曲线"
+
+msgctxt "hardware version"
+msgid "HW"
+msgstr "硬件"
+
+msgid "Hand the port over?"
+msgstr "让出端口？"
+
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "健康状态"
+
+msgid "Height above terrain"
+msgstr "离地高度"
+
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "直升机"
+
+msgid "Hexa X (clockwise)"
+msgstr "Hexa X（顺时针）"
+
+msgid "Hide the messages shown so far"
+msgstr "隐藏目前已显示的消息"
+
+msgid "Higher priority (reboot to apply)"
+msgstr "提高优先级（重启后生效）"
+
+msgid "Hold still: the autopilot is measuring…"
+msgstr "保持静止：飞控正在测量…"
+
+msgid "Horizontal offset"
+msgstr "水平偏移"
+
+msgid "How MCS reaches the CAN bus"
+msgstr "MCS 连接 CAN 总线的方式"
+
+msgctxt "node id"
+msgid "ID"
+msgstr "ID"
+
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "如果电调无法校准：让输出适配电调"
+
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "如果电机转动，说明电调未进入校准：拉低油门杆，上锁并断开电池。"
+
+msgid "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."
+msgstr "在 u-center 中添加到 127.0.0.1:5792 的网络连接（TCP 客户端）。RTCM 改正数发往 127.0.0.1:5791。"
+
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "初始化中"
+
+msgid "Input now"
+msgstr "当前输入"
+
+msgid "Inspector"
+msgstr "检查器"
+
+msgid "Install a bootloader through DFU mode"
+msgstr "通过 DFU 模式安装引导程序"
+
+msgid "Install bootloader"
+msgstr "安装引导程序"
+
+msgid "Install it?"
+msgstr "安装？"
+
+msgid "Interface"
+msgstr "接口"
+
+msgid "Interface IP (default)"
+msgstr "接口 IP（默认）"
+
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "项目"
+
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "保持载具完全静止。ArduPilot 每次启动时也会执行此操作（INS_GYR_CAL）。"
+
+msgid "Large vehicle calibration"
+msgstr "大型载具校准"
+
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "大型载具校准（根据已知航向）"
+
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "大于 {viewMaxKb} KB：请下载"
+
+msgid "Leave the CAN bus"
+msgstr "离开 CAN 总线"
+
+msgid "Leave them as they are"
+msgstr "保持现状"
+
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "水平"
+
+msgctxt "log level"
+msgid "Level"
+msgstr "级别"
+
+msgid "Level (board orientation)"
+msgstr "水平（飞控板方向）"
+
+msgid "Link SNR (RC_SNR)"
+msgstr "链路信噪比（RC_SNR）"
+
+msgid "Link quality (RC_LQ)"
+msgstr "链路质量（RC_LQ）"
+
+msgid "Listing {path}…"
+msgstr "正在列出 {path}…"
+
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "加载"
+
+msgid "Load a .param file: its values become changes to write"
+msgstr "加载 .param 文件：其中的值将成为待写入的更改"
+
+msgid "Load firmware"
+msgstr "加载固件"
+
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "加载固件：选择文件期间连接或参数列表发生了变化。未保存或加载任何内容：请重新开始。"
+
+msgid "Load firmware: {error}"
+msgstr "加载固件：{error}"
+
+msgid "Load it?"
+msgstr "加载？"
+
+msgctxt "onboard log"
+msgid "Log"
+msgstr "日志"
+
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "日志"
+
+msgid "Log {id}: {error}"
+msgstr "日志 {id}：{error}"
+
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "日志 {log}（第 {index} 个，共 {count} 个）：{size} 的 {pct}%"
+
+msgid "Log {log}: {pct}% of {size}"
+msgstr "日志 {log}：{size} 的 {pct}%"
+
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "为每个节点查找更新的已发布固件（ArduPilot 固件列表，每天下载一次）"
+
+msgid "Looking for the autopilot's USB port…"
+msgstr "正在查找飞控的 USB 端口…"
+
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "正在查找飞控板：请插入其 USB 线…"
+
+msgid "Lower priority (reboot to apply)"
+msgstr "降低优先级（重启后生效）"
+
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "快速将油门杆拉到零。电调发出提示音：行程已学习。"
+
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "将油门杆拉到零并上锁。电调再次发出提示音：完成。"
+
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN：飞控转发哪些消息"
+
+msgid "MCS could not start the update ({error}). Nothing was written."
+msgstr "MCS 无法开始更新（{error}）。未写入任何内容。"
+
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCS 断开连接，并将 {com} 让给其他程序"
+
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCS 将忘记下面列出的旧值，且不更改载具上的任何内容"
+
+msgid "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."
+msgstr "MCS 发生内部错误（请查看系统日志）。芯片的 DFU 模式是内置的：请让飞控板再次进入 DFU 模式并重新安装。"
+
+msgid "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."
+msgstr "更新期间 MCS 发生内部错误（请查看系统日志）。如果飞控板无法启动，请重新刷写。"
+
+msgid "MCS is connected to something else: disconnect first."
+msgstr "MCS 已连接到其他设备：请先断开。"
+
+msgid "MCS is connected to the autopilot on {current}, not {port}"
+msgstr "MCS 通过 {current} 连接到飞控，而不是 {port}"
+
+msgid "MCS is node {localNode}"
+msgstr "MCS 为节点 {localNode}"
+
+msgid "MCS looks for a board in DFU mode after you press Install bootloader."
+msgstr "按下“安装引导程序”后，MCS 会查找处于 DFU 模式的飞控板。"
+
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "按下“加载固件”时 MCS 会自动查找飞控板：无需选择端口。在此之前或之后插入其 USB 线均可。运行 ArduPilot 或 PX4 的飞控板会被重启进入引导程序（仅在上锁时）；已处于引导程序的飞控板将直接使用。"
+
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCS 会将已连接的飞控重启进入引导程序、断开连接，然后通过同一根 USB 线加载固件。"
+
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCS 会等到透传确实结束，然后通过 {com} 连接载具 {sysid} 并恢复设置。您也可以先自行连接。"
+
+msgid "MCS was connected to something else meanwhile."
+msgstr "在此期间 MCS 连接到了其他设备。"
+
+msgid "MCS {error}. Nothing was written."
+msgstr "MCS {error}。未写入任何内容。"
+
+msgid "MCS's node id must be 1-127"
+msgstr "MCS 的节点 ID 必须为 1-127"
+
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "MCS 自身在总线上的节点 ID（1-127）：请选择未被任何设备使用的 ID"
+
+msgid "MSP OSD: airspeed is shown at GSPEED's position, in its place"
+msgstr "MSP OSD：空速显示在 GSPEED 的位置，并取代它"
+
+msgid "MSP OSD: wind is shown within MESSAGE"
+msgstr "MSP OSD：风显示在 MESSAGE 内"
+
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "维护"
+
+msgid "Manual throttle"
+msgstr "手动油门"
+
+msgid "Manual throttle stopped"
+msgstr "手动油门已停止"
+
+msgid "Manual throttle stopped: its page was no longer shown."
+msgstr "手动油门已停止：其页面不再显示。"
+
+msgid "Manual throttle stopped: see the log."
+msgstr "手动油门已停止：请查看日志。"
+
+msgid "Manual throttle stopped: the connection changed."
+msgstr "手动油门已停止：连接已变化。"
+
+msgid "Manual throttle: {error}"
+msgstr "手动油门：{error}"
+
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "maximum value"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "最大"
+
+msgid "Maximum: {rangeMax} µs"
+msgstr "最大值：{rangeMax} µs"
+
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "测量陀螺仪偏移：保持载具静止"
+
+msgid "Message time"
+msgstr "消息显示时间"
+
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "节点记录的消息（debug.LogMessage）"
+
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "minimum value"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "最小"
+
+msgid "Minimum: {rangeMin} µs"
+msgstr "最小值：{rangeMin} µs"
+
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "模式"
+
+msgid "Mode now: {mode}"
+msgstr "当前模式：{mode}"
+
+msgid "Mode switch"
+msgstr "模式开关"
+
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "模式 {m}"
+
+msgid "Mode: {mode}"
+msgstr "模式：{mode}"
+
+msgid "Modified"
+msgstr "已修改"
+
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "电机"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "电机测试适用于 ArduPilot 多旋翼和 QuadPlane。"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "电机测试适用于 ArduPilot 多旋翼和 QuadPlane。在 PX4 上请使用 QGroundControl 的 Actuators 页面。"
+
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "电机测试适用于多旋翼和 QuadPlane：此固定翼没有 VTOL 电机（Q_ENABLE 为 0）。“舵机输出”中可查看其输出。"
+
+msgid "Motor Test ›"
+msgstr "电机测试 ›"
+
+msgid "Motor test (all in sequence)"
+msgstr "电机测试（全部依次）"
+
+msgid "Motor test stopped"
+msgstr "电机测试已停止"
+
+msgid "Motor test {letter}"
+msgstr "电机测试 {letter}"
+
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "电机仍按字母测试：A 是从机头起顺时针方向的第一个电机。"
+
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "安装在飞控外部（例如在 GPS 模块中）"
+
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "将两个摇杆沿边缘绕满整圈，并将每个开关和旋钮拨到两端，重复几次。范围会显示在下方。"
+
+msgid "Move the throttle stick to maximum."
+msgstr "将油门杆推到最大。"
+
+msgid "Multicast CAN1 (SITL)"
+msgstr "组播 CAN1（SITL）"
+
+msgid "Multicast CAN2 (SITL)"
+msgstr "组播 CAN2（SITL）"
+
+msgid "Needs a 3D GPS fix"
+msgstr "需要 3D GPS 定位"
+
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "现在切勿在接着电池时重启自动驾驶仪：电机可能以全油门运转。如果校准已完成，刷新参数后该参数会显示为 0。"
+
+msgid "New folder"
+msgstr "新建文件夹"
+
+msgid "New folder {name}"
+msgstr "新建文件夹 {name}"
+
+msgid "New offsets (milligauss)"
+msgstr "新偏移（毫高斯）"
+
+msgid "Next motor…"
+msgstr "下一个电机…"
+
+msgid "Next: center the sticks"
+msgstr "下一步：摇杆回中"
+
+msgid "No / or \\ in a name"
+msgstr "名称中不能包含 / 或 \\"
+
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "这些参数中没有可校准的电调：没有输出设为油门或电机功能。"
+
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "此载具的列表中没有 OSD 参数（OSD_TYPE）：其固件编译时未包含 OSD 支持。"
+
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "没有 RC 通道参数（RC1_MIN …）。"
+
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "无 RC 输入：遥控器是否已开启、接收机是否已对频？"
+
+msgid "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+msgstr "未出现处于 DFU 模式的飞控板。请按住飞控板的 BOOT 按钮的同时插入其 USB 线，然后重试。未写入任何内容。"
+
+msgid "No compass in the parameter list."
+msgstr "参数列表中没有罗盘。"
+
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "没有此机架的示意图（{clsParam} {clsValue}，{typeParam} {typeValue}）。"
+
+msgid "No file chosen"
+msgstr "未选择文件"
+
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "未选择文件（飞控板的 _bl.bin）"
+
+msgid "No filter: everything is forwarded"
+msgstr "无过滤器：转发全部消息"
+
+msgid "No logs on the vehicle."
+msgstr "载具上没有日志。"
+
+msgid "No names match the filter."
+msgstr "没有名称匹配筛选条件。"
+
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "尚无节点发送 dronecan.protocol.CanStats 或 Stats（ArduPilot 外设每隔几秒发送一次）。"
+
+msgid "No nodes heard yet."
+msgstr "尚未发现任何节点。"
+
+msgid "No passthrough is on."
+msgstr "没有开启的透传。"
+
+msgid "No published beta firmware for node {node}"
+msgstr "节点 {node} 没有已发布的测试版固件"
+
+msgid "No published firmware for node {node}"
+msgstr "节点 {node} 没有已发布的固件"
+
+msgid "No signal"
+msgstr "无信号"
+
+msgid "Node"
+msgstr "节点"
+
+msgid "Node id"
+msgstr "节点 ID"
+
+msgid "Node {id}"
+msgstr "节点 {id}"
+
+msgid "Node {node} (gone)"
+msgstr "节点 {node}（已离线）"
+
+msgid "Node {node} restarting"
+msgstr "节点 {node} 正在重启"
+
+msgid "Node {node}: already runs {file}"
+msgstr "节点 {node}：已在运行 {file}"
+
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "节点 {node}：正在请求其从 {file} 更新…"
+
+msgid "Node {node}: downloading {file}…"
+msgstr "节点 {node}：正在下载 {file}…"
+
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "节点 {node}：映像已发送，等待其重启…"
+
+msgid "Node {node}: update cancelled"
+msgstr "节点 {node}：更新已取消"
+
+msgid "Node {node}: update failed"
+msgstr "节点 {node}：更新失败"
+
+msgid "Node {node}: update failed: {message}"
+msgstr "节点 {node}：更新失败：{message}"
+
+msgid "Node {node}: updated from {file}"
+msgstr "节点 {node}：已从 {file} 更新"
+
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "节点 {node}：正在从 {file} 更新，{pct}%（{sent} / {total}）"
+
+msgid "Nodes"
+msgstr "节点"
+
+msgid "Node…"
+msgstr "节点…"
+
+msgid "Non-default"
+msgstr "非默认值"
+
+msgctxt "select none"
+msgid "None"
+msgstr "全不选"
+
+msgid "Nose down"
+msgstr "机头朝下"
+
+msgid "Nose up"
+msgstr "机头朝上"
+
+msgid "Not a name"
+msgstr "不是有效名称"
+
+msgid "Not calibrated"
+msgstr "未校准"
+
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "未连接：请选择 MCS 连接 CAN 总线的方式，然后点击“连接”。"
+
+msgid "Not deleted:"
+msgstr "未删除："
+
+msgid "Not downloaded:"
+msgstr "未下载："
+
+msgid "Not drawn: only an MSP OSD shows it (not DisplayPort)"
+msgstr "不绘制：仅 MSP OSD 会显示它（DisplayPort 不会）"
+
+msgid "Not heard for more than 3 s"
+msgstr "超过 3 秒未收到"
+
+msgid "Not in this position yet"
+msgstr "尚未到达此姿态"
+
+msgid "Not saved yet: Accept"
+msgstr "尚未保存：请点“接受”"
+
+msgid "Not shown by an OSD on a port set to MSP (32)"
+msgstr "端口设为 MSP (32) 的 OSD 不会显示它"
+
+msgid "Not started"
+msgstr "未开始"
+
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "还没有使用？飞控在收到程序最后一次数据 {timeoutS} 秒后结束透传（最早在 {left} 秒后）。"
+
+msgid "Nothing heard yet."
+msgstr "尚未收到任何内容。"
+
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "此方法无需在这里设置任何内容：由油门杆完成，且电调必须与飞控分开供电。当载具显示某一步已完成时，下方对应步骤会自动勾选。"
+
+msgid "Nothing was written."
+msgstr "未写入任何内容。"
+
+msgid "Now"
+msgstr "当前"
+
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "当前：横滚 {roll}°，俯仰 {pitch}°"
+
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "正常"
+
+msgid "OSD screens"
+msgstr "OSD 屏幕"
+
+msgid "OSD settings"
+msgstr "OSD 设置"
+
+msgid "OSD setup"
+msgstr "OSD 设置"
+
+msgid "OSD type"
+msgstr "OSD 类型"
+
+msgid "Octa X (clockwise)"
+msgstr "Octa X（顺时针）"
+
+msgid "OctaQuad X (Betaflight, reversed)"
+msgstr "OctaQuad X（Betaflight，反向）"
+
+msgid "OctaQuad X (clockwise)"
+msgstr "OctaQuad X（顺时针）"
+
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "离线"
+
+msgid "Offsets"
+msgstr "偏移"
+
+msgid "Offsets {offsets}"
+msgstr "偏移 {offsets}"
+
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "在 DroneCAN 页面选择 MAVLink CAN1（或 CAN2）并连接。"
+
+msgid "Onboard calibration"
+msgstr "机载校准"
+
+msgid "One position only: for vehicles too large to turn over"
+msgstr "仅一个姿态：适用于太大无法翻转的载具"
+
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "只有 ArduPilot 会更新自己的引导程序"
+
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "仅校准由 PWM（普通、OneShot、OneShot125）驱动的电调；DShot 和 CAN 电调无需校准。请先校准遥控器。各电调提示音不同：如说明书另有说明，请以其为准。"
+
+msgid "Only parameters that differ from the node's default"
+msgstr "仅显示与节点默认值不同的参数"
+
+msgid "Only parameters with unwritten changes"
+msgstr "仅显示有未写入更改的参数"
+
+msgid "Open DroneCAN"
+msgstr "打开 DroneCAN"
+
+msgid "Open on REVIEW: {saved}"
+msgstr "在回放中打开：{saved}"
+
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "运行中"
+
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "选项"
+
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "选项"
+
+msgid "Or press the safety switch on the vehicle"
+msgstr "或按下载具上的安全开关"
+
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr "或勾选飞控板的第二个 USB 端口：MCS 在当前端口上保持连接。"
+
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "顺序"
+
+msgid "Orientation"
+msgstr "方向"
+
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "方向 {oldOrientation} → {newOrientation}"
+
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "其他设备（数传电台、摇杆、GPS）只会被监听，从不向其发送任何内容；USB 串口适配器上的端口（如数传电台的）从不会被重启：其另一端的载具可能在很远的地方。"
+
+msgid "Other sensors"
+msgstr "其他传感器"
+
+msgid "Output type"
+msgstr "输出类型"
+
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "输出 {n} 通过 DroneCAN 发送：其电调无需校准。"
+
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "输出 {n} 使用 DShot：其电调无需校准。"
+
+msgid "Output {n}: {pwm}"
+msgstr "输出 {n}：{pwm}"
+
+msgid "Outside the screen: not drawn"
+msgstr "超出屏幕：不绘制"
+
+msgid "Overlaps {others}"
+msgstr "与 {others} 重叠"
+
+msgid "PWM maximum"
+msgstr "PWM 最大值"
+
+msgid "PWM minimum"
+msgstr "PWM 最小值"
+
+msgid "Passthrough"
+msgstr "透传"
+
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "透传已自行结束（{timeoutS} 秒无数据）。点击完成可恢复设置。"
+
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "透传会一直持续到飞控重启：点击完成之前，请拔掉其 USB 和电池。"
+
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "透传位于 127.0.0.1:{tcpPort}：将 u-center（TCP 客户端）指向此处"
+
+msgid "Passthrough on {com}"
+msgstr "通过 {com} 透传"
+
+msgid "Passthrough to SERIAL{port}"
+msgstr "透传到 SERIAL{port}"
+
+msgid "Pick a message on the left to see its fields."
+msgstr "在左侧选择一条消息以查看其字段。"
+
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "选择一个节点（或在“节点”标签页中双击）。"
+
+msgid "Pick a port"
+msgstr "选择端口"
+
+msgid "Pick the device's baud rate"
+msgstr "请选择设备的波特率"
+
+msgid "Pick the port the device is on"
+msgstr "请选择设备所在的端口"
+
+msgid "Pick the serial port"
+msgstr "选择串口"
+
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "俯仰"
+
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "俯仰摇杆向前（远离你）→ PWM 减小"
+
+msgid "Pitch ↕ · Roll ↔"
+msgstr "俯仰 ↕ · 横滚 ↔"
+
+msgid "Pitch ↕ · Yaw ↔"
+msgstr "俯仰 ↕ · 偏航 ↔"
+
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane（含 QuadPlane）"
+
+msgid "Port…"
+msgstr "端口…"
+
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "按\"下次启动时校准\"。它只将 ESC_CALIBRATION 设为 3：此时不会有任何动作。"
+
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "拆下螺旋桨。仅通过 USB 给飞控供电：电池（电调的电源）保持断开。"
+
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "拆下螺旋桨，断开电池：自动驾驶仪仅由 USB 供电。"
+
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "拆下螺旋桨。仅给自动驾驶仪供电（USB），不给电调供电：断开电池。"
+
+msgid "Props off?"
+msgstr "已拆桨？"
+
+msgid "Props off? Set it?"
+msgstr "已拆桨？确认设置？"
+
+msgid "Published by ArduPilot"
+msgstr "由 ArduPilot 发布"
+
+msgid "Put the settings back"
+msgstr "恢复设置"
+
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "将载具正面朝上水平放在平坦表面上。"
+
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "将载具左侧朝下放置（左翼 / 左侧机臂朝下）。"
+
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "将载具右侧朝下放置（右翼 / 右侧机臂朝下）。"
+
+msgid "Putting the settings back…"
+msgstr "正在恢复设置…"
+
+msgid "Quad + (no yaw torque)"
+msgstr "Quad +（无偏航扭矩）"
+
+msgid "Quad + (reversed)"
+msgstr "Quad +（反向）"
+
+msgid "Quad X (Betaflight, reversed)"
+msgstr "Quad X（Betaflight，反向）"
+
+msgid "Quad X (clockwise)"
+msgstr "Quad X（顺时针）"
+
+msgid "Quad X (no yaw torque)"
+msgstr "Quad X（无偏航扭矩）"
+
+msgid "QuadPlane VTOL motors"
+msgstr "QuadPlane VTOL 电机"
+
+msgid "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane：每个电机最多 30 s，一个序列最多 8 个电机。ArduPlane 4.5 及更早版本在测试运行期间会拒绝“停止”：请使用较短的持续时间。"
+
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM：中位 / 静止位置"
+
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "拟合的 RMS，越低越好；飞控的限值为 {limit}（COMPASS_CAL_FIT）"
+
+msgid "RSSI"
+msgstr "RSSI"
+
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "发送到 TCP 127.0.0.1:5791 的 RTCM 差分数据将转发给总线上的 GPS（Here3）"
+
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "RTCM 注入位于 127.0.0.1:{ptPort}"
+
+msgid "Radio Calibration ›"
+msgstr "遥控器校准 ›"
+
+msgid "Radio calibration"
+msgstr "遥控器校准"
+
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "将输出的最小值提高到刚好低于电机启动点（约低 20 µs），然后在满油门杆时，将最大值设在电机达到最高转速处。可反转电调和有刷电调通常行程固定：按其设置最小值和最大值，中位设在电机停止处。这些设置与舵机输出页相同。"
+
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "缓慢推高油门，检查电机是否跟随，然后上锁。"
+
+msgid "Read and edit the selected node's parameters"
+msgstr "读取和编辑所选节点的参数"
+
+msgid "Read every parameter of the node"
+msgstr "读取节点的所有参数"
+
+msgid "Read every parameter of {label}"
+msgstr "读取 {label} 的所有参数"
+
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "读取参数以查看此载具的电调如何校准。"
+
+msgid "Read the parameters to see the OSD settings."
+msgstr "读取参数以查看 OSD 设置。"
+
+msgid "Read the parameters to see the channels."
+msgstr "读取参数以查看通道。"
+
+msgid "Read the parameters to see the compasses."
+msgstr "读取参数以查看罗盘。"
+
+msgid "Read the parameters to see the frame."
+msgstr "读取参数以查看机架。"
+
+msgid "Read this folder again (F5)"
+msgstr "重新读取此文件夹（F5）"
+
+msgid "Read this vehicle's parameters first"
+msgstr "请先读取此载具的参数"
+
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "请先读取此载具的参数（刷新参数）"
+
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "请先读取此载具的参数（刷新参数）：机架类型来自参数"
+
+msgid "Read {name}"
+msgstr "读取 {name}"
+
+msgid "Reading ArduPilot's firmware list…"
+msgstr "正在读取 ArduPilot 固件列表…"
+
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "正在回读：比较芯片闪存与文件… {pct}%"
+
+msgid "Reading {label}'s parameters: {error}"
+msgstr "读取 {label} 的参数：{error}"
+
+msgid "Reading {label}…"
+msgstr "正在读取 {label}…"
+
+msgid "Reading {label}… {n} parameter"
+msgid_plural "Reading {label}… {n} parameters"
+msgstr[0] "正在读取 {label}… {n} 个参数"
+
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "正在读取 {name}（第 {index} 个，共 {count} 个）… {done}"
+
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "正在读取 {name}（第 {index} 个，共 {count} 个）… {done} / {total}"
+
+msgid "Reading {name}… {done}"
+msgstr "正在读取 {name}… {done}"
+
+msgid "Reading {name}… {done} of {total}"
+msgstr "正在读取 {name}… {done} / {total}"
+
+msgid "Ready: open {com} in your program"
+msgstr "就绪：请在你的程序中打开 {com}"
+
+msgid "Recent ({count})"
+msgstr "最近（{count}）"
+
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "将每个 CAN 帧记录到日志文件夹中的 .can 文件（SLCAN 文本行）"
+
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "记录每个摇杆和开关的最低和最高 PWM，然后记录各自的中位。请拆下螺旋桨：电机可能会响应摇杆。"
+
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "请先刷新参数：端口列表来自载具的参数"
+
+msgid "Refresh to read its parameters."
+msgstr "刷新以读取其参数。"
+
+msgid "Release"
+msgstr "释放"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Rename the selected file or folder (F2)"
+msgstr "重命名所选文件或文件夹（F2）"
+
+msgid "Rename {from}"
+msgstr "重命名 {from}"
+
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "替换载具上 {folder} 中的 {names}？"
+
+msgid "Reset to defaults"
+msgstr "重置为默认值"
+
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "重置气压计的地面气压（此处高度为 0）。请为飞控板遮挡风和阳光。"
+
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "重置屏幕 {screen} 已停止：已写入 {done} / {total} 项设置"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Restart it? Click again"
+msgstr "要重启吗？再点击一次"
+
+msgid "Restart node {node}"
+msgstr "重启节点 {node}"
+
+msgid "Restart the selected node"
+msgstr "重启所选节点"
+
+msgid "Restart this node"
+msgstr "重启此节点"
+
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "正在将飞控重启进入引导程序…"
+
+msgid "Resting cell voltage"
+msgstr "单节静置电压"
+
+msgid "Resting voltage"
+msgstr "静置电压"
+
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "反向"
+
+msgid "Reverse channel {ch}"
+msgstr "反向通道 {ch}"
+
+msgid "Reverse output {n}"
+msgstr "反向输出 {n}"
+
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "反向此输入（RCn_REVERSED）"
+
+msgid "Right-click a node for more"
+msgstr "右键单击节点查看更多操作"
+
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "在节点列表中右键点击 GPS。Here3+ / Here4：选择“GPS：u-center 隧道”。Here3 的 RTCM 校正：选择“GPS：注入 RTCM”。"
+
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "横滚"
+
+msgid "Roll stick right → PWM goes up"
+msgstr "横滚摇杆向右 → PWM 增大"
+
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "Rover / Boat"
+
+msgid "Rover motors: by hand"
+msgstr "Rover 电机：手动"
+
+msgid "SITL (simulated)"
+msgstr "SITL（模拟）"
+
+msgid "SLCAN (serial)"
+msgstr "SLCAN（串口）"
+
+msgid "SLCAN through the autopilot needs MCS connected to it on a serial (USB) port"
+msgstr "通过飞控使用 SLCAN 需要 MCS 经串口（USB）与其连接"
+
+msgctxt "software version"
+msgid "SW"
+msgstr "软件"
+
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "软件 CRC"
+
+msgid "Safety switch: not reported"
+msgstr "安全开关：未报告"
+
+msgid "Safety switch: off (outputs live)"
+msgstr "安全开关：关闭（输出有效）"
+
+msgid "Safety switch: on (press it)"
+msgstr "安全开关：开启（请按下）"
+
+msgid "Save a successful result without Accept"
+msgstr "无需“接受”即保存成功的结果"
+
+msgid "Save automatically when done"
+msgstr "完成后自动保存"
+
+msgid "Save calibration"
+msgstr "保存校准"
+
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "将节点参数保存到其闪存（“写入”也会执行此操作）"
+
+msgid "Save the parameters before loading firmware"
+msgstr "加载固件前请先保存参数"
+
+msgid "Save the parameters to a file first"
+msgstr "请先将参数保存到文件"
+
+msgid "Save the result"
+msgstr "保存结果"
+
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "将显示的值保存到 .param 文件（不含文本参数）"
+
+msgid "Save to file"
+msgstr "保存到文件"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "保存在日志文件夹中此载具自己的文件夹内。下载期间可以关闭此窗口。"
+
+msgid "Saved {label}'s parameters"
+msgstr "已保存 {label} 的参数"
+
+msgid "Scale {scale}"
+msgstr "比例 {scale}"
+
+msgid "Screen on arming"
+msgstr "解锁时的屏幕"
+
+msgid "Screen on disarming"
+msgstr "上锁时的屏幕"
+
+msgid "Screen on failsafe"
+msgstr "失控保护时的屏幕"
+
+msgid "Screen {from} copied to screen {to}"
+msgstr "屏幕 {from} 已复制到屏幕 {to}"
+
+msgid "Screen {n}"
+msgstr "屏幕 {n}"
+
+msgid "Screen {screen} reset to its default layout"
+msgstr "屏幕 {screen} 已重置为默认布局"
+
+msgid "Search message types…"
+msgstr "搜索消息类型…"
+
+msgid "Search names…"
+msgstr "搜索名称…"
+
+msgid "Second OSD"
+msgstr "第二 OSD"
+
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+msgstr "俯视图，机头朝上。每个电机显示其测试字母和输出（Motor n = SERVOx_FUNCTION 为 “Motor n” 的输出），以及其螺旋桨必须旋转的方向："
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s"
+msgstr "载具处于所要求的姿态并静止 2 秒后，自动发送“完成”"
+
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "将固件发送到节点：在其重启前节点将停止工作"
+
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "串口"
+
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "串口设备：数传电台、GPS…"
+
+msgid "Serial passthrough"
+msgstr "串口透传"
+
+msgid "Servo Output ›"
+msgstr "舵机输出 ›"
+
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "将 ESC_CALIBRATION 恢复为 0：下次为正常启动"
+
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "将 ESC_CALIBRATION 设为 3；自动驾驶仪断电再上电时运行校准"
+
+msgid "Set Q_ESC_CAL to 0"
+msgstr "将 Q_ESC_CAL 设为 0"
+
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 1：在 QSTABILIZE 中解锁时，电机跟随油门杆"
+
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "将 Q_ESC_CAL 设为 2：在 QSTABILIZE 中解锁时，电机全油门运转"
+
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "ArduPilot 将其设置为 SERIAL{secondPort}"
+
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "设置飞控认定的水平姿态（AHRS_TRIM）。将载具摆成水平飞行时的姿态（固定翼为巡航迎角，多旋翼为水平），保持静止，然后点击。"
+
+msgid "Show file"
+msgstr "显示文件"
+
+msgid "Show in its folder: {saved}"
+msgstr "在文件夹中显示：{saved}"
+
+msgid "Show only names containing this"
+msgstr "仅显示包含此内容的名称"
+
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "让屏幕 {screen} 在默认位置显示默认项目；其他设置保持不变"
+
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "以文本显示所选文件（最多 {viewMaxKb} KB）"
+
+msgid "Shown from (switch PWM)"
+msgstr "显示下限（开关 PWM）"
+
+msgid "Shown up to (switch PWM)"
+msgstr "显示上限（开关 PWM）"
+
+msgid "Sidebar height"
+msgstr "侧边栏高度"
+
+msgid "Sidebar spacing"
+msgstr "侧边栏间距"
+
+msgid "Simple Accel Cal"
+msgstr "简易加速度计校准"
+
+msgid "Simple accel calibration"
+msgstr "简易加速度计校准"
+
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "部分输出通过 DroneCAN 发送（CAN_Dn_UC_ESC_BM）：这些电调无需校准。"
+
+msgid "Sort by name"
+msgstr "按名称排序"
+
+msgid "Sort by size"
+msgstr "按大小排序"
+
+msgctxt "log source"
+msgid "Source"
+msgstr "来源"
+
+msgid "Spektrum bind"
+msgstr "Spektrum 对频"
+
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "已采样的球面区域：{filled} / 80（每个方格代表载具周围的一个方向）"
+
+msgid "Spin all in sequence"
+msgstr "依次转动全部"
+
+msgid "Spin all? Props off?"
+msgstr "转动全部？已拆桨？"
+
+msgid "Spin maximum"
+msgstr "最大旋转值"
+
+msgid "Spin minimum"
+msgstr "最小旋转值"
+
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "以 {throttle} % 转动电机 {letter}，持续 {duration} s"
+
+msgid "Spin when armed"
+msgstr "解锁时旋转"
+
+msgid "Spin {letter}? Props off?"
+msgstr "转动 {letter}？螺旋桨已拆下？"
+
+msgid "Spin {motor}"
+msgstr "转动 {motor}"
+
+msgid "Spinning {spinningLabel}…"
+msgstr "正在转动 {spinningLabel}…"
+
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "稳定版"
+
+msgid "Stable versions"
+msgstr "稳定版本"
+
+msgid "Stable versions (reading…)"
+msgstr "稳定版本（读取中…）"
+
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "将载具机头朝下立起（机头垂直向下）。"
+
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "将载具机尾朝下立起（机头垂直向上）。"
+
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "开始"
+
+msgid "Start again"
+msgstr "重新开始"
+
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "从 {rangeMin} µs 开始；之后由滑块设置电机的输出"
+
+msgid "Start calibrating every compass"
+msgstr "开始校准所有罗盘"
+
+msgid "Start compass calibration"
+msgstr "开始罗盘校准"
+
+msgid "Start manual throttle"
+msgstr "启动手动油门"
+
+msgid "Start passthrough"
+msgstr "启动透传"
+
+msgid "Start recording"
+msgstr "开始记录"
+
+msgid "Start the six-position calibration"
+msgstr "开始六面校准"
+
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "点击开始，然后缓慢地将载具转过所有方向（每一侧朝下、机头朝上和朝下、反复旋转），直到每个进度条填满。请远离金属、汽车和电线。结果由飞控判定。"
+
+msgid "Starting failed inside MCS: try again."
+msgstr "启动操作在 MCS 内部失败：请重试。"
+
+msgid "Starting the bootloader…"
+msgstr "正在启动引导程序…"
+
+msgid "Starting the new firmware…"
+msgstr "正在启动新固件…"
+
+msgid "Starting…"
+msgstr "正在启动…"
+
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "正在启动… 等待飞控要求第一个姿态。"
+
+msgid "Stats"
+msgstr "统计"
+
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "摇杆"
+
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "摇杆 1-4：通道对应的轴（RCMAP_*；选择后会互换两个通道）。其他：通道的功能（RCn_OPTION）"
+
+msgid "Still changed: {list}."
+msgstr "仍处于更改状态：{list}。"
+
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "仍不装螺旋桨，在电机测试中检查所有电机是否在相同油门下启动。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "停止（ArduPlane 4.5 及更早版本无法停止正在进行的测试：到达持续时间后自行结束）"
+
+msgid "Stop graphing"
+msgstr "停止绘图"
+
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "停止未确认：载具仍报告已解锁。请再次按停止。"
+
+msgid "Stop the motor now"
+msgstr "立即停止电机"
+
+msgid "Stop the motor test now"
+msgstr "立即停止电机测试"
+
+msgid "Stop the passthrough"
+msgstr "停止透传"
+
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "停止更新（节点保留旧固件，或停留在引导程序中）"
+
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "停止此传输（及本批其余传输）"
+
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "停止。擦除前，飞控板保留其固件；擦除后，飞控板会停留在引导程序中直至刷写完成。"
+
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "停止。芯片的 DFU 模式是内置的：可以重新安装。"
+
+msgid "Stopping…"
+msgstr "正在停止…"
+
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch channel"
+msgstr "开关通道"
+
+msgid "Switch method"
+msgstr "切换方式"
+
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "将飞控的 USB 端口切换为 SLCAN 并连接（该端口上的 MAVLink 将停止，直到断开）"
+
+msgid "Switch to MANUAL"
+msgstr "切换到 MANUAL"
+
+msgid "Switch to MANUAL."
+msgstr "切换到 MANUAL。"
+
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "切换到 QSTABILIZE，关闭安全开关并解锁。"
+
+msgid "Switch to SLCAN?"
+msgstr "切换到 SLCAN？"
+
+msgid "Switching screens"
+msgstr "切换屏幕"
+
+msgid "Take the air pressure now as the ground's"
+msgstr "将当前气压设为地面气压"
+
+msgid "Take the attitude now as level"
+msgstr "将当前姿态设为水平"
+
+msgid "Take {n} value from file"
+msgid_plural "Take {n} values from file"
+msgstr[0] "从文件取用 {n} 个值"
+
+msgid "Test"
+msgstr "测试"
+
+msgid "Test C moves the tail servo, not a motor."
+msgstr "测试 C 驱动的是尾舵机，而非电机。"
+
+msgid "Text resolution (DisplayPort)"
+msgstr "文本分辨率（DisplayPort）"
+
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "电调发出一段音调和两声提示（已学习全油门）。几秒后响起与电池节数相同的提示音和一声长音：完成。"
+
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "用于加入组播组的网络接口 IPv4 地址（留空：使用默认接口）"
+
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."
+msgstr "OSD 已关闭，飞控隐藏了其其他设置。设置方法：选择类型，重启飞控，然后刷新参数。串口上的 OSD 还需要将该端口的 SERIALn_PROTOCOL 设为：MSP (32)、DJI FPV (33) 或 DisplayPort (42)。"
+
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "OSD 设置尚未出现在参数列表中：请重启飞控，然后使用 刷新参数。"
+
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "适配器的串口速率（USB 适配器会忽略）"
+
+msgid "The autopilot did not restart into its bootloader ({error}). Nothing was written."
+msgstr "飞控未重启进入其引导程序（{error}）。未写入任何内容。"
+
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "飞控未更新其引导程序：{error}。其消息中说明了原因。"
+
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "程序在这段时间内没有发送任何数据时，飞控会自行结束透传（SERIAL_PASSTIMO）"
+
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "飞控在收到程序最后一次数据 {timeoutS} 秒后结束透传。如果程序收不到应答，说明透传已结束：请点击完成并重新启动。"
+
+msgid "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again."
+msgstr "飞控未恢复 MAVLink 通信。请重启它（拔掉 USB 和电池），然后重试。"
+
+msgid "The autopilot now forwards everything"
+msgstr "飞控现在转发所有消息"
+
+msgid "The autopilot now forwards {n} message type"
+msgid_plural "The autopilot now forwards {n} message types"
+msgstr[0] "飞控现在转发 {n} 种消息类型"
+
+msgid "The autopilot on {port} is armed: disarm it to load firmware."
+msgstr "{port} 上的飞控已解锁：请先上锁再加载固件。"
+
+msgid "The autopilot on {port} refused to restart into its bootloader ({answer})."
+msgstr "{port} 上的飞控拒绝重启进入其引导程序（{answer}）。"
+
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "飞控的引导程序已是最新（刚刚写入，或原本就是最新）。"
+
+msgid "The board's second USB port isn't there."
+msgstr "未找到飞控板的第二个 USB 端口。"
+
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "引导程序负责通过 USB 加载固件。ArduPilot 固件自带一份引导程序；很少需要更新（新的飞控板功能，或 ArduPilot 发布说明要求的修复）。"
+
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "已连接的 ArduPilot 会用其固件重写引导程序（几秒钟）。写入期间断电会导致飞控板需要进入 DFU 模式（见下文）。"
+
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "已连接的 ArduPilot 会写入其固件内置的引导程序；在其响应之前请保持供电"
+
+msgid "The connection changed after the vehicle was chosen: nothing was loaded. Start again."
+msgstr "选择载具后连接发生了变化：未加载任何内容。请重新开始。"
+
+msgid "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written."
+msgstr "下载固件期间连接发生了变化：请重新连接载具并从头开始。未写入任何内容。"
+
+msgid "The connection changed: waiting for the vehicle"
+msgstr "连接已变化：正在等待载具"
+
+msgid "The device is on"
+msgstr "设备连接在"
+
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "设备自身的波特率。请在程序中设置相同的值：飞控会将其传给设备。"
+
+msgid "The file dialog didn't open: {error}"
+msgstr "文件对话框未打开：{error}"
+
+msgid "The file matches the shown values."
+msgstr "文件与显示的值一致。"
+
+msgid "The filter is for MAVLink CAN connections."
+msgstr "过滤器用于 MAVLink CAN 连接。"
+
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "飞行模式开关（在上方“飞行模式”中设置）"
+
+msgid "The folder above"
+msgstr "上级文件夹"
+
+msgid "The folder above (Backspace)"
+msgstr "上级文件夹（Backspace）"
+
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "显示的文件夹或载具已改变：未执行任何操作"
+
+msgid "The folder shown changed: nothing was deleted"
+msgstr "显示的文件夹已改变：未删除任何内容"
+
+msgid "The install failed."
+msgstr "安装失败。"
+
+msgid "The last 100 messages, newest first"
+msgstr "最近 100 条消息，最新的在前"
+
+msgid "The last passthrough's settings are still changed: put them back (or keep them) first."
+msgstr "上次透传的设置仍处于更改状态：请先将其恢复（或保留）。"
+
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "列表来自 ArduPilot（firmware.ardupilot.org，每天最多读取一次）。文件会在操作飞控板之前下载完成，且只有飞控板报告的板 ID 相同时才会写入。"
+
+msgid "The node whose parameters are shown"
+msgstr "显示其参数的节点"
+
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "参数在启动时更改，在完成时恢复。"
+
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "尚未读取参数。如需保留副本，请在加载固件前读取参数（完整参数树）并保存。"
+
+msgid "The port's own baud rate"
+msgstr "端口自身的波特率"
+
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "遥控器未校准：此时 ArduCopter 会跳过电调校准。"
+
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "CAN 适配器或飞控的串口"
+
+msgid "The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "油门杆已在最大位置，但输出 {n} 未接近其最大值（{max} µs）：电调无法学习到全油门。请检查 THR_MAX 和该输出的最大值。"
+
+msgid "The update failed."
+msgstr "更新失败。"
+
+msgid "The vehicle can't compute a CRC32"
+msgstr "载具无法计算 CRC32"
+
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "载具在油门杆归零之前已上锁：电调可能没有学习到行程。请断开电池并重新开始。"
+
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "载具未提供（虚拟文件）"
+
+msgid "The vehicle ended the manual throttle test."
+msgstr "载具结束了手动油门测试。"
+
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "载具写入此日志时没有 GPS 时间"
+
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "载具已解锁。仍要{what}？运行期间它会占用遥测链路。"
+
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "载具已解锁（电机测试也会将其解锁）：请停止，或先上锁"
+
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "载具已解锁，且 MAVLink CAN 与其共用链路。仍要{what}吗？"
+
+msgid "The vehicle is armed: disarm it before loading firmware."
+msgstr "载具已解锁：加载固件前请先上锁。"
+
+msgid "The vehicle is armed: disarm it first."
+msgstr "载具已解锁：请先上锁。"
+
+msgid "The vehicle is no longer connected."
+msgstr "载具已不再连接。"
+
+msgid "The vehicle is no longer heard: connect to it again."
+msgstr "已收不到载具的消息：请重新连接。"
+
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "载具未连接（无心跳）"
+
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "载具计算的所选文件 CRC32（用于与副本比对）"
+
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "这些电机设为有刷：没有可校准的电调行程。"
+
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "这些电机使用数字协议 DShot：其电调无需校准。"
+
+msgid "This file has an external flash image: not supported yet"
+msgstr "此文件包含外部闪存镜像：暂不支持"
+
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "此输出类型用于无法校准的电调：请改为在舵机输出页设置每个输出的最小值和最大值。"
+
+msgid "This page stopped working. Restart MCS to use it again."
+msgstr "此页面已停止工作。请重启 MCS 以再次使用。"
+
+msgid "This screen already has its default layout"
+msgstr "此屏幕已是默认布局"
+
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "此屏幕已关闭，飞控隐藏了其项目。请启用后使用 刷新参数。"
+
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "此屏幕的项目尚未出现在参数列表中：请使用 刷新参数。"
+
+msgid "This vehicle doesn't report a safety switch."
+msgstr "此载具未报告安全开关。"
+
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "油门"
+
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "油门"
+
+msgid "Throttle (forward motor): by hand"
+msgstr "油门（前推电机）：手动"
+
+msgid "Throttle and roll on the right stick"
+msgstr "油门和横滚在右摇杆"
+
+msgid "Throttle and yaw on the left stick"
+msgstr "油门和偏航在左摇杆"
+
+msgid "Throttle is 0 to 100 %"
+msgstr "油门为 0 至 100 %"
+
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "油门为电机输出范围的百分比：从低值开始（5 %），仅当电机不转时再调高。到达持续时间后飞控会自行停止每项测试。"
+
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "油门最低值 {lo} µs 未高于油门失控保护值 {fsThrottle} µs + 10：怠速时将触发失控保护"
+
+msgid "Throttle stick"
+msgstr "油门杆"
+
+msgid "Throttle stick (RC{ch}): {pwm}"
+msgstr "油门杆（RC{ch}）：{pwm}"
+
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "油门微调值 {trim} 不在最低位（油门是否在最低？）"
+
+msgid "Throttle up → PWM goes up"
+msgstr "油门推高 → PWM 增大"
+
+msgid "Throttle ↕ · Roll ↔"
+msgstr "油门 ↕ · 横滚 ↔"
+
+msgid "Throttle ↕ · Yaw ↔"
+msgstr "油门 ↕ · 偏航 ↔"
+
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "微调"
+
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "微调"
+
+msgid "Trim pitch"
+msgstr "俯仰微调"
+
+msgid "Trim roll"
+msgstr "横滚微调"
+
+msgid "True heading"
+msgstr "真航向"
+
+msgid "Turn calibration off"
+msgstr "关闭校准"
+
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "关闭校准（Q_ESC_CAL 恢复为 0）。自动驾驶仪每次启动时也会这样做。"
+
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "用下方按钮之一开启校准：\"油门杆\"（由您移动摇杆）或\"全油门\"（解锁发送全油门，上锁发送零）。"
+
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "关闭安全开关：按住直到指示灯常亮。"
+
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "将载具翻转过来（背面朝下）。"
+
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "同一位置的两个电机为共轴对（上下排列）。"
+
+msgid "Type a name"
+msgstr "请输入名称"
+
+msgid "Unique id"
+msgstr "唯一 ID"
+
+msgid "Units"
+msgstr "单位"
+
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "未知"
+
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "同时拔下 USB，使自动驾驶仪断电。"
+
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "对地磁场而言异常：有干扰，或罗盘有问题"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Update (latest published)"
+msgstr "更新（最新发布版）"
+
+msgid "Update beta"
+msgstr "更新测试版"
+
+msgid "Update bootloader"
+msgstr "更新引导程序"
+
+msgid "Update from file…"
+msgstr "从文件更新…"
+
+msgid "Update it?"
+msgstr "更新？"
+
+msgid "Update node {pickNode} ({pickName}) with"
+msgstr "更新节点 {pickNode}（{pickName}），使用"
+
+msgid "Update the autopilot's bootloader"
+msgstr "更新飞控的引导程序"
+
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "用 .bin 或 .apj 文件更新所选节点"
+
+msgid "Update the selected node with its latest published beta"
+msgstr "用最新发布的测试版更新所选节点"
+
+msgid "Update the selected node with its latest published firmware"
+msgstr "用最新发布的固件更新所选节点"
+
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "更新中"
+
+msgid "Upload files here…"
+msgstr "上传文件到此处…"
+
+msgid "Upload into {folder}"
+msgstr "上传到 {folder}"
+
+msgid "Upload {name}"
+msgstr "上传 {name}"
+
+msgid "Upload {n} file"
+msgid_plural "Upload {n} files"
+msgstr[0] "上传 {n} 个文件"
+
+msgid "Uploaded {name} (checked)"
+msgstr "已上传 {name}（已校验）"
+
+msgid "Uploaded {n} file ({size})"
+msgid_plural "Uploaded {n} files ({size})"
+msgstr[0] "已上传 {n} 个文件（{size}）"
+
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "正在上传 {name}（第 {index} 个，共 {count} 个）… {done}"
+
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "正在上传 {name}（第 {index} 个，共 {count} 个）… {done} / {total}"
+
+msgid "Uploading {name}… {done}"
+msgstr "正在上传 {name}… {done}"
+
+msgid "Uploading {name}… {done} of {total}"
+msgstr "正在上传 {name}… {done} / {total}"
+
+msgid "Upside down"
+msgstr "倒置"
+
+msgid "Uptime"
+msgstr "运行时间"
+
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "使用"
+
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "使用飞控板的第二个 USB 端口（{secondCom}）：MCS 保持连接"
+
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "在程序中使用设备自身的波特率：飞控会将其传递过去。"
+
+msgid "Use this compass for navigation"
+msgstr "将此罗盘用于导航"
+
+msgid "Use this screen"
+msgstr "使用此屏幕"
+
+msgid "Value"
+msgstr "值"
+
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "载具 {sysid} 已连接：现在即可恢复设置。"
+
+msgid "Vendor"
+msgstr "厂商"
+
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "正在校验：比较飞控板闪存与文件…"
+
+msgid "Vertical offset"
+msgstr "垂直偏移"
+
+msgctxt "view a file"
+msgid "View"
+msgstr "查看"
+
+msgid "View as text"
+msgstr "以文本查看"
+
+msgid "View {name}"
+msgstr "查看 {name}"
+
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "正在等待处于 DFU 模式的飞控板：按住其 BOOT 按钮的同时插入 USB 线…"
+
+msgid "Waiting for the autopilot to end passthrough: {n} s"
+msgid_plural "Waiting for the autopilot to end passthrough: {n} s"
+msgstr[0] "正在等待飞控结束透传：{n} 秒"
+
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "等待飞控恢复为 MAVLink…"
+
+msgid "Waiting to start"
+msgstr "等待开始"
+
+msgid "Waiting…"
+msgstr "等待中…"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Warning levels (the item blinks)"
+msgstr "警告阈值（项目闪烁）"
+
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "使用\"油门杆\"时：将油门杆推到最大。"
+
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "写入已勾选通道的 RCn_MIN、RCn_TRIM 和 RCn_MAX"
+
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "写入高亮的更改（ENABLE 参数最后写入），然后保存到节点的闪存"
+
+msgid "Write this channel's new range and trim"
+msgstr "写入此通道的新范围和微调值"
+
+msgid "Write {n} parameter to {label}"
+msgid_plural "Write {n} parameters to {label}"
+msgstr[0] "向 {label} 写入 {n} 个参数"
+
+msgid "Writing 888 / 888"
+msgstr "正在写入 888 / 888"
+
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "正在写入 {writtenSoFar} / {writeTotal}"
+
+msgid "Writing… keep the board powered."
+msgstr "正在写入… 请保持飞控板供电。"
+
+msgid "Writing… {pct}%"
+msgstr "正在写入… {pct}%"
+
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "偏航"
+
+msgid "Yaw stick right → PWM goes up"
+msgstr "偏航摇杆向右 → PWM 增大"
+
+msgid "a firmware update is running"
+msgstr "固件更新正在运行"
+
+msgid "a reserved name on Windows"
+msgstr "Windows 保留名称"
+
+msgid "a telemetry log is playing: MAVLink CAN needs a live vehicle"
+msgstr "正在播放遥测日志：MAVLink CAN 需要实时载具"
+
+msgid "accelerometers"
+msgstr "加速度计"
+
+msgid "all motors"
+msgstr "所有电机"
+
+msgid "allocating node ids"
+msgstr "正在分配节点 ID"
+
+msgid "asking…"
+msgstr "正在请求…"
+
+msgid "attempt {attempt}"
+msgstr "第 {attempt} 次尝试"
+
+msgid "board id {boardId}"
+msgstr "板 ID {boardId}"
+
+msgid "calibrated"
+msgstr "已校准"
+
+msgid "class {cls}"
+msgstr "类别 {cls}"
+
+msgid "client connected"
+msgstr "客户端已连接"
+
+msgid "column {column}, row {row}"
+msgstr "第 {column} 列，第 {row} 行"
+
+msgid "compasses"
+msgstr "罗盘"
+
+msgid "connect a vehicle first (MAVLink CAN goes through the autopilot)"
+msgstr "请先连接载具（MAVLink CAN 经由飞控）"
+
+msgctxt "log level"
+msgid "debug"
+msgstr "调试"
+
+msgctxt "log with no data"
+msgid "empty"
+msgstr "空"
+
+msgctxt "log level"
+msgid "error"
+msgstr "错误"
+
+msgid "frame"
+msgstr "机架"
+
+msgid "from {node} · {count} heard"
+msgstr "来自 {node} · 已收到 {count} 条"
+
+msgid "id {id}"
+msgstr "ID {id}"
+
+msgid "id {id}, with node {peer}"
+msgstr "ID {id}，与节点 {peer}"
+
+msgctxt "log level"
+msgid "info"
+msgstr "信息"
+
+msgid "last {seconds} s"
+msgstr "最近 {seconds} 秒"
+
+msgid "logging to {logName}"
+msgstr "正在记录到 {logName}"
+
+msgid "no 3D fix"
+msgstr "无 3D 定位"
+
+msgid "no signal"
+msgstr "无信号"
+
+msgid "node {node} has not told its name yet"
+msgstr "节点 {node} 尚未报告其名称"
+
+msgid "node {node} is not on the bus"
+msgstr "节点 {node} 不在总线上"
+
+msgid "not a name a file on this PC can have"
+msgstr "不是本机上的有效文件名"
+
+msgid "not calibrated"
+msgstr "未校准"
+
+msgid "not found at the last boot"
+msgstr "上次启动时未找到"
+
+msgid "not moved: unchanged"
+msgstr "未移动：未更改"
+
+msgid "not on node"
+msgstr "节点上没有"
+
+msgid "not on this node: {unknown}"
+msgstr "此节点上没有：{unknown}"
+
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "无"
+
+msgctxt "OSD screen"
+msgid "off"
+msgstr "关"
+
+msgid "on channel"
+msgstr "位于通道"
+
+msgid "other parameters were read meanwhile"
+msgstr "在此期间读取了其他参数"
+
+msgid "pick the SLCAN serial port"
+msgstr "请选择 SLCAN 串口"
+
+msgid "radio channels"
+msgstr "遥控通道"
+
+msgid "reading…"
+msgstr "读取中…"
+
+msgctxt "DroneCAN service message"
+msgid "request"
+msgstr "请求"
+
+msgctxt "DroneCAN service message"
+msgid "response"
+msgstr "响应"
+
+msgid "saving to flash ({error})"
+msgstr "保存到闪存（{error}）"
+
+msgid "sensor {sensor}"
+msgstr "传感器 {sensor}"
+
+msgid "serial ports"
+msgstr "串口"
+
+msgid "the autopilot restarts"
+msgstr "飞控重启"
+
+msgid "the bootloader"
+msgstr "引导程序"
+
+msgid "the filter is for MAVLink CAN only"
+msgstr "过滤器仅用于 MAVLink CAN"
+
+msgid "the firmware"
+msgstr "固件"
+
+msgid "type {id}"
+msgstr "类型 {id}"
+
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-center 通过 TCP 127.0.0.1:5792 与此节点的 GPS 通信（Here3+ / Here4，tunnel.Targetted）"
+
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "未知"
+
+msgctxt "log date"
+msgid "unknown"
+msgstr "未知"
+
+msgid "waiting for a client"
+msgstr "等待客户端"
+
+msgctxt "log level"
+msgid "warning"
+msgstr "警告"
+
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}：正在等待载具…"
+
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip}，位于 {bus} 总线 {busNumber}"
+
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "已选 {chosenCount} 项，{chosenSize}"
+
+msgid "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written."
+msgstr "{error}。请在 MCS 查找期间连接飞控板的 USB 线（如果已插入，请拔下后重新插入）。未写入任何内容。"
+
+msgid "{error}. Is the port still open in the other program? Close it there, then try again."
+msgstr "{error}。该端口是否仍在其他程序中打开？请在那里关闭它，然后重试。"
+
+msgid "{error}. Nothing was written."
+msgstr "{error}。未写入任何内容。"
+
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "{total} 个参数中有 {failed} 个未写入：请查看上方错误。"
+
+msgid "{folder}: no free name for {name}"
+msgstr "{folder}：没有可用于 {name} 的空闲名称"
+
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}。选择其他轴会将其与当前使用该轴的通道互换（RCMAP_*，重启后生效）。"
+
+msgid "{label} has no parameters"
+msgstr "{label} 没有参数"
+
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}：参数已擦除；重启后恢复默认值"
+
+msgid "{label}: parameters saved to flash"
+msgstr "{label}：参数已保存到闪存"
+
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}：飞控已开始对频模式，但尚未确认（{answer}）。对频遥控器前请检查接收机。"
+
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}：接收机已处于对频模式。请立即对频遥控器。"
+
+msgid "{label}: wrote {n} parameter and saved it"
+msgid_plural "{label}: wrote {n} parameters and saved them"
+msgstr[0] "{label}：已写入 {n} 个参数并保存"
+
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}：已写入 {wrote} / {total}。未写入：{notWritten}"
+
+msgid "{letter} (Motor {n})"
+msgstr "{letter}（电机 {n}）"
+
+msgid "{list} and {last}"
+msgstr "{list}、{last}"
+
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name}（通道 {ch}）未移动"
+
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name}（节点保留了 {keptValue}）"
+
+msgid "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port."
+msgstr "{name} 是 USB 串口适配器（很可能是数传电台），不是飞控板自身的 USB 端口。"
+
+msgid "{name} is no longer there."
+msgstr "{name} 已不存在。"
+
+msgid "{name} is not a USB port."
+msgstr "{name} 不是 USB 端口。"
+
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}：通道 {ch} 无信号"
+
+msgid "{name}: not empty"
+msgstr "{name}：不为空"
+
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}：行程仅 {travel} µs（遥控器端点或比率低于 100 %？）"
+
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}：微调值 {trim} 远离中位（摇杆是否居中？）"
+
+msgid "{n} already there, kept"
+msgid_plural "{n} already there, kept"
+msgstr[0] "{n} 个已存在，已保留"
+
+msgid "{n} failed:"
+msgid_plural "{n} failed:"
+msgstr[0] "{n} 项失败："
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} 个文件"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} 个文件夹"
+
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] "{n} 个节点"
+
+msgid "{n} parameter of {label}"
+msgid_plural "{n} parameters of {label}"
+msgstr[0] "{label} 的 {n} 个参数"
+
+msgid "{n} value differs and is ready to write (highlighted)"
+msgid_plural "{n} values differ and are ready to write (highlighted)"
+msgstr[0] "{n} 个值不同，已准备好写入（高亮显示）"
+
+msgid "{path} is outside the folder picked"
+msgstr "{path} 在所选文件夹之外"
+
+msgid "{path} is too big to view (over {size} KiB): download it instead"
+msgstr "{path} 太大，无法查看（超过 {size} KiB）：请改为下载"
+
+msgid "{path}: a link or a file, not a folder: nothing is saved through it"
+msgstr "{path}：是链接或文件，不是文件夹：不会通过它保存任何内容"
+
+msgid "{platform}, version {version}, board id {boardId}:"
+msgstr "{platform}，版本 {version}，板 ID {boardId}："
+
+msgid "{position} done"
+msgstr "{position}已完成"
+
+msgid "{release} (beta)"
+msgstr "{release}（测试版）"
+
+msgid "{rxErrors} bad"
+msgstr "{rxErrors} 个错误"
+
+msgid "{selRows} selected"
+msgstr "已选 {selRows}"
+
+msgid "{sensor}, address {address}"
+msgstr "{sensor}，地址 {address}"
+
+msgid "{shownCount} shown"
+msgstr "显示 {shownCount} 项"
+
+msgid "{speed} · {left} left"
+msgstr "{speed} · 剩余 {left}"
+
+msgid "{summary} (board id {boardId})"
+msgstr "{summary}（板 ID {boardId}）"
+
+msgid "{s} s without data from the program"
+msgstr "{s} 秒未收到程序数据"
+
+msgid "{text} is not an IPv4 address"
+msgstr "{text} 不是 IPv4 地址"
+
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "输入 {toBus} B，输出 {fromBus} B"
+
+msgid "{what} into…"
+msgstr "{what} 到…"
+
+msgid "{what}: cancelled"
+msgstr "{what}：已取消"
+
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}：{error}。测试可能已开始：请注意电机并使用停止"
+
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ 上级"
+
+msgid "↺ counter-clockwise"
+msgstr "↺ 逆时针"
+
+msgid "↻ clockwise"
+msgstr "↻ 顺时针"
+
+msgid "⇧ Upload…"
+msgstr "⇧ 上传…"
+
+msgid "⇩ Download…"
+msgstr "⇩ 下载…"
+
+msgid "⇪ Write"
+msgstr "⇪ 写入"
+
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ 写入（{pendingCount}）"
+
+msgid "■ Stop"
+msgstr "■ 停止"
+
+msgid "⚠ Remove all propellers before calibrating ESCs."
+msgstr "⚠ 校准电调前，请拆下所有螺旋桨。"
+
+msgid "⚠ Remove all propellers before testing motors."
+msgstr "⚠ 测试电机前，请拆下所有螺旋桨。"
+
+msgid "✓ Accelerometer calibration successful."
+msgstr "✓ 加速度计校准成功。"
+
+msgid "✓ In position and still"
+msgstr "✓ 已到位且静止"
+
+msgid "✓ In position: hold it still"
+msgstr "✓ 已到位：保持静止"
+
+msgid "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "✗ 校准失败：请查看下方消息，然后重试（在每个姿态下保持载具静止）。"
+
+msgid "⟳ Refresh"
+msgstr "⟳ 刷新"

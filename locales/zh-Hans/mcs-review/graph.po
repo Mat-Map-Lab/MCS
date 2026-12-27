@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "全部"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "起点值"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "清除选择（或点击图表）"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "点击左侧的字段将其绘制在左轴，右键绘制在右轴。"
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "点击：跳转到此处 · 拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "拖动：选择 · Shift+拖动：平移 · 滚轮：缩放 · 双击：全部"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "字段"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "字段"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "对选区内每个已绘制字段拟合直线（最小二乘法）：最小值、最大值、平均值、斜率"
+
+msgid "Fit line"
+msgstr "拟合直线"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "直线拟合程度：1 表示所有样本都在线上"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "最大值"
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "平均值"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "消息"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "最小值"
+
+msgid "On the left axis: click for the right"
+msgstr "在左轴：点击改为右轴"
+
+msgid "On the right axis: click for the left"
+msgstr "在右轴：点击改为左轴"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "样本数"
+
+msgid "Selection ({selLength})"
+msgstr "选区（{selLength}）"
+
+msgid "Show only the stretch selected"
+msgstr "仅显示所选区段"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "显示或隐藏日志字段：点击一个字段将其绘制（左轴），右键绘制在右轴"
+
+msgid "Show the whole log"
+msgstr "显示整个日志"
+
+msgid "Show twice as much"
+msgstr "显示两倍范围"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "斜率（/s）"
+
+msgid "Take it off the graph"
+msgstr "从图表中移除"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "此图表上的任务项：按开始执行的时刻（.bin）或到达的时刻（.ulg、.tlog）标出"
+
+msgid "The vehicle's messages on this graph"
+msgstr "此图表上的载具消息"
+
+msgid "Waypoints ({eventCount})"
+msgstr "航点（{eventCount}）"
+
+msgid "Which messages this graph shows"
+msgstr "此图表显示哪些消息"
+
+msgid "Zoom out"
+msgstr "缩小"
+
+msgid "Zoom to selection"
+msgstr "缩放到选区"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "最大"
+
+msgctxt "average"
+msgid "mean"
+msgstr "平均"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "最小"
+
+msgid "no samples"
+msgstr "无样本"

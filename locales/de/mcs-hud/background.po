@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a video stream…"
+msgstr "Videostream hinzufügen…"
+
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Crop to fill"
+msgstr "Zuschneiden und füllen"
+
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "Zuschneiden und füllen: Das Video füllt das HUD, die Ränder sind abgeschnitten. Aus: das ganze Bild."
+
+msgid "Edit video streams…"
+msgstr "Videostreams bearbeiten…"
+
+msgid "Horizon"
+msgstr "Horizont"
+
+msgid "Synthetic Vision"
+msgstr "Synthetische Sicht"
+
+msgid "Try again now"
+msgstr "Jetzt erneut versuchen"

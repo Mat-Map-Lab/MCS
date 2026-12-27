@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A window of its own stopped working: its panels are back in MCS."
+msgstr "独立したウィンドウの動作が停止しました。そのパネルはMCSに戻りました。"
+
+msgid "Close without saving"
+msgstr "保存せずに閉じる"
+
+msgid "Idle"
+msgstr "待機中"
+
+msgid "The mission has unsaved changes."
+msgstr "ミッションに未保存の変更があります。"
+
+msgid "The {panel} panel"
+msgstr "{panel}パネル"
+
+msgid "This screen stopped working. The other screens still work."
+msgstr "この画面の動作が停止しました。ほかの画面は引き続き使えます。"
+
+msgid "tiles {drawn} drawn, {loading} loading"
+msgstr "タイル: {drawn}枚を描画、{loading}枚を読み込み中"
+
+msgid "zoom {zoom}"
+msgstr "ズーム{zoom}"
+
+msgid "{fps} FPS"
+msgstr "{fps} FPS"
+
+msgid "{ms} ms per frame. Click: draw all the time, to measure."
+msgstr "1フレームあたり{ms} ms。クリック: 測定のため常に描画します。"
+
+msgid "{points} track points"
+msgstr "飛行経路の点{points}個"

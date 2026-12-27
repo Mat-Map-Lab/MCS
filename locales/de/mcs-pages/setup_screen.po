@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Find a page…"
+msgstr "Seite suchen…"
+
+msgid "No page matches."
+msgstr "Keine passende Seite."
+
+msgid "The {name} page"
+msgstr "Die Seite „{name}“"

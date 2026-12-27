@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "Permitir"
+
+msgid "Allowed until MCS closes"
+msgstr "Permitido hasta que se cierre MCS"
+
+msgid "Click to change."
+msgstr "Haz clic para cambiar."
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "Su ajuste es Preguntar antes (AJUSTES > Servicios en línea)."
+
+msgid "Just this once"
+msgstr "Solo esta vez"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "Las descargas grandes (simuladores, firmware, bucles de radar) preguntan antes en una conexión de uso medido."
+
+msgid "MCS wants to download from {label}."
+msgstr "MCS quiere descargar de {label}."
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "Solo espejos"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "RED"
+
+msgid "Network status not known yet."
+msgstr "Aún no se conoce el estado de la red."
+
+msgid "Network: {label}."
+msgstr "Red: {label}."
+
+msgid "No connection"
+msgstr "Sin conexión"
+
+msgid "Not asked again until MCS closes"
+msgstr "No se volverá a preguntar hasta que se cierre MCS"
+
+msgid "Not now"
+msgstr "Ahora no"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "Nada sale de este PC: mapas y terreno con lo que ya hay en él"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "Sin conexión"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "En línea"
+
+msgid "Online services…"
+msgstr "Servicios en línea…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "Solo los espejos y servidores de teselas que tú o tu organización definan"
+
+msgid "Requests are failing: the network seems down."
+msgstr "Las solicitudes están fallando: parece que la red no funciona."
+
+msgid "Set by your organization's policy."
+msgstr "Establecido por la directiva de tu organización."
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "La conexión es de uso medido. ¿Descargar de {label} con ella?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "La conexión es de uso medido: las descargas grandes preguntan antes."
+
+msgid "The outside services, each by its setting below"
+msgstr "Los servicios externos, cada uno según su ajuste de abajo"
+
+msgid "Turn it On: not asked again"
+msgstr "Ponerlo en Activado: no se volverá a preguntar"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "Los enlaces con vehículos (serie, UDP, TCP, la retransmisión GCS) nunca se ven afectados."
+
+msgid "Vehicle links are never affected."
+msgstr "Los enlaces con vehículos nunca se ven afectados."
+
+msgid "metered"
+msgstr "medida"

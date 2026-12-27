@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "panel name"
+msgid "Actions"
+msgstr "Дії"
+
+msgid "Data Graph"
+msgstr "Графік даних"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "Налагодження"
+
+msgid "EKF status"
+msgstr "Стан EKF"
+
+msgid "Elements"
+msgstr "Об’єкти"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "Політ"
+
+msgid "Flight Map"
+msgstr "Карта польоту"
+
+msgid "Gyro / Accel"
+msgstr "Гіро / аксел."
+
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Joystick"
+msgstr "Джойстик"
+
+msgid "Link Stats"
+msgstr "Статистика зв’язку"
+
+msgid "Log Graph"
+msgstr "Графік логу"
+
+msgid "Log Map"
+msgstr "Карта логу"
+
+msgid "Log Messages"
+msgstr "Повідомлення логу"
+
+msgid "Log Parameters"
+msgstr "Параметри логу"
+
+msgid "Log Playback"
+msgstr "Відтворення логу"
+
+msgid "Logic Controls"
+msgstr "Логічне керування"
+
+msgid "MAVLink Inspector"
+msgstr "Інспектор MAVLink"
+
+msgctxt "panel name"
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "Місія"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "Місія"
+
+msgid "Mission Graph"
+msgstr "Графік місії"
+
+msgid "Mission Map"
+msgstr "Карта місії"
+
+msgid "PID Graph"
+msgstr "Графік PID"
+
+msgid "PID Tuning"
+msgstr "Тюнінг PID"
+
+msgid "Param Groups"
+msgstr "Групи параметрів"
+
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "Плагін"
+
+msgid "Pre-arm checks"
+msgstr "Перевірки перед армінгом"
+
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "Показники"
+
+msgid "Review"
+msgstr "Аналіз"
+
+msgid "Settings"
+msgstr "Налаштування"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "Симуляція"
+
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "Симулятор"
+
+msgid "Simulator Log"
+msgstr "Журнал симулятора"
+
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "Статус"
+
+msgid "System Log"
+msgstr "Системний журнал"
+
+msgid "Undo History"
+msgstr "Історія дій"
+
+msgid "Vehicle"
+msgstr "Апарат"
+
+msgid "Vibration (m/s²)"
+msgstr "Вібрація (m/s²)"
+
+msgctxt "panel name"
+msgid "Video"
+msgstr "Відео"

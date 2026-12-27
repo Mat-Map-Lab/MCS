@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "Adicionar uma transmissão…"
+
+msgid "Choose a stream"
+msgstr "Escolha uma transmissão"
+
+msgid "Choose a stream above."
+msgstr "Escolha uma transmissão acima."
+
+msgid "Connecting…"
+msgstr "Conectando…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "Ao vivo"
+
+msgid "No video"
+msgstr "Sem vídeo"
+
+msgid "No video: trying again"
+msgstr "Sem vídeo: tentando de novo"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "Parado"
+
+msgid "Watch"
+msgstr "Assistir"

@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click for the left axis, right-click for the right"
+msgstr "Klick für die linke Achse, Rechtsklick für die rechte"
+
+msgid "Click: left axis · right-click: right axis"
+msgstr "Klick: linke Achse · Rechtsklick: rechte Achse"
+
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "Namen, Einheiten und Bedeutung der Felder; Tippfehler und Abkürzungen sind in Ordnung"
+
+msgid "No field matches."
+msgstr "Kein passendes Feld."
+
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "Suchen (GPS.Alt, altitude, elevator…)"

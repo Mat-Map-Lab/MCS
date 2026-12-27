@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS could not start in this browser. It needs WebGL 2 or WebGPU. ({error})"
+msgstr "このブラウザーではMCSを起動できませんでした。WebGL 2またはWebGPUが必要です。({error})"

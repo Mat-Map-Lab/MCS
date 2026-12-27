@@ -1,0 +1,188 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "Outro veículo ou outra lista de parâmetros é mostrado agora: não gravado"
+
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "O ArduPilot não publicou um dicionário de parâmetros para {version}; este é o da versão publicada mais próxima da mesma série. Um parâmetro adicionado nesse intervalo não tem descrição."
+
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "O dicionário de parâmetros do ArduPilot para a versão {release}, o firmware que o veículo executa."
+
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "O dicionário de parâmetros do ArduPilot não está neste PC e não foi possível baixá-lo; a cópia do Mission Planner é mostrada (pode ser de outra versão). CONFIGURAÇÕES > Serviços online > Dicionários de parâmetros os baixa para uso offline."
+
+msgid "Commit Params"
+msgstr "Efetivar parâmetros"
+
+msgid "Downloaded {fileDate}."
+msgstr "Baixado em {fileDate}."
+
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "A calibração de ESC está definida: esta reinicialização pode girar os motores com acelerador no máximo. Cancele-a antes em VEÍCULO > Calibração de ESC"
+
+msgid "Load from file"
+msgstr "Carregar de arquivo"
+
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "Novos parâmetros apareceram depois que um recurso foi ativado. O veículo está ARMADO: reler todos os parâmetros agora?"
+
+msgid "No"
+msgstr "Não"
+
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "Não há dicionário de parâmetros para {version} neste PC nem no servidor (versões de desenvolvimento não têm), então o mais recente é mostrado."
+
+msgid "No vehicle connected"
+msgstr "Nenhum veículo conectado"
+
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "Não estão neste veículo ({count}): {names}"
+
+msgid "Not written:"
+msgstr "Não gravados:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "As opções e faixas podem ser diferentes das do veículo."
+
+msgid "Parameter file"
+msgstr "Arquivo de parâmetros"
+
+msgid "Parameters"
+msgstr "Parâmetros"
+
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "Parâmetros efetivados no armazenamento permanente do piloto automático."
+
+msgid "Reading cancelled"
+msgstr "Leitura cancelada"
+
+msgid "Reboot the autopilot for these to take effect:\n"
+msgstr "Reinicie o piloto automático para que estes tenham efeito:\n"
+
+msgid "Refresh Params"
+msgstr "Atualizar parâmetros"
+
+msgid "Set {list}?"
+msgstr "Definir {list}?"
+
+msgid "Set {name} to {value}?"
+msgstr "Definir {name} como {value}?"
+
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "O veículo não informou a versão do firmware dele, então o dicionário mais recente é mostrado."
+
+msgid "The vehicle is ARMED."
+msgstr "O veículo está ARMADO."
+
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "O veículo está ARMADO. Reler todos os parâmetros mesmo assim?"
+
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "O veículo está ARMADO. Ler todos os parâmetros mesmo assim?"
+
+msgid "These parameters aren't from a connected vehicle"
+msgstr "Estes parâmetros não são de um veículo conectado"
+
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "Estes parâmetros foram lidos em uma conexão anterior: pressione Atualizar parâmetros primeiro"
+
+msgid "Vehicle not connected"
+msgstr "Veículo não conectado"
+
+msgid "Write Params"
+msgstr "Gravar parâmetros"
+
+msgid "Write {n} parameter?"
+msgid_plural "Write {n} parameters?"
+msgstr[0] "Gravar {n} parâmetro?"
+msgstr[1] "Gravar {n} parâmetros?"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "another parameter list was loaded meanwhile"
+msgstr "outra lista de parâmetros foi carregada nesse meio-tempo"
+
+msgid "file {file}"
+msgstr "arquivo {file}"
+
+msgid "latest ArduPilot"
+msgstr "ArduPilot mais recente"
+
+msgid "not in the list"
+msgstr "não está na lista"
+
+msgid "parameter list"
+msgstr "lista de parâmetros"
+
+msgid "reading them stopped unexpectedly"
+msgstr "a leitura deles parou inesperadamente"
+
+msgid "telemetry log"
+msgstr "log de telemetria"
+
+msgid "the vehicle kept {name} = {got}"
+msgstr "o veículo manteve {name} = {got}"
+
+msgid "the vehicle kept {value}"
+msgstr "o veículo manteve {value}"
+
+msgid "written, but another parameter list was loaded meanwhile"
+msgstr "gravado, mas outra lista de parâmetros foi carregada nesse meio-tempo"
+
+msgid "{component} is no longer on the link"
+msgstr "{component} não está mais no link"
+
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v} está fora de {min} … {max}"
+
+msgid "{name} is read-only"
+msgstr "{name} é somente leitura"
+
+msgid "{name} to {value}"
+msgstr "{name} como {value}"
+
+msgid "{name}: Vehicle not connected"
+msgstr "{name}: veículo não conectado"
+
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}: {error} (sua alteração mais recente para {newer} também não foi enviada: defina-a de novo)"
+
+msgid "{n} value differs and is ready to write (highlighted)."
+msgid_plural "{n} values differ and are ready to write (highlighted)."
+msgstr[0] "{n} valor é diferente e está pronto para gravar (destacado)."
+msgstr[1] "{n} valores são diferentes e estão prontos para gravar (destacados)."
+
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param} não está na lista de parâmetros deste veículo (leia os parâmetros primeiro)"
+
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source} (o mais próximo da versão do veículo)"
+
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source} (o mais próximo da {version} do veículo)"
+
+msgid "{source} (matches the vehicle)"
+msgstr "{source} (corresponde ao veículo)"
+
+msgid "{source} (vehicle version unknown)"
+msgstr "{source} (versão do veículo desconhecida)"
+
+msgid "{source}'s copy"
+msgstr "Cópia de {source}"
+
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "Cópia de {source}, não da {version} do veículo"
+
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}, não a {version} do veículo"
+
+msgid "{value} is outside {low} … {high}."
+msgstr "{value} está fora de {low} … {high}."

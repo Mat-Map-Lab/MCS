@@ -1,0 +1,1095 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "color"
+msgid "(default)"
+msgstr "(типово)"
+
+msgid "(missing input)"
+msgstr "(немає входу)"
+
+msgid "(no position set)"
+msgstr "(позицію не задано)"
+
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(умови мають виконуватися стільки часу; 0 = одразу)"
+
+msgid "+ Add a condition…"
+msgstr "+ Додати умову…"
+
+msgid "+ Add an action…"
+msgstr "+ Додати дію…"
+
+msgid "+ Button"
+msgstr "+ Кнопка"
+
+msgid "+ New"
+msgstr "+ Нова"
+
+msgid "+ New logic function"
+msgstr "+ Нова логічна функція"
+
+msgid "+ Switch"
+msgstr "+ Перемикач"
+
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "Кнопка може змінити режим польоту, перейти до точки маршруту, встановити серво чи реле, змінити параметр, перезавантажити автопілот або надіслати будь-яку команду MAVLink. Перемикач робить одне, коли його вмикають, і інше, коли вимикають. Натискайте їх на вкладці «Логічне керування» або додайте на вкладку «Дії» (НАЛАШТУВАННЯ › Вкладка «Дії», банк кнопок)."
+
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "Логічна функція стежить, наприклад, за режимом польоту, поточною командою місії чи акумулятором і, коли її умови виконано, показує текст на HUD, говорить, відтворює звук або надсилає команду на апарат. Почніть із прикладу й змініть його або створіть нову."
+
+msgid "A window asks: Confirm or Cancel"
+msgstr "Вікно запитує: «Підтвердити» або «Скасувати»"
+
+msgid "ADS-B out: ident"
+msgstr "ADS-B out: ідентифікація"
+
+msgid "ARM the vehicle"
+msgstr "виконати АРМІНГ апарата"
+
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "Вище 400 ft: червоний текст на HUD і звук сповіщення"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Дії виконуються по черзі, кожна чекає відповіді апарата до 1.5 s (її показано на кнопці й на вкладці «Повідомлення»); вони надсилаються на апарат, вибраний на панелі з’єднання."
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Дії виконуються по черзі, кожна чекає відповіді апарата до 1.5 s (її показано на перемикачі й на вкладці «Повідомлення»); вони надсилаються на апарат, вибраний на панелі з’єднання."
+
+msgid "Active now"
+msgstr "Активне зараз"
+
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "Спершу додайте перемикач (НАЛАШТУВАННЯ › Кнопки й перемикачі)"
+
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "Додати логічні функції (та їхні кнопки / перемикачі) з файлу, напр. з іншого ПК"
+
+msgid "Added {functions}"
+msgstr "Додано: {functions}"
+
+msgid "Added {functions} and {buttons}"
+msgstr "Додано: {functions} і {buttons}"
+
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "Додає перемикач «Утримання»: увімкнення переводить у Loiter, вимкнення повертає в Auto (щоразу спершу питає)"
+
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "Додає кнопку «Скинути» (вкладка «Логічне керування» на ПОЛІТ): натискання встановлює серво 9 на 1900 µs, після запиту"
+
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "Відмова датчика повітряної швидкості: увімкнути її автокалібрування"
+
+msgid "Also accept another value"
+msgstr "Приймати також інше значення"
+
+msgid "Also match another phrase"
+msgstr "Враховувати також іншу фразу"
+
+msgid "Altitude limit (400 ft)"
+msgstr "Обмеження висоти (400 ft)"
+
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "Кут атаки 9° або більше: жовтий напис «Великий AOA» на HUD, доки це триває"
+
+msgid "Another logic function is active"
+msgstr "Інша логічна функція активна"
+
+msgid "Any vehicle"
+msgstr "Будь-який апарат"
+
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "Заармлено, а заряд менше ніж 15 % протягом 5 секунд: питає, чи надіслати RTL"
+
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "Заармлено, режим Auto, виконується команда зльоту: «Автозліт» на HUD, доки зліт не завершено"
+
+msgid "Arming and disarming always ask first"
+msgstr "Армінг і дизармінг завжди спершу питають"
+
+msgid "Ask first"
+msgstr "Спершу питати"
+
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "Спершу питає «Надіслати» / «Не надсилати» («Запитувати підтвердження» ввімкнено)"
+
+msgid "Asks only when it sends something to the vehicle."
+msgstr "Питає, лише коли щось надсилає на апарат."
+
+msgid "Auto Landing on the HUD and spoken"
+msgstr "Автопосадка на HUD і голосом"
+
+msgid "Auto Takeoff on the HUD"
+msgstr "Автозліт на HUD"
+
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "Допоміжна функція (RCx_OPTION)"
+
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET, P1 = маска акумуляторів (1 = перший), P2 = 100 %"
+
+msgid "Battery 1: reset to full"
+msgstr "Акумулятор 1: скинути до повного"
+
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "Заряд нижче 25 % протягом 5 секунд: червоний напис НИЗЬКИЙ ЗАРЯД на HUD, озвучується один раз"
+
+msgid "Black (input boxes)"
+msgstr "Чорний (поля введення)"
+
+msgid "Bright red (asking to confirm)"
+msgstr "Яскраво-червоний (запит підтвердження)"
+
+msgid "Brown (fence tools)"
+msgstr "Коричневий (інструменти геозони)"
+
+msgid "Button \"{name}\""
+msgstr "Кнопка «{name}»"
+
+msgid "Button color"
+msgstr "Колір кнопки"
+
+msgid "Buttons & switches"
+msgstr "Кнопки й перемикачі"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 0"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 1"
+
+msgid "Calibrate airspeed"
+msgstr "Калібрувати повітряну швидкість"
+
+msgid "Calibrate barometer (ground pressure)"
+msgstr "Калібрувати барометр (тиск на землі)"
+
+msgid "Calibrate gyros"
+msgstr "Калібрувати гіроскопи"
+
+msgid "Choose a switch…"
+msgstr "Виберіть перемикач…"
+
+msgid "Click twice"
+msgstr "Клацнути двічі"
+
+msgid "Click, then click again within 3 s"
+msgstr "Клацніть, потім клацніть ще раз протягом 3 s"
+
+msgid "Click, then hold"
+msgstr "Клацнути й утримувати"
+
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "Клацніть, потім натисніть і утримуйте заданий час (якщо відпустити, дію буде скасовано); подвійне клацання її не запустить"
+
+msgid "Common command…"
+msgstr "Поширена команда…"
+
+msgid "Conditions met, waiting {hold} s"
+msgstr "Умови виконано, очікування {hold} s"
+
+msgid "Confirm window"
+msgstr "Вікно підтвердження"
+
+msgid "Continue"
+msgstr "Продовжити"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Critical battery: offer RTL"
+msgstr "Критичний заряд: запропонувати RTL"
+
+msgid "Custom command"
+msgstr "Власна команда"
+
+msgid "Cyan (Overlay)"
+msgstr "Блакитний (Оверлей)"
+
+msgid "DISARM the vehicle"
+msgstr "виконати ДИЗАРМІНГ апарата"
+
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT. Лише на вимогу диспетчера повітряного руху."
+
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION (ArduPilot): P1 = номер функції RCx_OPTION, P2 = 0 низько / 1 посередині / 2 високо"
+
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL, P5 = 1 (знімок)"
+
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL, P1 = 0"
+
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL, P1 = 1"
+
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE, P1 = 0"
+
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE, P1 = 1"
+
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION, P1 = 1. Зупиняє мотори в польоті: апарат падає."
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER, P1 = захват 1, P2 = 0 (відпустити)"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER, P1 = захват 1, P2 = 1 (схопити)"
+
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: переходить до елемента місії DO_LAND_START"
+
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE, P1 = 2 (випустити)"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE, P1 = 0"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE, P1 = 1"
+
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME, P1 = 1 (поточна позиція апарата)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 3 (стан мультикоптера)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 4 (стан літака)"
+
+msgid "Dark green (Servos Active)"
+msgstr "Темно-зелений (Серво активні)"
+
+msgid "Dark red (Arm)"
+msgstr "Темно-червоний (Армінг)"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete this button"
+msgstr "Видалити цю кнопку"
+
+msgid "Delete this logic function"
+msgstr "Видалити цю логічну функцію"
+
+msgid "Delete this switch"
+msgstr "Видалити цей перемикач"
+
+msgid "Doesn't apply now"
+msgstr "Зараз не застосовується"
+
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "Не застосовується: літак не під’єднано"
+
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "Не застосовується: мультиротор не під’єднано"
+
+msgid "Doesn't apply: no vehicle connected"
+msgstr "Не застосовується: апарат не під’єднано"
+
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "Не застосовується: апарат {id} не є літаком"
+
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "Не застосовується: апарат {id} не є мультиротором"
+
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "Не застосовується: апарат {id} не під’єднано"
+
+msgid "Don't send ({left})"
+msgstr "Не надсилати ({left})"
+
+msgid "Duplicate"
+msgstr "Дублювати"
+
+msgid "Edit buttons and switches…"
+msgstr "Редагувати кнопки й перемикачі…"
+
+msgid "Edit logic functions…"
+msgstr "Редагувати логічні функції…"
+
+msgid "Edit on Buttons & Switches…"
+msgstr "Редагувати в «Кнопки й перемикачі»…"
+
+msgid "Engine start"
+msgstr "Запустити двигун"
+
+msgid "Engine stop"
+msgstr "Зупинити двигун"
+
+msgid "Examples…"
+msgstr "Приклади…"
+
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "Виконується команда посадки в Auto: «Автопосадка» на HUD, один раз сказати «Посадка»"
+
+msgid "Export all…"
+msgstr "Експортувати все…"
+
+msgid "Export failed: {why}"
+msgstr "Не вдалося експортувати: {why}"
+
+msgid "Export this…"
+msgstr "Експортувати цю…"
+
+msgid "Failsafe alarm"
+msgstr "Тривога фейлсейфу"
+
+msgid "Fence breach"
+msgstr "Порушення геозони"
+
+msgctxt "import / export"
+msgid "File"
+msgstr "Файл"
+
+msgid "Fixed wing (incl. VTOL)"
+msgstr "Літак (зокрема VTOL)"
+
+msgid "Flight mode button"
+msgstr "Кнопка режиму польоту"
+
+msgid "Flight termination"
+msgstr "Аварійне припинення польоту"
+
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "Для: {kindSelect}"
+
+msgid "Format the SD card"
+msgstr "Форматувати SD-картку"
+
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "Далі ніж 2 km від заданої вами позиції (спочатку це Meigs Field): попередження на HUD і голосом"
+
+msgid "Geofence off"
+msgstr "Вимкнути геозону"
+
+msgid "Geofence on"
+msgstr "Увімкнути геозону"
+
+msgid "Go back if the vehicle refuses"
+msgstr "Повертатися назад, якщо апарат відмовляє"
+
+msgid "Go to a waypoint"
+msgstr "Перейти до точки маршруту"
+
+msgid "Go to the landing sequence"
+msgstr "Перейти до послідовності посадки"
+
+msgid "Gray (ordinary buttons)"
+msgstr "Сірий (звичайні кнопки)"
+
+msgid "Green (Execute, Disarm)"
+msgstr "Зелений (Виконати, Дизармінг)"
+
+msgid "Gripper: grab"
+msgstr "Захват: схопити"
+
+msgid "Gripper: release"
+msgstr "Захват: відпустити"
+
+msgid "High angle of attack"
+msgstr "Великий кут атаки"
+
+msgid "High latency telemetry off"
+msgstr "Вимкнути телеметрію з високою затримкою"
+
+msgid "High latency telemetry on"
+msgstr "Увімкнути телеметрію з високою затримкою"
+
+msgid "Import failed: {why}"
+msgstr "Не вдалося імпортувати: {why}"
+
+msgid "Import…"
+msgstr "Імпортувати…"
+
+msgid "Light green (Fence)"
+msgstr "Світло-зелений (Геозона)"
+
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "Якість зв’язку нижче 60 % протягом 3 секунд: жовтий текст на HUD"
+
+msgid "Logic Functions…"
+msgstr "Логічні функції…"
+
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "Логічна функція «{rule}» хоче:"
+
+msgid "Loiter here"
+msgstr "Барражувати тут"
+
+msgid "Loiter hold switch"
+msgstr "Перемикач утримання в Loiter"
+
+msgid "Low battery warning"
+msgstr "Попередження про низький заряд"
+
+msgid "MCS logic functions"
+msgstr "Логічні функції MCS"
+
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: з першого елемента (Copter / Rover у режимі Auto, після армінгу)"
+
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "Нехай MCS реагує на те, що робить апарат"
+
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "Створити кнопки й перемикачі та задати, що вони роблять (функція теж може за ними стежити)"
+
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "Місія"
+
+msgid "Multirotor / heli"
+msgstr "Мультиротор / гелікоптер"
+
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: барражувати на поточній позиції (ArduPilot: перемикає на Loiter)"
+
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "No buttons or switches yet."
+msgstr "Кнопок і перемикачів ще немає."
+
+msgid "No conditions yet: add one below."
+msgstr "Умов ще немає: додайте нижче."
+
+msgid "No confirmation"
+msgstr "Без підтвердження"
+
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "Жодна логічна функція за ним не стежить (але може: «{name}» є серед її умов)."
+
+msgid "No vehicle position"
+msgstr "Немає позиції апарата"
+
+msgid "Not active"
+msgstr "Неактивне"
+
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "Немає на вкладці «Дії»: додайте з банку кнопок у НАЛАШТУВАННЯ › Вкладка «Дії»."
+
+msgid "Not true now"
+msgstr "Зараз не виконано"
+
+msgid "Nothing happens yet: add an action below."
+msgstr "Поки нічого не відбувається: додайте дію нижче."
+
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "Поки нічого (логічна функція все одно може за ним стежити): додайте дію нижче."
+
+msgid "Nothing yet: add an action below."
+msgstr "Поки нічого: додайте дію нижче."
+
+msgctxt "a logic switch's state"
+msgid "OFF"
+msgstr "ВИМК."
+
+msgctxt "a logic switch's state"
+msgid "ON"
+msgstr "УВІМК."
+
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "Увімк."
+
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "{vehicle}: коли {when} протягом {hold} s: {actions}"
+
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "{vehicle}: коли {when}: {actions}"
+
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "Поза геозоною: червоний напис ПОРУШЕННЯ ГЕОЗОНИ на HUD і тривога"
+
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION, P1 = 1. Тримайте апарат нерухомо."
+
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION, P3 = 1. Лише на землі."
+
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (перезавантаження). ArduPilot відмовляє, коли апарат заармлено."
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (завантажувач, для запису прошивки)"
+
+msgid "Parachute: release"
+msgstr "Парашут: випустити"
+
+msgid "Pause (hold position)"
+msgstr "Пауза (утримувати позицію)"
+
+msgid "Payload release button"
+msgstr "Кнопка скидання вантажу"
+
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "Виберіть поширену команду, щоб заповнити номер і параметри"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "Плагін «{rule}» хоче:"
+
+msgid "Prompt for confirmation"
+msgstr "Запитувати підтвердження"
+
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "Фіолетовий (Перезавантажити апарат, Збір)"
+
+msgid "RC & servos"
+msgstr "RC і серво"
+
+msgid "Reading the logic functions…"
+msgstr "Читання логічних функцій…"
+
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "Показники"
+
+msgid "Reboot autopilot"
+msgstr "Перезавантажити автопілот"
+
+msgid "Reboot autopilot to bootloader"
+msgstr "Перезавантажити автопілот у завантажувач"
+
+msgid "Red (Servos Safed)"
+msgstr "Червоний (Серво заблоковано)"
+
+msgid "Relay switch"
+msgstr "Перемикач реле"
+
+msgid "Remove this action"
+msgstr "Прибрати цю дію"
+
+msgid "Remove this choice"
+msgstr "Прибрати цей варіант"
+
+msgid "Remove this condition"
+msgstr "Прибрати цю умову"
+
+msgid "Remove this phrase"
+msgstr "Прибрати цю фразу"
+
+msgid "Return to launch"
+msgstr "Повернутися на старт"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Runs its actions each time it is pressed"
+msgstr "Виконує свої дії щоразу, коли її натискають"
+
+msgid "Runs on the first click"
+msgstr "Спрацьовує від першого клацання"
+
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING (ArduPilot), P1 = 2: зупиняє скрипти Lua"
+
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING (ArduPilot), P1 = 3: зупиняє скрипти Lua і запускає їх знову"
+
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT, P1 = 1 (перша картка), P2 = 1. Стирає з неї все, зокрема логи."
+
+msgid "Save every logic function and button / switch to a file"
+msgstr "Зберегти всі логічні функції та кнопки / перемикачі у файл"
+
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "Зберегти лише «{ruleName}» (і кнопки / перемикачі, які вона використовує)"
+
+msgid "Saved to {file}"
+msgstr "Збережено до {file}"
+
+msgid "Scripting: stop"
+msgstr "Скрипти: зупинити"
+
+msgid "Scripting: stop and restart"
+msgstr "Скрипти: зупинити й перезапустити"
+
+msgid "Selected vehicle"
+msgstr "Вибраний апарат"
+
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "Надіслати"
+
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "Надсилається одразу (для цієї функції вимкнено «Запитувати підтвердження»)"
+
+msgid "Set home here"
+msgstr "Задати домашню точку тут"
+
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "Показати"
+
+msgid "Shown here ▾"
+msgstr "Показано тут ▾"
+
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "Звук"
+
+msgid "Start from an example…"
+msgstr "Почати з прикладу…"
+
+msgid "Start mission"
+msgstr "Почати місію"
+
+msgid "Stay within 2 km of a point"
+msgstr "Лишатися в межах 2 km від точки"
+
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "Лишається увімкненим або вимкненим: дії для увімкнення й для вимкнення"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch"
+msgstr "Перемикач"
+
+msgid "Switch \"{name}\""
+msgstr "Перемикач «{name}»"
+
+msgid "Switch: off"
+msgstr "Перемикач: вимк."
+
+msgid "Switch: on"
+msgstr "Перемикач: увімк."
+
+msgid "Take a picture"
+msgstr "Зробити знімок"
+
+msgid "The Actions tab: {presetList}."
+msgstr "Вкладка «Дії»: {presetList}."
+
+msgid "The Logic Controls tab (right-click a tab bar, Settings column)."
+msgstr "Вкладка «Логічне керування» (клацніть смугу вкладок правою кнопкою, стовпець «Налаштування»)."
+
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "Автопілот повідомляє про фейлсейф: червоний напис ФЕЙЛСЕЙФ на HUD, звук тривоги й голос"
+
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "Автопілот повідомляє, що датчик повітряної швидкості 1 відмовив / несправний: встановити ARSPD_AUTOCAL на 1 (після запиту) і сказати про це"
+
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "Позиція: широта, довгота в градусах (напр. 41.8594, -87.6085)"
+
+msgctxt "when … then …"
+msgid "Then"
+msgstr "Тоді"
+
+msgid "This input no longer exists"
+msgstr "Цього входу більше немає"
+
+msgid "This is the real button: it sends to the vehicle."
+msgstr "Це справжня кнопка: вона надсилає команди на апарат."
+
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "Це справжній перемикач: він надсилає команди на апарат."
+
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+msgstr "З позначкою: команди апарату від цієї функції спершу питають «Надіслати» / «Не надсилати» (рекомендовано).\nБез позначки: вони надсилаються одразу. Армінг і дизармінг питають завжди."
+
+msgid "True for a moment each time the button is pressed"
+msgstr "Істинне на мить після кожного натискання кнопки"
+
+msgid "True now"
+msgstr "Зараз виконано"
+
+msgid "Turn off"
+msgstr "Вимкнути"
+
+msgid "Turn off?"
+msgstr "Вимкнути?"
+
+msgid "Turn on"
+msgstr "Увімкнути"
+
+msgid "Turn this logic function on or off"
+msgstr "Увімкнути або вимкнути цю логічну функцію"
+
+msgid "Turned off"
+msgstr "Вимкнено"
+
+msgid "Use it"
+msgstr "Використання"
+
+msgid "Use the vehicle's position now"
+msgstr "Використати поточну позицію апарата"
+
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: перехід до горизонтального польоту"
+
+msgid "VTOL: transition to hover"
+msgstr "VTOL: перехід до зависання"
+
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "Апарат"
+
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "Апарат"
+
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "Апарат (надсилається один раз щоразу, коли функція стає активною)"
+
+msgid "Vehicle commands are sent without asking."
+msgstr "Команди апарату надсилаються без запиту."
+
+msgid "Vehicle here"
+msgstr "Апарат тут"
+
+msgid "Vehicle {vehicleSelect}"
+msgstr "Апарат {vehicleSelect}"
+
+msgid "Wait {field} seconds before it becomes active"
+msgstr "Чекати {field} секунд, перш ніж вона стане активною"
+
+msgid "Waiting for the vehicle's answer"
+msgstr "Очікування відповіді апарата"
+
+msgid "Watched by {watcherList}."
+msgstr "За ним стежать: {watcherList}."
+
+msgid "Watching vehicle {watching}"
+msgstr "Стежить за апаратом {watching}"
+
+msgid "Weak link"
+msgstr "Слабкий зв’язок"
+
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "Якщо ввімкнено, цей перемикач повертається у вимкнений стан, коли політний контролер відмовляє (або не відповідає) на те, що надсилає увімкнення, і знову у ввімкнений, коли той відмовляє у вимкненні. Якщо вимкнено, він лишається там, куди ви його поставили; відмова все одно показується на ньому."
+
+msgid "When pressed"
+msgstr "Після натискання"
+
+msgid "When turned off"
+msgstr "Після вимкнення"
+
+msgid "When turned on"
+msgstr "Після ввімкнення"
+
+msgid "When {matchSelect} of these are true"
+msgstr "Коли виконано {matchSelect} з цих умов"
+
+msgid "When {when} for {hold} s: {actions}"
+msgstr "Коли {when} протягом {hold} s: {actions}"
+
+msgid "When {when}: {actions}"
+msgstr "Коли {when}: {actions}"
+
+msgid "Where it is"
+msgstr "Де розміщено"
+
+msgid "Which buttons, switches and lights this panel shows"
+msgstr "Які кнопки, перемикачі й індикатори показує ця панель"
+
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "Для якого типу апарата ця функція. Якщо апарат такого типу не під’єднано, вона не застосовується:\nлишається неактивною, ніби вимкнена, тож один набір функцій підходить і для літака, і для коптера."
+
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "За яким апаратом стежить ця функція і якому надсилає команди"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)"
+msgstr "Працює, лише коли апарат дизармлено (НАЛАШТУВАННЯ › Кнопки й перемикачі)"
+
+msgid "Yellow (Mission)"
+msgstr "Жовтий (Місія)"
+
+msgid "Your own buttons and switches"
+msgstr "Ваші власні кнопки й перемикачі"
+
+msgid "action \"{kind}\""
+msgstr "дія «{kind}»"
+
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "усі"
+
+msgctxt "between two values"
+msgid "and"
+msgstr "–"
+
+msgctxt "joins conditions"
+msgid "and"
+msgstr "і"
+
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "хоча б одну"
+
+msgid "asks first"
+msgstr "спершу питає"
+
+msgid "change mode to {mode}"
+msgstr "змінити режим на {mode}"
+
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "містить"
+
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "виконано"
+
+msgid "go to waypoint {seq}"
+msgstr "перейти до точки маршруту {seq}"
+
+msgid "input \"{input}\""
+msgstr "вхід «{input}»"
+
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "дорівнює"
+
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "дорівнює"
+
+msgctxt "logic condition operator"
+msgid "is (=)"
+msgstr "дорівнює (=)"
+
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "більше ніж"
+
+msgctxt "logic condition operator"
+msgid "is above (>)"
+msgstr "більше ніж (>)"
+
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "не менше ніж"
+
+msgctxt "logic condition operator"
+msgid "is at least (≥)"
+msgstr "не менше ніж (≥)"
+
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "не більше ніж"
+
+msgctxt "logic condition operator"
+msgid "is at most (≤)"
+msgstr "не більше ніж (≤)"
+
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "менше ніж"
+
+msgctxt "logic condition operator"
+msgid "is below (<)"
+msgstr "менше ніж (<)"
+
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "у межах"
+
+msgctxt "logic condition operator"
+msgid "is between (≤ x ≤)"
+msgstr "у межах (≤ x ≤)"
+
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "не дорівнює"
+
+msgctxt "logic condition operator"
+msgid "is not (≠)"
+msgstr "не дорівнює (≠)"
+
+msgid "lat, lon (degrees)"
+msgstr "шир., довг. (градуси)"
+
+msgid "no message just now"
+msgstr "зараз немає повідомлення"
+
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "не натиснуто"
+
+msgctxt "no actions"
+msgid "nothing"
+msgstr "нічого"
+
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "зараз: {nowValue}"
+
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "вимкнено"
+
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "вимк."
+
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "увімкнено"
+
+msgid "operator \"{op}\""
+msgstr "оператор «{op}»"
+
+msgctxt "either value"
+msgid "or"
+msgstr "або"
+
+msgctxt "joins conditions"
+msgid "or"
+msgstr "або"
+
+msgid "play the {sound} sound"
+msgstr "відтворити звук «{sound}»"
+
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "натиснуто"
+
+msgid "read the mission from the vehicle"
+msgstr "прочитати місію з апарата"
+
+msgid "return to launch (RTL)"
+msgstr "повернутися на старт (RTL)"
+
+msgid "say \"{text}\""
+msgstr "сказати «{text}»"
+
+msgid "send MAV_CMD {command} ({params})"
+msgstr "надіслати MAV_CMD {command} ({params})"
+
+msgid "sent without asking"
+msgstr "надсилається без запиту"
+
+msgid "set parameter {name} to {value}"
+msgstr "встановити параметр {name} на {value}"
+
+msgid "set servo {servo} to {pwm} µs"
+msgstr "встановити серво {servo} на {pwm} µs"
+
+msgid "show \"{text}\" on the HUD"
+msgstr "показати «{text}» на HUD"
+
+msgid "show the message \"{text}\""
+msgstr "показати повідомлення «{text}»"
+
+msgid "switch to {screen}"
+msgstr "перейти на екран «{screen}»"
+
+msgid "the fixed-wing vehicle"
+msgstr "апарат-літак"
+
+msgid "the multirotor vehicle"
+msgstr "апарат-мультиротор"
+
+msgid "the selected vehicle"
+msgstr "вибраний апарат"
+
+msgid "this isn't an MCS logic functions file"
+msgstr "це не файл логічних функцій MCS"
+
+msgid "toggle the switch \"{name}\""
+msgstr "перемкнути перемикач «{name}»"
+
+msgid "turn off the switch \"{name}\""
+msgstr "вимкнути перемикач «{name}»"
+
+msgid "turn on the switch \"{name}\""
+msgstr "увімкнути перемикач «{name}»"
+
+msgid "turn relay {relay} off"
+msgstr "вимкнути реле {relay}"
+
+msgid "turn relay {relay} on"
+msgstr "увімкнути реле {relay}"
+
+msgid "turn relay {relay} {state}"
+msgstr "перевести реле {relay} у стан «{state}»"
+
+msgid "turn {state} the switch \"{name}\""
+msgstr "перевести перемикач «{name}» у стан «{state}»"
+
+msgctxt "live value"
+msgid "unknown"
+msgstr "невідомо"
+
+msgid "vehicle {sysid}"
+msgstr "апарат {sysid}"
+
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "апарат {sysid} (якщо літак)"
+
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "апарат {sysid} (якщо мультиротор)"
+
+msgid "when it becomes active"
+msgstr "коли стає активною"
+
+msgid "when it stops"
+msgstr "коли перестає бути активною"
+
+msgid "while active"
+msgstr "поки активна"
+
+msgid "words in the message"
+msgstr "слова в повідомленні"
+
+msgid "write the mission to the vehicle"
+msgstr "записати місію в апарат"
+
+msgid "{added}. Made by a newer MCS, switched off or without a part: {parts}"
+msgstr "{added}. Створено новішою MCS, вимкнено або без якоїсь частини: {parts}"
+
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} – {high}"
+
+msgid "{main}."
+msgstr "{main}."
+
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}; коли перестає: {stops}."
+
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: ВИМК., клацніть, щоб увімкнути"
+
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: УВІМК., клацніть, щоб вимкнути"
+
+msgid "{n} button / switch"
+msgid_plural "{n} buttons / switches"
+msgstr[0] "{n} кнопка / перемикач"
+msgstr[1] "{n} кнопки / перемикачі"
+msgstr[2] "{n} кнопок / перемикачів"
+
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "{n} функція"
+msgstr[1] "{n} функції"
+msgstr[2] "{n} функцій"
+
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+msgid "… sending"
+msgstr "… надсилання"

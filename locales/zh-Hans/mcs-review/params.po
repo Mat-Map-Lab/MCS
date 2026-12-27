@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(was {first})"
+msgstr "（原为 {first}）"
+
+msgctxt "all parameters"
+msgid "All"
+msgstr "全部"
+
+msgid "Changed during the log"
+msgstr "在日志期间更改过"
+
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "默认值"
+
+msgctxt "table column"
+msgid "Description"
+msgstr "说明"
+
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "筛选"
+
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "名称"
+
+msgid "Not default or changed in flight"
+msgstr "非默认值或在飞行中更改"
+
+msgid "This log recorded no parameters."
+msgstr "此日志未记录参数。"
+
+msgctxt "table column"
+msgid "Units"
+msgstr "单位"
+
+msgctxt "table column"
+msgid "Value"
+msgstr "值"
+
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} / {totalCount}"

@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr ".bin 记录其错误（ERR）和事件（EV）的严重程度，但不记录文本消息的严重程度：在关联同一次飞行的 .tlog 之前，这些消息均计为“信息”。"
+
+msgid "A .tlog recorded during this flight"
+msgstr "此次飞行期间记录的 .tlog"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "恢复此日志自身的严重程度（仅其错误和事件）"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Link a .tlog…"
+msgstr "关联 .tlog…"
+
+msgid "Link {bestName}"
+msgstr "关联 {bestName}"
+
+msgid "Linking…"
+msgstr "正在关联…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "正在查找此次飞行的 .tlog…"
+
+msgid "Message severities from {path}"
+msgstr "消息严重程度来自 {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "此日志的大部分消息不在该 .tlog 中：可能是另一次飞行"
+
+msgid "No .tlog of this flight found"
+msgstr "未找到此次飞行的 .tlog"
+
+msgid "Other .tlog…"
+msgstr "其他 .tlog…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "选择同一次飞行的遥测日志（.tlog）：其消息的严重程度将应用到此日志的消息上"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "记录了此次飞行的 {overlap}。其消息的严重程度（错误、警告、信息）将应用到此日志的消息上。"
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "严重程度来自 {name}（{total} 条消息中匹配 {matched} 条）"
+
+msgid "Unlink"
+msgstr "取消关联"
+
+msgid "few matched"
+msgstr "匹配较少"

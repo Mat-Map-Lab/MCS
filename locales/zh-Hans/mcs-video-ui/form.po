@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream"
+msgstr "添加视频流"
+
+msgid "Choose a device"
+msgstr "选择设备"
+
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "删除此视频流：正在显示它的面板和 HUD 将不再显示视频"
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Find out from the address"
+msgstr "根据地址判断"
+
+msgid "Kind of source"
+msgstr "视频源类型"
+
+msgid "Kind of stream"
+msgstr "流类型"
+
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS 在此端口上监听。请将摄像头或机载计算机设置为向本机地址发送 RTP 视频（H.264 或 H.265）。"
+
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "名称"
+
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "未找到采集设备。请接入一个:此计算机识别后会立即列出。"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "摄像头只需设置一次，之后按名称选用：在视频面板中，或作为 HUD 的背景（右键单击 HUD 标签页）。"
+
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "来源"
+
+msgid "Transport"
+msgstr "传输方式"
+
+msgid "User name (if needed)"
+msgstr "用户名(如需要)"
+
+msgid "Video file (MP4, WebM)"
+msgstr "视频文件(MP4、WebM)"
+
+msgid "{label} (not connected)"
+msgstr "{label}(未连接)"

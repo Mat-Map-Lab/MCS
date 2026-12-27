@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All files"
+msgstr "所有文件"
+
+msgid "Could not play {name}: {error}"
+msgstr "无法播放 {name}：{error}"
+
+msgid "DataFlash logs (.bin)"
+msgstr "DataFlash 日志（.bin）"
+
+msgctxt "message level"
+msgid "Error"
+msgstr "错误"
+
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "飞行日志（.bin, .ulg, .tlog）"
+
+msgctxt "message level"
+msgid "Info"
+msgstr "信息"
+
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "关联同一次飞行的遥测日志（.tlog）"
+
+msgid "Open a flight log"
+msgstr "打开飞行日志"
+
+msgid "PX4 logs (.ulg)"
+msgstr "PX4 日志（.ulg）"
+
+msgid "Telemetry logs (.tlog)"
+msgstr "遥测日志（.tlog）"
+
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+msgctxt "message level"
+msgid "Warning"
+msgstr "警告"
+
+msgid "{item} reached"
+msgstr "已到达 {item}"
+
+msgid "{item} started"
+msgstr "已开始 {item}"
+
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "{n} 条消息"
+
+msgid "{path}: the log could not be read"
+msgstr "{path}：无法读取日志"

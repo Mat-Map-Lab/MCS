@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All files"
+msgstr "Todos os arquivos"
+
+msgid "Could not play {name}: {error}"
+msgstr "Não foi possível reproduzir {name}: {error}"
+
+msgid "DataFlash logs (.bin)"
+msgstr "Logs DataFlash (.bin)"
+
+msgctxt "message level"
+msgid "Error"
+msgstr "Erro"
+
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "Logs de voo (.bin, .ulg, .tlog)"
+
+msgctxt "message level"
+msgid "Info"
+msgstr "Info"
+
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "Vincular o log de telemetria (.tlog) do mesmo voo"
+
+msgid "Open a flight log"
+msgstr "Abrir um log de voo"
+
+msgid "PX4 logs (.ulg)"
+msgstr "Logs PX4 (.ulg)"
+
+msgid "Telemetry logs (.tlog)"
+msgstr "Logs de telemetria (.tlog)"
+
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+msgctxt "message level"
+msgid "Warning"
+msgstr "Aviso"
+
+msgid "{item} reached"
+msgstr "{item} alcançado"
+
+msgid "{item} started"
+msgstr "{item} iniciado"
+
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "{n} mensagem"
+msgstr[1] "{n} mensagens"
+
+msgid "{path}: the log could not be read"
+msgstr "{path}: não foi possível ler o log"

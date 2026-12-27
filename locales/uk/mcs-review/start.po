@@ -1,0 +1,105 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A log is recorded while a vehicle is connected"
+msgstr "Лог записується, поки апарат під’єднано"
+
+msgid "Close log"
+msgstr "Закрити лог"
+
+msgid "Close the log (every log panel shows the one open)"
+msgstr "Закрити лог (усі панелі логу показують відкритий)"
+
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "Апарат під’єднано: лог відкриється для графіків, а відтворити його можна буде після від’єднання."
+
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "Не вдалося відкрити папку логів (можливо, там ще немає записаних логів?)"
+
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "Пошкоджені або обрізані дані у файлі пропущено"
+
+msgid "DataFlash log"
+msgstr "Лог DataFlash"
+
+msgid "Flight log"
+msgstr "Лог польоту"
+
+msgctxt "top bar: the flight log open"
+msgid "LOG"
+msgstr "ЛОГ"
+
+msgid "Logs folder"
+msgstr "Папка логів"
+
+msgid "No log"
+msgstr "Немає логу"
+
+msgid "No log open."
+msgstr "Лог не відкрито."
+
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "Логи не записуються (НАЛАШТУВАННЯ > Загальні)"
+
+msgid "Not recording this connection"
+msgstr "Це з’єднання не записується"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "Відкрити .bin або .ulg (бортовий лог) або .tlog (лог телеметрії, записаний MCS чи Mission Planner): побудувати графіки й відтворити; усі панелі показують записаний політ"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "Відкрити .bin або .ulg (бортовий лог) або .tlog (лог телеметрії, записаний MCS)"
+
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "Відкрити лог польоту (.bin, .ulg або .tlog) для панелей логу"
+
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "Відкрийте лог польоту, щоб побудувати графіки, відтворити його й побачити траєкторію, параметри та повідомлення. HUD, карти й інші панелі показують політ таким, яким він був; на жоден апарат нічого не надсилається."
+
+msgid "Open log…"
+msgstr "Відкрити лог…"
+
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "Відкрили .bin? Прив’яжіть .tlog того самого польоту, щоб його повідомлення мали серйозність: MCS сама шукає його."
+
+msgid "Opening {opening}…"
+msgstr "Відкривається {opening}…"
+
+msgid "PX4 log"
+msgstr "Лог PX4"
+
+msgid "Reading…"
+msgstr "Читання…"
+
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "Недавні"
+
+msgid "Recording {name}"
+msgstr "Записується {name}"
+
+msgid "Show the logs folder: {dir}"
+msgstr "Показати папку логів: {dir}"
+
+msgid "Take it off this list (the file stays)"
+msgstr "Прибрати з цього списку (файл залишиться)"
+
+msgid "Telemetry log"
+msgstr "Лог телеметрії"
+
+msgid "The log every log panel shows: open another, or close it"
+msgstr "Лог, який показують усі панелі логу: відкрийте інший або закрийте його"
+
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "Коли почався лог (за часом GPS), часовий пояс цього ПК"
+
+msgid "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "{bin} (ArduPilot) або {ulg} (PX4): бортовий лог, який апарат записує на свою SD-картку (його можна отримати через «Зберегти на ПК через MAVLink»), або лог із симулятора. Усі поля, з повною частотою."
+
+msgid "{skipped} bytes skipped"
+msgstr "пропущено байтів: {skipped}"
+
+msgid "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "{tlog}: лог телеметрії, який MCS записує для кожного з’єднання, у {dir}. Те, що отримала наземна станція, із серйозністю кожного повідомлення."

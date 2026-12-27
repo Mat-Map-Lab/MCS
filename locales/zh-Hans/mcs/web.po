@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS could not start in this browser. It needs WebGL 2 or WebGPU. ({error})"
+msgstr "MCS 无法在此浏览器中启动。它需要 WebGL 2 或 WebGPU。（{error}）"

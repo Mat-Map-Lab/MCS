@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Close (returns the panels to MCS)"
+msgstr "סגירה (מחזיר את החלוניות ל-MCS)"
+
+msgid "Keep this window on top of MCS (the newest window kept on top is the top one)"
+msgstr "השארת החלון הזה מעל MCS (החלון החדש ביותר שמושאר למעלה הוא העליון)"
+
+msgid "Kept on top of MCS: click to let it go behind"
+msgstr "נשאר מעל MCS: לחץ כדי לאפשר לו לרדת מאחור"
+
+msgid "Maximize"
+msgstr "הגדלה"
+
+msgid "Minimize"
+msgstr "מזעור"
+
+msgid "Restore"
+msgstr "שחזור"

@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "clear the message list"
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Copy all messages"
+msgstr "Copiar todas as mensagens"
+
+msgid "Copy message"
+msgstr "Copiar mensagem"
+
+msgid "Empty this panel's list"
+msgstr "Esvaziar a lista deste painel"
+
+msgid "Errors only"
+msgstr "Só erros"
+
+msgid "Everything"
+msgstr "Tudo"
+
+msgid "Info and above"
+msgstr "Info e acima"
+
+msgid "No messages."
+msgstr "Nenhuma mensagem."
+
+msgctxt "messages filter: which severities to show"
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Warnings and errors"
+msgstr "Avisos e erros"

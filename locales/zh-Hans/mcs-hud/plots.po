@@ -1,0 +1,227 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1、2、3：各 IMU。数值为 {averageS} s 内的平均值。"
+
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1、2、3：各 IMU。数值为单个样本，按 ArduPilot 解锁前检查的方式比较。"
+
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "载具按名称发送的值（NAMED_VALUE_FLOAT，例如来自 Lua 脚本）。请准确输入其名称；连接后收到的名称列在上方"
+
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "未从载具读取 ARMING_ACCTHRESH：使用其默认值 {defaultThreshold} m/s²。"
+
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s²，来自载具。"
+
+msgid "Accel"
+msgstr "加速度计"
+
+msgid "Accels consistent"
+msgstr "加速度计一致"
+
+msgid "Accels inconsistent"
+msgstr "加速度计不一致"
+
+msgid "Accels: nothing to compare"
+msgstr "加速度计：无可比较项"
+
+msgid "Airspeed, target and throttle"
+msgstr "空速、目标与油门"
+
+msgid "Altitude and target"
+msgstr "高度与目标"
+
+msgid "ArduPilot check"
+msgstr "ArduPilot 检查"
+
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot 仅为在“数据流”（GCS_PID_MASK）下勾选的回路发送 PID 值。"
+
+msgid "Battery sag: voltage, current, throttle"
+msgstr "电池压降：电压、电流、油门"
+
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "最高与最低之差。超过 {limit} 时显示 ⚠"
+
+msgid "Choose the values to graph"
+msgstr "选择要绘制的数值"
+
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "清除"
+
+msgid "Click a value to add it, again to remove it."
+msgstr "点击数值以添加，再次点击以移除。"
+
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nUnticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n\nTicked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n\nMCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "按 ArduPilot 解锁前检查的方式比较各 IMU（“Gyros inconsistent”、“Accels inconsistent”）。\n\n未勾选（MCS 自己的视图，用于找出漂移或读数错误的传感器）：每个轴单独比较；每个 IMU 的 5 秒平均值与居中的那个比较；最高与最低相差超过 5 °/s 或 0.75 m/s² 时显示 ⚠。求平均会掩盖短暂的尖峰。\n\n已勾选（ArduPilot 的规则）：使用每个样本，不求平均；每个 IMU 与主 IMU（IMU 1，除非它已失效）比较，三个轴合为一个差值；加速度计差值中的 Z 部分减半；陀螺仪限值为 5 °/s，加速度计限值为 ARMING_ACCTHRESH（默认 0.75 m/s²），IMU 3 为其三倍。只要一个样本超限检查即不通过，并一直保持不通过，直到所有样本连续 10 秒一致；因此一次碰撞或振动至少会让该消息显示这么久。重启后，即使各 IMU 一致，ArduPilot 也会报告约这么长时间。\n\nMCS 只能看到载具发送的样本（每秒最多 50 个；可提高消息频率），而飞控板会检查每一个样本，因此落在两者之间的尖峰只会出现在飞控板自己的日志中。"
+
+msgid "Differences"
+msgstr "差值"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "每个 IMU 在最近 {seconds} s 内与主 IMU（IMU {imu}）的最大差值，对照 ArduPilot 的限值，单位 {unit}。"
+
+msgid "Find a source…"
+msgstr "查找数据源…"
+
+msgid "Gyro"
+msgstr "陀螺仪"
+
+msgid "Gyros consistent"
+msgstr "陀螺仪一致"
+
+msgid "Gyros inconsistent"
+msgstr "陀螺仪不一致"
+
+msgid "Gyros: nothing to compare"
+msgstr "陀螺仪：无可比较项"
+
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}：{value}"
+
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}：{value}，与中间值相差 {difference}"
+
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}：{value}，与主 IMU 相差 {difference}"
+
+msgid "Main readouts"
+msgstr "主要读数"
+
+msgid "Named values"
+msgstr "命名值"
+
+msgid "Named value…"
+msgstr "命名值…"
+
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "尚未从载具收到陀螺仪或加速度计数值。"
+
+msgid "Not connected."
+msgstr "未连接。"
+
+msgid "Not received from the vehicle yet: {names}."
+msgstr "尚未从载具收到：{names}。"
+
+msgid "Nothing matches."
+msgstr "无匹配项。"
+
+msgid "Pick the values to graph with + Values, or a set."
+msgstr "用“+ 数值”或一个数值组选择要绘制的数值。"
+
+msgid "Pitch PID: desired and achieved"
+msgstr "俯仰 PID：期望值与实际值"
+
+msgid "Pitch PID: terms"
+msgstr "俯仰 PID：各项"
+
+msgid "Pitch and demanded pitch"
+msgstr "俯仰与目标俯仰"
+
+msgid "Readings"
+msgstr "读数"
+
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "读数：各传感器的测量值。差值：每个样本与主 IMU 的差值，不取平均"
+
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "读数：各传感器的测量值。差值：每个与中间值的偏差（只有两个时：与两者中点的偏差），按 1 s 平均，可显示漂移"
+
+msgid "Remove every value from the graph"
+msgstr "从图表中移除所有数值"
+
+msgid "Remove from the graph"
+msgstr "从图表中移除"
+
+msgid "Roll PID: desired and achieved"
+msgstr "横滚 PID：期望值与实际值"
+
+msgid "Roll PID: terms"
+msgstr "横滚 PID：各项"
+
+msgid "Roll and demanded roll"
+msgstr "横滚与目标横滚"
+
+msgid "Roll, pitch and yaw rates"
+msgstr "横滚、俯仰和偏航速率"
+
+msgid "Servo / motor outputs 1-4"
+msgstr "舵机 / 电机输出 1-4"
+
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "数值组…"
+
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "显示其中一组数值，替换图表上当前的数值"
+
+msgid "Steering PID: desired and achieved"
+msgstr "转向 PID：期望值与实际值"
+
+msgid "Steering PID: terms"
+msgstr "转向 PID：各项"
+
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "载具只报告了 IMU {only}：没有可与之比较的。"
+
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "使用"
+
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "数值"
+
+msgid "Values at {time}"
+msgstr "{time} 时的数值"
+
+msgid "Velocity east PID: desired and achieved"
+msgstr "东向速度 PID：期望值与实际值"
+
+msgid "Velocity east PID: terms"
+msgstr "东向速度 PID：各项"
+
+msgid "Velocity north PID: desired and achieved"
+msgstr "北向速度 PID：期望值与实际值"
+
+msgid "Velocity north PID: terms"
+msgstr "北向速度 PID：各项"
+
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "垂直加速度 / 速度 PID：期望值与实际值"
+
+msgid "Vertical accel / speed PID: terms"
+msgstr "垂直加速度 / 速度 PID：各项"
+
+msgid "Vibration"
+msgstr "振动"
+
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "只有两个时，仅凭此无法判断哪个有误。"
+
+msgid "Yaw PID: desired and achieved"
+msgstr "偏航 PID：期望值与实际值"
+
+msgid "Yaw PID: terms"
+msgstr "偏航 PID：各项"
+
+msgid "passes {seconds} s after they agree"
+msgstr "一致 {seconds} s 后通过"
+
+msgid "spread {spread}"
+msgstr "极差 {spread}"
+
+msgid "spread {spread} (IMU {odd})"
+msgstr "极差 {spread}（IMU {odd}）"
+
+msgid "{n} values at most: remove one first."
+msgstr "最多 {n} 个数值：请先移除一个。"

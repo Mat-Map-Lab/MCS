@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "Wählen Sie einen Ordner. Bis dahin wird der Standardordner verwendet."
+
+msgid "Map tiles: {names}"
+msgstr "Kartenkacheln: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "Hier sind keine Kartenkacheln (kein Ordner gmapcache\\TileDBv3\\en)."
+
+msgid "No terrain here (no srtm folder)."
+msgstr "Hier ist kein Gelände (kein Ordner srtm)."
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "Keine Geländekacheln (.hgt) im Ordner srtm."
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "Wählen Sie den Ordner, der gmapcache und srtm enthält, nicht einen davon."
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "Terrain Tiles (AWS): {n} Kachel"
+msgstr[1] "Terrain Tiles (AWS): {n} Kacheln"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "Gelände: {n} Kachel (.hgt)"
+msgstr[1] "Gelände: {n} Kacheln (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "Der Karten-Cache ist leer."
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} existiert noch nicht: Der Ordner wird beim Herunterladen von Kartenkacheln angelegt."
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} existiert nicht."

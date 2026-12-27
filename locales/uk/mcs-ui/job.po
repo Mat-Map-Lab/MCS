@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "it stopped working: see the log"
+msgstr "стався збій: див. журнал"

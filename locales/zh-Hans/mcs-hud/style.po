@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Please choose a .png or .jpg image"
+msgstr "请选择 .png 或 .jpg 图像"
+
+msgid "That file isn't a readable image"
+msgstr "该文件不是可读取的图像"

@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "Beliebige Farbe"
+
+msgid "Change color…"
+msgstr "Farbe ändern…"
+
+msgid "Choose readouts"
+msgstr "Messwerte wählen"
+
+msgid "Columns"
+msgstr "Spalten"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "Eigene"
+
+msgctxt "color"
+msgid "Default"
+msgstr "Standard"
+
+msgid "Fewer columns"
+msgstr "Weniger Spalten"
+
+msgid "Fewer rows"
+msgstr "Weniger Zeilen"
+
+msgid "Larger text"
+msgstr "Größerer Text"
+
+msgid "More columns"
+msgstr "Mehr Spalten"
+
+msgid "More rows"
+msgstr "Mehr Zeilen"
+
+msgid "No vehicle connected."
+msgstr "Kein Fahrzeug verbunden."
+
+msgid "Reset readouts"
+msgstr "Messwerte zurücksetzen"
+
+msgid "Rows"
+msgstr "Zeilen"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Set view count…"
+msgstr "Anzahl der Anzeigen…"
+
+msgid "Smaller text"
+msgstr "Kleinerer Text"
+
+msgid "Text size %"
+msgstr "Textgröße %"
+
+msgid "Text size…"
+msgstr "Textgröße…"

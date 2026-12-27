@@ -1,0 +1,243 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(optional)"
+msgstr "(необов’язково)"
+
+msgid "(or right-click the map)"
+msgstr "(або клацніть карту правою кнопкою)"
+
+msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+msgstr "Додається в кінець командного рядка симулятора, як «Extra command line» у Mission Planner. Значення з пробілами беріть у подвійні лапки."
+
+msgctxt "ArduPilot release channel"
+msgid "Beta"
+msgstr "Бета"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Boat"
+msgstr "Boat"
+
+msgid "Browse…"
+msgstr "Огляд…"
+
+msgid "Connected to simulator"
+msgstr "Під’єднано до симулятора"
+
+msgid "Copy as {format}"
+msgstr "Копіювати як {format}"
+
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Власне"
+
+msgid "Custom SITL program"
+msgstr "Власна програма SITL"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed"
+msgstr "Демолітак у {position}, {alt} m, курс {heading}°, швидкість {speed}×"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed, parameters reset"
+msgstr "Демолітак у {position}, {alt} m, курс {heading}°, швидкість {speed}×, параметри скинуто"
+
+msgid "Download the simulator again even if it is already cached"
+msgstr "Завантажити симулятор знову, навіть якщо він уже є в кеші"
+
+msgid "Enter as {format}…"
+msgstr "Ввести як {format}…"
+
+msgid "Extra arguments"
+msgstr "Додаткові аргументи"
+
+msgid "Failed: {error}"
+msgstr "Не вдалося: {error}"
+
+msgid "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+msgstr "Літати на фізиці RealFlight (RealFlight 8.00.055 або новіша, 9 чи Evolution, з увімкненим RealFlight Link): додає --model flightaxis:127.0.0.1. Якщо RealFlight на іншому ПК, замініть 127.0.0.1 на його IP-адресу."
+
+msgid "Flying site (RealFlight)"
+msgstr "Льотне поле (RealFlight)"
+
+msgid "Ground altitude ({altUnit} AMSL)"
+msgstr "Висота землі ({altUnit} AMSL)"
+
+msgid "Heading (°)"
+msgstr "Курс (°)"
+
+msgctxt "ArduPilot vehicle type: helicopter"
+msgid "Heli"
+msgstr "Heli"
+
+msgctxt "position format: latitude, longitude"
+msgid "Lat, Lon"
+msgstr "Шир., довг."
+
+msgid "Latest (development)"
+msgstr "Найновіша (розробка)"
+
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "Завантажується під час запуску симулятора після типових параметрів фізичної моделі, тож його значення мають перевагу. З RealFlight: файл .parm, що постачається з моделлю RealFlight від ArduPilot."
+
+msgid "Parameter files"
+msgstr "Файли параметрів"
+
+msgid "Physics model"
+msgstr "Фізична модель"
+
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "Виберіть файл .parm моделі як файл параметрів вище. Режим польоту слідує за перемикачем каналу 8 вашого пульта в RealFlight: на старті й щоразу, коли його рухають."
+
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Розташування аеродромів RealFlight у реальному світі: задає нижче стартову позицію, висоту землі та курс."
+
+msgid "Re-download simulator"
+msgstr "Завантажити симулятор знову"
+
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Готово: MCS під’єднано до симулятора."
+
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight за адресою {realFlight}. RealFlight 8: версія 8.00.055 або новіша (зв’язок увімкнено завжди). RealFlight 9: увімкніть RealFlight Link у Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Встановіть обидва параметри «Pause Sim…» на No. Після запуску скиньте літальний апарат у RealFlight (пробіл)."
+
+msgid "RealFlight runs in real time"
+msgstr "RealFlight працює в реальному часі"
+
+msgctxt "ArduPilot release channel"
+msgid "Release"
+msgstr "Випуск"
+
+msgid "Release is ignored; runtime files still come from the stable release."
+msgstr "Вибір випуску ігнорується; файли середовища виконання і далі беруться зі стабільного випуску."
+
+msgid "Reset parameters"
+msgstr "Скинути параметри"
+
+msgid "Reset the simulated vehicle's parameters to defaults"
+msgstr "Скинути параметри симульованого апарата до типових"
+
+msgctxt "restart the simulator"
+msgid "Restart"
+msgstr "Перезапустити"
+
+msgid "Right-click to enter or copy it in another format."
+msgstr "Клацніть правою кнопкою, щоб ввести або скопіювати її в іншому форматі."
+
+msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+msgstr "Запускати власну збірку SITL (.exe для Windows або .elf ArduPilot) замість завантаженої. Кнопки апаратів і далі вибирають модель і типові параметри."
+
+msgid "SITL program"
+msgstr "Програма SITL"
+
+msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr "Вбудована фізична модель SITL для цього апарата (у дужках — назва рами ArduPilot). Кожна модель має власні параметри."
+
+msgid "Set simulator start here"
+msgstr "Задати старт симулятора тут"
+
+msgid "Simulator ended: {message}"
+msgstr "Симулятор завершив роботу: {message}"
+
+msgid "Simulator started (pid {pid})"
+msgstr "Симулятор запущено (pid {pid})"
+
+msgid "Speed-up"
+msgstr "Прискорення"
+
+msgid "Stable (latest release)"
+msgstr "Стабільна (останній випуск)"
+
+msgctxt "start the simulator"
+msgid "Start"
+msgstr "Запустити"
+
+msgid "Start latitude"
+msgstr "Широта старту"
+
+msgid "Start longitude"
+msgstr "Довгота старту"
+
+msgid "Start position"
+msgstr "Стартова позиція"
+
+msgid "Start puts the demo's plane on the ground at the start position, disarmed, with a full battery."
+msgstr "«Запустити» ставить демолітак на землю в стартовій позиції, дизармленим, із повним акумулятором."
+
+msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+msgstr "Запускати симульований апарат тут (СИМУЛЯЦІЯ; уже запущений симулятор використає це під час наступного запуску)"
+
+msgid "Starting {vehicle} simulator"
+msgstr "Запускається симулятор {vehicle}"
+
+msgctxt "stop the simulator"
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "TCP port"
+msgstr "TCP-порт"
+
+msgid "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "Перший запуск використовує симулятор, що постачається з MCS (стабільна версія для всіх апаратів, крім Heli), або завантажує його (приблизно 15 MB) з firmware.ardupilot.org. Наступні запуски працюють офлайн."
+
+msgid "The physics model's defaults only"
+msgstr "Лише типові значення фізичної моделі"
+
+msgid "The port the simulator listens on for MCS. Change it when another program, such as a second simulator, uses it. The simulator also uses the ports 2 and 3 after it, so leave 10 between two simulators (5760, 5770). Empty: 5760."
+msgstr "Порт, на якому симулятор чекає на MCS. Змініть його, якщо порт використовує інша програма, наприклад другий симулятор. Симулятор також використовує порти з номерами на 2 і 3 більшими, тому залишайте 10 між двома симуляторами (5760, 5770). Порожньо: 5760."
+
+msgid "The web demo simulates a plane. MCS for the desktop runs ArduPilot's own simulator, with all its vehicles."
+msgstr "Вебдемо симулює літак. MCS для комп’ютера запускає власний симулятор ArduPilot з усіма його апаратами."
+
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Щоб побачити поле RealFlight на карті, відкрийте в RealFlight той самий аеродром, що й тут у «Льотне поле»: стартова позиція — місце, куди RealFlight ставить літак, курс — куди він там дивиться."
+
+msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
+msgstr "Введіть позицію у градусах, мінутах, секундах (напр. {example})"
+
+msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
+msgstr "Введіть позицію як широту, довготу у градусах (напр. {example})"
+
+msgid "Type the position as {format} (e.g. {example})"
+msgstr "Введіть позицію як {format} (напр. {example})"
+
+msgid "Use the downloaded simulator"
+msgstr "Використовувати завантажений симулятор"
+
+msgid "Use the downloaded simulator again"
+msgstr "Знову використовувати завантажений симулятор"
+
+msgid "Use the physics model's defaults only"
+msgstr "Використовувати лише типові значення фізичної моделі"
+
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "Значення, уже збережені на симульованому апараті, лишаються. Позначте «Скинути параметри», щоб почати з цього файлу."
+
+msgid "Waiting for the simulator to listen on TCP {port}"
+msgstr "Очікування, доки симулятор почне прослуховувати TCP {port}"
+
+msgid "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+msgstr "З RealFlight фізику задає літальний апарат RealFlight; тут усе одно вибираються типові параметри."
+
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "З RealFlight: куди дивиться літак RealFlight на старті. MCS повертає світ RealFlight відповідно, тож курс і трек на карті справжні."
+
+msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
+msgstr "напр. --serial1 udpclient:127.0.0.1:14560"
+
+msgid "from terrain cache"
+msgstr "із кешу рельєфу"
+
+msgctxt "position format hint: latitude, longitude"
+msgid "lat, lon"
+msgstr "шир., довг."
+
+msgctxt "ground altitude typed by the user"
+msgid "manual"
+msgstr "вручну"
+
+msgid "no terrain data here: 0 {altUnit}"
+msgstr "тут немає даних рельєфу: 0 {altUnit}"
+
+msgid "{height} (terrain)"
+msgstr "{height} (рельєф)"

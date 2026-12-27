@@ -1,0 +1,186 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "当前显示的是另一个载具或参数列表：未写入"
+
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "ArduPilot 未发布 {version} 的参数字典；这是同一系列中最接近的已发布版本。在此期间新增的参数没有说明。"
+
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "ArduPilot 发布版 {release} 的参数字典，即载具运行的固件。"
+
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "本机上没有 ArduPilot 的参数字典，也无法下载；当前显示的是 Mission Planner 的副本（可能对应其他版本）。“设置 > 在线服务 > 参数字典”可下载供离线使用。"
+
+msgid "Commit Params"
+msgstr "提交参数"
+
+msgid "Downloaded {fileDate}."
+msgstr "下载于 {fileDate}。"
+
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "已设置电调校准：此次重启可能使电机全油门运转。请先在 载具 > 电调校准 中取消"
+
+msgid "Load from file"
+msgstr "从文件加载"
+
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "启用某项功能后出现了新参数。载具已解锁：现在重新读取所有参数吗？"
+
+msgid "No"
+msgstr "否"
+
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "本机和服务器上都没有 {version} 的参数字典（开发版没有），因此显示最新版本。"
+
+msgid "No vehicle connected"
+msgstr "未连接载具"
+
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "此载具上没有（{count}）：{names}"
+
+msgid "Not written:"
+msgstr "未写入："
+
+msgid "OK"
+msgstr "正常"
+
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "选项和范围可能与载具上的不同。"
+
+msgid "Parameter file"
+msgstr "参数文件"
+
+msgid "Parameters"
+msgstr "参数"
+
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "参数已提交到飞控的永久存储。"
+
+msgid "Reading cancelled"
+msgstr "已取消读取"
+
+msgid "Reboot the autopilot for these to take effect:\n"
+msgstr "重启飞控后以下参数才会生效：\n"
+
+msgid "Refresh Params"
+msgstr "刷新参数"
+
+msgid "Set {list}?"
+msgstr "设置 {list}？"
+
+msgid "Set {name} to {value}?"
+msgstr "将 {name} 设为 {value}？"
+
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "载具尚未报告其固件版本，因此显示最新字典。"
+
+msgid "The vehicle is ARMED."
+msgstr "载具已解锁。"
+
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "载具已解锁。仍要重新读取全部参数吗？"
+
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "载具已解锁。仍要读取全部参数吗？"
+
+msgid "These parameters aren't from a connected vehicle"
+msgstr "这些参数并非来自已连接的载具"
+
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "这些参数是在之前的连接中读取的：请先按刷新参数"
+
+msgid "Vehicle not connected"
+msgstr "载具未连接"
+
+msgid "Write Params"
+msgstr "写入参数"
+
+msgid "Write {n} parameter?"
+msgid_plural "Write {n} parameters?"
+msgstr[0] "写入 {n} 个参数？"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "another parameter list was loaded meanwhile"
+msgstr "在此期间加载了另一个参数列表"
+
+msgid "file {file}"
+msgstr "文件 {file}"
+
+msgid "latest ArduPilot"
+msgstr "最新 ArduPilot"
+
+msgid "not in the list"
+msgstr "不在列表中"
+
+msgid "parameter list"
+msgstr "参数列表"
+
+msgid "reading them stopped unexpectedly"
+msgstr "读取意外停止"
+
+msgid "telemetry log"
+msgstr "遥测日志"
+
+msgid "the vehicle kept {name} = {got}"
+msgstr "载具保留了 {name} = {got}"
+
+msgid "the vehicle kept {value}"
+msgstr "载具保留了 {value}"
+
+msgid "written, but another parameter list was loaded meanwhile"
+msgstr "已写入，但在此期间加载了另一个参数列表"
+
+msgid "{component} is no longer on the link"
+msgstr "{component} 已不在链路上"
+
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v} 超出 {min} … {max}"
+
+msgid "{name} is read-only"
+msgstr "{name} 为只读"
+
+msgid "{name} to {value}"
+msgstr "将 {name} 设为 {value}"
+
+msgid "{name}: Vehicle not connected"
+msgstr "{name}：载具未连接"
+
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}：{error}（你对 {newer} 的较新更改也未发送：请重新设置）"
+
+msgid "{n} value differs and is ready to write (highlighted)."
+msgid_plural "{n} values differ and are ready to write (highlighted)."
+msgstr[0] "{n} 个值不同，已准备好写入（高亮显示）。"
+
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param} 不在此载具的参数列表中（请先读取参数）"
+
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source}（最接近载具的版本）"
+
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source}（最接近载具的 {version}）"
+
+msgid "{source} (matches the vehicle)"
+msgstr "{source}（与载具一致）"
+
+msgid "{source} (vehicle version unknown)"
+msgstr "{source}（载具版本未知）"
+
+msgid "{source}'s copy"
+msgstr "{source} 的副本"
+
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "{source} 的副本，而非载具的 {version}"
+
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}，而非载具的 {version}"
+
+msgid "{value} is outside {low} … {high}."
+msgstr "{value} 超出 {low} … {high}。"

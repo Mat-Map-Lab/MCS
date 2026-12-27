@@ -1,0 +1,395 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ Add axis"
+msgstr "+ הוספת ציר"
+
+msgid "+ Add button"
+msgstr "+ הוספת לחצן"
+
+msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
+msgstr "-100 עד 100: 0 ליניארי, 100 עדין באמצע ומהיר בקצוות"
+
+msgid "Actions tab buttons (their confirmation applies)"
+msgstr "לחצני לשונית הפעולות (האישור שלהם חל)"
+
+msgid "Arm?"
+msgstr "לחמש?"
+
+msgid "Axis {n}"
+msgstr "ציר {n}"
+
+msgid "Back to MCS's {presetLabel} setup for the devices plugged in"
+msgstr "חזרה להגדרת {presetLabel} של MCS עבור ההתקנים המחוברים"
+
+msgid "Button {n}"
+msgstr "לחצן {n}"
+
+msgid "Channel {channel}"
+msgstr "ערוץ {channel}"
+
+msgid "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead."
+msgstr "ערוץ {modeCh} הוא ערוץ מצב הטיסה ({modeParam}): הסר אותו מהג'ויסטיק והשתמש בלחצן מצב במקום."
+
+msgid "Connect a vehicle of this kind"
+msgstr "חבר כלי מסוג זה"
+
+msgid "Deadzone %"
+msgstr "שטח מת %"
+
+msgid "Detect"
+msgstr "זיהוי"
+
+msgid "Device and axis"
+msgstr "התקן וציר"
+
+msgid "Device and button"
+msgstr "התקן ולחצן"
+
+msgid "Devices plugged in: {plugged}. Each axis and button below can use any of them."
+msgstr "התקנים מחוברים: {plugged}. כל ציר ולחצן למטה יכולים להשתמש בכל אחד מהם."
+
+msgid "Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \"Click, then hold\" = hold it."
+msgstr "התקנים: בקרי משחק בסגנון Xbox וכל ג'ויסטיק, מצערת, דוושות או בקר משחק אחר ש-Windows מציג כבקר משחק, נקראים גם כש-MCS אינו החלון הפעיל. עם כמה התקנים, הג'ויסטיק נכבה אם אחד מאלה שהוא משתמש בהם מנותק. לחצני לשונית הפעולות מבקשים אישור כפי שהוגדר בהגדרות › אישורים: \"לחץ פעמיים\" = לחץ על הלחצן פעמיים, \"לחץ והחזק\" = החזק אותו."
+
+msgid "Disarm?"
+msgstr "לנטרל חימוש?"
+
+msgid "Does (while the joystick is on)"
+msgstr "פעולה (כשהג'ויסטיק פועל)"
+
+msgid "Don't add a button"
+msgstr "לא להוסיף לחצן"
+
+msgid "Drive with the joystick?"
+msgstr "לנהוג עם הג'ויסטיק?"
+
+msgctxt "what a joystick axis drives"
+msgid "Drives"
+msgstr "מפעיל"
+
+msgid "Driving vehicle {active}. It turns off by itself if any of its devices, the link or the vehicle goes."
+msgstr "שולט בכלי {active}. הוא נכבה מעצמו אם אחד מההתקנים שלו, הקישור או הכלי נעלמים."
+
+msgid "Expo"
+msgstr "Expo"
+
+msgid "Flight modes (set at once; RTL asks as set for it)"
+msgstr "מצבי טיסה (נקבעים מיד; RTL מבקש אישור כפי שהוגדר עבורו)"
+
+msgid "Forward (x)"
+msgstr "קדימה (x)"
+
+msgid "Give the button a job (press a button on a device to pick it first)"
+msgstr "תן ללחצן תפקיד (לחץ קודם על לחצן בהתקן כדי לבחור אותו)"
+
+msgid "Hand the sticks back to the RC radio"
+msgstr "החזר את המקלות לשלט ה-RC"
+
+msgid "Hand the sticks back to the RC radio (never asks)"
+msgstr "החזרת המקלות לשלט ה-RC (בלי לשאול)"
+
+msgid "Held now: {heldNow}"
+msgstr "מוחזקים כעת: {heldNow}"
+
+msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+msgstr "אם MCS מפסיק לשלוח, הכלי חוזר לשלט ה-RC שלו לאחר {time} s (RC_OVERRIDE_TIME); MCS מחזיר את הערוצים מיד כשהוא יכול."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי מנטרל את החימוש (FS_PILOT_INPUT)."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי מבצע את פעולה {fs} (FS_PILOT_INPUT)."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT)."
+msgstr "אם המקלות מפסיקים להגיע למשך {timeout} s (FS_PILOT_TIMEOUT), הכלי רק מזהיר (FS_PILOT_INPUT)."
+
+msgid "Joystick ON · Turn off"
+msgstr "ג'ויסטיק פועל · כיבוי"
+
+msgid "Joystick not turned on: {why}"
+msgstr "הג'ויסטיק לא הופעל: {why}"
+
+msgid "Joystick off"
+msgstr "ג'ויסטיק כבוי"
+
+msgctxt "spoken alert"
+msgid "Joystick off, {why}"
+msgstr "ג'ויסטיק כבוי, {why}"
+
+msgid "Joystick off: {why}"
+msgstr "ג'ויסטיק כבוי: {why}"
+
+msgid "Last stop: {lastStop}."
+msgstr "עצירה אחרונה: {lastStop}."
+
+msgid "Lateral (y)"
+msgstr "צידי (y)"
+
+msgctxt "a joystick axis that rests at one end"
+msgid "Lever"
+msgstr "ידית"
+
+msgctxt "live value"
+msgid "Live"
+msgstr "חי"
+
+msgid "MCS can't drive {firmware} with a joystick yet"
+msgstr "MCS עדיין אינו יכול להפעיל את {firmware} עם ג'ויסטיק"
+
+msgid "MCS is closing"
+msgstr "MCS נסגר"
+
+msgid "MCS's joystick loop failed"
+msgstr "לולאת הג'ויסטיק של MCS נכשלה"
+
+msgid "Make servos live"
+msgstr "הפעלת הסרוואים"
+
+msgctxt "a button that sets this flight mode"
+msgid "Mode {savedModeName}"
+msgstr "מצב {savedModeName}"
+
+msgid "Move it…"
+msgstr "הזזה…"
+
+msgid "Move the stick, lever or pedal this row should use (click again or Esc to cancel)"
+msgstr "הזז את המקל, הידית או הדוושה שהשורה הזו צריכה להשתמש בהם (לחץ שוב או Esc לביטול)"
+
+msgid "No joystick for {firmware}"
+msgstr "אין ג'ויסטיק עבור {firmware}"
+
+msgid "Not sent: {error}"
+msgstr "לא נשלח: {error}"
+
+msgctxt "a joystick button does nothing"
+msgid "Nothing"
+msgstr "כלום"
+
+msgid "Off. Connect a vehicle of this kind to drive it."
+msgstr "כבוי. חבר כלי מסוג זה כדי לשלוט בו."
+
+msgid "Off. Reading the vehicle's parameters to turn it on…"
+msgstr "כבוי. קורא את הפרמטרים של הכלי כדי להפעיל אותו…"
+
+msgid "Off. Ready."
+msgstr "כבוי. מוכן."
+
+msgid "Off: {blocked}."
+msgstr "כבוי: {blocked}."
+
+msgid "PWM sent (vehicle's RCn_MIN / TRIM / MAX)"
+msgstr "PWM שנשלח (RCn_MIN / TRIM / MAX של הכלי)"
+
+msgid "Percent of the travel near rest that counts as rest"
+msgstr "אחוז מהמהלך ליד מצב המנוחה שנחשב כמנוחה"
+
+msgid "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else."
+msgstr "מצב כשל בטוח לקלט טייס כבוי (FS_PILOT_INPUT 0): אם MCS מפסיק לשלוח, המדחפים נעצרים אך הכלי אינו עושה דבר נוסף."
+
+msgid "Plug a device in to see its axes"
+msgstr "חבר התקן כדי לראות את הצירים שלו"
+
+msgid "Plug a device with buttons in"
+msgstr "חבר התקן עם לחצנים"
+
+msgid "Press a button on any device to pick it"
+msgstr "לחץ על לחצן בכל התקן כדי לבחור אותו"
+
+msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
+msgstr "RC_OVERRIDE_TIME הוא -1: העקיפות אף פעם לא פגות. אם הקישור נופל, הכלי שומר על מיקומי המקלות האחרונים עד שהקישור חוזר."
+
+msgid "Remove this axis"
+msgstr "הסרת ציר זה"
+
+msgid "Remove this button"
+msgstr "הסרת לחצן זה"
+
+msgid "Reset this setup?"
+msgstr "לאפס הגדרה זו?"
+
+msgid "Reset to MCS's default"
+msgstr "איפוס לברירת המחדל של MCS"
+
+msgid "Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim."
+msgstr "נח בקצה אחד (הדק, ידית מצערת, מחוון, דוושה): סרק שולח את המינימום של הערוץ. כבוי: מקל, מרכז שולח trim."
+
+msgid "Reverse"
+msgstr "היפוך"
+
+msgctxt "kind of vehicle"
+msgid "Rover / Boat"
+msgstr "Rover / סירה"
+
+msgid "Safe the servos"
+msgstr "העברת הסרוואים למצב בטוח"
+
+msgctxt "value sent to the vehicle"
+msgid "Sent"
+msgstr "נשלח"
+
+msgid "Set current to {n} - {command}"
+msgstr "הגדרה כנוכחי: {n} - {command}"
+
+msgid "Set current to {n} - {command}?"
+msgstr "להגדיר כנוכחי את {n} - {command}?"
+
+msgid "Setup for"
+msgstr "הגדרה עבור"
+
+msgid "Start sending the sticks to the vehicle"
+msgstr "התחל לשלוח את המקלות לכלי"
+
+msgid "Stick: the other way. Lever: its idle end is the other one."
+msgstr "מקל: לכיוון השני. ידית: קצה הסרק שלה הוא הקצה השני."
+
+msgid "Sub: the vehicle's button (BTNn_FUNCTION)"
+msgstr "Sub: הלחצן של הכלי (BTNn_FUNCTION)"
+
+msgid "The connected vehicle's kind"
+msgstr "סוג הכלי המחובר"
+
+msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
+msgstr "הג'ויסטיק מפעיל את הכלי (הגדר אותו בחלונית הג'ויסטיק)"
+
+msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
+msgstr "הכלי מתעלם מעקיפות RC: ב-RC_OPTIONS מסומן \"Ignore MAVLink Overrides\" (ביט 1)."
+
+msgid "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0."
+msgstr "הכלי מתעלם מעקיפות RC: RC_OVERRIDE_TIME הוא 0."
+
+msgid "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID)."
+msgstr "הכלי מקבל מקלות רק מתחנת הקרקע {vehicleGcs} ({gcsParam}); MCS הוא {gcsId} (הגדרות > כללי > מזהה GCS זה)."
+
+msgid "The vehicle's RCn_MIN / TRIM / MAX"
+msgstr "RCn_MIN / TRIM / MAX של הכלי"
+
+msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
+msgstr "אחר כך הזז את המקל, הידית או הדוושה שהוא צריך להשתמש בהם (או בחר אותם בשורה החדשה)"
+
+msgid "Then move the stick, lever or pedal this row should use, on any device"
+msgstr "אחר כך הזז את המקל, הידית או הדוושה שהשורה הזו צריכה להשתמש בהם, בכל התקן"
+
+msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
+msgstr "אחר כך לחץ על הלחצן בכל התקן (או בחר אותו בשורה החדשה) ובחר מה הוא עושה"
+
+msgid "Turn joystick on"
+msgstr "הפעלת הג'ויסטיק"
+
+msgid "Value sent"
+msgstr "ערך שנשלח"
+
+msgid "Vehicle button {n} (BTN{n}_FUNCTION)"
+msgstr "לחצן כלי {n} (BTN{n}_FUNCTION)"
+
+msgid "Vertical (z)"
+msgstr "אנכי (z)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off)"
+msgstr "מה היה נשלח אילו הוא היה פועל (דבר אינו יוצא כשהוא כבוי)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off): PWM in the vehicle's RCn_MIN / TRIM / MAX"
+msgstr "מה היה נשלח אילו הוא היה פועל (דבר אינו יוצא כשהוא כבוי): PWM בטווח RCn_MIN / TRIM / MAX של הכלי"
+
+msgid "Yaw (r)"
+msgstr "סבסוב (r)"
+
+msgid "a joystick button can't press that button"
+msgstr "לחצן ג'ויסטיק אינו יכול ללחוץ על הלחצן הזה"
+
+msgid "a telemetry log is playing: nothing can be sent"
+msgstr "יומן טלמטריה מתנגן: לא ניתן לשלוח דבר"
+
+msgid "already at the first item"
+msgstr "כבר בפריט הראשון"
+
+msgid "already at the last item"
+msgstr "כבר בפריט האחרון"
+
+msgid "another vehicle is selected now: confirm again"
+msgstr "כלי אחר נבחר כעת: אשר שוב"
+
+msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "הלחצן / המתג שלו נמחק (הגדרות > לחצנים ומתגים)"
+
+msgid "no mission read from the vehicle"
+msgstr "לא נקראה משימה מהכלי"
+
+msgid "no vehicle connected"
+msgstr "אין כלי מחובר"
+
+msgctxt "no buttons held"
+msgid "none"
+msgstr "אין"
+
+msgctxt "no devices"
+msgid "none"
+msgstr "אין"
+
+msgid "range not read"
+msgstr "הטווח לא נקרא"
+
+msgid "the game controller was unplugged"
+msgstr "בקר המשחק נותק"
+
+msgid "the game controllers aren't read yet"
+msgstr "בקרי המשחק עדיין לא נקראים"
+
+msgid "the setup changed"
+msgstr "ההגדרה השתנתה"
+
+msgid "the setup changed while MCS read the parameters: try again"
+msgstr "ההגדרה השתנתה בזמן ש-MCS קרא את הפרמטרים: נסה שוב"
+
+msgid "the vehicle changed while MCS read its parameters"
+msgstr "הכלי השתנה בזמן ש-MCS קרא את הפרמטרים שלו"
+
+msgid "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+msgstr "הכלי לא שלח את {modeParam} (ערוץ מצב הטיסה שלו), לכן MCS אינו יכול לוודא שהמקלות אינם משפיעים עליו: נסה שוב"
+
+msgid "the vehicle doesn't report a safety switch"
+msgstr "הכלי אינו מדווח על מתג בטיחות"
+
+msgid "the vehicle link was lost"
+msgstr "הקישור לכלי אבד"
+
+msgid "turned off"
+msgstr "כובה"
+
+msgid "turned off by a joystick button"
+msgstr "כובה על ידי לחצן בג'ויסטיק"
+
+msgid "{confirmLabel} Keep holding {name} for {seconds} s"
+msgstr "{confirmLabel} המשך להחזיק את {name} למשך {seconds} s"
+
+msgid "{confirmLabel} Press {name} again"
+msgstr "{confirmLabel} לחץ שוב על {name}"
+
+msgid "{firmware} has no such mode"
+msgstr "ל-{firmware} אין מצב כזה"
+
+msgid "{firmware} has no {name} mode"
+msgstr "ל-{firmware} אין מצב {name}"
+
+msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{label}: לא בוצע, זה פועל רק כשהכלי לא חמוש (הגדרות › אישורים)"
+
+msgid "{label}: not done, the joystick is off or drives another vehicle now"
+msgstr "{label}: לא בוצע, הג'ויסטיק כבוי או מפעיל כעת כלי אחר"
+
+msgid "{min} to {max}"
+msgstr "{min} עד {max}"
+
+msgid "{name} (not plugged in)"
+msgstr "{name} (לא מחובר)"
+
+msgid "{name} let go: cancelled"
+msgstr "{name} שוחרר: בוטל"
+
+msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
+msgstr "{name}: לא בוצע, הג'ויסטיק מפעיל את כלי {active}, לא את הכלי הנבחר"
+
+msgid "{name}: not done, {a}"
+msgstr "{name}: לא בוצע, {a}"

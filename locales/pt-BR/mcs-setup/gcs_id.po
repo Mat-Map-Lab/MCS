@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "255 por padrão, como o Mission Planner. Dê a cada estação de solo no mesmo veículo um ID próprio. O ArduPilot só aceita joystick / RC overrides e só conta os heartbeats do failsafe de GCS vindos do ID no parâmetro SYSID_MYGCS dele (MAV_GCS_SYSID em firmware mais novo): mude-o para corresponder. Uma alteração vale na hora para um link aberto."
+
+msgid "A whole number from 1 to 255"
+msgstr "Um número inteiro de 1 a 255"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Back to 255"
+msgstr "Voltar a 255"
+
+msgid "Change id?"
+msgstr "Mudar ID?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "Padrão"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "System id MAVLink com que o MCS envia"
+
+msgid "Send with this id from now on"
+msgstr "Enviar com este ID a partir de agora"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "Enviar com este ID a partir de agora: o link aberto muda na hora"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "Veículo {vehicle}: {param} é {value}, não {id}. Ele ignora os RC overrides desta GCS, e o failsafe de GCS dele não conta os heartbeats desta GCS."
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "Veículo {vehicle}: {param} é {value}, igual."
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "Com SYSID_ENFORCE ligado, ele ignora tudo o que esta GCS envia, inclusive gravações de parâmetros: volte este ID a {value} para alterá-los."

@@ -1,0 +1,105 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A log is recorded while a vehicle is connected"
+msgstr "连接载具时会录制日志"
+
+msgid "Close log"
+msgstr "关闭日志"
+
+msgid "Close the log (every log panel shows the one open)"
+msgstr "关闭日志（所有日志面板显示同一个打开的日志）"
+
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "已连接载具：日志会打开以绘制图表，断开连接后即可播放。"
+
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "无法打开日志文件夹（尚未录制日志？）"
+
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "已跳过文件中损坏或截断的数据"
+
+msgid "DataFlash log"
+msgstr "DataFlash 日志"
+
+msgid "Flight log"
+msgstr "飞行日志"
+
+msgctxt "top bar: the flight log open"
+msgid "LOG"
+msgstr "日志"
+
+msgid "Logs folder"
+msgstr "日志文件夹"
+
+msgid "No log"
+msgstr "无日志"
+
+msgid "No log open."
+msgstr "未打开日志。"
+
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "未录制日志（设置 > 常规）"
+
+msgid "Not recording this connection"
+msgstr "未录制此连接"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "打开 .bin 或 .ulg（机载日志）或 .tlog（MCS 或 Mission Planner 录制的遥测日志）：绘制图表并播放；所有面板都显示录制的飞行"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "打开 .bin 或 .ulg（机载日志）或 .tlog（MCS 记录的遥测日志）"
+
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "为日志面板打开飞行日志（.bin、.ulg 或 .tlog）"
+
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "打开飞行日志以绘制图表、播放，并查看其飞行轨迹、参数和消息。HUD、地图和其他面板按当时的情况显示飞行；不会向任何载具发送任何内容。"
+
+msgid "Open log…"
+msgstr "打开日志…"
+
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "打开了 .bin？关联同一次飞行的 .tlog 以为其消息提供严重程度：MCS 会自动查找。"
+
+msgid "Opening {opening}…"
+msgstr "正在打开 {opening}…"
+
+msgid "PX4 log"
+msgstr "PX4 日志"
+
+msgid "Reading…"
+msgstr "正在读取…"
+
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "最近"
+
+msgid "Recording {name}"
+msgstr "正在录制 {name}"
+
+msgid "Show the logs folder: {dir}"
+msgstr "显示日志文件夹：{dir}"
+
+msgid "Take it off this list (the file stays)"
+msgstr "从此列表中移除（文件保留）"
+
+msgid "Telemetry log"
+msgstr "遥测日志"
+
+msgid "The log every log panel shows: open another, or close it"
+msgstr "所有日志面板显示的日志：打开另一个，或关闭它"
+
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "日志开始时间（来自 GPS 时间），本机时区"
+
+msgid "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "{bin}（ArduPilot）或 {ulg}（PX4）：载具写入其 SD 卡的机载日志（用“通过 MAVLink 下载”获取），或来自模拟器。包含所有字段，全速率。"
+
+msgid "{skipped} bytes skipped"
+msgstr "已跳过 {skipped} 字节"
+
+msgid "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "{tlog}：MCS 为每个连接记录的遥测日志，位于 {dir}。内容为地面站收到的数据，含每条消息的严重程度。"

@@ -8,13 +8,13 @@ msgid "Clear"
 msgstr "Leeren"
 
 msgid "Copy all messages"
-msgstr ""
+msgstr "Alle Meldungen kopieren"
 
 msgid "Copy message"
-msgstr ""
+msgstr "Meldung kopieren"
 
 msgid "Empty this panel's list"
-msgstr ""
+msgstr "Die Liste dieses Panels leeren"
 
 msgid "Errors only"
 msgstr "Nur Fehler"

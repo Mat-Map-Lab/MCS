@@ -1,0 +1,118 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"
+msgstr "Індикатор AOA: синя / зелена / жовта / червона зони (кути задають у «Індикатор кута атаки» нижче); показано, коли апарат надсилає AOA"
+
+msgid "AS and GS readouts"
+msgstr "Показники AS і GS"
+
+msgid "Air / ground speed"
+msgstr "Повітряна / шляхова швидкість"
+
+msgid "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+msgstr "Повітряна (літаки) або шляхова швидкість. Яка саме повітряна швидкість (автопілота, повідомлена чи синтетична), її кольори на внутрішньому краю та маркер цілі на зовнішньому — усе це задають у «Шкала швидкості». Тьмяне число — швидкість, яку автопілот не використовує для польоту"
+
+msgid "Airspeed source"
+msgstr "Джерело повітряної швидкості"
+
+msgid "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+msgstr "Висота над домашньою точкою, над рівнем моря (MSL) або над рельєфом (AGL), як вибрано в «Шкала висоти»; зелена смуга на зовнішньому краю = висота, до якої летить автопілот (вигляд — у «Шкала висоти»)"
+
+msgid "Angle of attack"
+msgstr "Кут атаки"
+
+msgid "Armed state"
+msgstr "Стан армінгу"
+
+msgid "Bank angle arc with a fixed pointer"
+msgstr "Дуга кута крену з нерухомим покажчиком"
+
+msgid "Battery"
+msgstr "Акумулятор"
+
+msgid "Battery icon, voltage, current and remaining %"
+msgstr "Значок акумулятора, напруга, струм і залишок у %"
+
+msgid "Big DISARMED text while disarmed; ARMED for 5 s after arming"
+msgstr "Великий напис ДИЗАРМЛЕНО, коли апарат дизармлено; ЗААРМЛЕНО протягом 5 s після армінгу"
+
+msgid "Climb rate bar"
+msgstr "Смуга вертикальної швидкості"
+
+msgid "Clock"
+msgstr "Годинник"
+
+msgid "Compass heading along the top"
+msgstr "Курс за компасом уздовж верхнього краю"
+
+msgid "Current mode name"
+msgstr "Назва поточного режиму"
+
+msgid "Distance to the current waypoint > its number"
+msgstr "Відстань до поточної точки маршруту > її номер"
+
+msgid "Estimator health (worst variance); click for details"
+msgstr "Стан оцінювача (найгірша дисперсія); клацніть, щоб побачити подробиці"
+
+msgid "Flight mode"
+msgstr "Режим польоту"
+
+msgid "Flight path marker"
+msgstr "Маркер вектора швидкості"
+
+msgid "GPS status"
+msgstr "Стан GPS"
+
+msgid "Heading tape"
+msgstr "Шкала курсу"
+
+msgid "Latest message from the vehicle, for a few seconds"
+msgstr "Останнє повідомлення апарата, на кілька секунд"
+
+msgid "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"
+msgstr "Якість зв’язку у %, а також RSSI радіо (місцеве/віддалене), якщо радіомодем телеметрії його повідомляє"
+
+msgid "Local time; while a log plays, the time in the log"
+msgstr "Місцевий час; під час відтворення логу — час у лозі"
+
+msgid "Ready / Not Ready to Arm"
+msgstr "Готово / Не готово до армінгу"
+
+msgid "Red box without a 3D fix, otherwise fix type and satellites"
+msgstr "Червона рамка без 3D-фіксації, інакше тип фіксації і кількість супутників"
+
+msgid "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+msgstr "Червоне коло з крилами там, куди апарат справді рухається (знесення й кут набору), узгоджене з горизонтом; тримайте його в центрі. Приховано нижче 1 m/s"
+
+msgid "Roll indicator"
+msgstr "Індикатор крену"
+
+msgid "Status message"
+msgstr "Повідомлення про стан"
+
+msgid "Telemetry link"
+msgstr "Канал телеметрії"
+
+msgid "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"
+msgstr "Текст активних логічних функцій (НАЛАШТУВАННЯ > Логічні функції), один під одним від верху рамки"
+
+msgid "Vertical speed, ±5 m/s full scale"
+msgstr "Вертикальна швидкість, повна шкала ±5 m/s"
+
+msgid "Vibration level (30 / 60 m/s² thresholds); click for details"
+msgstr "Рівень вібрації (пороги 30 / 60 m/s²); клацніть, щоб побачити подробиці"
+
+msgid "Waypoint"
+msgstr "Точка маршруту"
+
+msgid "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+msgstr "Яку повітряну швидкість використовує регулятор швидкості / висоти ArduPlane (TECS): AIR = датчик повітряної швидкості, SYN = синтетична (шляхова швидкість мінус вітер, TECS_SYNAIRSPEED; бурштиновий, коли встановлений датчик не використовується), NO SRC = жодної (газ із THR_CRUISE). Яку повітряну швидкість показує шкала швидкості, задають у «Шкала швидкості». Для інших апаратів приховано"
+
+msgid "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"
+msgstr "Коли апарат дизармлено: червоне «Не готово до армінгу», доки перевірки перед армінгом не пройдено, зелене «Готово до армінгу», щойно їх пройдено; приховано, коли заармлено. Клацніть, щоб побачити причини"
+
+msgid "Your own text and value"
+msgstr "Ваш власний текст і значення"
