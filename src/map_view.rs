@@ -1244,7 +1244,7 @@ impl MapView {
         w.vehicles.get(&self.following(w)?)?.motion.shown(now)
     }
 
-    /// Drag: turn. Right-drag or Shift-drag: move over the ground. Wheel: nearer, further.
+    /// Drag: move over the ground, as in 2D. Right-drag or Shift-drag: turn. Wheel: nearer, further.
     fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
         self.renew_look(w, ui.ctx());
         self.renew_relief(w, ui);
@@ -1311,7 +1311,8 @@ impl MapView {
         let selected = w.selected;
         let drawn = self.drawn(w);
         let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
-        let turning = response.dragged_by(PointerButton::Primary) && !ui.input(|i| i.modifiers.shift);
+        let shift = ui.input(|i| i.modifiers.shift);
+        let turning = response.dragged_by(PointerButton::Secondary) || (shift && response.dragged_by(PointerButton::Primary));
         if orbits && response.dragged() && !editing {
             map_ui::edge_wrap::on(response);
             let d = response.drag_delta();

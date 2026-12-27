@@ -563,6 +563,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 ### Changed on purpose in the Rust app
 - **M2D-85** **+** and **−** zoom also while the map follows the vehicle (#336)
 - **M2D-86** Curved lines and circles are smooth at every zoom; dashes run along the whole path (#309)
+  - Loiter circles are the mission line in dashes, at full strength wherever the radius comes from (M2D-43 drew some faint), with larger chevrons; acceptance circles are stronger too, but stay quieter than loiters
 
 ### New in the Rust app
 - **M2D-87** A very quick click places a point where it was pressed and never drags the map (#309)
@@ -667,6 +668,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **M3D-65** Simulator Start always in 2D (#224): the flag shows in 3D too (#272)
 
 ### Changed on purpose in the Rust app
+- **M3D-16** changed: drag moves, as on the 2D map, and right-drag or Shift-drag turns and tilts (they were the other way round); a drag let go turns on only a very little
 - **M3D-66** No Fog switch or haze, on 3D maps and Synthetic Vision; the far edge of the ground still blends into the sky (#376)
   - A saved fog setting is ignored; importing an older profile with one says the setting isn't in this version and was left out (#376)
 - **M3D-67** Antenna LOS: a leg whose altitude hangs on unknown ground is drawn gray, not left out, and Layers says how much isn't known (#309)

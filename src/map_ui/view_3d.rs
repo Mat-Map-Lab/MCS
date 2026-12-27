@@ -1,6 +1,6 @@
 //! Where the 3D view is looked from (src/panels/map3d/Map3dPanel.tsx): around a point, behind the
 //! vehicle or out of it; and how the view around a point moves (orbit.ts): it eases to where it is
-//! sent, and a drag let go while moving turns on for a moment.
+//! sent, and a drag let go while moving turns on a very little.
 
 use super::icons::{self, Icon};
 use crate::settings::Key;
@@ -52,7 +52,7 @@ impl Seat {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Orbit => {
-                "Orbit: Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+                "Orbit: Drag: move · Right-drag or Shift-drag: turn · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
             }
             Self::Chase => "Chase: behind and above the vehicle",
             Self::Cockpit => "Cockpit: from the vehicle, looking ahead",
@@ -62,8 +62,10 @@ impl Seat {
 
 /// How fast the view eases to its goal, 1/s.
 const EASE: f64 = 14.0;
+/// The same while turned by a drag: close behind the mouse, so it stops with it.
+const DRAG_EASE: f64 = 40.0;
 /// Turning on after a drag: what is left of the speed after a second.
-const SPIN_LEFT: f64 = 0.02;
+const SPIN_LEFT: f64 = 1e-12;
 /// Slower than this (°/s) it stops.
 const SPIN_LEAST: f64 = 0.5;
 /// Held still this long before it is let go (s), a drag was no flick.
@@ -93,6 +95,8 @@ pub struct Mover {
     goal: Option<[f64; 3]>,
     /// °/s: bearing, tilt.
     spin: [f64; 2],
+    /// The goal's bearing and tilt are a drag's.
+    by_drag: bool,
     held: bool,
     idle: f64,
     glide: Option<Glide>,
@@ -108,6 +112,7 @@ impl Mover {
     /// Turned by this much, with no turning on.
     pub fn nudge(&mut self, o: &Orbit, bearing: f64, tilt: f64) {
         self.spin = [0.0; 2];
+        self.by_drag = false;
         let g = self.goal(o);
         g[0] += bearing;
         g[1] = (g[1] + tilt).clamp(MIN_TILT, MAX_TILT);
@@ -123,6 +128,7 @@ impl Mover {
         let by = [dx * DEG_PER_POINT, dy * DEG_PER_POINT];
         let was = self.spin;
         self.nudge(o, by[0], by[1]);
+        self.by_drag = true;
         let spin = |was: f64, by: f64| was * 0.5 + by / dt.max(0.008) * 0.5;
         self.spin = [spin(was[0], by[0]), spin(was[1], by[1])];
     }
@@ -191,21 +197,23 @@ impl Mover {
                 let by = self.spin.map(|s| s * dt);
                 let spin = self.spin.map(|s| s * SPIN_LEFT.powf(dt));
                 self.nudge(o, by[0], by[1]);
+                self.by_drag = true;
                 self.spin = spin;
             } else {
                 self.spin = [0.0; 2];
             }
         }
         if let Some(g) = self.goal {
-            let k = 1.0 - (-EASE * dt).exp();
+            let k = |ease: f64| 1.0 - (-ease * dt).exp();
+            let turned = k(if self.by_drag { DRAG_EASE } else { EASE });
             let (turn, tilt, nearer) = (wrap180(g[0] - o.bearing), g[1] - o.tilt, (g[2] / o.dist).ln());
             if turn.abs() < 0.01 && tilt.abs() < 0.01 && nearer.abs() < 1e-4 {
                 (o.bearing, o.tilt, o.dist) = (g[0].rem_euclid(360.0), g[1], g[2]);
                 self.goal = None;
             } else {
-                o.bearing = (o.bearing + turn * k).rem_euclid(360.0);
-                o.tilt += tilt * k;
-                o.dist *= (nearer * k).exp();
+                o.bearing = (o.bearing + turn * turned).rem_euclid(360.0);
+                o.tilt += tilt * turned;
+                o.dist *= (nearer * k(EASE)).exp();
             }
         }
         if vehicle.is_some() {
@@ -270,7 +278,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_flick_turns_on() {
+    fn only_a_flick_turns_on_and_not_far() {
         let turned = |wait: usize| {
             let (mut m, mut o) = (Mover::default(), orbit());
             for _ in 0..10 {
@@ -286,7 +294,7 @@ mod tests {
             wrap180(o.bearing - 350.0)
         };
         assert!((turned(30) - 30.0).abs() < 0.1);
-        assert!(turned(0) > 35.0);
+        assert!((32.0..40.0).contains(&turned(0)), "{}", turned(0));
     }
 
     #[test]

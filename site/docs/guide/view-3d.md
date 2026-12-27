@@ -16,8 +16,8 @@ remembers your choice.
 
 | To do this             | Do this                   |
 | ---------------------- | ------------------------- |
-| Turn and tilt          | Drag                      |
-| Move                   | Right-drag, or Shift-drag |
+| Move                   | Drag                      |
+| Turn and tilt          | Right-drag, or Shift-drag |
 | Zoom                   | Mouse wheel               |
 | Turn around a point    | Double-click it           |
 | Go back to the vehicle | Press the Home key        |

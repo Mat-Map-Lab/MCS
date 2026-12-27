@@ -252,7 +252,7 @@ mission at their altitudes. Press it again to go back; you stay at the same plac
 
 | Button      | View                                                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Orbit**   | Around the vehicle. Drag to turn, right-drag or Shift-drag to move, wheel to zoom, double-click to orbit that point. |
+| **Orbit**   | Around the vehicle. Drag to move, right-drag or Shift-drag to turn, wheel to zoom, double-click to orbit that point. |
 | **Chase**   | From behind and above the vehicle.                                                                                   |
 | **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                   |
 
