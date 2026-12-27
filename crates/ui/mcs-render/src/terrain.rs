@@ -192,12 +192,7 @@ impl Frame {
     /// The world point where the ground is seen at `px` (physical, from the view's center, y
     /// down). `height`: the terrain there, m AMSL. None: the sky.
     pub fn ground_at(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<[f64; 2]> {
-        /// Drawing coordinates; further is the sky.
-        const FAR: f64 = 400_000.0;
-        let back = cross(self.right, self.up);
-        let k = 2.0 / self.size_px[1] / f64::from(self.view_proj_focal());
-        let across = each(self.right, self.up, |right, up| right * px[0] * k - up * px[1] * k);
-        let dir = unit(each(across, back, |across, back| across - back));
+        let dir = self.ray(px);
         let at = |s: f64| {
             let p = each(self.eye, dir, |eye, dir| eye + dir * s);
             ([self.origin[0] + p[0] / self.meters, self.origin[1] - p[1] / self.meters], p[2])
@@ -210,7 +205,7 @@ impl Frame {
         if above(a) <= 0.0 {
             return None;
         }
-        while a < FAR {
+        while a < Self::FAR {
             let b = a + step;
             if above(b) <= 0.0 {
                 let (mut a, mut b) = (a, b);
@@ -225,6 +220,26 @@ impl Frame {
             a = b;
         }
         None
+    }
+
+    /// The world point `alt` m AMSL high that is seen at `px`, over whatever ground, also from
+    /// below. None: that height is never reached there.
+    pub fn level_at(&self, px: [f64; 2], alt: f64) -> Option<[f64; 2]> {
+        let dir = self.ray(px);
+        let s = (alt * self.exaggeration - self.z0 - self.eye[2]) / dir[2];
+        let p = each(self.eye, dir, |eye, dir| eye + dir * s);
+        (s > 0.0 && s < Self::FAR).then(|| [self.origin[0] + p[0] / self.meters, self.origin[1] - p[1] / self.meters])
+    }
+
+    /// Drawing coordinates; further is the sky.
+    const FAR: f64 = 400_000.0;
+
+    /// Which way `px` is seen from the eye.
+    fn ray(&self, px: [f64; 2]) -> [f64; 3] {
+        let back = cross(self.right, self.up);
+        let k = 2.0 / self.size_px[1] / f64::from(self.view_proj_focal());
+        let across = each(self.right, self.up, |right, up| right * px[0] * k - up * px[1] * k);
+        unit(each(across, back, |across, back| across - back))
     }
 }
 
@@ -751,6 +766,24 @@ mod tests {
             }
         }
         assert!(o.to_fit(&points[..1], [1600.0, 900.0]).1 > 100.0);
+    }
+
+    /// What is dragged at a height of its own stays under the mouse.
+    #[test]
+    fn a_point_at_a_height_is_found_where_it_is_seen() {
+        let f = Frame {
+            exaggeration: 3.0,
+            ..frame(&Orbit {
+                bearing: 30.0,
+                tilt: 60.0,
+                ..Orbit::from_2d(&Camera::at(41.0, -87.0, 14.0), 900.0)
+            })
+        };
+        for (px, alt) in [([0.0, 0.0], 0.0), ([300.0, 200.0], 150.0), ([-400.0, 100.0], -40.0)] {
+            let (seen, _) = f.project(f.local(f.level_at(px, alt).unwrap(), alt)).unwrap();
+            assert!((seen[0] - px[0]).hypot(seen[1] - px[1]) < 0.01, "{px:?} {seen:?}");
+        }
+        assert!(f.level_at([0.0, -100_000.0], 0.0).is_none(), "the sky");
     }
 
     fn frame(o: &Orbit) -> Frame {

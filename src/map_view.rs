@@ -14,7 +14,7 @@ use crate::dock::{Pane, Panel, Screen};
 use crate::globe::{self, CAP};
 use crate::gpu::{TileInstance, Tiles, ViewGpu};
 use crate::log_map::LogLayers;
-use crate::map_edit::{MissionLayer, Space, View};
+use crate::map_edit::{Above, MissionLayer, Space, View};
 use crate::map_ui::loops::Feed;
 use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
 use crate::map_ui::relief::{self, Relief};
@@ -1024,7 +1024,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
-            lifts: false,
+            raised: None,
         };
         self.menus(w, response, plan, &space, cx);
         // The measuring tool first, then the vehicles, then the mission.
@@ -1103,7 +1103,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
-            lifts: false,
+            raised: None,
         };
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -1254,11 +1254,20 @@ impl MapView {
                 let at = frame.ground_at([f64::from(d.x), f64::from(d.y)], |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
                 Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
             };
+            let raised = |p: Pos2, above: Above| {
+                let d = (p - rect.center()) * ppp as f32;
+                let px = [f64::from(d.x), f64::from(d.y)];
+                let at = match above {
+                    Above::Sea(alt) => frame.level_at(px, alt),
+                    Above::Ground(h) => frame.ground_at(px, |w| f64::from(heights.ground(w).unwrap_or(0.0)) + h),
+                }?;
+                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+            };
             let space = Space {
                 rect,
                 screen: &screen,
                 ground: &ground,
-                lifts: true,
+                raised: Some(&raised),
             };
             self.menus(w, response, plan, &space, cx);
             measuring = self.over.measure.input(ui, response, ground);
@@ -1326,7 +1335,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &|_| None,
-            lifts: true,
+            raised: None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
         let mut hidden = self.keys.three_d.hidden.get();
