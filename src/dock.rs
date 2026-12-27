@@ -18,6 +18,7 @@ pub use crate::registry::Panel;
 use crate::screens::Entry;
 use crate::tiling;
 use crate::window::Window;
+use crate::window_drag::{Drag, WindowId};
 pub use mcs_pages::screen::{Place, Screen};
 
 /// Goes up when saved layouts no longer fit; an older one is replaced by the default.
@@ -222,6 +223,14 @@ pub struct Dock {
     /// Maps opened since they were last drawn, and the one each was opened beside.
     pub opened: Vec<(MapId, Option<MapId>)>,
     pub(crate) popouts: Vec<Popout>,
+    /// This window was just kept on top: newer ones go above it again.
+    pub(crate) pinned: Option<u64>,
+    /// The windows in the order they last had the focus.
+    pub(crate) focused: Vec<WindowId>,
+    /// Where the main window's inside is on the desktop, in pixels.
+    pub(crate) inside: Option<egui::Rect>,
+    /// Dragged from one window over another.
+    pub(crate) carried: Option<Drag>,
     pub(crate) tabs: bool,
     /// Not to be drawn now: laying it out broke ([`crate::guard`]).
     pub(crate) rests: Option<Screen>,
@@ -281,6 +290,10 @@ impl Dock {
             window: Window::default(),
             opened: Vec::new(),
             popouts: Vec::new(),
+            pinned: None,
+            focused: Vec::new(),
+            inside: None,
+            carried: None,
             tabs: true,
             rests: None,
             broke: None,

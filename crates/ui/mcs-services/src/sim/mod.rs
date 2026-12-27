@@ -22,6 +22,7 @@ use field::{Number, Position};
 use mcs_pages::messages::Inbox;
 use mcs_platform::DESKTOP;
 use mcs_ui::coords::{self, Format};
+use mcs_ui::fit;
 use mcs_ui::theme::{self, Theme};
 use mcs_ui::units::{self, Quantity};
 use options::{CHANNELS, SITES, SPEEDS, SimOptions, VEHICLES, realflight_host, valid_port, with_realflight};
@@ -65,6 +66,9 @@ impl Drop for Sim {
         self.runner.close();
     }
 }
+
+/// How wide the options are in a window of their own.
+const FITS: f32 = 360.0;
 
 impl Sim {
     pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, ctx: &egui::Context) -> Self {
@@ -169,9 +173,10 @@ impl Sim {
             // Start and Stop stay in view while the options above them scroll.
             let footer = if progress.is_some() { 82.0 } else { 50.0 };
             let room = (ui.available_height() - footer).max(40.0);
-            egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(room).show(ui, |ui| {
+            let shown = egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(room).show(ui, |ui| {
                 ui.add_enabled_ui(!busy, |ui| self.options(ui, t, o));
             });
+            fit::tell(ui, vec2(FITS, shown.content_size.y) - vec2(shown.inner_rect.width(), room), 0);
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;

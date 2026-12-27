@@ -66,7 +66,7 @@ same test checks it. The app's UI moves there in steps (RFC #323).
 Cargo.toml              the `mcs` app package, the workspace (crates/) and the shipped profiles
 src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
-  screens.rs, dock.rs, tiling.rs, popout.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
+  screens.rs, dock.rs, tiling.rs, popout.rs, window_drag.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   connection.rs, telemetry.rs   connecting, watching the Hub
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files

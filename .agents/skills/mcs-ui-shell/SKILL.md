@@ -29,6 +29,10 @@ Adding a panel: `mcs-ui`.
   made from.
 - A popped-out group stays in its screen's layout, hidden, so its place is kept; a saved layout has
   it there. Windows of all screens are drawn whichever screen shows.
+- A window has MCS's own title bar (`src/popout_bar.rs`), and a tab bar only for two panels or more. A panel
+  with a size of its own tells it (`mcs_ui::fit`) and its window is made to fit.
+- Dragging between windows: `src/window_drag.rs`. The window the button went down in gets the pointer
+  everywhere; the one under it shades the place and takes the panels.
 - What a tab bar is asked for is an `Act`, carried out after it is drawn: never change a tree while
   egui_tiles draws it.
 - Where a dragged tab lands is chosen in `src/tile_drop.rs`, not by egui_tiles, which also makes tabs
@@ -47,5 +51,5 @@ Adding a panel: `mcs-ui`.
 - Benchmarks use `Dock::map_only`; trial runs their own file (`drive-mcs`).
 
 ## Tests
-`cargo test -p mcs --lib -- tile_drop tiling dock screens popout registry`: they loop over the registry, so a new
+`cargo test -p mcs --lib -- tile_drop tiling dock screens popout registry window`: they loop over the registry, so a new
 panel is covered for adding, copying and closing.

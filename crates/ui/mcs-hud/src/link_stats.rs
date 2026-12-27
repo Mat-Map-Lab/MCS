@@ -9,6 +9,7 @@ use mcs_vehicle::link_stats::{LinkSecond, LinkStatsSnapshot, RadioLevels};
 
 use crate::plots::{line_color, nice_ticks};
 use mcs_platform::settings::Key;
+use mcs_ui::fit;
 use mcs_ui::theme::{self, Theme};
 
 const EVERY: Duration = Duration::from_secs(1);
@@ -317,7 +318,8 @@ impl LinkStats {
         } else if !self.shown.closed && self.shown.rx_packets > 0 {
             self.read = None;
         }
-        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+        let compact = kept.compact;
+        let shown = egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = if kept.compact { 6.0 } else { 8.0 };
             if self.health_bar(ui, kept) {
                 // The counting shown: one that a new link replaced meanwhile isn't cleared.
@@ -333,6 +335,14 @@ impl LinkStats {
                 self.senders(ui);
             }
         });
+        // Wide enough for two columns, three with a radio's.
+        let width = match (compact, self.shown.radio.is_some()) {
+            (true, _) => 380.0,
+            (false, false) => 460.0,
+            (false, true) => 540.0,
+        };
+        let short = vec2(width, shown.content_size.y) - shown.inner_rect.size();
+        fit::tell(ui, short, u8::from(compact));
     }
 
     /// The link's health in a word, the layout switch and Reset (clicked: true).

@@ -52,7 +52,6 @@ impl Maps {
     /// Before a frame: closed maps go, one just opened starts as the one it was opened beside.
     pub fn begin(&mut self, ctx: &egui::Context, dock: &mut Dock) {
         self.world.begin(ctx);
-        self.views.retain(|id, _| dock.holds_on(id.0, &id.1));
         for (new, beside) in std::mem::take(&mut dock.opened) {
             let Some(from) = beside.filter(|b| self.views.contains_key(b)) else {
                 continue;
@@ -63,6 +62,8 @@ impl Maps {
             }
             self.views.insert(new, map);
         }
+        // Not before: one dragged to another screen's window is closed on its own.
+        self.views.retain(|id, _| dock.holds_on(id.0, &id.1));
         self.drawn.clear();
     }
 

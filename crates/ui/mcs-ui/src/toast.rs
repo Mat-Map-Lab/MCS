@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use egui::{Color32, Context, Id};
+use egui::{Color32, Context, Id, ViewportId};
 
 use crate::theme;
 
@@ -78,8 +78,28 @@ pub fn texts(ctx: &Context) -> Vec<String> {
     all.into_iter().map(|t| t.text).collect()
 }
 
-/// Draw them (the app, last). Pointing at one keeps it, a click closes it.
+/// The window the user works in, or worked in last: the one with the focus.
+fn window(ctx: &Context) -> ViewportId {
+    let id = Id::unique("toasts window");
+    let (here, focused, there) = ctx.input(|i| {
+        let there: Vec<ViewportId> = i.raw.viewports.keys().copied().collect();
+        (i.raw.viewport_id, i.viewport().focused == Some(true), there)
+    });
+    if focused {
+        ctx.data_mut(|d| d.insert_temp(id, here));
+        return here;
+    }
+    // One closed since hands back to the main window.
+    let last = ctx.data(|d| d.get_temp(id)).filter(|w| there.contains(w));
+    last.unwrap_or(ViewportId::ROOT)
+}
+
+/// Draw them (each window, last), in the window the user works in. Pointing at one keeps it, a click
+/// closes it.
 pub fn ui(ctx: &Context) {
+    if window(ctx) != ctx.viewport_id() {
+        return;
+    }
     let mut all: Vec<Toast> = ctx.data(|d| d.get_temp(id())).unwrap_or_default();
     if all.is_empty() {
         return;
@@ -122,4 +142,41 @@ pub fn ui(ctx: &Context) {
         *kept = all;
         kept.extend(new);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The window each frame says it is shown in, as frames of the main one (0) and a panel's (1).
+    #[test]
+    fn shows_in_the_window_the_user_works_in() {
+        let ctx = Context::default();
+        let panel = ViewportId::from_hash_of("panel");
+        let frame = |here: ViewportId, focused: Option<ViewportId>, open: &[ViewportId]| {
+            let mut input = egui::RawInput {
+                viewport_id: here,
+                ..Default::default()
+            };
+            input.viewports = open
+                .iter()
+                .map(|id| {
+                    let info = egui::ViewportInfo {
+                        focused: Some(focused == Some(*id)),
+                        ..Default::default()
+                    };
+                    (*id, info)
+                })
+                .collect();
+            let mut shown = ViewportId::ROOT;
+            ctx.run_ui(input, |ui| shown = window(ui.ctx())).textures_delta.clear();
+            shown
+        };
+        let (main, both) = (ViewportId::ROOT, [ViewportId::ROOT, panel]);
+        assert_eq!(frame(main, None, &both), main, "before any has the focus");
+        assert_eq!(frame(panel, Some(panel), &both), panel);
+        assert_eq!(frame(main, Some(panel), &both), panel);
+        assert_eq!(frame(main, None, &both), panel, "another program has the focus: the last one");
+        assert_eq!(frame(main, None, &[main]), main, "it was closed");
+    }
 }

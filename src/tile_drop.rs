@@ -9,11 +9,20 @@ use crate::dock::{Pane, Place};
 use crate::tiling::{Behavior, panes, stretch};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Drop {
+pub enum Drop {
     /// At this place in a group of tabs, or in a row or column.
     Into(TileId, usize),
     /// Halve a tile's place with it: the second half, or the first.
     Beside(TileId, LinearDir, bool),
+}
+
+impl Drop {
+    /// The tile it is a place of.
+    pub fn host(self) -> TileId {
+        match self {
+            Self::Into(id, _) | Self::Beside(id, ..) => id,
+        }
+    }
 }
 
 /// How wide the shaded line between two tiles is, and between two tabs.
@@ -24,7 +33,10 @@ const TAB_LINE: f32 = 6.0;
 pub fn show<F: FnMut(&mut Ui, &Place)>(tree: &mut Tree<Pane>, b: &mut Behavior<'_, F>, ui: &mut Ui) {
     let dragged = tree.dragged_id(ui);
     let bar = b.tab_bar_height(ui.style());
+    b.carried = b.carried.or(dragged);
+    // Over another window it is that one's (`crate::window_drag`).
     let to = dragged
+        .filter(|_| !b.away)
         .zip(ui.input(|i| i.pointer.interact_pos()))
         .and_then(|(d, at)| target(tree, ui, bar, d, at));
     let released = dragged.is_some() && ui.input(|i| i.pointer.any_released());
@@ -41,15 +53,28 @@ pub fn show<F: FnMut(&mut Ui, &Place)>(tree: &mut Tree<Pane>, b: &mut Behavior<'
         b.moved = true;
         return;
     }
-    let (Drop::Into(parent, _) | Drop::Beside(parent, ..)) = to;
+    shade_place(tree, ui, tile, to, shade);
+}
+
+/// Something dragged here from another window: where it would land.
+pub fn guest(tree: &Tree<Pane>, ui: &Ui, bar: f32, at: Pos2) -> Option<Drop> {
+    // No tile of this tree.
+    let tile = TileId::from_u64(u64::MAX);
+    let (to, shade) = target(tree, ui, bar, tile, at)?;
+    shade_place(tree, ui, tile, to, shade);
+    Some(to)
+}
+
+fn shade_place(tree: &Tree<Pane>, ui: &Ui, tile: TileId, to: Drop, shade: Rect) {
     let id = ui.scope_id().with((tile, "drop"));
     let glide = |i: u8, v: f32| ui.ctx().animate_value_with_time(id.with(i), v, 0.1);
     let shade = Rect::from_min_max(
         pos2(glide(0, shade.min.x), glide(1, shade.min.y)),
         pos2(glide(2, shade.max.x), glide(3, shade.max.y)),
     );
-    let (line, fill) = (b.drag_preview_stroke(ui.visuals()), b.drag_preview_color(ui.visuals()));
-    if let Some(r) = tree.tiles.rect(parent) {
+    let accent = crate::theme::of(ui.ctx()).accent;
+    let (line, fill) = (egui::Stroke::new(1.0, accent), accent.gamma_multiply(0.3));
+    if let Some(r) = tree.tiles.rect(to.host()) {
         ui.painter().rect_stroke(r, 1.0, line, egui::StrokeKind::Inside);
     }
     ui.painter().rect(shade, 1.0, fill, line, egui::StrokeKind::Inside);
@@ -131,7 +156,7 @@ fn slots(children: &[TileId], dragged: TileId, dir: LinearDir, wide: f32, rect: 
     out
 }
 
-fn drop_at(tree: &mut Tree<Pane>, tile: TileId, to: Drop) {
+pub fn drop_at(tree: &mut Tree<Pane>, tile: TileId, to: Drop) {
     match to {
         Drop::Into(parent, at) => tree.move_tile_to_container(tile, parent, at, false),
         Drop::Beside(host, dir, after) => {
@@ -208,7 +233,7 @@ pub fn no_split_tabs(tree: &mut Tree<Pane>) {
     }
 }
 
-fn is_in(tree: &Tree<Pane>, tile: TileId, of: TileId) -> bool {
+pub fn is_in(tree: &Tree<Pane>, tile: TileId, of: TileId) -> bool {
     std::iter::successors(Some(tile), |t| tree.tiles.parent_of(*t)).any(|t| t == of)
 }
 
