@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { commitStamp } from "./commit-stamp.mjs";
 import { wasmBindgenVersion } from "./wasm-bindgen-version.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -57,16 +58,10 @@ try {
 if (found !== wanted) fail(`needs wasm-bindgen ${wanted}${found && `, not ${found}`}: cargo install --locked wasm-bindgen-cli@${wanted}`);
 
 if (!has("--no-build")) {
-  let commit = process.env.MCS_COMMIT;
-  try {
-    commit ??= output("git", ["rev-parse", "HEAD"]).trim();
-  } catch {
-    // not a git checkout: "commit unknown"
-  }
   run("cargo", ["build", "-p", "mcs", "--bin", "mcs", "--locked", "--target", "wasm32-unknown-unknown", ...(has("--dev") ? [] : ["--profile", "dist"])], {
     // MCS_WEB_PAGE is for the program that serves the page: the page itself holds none.
     // With debug info the program is 1 GB, and wasm-bindgen takes 16 GB of memory for it.
-    env: { ...process.env, MCS_WEB_PAGE: "", ...(commit && { MCS_COMMIT: commit }), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }), ...(has("--names") && { CARGO_PROFILE_DIST_STRIP: "debuginfo" }) },
+    env: { ...process.env, MCS_WEB_PAGE: "", ...commitStamp(ROOT), ...(has("--dev") && { CARGO_PROFILE_DEV_DEBUG: "0" }), ...(has("--names") && { CARGO_PROFILE_DIST_STRIP: "debuginfo" }) },
   });
 }
 const built = path.join(meta.target_directory, "wasm32-unknown-unknown", has("--dev") ? "debug" : "dist", "mcs.wasm");

@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 105 open, 14 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 103 open, 16 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -22,7 +22,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | SHELL-47 | different | Pop-outs have the ▾ window menu, with "Return to MCS" and the panels to add. React had taken it out (#217). | `src/tiling.rs:276`; `src/tiling.rs:176` |
 | SHELL-49 | missing | Link Stats and Simulator open at 75 % like the rest, not fitted to their content, and Link Stats isn't refitted on Full / Compact. Nothing keeps the window on its monitor either. | `src/popout.rs:115` |
 | SHELL-56 | different | The menu opens right under ⚙, over the lock button. | `src/top_bar.rs:67`; `src/top_bar.rs:416` |
-| SHELL-58 | missing | About MCS has no links to the bundled simulator's ArduPilot commit or to the release with the Cygwin source, nor the pointer to sitl\NOTICE.txt. It was how MCS pointed to the source of the GPL programs it ships. | `src/about.rs:30` |
 | SHELL-61 | partial | The menus don't close when the window loses focus (Alt+Tab); only the text fields' Cut / Copy / Paste menu does. egui's popups close on Escape, a press outside or when not drawn. | `src/edit_menu.rs:137`; `src/map_ui/mod.rs:87` |
 | SHELL-62 | partial | ↓ / ↑ and Enter work (egui's own), Home / End don't. With the focus on some other control than the menu's owner, ↓ / ↑ don't enter the menu. | `src/tiling.rs:389` |
 | SHELL-63 | partial | Escape isn't kept to the menu (egui only looks at the key), so the page's own Escape action can run too, and nothing puts the focus back where it was. | `src/tiling.rs:389` |
@@ -199,7 +198,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| PKG-15 | partial | Nightlies are built as described, but About has no source link: the "Bundled simulators" row (ArduPilot commits, Cygwin source on this version's or the nightly release, where the licenses are) is missing in Rust. React: ../react/src/shell/AboutDialog.tsx. The commit's date and "+ local changes" are gone too. The comment in nightly.yml still names src/about.rs for it; sitl\NOTICE.txt still has the links | `src/about.rs:35` |
 
 ## Look, speed, robustness
 
@@ -227,6 +225,8 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - LOGIC-3: Fixed: with MIS-33; after its write the plan counts as saved, unless it was changed since it was sent.
 - TERR-4: Fixed: the pitch limits are read by name on connect, and mark a leg.
 - TERR-24: Fixed: with TERR-4.
+- PKG-15: Fixed: About links to the source of the bundled simulators (ArduPilot commits, Cygwin on this version's or the nightly release), and shows the commit's date and local changes.
+- SHELL-58: Fixed: with PKG-15.
 
 ## Decided
 

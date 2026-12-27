@@ -231,6 +231,7 @@ struct App {
     hud: Hud,
     actions: Actions,
     services: Services,
+    about: about::About,
     debug: debug::Debug,
     review: review::LogPanels,
     log_map: log_map::LogMap,
@@ -418,6 +419,7 @@ impl App {
             vibe: health::Vibe::default(),
             hud: Hud::new(services::logic::hud_texts),
             actions: Actions::default(),
+            about: about::About::default(),
             debug: debug::Debug::default(),
             review,
             log_map: log_map::LogMap::default(),
@@ -1186,7 +1188,7 @@ impl eframe::App for App {
             s.mission.toast(&ctx);
             toast::ui(&ctx);
         });
-        self.part(&ctx, Part::About, |_| about::ui(&ctx));
+        self.part(&ctx, Part::About, |s| s.about.ui(&ctx));
         self.part(&ctx, Part::Report, |s| s.report(&ctx));
         self.part(&ctx, Part::EditMenu, |_| edit_menu::ui(&ctx));
         self.part(&ctx, Part::NetQuestion, |_| net_ui::ask(&ctx));

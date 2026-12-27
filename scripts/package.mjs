@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { commitStamp } from "./commit-stamp.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PACKAGING = path.join(ROOT, "packaging");
@@ -63,15 +64,8 @@ if (!args.includes("--no-build")) {
     run(process.execPath, ["scripts/build-web.mjs", "remote"]);
     page = path.join(meta.target_directory, "web", "remote-br");
   }
-  // The commit the About dialog shows.
-  let commit = process.env.MCS_COMMIT;
-  try {
-    commit ??= output("git", ["rev-parse", "HEAD"]).trim();
-  } catch {
-    // not a git checkout: "commit unknown"
-  }
   run("cargo", ["build", "--profile", "dist", "--locked", "--bin", "mcs", ...(target ? ["--target", target] : [])], {
-    env: { ...process.env, MCS_WEB_PAGE: page, ...(commit && { MCS_COMMIT: commit }) },
+    env: { ...process.env, MCS_WEB_PAGE: page, ...commitStamp(ROOT) },
   });
 }
 if (!fs.existsSync(built)) fail(`${built} isn't built`);
