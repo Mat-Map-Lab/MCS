@@ -17,7 +17,7 @@ use crate::map_world::Track;
 use crate::markers::{Marker, MarkerSet};
 use crate::mission::analysis::Analysis;
 use crate::mission::draw::lists::Lists;
-use crate::mission::draw::{PLAN, PlanLayer, Sight, VEHICLE};
+use crate::mission::draw::{EXCLUSION, INCLUSION, PLAN, PlanLayer, Sight, VEHICLE};
 use crate::mission::geo::{LatLon, along_line, destination, distance_m};
 use crate::mission::holds::Homes;
 use crate::mission::jumps::leg_points;
@@ -190,6 +190,8 @@ struct Grip {
 /// A `+`, and the ends of the line it is on.
 struct Plus {
     hit: Hit,
+    /// Of a fence polygon to stay out of.
+    keep_out: bool,
     world: [f64; 2],
     alt: f64,
     ends: [([f64; 2], f64); 2],
@@ -327,8 +329,10 @@ pub struct MissionLayer {
     set: MarkerSet,
     /// What `set` was made for.
     drawn: Option<u64>,
-    /// The `+` near the pointer.
-    near: Vec<(Hit, Pos2)>,
+    /// The `+` near the pointer, each with `Plus::keep_out`.
+    near: Vec<(Hit, Pos2, bool)>,
+    /// The one of them right under it.
+    pointed: Option<Hit>,
 }
 
 fn hash(of: impl Hash) -> u64 {
@@ -504,6 +508,7 @@ impl MissionLayer {
             let Some((middle, _)) = along_line(&line, 0.5) else { continue };
             self.plusses.push(Plus {
                 hit: Hit::Plus(row),
+                keep_out: false,
                 world: world(middle.0, middle.1),
                 alt: (from.alt + to.alt) / 2.0,
                 ends: [(from.world, from.alt), (to.world, to.alt)],
@@ -513,12 +518,13 @@ impl MissionLayer {
 
     /// The `+` of the fence polygons' and the selected survey's edges.
     fn edge_plusses(&mut self, plan: &Plan, ground: &dyn Fn(LatLon) -> f64) {
-        let mut edge = |hit: Hit, a: LatLon, b: LatLon| {
+        let mut edge = |hit: Hit, keep_out: bool, a: LatLon, b: LatLon| {
             let b = (b.0, crate::mission::geo::unwrap_lon(a.1, b.1));
             let middle = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
             let end = |p: LatLon| (world(p.0, p.1), ground(p));
             self.plusses.push(Plus {
                 hit,
+                keep_out,
                 world: world(middle.0, middle.1),
                 alt: ground(middle),
                 ends: [end(a), end(b)],
@@ -532,7 +538,7 @@ impl MissionLayer {
                 for (k, (a, b)) in part.iter().zip(next).enumerate().filter(|(_, (a, _))| a.poly.is_some()) {
                     // Closed only once it is an area.
                     if k + 1 < part.len() || k >= 2 {
-                        edge(Hit::FencePlus(start + k), a.at(), b.at());
+                        edge(Hit::FencePlus(start + k), !plan::is_inclusion(a.item.command), a.at(), b.at());
                     }
                 }
                 start += part.len();
@@ -544,7 +550,7 @@ impl MissionLayer {
             let closed = v.line.is_none() && p.len() >= 3;
             for (i, (a, b)) in p.iter().zip(p.iter().cycle().skip(1)).enumerate() {
                 if i + 1 < p.len() || closed {
-                    edge(Hit::SurveyPlus(v.id, i), *a, *b);
+                    edge(Hit::SurveyPlus(v.id, i), false, *a, *b);
                 }
             }
         }
@@ -571,7 +577,7 @@ impl MissionLayer {
             };
             let [a, b] = p.ends.map(|(w, z)| (space.screen)(w, z));
             if a.zip(b).is_some_and(|(a, b)| a.distance(b) >= PLUS_LEG) {
-                self.near.push((p.hit, m));
+                self.near.push((p.hit, m, p.keep_out));
             }
         }
     }
@@ -592,7 +598,8 @@ impl MissionLayer {
             return None;
         }
         let grip = self.grips.iter().rev().find(|g| !g.made && g.screen.is_some_and(|p| near(g.hit, p)));
-        grip.map(|g| g.hit).or_else(|| self.near.iter().find(|(h, p)| near(*h, *p)).map(|(h, _)| *h))
+        grip.map(|g| g.hit)
+            .or_else(|| self.near.iter().find(|(h, p, _)| near(*h, *p)).map(|(h, ..)| *h))
     }
 
     /// The pointer is on something of the plan that can be dragged.
@@ -616,6 +623,7 @@ impl MissionLayer {
         self.plusses_near(pointer.or(response.interact_pointer_pos()), space);
         let hovered = pointer.filter(|_| self.drag.is_none());
         let hit = hovered.and_then(|p| self.hit(p));
+        self.pointed = hit.filter(|h| h.is_plus());
         let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
         let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
         // With another tool a leg is only in its way.
@@ -1113,14 +1121,21 @@ impl MissionLayer {
     pub fn over(&self, painter: &Painter, s: &Shown<'_>, space: &Space<'_>, ground: impl Fn(LatLon) -> f64) {
         self.layers.iter().for_each(|l| l.over(painter, space.screen));
         if self.drag.is_none() {
-            for (hit, p) in &self.near {
+            for (hit, p, keep_out) in &self.near {
                 let color = match hit {
                     Hit::SurveyPlus(..) => theme::of(painter.ctx()).survey,
-                    Hit::FencePlus(_) => Color32::from_rgb(0x3d, 0xdc, 0x84),
+                    Hit::FencePlus(_) if *keep_out => EXCLUSION,
+                    Hit::FencePlus(_) => INCLUSION,
                     _ => PLAN,
                 };
-                painter.circle(*p, 9.0, MARKER.gamma_multiply(0.75), Stroke::new(1.5, color));
-                let bar = Stroke::new(1.5, color);
+                let pointed = self.pointed == Some(*hit);
+                let (fill, sign) = if pointed {
+                    (color, Color32::BLACK)
+                } else {
+                    (MARKER.gamma_multiply(0.75), color)
+                };
+                painter.circle(*p, 9.0, fill, Stroke::new(1.5, color));
+                let bar = Stroke::new(1.5, sign);
                 painter.line_segment([*p - vec2(4.0, 0.0), *p + vec2(4.0, 0.0)], bar);
                 painter.line_segment([*p - vec2(0.0, 4.0), *p + vec2(0.0, 4.0)], bar);
             }
@@ -1259,6 +1274,21 @@ fn inside(line: &[Pos2], p: Pos2) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The + on a fence polygon's edges are red where the polygon is one to stay out of.
+    #[test]
+    fn the_plusses_know_which_fence_they_are_of() {
+        let mut plan = Plan::default();
+        for (poly, inclusion) in [(1, true), (2, false)] {
+            for (lat, lon) in [(41.0, -87.0), (41.0, -87.1), (41.1, -87.1)] {
+                plan.add_vertex(lat, lon, poly, inclusion, None, None);
+            }
+        }
+        let mut layer = MissionLayer::default();
+        layer.edge_plusses(&plan, &|_| 0.0);
+        let keep_out: Vec<bool> = layer.plusses.iter().map(|p| p.keep_out).collect();
+        assert_eq!(keep_out, [false, false, false, true, true, true]);
+    }
 
     /// The corner a drag put in is undone while it is held: the drag ends, and moves no other one.
     #[test]

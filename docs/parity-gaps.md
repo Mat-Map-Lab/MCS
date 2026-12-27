@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 102 open, 17 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 101 open, 18 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -127,7 +127,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| FENCE-5 | partial | The ⊕ is green on exclusion polygons too, and there is no filled hover. React: red on exclusion ones, filled when pointed at (react/src/panels/map/fenceOverlay.ts:206, react/src/styles.css:2356-2367) | `src/map_edit.rs:860` |
 
 ## Vehicle setup
 
@@ -227,6 +226,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - PKG-15: Fixed: About links to the source of the bundled simulators (ArduPilot commits, Cygwin on this version's or the nightly release), and shows the commit's date and local changes.
 - SHELL-58: Fixed: with PKG-15.
 - SURV-8: Fixed: past 150 waypoints the outline, corners, path and the editor's figures follow the drag; the mission is made again when it is let go.
+- FENCE-5: Fixed: the + of an exclusion polygon's edges is red, and every + (legs and survey edges too) is filled when pointed at.
 
 ## Decided
 

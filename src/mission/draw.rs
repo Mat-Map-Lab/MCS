@@ -67,8 +67,8 @@ const FLOWN_OFF_M: f64 = 0.2;
 /// The expected path: map data, the same in every theme.
 pub const EXPECTED: Color32 = rgb(0xd933bf);
 const LOCK: Color32 = rgb(0xc084fc);
-const INCLUSION: Color32 = rgb(0x3ddc84);
-const EXCLUSION: Color32 = rgb(0xff453a);
+pub(crate) const INCLUSION: Color32 = rgb(0x3ddc84);
+pub(crate) const EXCLUSION: Color32 = rgb(0xff453a);
 /// How much wider a line's dark outline is than the line.
 const CASING: f32 = 3.0;
 
