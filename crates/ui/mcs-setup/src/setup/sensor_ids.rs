@@ -2,6 +2,7 @@
 //! (src/vehicle/sensorIds.ts).
 
 /// By device type (AP_Compass_Backend.h).
+use mcs_ui::tr;
 const COMPASSES: [(u8, &str); 25] = [
     (0x01, "HMC5883 (old)"),
     (0x02, "LSM303D"),
@@ -43,14 +44,14 @@ pub fn describe_compass(id: u32) -> String {
         1 => return format!("{} on I2C bus {bus}, address 0x{address:02X}", chip()),
         2 => "SPI",
         // A DroneCAN compass's device type is its sensor number on the node, not a chip.
-        3 if device == 0 => return format!("DroneCAN node {address}"),
+        3 if device == 0 => return tr!("DroneCAN node {node}", node = address),
         3 => return format!("DroneCAN node {address}, sensor {device}"),
         4 => return "SITL (simulated)".into(),
         5 => "MSP",
         6 => "Serial",
         _ => "QSPI",
     };
-    format!("{} on {name} bus {bus}", chip())
+    tr!("{chip} on {bus} bus {busNumber}", chip = chip(), bus = name, busNumber = bus)
 }
 
 #[cfg(test)]

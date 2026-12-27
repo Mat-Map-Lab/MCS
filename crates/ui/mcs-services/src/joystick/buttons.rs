@@ -6,6 +6,7 @@
 //!
 //! Plain logic: the thread that runs it is in engine.rs.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -35,7 +36,7 @@ fn quick_modes(fw: Firmware) -> &'static [&'static str] {
 pub fn items(controls: &[LogicControl]) -> Vec<(String, String)> {
     let one = |id: &str, label: &str| (id.to_string(), label.to_string());
     let mut all = vec![one("arm", "Arm / Disarm"), one("safety", "Safety switch"), one("reboot", "Reboot Vehicle")];
-    all.extend((0..QUICK_SLOTS).map(|i| (format!("mode:quick:{i}"), format!("Quick mode {}", i + 1))));
+    all.extend((0..QUICK_SLOTS).map(|i| (format!("mode:quick:{i}"), tr!("Quick mode {n}", n = i + 1))));
     all.extend([
         one("wpPrev", "Execute Previous WP"),
         one("wpNext", "Execute Next WP"),
@@ -130,9 +131,9 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
             None => Some(mode),
         };
         let fw = v.firmware;
-        let name = name.ok_or_else(|| format!("{fw:?} has no such mode"))?;
+        let name = name.ok_or_else(|| tr!("{firmware} has no such mode", firmware = format!("{:?}", fw)))?;
         let m = modes::modes(fw).iter().find(|m| m.name.eq_ignore_ascii_case(name));
-        let m = m.ok_or_else(|| format!("{fw:?} has no {name} mode"))?;
+        let m = m.ok_or_else(|| tr!("{firmware} has no {name} mode", firmware = format!("{:?}", fw), name))?;
         return Ok(if m.name == "RTL" {
             styled("rtl", action("RTL", "RTL?", How::Now, Run::Rtl))
         } else {
@@ -195,7 +196,7 @@ fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) 
     };
     let (to, id) = to.and_then(|w| Some((w, command(w)?))).ok_or(end)?;
     let name = mission_commands::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into());
-    let what = format!("Set current to {} - {name}", to - first + 1);
+    let what = tr!("Set current to {n} - {command}", n = to - first + 1, command = name);
     Ok(if item == "restartMission" {
         action("Restart Mission", "Restart from 1?", How::Now, Run::SetCurrent(to))
     } else {
@@ -229,7 +230,10 @@ pub struct Presses {
 }
 
 pub fn disarmed_only(label: &str) -> String {
-    format!("{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)")
+    tr!(
+        "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)",
+        label
+    )
 }
 
 impl Presses {
@@ -251,10 +255,15 @@ impl Presses {
                     return Step::Run(a);
                 }
                 self.waiting.insert(key, (item.into(), now + DOUBLE));
-                Step::Tell(format!("{} Press {name} again", a.question))
+                Step::Tell(tr!("{confirmLabel} Press {name} again", confirmLabel = a.question, name))
             }
             How::Hold(d) => {
-                let text = format!("{} Keep holding {name} for {:.1} s", a.question, d.as_secs_f32());
+                let text = tr!(
+                    "{confirmLabel} Keep holding {name} for {seconds} s",
+                    confirmLabel = a.question,
+                    name,
+                    seconds = format!("{:.1}", d.as_secs_f32())
+                );
                 self.holding.insert(key, Hold { until: now + d, action: a });
                 Step::Tell(text)
             }
@@ -263,7 +272,7 @@ impl Presses {
 
     pub fn release(&mut self, key: &Key, name: &str) -> Step {
         match self.holding.remove(key) {
-            Some(_) => Step::Tell(format!("{name} let go: cancelled")),
+            Some(_) => Step::Tell(tr!("{name} let go: cancelled", name)),
             None => Step::Nothing,
         }
     }

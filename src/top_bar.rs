@@ -6,6 +6,7 @@ use eframe::egui::{
     self, Align, Align2, Button, Color32, FontId, Id, Layout, Popup, PopupCloseBehavior, Rect, RichText, ScrollArea, Sense, SetOpenCommand, Stroke, TextEdit,
     Ui, pos2, vec2,
 };
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -156,7 +157,7 @@ impl App {
                 let at = Rect::from_min_size(pos2(left, rect.top()), vec2(18.0, rect.height()));
                 if more {
                     let b = Button::new(RichText::new(arrow).size(18.0)).fill(t.topbar_top).corner_radius(0.0);
-                    if ui.put(at, b).on_hover_text("More screens").clicked() {
+                    if ui.put(at, b).on_hover_text(tr!("More screens")).clicked() {
                         let to = (was + by * (rect.width() * 0.8).max(80.0)).clamp(0.0, end);
                         ui.data_mut(|d| d.insert_temp(go, to));
                         ui.ctx().request_repaint();
@@ -170,7 +171,7 @@ impl App {
             // Two clicks for RESET SCREENS.
             let config = menu::MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
             let (r, _) = MenuButton::from_button(small("▾")).config(config).ui(ui, |ui| {
-                heading(ui, t, "Screens");
+                heading(ui, t, tr!("Screens"));
                 ScrollArea::vertical().max_height(ui.ctx().content_rect().height() * 0.7).show(ui, |ui| {
                     for s in &shown {
                         let text = format!("{}  {}", self.dock.entry(*s).map_or("", |e| &e.icon), self.dock.label(*s));
@@ -185,14 +186,14 @@ impl App {
                     self.reset_screens_button(ui, t);
                 }
             });
-            r.on_hover_text("All screens");
+            r.on_hover_text(tr!("All screens"));
         }
         if locked {
             return;
         }
         ui.add_space(4.0);
         let (r, _) = MenuButton::from_button(small("+")).ui(ui, |ui| add_menu(ui, t, &mut self.dock));
-        r.on_hover_text("Add a screen");
+        r.on_hover_text(tr!("Add a screen"));
         if reset_beside {
             ui.add_space(8.0);
             self.reset_screens_button(ui, t);
@@ -293,7 +294,7 @@ impl App {
         let Some(mut e) = self.dock.entry(s).cloned() else { return };
         let label = e.label.clone();
         if s.is_tiled() {
-            heading(ui, t, "Name");
+            heading(ui, t, tr!("Name"));
             // Typed here: a name can be empty meanwhile.
             let id = Id::unique(("screen-name", s));
             let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| label.clone());
@@ -317,7 +318,7 @@ impl App {
             if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 ui.close();
             }
-            heading(ui, t, "Icon");
+            heading(ui, t, tr!("Icon"));
             egui::Grid::new("icons").spacing(vec2(4.0, 4.0)).show(ui, |ui| {
                 for (i, icon) in ICONS.into_iter().enumerate() {
                     let b = Button::new(RichText::new(icon).size(16.0)).min_size(vec2(34.0, 28.0)).selected(e.icon == icon);
@@ -333,12 +334,12 @@ impl App {
                 *now = e.clone();
             }
             ui.separator();
-            if ui.button("Duplicate").clicked() {
+            if ui.button(tr!("Duplicate")).clicked() {
                 add(ui, &mut self.dock, Start::CopyOf(s));
             }
         } else {
             ui.label(RichText::new(format!("{label} 🔒")).strong());
-            ui.label(muted("A built-in page: it can't be renamed, changed or deleted yet."));
+            ui.label(muted(tr!("A built-in page: it can't be renamed, changed or deleted yet.")));
         }
         if !e.is_built_in() {
             let delete = Confirm {
@@ -358,7 +359,7 @@ impl App {
         }
         if s.is_tiled() {
             let hint = "Put this screen's panels back in their default places";
-            if ui.button(format!("Reset {label} layout")).on_hover_text(hint).clicked() {
+            if ui.button(tr!("Reset {screenName} layout", screenName = label)).on_hover_text(hint).clicked() {
                 self.dock.reset_layout(s);
                 self.failed.clear();
                 self.guards.layouts_reset();
@@ -366,12 +367,12 @@ impl App {
             }
         }
         ui.separator();
-        let hide = ui.add_enabled(self.dock.can_hide(), Button::new(format!("Hide {label}")));
-        if hide.on_hover_text("Take it off the top menu; + shows it again").clicked() {
+        let hide = ui.add_enabled(self.dock.can_hide(), Button::new(tr!("Hide {shownName}", shownName = label)));
+        if hide.on_hover_text(tr!("Take it off the top menu; + shows it again")).clicked() {
             self.dock.hide(s, true);
             ui.close();
         }
-        ui.label(muted("Built-in: can be hidden, not deleted."));
+        ui.label(muted(tr!("Built-in: can be hidden, not deleted.")));
     }
 
     fn vehicle_select(&mut self, ui: &mut Ui) {
@@ -418,7 +419,7 @@ impl App {
             let muted = |s: String| RichText::new(s).size(11.0).color(t.text_muted);
             let u = units::of(ui.ctx());
             let now = [units::Quantity::Speed, units::Quantity::Alt, units::Quantity::Dist].map(|q| u.label(q)).join(" · ");
-            if ui.add(Button::new("Units…").right_text(muted(now))).on_hover_text("SETTINGS › General").clicked() {
+            if ui.add(Button::new(tr!("Units…")).right_text(muted(now))).on_hover_text(tr!("SETTINGS › General")).clicked() {
                 self.dock.screen = Screen::Settings;
                 self.settings.open("settings");
                 ui.close();
@@ -427,7 +428,7 @@ impl App {
             if self.dock.locked {
                 ui.label(muted("Screens are locked (🔒): unlock to reset layouts.".into()));
             } else {
-                if s.is_tiled() && !matches!(s, Screen::User(_)) && ui.button(format!("Reset {} layout", self.dock.label(s))).clicked() {
+                if s.is_tiled() && !matches!(s, Screen::User(_)) && ui.button(tr!("Reset {screenName} layout", screenName = self.dock.label(s))).clicked() {
                     self.dock.reset_layout(s);
                     self.failed.clear();
                 self.guards.layouts_reset();
@@ -457,16 +458,16 @@ impl App {
                 crate::DEBUG_BAR.set(&on);
             }
             let hint = "A bug report with MCS's version and recent log, for GitHub";
-            if ui.button("Report an issue…").on_hover_text(hint).clicked() {
+            if ui.button(tr!("Report an issue…")).on_hover_text(hint).clicked() {
                 self.debug.report.open(ui.ctx());
                 ui.close();
             }
-            if ui.button("About MCS…").clicked() {
+            if ui.button(tr!("About MCS…")).clicked() {
                 about::open(ui.ctx());
                 ui.close();
             }
         });
-        r.on_hover_text("Settings");
+        r.on_hover_text(tr!("Settings"));
     }
 
     /// The vehicle's firmware and board after MCS's own version, as Mission Planner has them.
@@ -503,7 +504,7 @@ fn vehicle_ident(v: Option<&VehicleState>) -> Option<String> {
     let firmware = parts.join(" ");
     match &v.board {
         Some(b) if firmware.is_empty() => Some(format!("Firmware on {b}")),
-        Some(b) => Some(format!("{firmware} on {b}")),
+        Some(b) => Some(tr!("{shown} on {board}", shown = firmware, board = b)),
         None => Some(firmware).filter(|f| !f.is_empty()),
     }
 }
@@ -592,9 +593,9 @@ fn add(ui: &mut Ui, dock: &mut Dock, start: Start) {
 }
 
 fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
-    heading(ui, t, "New screen");
+    heading(ui, t, tr!("New screen"));
     let now = dock.screen;
-    if now.is_tiled() && ui.button(format!("Copy of {}", dock.label(now))).clicked() {
+    if now.is_tiled() && ui.button(tr!("Copy of {currentName}", currentName = dock.label(now))).clicked() {
         add(ui, dock, Start::CopyOf(now));
     }
     for s in Screen::all().filter(|s| s.is_tiled()) {
@@ -602,7 +603,7 @@ fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
             add(ui, dock, Start::From(s));
         }
     }
-    if ui.button("Empty").clicked() {
+    if ui.button(tr!("new screen template" => "Empty")).clicked() {
         add(ui, dock, Start::Empty);
     }
     let hidden: Vec<(Screen, String)> = dock
@@ -615,7 +616,7 @@ fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
         return;
     }
     ui.separator();
-    heading(ui, t, "Hidden screens");
+    heading(ui, t, tr!("Hidden screens"));
     for (s, text) in hidden {
         if ui.button(text).clicked() {
             dock.hide(s, false);

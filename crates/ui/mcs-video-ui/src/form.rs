@@ -1,6 +1,7 @@
 //! The editor of a video stream (src/panels/video/SourceForm.tsx), in the Video panel and on
 //! SETTINGS > Video streams. Nothing is saved until its button is pressed.
 
+use mcs_ui::tr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -62,7 +63,7 @@ impl Form {
             }
         };
         let hint = self.draft.source_name();
-        enter |= field(ui, "Name", &mut self.draft.name, &hint, false);
+        enter |= field(ui, tr!("Name"), &mut self.draft.name, &hint, false);
         ui.add_space(10.0);
         let mut done = None;
         ui.horizontal(|ui| {
@@ -73,7 +74,7 @@ impl Form {
                 kept.save(self.draft.clone());
                 done = Some(Done::Saved(self.draft.id.clone()));
             }
-            if cancel && ui.button("Cancel").clicked() {
+            if cancel && ui.button(tr!("Cancel")).clicked() {
                 done = Some(Done::Canceled);
             }
             if kept.get(&self.draft.id).is_some() {
@@ -114,8 +115,8 @@ impl Form {
         let mut enter;
         let (username, password) = if d.kind == Kind::Rtsp {
             let r = &mut d.rtsp;
-            enter = field(ui, "Address", &mut r.url, "rtsp://192.168.144.25:8554/main.264", false);
-            label(ui, "Transport");
+            enter = field(ui, tr!("Address"), &mut r.url, "rtsp://192.168.144.25:8554/main.264", false);
+            label(ui, tr!("Transport"));
             let name = |t| if t == RtspTransport::Tcp { "TCP" } else { "UDP" };
             wide_list(ui, "transport", name(r.transport), |ui| {
                 for t in [RtspTransport::Tcp, RtspTransport::Udp] {
@@ -125,8 +126,8 @@ impl Form {
             (&mut r.username, &mut r.password)
         } else {
             let w = &mut d.web;
-            enter = field(ui, "Address", &mut w.url, "http://192.168.1.10:8888/camera/index.m3u8", false);
-            label(ui, "Kind of stream");
+            enter = field(ui, tr!("Address"), &mut w.url, "http://192.168.1.10:8888/camera/index.m3u8", false);
+            label(ui, tr!("Kind of stream"));
             const FIND_OUT: &str = "Find out from the address";
             let now = WEB.iter().find(|(k, _)| Some(*k) == w.stream).map_or(FIND_OUT, |(_, name)| name);
             wide_list(ui, "web", now, |ui| {
@@ -139,8 +140,8 @@ impl Form {
         };
         ui.columns(2, |c| {
             let [left, right] = c else { return };
-            enter |= field(left, "User name (if needed)", username, "", false);
-            enter |= field(right, "Password", password, "", true);
+            enter |= field(left, tr!("User name (if needed)"), username, "", false);
+            enter |= field(right, tr!("Password"), password, "", true);
         });
         enter
     }
@@ -148,7 +149,7 @@ impl Form {
     fn port(&mut self, ui: &mut egui::Ui) -> bool {
         let port = &mut self.draft.udp.port;
         let mut text = if *port == 0 { String::new() } else { port.to_string() };
-        let enter = field(ui, "Port", &mut text, "", false);
+        let enter = field(ui, tr!("Port"), &mut text, "", false);
         // What can't be a port isn't taken: the field keeps what it had.
         if text.is_empty() {
             *port = 0;
@@ -157,7 +158,7 @@ impl Form {
         }
         muted(
             ui,
-            "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address.",
+            tr!("MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."),
         );
         enter
     }
@@ -181,12 +182,12 @@ impl Form {
         let devices = self.devices.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let known = devices.as_deref().unwrap_or_default();
         let d = &mut self.draft;
-        label(ui, "Device");
+        label(ui, tr!("Device"));
         let there = known.iter().any(|(id, name)| is_device(&d.device, id, name));
         let now = match () {
             () if d.device.id.is_empty() => "Choose a device".into(),
             () if there || devices.is_none() => d.device.label.clone(),
-            () => format!("{} (not connected)", d.device.label),
+            () => tr!("{label} (not connected)", label = d.device.label),
         };
         wide_list(ui, "device", &now, |ui| {
             for (id, name) in known {
@@ -196,7 +197,7 @@ impl Form {
             }
         });
         if devices.is_some_and(|d| d.is_empty()) {
-            muted(ui, "No capture device found. Plug one in: it is listed as soon as this computer knows it.");
+            muted(ui, tr!("No capture device found. Plug one in: it is listed as soon as this computer knows it."));
         }
     }
 }
@@ -254,7 +255,12 @@ impl Page {
 
 fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
     let t = theme::of(ui.ctx());
-    ui.label(RichText::new("Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab).").color(t.text_muted));
+    ui.label(
+        RichText::new(tr!(
+            "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+        ))
+        .color(t.text_muted),
+    );
     ui.add_space(6.0);
     if !kept.0.is_empty() {
         let edited = form.as_ref().map(|f| f.draft.id.clone());
@@ -269,7 +275,7 @@ fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
                 ui.label(text(s.shown_name()));
                 ui.label(text(s.kind.label().into()));
                 ui.label(text(s.source_name()));
-                if ui.button("Edit").clicked() {
+                if ui.button(tr!("Edit")).clicked() {
                     *form = Some(Form::new(s.clone()));
                 }
                 ui.end_row();
@@ -284,7 +290,7 @@ fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
             }
         }
         None => {
-            if ui.button("Add a stream").clicked() {
+            if ui.button(tr!("Add a stream")).clicked() {
                 *form = Some(Form::new(Stream::new()));
             }
         }

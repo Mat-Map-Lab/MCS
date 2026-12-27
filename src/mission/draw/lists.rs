@@ -4,6 +4,7 @@
 
 use eframe::egui::{self, Color32, Stroke, pos2, vec2};
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use super::{PLAN, VEHICLE};
@@ -218,11 +219,11 @@ impl Legend {
             ui.spacing_mut().item_spacing.y = 2.0;
             if self.vehicle {
                 let hint = "The mission, geofence and rally points as read from the selected vehicle";
-                row(ui, VEHICLE, false, "On vehicle", hint);
+                row(ui, VEHICLE, false, tr!("On vehicle"), hint);
             }
             if self.plan {
                 let hint = "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle";
-                row(ui, PLAN, self.both, "Mission", hint);
+                row(ui, PLAN, self.both, tr!("Mission"), hint);
             }
             if let Some(note) = self.note {
                 ui.label(egui::RichText::new(note).size(12.0).color(t.text_muted));

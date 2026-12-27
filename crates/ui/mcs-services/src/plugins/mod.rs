@@ -14,6 +14,7 @@ pub mod service;
 mod tests;
 mod view_ui;
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -167,7 +168,7 @@ impl Plugins {
         ui.label(RichText::new("PLUGINS").font(theme::bold(11.0)).color(t.text_muted));
         let wide = vec2(ui.available_width(), 26.0);
         let hint = "A plugin you add is turned on: only add programs you trust";
-        let add = ui.add_enabled(!self.picking.busy(), Button::new("Add plugin folder…").min_size(wide));
+        let add = ui.add_enabled(!self.picking.busy(), Button::new(tr!("Add plugin folder…")).min_size(wide));
         if add.on_hover_text(hint).clicked() {
             self.picking.start(ui.ctx(), "plugin folder", || {
                 Ok(mcs_platform::FileDialog::new()
@@ -187,11 +188,11 @@ impl Plugins {
                 }
             }
             if loaded && plugins.is_empty() {
-                widgets::small(ui, "No plugins yet.");
+                widgets::small(ui, tr!("No plugins yet."));
             }
         });
-        let refresh = ui.add(Button::new("Refresh").min_size(wide));
-        if refresh.on_hover_text("Read every plugin's mcs-plugin.json again").clicked() {
+        let refresh = ui.add(Button::new(tr!("Refresh")).min_size(wide));
+        if refresh.on_hover_text(tr!("Read every plugin's mcs-plugin.json again")).clicked() {
             self.act(|_| Ok(()));
         }
     }
@@ -204,7 +205,7 @@ impl Plugins {
                 ui.label(RichText::new(&m.version).color(t.text_muted));
             }
             let mut on = p.enabled;
-            let b = ui.checkbox(&mut on, "Turned on");
+            let b = ui.checkbox(&mut on, tr!("Turned on"));
             if b.on_hover_text("A plugin that is off can't run").clicked() {
                 let dir = p.dir.clone();
                 self.act(move |h| {
@@ -215,7 +216,7 @@ impl Plugins {
                 });
             }
             let hint = "Take it off the list (its folder stays as it is)";
-            if !p.installed && ui.button("Remove from list").on_hover_text(hint).clicked() {
+            if !p.installed && ui.button(tr!("Remove from list")).on_hover_text(hint).clicked() {
                 let dir = p.dir.clone();
                 self.act(move |h| {
                     h.close_in(&dir);
@@ -239,7 +240,7 @@ impl Plugins {
             ui.horizontal(|ui| self.open_buttons(ui, t, host, p, m));
         }
         if !m.params.is_empty() {
-            section(ui, "Settings");
+            section(ui, tr!("Settings"));
             match self.editor.ui(ui, &p.dir, &m.params, &p.values) {
                 Some(Ok(values)) => {
                     let dir = p.dir.clone();
@@ -262,7 +263,7 @@ impl Plugins {
 
     /// What it asks for, each granted by the user; it is refused the rest.
     fn permissions(&mut self, ui: &mut Ui, p: &PluginInfo, asked: &[PluginPermission]) {
-        section(ui, "Permissions");
+        section(ui, tr!("Permissions"));
         small_wrapped(ui, "What it asks for. Its service is refused what isn't ticked; a change stops its service.");
         for &perm in asked {
             let (label, hint) = permission(perm);
@@ -323,7 +324,7 @@ impl Plugins {
             let id = id.to_string();
             self.act(move |h| service::start(h, &id));
         }
-        if ui.add_enabled(running, Button::new("Stop")).clicked() {
+        if ui.add_enabled(running, Button::new(tr!("Stop"))).clicked() {
             let id = id.to_string();
             self.act(move |h| {
                 service::stop(h, &id);
@@ -342,7 +343,7 @@ impl Plugins {
     fn service(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Service").font(theme::bold(14.0)));
+            ui.label(RichText::new(tr!("a plugin's background service" => "Service")).font(theme::bold(14.0)));
             self.service_buttons(ui, t, host, p, id);
         });
         let hint = "Started a few seconds after MCS opens, while the plugin is turned on";
@@ -363,11 +364,11 @@ impl Plugins {
     fn run_buttons(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         let run = lock(&host.runs).get(id).cloned().unwrap_or_default();
         let can = p.enabled && p.error.is_none() && !run.running;
-        if ui.add_enabled(can, Button::new("Run now")).clicked() {
+        if ui.add_enabled(can, Button::new(tr!("Run now"))).clicked() {
             let id = id.to_string();
             self.act(move |h| run::start(h, &id));
         }
-        if ui.add_enabled(run.running, Button::new("Cancel")).clicked() {
+        if ui.add_enabled(run.running, Button::new(tr!("Cancel"))).clicked() {
             run::cancel(host, id);
         }
         status(ui, t, &run.status, run.failed);
@@ -391,7 +392,7 @@ impl Plugins {
             log.auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 if run.log.is_empty() {
-                    widgets::muted(ui, "The last run's output shows here.");
+                    widgets::muted(ui, tr!("The last run's output shows here."));
                 }
                 for l in run.log.iter() {
                     log_line(ui, t, l);
@@ -495,10 +496,18 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
             ui.add(Label::new(text).wrap());
         });
     };
-    row(ui, "Folder", mono(if p.installed { format!("{} (installed)", p.dir) } else { p.dir.clone() }));
-    row(ui, "Program", mono(p.exe.clone().unwrap_or_else(|| m.exe.clone())));
+    row(
+        ui,
+        tr!("Folder"),
+        mono(if p.installed { tr!("{dir} (installed)", dir = p.dir) } else { p.dir.clone() }),
+    );
+    row(ui, tr!("Program"), mono(p.exe.clone().unwrap_or_else(|| m.exe.clone())));
     let gets: Vec<_> = m.inputs.iter().map(|i| input(*i)).collect();
-    row(ui, "Gets", if gets.is_empty() { "nothing from MCS".into() } else { gets.join("; ").into() });
+    row(
+        ui,
+        tr!("Gets"),
+        if gets.is_empty() { "nothing from MCS".into() } else { gets.join("; ").into() },
+    );
     let shown = match &m.ui {
         Some(PluginUi::Panel {}) => "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)",
         Some(PluginUi::Window {}) => "a window of its own, outside MCS",
@@ -509,7 +518,7 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
     let limit = format!("{} s", m.timeout_s);
     row(
         ui,
-        "Time limit",
+        tr!("Time limit"),
         if m.service.is_some() {
             format!("{limit} a run (its service has none)")
         } else {

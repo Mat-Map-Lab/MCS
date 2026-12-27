@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, FontId, Grid, TextFormat, Ui, vec2};
 use mcs_mission::kml::Shape;
+use mcs_ui::tr;
 
 use super::elements_ui::shapes;
 use super::runway_ui::step;
@@ -85,18 +86,18 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
     let Some(o) = plan.overlay(id).cloned() else { return };
     let mut new = o.clone();
     Grid::new("overlay").num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| {
-        ui.weak("Name");
+        ui.weak(tr!("Name"));
         if let Some(name) = name_cell(ui, id, &o.name, 200.0) {
             new.name = name;
         }
         ui.end_row();
-        ui.weak("Color");
+        ui.weak(tr!("Color"));
         ui.scope(|ui| color_cell(ui, &mut new.color, "Line color"));
         ui.end_row();
-        ui.weak("Contents");
+        ui.weak(tr!("Contents"));
         ui.label(describe(&o.shapes));
         ui.end_row();
-        ui.weak("File");
+        ui.weak(tr!("File"));
         let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
         ui.label(name).on_hover_text(&o.file);
         ui.end_row();
@@ -109,8 +110,8 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
     ui.horizontal(|ui| {
         // No points would show the whole mission.
         let points = shape_points(&o.shapes);
-        let zoom = ui.add_enabled(!points.is_empty(), egui::Button::new("Zoom"));
-        if zoom.on_hover_text("Zoom the maps to this overlay").clicked() {
+        let zoom = ui.add_enabled(!points.is_empty(), egui::Button::new(tr!("button: zoom the maps to it" => "Zoom")));
+        if zoom.on_hover_text(tr!("Zoom the maps to this overlay")).clicked() {
             plan.fit = Some(points);
         }
         let from = overlay_areas(std::slice::from_ref(&o));

@@ -1,6 +1,7 @@
 //! SETTINGS > Confirmations (src/layout/ConfirmationsEditor.tsx): how each risky button asks, with
 //! a sample of it to try. The Actions tab's page shows its own rows of it.
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::text::LayoutJob;
@@ -26,7 +27,7 @@ const ONLY_ARMED: &str = "Ask only while armed: checked, the button asks only wh
 pub fn page(ui: &mut Ui) {
     frame(ui, "confirmations", |ui| {
         let hint = "Every MCS button back to its default (your own buttons and switches keep theirs)";
-        if ui.button("All to defaults").on_hover_text(hint).clicked() {
+        if ui.button(tr!("All to defaults")).on_hover_text(hint).clicked() {
             STYLES.reset();
         }
         intro(
@@ -178,7 +179,7 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
         let sends = c.actions.iter().chain(&c.off_actions).any(|a| catalog::action(a.kind).vehicle);
         let row = Row {
             id: &c.id,
-            label: &if is_button { name.into() } else { format!("{name} (switch)") },
+            label: &if is_button { name.into() } else { tr!("{name} (switch)", name) },
             hint: if sends {
                 "Asks only when it sends something to the vehicle"
             } else {
@@ -275,10 +276,10 @@ impl Row<'_> {
                         ui.selectable_value(&mut s.hold_ms, ms, secs(ms));
                     }
                 });
-                r.response.on_hover_text("How long to hold");
+                r.response.on_hover_text(tr!("How long to hold"));
             }
             Mode::None => {
-                ui.label(RichText::new("No safety check").font(theme::semibold(small.size)).color(t.warn));
+                ui.label(RichText::new(tr!("No safety check")).font(theme::semibold(small.size)).color(t.warn));
             }
             _ => {}
         });
@@ -295,7 +296,7 @@ impl Row<'_> {
         cell((5, at[5]), &mut |ui| c.sample(ui, t, before));
         let same = before.same(c.def);
         cell((6, at[6]), &mut |ui| {
-            let hint = format!("Back to the default: {}", c.def.mode.label());
+            let hint = tr!("Back to the default: {defaultMode}", defaultMode = c.def.mode.label());
             if ui.add_enabled(!same, Button::new("Default")).on_hover_text(hint).clicked() {
                 s = c.def;
             }

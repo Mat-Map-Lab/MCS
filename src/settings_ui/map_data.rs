@@ -1,6 +1,7 @@
 //! SETTINGS > General > Map and terrain data (src/system/SystemSettings.tsx DataFolderSection,
 //! TerrainSourceSetting.tsx, TerrainMemorySetting.tsx, TerrainRadiusSetting.tsx).
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
@@ -50,7 +51,7 @@ fn sub(ui: &mut Ui, title: &str) {
 
 impl MapData {
     pub fn ui(&mut self, ui: &mut Ui) {
-        section(ui, "Map and terrain data", |ui| {
+        section(ui, tr!("Map and terrain data"), |ui| {
             // A page has no data folder and reads one terrain, in small tiles.
             if !platform::DESKTOP {
                 return radius(ui);
@@ -105,7 +106,7 @@ impl MapData {
                 let r = ui.add(
                     TextEdit::singleline(&mut text)
                         .desired_width(480.0)
-                        .hint_text("Folder that holds gmapcache and srtm"),
+                        .hint_text(tr!("Folder that holds gmapcache and srtm")),
                 );
                 if r.changed() {
                     self.draft = Some(text.clone());
@@ -117,7 +118,7 @@ impl MapData {
                         self.choose(ui, &f);
                     }
                 }
-                if ui.add_enabled(self.picking.is_none(), Button::new("Browse…")).clicked() {
+                if ui.add_enabled(self.picking.is_none(), Button::new(tr!("Browse…"))).clicked() {
                     let at = f.chosen().or_else(|| info.as_ref().map(|i| i.default_dir.clone()));
                     self.picking = Some(away(ui.ctx(), move || {
                         let d = crate::platform::FileDialog::new();
@@ -128,7 +129,7 @@ impl MapData {
         });
         ui.add_space(4.0);
         let Some(info) = info else {
-            note(ui, "Checking the folder…");
+            note(ui, tr!("Checking the folder…"));
             return;
         };
         for (ok, text) in data_dir::report(&info, &f, layer_name) {
@@ -158,14 +159,21 @@ fn terrain(ui: &mut Ui) {
             s.dataset = d;
         }
     }
-    note(ui, &format!("Where {} has no data, use {} for:", name(s.dataset), name(s.dataset.other())));
+    note(
+        ui,
+        &tr!(
+            "Where {chosen} has no data, use {other} for:",
+            chosen = name(s.dataset),
+            other = name(s.dataset.other())
+        ),
+    );
     ui.add_space(4.0);
     let f = &mut s.fill_gaps;
-    check(ui, &mut f.maps, "Maps", "The Ground readout under the mouse and the 3D view");
-    check(ui, &mut f.mission, "Mission checks", "Ground heights for the mission, home altitude");
+    check(ui, &mut f.maps, tr!("Maps"), "The Ground readout under the mouse and the 3D view");
+    check(ui, &mut f.mission, tr!("Mission checks"), "Ground heights for the mission, home altitude");
     let vehicle = "Heights sent to the autopilot's terrain database (terrain following)";
-    check(ui, &mut f.vehicle, "Vehicle terrain data", vehicle);
-    check(ui, &mut f.sitl, "Simulator home", "The ground height the simulator starts at");
+    check(ui, &mut f.vehicle, tr!("Vehicle terrain data"), vehicle);
+    check(ui, &mut f.sitl, tr!("Simulator home"), tr!("The ground height the simulator starts at"));
     if s != old {
         TERRAIN.set(&s);
         data_dir::change_terrain(ui.ctx());
@@ -175,7 +183,7 @@ fn terrain(ui: &mut Ui) {
 fn memory(ui: &mut Ui) {
     sub(ui, "Terrain memory");
     let now = MEMORY.get();
-    let name = |mb| if mb == DEFAULT_MB { format!("{mb} MB (default)") } else { format!("{mb} MB") };
+    let name = |mb| if mb == DEFAULT_MB { tr!("{mb} MB (default)", mb) } else { format!("{mb} MB") };
     let about = "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise \
                  it if missions or flights cross many squares.";
     let control = |ui: &mut Ui| {
@@ -191,7 +199,7 @@ fn memory(ui: &mut Ui) {
                 }
             });
     };
-    row(ui, "SRTM squares kept in memory", about, control, "");
+    row(ui, tr!("SRTM squares kept in memory"), about, control, "");
 }
 
 /// The radius is tens of km: in the long unit beside the chosen distance unit.
@@ -209,11 +217,10 @@ fn radius(ui: &mut Ui) {
     sub(ui, "3D terrain radius");
     note(
         ui,
-        &format!(
-            "How far around the vehicle (or home) the 3D views show terrain, from {} to {}; beyond it the ground is flat. A larger radius reads and, while \
-             Online, downloads more terrain, and takes longer to fill in.",
-            shown(MIN_RADIUS_3D_M),
-            shown(MAX_RADIUS_3D_M)
+        &tr!(
+            "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in.",
+            min = shown(MIN_RADIUS_3D_M),
+            max = shown(MAX_RADIUS_3D_M)
         ),
     );
     let control = |ui: &mut Ui| {
@@ -223,11 +230,11 @@ fn radius(ui: &mut Ui) {
             // Whole 100 m, as in the app.
             RADIUS_3D.set(&(r * m / 100.0).round().mul_add(100.0, 0.0).clamp(MIN_RADIUS_3D_M, MAX_RADIUS_3D_M));
         }
-        let b = Button::new(format!("Default ({})", shown(RADIUS_3D_M)));
+        let b = Button::new(tr!("Default ({fallback})", fallback = shown(RADIUS_3D_M)));
         let b = ui.add_enabled(data_dir::radius_3d() != RADIUS_3D_M, b);
-        if b.on_hover_text("Back to the default radius").clicked() {
+        if b.on_hover_text(tr!("Back to the default radius")).clicked() {
             RADIUS_3D.reset();
         }
     };
-    row(ui, "3D Flight Map", "The 3D view of every Map tab (its 3D button)", control, "");
+    row(ui, tr!("3D Flight Map"), tr!("The 3D view of every Map tab (its 3D button)"), control, "");
 }

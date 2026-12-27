@@ -1,6 +1,7 @@
 //! The Actions tab's grids (src/panels/actions/actionsGrid.ts): columns × rows and the tiles in
 //! them, a preset for each vehicle type that wants one.
 
+use mcs_ui::tr;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -156,24 +157,24 @@ impl Default for Grid {
             ..cell(Mode, n % 4, 8 + n / 4, 1)
         };
         let mut tiles = vec![
-            heading(0, 1, "Arming", None),
+            heading(0, 1, tr!("Actions tab button group" => "Arming"), None),
             cell(Reboot, 1, 0, 1),
             cell(Arm, 0, 1, 1),
             cell(Force, 1, 1, 1),
             cell(ArmedState, 2, 1, 1),
             cell(Safety, 3, 1, 1),
             cell(DoAction, 0, 2, 4),
-            heading(3, 4, "Mission", Some(Info::Mission)),
+            heading(3, 4, tr!("Actions tab button group" => "Mission"), Some(Info::Mission)),
             cell(WpPick, 0, 4, 2),
             cell(RestartMission, 2, 4, 1),
             cell(WpPrev, 0, 5, 2),
             cell(WpNext, 2, 5, 2),
-            heading(6, 4, "Flight mode", Some(Info::Mode)),
+            heading(6, 4, tr!("Actions tab button group" => "Flight mode"), Some(Info::Mode)),
             cell(ModeSelect, 0, 7, 2),
         ];
         tiles.extend((0..7).map(quick));
         tiles.extend([
-            heading(10, 4, "Speed, altitude & loiter radius", None),
+            heading(10, 4, tr!("Speed, altitude & loiter radius"), None),
             cell(Speed, 0, 11, 4),
             cell(Altitude, 0, 12, 4),
             cell(Loiter, 0, 13, 4),
@@ -507,7 +508,9 @@ impl Settings {
             return None;
         }
         let taken = |n: &String| self.presets.main_name == *n || self.presets.presets.iter().any(|p| p.name == *n);
-        let name = (self.presets.presets.len() + 2..).map(|n| format!("Preset {n}")).find(|n| !taken(n))?;
+        let name = (self.presets.presets.len() + 2..)
+            .map(|n| tr!("an Actions tab preset" => "Preset {n}", n))
+            .find(|n| !taken(n))?;
         let new = format!("p{}", new_key());
         let grid = Grid {
             locked: false,

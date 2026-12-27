@@ -2,6 +2,7 @@
 //! and the Layers panel.
 
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
+use mcs_ui::tr;
 
 use super::MapCx;
 use super::layers::{self, Swatch, section};
@@ -304,7 +305,7 @@ impl MapView {
             let hint = if can {
                 s.hint().to_owned()
             } else {
-                format!("{} (needs a vehicle's position)", s.hint())
+                tr!("{title} (needs a vehicle's position)", title = s.hint())
             };
             if ui.add_enabled_ui(can, |ui| view(ui, s.icon(), s.name(), seat == s, &hint)).inner && vehicle {
                 self.set_seat(s);
@@ -377,7 +378,7 @@ impl MapView {
             self.terrain_section(ui, &mut hidden);
         }
         if !three_d || !self.keys.three_d.elevation() {
-            section(ui, "Base map");
+            section(ui, tr!("Base map"));
             self.type_menu(ui, offer, |ui, name, control| layers::field(ui, name, |ui| control(ui)));
         }
         match &self.log {
@@ -413,7 +414,7 @@ impl MapView {
     fn terrain_section(&self, ui: &mut Ui, hidden: &mut Vec<String>) {
         let Some(t) = &self.three_d else { return };
         let keys = &self.keys.three_d;
-        section(ui, "Terrain");
+        section(ui, tr!("Terrain"));
         layers::field(ui, "Ground", |ui| {
             let mut map = !keys.elevation();
             let name = |map: bool| if map { "Map" } else { "Elevation colors" }.to_owned();
@@ -422,7 +423,7 @@ impl MapView {
                 keys.ground.set(&if map { "map" } else { "elevation" }.into());
             }
         });
-        layers::field(ui, "Exaggeration", |ui| {
+        layers::field(ui, tr!("Exaggeration"), |ui| {
             let mut now = keys.exaggeration.get();
             let hint = "How much taller the terrain is drawn than it is";
             if layers::choose(ui, "exaggeration", &mut now, &layers::EXAGGERATIONS, |x| format!("{x}×"), hint) {
@@ -431,12 +432,12 @@ impl MapView {
         });
         layers::GRID.ui(ui, hidden);
         let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
-        let label = step.map_or("Contours".into(), |s| format!("Contours ({s})"));
+        let label = step.map_or("Contours".into(), |s| tr!("Contours ({contourStep})", contourStep = s));
         layers::CONTOURS.ui_as(ui, hidden, &label);
     }
 
     fn layers_3d(&mut self, ui: &mut Ui, mode: MissionKind, hidden: &mut Vec<String>) {
-        section(ui, "On this map");
+        section(ui, tr!("On this map"));
         let mut waypoints = self.keys.three_d.waypoints.get();
         if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {
             self.keys.three_d.waypoints.set(&waypoints);

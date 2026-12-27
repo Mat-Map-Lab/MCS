@@ -1,6 +1,7 @@
 //! VEHICLE > Full Parameter Tree, and the Parameters panel (src/vehicle/FullParamTree.tsx): the
 //! prefixes at the left, the parameters of the chosen one at the right. Edits wait for Write.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -120,7 +121,7 @@ pub fn write_button(ui: &mut Ui, params: &Params, p: &View, hint: &str) {
     let t = theme::of(ui.ctx());
     let text = match p.pending.len() {
         0 => "⇪ Write Params".to_string(),
-        n => format!("⇪ Write Params ({n})"),
+        n => tr!("⇪ Write Params ({pendingCount})", pendingCount = n),
     };
     let watches = mcs_vehicle::page_link::only_watches();
     let hint = if watches { mcs_pages::WATCHES } else { hint };
@@ -188,34 +189,47 @@ impl ParamTree {
         let busy = p.writing.is_some();
         ui.spacing_mut().interact_size.y = 26.0;
         if p.loading.is_some() {
-            let b = Button::new("Cancel").min_size(vec2(126.0, 26.0));
+            let b = Button::new(tr!("Cancel")).min_size(vec2(126.0, 26.0));
             if ui.add(b).on_hover_text("Stop reading; the parameters shown stay as they are").clicked() {
                 params.cancel_reading();
             }
         } else {
             let hint = match &p.picked {
-                Some((_, name)) => format!("Read all parameters from {name} (picked in the vehicle list, top right)"),
+                Some((_, name)) => tr!(
+                    "Read all parameters from {pickedName} (picked in the vehicle list, top right)",
+                    pickedName = name
+                ),
                 None => "Read all parameters from the vehicle".into(),
             };
-            let b = theme::colored("⟳ Refresh Params", t.danger_dim, t.danger).min_size(vec2(126.0, 26.0));
+            let b = theme::colored(tr!("⟳ Refresh Params"), t.danger_dim, t.danger).min_size(vec2(126.0, 26.0));
             if ui.add_enabled(p.can_read() && !busy, b).on_hover_text(hint).clicked() {
                 params.ask_refresh();
             }
         }
         write_button(ui, params, p, "Write the highlighted changes to the vehicle");
         let button = |ui: &mut Ui, on: bool, name: &str, hint: &str| ui.add_enabled(on, Button::new(name).min_size(size)).on_hover_text(hint).clicked();
-        if button(ui, !p.pending.is_empty() && !busy, "Discard", "Forget all unwritten changes") {
+        if button(
+            ui,
+            !p.pending.is_empty() && !busy,
+            tr!("discard parameter changes" => "Discard"),
+            tr!("Forget all unwritten changes"),
+        ) {
             params.discard_all();
         }
         separator(ui);
         let any = !p.list.params.is_empty();
-        if button(ui, !busy, "Load from file", "Load a .param file (its values become changes to write)") {
+        if button(ui, !busy, tr!("Load from file"), tr!("Load a .param file (its values become changes to write)")) {
             params.ask_load();
         }
-        if button(ui, any && !busy, "Save to file", "Save the shown values to a .param file") {
+        if button(ui, any && !busy, tr!("Save to file"), tr!("Save the shown values to a .param file")) {
             params.ask_save();
         }
-        if button(ui, any && !busy, "Compare Params", "Compare with a .param file and pick values to take") {
+        if button(
+            ui,
+            any && !busy,
+            tr!("Compare Params"),
+            tr!("Compare with a .param file and pick values to take"),
+        ) {
             let found = self.found.clone();
             params.ask_compare(move |rows, of| {
                 let take = known(&rows);
@@ -223,16 +237,17 @@ impl ParamTree {
             });
         }
         let hint = "Save to the autopilot's permanent storage (ArduPilot already does this on every write)";
-        if button(ui, p.from_link() && !busy, "Commit Params", hint) {
+        if button(ui, p.from_link() && !busy, tr!("Commit Params"), hint) {
             params.commit();
         }
         separator(ui);
         let f = &mut self.filter;
         let search = egui::TextEdit::singleline(&mut f.search)
-            .hint_text("Search name or description…")
+            .hint_text(tr!("Search name or description…"))
             .desired_width(230.0);
         ui.add(search.align(egui::Align2::LEFT_CENTER).min_size(vec2(0.0, 26.0)));
-        ui.checkbox(&mut f.modified, "Modified").on_hover_text("Only parameters with unwritten changes");
+        ui.checkbox(&mut f.modified, tr!("Modified"))
+            .on_hover_text(tr!("Only parameters with unwritten changes"));
         let hint = if p.list.has_defaults {
             "Only parameters that differ from the firmware default"
         } else {
@@ -241,7 +256,7 @@ impl ParamTree {
         };
         let r = ui.add_enabled(p.list.has_defaults, egui::Checkbox::new(&mut f.non_default, "Non-default"));
         r.on_hover_text(hint).on_disabled_hover_text(hint);
-        ui.checkbox(&mut f.favorites, "★").on_hover_text("Only favorites (★)");
+        ui.checkbox(&mut f.favorites, "★").on_hover_text(tr!("Only favorites (★)"));
     }
 
     /// The tree's names, of a new list.
@@ -324,7 +339,7 @@ impl ParamTree {
             ui.add_space(4.0);
             let on = self.filter.pick == Pick::Favorites;
             let r = tree_row(ui, t, 0, "★", "Favorites", favorites, on);
-            if r.on_hover_text("Your favorite parameters (★)").clicked() {
+            if r.on_hover_text(tr!("Your favorite parameters (★)")).clicked() {
                 pick = Some(Pick::Favorites);
             }
             let mut done = false;
@@ -338,7 +353,7 @@ impl ParamTree {
                 }
                 let on = self.filter.pick == Pick::Group(i);
                 let r = tree_row(ui, t, 0, "▣", &g.name, g.params.len(), on);
-                let r = r.on_hover_text("Your parameter group (right-click a parameter to add it). Double-click to rename.");
+                let r = r.on_hover_text(tr!("Your parameter group (right-click a parameter to add it). Double-click to rename."));
                 if r.double_clicked() {
                     rename = Some(i);
                 } else if r.clicked() {
@@ -402,7 +417,7 @@ impl ParamTree {
             self.width.set(&Some((at.x - all.left()).round().clamp(80.0, 800.0)));
         }
         r.on_hover_cursor(egui::CursorIcon::ResizeColumn)
-            .on_hover_text("Drag to resize · double-click to fit the names");
+            .on_hover_text(tr!("Drag to resize · double-click to fit the names"));
         width
     }
 
@@ -417,7 +432,7 @@ impl ParamTree {
             ui.label(RichText::new(title).font(theme::bold(t.font_size)));
             ui.separator();
             if n == 0 {
-                ui.weak("The file matches the shown values.");
+                ui.weak(tr!("The file matches the shown values."));
             }
             let columns = [28.0, 250.0, 120.0, 120.0];
             let row = |ui: &mut Ui, cells: [&str; 3], font: &FontId, color| {
@@ -458,7 +473,7 @@ impl ParamTree {
                 if ui.button("All").clicked() {
                     c.take = known(&c.rows);
                 }
-                if ui.button("None").clicked() {
+                if ui.button(tr!("select none" => "None")).clicked() {
                     c.take.clear();
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -466,7 +481,7 @@ impl ParamTree {
                     let text = format!("Take {k} value{} from file", if k == 1 { "" } else { "s" });
                     let take = theme::colored(&text, t.accent_dim, t.accent).min_size(vec2(180.0, 26.0));
                     let take = ui.add_enabled(k > 0, take).clicked();
-                    (take, ui.button("Cancel").clicked())
+                    (take, ui.button(tr!("Cancel")).clicked())
                 })
                 .inner
             })
@@ -533,18 +548,18 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
         let n = p.list.params.len();
         if let Some((done, of)) = p.loading {
             match of {
-                0 => ui.label("Reading parameters…"),
-                _ => ui.label(format!("Reading parameters… {}%", 100 * done / of)),
+                0 => ui.label(tr!("Reading parameters…")),
+                _ => ui.label(tr!("Reading parameters… {loadPercent}%", loadPercent = 100 * done / of)),
             };
             bar(ui, done, of);
         } else if let Some((done, of)) = p.writing {
-            ui.label(format!("Writing {done} / {of}"));
+            ui.label(tr!("Writing {writtenSoFar} / {writeTotal}", writtenSoFar = done, writeTotal = of));
             bar(ui, done, of);
         } else if n > 0 {
             let source = &p.list.source;
             let from = match (&p.list.component, p.list.of) {
-                (Some(c), _) => format!("{c} via {source}"),
-                (None, Some(c)) => format!("vehicle {} via {source}", c.sysid),
+                (Some(c), _) => tr!("{component} via {source}", component = c, source),
+                (None, Some(c)) => tr!("vehicle {sysid} via {source}", sysid = c.sysid, source),
                 (None, None) => source.clone(),
             };
             ui.label(format!("{} parameter{} · {from}", thousands(n), if n == 1 { "" } else { "s" }));
@@ -564,7 +579,10 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
             });
         }
         if let Some(sysid) = p.waiting_for_disarm.filter(|_| p.loading.is_none()) {
-            let text = format!("Vehicle {sysid} is armed: its parameters will be read when it disarms (Refresh Params reads them now)");
+            let text = tr!(
+                "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)",
+                waitingFor = sysid
+            );
             ui.colored_label(t.warn, text);
         }
         if let Some(e) = &p.error {
@@ -604,7 +622,7 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
                         }
                     }
                 });
-                r.response.on_hover_text("Vehicle type for the parameter dictionary of this file");
+                r.response.on_hover_text(tr!("Vehicle type for the parameter dictionary of this file"));
             }
             let docs = p.docs().map(mcs_pages::params::Docs::fit);
             let (text, hint, warn) = match (docs, &p.list.component, p.firmware()) {
@@ -614,7 +632,7 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
                 _ => ("loading / not available".into(), String::new(), false),
             };
             let color = if warn { t.warn } else { t.text_muted };
-            let label = egui::Label::new(RichText::new(format!("Parameter dictionary: {text}")).color(color)).truncate();
+            let label = egui::Label::new(RichText::new(tr!("Parameter dictionary: {error}", error = text)).color(color)).truncate();
             let r = ui.add(label);
             if !hint.is_empty() {
                 r.on_hover_text(hint);

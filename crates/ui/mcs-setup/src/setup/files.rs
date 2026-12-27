@@ -3,6 +3,7 @@
 //! CRC32, from the toolbar or a right-click menu. While the vehicle is armed a transfer asks
 //! first: it shares the radio link.
 
+use mcs_ui::tr;
 use std::cmp::Ordering as Order;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -151,15 +152,15 @@ fn count_text(entries: &[FtpEntry]) -> String {
 /// "3 selected, 1.2 MB"
 fn selected_text(sel: &[FtpEntry]) -> String {
     match sel.iter().map(|e| e.size).sum::<u64>() {
-        0 => format!("{} selected", sel.len()),
-        bytes => format!("{} selected, {}", sel.len(), size(bytes as f64)),
+        0 => tr!("{selRows} selected", selRows = sel.len()),
+        bytes => tr!("{chosenCount} selected, {chosenSize}", chosenCount = sel.len(), chosenSize = size(bytes as f64)),
     }
 }
 
 /// "Uploading params.parm (2 of 3)… 12 KB of 40 KB"
 fn transfer_text(t: &Transfer) -> String {
     let what = match t.batch {
-        Some((_, 0)) => return format!("Listing {}…", t.path),
+        Some((_, 0)) => return tr!("Listing {path}…", path = t.path),
         Some((i, n)) => format!("{} ({i} of {n})", base_name(&t.path)),
         None => t.path.clone(),
     };
@@ -425,8 +426,8 @@ impl Files {
                 // Not by a click meant for what was here before.
                 let ready = q.since.elapsed() > Duration::from_millis(400);
                 let t = theme::of(ui.ctx());
-                let yes = ui.add_enabled(ready, theme::colored("Yes", t.danger_dim, t.danger)).clicked();
-                (yes, ui.button("No").clicked())
+                let yes = ui.add_enabled(ready, theme::colored(tr!("Yes"), t.danger_dim, t.danger)).clicked();
+                (yes, ui.button(tr!("No")).clicked())
             })
             .inner
         });
@@ -456,24 +457,31 @@ impl Files {
             let taken = |n: &String| self.entries.iter().any(|e| e.name.eq_ignore_ascii_case(n));
             let replaced: Vec<String> = sources.iter().map(|s| file_name(s)).filter(taken).collect();
             if replaced.iter().any(|n| !step.replace_ok.contains(n)) {
-                let text = format!("Replace {} in {} on the vehicle?", replaced.join(", "), step.place.path);
+                let text = tr!(
+                    "Replace {names} in {folder} on the vehicle?",
+                    names = replaced.join(", "),
+                    folder = step.place.path
+                );
                 step.replace_ok = replaced;
                 return ask(text, step);
             }
         }
         if !step.armed_ok && cx.commands.hub.is_armed(step.place.target.sysid) {
             step.armed_ok = true;
-            let text = format!("The vehicle is ARMED. {} anyway? It shares the telemetry link while it runs.", step.what);
+            let text = tr!(
+                "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs.",
+                what = step.what
+            );
             return ask(text, step);
         }
         let Step { place, mut what, want, .. } = step;
         if let Want::View(name) = &want {
-            what = format!("View {name}");
+            what = tr!("View {name}", name);
         }
         self.run(ctx, cx, place, what, uploads, move |w| match want {
             Want::File { name, dest } => {
                 let n = w.download(&name, &dest)?;
-                Ok(Done::Say(Severity::Info, format!("Downloaded {name} ({})", size(n as f64)), 4))
+                Ok(Done::Say(Severity::Info, tr!("Downloaded {name} ({size})", name, size = size(n as f64)), 4))
             }
             Want::Many { entries, dest } => {
                 let (severity, text) = report(false, &w.download_many(&entries, &dest)?);
@@ -483,7 +491,7 @@ impl Files {
                 let r = w.upload_many(&sources)?;
                 let names: Vec<String> = sources.iter().map(|s| file_name(s)).collect();
                 let say = match names.as_slice() {
-                    [name] if r.failed.is_empty() => (Severity::Info, format!("Uploaded {name} (checked)")),
+                    [name] if r.failed.is_empty() => (Severity::Info, tr!("Uploaded {name} (checked)", name)),
                     _ => report(true, &r),
                 };
                 Ok(Done::Select(Some(say), names))
@@ -533,7 +541,7 @@ impl Files {
                     toast::bad(ctx, format!("Not deleted:\n{}", failed.join("\n")));
                 }
             }
-            Err(e) if e == "cancelled" => toast::info(ctx, format!("{}: cancelled", task.what)),
+            Err(e) if e == "cancelled" => toast::info(ctx, tr!("{what}: cancelled", what = task.what)),
             Err(e) => toast::bad(ctx, format!("{}: {e}", task.what)),
         }
         if task.reread && here {
@@ -548,8 +556,8 @@ impl Files {
             Ok(dialog().map(|want| {
                 let what = match &want {
                     Want::Upload(s) => match s.as_slice() {
-                        [one] => format!("Upload {}", file_name(one)),
-                        all => format!("Upload {}", plural(all.len(), "file", "files")),
+                        [one] => tr!("Upload {name}", name = file_name(one)),
+                        all => tr!("Upload {name}", name = plural(all.len(), "file", "files")),
                     },
                     _ => what,
                 };
@@ -571,13 +579,13 @@ impl Files {
                 let name = e.name.clone();
                 // A name only the vehicle can have isn't suggested.
                 let suggested = if local_name_problem(&name).is_none() { name.clone() } else { String::new() };
-                self.pick(ctx, format!("Download {name}"), move || {
+                self.pick(ctx, tr!("Download {first}", first = name), move || {
                     let dest = mcs_platform::FileDialog::new().set_file_name(suggested).save_file()?;
                     Some(Want::File { name, dest })
                 });
             }
             _ => {
-                let what = format!("Download {}", count_text(&entries));
+                let what = tr!("Download {first}", first = count_text(&entries));
                 let title = format!("{what} into…");
                 self.pick(ctx, what, move || {
                     let dest = mcs_platform::FileDialog::new().set_title(title).pick_folder()?;
@@ -591,7 +599,7 @@ impl Files {
         let Some(place) = self.here() else { return };
         let step = Step {
             place,
-            what: format!("Read {name}"),
+            what: tr!("Read {name}", name),
             want: Want::View(name),
             armed_ok: false,
             replace_ok: Vec::new(),
@@ -611,10 +619,10 @@ impl Files {
 
     fn crc(&mut self, ctx: &Context, cx: &Cx, name: String) {
         let Some(place) = self.here() else { return };
-        self.run(ctx, cx, place, format!("CRC32 of {name}"), false, move |w| {
+        self.run(ctx, cx, place, tr!("CRC32 of {name}", name), false, move |w| {
             let path = w.place.file(&name);
             let text = match w.ftp(|ftp| ftp.crc(&path))? {
-                Some(v) => format!("CRC32 of {name}: {v:08X}"),
+                Some(v) => tr!("CRC32 of {name}: {value}", name, value = format!("{:08X}", v)),
                 None => "The vehicle can't compute a CRC32".into(),
             };
             Ok(Done::Say(Severity::Info, text, 10))
@@ -635,9 +643,9 @@ impl Files {
             return;
         };
         let what = match &editing {
-            Editing::Mkdir(_) => format!("New folder {name}"),
+            Editing::Mkdir(_) => tr!("New folder {name}", name),
             Editing::Rename { from, .. } if *from == name => return,
-            Editing::Rename { from, .. } => format!("Rename {from}"),
+            Editing::Rename { from, .. } => tr!("Rename {from}", from),
         };
         if !self.still_here(cx, &place) {
             return toast::bad(ctx, format!("{what}: {CHANGED}"));
@@ -661,7 +669,7 @@ impl Files {
         toast::info(
             ctx,
             match entries.len() {
-                0 | 1 => format!("Copied {text}"),
+                0 | 1 => tr!("Copied {text}", text),
                 n => format!("Copied {n} paths"),
             },
         );
@@ -673,7 +681,7 @@ impl Files {
             Act::Go(path) => self.open_folder(ctx, cx, path),
             Act::Refresh => self.refresh(ctx, cx),
             Act::Upload => {
-                let title = format!("Upload into {}", self.path);
+                let title = tr!("Upload into {folder}", folder = self.path);
                 self.pick(ctx, "Upload".into(), move || {
                     mcs_platform::FileDialog::new().set_title(title).pick_files().map(Want::Upload)
                 });
@@ -788,7 +796,7 @@ impl Files {
                 .desired_width(244.0);
             let path = ui
                 .add_enabled(s.connected, path)
-                .on_hover_text("A folder on the vehicle: type it and press Enter");
+                .on_hover_text(tr!("A folder on the vehicle: type it and press Enter"));
             let entered = path.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             let mut go = entered.then(|| match self.typed.trim() {
                 "" => "/".to_string(),
@@ -806,8 +814,10 @@ impl Files {
                 });
                 places.response.on_hover_text(hint).on_disabled_hover_text(hint);
             });
-            let filter = egui::TextEdit::singleline(&mut self.filter).hint_text("Filter names…").desired_width(134.0);
-            if ui.add_enabled(s.ready, filter).on_hover_text("Show only names containing this").changed() {
+            let filter = egui::TextEdit::singleline(&mut self.filter)
+                .hint_text(tr!("Filter names…"))
+                .desired_width(134.0);
+            if ui.add_enabled(s.ready, filter).on_hover_text(tr!("Show only names containing this")).changed() {
                 self.resort();
             }
             separator(ui);
@@ -818,7 +828,7 @@ impl Files {
             let hint = "Copy the selection to this PC (folders with everything in them)";
             tool(ui, "⇩ Download…", act_ok && !s.sel.is_empty(), hint, &|| Some(Act::Download(s.sel.clone())));
             let small = file.is_some_and(|e| e.size <= u64::from(VIEW_MAX));
-            let hint = format!("Show the selected file as text (up to {} KB)", VIEW_MAX / 1024);
+            let hint = tr!("Show the selected file as text (up to {viewMaxKb} KB)", viewMaxKb = VIEW_MAX / 1024);
             tool(ui, "View", act_ok && small, &hint, &|| file.map(|e| Act::View(e.name.clone())));
             tool(ui, "Rename", act_ok && one.is_some(), "Rename the selected file or folder (F2)", &|| {
                 one.map(|e| Act::Rename(e.name.clone()))
@@ -826,7 +836,7 @@ impl Files {
             let hint = "The vehicle's CRC32 of the selected file (to compare with a copy)";
             tool(ui, "CRC32", act_ok && file.is_some(), hint, &|| file.map(|e| Act::Crc(e.name.clone())));
             let question = if s.sel.len() > 1 {
-                format!("Delete {}?", s.sel.len())
+                tr!("Delete {selCount}?", selCount = s.sel.len())
             } else {
                 "Delete it?".into()
             };
@@ -884,7 +894,11 @@ impl Files {
             }
             ui.spacing_mut().interact_size.y = 20.0;
             ui.spacing_mut().button_padding.y = 1.0;
-            if ui.button("Cancel").on_hover_text("Stop this transfer (and the rest of the batch)").clicked() {
+            if ui
+                .button(tr!("Cancel"))
+                .on_hover_text(tr!("Stop this transfer (and the rest of the batch)"))
+                .clicked()
+            {
                 self.cancel.store(true, Ordering::SeqCst);
             }
             // The speed and time left move on their own.
@@ -892,11 +906,14 @@ impl Files {
             return None;
         }
         if !s.connected {
-            ui.weak("Connect a vehicle to see its files.");
+            ui.weak(tr!("Connect a vehicle to see its files."));
             return None;
         }
         ui.spacing_mut().item_spacing.x = 4.0;
-        ui.label(format!("{}:", cx.vehicle.map_or(String::new(), |v| format!("Vehicle {}", v.sysid))));
+        ui.label(format!(
+            "{}:",
+            cx.vehicle.map_or(String::new(), |v| tr!("Vehicle {vehicleSelect}", vehicleSelect = v.sysid))
+        ));
         let all = crumbs(&self.path);
         for (i, (label, path)) in all.iter().enumerate() {
             if i > 1 {
@@ -989,7 +1006,7 @@ impl Files {
                     paint_icon(ui, r, true);
                     self.name_field(ui, cx, r);
                 } else if i < first {
-                    let resp = ui.interact(r, Id::unique("ftp up row"), Sense::click()).on_hover_text("The folder above");
+                    let resp = ui.interact(r, Id::unique("ftp up row"), Sense::click()).on_hover_text(tr!("The folder above"));
                     paint_row(ui, r, false, resp.hovered());
                     paint_icon(ui, r, true);
                     ui.painter().text(
@@ -1061,7 +1078,7 @@ impl Files {
             ui.painter().text(pos2(r.right() - 8.0, r.center().y), Align2::RIGHT_CENTER, text, font, color);
             let on_size = resp.hover_pos().is_some_and(|p| p.x > r.right() - SIZE_COLUMN);
             if unknown && on_size {
-                resp = resp.on_hover_text("The vehicle doesn't say (a virtual file)");
+                resp = resp.on_hover_text(tr!("The vehicle doesn't say (a virtual file)"));
             }
         }
         if self.editing.is_some() {
@@ -1173,8 +1190,8 @@ impl Files {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(path).font(theme::bold(12.0)));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    close = ui.button("✕").on_hover_text("Close the view").clicked();
-                    if ui.button("Copy").on_hover_text("Copy the text").clicked() {
+                    close = ui.button("✕").on_hover_text(tr!("Close the view")).clicked();
+                    if ui.button(tr!("Copy")).on_hover_text(tr!("Copy the text")).clicked() {
                         ui.ctx().copy_text(text.clone());
                     }
                 });
@@ -1242,7 +1259,7 @@ impl Files {
                 let hint = if small {
                     String::new()
                 } else {
-                    format!("Larger than {} KB: download it", VIEW_MAX / 1024)
+                    tr!("Larger than {viewMaxKb} KB: download it", viewMaxKb = VIEW_MAX / 1024)
                 };
                 item(ui, "View as text", !s.busy && small, &hint, Act::View(e.name.clone()));
             }

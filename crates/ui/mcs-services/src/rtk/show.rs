@@ -1,6 +1,7 @@
 //! Values as the page shows them: each quantity in one place.
 
 use mcs_rtk::BasePosition;
+use mcs_ui::tr;
 
 use mcs_ui::units::{self, Quantity};
 
@@ -25,20 +26,24 @@ fn altitude(m: f64) -> String {
 pub fn position(p: &BasePosition) -> String {
     let (height, accuracy) = (altitude(p.height_m), short(p.accuracy_m, 2));
     let at = units::saved().position(p.lat, p.lon, 7);
-    format!("{at} · {height} (ellipsoid) · ±{accuracy}")
+    tr!("{position} · {height} (ellipsoid) · ±{accuracy}", position = at, height, accuracy)
 }
 
 /// How long ago, short: "now" within a second and a half.
 pub fn ms_ago(ms: u64) -> String {
-    if ms < 1500 { "now".into() } else { format!("{} s ago", (ms + 500) / 1000) }
+    if ms < 1500 {
+        "now".into()
+    } else {
+        tr!("{secs} s ago", secs = (ms + 500) / 1000)
+    }
 }
 
 /// How long ago on the plots.
 pub fn ago(seconds: f64) -> String {
     match seconds.max(0.0).round() as u64 {
         0 | 1 => "now".into(),
-        s @ ..60 => format!("{s} s ago"),
-        s => format!("{} min {} s ago", s / 60, s % 60),
+        s @ ..60 => tr!("{secs} s ago", secs = s),
+        s => tr!("{min} min {sec} s ago", min = s / 60, sec = s % 60),
     }
 }
 

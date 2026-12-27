@@ -1,6 +1,7 @@
 //! Saving on this PC what a vehicle sent, under names the vehicle chose (src-tauri/src/ftp.rs):
 //! nothing lands outside the folder picked, no file is half replaced, none is replaced unasked.
 
+use mcs_ui::tr;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Component, Path, PathBuf};
@@ -144,7 +145,7 @@ fn move_new(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Open the file's folder with the file selected.
 pub fn reveal(path: &Path) -> Result<(), String> {
-    let failed = |_| format!("Could not show {}", path.display());
+    let failed = |_| tr!("Could not show {path}", path = path.display());
     fs::symlink_metadata(path).map_err(failed)?;
     #[cfg(windows)]
     {

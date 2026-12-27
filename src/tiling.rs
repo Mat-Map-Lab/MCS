@@ -2,6 +2,7 @@
 //! splits dragged into place, the menus of a tab and of a window, and who gets the room when the
 //! window is resized.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -188,7 +189,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let t = self.theme;
         let heading = |ui: &mut Ui, s: &str| ui.label(RichText::new(s.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
         if let Some(g) = group.filter(|_| platform::DESKTOP) {
-            heading(ui, "Window");
+            heading(ui, tr!("OS window" => "Window"));
             let (text, hint, act) = if self.window {
                 ("Return to MCS", "Closing the window does the same", Act::Return)
             } else {
@@ -211,7 +212,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         if let Some(name) = &self.reset {
             ui.separator();
             let hint = "Put this screen's panels back in their default places";
-            if ui.button(format!("Reset {name} layout")).on_hover_text(hint).clicked() {
+            if ui.button(tr!("Reset {screenName} layout", screenName = name)).on_hover_text(hint).clicked() {
                 self.acts.push(Act::Reset);
                 ui.close();
             }
@@ -247,15 +248,15 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let title = p.title();
         let badge = match (open, p.is_multi()) {
             (0, _) => String::new(),
-            (n, true) => format!("{n} open"),
+            (n, true) => tr!("panels open on this screen" => "{count} open", count = n),
             _ if here => "here".into(),
             _ => "open".into(),
         };
         let hint = match (open, p.is_multi()) {
-            (0, _) => format!("Add {title} here"),
-            (_, true) => format!("Add another {title} here (each copy has its own settings)"),
-            _ if here => format!("{title} is in this group: show it"),
-            _ => format!("Move {title} here (only one per screen)"),
+            (0, _) => tr!("Add {title} here", title),
+            (_, true) => tr!("Add another {title} here (each copy has its own settings)", title),
+            _ if here => tr!("{title} is in this group: show it", title),
+            _ => tr!("Move {title} here (only one per screen)", title),
         };
         let r = ui.add(Button::new(title).min_size(vec2(150.0, 0.0)).right_text("")).on_hover_text(hint);
         if !badge.is_empty() {
@@ -289,7 +290,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             item(ui, true, "Pop out this tab", "This tab in its own OS window", Act::PopOut(tile));
         }
         if multi {
-            item(ui, true, &format!("Add another {title}"), "", Act::Copy(tile));
+            item(ui, true, &tr!("Add another {tabBase}", tabBase = title), "", Act::Copy(tile));
         }
     }
 
@@ -307,7 +308,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let kinds = MAPS.into_iter().filter(|p| p.is_in(platform::edition()));
         if MAPS.contains(&pane.panel) && kinds.clone().count() > 1 {
             ui.separator();
-            ui.menu_button("Map type", |ui| {
+            ui.menu_button(tr!("Map type"), |ui| {
                 for p in kinds {
                     if ui.radio(p == pane.panel, p.title()).clicked() {
                         if p != pane.panel {
@@ -324,7 +325,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     pub fn title_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane) {
         self.whole_tab_menu(ui, tile, pane, true);
         ui.separator();
-        ui.menu_button("Add panel", |ui| self.window_menu(ui, None));
+        ui.menu_button(tr!("Add panel"), |ui| self.window_menu(ui, None));
     }
 
     /// ⇲: click to return the window, drag to put the tile somewhere in another one.
@@ -876,12 +877,12 @@ fn empty<F: FnMut(&mut Ui, &Place)>(ui: &mut Ui, b: &mut Behavior<'_, F>, label:
             ui.label("This screen's panels are in their own windows.");
             return;
         }
-        ui.label("This screen has no panels yet.");
+        ui.label(tr!("This screen has no panels yet."));
         ui.add_space(8.0);
         if b.locked {
-            ui.weak("Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.");
+            ui.weak(tr!("Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."));
         } else {
-            ui.menu_button("Add panel…", |ui| b.window_menu(ui, None));
+            ui.menu_button(tr!("Add panel…"), |ui| b.window_menu(ui, None));
         }
     });
 }

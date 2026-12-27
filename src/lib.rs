@@ -17,6 +17,7 @@ pub use mcs_review as review;
 use mcs_services::confirm_editor;
 pub use mcs_services::{self as services, actions, sim, speech, spoken};
 pub use mcs_setup::{gcs_id, health, setup, vehicle};
+use mcs_ui::tr;
 pub use mcs_ui::{button_color, confirm, confirm_styles, coords, draw, job, theme, toast, units};
 #[cfg(not(target_arch = "wasm32"))]
 pub use mcs_video_ui as video;
@@ -1081,7 +1082,7 @@ impl App {
         }
         let answer = egui::Modal::new(egui::Id::unique("close")).show(ctx, |ui| {
             ui.label("The mission has unsaved changes.");
-            ui.horizontal(|ui| (ui.button("Close without saving").clicked(), ui.button("Cancel").clicked()))
+            ui.horizontal(|ui| (ui.button("Close without saving").clicked(), ui.button(tr!("Cancel")).clicked()))
                 .inner
         });
         if answer.inner.0 {

@@ -3,6 +3,7 @@
 
 use eframe::egui::{CollapsingHeader, ComboBox, DragValue, Grid, RichText, TextEdit, Ui};
 use mcs_map::frame_loop::TimeFormat;
+use mcs_ui::tr;
 
 use crate::data_dir;
 use crate::map_ui::servers::{self, DEFAULT_LOOP, Server, ServerKind};
@@ -29,8 +30,9 @@ impl TileServers {
     pub fn ui(&mut self, ui: &mut Ui) {
         note(
             ui,
-            "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on \
-             every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use.",
+            tr!(
+                "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+            ),
         );
         ui.add_space(4.0);
         let all = servers::in_use();
@@ -42,7 +44,7 @@ impl TileServers {
             });
         }
         let Some(d) = &mut self.draft else {
-            if ui.button("Add a tile server…").clicked() {
+            if ui.button(tr!("Add a tile server…")).clicked() {
                 self.draft = Some(Server::new("", "", ServerKind::Satellite, ""));
                 self.error = None;
             }
@@ -50,7 +52,9 @@ impl TileServers {
             return;
         };
         form(ui, d);
-        let (add, cancel) = ui.horizontal(|ui| (ui.button("Add server").clicked(), ui.button("Cancel").clicked())).inner;
+        let (add, cancel) = ui
+            .horizontal(|ui| (ui.button(tr!("Add server")).clicked(), ui.button(tr!("Cancel")).clicked()))
+            .inner;
         if add {
             let mut new = d.clone();
             new.name = new.name.trim().into();
@@ -90,7 +94,7 @@ fn row(ui: &mut Ui, s: &Server) -> bool {
     let small = |s: String| RichText::new(s).size(11.0).color(t.text_muted);
     let mut remove = false;
     ui.horizontal(|ui| {
-        remove = ui.button("Remove").clicked();
+        remove = ui.button(tr!("Remove")).clicked();
         ui.vertical(|ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(&s.name).font(theme::bold(t.font_size)));
@@ -115,11 +119,11 @@ fn row(ui: &mut Ui, s: &Server) -> bool {
 
 fn form(ui: &mut Ui, d: &mut Server) {
     Grid::new("tile server").num_columns(2).show(ui, |ui| {
-        ui.label("Name");
+        ui.label(tr!("Name"));
         ui.add(TextEdit::singleline(&mut d.name).desired_width(220.0));
         ui.end_row();
         let hint = "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu";
-        ui.label("Kind").on_hover_text(hint);
+        ui.label(tr!("kind of map" => "Kind")).on_hover_text(hint);
         let list = ComboBox::from_id_salt("kind").width(180.0).selected_text(d.kind.label());
         let list = list.show_ui(ui, |ui| {
             for k in ServerKind::ALL {
@@ -128,7 +132,7 @@ fn form(ui: &mut Ui, d: &mut Server) {
         });
         list.response.on_hover_text(hint);
         ui.end_row();
-        ui.label("Address");
+        ui.label(tr!("Address"));
         ui.vertical(|ui| {
             let hint = "https://tiles.example.org/{z}/{x}/{y}.png";
             ui.add(TextEdit::singleline(&mut d.url).hint_text(hint).desired_width(440.0));
@@ -142,17 +146,17 @@ fn form(ui: &mut Ui, d: &mut Server) {
             });
         });
         ui.end_row();
-        ui.label("Attribution");
+        ui.label(tr!("Attribution"));
         let hint = "Shown on the map, e.g. © Example Imagery";
         ui.add(TextEdit::singleline(&mut d.attribution).hint_text(hint).desired_width(440.0));
         ui.end_row();
         let hint = "The highest tile level the server has; maps enlarge it beyond";
-        ui.label("Max level").on_hover_text(hint);
+        ui.label(tr!("Max level")).on_hover_text(hint);
         ui.horizontal(|ui| {
             ui.add(DragValue::new(&mut d.max_zoom).range(1..=22)).on_hover_text(hint);
             if d.kind.map().is_some() {
                 let hint = "A see-through layer (labels, charts) drawn over the open satellite imagery";
-                ui.checkbox(&mut d.overlay, "Over satellite").on_hover_text(hint);
+                ui.checkbox(&mut d.overlay, tr!("Over satellite")).on_hover_text(hint);
             }
         });
         ui.end_row();

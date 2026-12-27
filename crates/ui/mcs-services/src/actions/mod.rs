@@ -7,6 +7,7 @@ pub mod tiles;
 
 use egui::Ui;
 use mcs_mission::Mission;
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -44,7 +45,7 @@ pub struct Cx<'a> {
 impl Actions {
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>, copy: &str) {
         let Some(v) = cx.v else {
-            ui.centered_and_justified(|ui| ui.weak("No vehicle connected."));
+            ui.centered_and_justified(|ui| ui.weak(tr!("No vehicle connected.")));
             return;
         };
         let area = if mcs_vehicle::page_link::only_watches() {

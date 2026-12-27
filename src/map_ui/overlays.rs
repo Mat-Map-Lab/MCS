@@ -2,6 +2,7 @@
 //! chart, weather radar, the ground's colors or the user's overlay servers, each see-through by
 //! its own amount.
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -178,7 +179,7 @@ pub fn offered(servers: &[Server]) -> Vec<Overlay> {
         Some(Overlay {
             id: format!("custom:{}", s.id).into(),
             label: s.name.clone().into(),
-            about: format!("Your tile server: {}", s.url).into(),
+            about: tr!("Your tile server: {url}", url = s.url).into(),
             what,
             opacity: 0.7,
         })

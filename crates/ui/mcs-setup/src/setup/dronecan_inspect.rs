@@ -1,6 +1,7 @@
 //! VEHICLE > DroneCAN > Inspector: every message on the bus, decoded, a field graphed over the
 //! last minute, and its latest values as text.
 
+use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -144,8 +145,8 @@ impl Inspector {
                 names.text(pos2(name.right() + 6.0, left.y), egui::Align2::LEFT_CENTER, kind(e.kind), font, t.text_muted);
                 response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &e.type_name));
                 let response = response.on_hover_text(match e.peer {
-                    Some(peer) => format!("id {}, with node {peer}", e.type_id),
-                    None => format!("id {}", e.type_id),
+                    Some(peer) => tr!("id {id}, with node {peer}", id = e.type_id, peer),
+                    None => tr!("id {id}", id = e.type_id),
                 });
                 if response.clicked() {
                     pick = Some(key);
@@ -169,10 +170,10 @@ impl Inspector {
             .map_or(0, |e| e.count);
         look::status(ui, Color32::TRANSPARENT, |ui| {
             ui.label(look::strong(&key.1));
-            ui.weak(format!("from {} · {count} heard", node_label(nodes, key.0)));
+            ui.weak(tr!("from {node} · {count} heard", node = node_label(nodes, key.0), count));
             if self.graph.is_some() {
                 look::push_right(ui, look::text_width(ui, "Close graph") + 16.0);
-                if ui.button("Close graph").on_hover_text("Stop graphing").clicked() {
+                if ui.button(tr!("Close graph")).on_hover_text(tr!("Stop graphing")).clicked() {
                     self.graph = None;
                 }
             }
@@ -198,7 +199,7 @@ impl Inspector {
         }
         part(ui, "recent", recent.shrink2(vec2(8.0, 4.0)), &mut |ui| {
             let lines = self.data.as_ref().map(|d| &d.recent[..]).unwrap_or_default();
-            ui.label(RichText::new(format!("Recent ({})", lines.len())).size(SMALL).weak());
+            ui.label(RichText::new(tr!("Recent ({count})", count = lines.len())).size(SMALL).weak());
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 let newest: Vec<&str> = lines.iter().rev().map(String::as_str).collect();
                 ui.add(egui::Label::new(RichText::new(newest.join("\n")).monospace().size(11.0)).extend());
@@ -208,7 +209,7 @@ impl Inspector {
 
     fn fields(&mut self, ui: &mut Ui) {
         let Some(d) = &self.data else {
-            egui::Frame::new().inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| ui.weak("Waiting…"));
+            egui::Frame::new().inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| ui.weak(tr!("Waiting…")));
             return;
         };
         let mut graph = None;
@@ -250,7 +251,7 @@ fn row(ui: &mut Ui, f: &InspectField, path: &mut Vec<String>, graphed: Option<&[
                     Stroke::new(1.0, t.text_muted),
                 ));
                 b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Graph this field"));
-                if b.on_hover_text("Graph this field").clicked() {
+                if b.on_hover_text(tr!("Graph this field")).clicked() {
                     *chosen = Some(path.clone());
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| value(ui, f));

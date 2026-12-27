@@ -19,6 +19,7 @@
 //! [`Runner`] sends a calibration command and shows the answer; [`messages`] shows what the
 //! vehicle says meanwhile.
 
+use mcs_ui::tr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
@@ -55,14 +56,14 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         ui.spacing_mut().interact_size.y = 26.0;
         if p.loading.is_some() {
-            let b = egui::Button::new("Cancel").min_size(vec2(126.0, 26.0));
+            let b = egui::Button::new(tr!("Cancel")).min_size(vec2(126.0, 26.0));
             if ui.add(b).on_hover_text("Stop reading; the parameters shown stay as they are").clicked() {
                 cx.params.cancel_reading();
             }
         } else {
-            let b = theme::colored("⟳ Refresh Params", t.danger_dim, t.danger).min_size(vec2(126.0, 26.0));
+            let b = theme::colored(tr!("⟳ Refresh Params"), t.danger_dim, t.danger).min_size(vec2(126.0, 26.0));
             let b = ui.add_enabled(p.connected() && p.writing.is_none(), b);
-            if b.on_hover_text("Read all parameters from the vehicle").clicked() {
+            if b.on_hover_text(tr!("Read all parameters from the vehicle")).clicked() {
                 cx.params.ask_refresh_autopilot();
             }
         }
@@ -75,17 +76,17 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
         let source = &p.list.source;
         let (text, color) = if let Some((done, of)) = p.loading {
             let progress = if of > 0 { format!("{done} / {of}") } else { String::new() };
-            (format!("Reading parameters… {progress}"), t.text_muted)
+            (tr!("Reading parameters… {progress}", progress), t.text_muted)
         } else if p.list.params.is_empty() {
             let text = if p.connected() {
                 "No parameters read yet: Refresh Params.".into()
             } else {
-                format!("Connect a vehicle to see its {what}.")
+                tr!("Connect a vehicle to see its {what}.", what)
             };
             (text, t.text_muted)
         } else {
             match writes {
-                Writes::Never => (format!("Read-only, from the parameters ({source})."), t.text_muted),
+                Writes::Never => (tr!("Read-only, from the parameters ({source}).", source), t.text_muted),
                 _ if !p.editable() => {
                     let text = "These parameters weren't read from the connected vehicle on this connection";
                     (format!("{text} ({source}): shown only, not written. Refresh Params reads them."), t.warn)
@@ -375,7 +376,7 @@ impl<'a> Field<'a> {
                 label_ui(ui, label, self.label_width).on_hover_text(&hint);
             }
             let (Some(param), Some(value)) = (param, p.value(name)) else {
-                ui.weak("–").on_hover_text(format!("{name} isn't in this vehicle's parameter list"));
+                ui.weak("–").on_hover_text(tr!("{name} isn't in this vehicle's parameter list", name));
                 return;
             };
             let on = p.editable() && self.enabled && !meta.is_some_and(|m| m.read_only);
@@ -510,7 +511,7 @@ impl Runner {
         let t = theme::of(ui.ctx());
         let ran = self.ran();
         if let Some(busy) = &ran.busy {
-            ui.weak(format!("{busy}: waiting for the vehicle…"));
+            ui.weak(tr!("{busy}: waiting for the vehicle…", busy));
         } else if let Some((ok, text)) = &ran.result {
             ui.colored_label(if *ok { t.accent } else { t.danger_text }, text);
         }
@@ -587,12 +588,12 @@ pub fn messages(ui: &mut Ui, cx: &Cx<'_>, since: Instant) {
     let frame = Frame::new().fill(t.bg_input).stroke(Stroke::new(1.0, t.border)).corner_radius(4.0);
     frame.inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(RichText::new("Messages from the vehicle").font(theme::bold(12.0)).color(t.text_muted));
+        ui.label(RichText::new(tr!("Messages from the vehicle")).font(theme::bold(12.0)).color(t.text_muted));
         let of = cx.vehicle.map(|v| v.sysid);
         let mut last: Vec<_> = cx.messages.since(of, since).take(8).collect();
         last.reverse();
         if last.is_empty() {
-            ui.weak("None yet.");
+            ui.weak(tr!("None yet."));
         }
         for m in last {
             let color = match m.severity {
@@ -619,8 +620,9 @@ pub fn blocked(cx: &Cx<'_>) -> Option<&'static str> {
 pub fn px4_note(ui: &mut Ui, cx: &Cx<'_>, what: &str) -> bool {
     let px4 = cx.p.firmware() == Some(mcs_vehicle::modes::Firmware::Px4);
     if px4 {
-        ui.weak(format!(
-            "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+        ui.weak(tr!(
+            "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree.",
+            what
         ));
     }
     px4

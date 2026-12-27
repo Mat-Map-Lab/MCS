@@ -1,5 +1,6 @@
 //! Reading: the whole list when it was asked for, or a few parameters by name.
 
+use mcs_ui::tr;
 use std::collections::{BTreeSet, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::pin::pin;
@@ -126,7 +127,8 @@ impl Params {
                 Err(e) => {
                     s.view.error = Some(e.clone());
                     drop(s);
-                    me.0.inbox.say(4, format!("Could not read parameters from vehicle {}: {e}", of.sysid));
+                    me.0.inbox
+                        .say(4, tr!("Could not read parameters from vehicle {sysid}: {error}", sysid = of.sysid, error = e));
                 }
             }
         });
@@ -277,9 +279,9 @@ impl Params {
             } else if playback.is_none() && v.armed && !made_up {
                 if s.view.waiting_for_disarm != Some(v.sysid) && Some(v.sysid) == selected {
                     s.view.waiting_for_disarm = Some(v.sysid);
-                    say.push(format!(
-                        "Vehicle {} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE).",
-                        v.sysid
+                    say.push(tr!(
+                        "Vehicle {sysid} is armed: parameters will be read when it disarms (or press Refresh Params on VEHICLE).",
+                        sysid = v.sysid
                     ));
                 }
             } else {

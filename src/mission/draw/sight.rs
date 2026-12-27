@@ -5,6 +5,7 @@
 
 use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind, vec2};
 use mcs_map::antenna_los::LosStatus;
+use mcs_ui::tr;
 
 use super::paint::{DARK, Project};
 use super::shapes::{At, Pen, at};
@@ -131,7 +132,7 @@ impl Sight {
                 let r = tag(p, &site.name, site_color(site), tags);
                 stations.push(r);
                 if tags {
-                    titles.push((r, format!("{}: a ground station's antenna (Antenna LOS; MISSION > GCS)", site.name)));
+                    titles.push((r, tr!("{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)", name = site.name)));
                 }
             }
         }
@@ -223,7 +224,7 @@ fn tip(painter: &Painter, pointer: Pos2, los: &Los, spot: &Spot, t: &Theme) {
     let rows: Vec<_> = los.sites().iter().zip(&spot.status).collect();
     let seen: Vec<&str> = rows.iter().filter(|r| *r.1 == LosStatus::Clear).map(|r| r.0.name.as_str()).collect();
     let title = if !seen.is_empty() {
-        format!("In line of sight: {}", seen.join(", "))
+        tr!("In line of sight: {names}", names = seen.join(", "))
     } else if spot.status.contains(&LosStatus::Unknown) {
         "Line of sight not known here".into()
     } else {

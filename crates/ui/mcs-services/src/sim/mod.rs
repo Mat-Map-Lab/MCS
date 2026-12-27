@@ -8,6 +8,7 @@ mod runner;
 #[cfg_attr(target_arch = "wasm32", path = "demo.rs")]
 mod start;
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -190,7 +191,7 @@ impl Sim {
                 if button(ui, !busy, start, t.accent_dim, t.accent) {
                     self.start(o);
                 }
-                if button(ui, running || busy, "Stop", t.danger_dim, t.danger) {
+                if button(ui, running || busy, tr!("stop the simulator" => "Stop"), t.danger_dim, t.danger) {
                     self.runner.stop();
                 }
             });
@@ -220,17 +221,17 @@ impl Sim {
             );
         }
 
-        label(ui, t, "Start position", "(or right-click the map)");
+        label(ui, t, tr!("Start position"), "(or right-click the map)");
         if let Some((lat, lon)) = position(ui, (o.home_lat, o.home_lon)) {
             o.set_start(lat, lon);
         }
 
         let u = units::of(ui.ctx());
         let unit = u.label(Quantity::Alt);
-        label(ui, t, &format!("Ground altitude ({unit} AMSL)"), "");
+        label(ui, t, &tr!("Ground altitude ({altUnit} AMSL)", altUnit = unit), "");
         ui.horizontal(|ui| {
             let terrain = self.ground.height.map(|h| u.number(Quantity::Alt, h, 0));
-            let empty = terrain.map_or("0".into(), |h| format!("{h} (terrain)"));
+            let empty = terrain.map_or("0".into(), |h| tr!("{height} (terrain)", height = h));
             let alt = Number {
                 id: Id::unique(("sim", "alt")),
                 width: 110.0,
@@ -246,7 +247,7 @@ impl Sim {
             let from = match (o.home_alt, self.ground.height) {
                 (Some(_), _) => "manual".into(),
                 (None, Some(_)) => "from terrain cache".into(),
-                (None, None) => format!("no terrain data here: 0 {unit}"),
+                (None, None) => tr!("no terrain data here: 0 {altUnit}", altUnit = unit),
             };
             ui.label(RichText::new(from).color(t.text_muted));
         });
@@ -256,7 +257,7 @@ impl Sim {
             ui.vertical(|ui| {
                 ui.set_width(72.0);
                 let hint = "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true.";
-                let r = label(ui, t, "Heading (°)", "");
+                let r = label(ui, t, tr!("Heading (°)"), "");
                 if realflight.is_some() {
                     r.on_hover_text(hint);
                 }
@@ -274,7 +275,7 @@ impl Sim {
                 }
             });
             ui.vertical(|ui| {
-                label(ui, t, "Speed-up", "");
+                label(ui, t, tr!("Speed-up"), "");
                 ui.add_enabled_ui(realflight.is_none(), |ui| {
                     let now = if realflight.is_some() { 1 } else { o.speedup };
                     let r = select(ui, "speed", format!("{now}×"), 62.0, |ui| {
@@ -282,7 +283,7 @@ impl Sim {
                             ui.selectable_value(&mut o.speedup, s, format!("{s}×"));
                         }
                     });
-                    r.on_disabled_hover_text("RealFlight runs in real time");
+                    r.on_disabled_hover_text(tr!("RealFlight runs in real time"));
                 });
             });
             if DESKTOP {
@@ -307,11 +308,11 @@ impl Sim {
         });
 
         ui.add_space(6.0);
-        ui.checkbox(&mut o.wipe, "Reset parameters")
-            .on_hover_text("Reset the simulated vehicle's parameters to defaults");
+        ui.checkbox(&mut o.wipe, tr!("Reset parameters"))
+            .on_hover_text(tr!("Reset the simulated vehicle's parameters to defaults"));
         if DESKTOP {
-            ui.checkbox(&mut self.update, "Re-download simulator")
-                .on_hover_text("Download the simulator again even if it is already cached");
+            ui.checkbox(&mut self.update, tr!("Re-download simulator"))
+                .on_hover_text(tr!("Download the simulator again even if it is already cached"));
             self.own_files(ui, t, o, realflight);
         }
     }
@@ -326,17 +327,17 @@ impl Sim {
         label(ui, t, "Custom SITL program", "(optional)").on_hover_text(hint);
         self.file(ui, &mut o.custom_binary, File::Program);
         if !o.custom_binary.trim().is_empty() {
-            note(ui, t, "Release is ignored; runtime files still come from the stable release.");
+            note(ui, t, tr!("Release is ignored; runtime files still come from the stable release."));
         }
 
         let hint = "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model.";
-        label(ui, t, "Parameter file", "(optional)").on_hover_text(hint);
+        label(ui, t, tr!("Parameter file"), "(optional)").on_hover_text(hint);
         self.file(ui, &mut o.params_file, File::Params);
         if !o.params_file.trim().is_empty() && !o.wipe {
             note(
                 ui,
                 t,
-                "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file.",
+                tr!("Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."),
             );
         }
 
@@ -363,7 +364,7 @@ impl Sim {
     fn model(&mut self, ui: &mut Ui, t: Theme, o: &mut SimOptions, realflight: bool) {
         vehicles(ui, t, o);
 
-        label(ui, t, "Physics model", "").on_hover_text(if realflight {
+        label(ui, t, tr!("Physics model"), "").on_hover_text(if realflight {
             "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
         } else {
             "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
@@ -382,7 +383,7 @@ impl Sim {
         });
         o.frame = picked.or(o.frame);
 
-        label(ui, t, "Release", "");
+        label(ui, t, tr!("ArduPilot release channel" => "Release"), "");
         ui.add_enabled_ui(o.custom_binary.trim().is_empty(), |ui| {
             let shown = CHANNELS.iter().find(|c| c.0 == o.channel).map_or("", |c| c.1);
             select(ui, "channel", shown.into(), 160.0, |ui| {
@@ -392,8 +393,9 @@ impl Sim {
             });
         });
 
-        label(ui, t, "Flying site (RealFlight)", "")
-            .on_hover_text("Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below.");
+        label(ui, t, tr!("Flying site (RealFlight)"), "").on_hover_text(tr!(
+            "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+        ));
         let site = o.site();
         select(ui, "site", site.map_or("Custom", |s| s.name).into(), 282.0, |ui| {
             for s in &SITES {
@@ -414,7 +416,7 @@ impl Sim {
             let set = !value.trim().is_empty();
             path(ui, value, hint, if set { 115.0 } else { 82.0 });
             ui.add_enabled_ui(self.browsing.is_none(), |ui| {
-                if ui.add_sized([76.0, 24.0], egui::Button::new("Browse…")).clicked() {
+                if ui.add_sized([76.0, 24.0], egui::Button::new(tr!("Browse…"))).clicked() {
                     self.browse(file, value, ui.ctx());
                 }
             });
@@ -505,14 +507,14 @@ fn position_id(f: Format) -> Id {
 
 fn position_menu(at: (f64, f64), entering: Id) -> impl FnOnce(&mut Ui) {
     move |ui| {
-        ui.weak("Start position");
+        ui.weak(tr!("Start position"));
         for f in Format::ALL {
             let hint = match f {
                 Format::Dd => "Type the position as latitude, longitude in degrees".into(),
                 Format::Dms => "Type the position as degrees, minutes, seconds".into(),
                 _ => format!("Type the position as {}", f.short()),
             };
-            let b = ui.button(format!("Enter as {}…", format_name(f)));
+            let b = ui.button(tr!("Enter as {format}…", format = format_name(f)));
             if b.on_hover_text(format!("{hint} (e.g. {})", field::example(f))).clicked() {
                 ui.data_mut(|d| d.insert_temp(entering, f));
                 ui.memory_mut(|m| m.request_focus(position_id(f)));
@@ -521,7 +523,7 @@ fn position_menu(at: (f64, f64), entering: Id) -> impl FnOnce(&mut Ui) {
         ui.separator();
         for f in Format::ALL {
             let text = coords::format(at.0, at.1, 7, f);
-            let b = ui.button(format!("Copy as {}", format_name(f))).on_hover_text(&text);
+            let b = ui.button(tr!("Copy as {format}", format = format_name(f))).on_hover_text(&text);
             if b.clicked() {
                 ui.ctx().copy_text(text);
             }

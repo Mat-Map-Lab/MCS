@@ -2,6 +2,7 @@
 //! asks for (the mission as `mission.waypoints`, terrain by MCS's own downloader, `job.json`), its
 //! program under the supervisor, its lines kept for the page.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -128,7 +129,7 @@ fn finish(host: &Host, id: &str, done: Result<Done, String>) {
         r.running = false;
         r.failed = done.is_err();
         (r.status, r.result) = match done {
-            Ok(d) => (format!("Done in {:.1} s", d.seconds), d.result),
+            Ok(d) => (tr!("Done in {seconds} s", seconds = format!("{:.1}", d.seconds)), d.result),
             Err(e) => (e, None),
         };
     });
@@ -254,7 +255,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     match ended {
         Ended::Exited(Some(0)) => {
             let result = result(m, &dir)?;
-            mcs(&format!("Done in {seconds:.1} s"));
+            mcs(&tr!("Done in {seconds} s", seconds = format!("{:.1}", seconds)));
             Ok(Done { seconds, result })
         }
         Ended::Exited(code) => {
@@ -265,7 +266,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
                     Vec::from(errors).join("\n")
                 }
             });
-            Err(format!("{name} failed: {why}"))
+            Err(tr!("{what} failed: {error}", what = name, error = why))
         }
         Ended::TimedOut => Err(format!("{name} took over {} s and was stopped", m.timeout_s)),
         Ended::Canceled => Err("Canceled".into()),

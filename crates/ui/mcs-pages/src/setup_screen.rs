@@ -12,6 +12,7 @@
 //! Another screen makes its own [`SetupScreen`] with its groups. For the look of what is on a
 //! page: [`section`], [`note`], [`check`], [`choice`], [`status`].
 
+use mcs_ui::tr;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
@@ -243,7 +244,7 @@ impl<L: Lends> SetupScreen<L> {
             ui.label(RichText::new(self.title.to_uppercase()).font(theme::bold(11.0)).color(color));
             ui.label(RichText::new(&self.subject).size(11.0).color(t.text_muted));
             ui.add_space(6.0);
-            let field = egui::TextEdit::singleline(&mut self.find).hint_text("Find a page…");
+            let field = egui::TextEdit::singleline(&mut self.find).hint_text(tr!("Find a page…"));
             let r = ui.add_sized([ui.available_width(), 24.0], field);
             enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {

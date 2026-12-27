@@ -9,6 +9,7 @@ mod settings;
 mod show;
 mod track;
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
@@ -138,11 +139,11 @@ impl RtkInject {
         match self.mounts.asking.take() {
             Some(Ok(list)) => {
                 if list.is_empty() {
-                    toast::say(ctx, Toast::Warn, "The caster listed no streams");
+                    toast::say(ctx, Toast::Warn, tr!("The caster listed no streams"));
                 }
                 self.mounts = Mounts { list, ..Mounts::default() };
             }
-            Some(Err(e)) => toast::say(ctx, Toast::Bad, format!("Couldn't get the mountpoints: {e}")),
+            Some(Err(e)) => toast::say(ctx, Toast::Bad, tr!("Couldn't get the mountpoints: {error}", error = e)),
             None => {}
         }
         if self.asked.is_none_or(|t| t.elapsed() >= POLL) {

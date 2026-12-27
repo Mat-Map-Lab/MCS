@@ -2,6 +2,7 @@
 //! horizon, the terrain ahead (Synthetic Vision) or one of the user's video streams. Each HUD has its own, chosen in its tab's menu.
 
 use egui::{self, Button, Id, RichText, Ui};
+use mcs_ui::tr;
 
 use mcs_platform as platform;
 use mcs_platform::settings::Key;
@@ -95,7 +96,7 @@ mod picture {
                     if let State::Ended { end, .. } = state {
                         r.on_hover_text(&end.message);
                     }
-                    let b = egui::Button::new(RichText::new("Try again now").size(size));
+                    let b = egui::Button::new(RichText::new(mcs_ui::tr!("Try again now")).size(size));
                     if retry && ui.add_sized(vec2(BUTTON, high - 4.0), b).clicked() {
                         players.retry(&stream.id);
                     }
@@ -141,7 +142,11 @@ fn choices() -> Vec<(String, String)> {
 /// The HUD tab's own settings, in its menu.
 pub fn menu(ui: &mut Ui, copy: &str) {
     crate::editor::presets::menu(ui, copy);
-    ui.label(RichText::new("Background").size(11.0).color(theme::of(ui.ctx()).text_muted));
+    ui.label(
+        RichText::new(tr!("what the HUD is drawn over" => "Background"))
+            .size(11.0)
+            .color(theme::of(ui.ctx()).text_muted),
+    );
     let all = choices();
     let saved = BACKGROUND.get_at(copy);
     let current = all.iter().position(|c| c.0 == saved).unwrap_or(0);

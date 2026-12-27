@@ -10,6 +10,7 @@ mod paint;
 mod shapes;
 mod sight;
 
+use mcs_ui::tr;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -844,7 +845,7 @@ impl PlanLayer {
                     danger: m.level == Level::Danger,
                     badge: near(p),
                     uid,
-                    title: format!("Item {}: {}", row + 1, m.text),
+                    title: tr!("Item {item}: {text}", item = row + 1, text = m.text),
                 });
             }
         }
@@ -952,7 +953,7 @@ impl PlanLayer {
                     kind: PinKind::Rally,
                     selected: doc.selected().contains(&r.uid),
                     text: format!("R{}", i + 1),
-                    title: format!("Rally point {}", i + 1),
+                    title: tr!("Rally point {n}", n = i + 1),
                 });
             }
         }
@@ -1375,12 +1376,15 @@ fn filled(outline: &Outline, color: Color32, floor: &Floor) -> Fill {
 pub fn tight_label(l: &TightLoiter, units: &Units) -> (String, String) {
     let [radius, least] = [l.radius, l.least].map(|m| units.format(Quantity::Dist, m, 0));
     let speed = units.format(Quantity::Speed, l.speed, 0);
-    let title = format!(
-        "Item {}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {:.0}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.",
-        l.index + 1,
-        l.bank
+    let title = tr!(
+        "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.",
+        item = l.index + 1,
+        radius,
+        least,
+        speed,
+        bank = format!("{:.0}", l.bank)
     );
-    (format!("Too tight: min ~{least}"), title)
+    (tr!("Too tight: min ~{least}", least), title)
 }
 
 #[cfg(test)]

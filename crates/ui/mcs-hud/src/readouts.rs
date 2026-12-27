@@ -1,6 +1,7 @@
 //! The Quick and Status panels: the vehicle's readouts (`mcs_vehicle::readouts`), big or as a list.
 
 use egui::{self, Align2, Color32, FontId, Popup, PopupCloseBehavior, Sense, Stroke, Vec2, pos2, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::{READOUTS, ReadoutDef, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -184,10 +185,10 @@ impl Quick {
             if self.editing {
                 pencil = pencil.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
             }
-            if ui.add(pencil).on_hover_text("Choose readouts").clicked() {
+            if ui.add(pencil).on_hover_text(tr!("Choose readouts")).clicked() {
                 self.editing = !self.editing;
             }
-            if self.editing && ui.button("Reset readouts").clicked() {
+            if self.editing && ui.button(tr!("Reset readouts")).clicked() {
                 self.reset_readouts();
             }
         });
@@ -381,7 +382,7 @@ fn pick_color(ui: &mut egui::Ui, now: u32, page: &mut Page) -> Option<Picked> {
     }
     ui.horizontal(|ui| {
         let any = *page == Page::AnyColor;
-        if ui.add(framed(ui, "Custom").selected(any)).on_hover_text("Any color").clicked() {
+        if ui.add(framed(ui, "Custom").selected(any)).on_hover_text(tr!("Any color")).clicked() {
             *page = if any { Page::Color } else { Page::AnyColor };
         }
         if ui.add(framed(ui, "Default")).clicked() {
@@ -431,7 +432,7 @@ pub fn status(ui: &mut egui::Ui, v: Option<&VehicleState>) {
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("No vehicle connected.").color(t.text_muted));
+            ui.label(egui::RichText::new(tr!("No vehicle connected.")).color(t.text_muted));
         });
         return;
     };

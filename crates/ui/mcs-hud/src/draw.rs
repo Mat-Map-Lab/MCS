@@ -1,6 +1,7 @@
 //! Drawing the HUD (src/panels/hud/drawHud.ts, hudWidgets.ts): the horizon, the pitch ladder and
 //! the aircraft are fixed; every other element is in its box, where the layout has it.
 
+use mcs_ui::tr;
 use std::f32::consts::TAU;
 
 use egui::emath::Rot2;
@@ -185,7 +186,7 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
             whole("NO VEHICLE", how, hex(0xe0e0e0));
         }
         Some(v) if !v.connected => {
-            let since = format!("No heartbeat for {} s", (v.ms_since_heartbeat + 500) / 1000);
+            let since = tr!("No heartbeat for {seconds} s", seconds = (v.ms_since_heartbeat + 500) / 1000);
             whole("LINK LOST", &since, hex(0xff4040));
         }
         // Not dimmed: the attitude under it is what is left to fly by.

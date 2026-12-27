@@ -1,6 +1,7 @@
 //! SETTINGS > ADS-B traffic (src/layout/AdsbEditor.tsx): whether the Flight Maps show the aircraft
 //! the vehicle's ADS-B receiver hears, how they look and which ones.
 
+use mcs_ui::tr;
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, ComboBox, RichText, Slider, Ui, vec2};
@@ -34,18 +35,19 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     ui.ctx().request_repaint_after(Duration::from_secs(1));
 
     ui.horizontal(|ui| {
-        check(ui, &mut d.show, "Display on Flight Map", "Show ADS-B aircraft on every Flight Map");
+        check(ui, &mut d.show, tr!("Display on Flight Map"), "Show ADS-B aircraft on every Flight Map");
         let changed = d != Display::default();
         let hint = "Every choice on this page back to its default";
-        if ui.add_enabled(changed, egui::Button::new("All to defaults")).on_hover_text(hint).clicked() {
+        if ui.add_enabled(changed, egui::Button::new(tr!("All to defaults"))).on_hover_text(hint).clicked() {
             d = Display::default();
         }
     });
     // The rate parameters: https://ardupilot.org/copter/docs/common-ads-b-receiver.html
     note(
         ui,
-        "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and \
-         earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details.",
+        tr!(
+            "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+        ),
     );
     let shown = if d.show { adsb::filter(&heard, cx.vehicle, &d).len() } else { 0 };
     let now = match heard.len() {
@@ -56,17 +58,17 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     ui.add_space(12.0);
 
     ui.add_enabled_ui(d.show, |ui| {
-        section(ui, "Icons", |ui| icons(ui, &mut d));
-        section(ui, "Alerts", |ui| alerts(ui, &mut d));
-        section(ui, "Which aircraft", |ui| {
+        section(ui, tr!("Icons"), |ui| icons(ui, &mut d));
+        section(ui, tr!("Alerts"), |ui| alerts(ui, &mut d));
+        section(ui, tr!("Which aircraft"), |ui| {
             if !cx.vehicle.is_some_and(|v| v.has_position) && (d.max_range.is_some() || d.alt_filter == AltFilter::Relative) {
                 warn(
                     ui,
-                    "The selected vehicle has no position: distance and relative altitude don't filter until it has.",
+                    tr!("The selected vehicle has no position: distance and relative altitude don't filter until it has."),
                 );
             }
             which(ui, &mut d);
-            row(ui, "Types", |ui| {
+            row(ui, tr!("Types"), |ui| {
                 egui::Grid::new("types").num_columns(2).spacing(vec2(18.0, 4.0)).show(ui, |ui| {
                     for (i, g) in GROUPS.iter().enumerate() {
                         let mut on = d.shows(g.id);
@@ -83,7 +85,7 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
                     }
                 });
             });
-            row(ui, "Hide after", |ui| {
+            row(ui, tr!("Hide after"), |ui| {
                 let list = ComboBox::from_id_salt("hide after").width(70.0).selected_text(format!("{} s", d.hide_after));
                 let list = list.show_ui(ui, |ui| {
                     for n in HIDE_AFTER {
@@ -91,8 +93,8 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
                     }
                 });
                 list.response
-                    .on_hover_text("A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s");
-                ui.weak("not heard");
+                    .on_hover_text(tr!("A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"));
+                ui.weak(tr!("not heard"));
             });
         });
     });
@@ -134,14 +136,14 @@ fn of<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, &str)]
 
 fn icons(ui: &mut Ui, d: &mut Display) {
     let colors = d.colors();
-    row(ui, "Icon", |ui| of(ui, "icon", &mut d.icon, &ICONS));
-    row(ui, "Size", |ui| {
+    row(ui, tr!("Icon"), |ui| of(ui, "icon", &mut d.icon, &ICONS));
+    row(ui, tr!("Size"), |ui| {
         ui.add(Slider::new(&mut d.size, SIZES).step_by(0.1).show_value(false))
-            .on_hover_text("1 = about the size of the vehicle's own icon");
+            .on_hover_text(tr!("1 = about the size of the vehicle's own icon"));
         ui.label(format!("{:.1}×", d.size));
     });
-    row(ui, "Color", |ui| color(ui, &mut d.color, colors[0]));
-    row(ui, "Label", |ui| of(ui, "label", &mut d.label, &LABELS));
+    row(ui, tr!("Color"), |ui| color(ui, &mut d.color, colors[0]));
+    row(ui, tr!("the text next to an aircraft" => "Label"), |ui| of(ui, "label", &mut d.label, &LABELS));
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         let all = [
@@ -168,16 +170,16 @@ fn icons(ui: &mut Ui, d: &mut Display) {
 fn alerts(ui: &mut Ui, d: &mut Display) {
     note(
         ui,
-        "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700.",
+        tr!("Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."),
     );
     let alert = d.colors()[1];
-    row(ui, "Alert color", |ui| color(ui, &mut d.alert_color, alert));
-    row(ui, "Closer than", |ui| {
+    row(ui, tr!("Alert color"), |ui| color(ui, &mut d.alert_color, alert));
+    row(ui, tr!("Closer than"), |ui| {
         let r = Input::new(Quantity::Dist).decimals(2).range(0.0, 1e6);
         r.ui(ui, "alert distance", &mut d.alert_dist);
         unit(ui, Quantity::Dist, "horizontally");
     });
-    row(ui, "and within ±", |ui| {
+    row(ui, tr!("and within ±"), |ui| {
         let r = Input::new(Quantity::Alt).decimals(0).range(0.0, 1e5);
         r.ui(ui, "alert height", &mut d.alert_height);
         unit(ui, Quantity::Alt, "of its altitude");
@@ -193,7 +195,9 @@ fn which(ui: &mut Ui, d: &mut Display) {
     let alt = || Input::new(Quantity::Alt).decimals(0);
     ui.horizontal(|ui| {
         let mut on = d.max_range.is_some();
-        let r = ui.checkbox(&mut on, "Only within").on_hover_text("Measured from the selected vehicle");
+        let r = ui
+            .checkbox(&mut on, tr!("Only within"))
+            .on_hover_text(tr!("Measured from the selected vehicle"));
         if r.changed() {
             d.max_range = on.then_some(18_520.0);
         }
@@ -205,10 +209,10 @@ fn which(ui: &mut Ui, d: &mut Display) {
         unit(ui, Quantity::Dist, "of the vehicle");
     });
     ui.add_space(4.0);
-    row(ui, "Altitude", |ui| {
-        ui.radio_value(&mut d.alt_filter, AltFilter::Any, "Any");
-        ui.radio_value(&mut d.alt_filter, AltFilter::Band, "Between");
-        ui.radio_value(&mut d.alt_filter, AltFilter::Relative, "Within ± of the vehicle");
+    row(ui, tr!("Altitude"), |ui| {
+        ui.radio_value(&mut d.alt_filter, AltFilter::Any, tr!("any altitude" => "Any"));
+        ui.radio_value(&mut d.alt_filter, AltFilter::Band, tr!("altitude between two values" => "Between"));
+        ui.radio_value(&mut d.alt_filter, AltFilter::Relative, tr!("Within ± of the vehicle"));
     });
     match d.alt_filter {
         AltFilter::Any => {}
@@ -218,7 +222,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
             alt().range(-1000.0, 1e5).ui(ui, "to", &mut d.alt_max);
             unit(ui, Quantity::Alt, "above sea level");
             if d.alt_min > d.alt_max {
-                warn(ui, "the lower one is higher: nothing is shown");
+                warn(ui, tr!("the lower one is higher: nothing is shown"));
             }
         }),
         AltFilter::Relative => row(ui, "", |ui| {
@@ -227,5 +231,5 @@ fn which(ui: &mut Ui, d: &mut Display) {
             unit(ui, Quantity::Alt, "of the selected vehicle's altitude");
         }),
     }
-    note(ui, "Aircraft that don't report an altitude are always shown.");
+    note(ui, tr!("Aircraft that don't report an altitude are always shown."));
 }

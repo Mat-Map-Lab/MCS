@@ -7,6 +7,7 @@ pub(crate) mod presets;
 mod sample;
 mod snap;
 
+use mcs_ui::tr;
 use std::sync::LazyLock;
 use std::time::Instant;
 
@@ -225,7 +226,7 @@ impl Editor {
         let (now, widgets) = (LAYOUT.get(), layout::widgets());
         ui.spacing_mut().item_spacing.y = 1.0;
         if !self.rows(ui, &now, &widgets, side) {
-            ui.label(muted(ui, "Nothing here: drag an element over."));
+            ui.label(muted(ui, tr!("Nothing here: drag an element over.")));
         }
         ui.spacing_mut().item_spacing.y = 5.0;
         let chosen = widgets.iter().find(|w| self.selected.as_deref() == Some(&w.id));
@@ -282,7 +283,7 @@ impl Editor {
             layout::change(id, |p| p.width_scale = Some(n));
         }
         ui.horizontal(|ui| {
-            ui.label("Position");
+            ui.label(tr!("Position"));
             for (name, hint, share, across) in [
                 ("X", "Center left-right, as % of the HUD (50 = center)", p.x, true),
                 ("Y", "Center up-down, as % of the HUD (50 = center)", p.y, false),
@@ -301,7 +302,7 @@ impl Editor {
             if ui.button("Center ↔").on_hover_text(hint).clicked() {
                 layout::change(id, |p| p.x = 0.5);
             }
-            if ui.button("Center ↕").on_hover_text("Center on the horizon line (up-down)").clicked() {
+            if ui.button("Center ↕").on_hover_text(tr!("Center on the horizon line (up-down)")).clicked() {
                 layout::change(id, |p| p.y = 0.5);
             }
         });
@@ -311,7 +312,7 @@ impl Editor {
                 layout::change(id, |p| p.visible = !p.visible);
             }
             if !w.is_item() {
-                if ui.button("Reset element").clicked() {
+                if ui.button(tr!("Reset element")).clicked() {
                     let mut l = LAYOUT.get();
                     l.reset(id);
                     LAYOUT.set(&l);
@@ -379,7 +380,7 @@ impl Editor {
             } else {
                 "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
             };
-            let r = ui.add_enabled(!locked, egui::Button::new("Add user item"));
+            let r = ui.add_enabled(!locked, egui::Button::new(tr!("Add user item")));
             if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
                 // In the middle under the horizon, each a line lower than the last.
                 let line = layout::widgets().iter().filter(|w| w.is_item()).count() % 6;
@@ -651,7 +652,7 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
     ui.spacing_mut().item_spacing.y = 6.0;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
-        ui.label(muted(ui, "Preview"));
+        ui.label(muted(ui, tr!("Preview")));
         let live = PREVIEW.get() == "live";
         for (on, id, name) in [(!live, "demo", "Sample data"), (live, "live", "Live vehicle")] {
             if ui.radio(on, name).clicked() {
@@ -659,11 +660,11 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
             }
         }
         ui.separator();
-        ui.label(muted(ui, "Shape"));
+        ui.label(muted(ui, tr!("Shape")));
         let mut shape = SHAPE.get();
         let match_name = match_size.map_or_else(
             || "Match FLIGHT HUD (open FLIGHT once)".into(),
-            |s| format!("Match FLIGHT HUD ({:.0}×{:.0})", s.x, s.y),
+            |s| tr!("Match FLIGHT HUD ({hudW}×{hudH})", hudW = format!("{:.0}", s.x), hudH = format!("{:.0}", s.y)),
         );
         let name = SHAPES.iter().find(|s| s.0 == shape).map_or(match_name.as_str(), |s| s.1);
         let r = ComboBox::from_id_salt("hud shape").selected_text(name).width(220.0).show_ui(ui, |ui| {
@@ -676,17 +677,16 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
             }
         });
         r.response.on_hover_text(
-            "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the \
-             layout adapts",
+            tr!("Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"),
         );
         ui.separator();
         let mut snap = SNAP.get();
         let hint = "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. \
                     Hold Alt to drag freely.";
-        if ui.checkbox(&mut snap, "Snap").on_hover_text(hint).changed() {
+        if ui.checkbox(&mut snap, tr!("Snap")).on_hover_text(hint).changed() {
             SNAP.set(&snap);
         }
-        ui.label(muted(ui, "Grid"));
+        ui.label(muted(ui, tr!("Grid")));
         let mut grid = GRID.get();
         let name = |n: u32| if n == 0 { "Off".into() } else { format!("{n} × {n}") };
         let r = ComboBox::from_id_salt("hud grid").selected_text(name(grid)).width(80.0).show_ui(ui, |ui| {
@@ -697,9 +697,9 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
             }
         });
         r.response
-            .on_hover_text("Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it.");
+            .on_hover_text(tr!("Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."));
         ui.separator();
-        let text = muted(ui, "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)");
+        let text = muted(ui, tr!("Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"));
         ui.add(egui::Label::new(text).extend());
     });
 }

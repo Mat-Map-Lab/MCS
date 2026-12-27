@@ -2,6 +2,7 @@
 //! ArduPilot's docs): for the panel, and before turning it on (an error refuses).
 
 use mcs_joystick::mapping::{JoystickConfig, JoystickPreset};
+use mcs_ui::tr;
 
 use super::setups::{channels_of, mode_channel_param};
 
@@ -26,7 +27,12 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     if let Some(id) = get(gcs_param).filter(|id| *id != f64::from(gcs_id) && get("MAV_GCS_SYSID_HI").is_none()) {
         add(
             Level::Error,
-            format!("The vehicle takes sticks only from ground station {id} ({gcs_param}); MCS is {gcs_id} (SETTINGS > General > This GCS ID)."),
+            tr!(
+                "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID).",
+                vehicleGcs = id,
+                gcsParam = gcs_param,
+                gcsId = gcs_id
+            ),
         );
     }
     if p == JoystickPreset::Sub {
@@ -53,8 +59,9 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
         ),
         Some(t) => add(
             Level::Ok,
-            format!(
-                "If MCS stops sending, the vehicle goes back to its RC radio after {t} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+            tr!(
+                "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can.",
+                time = t
             ),
         ),
     }
@@ -70,7 +77,11 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     {
         add(
             Level::Error,
-            format!("Channel {ch} is the flight mode channel ({name}): take it off the joystick and use a mode button instead."),
+            tr!(
+                "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead.",
+                modeCh = ch,
+                modeParam = name
+            ),
         );
     }
     out

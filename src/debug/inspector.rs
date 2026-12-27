@@ -1,6 +1,7 @@
 //! The MAVLink Inspector (src/panels/debug/MavlinkInspectorPanel.tsx): every message type on the
 //! link, per sending component, with its rate and bandwidth; a click shows its latest values.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -44,7 +45,7 @@ fn rate_text(hz: f32) -> String {
 
 fn bytes_text(per_sec: f32) -> String {
     if per_sec >= 1000.0 {
-        format!("{:.1} kB/s", per_sec / 1000.0)
+        tr!("{rate} kB/s", rate = format!("{:.1}", per_sec / 1000.0))
     } else {
         format!("{:.0} B/s", per_sec.round())
     }
@@ -53,11 +54,11 @@ fn bytes_text(per_sec: f32) -> String {
 fn age_text(ms: u64) -> String {
     let s = ms as f64 / 1000.0;
     if s < 60.0 {
-        format!("{s:.0} s ago")
+        tr!("{secs} s ago", secs = format!("{:.0}", s))
     } else if s < 3600.0 {
-        format!("{:.0} min ago", s / 60.0)
+        tr!("{mins} min ago", mins = format!("{:.0}", s / 60.0))
     } else {
-        format!("{:.0} h ago", s / 3600.0)
+        tr!("{hours} h ago", hours = format!("{:.0}", s / 3600.0))
     }
 }
 
@@ -65,10 +66,10 @@ fn component_title(c: &InspectorComponent) -> String {
     if c.ours {
         return "MCS (sent)".into();
     }
-    let component = c
-        .component
-        .as_ref()
-        .map_or_else(|| format!("Comp {}", c.compid), |name| format!("{name} (comp {})", c.compid));
+    let component = c.component.as_ref().map_or_else(
+        || tr!("Comp {compid}", compid = c.compid),
+        |name| tr!("{component} (comp {compid})", component = name, compid = c.compid),
+    );
     let kind = c.mav_type.as_ref().map(|t| format!(" · {t}")).unwrap_or_default();
     format!("System {} · {component}{kind}", c.sysid)
 }
@@ -239,12 +240,15 @@ impl InspectorPanel {
     fn toolbar(&mut self, ui: &mut Ui, t: Theme, kept: &Key<bool>) {
         toolbar(ui, t, |ui| {
             let width = (ui.available_width() - 290.0).clamp(60.0, 170.0);
-            ui.add_sized([width, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text("Filter by name or id…"));
+            ui.add_sized(
+                [width, 24.0],
+                egui::TextEdit::singleline(&mut self.filter).hint_text(tr!("Filter by name or id…")),
+            );
             let mut gcs = kept.get();
-            ui.checkbox(&mut gcs, "GCS traffic")
-                .on_hover_text("Messages from ground stations: what MCS sends, and any other GCS on the link");
-            let collapse = ui.add_enabled(!self.open.is_empty(), egui::Button::new("Collapse all"));
-            if collapse.on_hover_text("Close every open message").clicked() {
+            ui.checkbox(&mut gcs, tr!("GCS traffic"))
+                .on_hover_text(tr!("Messages from ground stations: what MCS sends, and any other GCS on the link"));
+            let collapse = ui.add_enabled(!self.open.is_empty(), egui::Button::new(tr!("Collapse all")));
+            if collapse.on_hover_text(tr!("Close every open message")).clicked() {
                 self.open.clear();
             }
             kept.set(&gcs);
@@ -402,7 +406,7 @@ fn message_row(ui: &Ui, t: Theme, mono: &Mono, m: &InspectorMessage, open: bool,
     for ((edge, width), (text, color)) in at.into_iter().zip(WIDTHS).zip(cells) {
         right(ui, r, edge, width, &text, font.clone(), dim(color));
     }
-    response.on_hover_text(format!("{} received · last {age}", m.count)).clicked()
+    response.on_hover_text(tr!("{count} received · last {age}", count = m.count, age)).clicked()
 }
 
 #[cfg(test)]

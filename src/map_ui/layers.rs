@@ -3,6 +3,7 @@
 //! that starts hidden is listed as "+id" once switched on.
 
 use eframe::egui::{self, Color32, Response, Sense, Stroke, Ui, pos2, vec2};
+use mcs_ui::tr;
 
 use super::{guided, vehicles};
 use crate::settings::Key;
@@ -252,11 +253,11 @@ fn track_length(ui: &mut Ui) {
     let size = 11.0 * scale(ui);
     let small = |text: String| egui::RichText::new(text).size(size);
     egui::ComboBox::from_id_salt("track length")
-        .selected_text(small(format!("{n} pts")))
+        .selected_text(small(tr!("{count} pts", count = n)))
         .width(80.0)
         .show_ui(ui, |ui| {
             for l in LENGTHS {
-                if ui.selectable_value(&mut n, l, format!("{l} pts")).clicked() {
+                if ui.selectable_value(&mut n, l, tr!("{count} pts", count = l)).clicked() {
                     TRACK_LENGTH.set(&l);
                 }
             }

@@ -9,6 +9,7 @@
 //! page's own record of its test is only for the drawing; a disarmed report clears it. "Accepted"
 //! is never proof of a stop: see [`MotorTest::stop`].
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align2, Color32, Context, FontId, Rect, RichText, Sense, Shape, Slider, Stroke, TextEdit, Ui, pos2, vec2};
@@ -135,7 +136,7 @@ impl Now {
     /// "A (Motor 1)".
     fn motor(&self, order: u8) -> String {
         let m = self.layout.iter().flat_map(|l| &l.motors).find(|m| m.order == order);
-        m.map_or_else(|| letter(order).into(), |m| format!("{} (Motor {})", letter(order), m.n))
+        m.map_or_else(|| letter(order).into(), |m| tr!("{letter} (Motor {n})", letter = letter(order), n = m.n))
     }
 }
 
@@ -175,7 +176,14 @@ impl MotorTest {
                     self.running = Some(Test { start: Instant::now(), ..test });
                 }
                 // No answer isn't "not sent": the vehicle may have the command and be running it.
-                Err(e) if e == "no answer" => toast::bad(ctx, format!("{label}: {e}. The test may have started: watch the motors and use Stop")),
+                Err(e) if e == "no answer" => toast::bad(
+                    ctx,
+                    tr!(
+                        "{what}: {error}. The test may have started: watch the motors and use Stop",
+                        what = label,
+                        error = e
+                    ),
+                ),
                 Err(e) => toast::bad(ctx, format!("{label}: {e}")),
             }
         }
@@ -192,10 +200,10 @@ impl MotorTest {
             // The autopilot disarms the motors when a test ends.
             if sent.elapsed() >= SETTLE && !armed {
                 (self.watch, self.running) = (None, None);
-                toast::info(ctx, "Motor test stopped");
+                toast::info(ctx, tr!("Motor test stopped"));
             } else if sent.elapsed() >= CONFIRM {
                 self.watch = None;
-                toast::warn(ctx, "Stop not confirmed: the vehicle still reports armed. Press Stop again.");
+                toast::warn(ctx, tr!("Stop not confirmed: the vehicle still reports armed. Press Stop again."));
             }
         }
         // The vehicle disarmed: no test runs, whatever the page's record says.
@@ -216,7 +224,7 @@ impl MotorTest {
         let label = if count > 1 {
             "Motor test (all in sequence)".to_string()
         } else {
-            format!("Motor test {}", letter(first))
+            tr!("Motor test {letter}", letter = letter(first))
         };
         let start = Instant::now();
         self.start = Some((Test { first, count, each, start }, label));
@@ -309,16 +317,18 @@ impl MotorTest {
         super::kit::banner(ui, t.danger, |ui| {
             let text = RichText::new("⚠ Remove all propellers before testing motors.");
             ui.label(text.font(theme::bold(t.font_size)).color(t.danger_text));
-            ui.label("A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks.");
+            ui.label(tr!(
+                "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+            ));
         });
         ui.add_space(4.0);
         if let Some(why) = now.blocked.filter(|_| !cx.p.list.params.is_empty()) {
             kit::banner(ui, |ui| _ = ui.label(format!("{why}.")));
         }
         let title = match (&now.layout, class, kind) {
-            (Some(l), ..) => format!("Frame: {}", l.name),
-            (None, Some(c), Some(k)) => format!("Frame: {}, type {k}", class_name(c)),
-            (None, Some(c), None) => format!("Frame: {}", class_name(c)),
+            (Some(l), ..) => tr!("Frame: {frameName}", frameName = l.name),
+            (None, Some(c), Some(k)) => tr!("Frame: {className}, type {type}", className = class_name(c), type = k),
+            (None, Some(c), None) => tr!("Frame: {frameName}", frameName = class_name(c)),
             _ => "Frame: unknown".into(),
         };
         let frame = |ui: &mut Ui| {
@@ -330,7 +340,13 @@ impl MotorTest {
                 }
                 let why = which.map_or("Read the parameters to see the frame.".to_string(), |[c, k]| {
                     let v = |v: Option<f64>| v.map_or("–".into(), |v| v.to_string());
-                    format!("No diagram for this frame ({c} {}, {k} {}).", v(class), v(kind))
+                    tr!(
+                        "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue}).",
+                        clsParam = c,
+                        clsValue = v(class),
+                        typeParam = k,
+                        typeValue = v(kind)
+                    )
                 });
                 kit::help(
                     ui,
@@ -359,7 +375,7 @@ impl MotorTest {
         let sysid = cx.vehicle.map(|v| v.sysid);
         let armed = cx.vehicle.is_some_and(|v| v.armed);
         let max = if now.plane { MAX_PLANE } else { MAX_COPTER };
-        kit::section(ui, "Test", |ui| {
+        kit::section(ui, tr!("Test"), |ui| {
             let (throttle, each) = (number(&self.throttle), number(&self.duration));
             let throttle_ok = (0.0..=100.0).contains(&throttle);
             let each_ok = each > 0.0 && each <= max;
@@ -380,7 +396,9 @@ impl MotorTest {
             }
             kit::help(
                 ui,
-                "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration.",
+                tr!(
+                    "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+                ),
             );
             if now.plane {
                 ui.colored_label(
@@ -401,8 +419,8 @@ impl MotorTest {
                     let l = letter(order);
                     // What is asked holds for this vehicle and these values only.
                     let id = ("motorTest", sysid, order, throttle.to_bits(), each.to_bits());
-                    let hint = format!("Spin motor {l} at {throttle} % for {each} s");
-                    let (text, question) = (format!("Spin {}", now.motor(order)), format!("Spin {l}? Props off?"));
+                    let hint = tr!("Spin motor {letter} at {throttle} % for {duration} s", letter = l, throttle, duration = each);
+                    let (text, question) = (tr!("Spin {motor}", motor = now.motor(order)), tr!("Spin {letter}? Props off?", letter = l));
                     let (spin, at) = ask_at(ui, "motorTest", id, &text, &question, Look::Plain, why, &hint);
                     if spin {
                         go = Some((order, 1));
@@ -416,20 +434,23 @@ impl MotorTest {
                 let count = if now.plane { now.count.min(PLANE_SEQUENCE) } else { now.count };
                 let why = why.or((count == 0).then_some(""));
                 let id = ("motorTestAll", sysid, throttle.to_bits(), each.to_bits());
-                let hint = format!("Each motor in turn from A, {each} s each (the autopilot spins one motor at a time)");
+                let hint = tr!(
+                    "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)",
+                    duration = each
+                );
                 if ask_as(ui, "motorTestAll", id, "Spin all in sequence", "Spin all? Props off?", Look::Danger, why, &hint) {
                     go = Some((1, count));
                 }
                 let off = live(cx).is_none() || self.stopping.busy();
-                if button(ui, "■ Stop", Look::Primary, off.then_some(""), "Stop the motor test now") {
+                if button(ui, "■ Stop", Look::Primary, off.then_some(""), tr!("Stop the motor test now")) {
                     self.stop(ui.ctx(), cx, now.plane);
                 }
                 if self.watch.is_some() {
-                    ui.weak("Stopping…");
+                    ui.weak(tr!("Stopping…"));
                 } else if let Some(order) = spinning {
-                    ui.colored_label(t.warn, format!("Spinning {}…", now.motor(order)));
+                    ui.colored_label(t.warn, tr!("Spinning {spinningLabel}…", spinningLabel = now.motor(order)));
                 } else if self.running.is_some_and(|r| r.age() < r.takes()) {
-                    ui.weak("Next motor…");
+                    ui.weak(tr!("Next motor…"));
                 }
             });
             if let Some((first, count)) = go {
@@ -437,7 +458,9 @@ impl MotorTest {
             }
             kit::help(
                 ui,
-                "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings).",
+                tr!(
+                    "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+                ),
             );
             if let Some(since) = self.since {
                 kit::messages(ui, cx, since);
@@ -454,16 +477,17 @@ impl MotorTest {
             self.motor = 0;
         }
         let names = |m: u8| if m == 0 { "all motors".to_string() } else { now.motor(m) };
-        kit::section(ui, "Manual throttle", |ui| {
+        kit::section(ui, tr!("Manual throttle"), |ui| {
             kit::help(
                 ui,
-                &format!(
-                    "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {TIMEOUT} s after MCS stops sending."
+                &tr!(
+                    "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending.",
+                    MANUAL_TIMEOUT_S = TIMEOUT
                 ),
             );
             let on = self.drive.is_some();
             ui.horizontal_wrapped(|ui| {
-                ui.colored_label(now.t.text_muted, "Motor");
+                ui.colored_label(now.t.text_muted, tr!("manual motor throttle: which motor" => "Motor"));
                 ui.add_enabled_ui(!on, |ui| {
                     let label = |m: u8| {
                         if m == 0 { "All motors (together)".into() } else { now.motor(m) }
@@ -477,7 +501,7 @@ impl MotorTest {
                     });
                 });
                 if on {
-                    if button(ui, "■ Stop", Look::Primary, None, "Stop the motor now") {
+                    if button(ui, "■ Stop", Look::Primary, None, tr!("Stop the motor now")) {
                         self.stop(ui.ctx(), cx, now.plane);
                     }
                     return;
@@ -489,8 +513,8 @@ impl MotorTest {
                     .or(busy.then_some("A test is running: Stop it or wait for it to end"))
                     .or((now.count == 0).then_some(""));
                 let id = ("manual throttle", v.map(|v| v.sysid), self.motor, min);
-                let question = format!("Drive {}? Props off?", names(self.motor));
-                let hint = format!("Start at {min} µs; the slider then sets the motor's output");
+                let question = tr!("Drive {motorLabel}? Props off?", motorLabel = names(self.motor));
+                let hint = tr!("Start at {rangeMin} µs; the slider then sets the motor's output", rangeMin = min);
                 if ask_as(ui, "motorTest", id, "Start manual throttle", &question, Look::Danger, why, &hint)
                     && let Some(v) = v
                 {
@@ -498,19 +522,19 @@ impl MotorTest {
                     let motors = if self.motor == 0 { (1..=now.count).collect() } else { vec![self.motor] };
                     match Drive::start(ui.ctx(), cx.commands.hub.clone(), v.sysid, motors, min) {
                         Ok(d) => self.drive = Some(d),
-                        Err(e) => toast::bad(ui.ctx(), format!("Manual throttle: {e}")),
+                        Err(e) => toast::bad(ui.ctx(), tr!("Manual throttle: {error}", error = e)),
                     }
                 }
             });
             ui.add_enabled_ui(self.drive.is_some(), |ui| {
                 ui.horizontal(|ui| {
-                    if ui.button("Min").on_hover_text(format!("Minimum: {min} µs")).clicked() {
+                    if ui.button("Min").on_hover_text(tr!("Minimum: {rangeMin} µs", rangeMin = min)).clicked() {
                         self.pwm = min;
                     }
                     ui.spacing_mut().slider_width = (ui.available_width() - 190.0).max(120.0);
                     let slider = Slider::new(&mut self.pwm, min..=max).step_by(10.0).show_value(false).trailing_fill(true);
                     ui.add(slider);
-                    if ui.button("Max").on_hover_text(format!("Maximum: {max} µs")).clicked() {
+                    if ui.button("Max").on_hover_text(tr!("Maximum: {rangeMax} µs", rangeMax = max)).clicked() {
                         self.pwm = max;
                     }
                     let pct = 100.0 * f64::from(self.pwm - min) / f64::from(max - min);
@@ -591,7 +615,13 @@ fn diagram(ui: &mut Ui, l: &Layout, spinning: Option<u8>, t: &Theme) {
     let nose = [vec2(0.0, top), vec2(9.0, top + 16.0), vec2(-9.0, top + 16.0)].map(at);
     p.add(Shape::convex_polygon(nose.into(), t.warn, Stroke::NONE));
     let font = |size: f32| FontId::proportional(size * k);
-    p.text(at(vec2(14.0, top + 9.0)), Align2::LEFT_CENTER, "Front", font(11.0), t.text_muted);
+    p.text(
+        at(vec2(14.0, top + 9.0)),
+        Align2::LEFT_CENTER,
+        tr!("motor diagram: the vehicle's front" => "Front"),
+        font(11.0),
+        t.text_muted,
+    );
     for m in &l.motors {
         p.line_segment([at(vec2(0.0, 0.0)), at(vec2(m.x, -m.y) * R)], Stroke::new(6.0 * k, t.border));
     }

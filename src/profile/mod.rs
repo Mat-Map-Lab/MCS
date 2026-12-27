@@ -16,6 +16,7 @@ pub mod parts;
 #[cfg(test)]
 mod tests;
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mcs_map::frame_loop::{TimeFormat, format_time};
@@ -298,7 +299,7 @@ pub fn choices(here: &Here, file: bool) -> Vec<Choice> {
         let own = e.get("builtIn") != Some(&true.into());
         Choice {
             id: format!("screen:{}", text(&e, "id").unwrap_or_default()),
-            label: format!("{} screen", text(&e, "label").unwrap_or_default()),
+            label: tr!("{screen} screen", screen = text(&e, "label").unwrap_or_default()),
             hint: format!("{}panels, layout, Quick fields, table columns…", if own { "Your own screen: " } else { "" }),
             group: Group::Screens,
             on: true,
@@ -326,7 +327,7 @@ fn screen_part(here: &Here, e: &Value, id: &str) -> Part {
     let knows: Vec<String> = std::iter::once(key).chain(panels).collect();
     Part {
         id: format!("screen:{id}"),
-        label: format!("{} screen", text(e, "label").unwrap_or_default()),
+        label: tr!("{screen} screen", screen = text(e, "label").unwrap_or_default()),
         screen: Some(e.clone()),
         settings: Some(here.pick(knows.iter().map(String::as_str))),
         knows,
@@ -389,7 +390,7 @@ pub fn defaults() -> Profile {
         let id = text(e, "id").unwrap_or_default();
         parts.push(Part {
             id: format!("screen:{id}"),
-            label: format!("{} screen", text(e, "label").unwrap_or_default()),
+            label: tr!("{screen} screen", screen = text(e, "label").unwrap_or_default()),
             screen: Some(e.clone()),
             settings: Some(Settings::new()),
             knows: std::iter::once(layout_key(&id)).chain(parts::all_panel_keys().map(String::from)).collect(),
@@ -447,7 +448,7 @@ pub fn offered(p: &Profile, here: &Here) -> Vec<Result<Choice, String>> {
                 .screens()
                 .iter()
                 .find(is)
-                .map(|e| format!("replaces your {} screen", text(e, "label").unwrap_or_default()));
+                .map(|e| tr!("replaces your {screen} screen", screen = text(e, "label").unwrap_or_default()));
             return Ok(Choice {
                 id: part.id.clone(),
                 label: part.label.clone(),
@@ -549,7 +550,7 @@ impl Plan {
     fn screen(&mut self, part: &Part, id: &str, here: &Here, screens: &mut Vec<Value>) {
         let entry = part.screen.clone().unwrap_or_default();
         let at = screens.iter().position(|e| same_screen(e, id));
-        let name = format!("{} screen", text(&entry, "label").unwrap_or_else(|| id.into()));
+        let name = tr!("{screen} screen", screen = text(&entry, "label").unwrap_or_else(|| id.into()));
         let none = Settings::new();
         let settings = part.settings.as_ref().unwrap_or(&none);
         let (ours, theirs) = (layout_key(id), app_layout(id));
@@ -698,7 +699,8 @@ impl Plan {
                     kept.insert(current.to_string());
                 }
             } else {
-                self.warnings.push(format!("{}: setting \"{k}\" isn't in this version; left out.", c.name));
+                self.warnings
+                    .push(tr!("{label}: setting \"{k}\" isn't in this version; left out.", label = c.name, k));
             }
         }
         for k in &part.knows {
@@ -728,7 +730,7 @@ impl Plan {
             }
             parts::UNITS => {
                 let bad = v.as_object().into_iter().flatten().filter(|(q, u)| !known_unit(q, u));
-                let bad: Vec<String> = bad.map(|(q, u)| format!("{q} in \"{}\"", u.as_str().unwrap_or("?"))).collect();
+                let bad: Vec<String> = bad.map(|(q, u)| tr!("{q} in \"{id}\"", q, id = u.as_str().unwrap_or("?"))).collect();
                 if !bad.is_empty() {
                     let (s, is) = if bad.len() == 1 { ("", "isn't") } else { ("s", "aren't") };
                     self.warnings
@@ -944,7 +946,7 @@ pub fn save_preset(name: &str, mut profile: Profile, now_ms: u64, over: Option<&
     match all.iter_mut().find(|p| p.id == new.id) {
         Some(p) => *p = new,
         None if full => {
-            return Err(format!("there are already {MAX_PRESETS} presets: save over one, or delete one first"));
+            return Err(tr!("there are already {max} presets: save over one, or delete one first", max = MAX_PRESETS));
         }
         None => all.push(new),
     }

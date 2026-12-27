@@ -8,6 +8,7 @@
 //! Without one, a port that appears or names itself a bootloader is probed; an autopilot on a port
 //! that was already there is found by listening for its heartbeat, then restarted the same way.
 
+use mcs_ui::tr;
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -213,19 +214,20 @@ impl FlashState {
         let ended = |else_say: &str| self.message.clone().unwrap_or_else(|| else_say.into());
         match self.phase {
             Idle => String::new(),
-            Downloading => format!("Downloading {file}…"),
-            Program => format!("Writing… {pct}%"),
+            Downloading => tr!("Downloading {file}…", file),
+            Program => tr!("Writing… {pct}%", pct),
             Cancelled => ended("Cancelled."),
             Failed if bootloader => ended("The install failed."),
             Failed => ended("The update failed."),
             Restarting | Waiting if bootloader => "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…".into(),
             Identify if bootloader => "Checking the chip…".into(),
             Erase if bootloader => "Erasing the start of the chip's flash…".into(),
-            Verify if bootloader => format!("Reading it back: comparing the chip's flash with the file… {pct}%"),
+            Verify if bootloader => tr!("Reading it back: comparing the chip's flash with the file… {pct}%", pct),
             Boot if bootloader => "Starting the bootloader…".into(),
             Done if bootloader => {
-                format!(
-                    "Done: {file} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+                tr!(
+                    "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above.",
+                    name = file
                 )
             }
             Restarting => "Restarting the autopilot into its bootloader…".into(),
@@ -234,7 +236,7 @@ impl FlashState {
                 format!("Looking for the board: plug in its USB cable…{why}")
             }
             Identify => match &self.port {
-                Some(p) => format!("Checking the board on {p}…"),
+                Some(p) => tr!("Checking the board on {port}…", port = p),
                 None => "Checking the board…".into(),
             },
             Erase => "Erasing the old firmware (up to 30 s)…".into(),
@@ -275,8 +277,8 @@ impl FileInfo {
     pub fn describe(&self) -> String {
         let id = self.board_id;
         let board = match self.summary.as_deref() {
-            Some(s) if !s.is_empty() => format!("{s} (board id {id})"),
-            _ => format!("board id {id}"),
+            Some(s) if !s.is_empty() => tr!("{summary} (board id {boardId})", summary = s, boardId = id),
+            _ => tr!("board id {boardId}", boardId = id),
         };
         let git = self
             .git_identity

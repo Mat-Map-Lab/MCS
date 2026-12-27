@@ -1,6 +1,7 @@
 //! The list to pick a live value from (src/panels/hud/SourcePicker.tsx): every readout, every
 //! extra source and what the vehicle sends by name.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -101,7 +102,7 @@ impl Picker {
         let mut picked = None;
         ui.add(
             egui::TextEdit::singleline(&mut self.find)
-                .hint_text("Find a source…")
+                .hint_text(tr!("Find a source…"))
                 .desired_width(f32::INFINITY),
         );
         let find = self.find.to_lowercase();
@@ -136,7 +137,7 @@ impl Picker {
                 ui.set_height(height - 6.0);
                 ui.spacing_mut().item_spacing.y = 0.0;
                 if rows.is_empty() {
-                    ui.label(RichText::new("Nothing matches.").small().weak());
+                    ui.label(RichText::new(tr!("Nothing matches.")).small().weak());
                 }
                 egui::ScrollArea::vertical().auto_shrink(false).show_rows(ui, ROW, rows.len(), |ui, range| {
                     for row in rows.get(range).unwrap_or_default() {
@@ -166,7 +167,7 @@ impl Picker {
                 });
             });
         ui.horizontal(|ui| {
-            let edit = egui::TextEdit::singleline(&mut self.name).hint_text("Named value…").char_limit(10);
+            let edit = egui::TextEdit::singleline(&mut self.name).hint_text(tr!("Named value…")).char_limit(10);
             let hint = "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above";
             let r = ui.add(edit.desired_width(ui.available_width() - 60.0)).on_hover_text(hint);
             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

@@ -1,6 +1,7 @@
 //! The relay's settings in words (src/core/relay.ts): what a new endpoint starts with, what is
 //! typed for its allowed addresses, and how the other ground station connects to it.
 
+use mcs_ui::tr;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -120,8 +121,8 @@ pub fn describe(tr: &RelayTransport) -> String {
         RelayTransport::UdpServer { port, local_only } => server(Kind::UdpServer, *port, *local_only),
         RelayTransport::TcpServer { port, local_only } => server(Kind::TcpServer, *port, *local_only),
         RelayTransport::Web { port, local_only } => server(Kind::Web, *port, *local_only),
-        RelayTransport::UdpClient { host, port } => format!("UDP to {}:{port}", if host.is_empty() { "…" } else { host }),
-        RelayTransport::Serial { port, baud } => format!("{} at {baud} baud", if port.is_empty() { "Serial port" } else { port }),
+        RelayTransport::UdpClient { host, port } => tr!("UDP to {host}:{port}", host = if host.is_empty() { "…" } else { host }, port),
+        RelayTransport::Serial { port, baud } => tr!("{port} at {baud} baud", port = if port.is_empty() { "Serial port" } else { port }, baud),
     }
 }
 
@@ -129,17 +130,27 @@ pub fn describe(tr: &RelayTransport) -> String {
 pub fn how_to_connect(tr: &RelayTransport) -> String {
     match tr {
         RelayTransport::UdpServer { port, local_only: true } => {
-            format!("On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.")
+            tr!(
+                "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.",
+                port
+            )
         }
-        RelayTransport::UdpServer { port, .. } => format!(
-            "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+        RelayTransport::UdpServer { port, .. } => tr!(
+            "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.",
+            port
         ),
         RelayTransport::UdpClient { port, .. } => {
-            format!("MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port}).")
+            tr!(
+                "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port}).",
+                port
+            )
         }
-        RelayTransport::TcpServer { port, local_only: true } => format!("On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."),
+        RelayTransport::TcpServer { port, local_only: true } => tr!("On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP).", port),
         RelayTransport::TcpServer { port, .. } => {
-            format!("On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP).")
+            tr!(
+                "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP).",
+                port
+            )
         }
         RelayTransport::Web { port, local_only: true } => format!("In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."),
         RelayTransport::Web { port, .. } => format!(

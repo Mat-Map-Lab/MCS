@@ -2,6 +2,7 @@
 //! points where the air goes. Hidden until the vehicle reports wind.
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -78,7 +79,13 @@ impl Dial {
         let speed = |ms: f32| u.format(Quantity::Speed, ms.abs(), 1);
         let line = |text: String, font: FontId, color| p.layout_no_wrap(text, font, color);
         let first = line(if calm { "Calm".into() } else { speed(w.speed) }, theme::bold(13.0), Color32::WHITE);
-        let second = (!calm).then(|| line(format!("from {from:03.0}°"), FontId::proportional(10.0), Color32::from_white_alpha(204)));
+        let second = (!calm).then(|| {
+            line(
+                tr!("wind direction" => "from {direction}°", direction = format!("{:03.0}", from)),
+                FontId::proportional(10.0),
+                Color32::from_white_alpha(204),
+            )
+        });
         let wide = first.size().x.max(second.as_ref().map_or(0.0, |g| g.size().x));
         let high = first.size().y + second.as_ref().map_or(0.0, |g| g.size().y);
         let below = Rect::from_center_size(egui::pos2(c.x, c.y + SIZE / 2.0 - 6.0 + high / 2.0 + 2.0), vec2(wide + 16.0, high + 4.0));

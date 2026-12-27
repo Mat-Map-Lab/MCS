@@ -2,6 +2,7 @@
 //! reset to defaults, .param files, compare. What was read, and edits not yet written, are kept by
 //! node until the next connection.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -129,7 +130,8 @@ fn write(host: &Host, epoch: u64, node: u8, edits: &Edits, wrote: &AtomicUsize) 
                     w.taken.insert(name, want.clone());
                     wrote.store(w.taken.len(), Ordering::Relaxed);
                 } else {
-                    w.failed.push(format!("{name} (the node kept {})", text::value(&got.value)));
+                    w.failed
+                        .push(tr!("{name} (the node kept {keptValue})", name, keptValue = text::value(&got.value)));
                 }
                 w.got.push(got);
             }
@@ -141,7 +143,7 @@ fn write(host: &Host, epoch: u64, node: u8, edits: &Edits, wrote: &AtomicUsize) 
     }
     // Kept by the node only once saved.
     if let Err(e) = host.session_of(epoch).and_then(|s| s.param_opcode(node, 0)) {
-        w.failed.push(format!("saving to flash ({e})"));
+        w.failed.push(tr!("saving to flash ({error})", error = e));
     }
     if w.taken.keys().any(|n| text::is_enable(n)) {
         // It can add parameters.
@@ -215,7 +217,7 @@ impl Params {
             Err(e) => toast::bad(ctx, format!("{label}: {e}")),
             Ok(Done::Read(Ok(params))) => {
                 if params.is_empty() {
-                    toast::warn(ctx, format!("{label} has no parameters"));
+                    toast::warn(ctx, tr!("{label} has no parameters", label));
                 }
                 if self.node == Some(node) {
                     self.typing = None;
@@ -225,7 +227,7 @@ impl Params {
             Ok(Done::Read(Err(e))) => {
                 // Not one stopped because another node was picked.
                 if self.node == Some(node) {
-                    toast::bad(ctx, format!("Reading {label}'s parameters: {e}"));
+                    toast::bad(ctx, tr!("Reading {label}'s parameters: {error}", label, error = e));
                 }
             }
             Ok(Done::Written(w)) => {
@@ -242,7 +244,16 @@ impl Params {
                     let saved = if wrote == 1 { "it" } else { "them" };
                     toast::info(ctx, format!("{label}: wrote {} and saved {saved}", count(wrote, "parameter")));
                 } else {
-                    toast::bad(ctx, format!("{label}: wrote {wrote} of {}. Not written: {}", w.total, w.failed.join(", ")));
+                    toast::bad(
+                        ctx,
+                        tr!(
+                            "{label}: wrote {wrote} of {total}. Not written: {notWritten}",
+                            label,
+                            wrote,
+                            total = w.total,
+                            notWritten = w.failed.join(", ")
+                        ),
+                    );
                 }
                 match w.again {
                     Some(Ok(params)) => k.params = params,
@@ -251,9 +262,9 @@ impl Params {
                 }
             }
             Ok(Done::Opcode(_, Err(e))) => toast::bad(ctx, format!("{label}: {e}")),
-            Ok(Done::Opcode(true, Ok(()))) => toast::info(ctx, format!("{label}: parameters saved to flash")),
+            Ok(Done::Opcode(true, Ok(()))) => toast::info(ctx, tr!("{label}: parameters saved to flash", label)),
             Ok(Done::Opcode(false, Ok(()))) => {
-                toast::info(ctx, format!("{label}: parameters erased; restart it to get the defaults"));
+                toast::info(ctx, tr!("{label}: parameters erased; restart it to get the defaults", label));
             }
         }
     }
@@ -263,7 +274,7 @@ impl Params {
         match r {
             Err(e) => toast::bad(ctx, format!("{}: {e}", self.file_of.2)),
             Ok(FileDone::Closed) => {}
-            Ok(FileDone::Saved) => toast::info(ctx, format!("Saved {label}'s parameters")),
+            Ok(FileDone::Saved) => toast::info(ctx, tr!("Saved {label}'s parameters", label)),
             Ok(FileDone::Load(entries)) => {
                 let r = text::from_file(&k.params, &entries);
                 let n = r.edits.len();
@@ -353,39 +364,49 @@ impl Params {
         let ctx = ui.ctx().clone();
         let label = |id: u8| match now.nodes.iter().any(|n| n.id == id) {
             true => node_label(now.nodes, id),
-            false => format!("Node {id} (gone)"),
+            false => tr!("Node {node} (gone)", node = id),
         };
         let mut pick = self.node;
         egui::ComboBox::from_id_salt("dronecan node")
             .selected_text(self.node.map_or("Node…".into(), label))
             .width(220.0)
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut pick, None, "Node…");
+                ui.selectable_value(&mut pick, None, tr!("Node…"));
                 for n in now.nodes {
                     ui.selectable_value(&mut pick, Some(n.id), node_label(now.nodes, n.id));
                 }
             })
             .response
-            .on_hover_text("The node whose parameters are shown");
+            .on_hover_text(tr!("The node whose parameters are shown"));
         self.show(pick, now.host);
 
         let node = self.node;
         let (read, edits) = node.and_then(|n| self.kept.get(&n)).map_or((0, 0), |k| (k.params.len(), k.edits.len()));
         let busy = self.reading || self.writing.is_some();
         let on = now.view.connected() && node.is_some() && !self.job.busy();
-        if button(ui, "⟳ Refresh", Look::Plain, on, "Read every parameter of the node") {
+        if button(ui, tr!("⟳ Refresh"), Look::Plain, on, tr!("Read every parameter of the node")) {
             self.request(&ctx, now, Ask::Read);
         }
         let write = match &self.writing {
-            Some((wrote, total)) => format!("Writing {} / {total}", wrote.load(Ordering::Relaxed)),
-            None if edits > 0 => format!("⇪ Write ({edits})"),
+            Some((wrote, total)) => tr!(
+                "Writing {writtenSoFar} / {writeTotal}",
+                writtenSoFar = wrote.load(Ordering::Relaxed),
+                writeTotal = total
+            ),
+            None if edits > 0 => tr!("⇪ Write ({pendingCount})", pendingCount = edits),
             None => "⇪ Write".into(),
         };
         let hint = "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash";
         if look::sized(ui, &write, "Writing 888 / 888", Look::Primary, on && edits > 0, hint) {
             self.request(&ctx, now, Ask::Write);
         }
-        if button(ui, "Discard", Look::Plain, edits > 0 && !busy, "Forget all unwritten changes") {
+        if button(
+            ui,
+            tr!("discard parameter changes" => "Discard"),
+            Look::Plain,
+            edits > 0 && !busy,
+            tr!("Forget all unwritten changes"),
+        ) {
             self.typing = None;
             if let Some(k) = node.and_then(|n| self.kept.get_mut(&n)) {
                 k.edits.clear();
@@ -396,32 +417,38 @@ impl Params {
         let node_or_0 = node.unwrap_or(0);
         if button(
             ui,
-            "Load from file",
+            tr!("Load from file"),
             Look::Plain,
             files,
-            "Load a .param file: its values become changes to write",
+            tr!("Load a .param file: its values become changes to write"),
         ) {
             self.with_file(&ctx, node_or_0, "Load from file", || Ok(load()?.map_or(FileDone::Closed, FileDone::Load)));
         }
         if button(
             ui,
-            "Save to file",
+            tr!("Save to file"),
             Look::Plain,
             files,
-            "Save the shown values to a .param file (text parameters are left out)",
+            tr!("Save the shown values to a .param file (text parameters are left out)"),
         ) {
             self.save(&ctx, now.nodes, node_or_0);
         }
-        if button(ui, "Compare", Look::Plain, files, "Compare with a .param file and pick values to take") {
+        if button(
+            ui,
+            tr!("Compare"),
+            Look::Plain,
+            files,
+            tr!("Compare with a .param file and pick values to take"),
+        ) {
             self.with_file(&ctx, node_or_0, "Compare", || Ok(load()?.map_or(FileDone::Closed, FileDone::Compare)));
         }
         ui.separator();
         if button(
             ui,
-            "Commit to flash",
+            tr!("Commit to flash"),
             Look::Plain,
             on,
-            "Save the node's parameters to its flash (Write does this too)",
+            tr!("Save the node's parameters to its flash (Write does this too)"),
         ) {
             self.opcode(&ctx, now, node_or_0, true);
         }
@@ -440,13 +467,13 @@ impl Params {
             self.opcode(&ctx, now, node_or_0, false);
         }
         ui.separator();
-        ui.add(TextEdit::singleline(&mut self.search).hint_text("Search names…").desired_width(152.0));
-        look::check(ui, &mut self.only_modified, "Modified", "Only parameters with unwritten changes");
+        ui.add(TextEdit::singleline(&mut self.search).hint_text(tr!("Search names…")).desired_width(152.0));
+        look::check(ui, &mut self.only_modified, tr!("Modified"), tr!("Only parameters with unwritten changes"));
         look::check(
             ui,
             &mut self.only_non_default,
-            "Non-default",
-            "Only parameters that differ from the node's default",
+            tr!("Non-default"),
+            tr!("Only parameters that differ from the node's default"),
         );
     }
 
@@ -495,14 +522,14 @@ impl Params {
             if self.reading && self.node == Some(self.of.0) {
                 let read = now.view.session.as_ref().and_then(|s| s.param_read.as_ref());
                 ui.label(match read.filter(|r| Some(r.node) == self.node) {
-                    Some(r) => format!("Reading {label}… {}", count(r.done.into(), "parameter")),
-                    None => format!("Reading {label}…"),
+                    Some(r) => tr!("Reading {name}… {done}", name = label, done = count(r.done.into(), "parameter")),
+                    None => tr!("Reading {label}…", label),
                 });
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr!("Cancel")).clicked() {
                     now.host.cancel_params();
                 }
             } else if all > 0 {
-                let mut s = format!("{} of {label}", count(all, "parameter"));
+                let mut s = tr!("{shownCount} of {totalCount}", shownCount = count(all, "parameter"), totalCount = label);
                 if !self.search.is_empty() || self.only_modified || self.only_non_default {
                     s += &format!(" · {} shown", self.shown().len());
                 }
@@ -531,8 +558,8 @@ impl Params {
         let t = theme::of(ui.ctx());
         let rows = self.shown();
         let heads = vec![
-            head("Name", Column::exact(290.0)),
-            head("Value", Column::exact(164.0)),
+            head(tr!("Name"), Column::exact(290.0)),
+            head(tr!("Value"), Column::exact(164.0)),
             head_right("Default", Column::exact(115.0)),
             head_right("Min", Column::exact(115.0)),
             head_right("Max", Column::exact(115.0)),
@@ -595,7 +622,7 @@ impl Params {
         let is_text = matches!(v, CanParamValue::String(_));
         match v {
             CanParamValue::Empty => {
-                ui.weak("(empty)");
+                ui.weak(tr!("(empty)"));
                 return false;
             }
             CanParamValue::Boolean(b) => {
@@ -666,19 +693,19 @@ impl Params {
         let label = node_label(now.nodes, node);
         let n = self.kept.get(&node).map_or(0, |k| k.edits.len());
         let doing = match what {
-            Ask::Read => format!("Read every parameter of {label}"),
+            Ask::Read => tr!("Read every parameter of {label}", label),
             Ask::Write => format!("Write {} to {label}", count(n, "parameter")),
         };
         let r = egui::Modal::new(Id::unique("dronecan armed")).show(ui.ctx(), |ui| {
             ui.set_max_width(420.0);
             ui.label(RichText::new("DroneCAN").font(theme::bold(14.0)));
             ui.add_space(6.0);
-            ui.label(format!("The vehicle is armed and MAVLink CAN shares its link. {doing} anyway?"));
+            ui.label(tr!("The vehicle is armed and MAVLink CAN shares its link. {what} anyway?", what = doing));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 // Not by the second click of a double-click.
-                let yes = ui.add_enabled(since.elapsed() > Duration::from_millis(400), egui::Button::new("Yes"));
-                (yes.clicked(), ui.button("No").clicked())
+                let yes = ui.add_enabled(since.elapsed() > Duration::from_millis(400), egui::Button::new(tr!("Yes")));
+                (yes.clicked(), ui.button(tr!("No")).clicked())
             })
             .inner
         });
@@ -706,9 +733,9 @@ impl Params {
             } else {
                 let heads = vec![
                     head("", Column::exact(18.0)),
-                    head("Name", Column::exact(210.0)),
-                    head("Current", Column::exact(110.0)),
-                    head("File", Column::exact(110.0)),
+                    head(tr!("Name"), Column::exact(210.0)),
+                    head(tr!("current value" => "Current"), Column::exact(110.0)),
+                    head(tr!("File"), Column::exact(110.0)),
                 ];
                 ui.allocate_ui(vec2(560.0, (ui.ctx().content_rect().height() - 180.0).clamp(80.0, 480.0)), |ui| {
                     look::table(ui, "dronecan compare", heads, n, true, |mut row| {
@@ -742,7 +769,7 @@ impl Params {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let widest = format!("Take {} values from file", c.rows.len());
                     let taken = look::sized(ui, &take, &widest, Look::Primary, !c.take.is_empty(), "");
-                    (taken, ui.button("Cancel").clicked())
+                    (taken, ui.button(tr!("Cancel")).clicked())
                 })
                 .inner
             })

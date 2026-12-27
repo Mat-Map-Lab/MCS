@@ -1,6 +1,7 @@
 //! The map: vehicles and their tracks over tiles, in 2D or (on request) 3D. The 3D view exists only
 //! while it is open.
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -970,7 +971,7 @@ impl MapView {
                 frame.inner_margin(egui::Margin::symmetric(10, 5)).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(text).color(if armed { t.warn } else { t.text }));
-                        done = self.planning && ui.button("Done").on_hover_text("Back to Flight mode").clicked();
+                        done = self.planning && ui.button(tr!("Done")).on_hover_text(tr!("Back to Flight mode")).clicked();
                     });
                 });
             });
@@ -995,7 +996,7 @@ impl MapView {
             over.map_items(ui, at);
             sim.menu_item(ui, at.0, at.1);
             // The track is drawn there while the plan is edited too.
-            if in_3d && map_ui::controls::has_vehicles() && ui.button("Clear track").on_hover_text(map_ui::CLEAR_TRACK).clicked() {
+            if in_3d && map_ui::controls::has_vehicles() && ui.button(tr!("Clear track")).on_hover_text(map_ui::CLEAR_TRACK).clicked() {
                 w.clear_tracks();
                 ui.close();
             }
@@ -1073,7 +1074,7 @@ impl MapView {
             .filter(|_| !measuring && self.flight)
             .and_then(|p| Self::vehicle_at(w, &seen, p, now));
         if let Some(id) = pointed {
-            response.clone().on_hover_text_at_pointer(format!("System {id}"));
+            response.clone().on_hover_text_at_pointer(tr!("System {sysid}", sysid = id));
         }
         let picked = pointed.filter(|_| response.clicked());
         w.selected = picked.or(w.selected);

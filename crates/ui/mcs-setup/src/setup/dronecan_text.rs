@@ -1,6 +1,7 @@
 //! DroneCAN values and texts (src/vehicle/dronecanUtil.ts): node and parameter text, the write
 //! order, .param file values, update progress.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 
 use mcs_dronecan::session::{CanHealth, CanMode, CanNode, CanParam, CanParamValue, CanUpdatePhase, CanUpdateState};
@@ -42,7 +43,7 @@ pub fn uptime(s: u32) -> String {
 pub fn node_label(nodes: &[CanNode], id: u8) -> String {
     match nodes.iter().find(|n| n.id == id).and_then(|n| n.name.as_deref()) {
         Some(name) if !name.is_empty() => format!("{id} · {name}"),
-        _ => format!("Node {id}"),
+        _ => tr!("Node {id}", id),
     }
 }
 

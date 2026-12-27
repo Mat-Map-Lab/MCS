@@ -2,6 +2,7 @@
 //! edition, a loop's age with its player, and what comes only from the cache now. On the map, not
 //! in its Layers panel: an expired chart or old radar is a caution the pilot must see.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -158,16 +159,20 @@ fn chart_advice(s: &ChartStatus) -> Advice {
         };
     };
     let expires = shown + s.cycle_days;
-    let detail = format!(
-        "Edition {}, valid to {}. Current edition: {}.",
-        day(shown, true),
-        day(expires - 1, true),
-        day(s.current_edition_day, true)
+    let detail = tr!(
+        "Edition {edition}, valid to {validTo}. Current edition: {current}.",
+        edition = day(shown, true),
+        validTo = day(expires - 1, true),
+        current = day(s.current_edition_day, true)
     );
     let text = match s.today - expires {
         ..0 => {
             return Advice {
-                text: format!("VFR chart {}, valid to {}", day(shown, true), day(expires - 1, false)),
+                text: tr!(
+                    "VFR chart {edition}, valid to {validToShort}",
+                    edition = day(shown, true),
+                    validToShort = day(expires - 1, false)
+                ),
                 detail,
                 caution: false,
             };
@@ -193,7 +198,7 @@ pub fn cached_only(ui: &Ui, facts: &mut Facts, map: Option<&MapType>, over: Opti
     }
     let names: Vec<&str> = rows.iter().map(|r| &*r.0).collect();
     let t = theme::of(ui.ctx());
-    let text = format!("{}: cached only", names.join(", "));
+    let text = tr!("{names}: cached only", names = names.join(", "));
     let g = ui.painter().layout(text, egui::FontId::proportional(11.0), t.text_muted, 260.0);
     let mut r = Rect::from_min_max(right_bottom - g.size() - vec2(14.0, 4.0), right_bottom);
     if let Some(credit) = credit

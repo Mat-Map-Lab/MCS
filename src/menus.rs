@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Rect, RichText, Ui, UiBuilder, vec2};
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 
 use crate::App;
 use crate::dock::{Panel, Screen};
@@ -72,7 +73,7 @@ impl App {
 
     fn file_menu(&mut self, ui: &mut Ui) {
         let mut act = None;
-        ui.menu_button("File", |ui| {
+        ui.menu_button(tr!("File"), |ui| {
             ui.set_min_width(230.0);
             let plan = &self.plan;
             let name = plan.path.as_deref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
@@ -132,7 +133,7 @@ impl App {
         let on = self.mission_shown();
         let plan = &mut self.plan;
         ui.add_enabled_ui(on, |ui| {
-            ui.menu_button("Edit", |ui| {
+            ui.menu_button(tr!("Edit"), |ui| {
                 ui.set_min_width(230.0);
                 let k = plan.active();
                 let [undo, redo] = plan.next_steps().map(|s| s.map(str::to_owned));

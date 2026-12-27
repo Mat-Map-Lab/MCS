@@ -2,6 +2,7 @@
 //! positions around their average, rings at round distances, colored by fix type: the cloud
 //! shrinks to a dot when RTK Fixed takes hold) beside the fix type and satellite count over time.
 
+use mcs_ui::tr;
 use std::f64::consts::TAU;
 
 use egui::{self, Align2, Color32, FontId, Id, LayerId, Order, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -28,10 +29,10 @@ fn color(t: &Theme, c: FixClass) -> Color32 {
 
 impl RtkInject {
     pub(super) fn vehicle_gps(&mut self, ui: &mut Ui, env: Env<'_>) {
-        widgets::heading(ui, "Vehicle GPS");
+        widgets::heading(ui, tr!("Vehicle GPS"));
         let t = theme::of(ui.ctx());
         let Some((snapshot, v)) = env.snapshot.zip(env.v).filter(|(_, v)| v.connected) else {
-            widgets::muted(ui, "No vehicle connected.");
+            widgets::muted(ui, tr!("No vehicle connected."));
             return;
         };
         let of = (snapshot.link, v.sysid);
@@ -52,7 +53,7 @@ impl RtkInject {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let clear = ui.add_enabled(any, egui::Button::new("Clear"));
-                if clear.on_hover_text("Start the plots over (after moving the vehicle, say)").clicked() {
+                if clear.on_hover_text(tr!("Start the plots over (after moving the vehicle, say)")).clicked() {
                     self.vehicle.clear();
                 }
                 ui.add_space(12.0);
@@ -69,7 +70,7 @@ impl RtkInject {
         ui.add_space(6.0);
         let samples = self.vehicle.of(of);
         if samples.is_empty() {
-            widgets::muted(ui, "Waiting for a position…");
+            widgets::muted(ui, tr!("Waiting for a position…"));
         } else {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 20.0;
@@ -288,7 +289,7 @@ fn timeline(ui: &mut Ui, samples: &[GpsSample]) {
             if h.sats != 255 {
                 p.circle_stroke(pos2(at, y(h.sats.into())), 4.0, line);
             }
-            let line = format!("{} satellites, HDOP {}", satellites(h.sats), hdop(h.hdop));
+            let line = tr!("{sats} satellites, HDOP {hdop}", sats = satellites(h.sats), hdop = hdop(h.hdop));
             tip(ui, pos2(at, rect.top()), fix_class(h.fix).1, &line, &show::ago(end - h.t));
         }
     });

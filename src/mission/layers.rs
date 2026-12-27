@@ -2,6 +2,7 @@
 
 use eframe::egui::{self, Color32, Ui};
 use mcs_map::antenna_los::LosStatus;
+use mcs_ui::tr;
 
 use super::draw::{EXPECTED, PLAN, VEHICLE};
 use super::gcs_ui::los_color;
@@ -344,7 +345,7 @@ pub fn ui(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>) 
             }
         }
     }
-    section(ui, "On this map");
+    section(ui, tr!("On this map"));
     if !flight {
         row(ui, &PLUGINS, flight, mode, hidden);
     }

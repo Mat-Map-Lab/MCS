@@ -1,6 +1,7 @@
 //! A plugin's own settings as typed (the ParamEditor of src/system/PluginsSettings.tsx): kept as
 //! they are typed until saved, numbers in SI.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 
 use egui::{self, Ui, vec2};
@@ -70,7 +71,7 @@ fn value(p: &PluginParam, f: &Field) -> Result<PluginParamValue, String> {
         return Ok(PluginParamValue::Text(text.clone()));
     }
     let typed = text.trim().replace(',', ".").parse::<f64>().ok().filter(|n| n.is_finite());
-    let typed = typed.ok_or_else(|| format!("{}: type a number", p.label))?;
+    let typed = typed.ok_or_else(|| tr!("{setting}: type a number", setting = p.label))?;
     let si = p.quantity.map_or(typed, |q| to_si(q, typed));
     if p.min.is_some_and(|m| si < m) || p.max.is_some_and(|m| si > m) {
         let limit = |m: Option<f64>| m.map_or("…".into(), |m| number_text(p, m));
@@ -100,11 +101,14 @@ impl Editor {
         ui.add_space(4.0);
         let dirty = self.typed != self.saved;
         ui.horizontal(|ui| {
-            let save = ui.add_enabled(dirty, egui::Button::new("Save settings")).clicked();
-            if ui.add_enabled(dirty, egui::Button::new("Undo changes")).clicked() {
+            let save = ui.add_enabled(dirty, egui::Button::new(tr!("Save settings"))).clicked();
+            if ui.add_enabled(dirty, egui::Button::new(tr!("Undo changes"))).clicked() {
                 self.typed = self.saved.clone();
             }
-            let defaults = ui.button("Defaults").on_hover_text("Every setting back to the plugin's default").clicked();
+            let defaults = ui
+                .button(tr!("Defaults"))
+                .on_hover_text(tr!("Every setting back to the plugin's default"))
+                .clicked();
             if defaults {
                 Some(Ok(Values::new()))
             } else {

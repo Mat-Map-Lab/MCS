@@ -3,6 +3,7 @@
 //! selection, the bookmarks, the log playing. Reading and long sums happen on threads, which send
 //! back what to change.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -388,7 +389,7 @@ impl Review {
             if (!link.connected || link.playback)
                 && let Err(e) = hub.play_log(&path, 0.0, false)
             {
-                inbox.say(3, format!("Could not load {} for playback: {e}", file_name(&path)));
+                inbox.say(3, tr!("Could not load {name} for playback: {error}", name = file_name(&path), error = e));
             }
             |_: &mut Self| {}
         });
@@ -675,7 +676,7 @@ impl Review {
         let (hub, ctx) = (self.hub.clone(), self.ctx.clone());
         self.away("play-log", move || {
             if let Err(e) = hub.play_log(Path::new(&path), t.max(0.0), true) {
-                toast::bad(&ctx, format!("Could not play {}: {e}", file_name(Path::new(&path))));
+                toast::bad(&ctx, tr!("Could not play {name}: {error}", name = file_name(Path::new(&path)), error = e));
             }
             |_: &mut Self| {}
         });
@@ -909,7 +910,11 @@ fn nearest<'a, T>(all: impl Iterator<Item = &'a T>, t: f64, within: f64, time: i
 
 /// "WP 3 WAYPOINT": a mission item as the graph and map name it.
 pub fn item_label(seq: u32, name: &str) -> String {
-    if name.is_empty() { format!("WP {seq}") } else { format!("WP {seq} {name}") }
+    if name.is_empty() {
+        tr!("WP {seq}", seq)
+    } else {
+        tr!("WP {seq} {name}", seq, name)
+    }
 }
 
 /// A .tlog and a .ulg report items reached, a .bin items started.

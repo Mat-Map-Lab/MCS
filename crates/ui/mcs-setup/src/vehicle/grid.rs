@@ -3,6 +3,7 @@
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{self, Align, Align2, Color32, ComboBox, FontId, Layout, Rect, RichText, ScrollArea, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use mcs_ui::tr;
 
 use super::value::{Look, ValueBox};
 use super::warnings;
@@ -178,7 +179,7 @@ fn row(ui: &mut Ui, t: &Theme, c: &Columns, rect: Rect, params: &Params, p: &Vie
             params.set_pending(name, v);
         }
         if let Some((lo, hi)) = outside {
-            r.on_hover_text(format!("Outside {lo} … {hi}"));
+            r.on_hover_text(tr!("Outside {min} … {max}", min = lo, max = hi));
         }
     });
 
@@ -207,7 +208,13 @@ fn row(ui: &mut Ui, t: &Theme, c: &Columns, rect: Rect, params: &Params, p: &Vie
             hint(ui, 5, cells[5], &m.description);
         }
     } else if let Some(d) = p.docs() {
-        cut(ui, cells[5], &format!("Not in the {} dictionary", d.name()), small, t.text_muted);
+        cut(
+            ui,
+            cells[5],
+            &tr!("Not in the {dictionary} dictionary", dictionary = d.name()),
+            small,
+            t.text_muted,
+        );
         hint(ui, 5, cells[5], &undocumented(&d.name()));
     }
 
@@ -251,7 +258,7 @@ pub fn choose(ui: &mut Ui, tag: impl egui::AsIdSalt, m: &ParamMeta, value: f64, 
     let known = m.values.iter().find(|(v, _)| same_value(value, *v));
     let shown = match known {
         Some((v, l)) => name(*v, l),
-        None => format!("{} (not a listed option)", number(value, false)),
+        None => tr!("{shown} (not a listed option)", shown = number(value, false)),
     };
     let mut new = None;
     let list = ComboBox::from_id_salt(tag).selected_text(shown).width(width).height(420.0).truncate();
@@ -279,7 +286,10 @@ pub fn has_bit(value: f64, bit: u32) -> bool {
 }
 
 pub fn undocumented(docs: &str) -> String {
-    format!("Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script.")
+    tr!(
+        "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script.",
+        docs
+    )
 }
 
 /// Right-click: favorite, and the user's groups.
@@ -296,17 +306,17 @@ fn menu(ui: &mut Ui, name: &str, favorite: bool) {
     }
     for (i, g) in all.iter().enumerate() {
         let r = if g.params.iter().any(|n| n == name) {
-            let r = ui.button(format!("✓ In {}: remove", g.name));
-            r.on_hover_text(format!("Take {name} out of {}", g.name))
+            let r = ui.button(tr!("✓ In {group}: remove", group = g.name));
+            r.on_hover_text(tr!("Take {param} out of {group}", param = name, group = g.name))
         } else {
-            ui.button(format!("Add to {}", g.name))
+            ui.button(tr!("Add to {group}", group = g.name))
         };
         if r.clicked() {
             groups::toggle_in(i, name);
         }
     }
     ui.separator();
-    if ui.button("Copy name").clicked() {
+    if ui.button(tr!("Copy name")).clicked() {
         ui.ctx().copy_text(name.into());
     }
 }
@@ -332,7 +342,7 @@ pub fn detail(ui: &mut Ui, rect: Rect, params: &Params, p: &View, selected: Opti
             ui.style_mut().override_font_id = Some(FontId::proportional(12.0));
             match selected.and_then(|n| p.list.param(n)) {
                 Some(param) => about(ui, params, p, param),
-                None => drop(ui.weak("Select a parameter to see its description and options.")),
+                None => drop(ui.weak(tr!("Select a parameter to see its description and options."))),
             }
         })
     });
@@ -357,10 +367,10 @@ fn about(ui: &mut Ui, params: &Params, p: &View, param: &Param) {
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             // Its room is kept, so the box stays where it is.
-            let undo = egui::Button::new("Undo").min_size(vec2(48.0, 24.0));
+            let undo = egui::Button::new(tr!("Undo")).min_size(vec2(48.0, 24.0));
             let undo = ui.add_visible(pending.is_some(), undo);
             if undo
-                .on_hover_text(format!("Back to the vehicle's value ({})", number(param.value, integer)))
+                .on_hover_text(tr!("Back to the vehicle's value ({vehicleValue})", vehicleValue = number(param.value, integer)))
                 .clicked()
             {
                 params.discard([name]);
@@ -370,14 +380,14 @@ fn about(ui: &mut Ui, params: &Params, p: &View, param: &Param) {
             if let Some(v) = b.read_only(meta.is_some_and(|m| m.read_only)).ui(ui).1 {
                 params.set_pending(name, v);
             }
-            ui.weak("Value");
+            ui.weak(tr!("Value"));
         });
     });
     ui.add_space(4.0);
     match (meta.filter(|m| !m.description.is_empty()), p.docs()) {
         (Some(m), _) => drop(ui.label(&m.description)),
         (None, Some(d)) if meta.is_none() => drop(ui.weak(undocumented(&d.name()))),
-        _ => drop(ui.weak("No description available.")),
+        _ => drop(ui.weak(tr!("No description available."))),
     }
     if let Some(w) = warnings::of(p, name, Some(value)) {
         warnings::ui(ui, &w);
@@ -385,17 +395,17 @@ fn about(ui: &mut Ui, params: &Params, p: &View, param: &Param) {
     let mut facts = Vec::new();
     if let Some(m) = meta {
         if !m.units.is_empty() {
-            facts.push(format!("Units: {}", m.units));
+            facts.push(tr!("Units: {units}", units = m.units));
         }
         if let Some((lo, hi)) = m.range {
-            facts.push(format!("Range: {} … {}", number(lo, false), number(hi, false)));
+            facts.push(tr!("Range: {min} … {max}", min = number(lo, false), max = number(hi, false)));
         }
         if let Some(i) = m.increment {
-            facts.push(format!("Increment: {}", number(i, false)));
+            facts.push(tr!("Increment: {increment}", increment = number(i, false)));
         }
     }
     if let Some(d) = param.default {
-        facts.push(format!("Default: {}", number(d, integer)));
+        facts.push(tr!("Default: {defaultValue}", defaultValue = number(d, integer)));
     }
     if let Some(m) = meta {
         if !m.user.is_empty() {
@@ -443,7 +453,7 @@ pub fn bits(ui: &mut Ui, m: &ParamMeta, value: f64) -> Option<(u32, bool)> {
                     ui.set_min_width(width);
                     ui.spacing_mut().item_spacing.x = 6.0;
                     let r = ui.add(egui::Checkbox::new(&mut on, label.as_str()));
-                    if r.on_hover_text(format!("bit {bit} ({})", 1_u64 << bit.min(&63))).clicked() {
+                    if r.on_hover_text(tr!("bit {bit} ({value})", bit, value = 1_u64 << bit.min(&63))).clicked() {
                         changed = Some((*bit, on));
                     }
                 });

@@ -3,6 +3,7 @@
 //! rows in view cost.
 
 use eframe::egui::{Align2, Painter, Response};
+use mcs_ui::tr;
 
 use super::*;
 use crate::map_edit::select_leg;
@@ -154,7 +155,7 @@ impl Cx<'_> {
                 }
                 let on = self.facts.lines.get(l).and_then(|x| self.lock(plan, x, col)) == Some(true);
                 let what = lock_name(attr);
-                if on { format!("Locked: {what}") } else { format!("Lock {what}") }
+                if on { tr!("Locked: {locked}", locked = what) } else { format!("Lock {what}") }
             }
             Spot::Action(_, i) => ACTION_HINTS.get(i).copied().unwrap_or_default().into(),
             Spot::Survey(_, i) => SURVEY_BUTTONS.get(i).map_or("", |b| b.2).into(),
@@ -656,7 +657,7 @@ impl Table {
         }
         ui.separator();
         for f in Format::ALL {
-            if ui.button(format!("Enter as {}…", f.short())).on_hover_text(f.name()).clicked() {
+            if ui.button(tr!("Enter as {format}…", format = f.short())).on_hover_text(f.name()).clicked() {
                 let col = if cx.facts.cols.contains(&Col::Pos) { Col::Pos } else { Col::Lat };
                 self.start(ui, plan, cx, key, col, Some(f));
                 ui.close();

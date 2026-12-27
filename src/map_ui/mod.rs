@@ -10,6 +10,7 @@ pub mod geo;
 pub mod globe;
 pub mod guided;
 pub use mcs_ui::icons;
+use mcs_ui::tr;
 pub mod jump;
 pub mod layers;
 pub mod loops;
@@ -70,8 +71,8 @@ impl MapUi {
     pub fn map_items(&mut self, ui: &mut Ui, at: (f64, f64)) {
         self.measure.menu(ui, at);
         if ui
-            .button("Jump to…")
-            .on_hover_text("Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)")
+            .button(tr!("Jump to…"))
+            .on_hover_text(tr!("Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"))
             .clicked()
         {
             self.jump = Some(jump::Jump::default());
@@ -101,7 +102,7 @@ impl MapUi {
                     self.edit_plan = true;
                     ui.close();
                 }
-                if ui.button("Clear track").on_hover_text(CLEAR_TRACK).clicked() {
+                if ui.button(tr!("Clear track")).on_hover_text(CLEAR_TRACK).clicked() {
                     clear = true;
                     ui.close();
                 }

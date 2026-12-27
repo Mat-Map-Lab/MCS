@@ -4,6 +4,7 @@
 
 use egui::{self, RichText, Stroke, TextEdit, Ui, vec2};
 use mcs_logic::model::{Action, ControlType, LogicControl, PressConfirm};
+use mcs_ui::tr;
 
 use super::button;
 use super::functions::sign;
@@ -98,16 +99,16 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
             add(link, LogicControl::new(new_id(), format!("{name} {n}"), kind));
         };
         if widgets::primary(ui, "+ Button")
-            .on_hover_text("Runs its actions each time it is pressed")
+            .on_hover_text(tr!("Runs its actions each time it is pressed"))
             .clicked()
         {
-            new(ControlType::Button, "Button");
+            new(ControlType::Button, tr!("Button"));
         }
         let hint = "Stays on or off: actions for turning on, and for turning off";
         if ui.button("+ Switch").on_hover_text(hint).clicked() {
             new(ControlType::Switch, "Switch");
         }
-        if ui.selectable_label(*examples, "Examples…").clicked() {
+        if ui.selectable_label(*examples, tr!("Examples…")).clicked() {
             *examples = !*examples;
         }
     });
@@ -125,13 +126,13 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
 /// True: show the examples.
 fn intro(ui: &mut Ui) -> bool {
     ui.set_max_width(620.0);
-    ui.label(RichText::new("Your own buttons and switches").font(theme::bold(16.0)));
+    ui.label(RichText::new(tr!("Your own buttons and switches")).font(theme::bold(16.0)));
     ui.add_space(6.0);
     widgets::muted(
         ui,
-        "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. \
-         A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, \
-         or put them on the Actions tab (SETTINGS › Actions tab, button bank).",
+        tr!(
+            "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+        ),
     );
     ui.add_space(8.0);
     widgets::primary(ui, "Start from an example…").clicked()
@@ -165,7 +166,7 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
     ui.horizontal(|ui| {
         ui.label(RichText::new(sign(c.kind, true)).size(16.0).color(t.text_muted));
         let name = TextEdit::singleline(&mut c.name).font(theme::semibold(16.0)).desired_width(300.0);
-        ui.add(name.hint_text("Name").char_limit(40));
+        ui.add(name.hint_text(tr!("Name")).char_limit(40));
         ui.label(RichText::new(if is_switch { "Switch" } else { "Button" }).color(t.text_muted));
         push_right(ui, 90.0);
         delete = parts::delete(ui, &c.id, &format!("Delete this {kind}"));
@@ -187,9 +188,10 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         mcs_pages::setup_screen::check(
             ui,
             &mut c.revert_on_refusal,
-            "Go back if the vehicle refuses",
-            "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it \
-             refuses turning off. When disabled, it stays where you put it; the refusal still shows on it.",
+            tr!("Go back if the vehicle refuses"),
+            tr!(
+                "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+            ),
         );
     }
     ui.add_space(8.0);
@@ -201,14 +203,14 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         ),
     );
 
-    heading(ui, "Use it");
+    heading(ui, tr!("Use it"));
     ui.horizontal(|ui| {
         button::ui(ui, link, c, vec2(180.0, 46.0), around.v);
         ui.add_space(6.0);
         small(ui, &format!("This is the real {kind}: it sends to the vehicle."));
     });
 
-    heading(ui, "Where it is");
+    heading(ui, tr!("Where it is"));
     small(ui, "•  The Logic Controls tab (right-click a tab bar, Settings column).");
     let presets = crate::actions::grid::presets_with(&c.id);
     small(
@@ -231,7 +233,7 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
                 format!("•  Watched by {}.", watchers.join(", "))
             },
         );
-        if ui.link(RichText::new("Logic Functions…").size(12.0)).clicked() {
+        if ui.link(RichText::new(tr!("Logic Functions…")).size(12.0)).clicked() {
             open_page(ui.ctx(), Page::Logic);
         }
     });
@@ -256,7 +258,7 @@ fn actions(ui: &mut Ui, title: &str, list: &mut Vec<Action>, around: &Around<'_>
 fn asks(ui: &mut Ui, c: &mut LogicControl) {
     let t = theme::of(ui.ctx());
     ui.horizontal_wrapped(|ui| {
-        ui.label("Ask first");
+        ui.label(tr!("Ask first"));
         let modes = [
             (PressConfirm::Double, "Click twice"),
             (PressConfirm::Hold, "Click, then hold"),
@@ -283,13 +285,13 @@ fn asks(ui: &mut Ui, c: &mut LogicControl) {
                 let options: Vec<_> = names.iter().map(|(ms, n)| (*ms, n.as_str())).collect();
                 ui.scope(|ui| select(ui, "hold", &mut c.hold_ms, &options))
                     .response
-                    .on_hover_text("How long to hold");
+                    .on_hover_text(tr!("How long to hold"));
             } else if c.confirm == PressConfirm::None {
-                ui.label(RichText::new("No safety check").size(12.0).color(t.warn));
+                ui.label(RichText::new(tr!("No safety check")).size(12.0).color(t.warn));
             }
         });
-        ui.checkbox(&mut c.allow_armed, "Allow while armed")
-            .on_hover_text("Allow while armed: unchecked, the button works only while the vehicle is disarmed");
+        ui.checkbox(&mut c.allow_armed, tr!("Allow while armed"))
+            .on_hover_text(tr!("Allow while armed: unchecked, the button works only while the vehicle is disarmed"));
         small(ui, "Asks only when it sends something to the vehicle.");
     });
 }
@@ -298,9 +300,9 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
     let t = theme::of(ui.ctx());
     let now = c.color.as_deref().and_then(theme::from_hex);
     ui.horizontal(|ui| {
-        ui.label("Button color");
+        ui.label(tr!("Button color"));
         if now.is_none() {
-            ui.label(RichText::new("(default)").color(t.text_muted));
+            ui.label(RichText::new(tr!("(default)")).color(t.text_muted));
         }
     });
     ui.horizontal(|ui| {
@@ -322,7 +324,7 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
         ui.label("Custom");
         let picked = now.unwrap_or(t.bg_raised);
         let mut rgb = [picked.r(), picked.g(), picked.b()];
-        if ui.color_edit_button_srgb(&mut rgb).on_hover_text("Any color").changed() {
+        if ui.color_edit_button_srgb(&mut rgb).on_hover_text(tr!("Any color")).changed() {
             c.color = Some(theme::to_hex(egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2])));
         }
         if ui.add_enabled(now.is_some(), egui::Button::new("Default")).clicked() {

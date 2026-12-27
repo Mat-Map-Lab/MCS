@@ -2,6 +2,7 @@
 //! vehicle has (each firmware names them its own way, so it goes by the parameters, not the
 //! vehicle type), what trips each failsafe and what the vehicle then does, and how close it is.
 
+use mcs_ui::tr;
 use mcs_vehicle::calibration::Battery;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -212,8 +213,8 @@ fn radio(get: Get, label: Label) -> Option<Lane> {
     };
     let trigger = match throttle(get) {
         None => "No RC".into(),
-        Some((v, true)) => format!("No RC, or throttle above {} µs (reversed)", num(v)),
-        Some((v, false)) => format!("No RC, or throttle below {} µs", num(v)),
+        Some((v, true)) => tr!("No RC, or throttle above {value} µs (reversed)", value = num(v)),
+        Some((v, false)) => tr!("No RC, or throttle below {value} µs", value = num(v)),
     };
     let timeout = get("RC_FS_TIMEOUT").unwrap_or(1.0);
     let mut note = None;
@@ -244,7 +245,7 @@ fn gcs(get: Get, label: Label) -> Option<Lane> {
     let timeout = get("FS_GCS_TIMEOUT").unwrap_or(5.0);
     let mut note = None;
     let stages = if get("FS_LONG_ACTN").is_some() {
-        note = Some(format!("Plane: the long stage only ({}).", label(name, enabled)));
+        note = Some(tr!("Plane: the long stage only ({action}).", action = label(name, enabled)));
         long(get, label)
     } else if let Some(rover) = get("FS_ACTION") {
         note = (enabled == 2.0).then(|| label(name, enabled));
@@ -260,10 +261,10 @@ fn gcs(get: Get, label: Label) -> Option<Lane> {
 fn ekf(get: Get, label: Label) -> Option<Lane> {
     let action = get("FS_EKF_ACTION")?;
     let threshold = get("FS_EKF_THRESH").unwrap_or(0.8);
-    let trigger = format!(
-        "Compass and velocity variances, or position and one of them, at {} or more (velocity alone at {} without optical flow)",
-        num(threshold),
-        num(2.0 * threshold)
+    let trigger = tr!(
+        "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)",
+        threshold = num(threshold),
+        velocityAlone = num(2.0 * threshold)
     );
     let stage = Stage {
         when: "for 1 s".into(),
@@ -294,7 +295,7 @@ fn batteries(get: Get, label: Label) -> Vec<Lane> {
             })
         };
         let stages: Vec<_> = [stage("LOW", "Low"), stage("CRT", "Critical")].into_iter().flatten().collect();
-        let title = format!("Battery {}", m.index + 1);
+        let title = tr!("Battery {n}", n = m.index + 1);
         let mut l = lane(Part::Battery, title, "Pack voltage or capacity runs low", !stages.is_empty(), stages);
         l.key = m.prefix;
         l
@@ -320,7 +321,7 @@ fn fence(get: Get, label: Label) -> Option<Lane> {
     if set && none {
         l.note = Some("Enabled, but no fence type is ticked.".into());
     } else if set && !enabled {
-        l.note = Some(format!("Turns on by itself ({}).", label("FENCE_AUTOENABLE", auto)));
+        l.note = Some(tr!("Turns on by itself ({autoLabel}).", autoLabel = label("FENCE_AUTOENABLE", auto)));
     }
     Some(l)
 }
@@ -369,12 +370,17 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
             };
             let x = f64::from(*pwm);
             let over = throttle(get).is_some_and(|(limit, above)| if above { x > limit } else { x < limit });
-            live(format!("Throttle (ch {ch}) {pwm} µs"), Some(over))
+            live(tr!("Throttle (ch {ch}) {pwm} µs", ch, pwm), Some(over))
         }
         Part::Gcs => heard(get, v, gcs.0, gcs.1),
         Part::Ekf => {
             let Some(e) = v.ekf else { return live("No EKF status reported", None) };
-            let text = format!("Compass {:.2}, velocity {:.2}, position {:.2}", e.compass, e.velocity, e.pos_horiz);
+            let text = tr!(
+                "Compass {compass}, velocity {velocity}, position {position}",
+                compass = format!("{:.2}", e.compass),
+                velocity = format!("{:.2}", e.velocity),
+                position = format!("{:.2}", e.pos_horiz)
+            );
             let [c, s, p] = [e.compass, e.velocity, e.pos_horiz].map(f64::from);
             live(text, ekf_over(c, s, p, get("FS_EKF_THRESH").unwrap_or(0.8), get("FLOW_TYPE")))
         }
@@ -383,7 +389,7 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
             let Some(b) = m.and_then(|m| reading(Some(v), m.index)) else {
                 return live("No reading", None);
             };
-            live(format!("{:.2} V now", b.voltage), battery_low(&lane.key, get, &b))
+            live(tr!("{volts} V now", volts = format!("{:.2}", b.voltage)), battery_low(&lane.key, get, &b))
         }
         Part::Fence => match v.fence_breached {
             None => live("No fence status reported", None),
@@ -397,7 +403,10 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
 /// That MCS hears the vehicle says nothing about the vehicle hearing MCS: ArduPilot counts only
 /// its own GCS's heartbeats, and says itself when the failsafe trips.
 fn heard(get: Get, v: &VehicleState, ours: u8, said: Option<&(bool, String)>) -> Live {
-    let heard = format!("MCS heard the vehicle {:.1} s ago", v.ms_since_heartbeat as f64 / 1000.0);
+    let heard = tr!(
+        "MCS heard the vehicle {seconds} s ago",
+        seconds = format!("{:.1}", v.ms_since_heartbeat as f64 / 1000.0)
+    );
     let on = said.is_some_and(|s| s.0);
     let theirs = ["MAV_GCS_SYSID", "SYSID_MYGCS"].iter().find_map(|n| Some((*n, get(n)?)));
     // Newer firmware may take a range of ids: no verdict from the id then.
@@ -407,8 +416,8 @@ fn heard(get: Get, v: &VehicleState, ours: u8, said: Option<&(bool, String)>) ->
         return live(text, Some(true));
     }
     match said {
-        Some((true, text)) => live(format!("The vehicle reports its GCS failsafe on: \"{text}\""), Some(true)),
-        Some(_) => live(format!("{heard}; the vehicle cleared its GCS failsafe"), None),
+        Some((true, text)) => live(tr!("The vehicle reports its GCS failsafe on: \"{message}\"", message = text), Some(true)),
+        Some(_) => live(tr!("{heard}; the vehicle cleared its GCS failsafe", heard), None),
         None => live(heard, None),
     }
 }
@@ -460,9 +469,9 @@ pub fn summary(get: Get) -> Status {
         off.push("Battery monitor");
     }
     Some(if off.is_empty() {
-        (Level::Ok, format!("{} on", all.iter().filter(|l| l.on).count()))
+        (Level::Ok, tr!("{count} on", count = all.iter().filter(|l| l.on).count()))
     } else {
-        (Level::Warn, format!("Off: {}", off.join(", ")))
+        (Level::Warn, tr!("Off: {list}", list = off.join(", ")))
     })
 }
 

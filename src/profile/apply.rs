@@ -1,6 +1,7 @@
 //! Loading a profile: asked for on the Profiles page, done by the app between two frames, when
 //! nothing else holds what it changes.
 
+use mcs_ui::tr;
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{Context, Id};
@@ -96,7 +97,7 @@ impl App {
                     let part = note.applied.iter_mut().filter(|a| *a == DOCS.name);
                     part.for_each(|a| *a = format!("{a}: {n} new or newer {what}"));
                 }
-                Err(e) => note.warnings.push(format!("Parameter dictionary: {e}")),
+                Err(e) => note.warnings.push(tr!("Parameter dictionary: {error}", error = e)),
             }
             // Not over a later one's.
             ctx2.data_mut(|d| {

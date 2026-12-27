@@ -1,6 +1,7 @@
 //! The Link Stats panel (src/panels/linkStats/LinkStatsPanel.tsx): how well the telemetry link is
 //! doing. The Hub counts (mcs-vehicle link_stats.rs); this looks once a second while it shows.
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align, Align2, Color32, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -98,7 +99,7 @@ fn health(s: &LinkStatsSnapshot) -> (Level, String) {
         return (Level::None, "Waiting for packets".into());
     }
     if let Some(ms) = s.silence_ms.filter(|ms| *ms >= SILENT) {
-        return (Level::Poor, format!("No packets for {:.1} s", ms as f64 / 1000.0));
+        return (Level::Poor, tr!("No packets for {secs} s", secs = format!("{:.1}", ms as f64 / 1000.0)));
     }
     let (level, text) = match s.quality.unwrap_or(100.0) {
         q if q >= 95.0 => (Level::Good, "Good link"),
@@ -192,8 +193,8 @@ const GAP_HINT: &str = "The longest wait between two packets since counting star
 const BUFFER_HINT: &str = "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent";
 
 fn last_packet(s: &LinkStatsSnapshot) -> Stat {
-    let text = s.silence_ms.map_or("–".into(), |ms| format!("{ms} ms ago"));
-    stat("Last packet", text, "", s.silence_ms.unwrap_or(0) >= SILENT)
+    let text = s.silence_ms.map_or("–".into(), |ms| tr!("{ms} ms ago", ms));
+    stat(tr!("Last packet"), text, "", s.silence_ms.unwrap_or(0) >= SILENT)
 }
 
 /// The radio's fade margin and transmit buffer.
@@ -219,24 +220,24 @@ fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(&'static str, String, Ve
     };
     let mut down = vec![
         stat(
-            "Bytes",
+            tr!("Bytes"),
             bytes(s.rx_bytes as f64),
-            "Received, as MAVLink 2 frames (signatures not counted)",
+            tr!("Received, as MAVLink 2 frames (signatures not counted)"),
             false,
         ),
-        stat("Bytes/s", bytes(s.rx_bytes_per_sec.into()), "", false),
-        stat("Packets", thousands(s.rx_packets), "", false),
-        stat("Packets/s", format!("{:.0}", s.rx_packets_per_sec), "", false),
-        stat("Lost", thousands(s.lost), lost_hint, s.lost > 0),
-        stat("Quality", percent(s.quality), QUALITY_HINT, false),
-        stat("Max gap", format!("{} ms", s.max_gap_ms), GAP_HINT, false),
+        stat(tr!("Bytes/s"), bytes(s.rx_bytes_per_sec.into()), "", false),
+        stat(tr!("Packets"), thousands(s.rx_packets), "", false),
+        stat(tr!("Packets/s"), format!("{:.0}", s.rx_packets_per_sec), "", false),
+        stat(tr!("packets lost" => "Lost"), thousands(s.lost), lost_hint, s.lost > 0),
+        stat(tr!("link quality" => "Quality"), percent(s.quality), QUALITY_HINT, false),
+        stat(tr!("Max gap"), format!("{} ms", s.max_gap_ms), GAP_HINT, false),
         last_packet(s),
     ];
     let mut up = vec![
-        stat("Bytes", bytes(s.tx_bytes as f64), "Sent by MCS, as MAVLink 2 frames", false),
-        stat("Bytes/s", bytes(s.tx_bytes_per_sec.into()), "", false),
-        stat("Packets", thousands(s.tx_packets), "", false),
-        stat("Packets/s", format!("{:.1}", s.tx_packets_per_sec), "", false),
+        stat(tr!("Bytes"), bytes(s.tx_bytes as f64), tr!("Sent by MCS, as MAVLink 2 frames"), false),
+        stat(tr!("Bytes/s"), bytes(s.tx_bytes_per_sec.into()), "", false),
+        stat(tr!("Packets"), thousands(s.tx_packets), "", false),
+        stat(tr!("Packets/s"), format!("{:.1}", s.tx_packets_per_sec), "", false),
     ];
     if compact {
         for list in [&mut down, &mut up] {
@@ -253,22 +254,35 @@ fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(&'static str, String, Ve
                 noise,
                 remnoise,
             } = r.levels;
-            let ground = format!("{rssi} / noise {noise}");
-            let vehicle = format!("{remrssi} / noise {remnoise}");
-            list.push(stat("Signal, ground", ground, "The ground radio's RSSI and noise, raw 0-255 units", false));
-            list.push(stat("Signal, vehicle", vehicle, "The vehicle radio's RSSI and noise, raw 0-255 units", false));
-        }
-        list.extend(radio_main(r));
-        if !compact {
-            list.push(stat("RX errors", thousands(r.rxerrors.into()), "", false));
+            let ground = tr!("{rssi} / noise {noise}", rssi, noise);
+            let vehicle = tr!("{rssi} / noise {noise}", rssi = remrssi, noise = remnoise);
             list.push(stat(
-                "Corrected",
-                thousands(r.fixed.into()),
-                "Packets the radio's error correction repaired",
+                tr!("Signal, ground"),
+                ground,
+                tr!("The ground radio's RSSI and noise, raw 0-255 units"),
+                false,
+            ));
+            list.push(stat(
+                tr!("Signal, vehicle"),
+                vehicle,
+                tr!("The vehicle radio's RSSI and noise, raw 0-255 units"),
                 false,
             ));
         }
-        let hint = format!("RADIO_STATUS from the telemetry radio, {:.0} s ago", r.age_ms as f64 / 1000.0);
+        list.extend(radio_main(r));
+        if !compact {
+            list.push(stat(tr!("RX errors"), thousands(r.rxerrors.into()), "", false));
+            list.push(stat(
+                tr!("Corrected"),
+                thousands(r.fixed.into()),
+                tr!("Packets the radio's error correction repaired"),
+                false,
+            ));
+        }
+        let hint = tr!(
+            "RADIO_STATUS from the telemetry radio, {secs} s ago",
+            secs = format!("{:.0}", r.age_ms as f64 / 1000.0)
+        );
         out.push(("RADIO", hint, list));
     }
     out
@@ -366,7 +380,7 @@ impl LinkStats {
         let builder = egui::UiBuilder::new().max_rect(inside).layout(Layout::right_to_left(Align::Center));
         ui.scope_builder(builder, |ui| {
             let hint = "Start counting again (totals, longest gap and the graphs)";
-            reset = ui.button("Reset").on_hover_text(hint).clicked();
+            reset = ui.button(tr!("start counting again" => "Reset")).on_hover_text(hint).clicked();
             // One switch of two halves.
             let (switch, _) = ui.allocate_exact_size(vec2(122.0, 24.0), Sense::hover());
             let (full, compact) = switch.split_left_right_at_x(switch.left() + 48.0);
@@ -397,7 +411,11 @@ impl LinkStats {
             ui.painter().rect_stroke(switch, 4.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
 
             let counted = if s.rx_packets > 0 {
-                format!("{} received over {}", percent(s.quality_total), duration(s.counted_ms))
+                tr!(
+                    "{total} received over {duration}",
+                    total = percent(s.quality_total),
+                    duration = duration(s.counted_ms)
+                )
             } else {
                 "Counting starts with the first packet".into()
             };
@@ -524,7 +542,7 @@ impl LinkStats {
             r
         };
         let head = ["Sender", "Type", "Packets", "Lost", "Quality", "Pkt/s"].map(|s| (s.to_string(), t.text_muted));
-        row(head, theme::semibold(t.font_size), t.border).on_hover_text("Each system / component on the link, with its own sequence numbers");
+        row(head, theme::semibold(t.font_size), t.border).on_hover_text(tr!("Each system / component on the link, with its own sequence numbers"));
         for s in &self.shown.senders {
             let cells = [
                 (format!("{}/{}", s.sysid, s.compid), t.text),
@@ -591,7 +609,7 @@ fn chart(ui: &mut Ui, trend: usize, history: &[LinkSecond], span: usize) {
         let value = p.text(mid(name.right() + 4.0), Align2::LEFT_CENTER, value, theme::semibold(small.size), t.text);
         at = value.right() + 12.0;
     }
-    let when = hover.map_or("now".into(), |i| format!("{} s ago", history.len() - i));
+    let when = hover.map_or("now".into(), |i| tr!("{secs} s ago", secs = history.len() - i));
     p.text(legend.right_center(), Align2::RIGHT_CENTER, when, small.clone(), t.text_muted);
     if series.is_empty() {
         let text = "No telemetry radio report (RADIO_STATUS) in this time";

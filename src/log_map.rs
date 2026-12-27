@@ -5,6 +5,7 @@
 
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewPath};
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use crate::camera::{Camera, lat_lon, world};
@@ -112,7 +113,7 @@ impl LogLayers {
             on
         };
         if !self.tracks.is_empty() {
-            section(ui, "Log tracks");
+            section(ui, tr!("Log tracks"));
             for l in &self.tracks {
                 own(
                     ui,
@@ -123,7 +124,7 @@ impl LogLayers {
                 );
             }
         }
-        section(ui, "On this map");
+        section(ui, tr!("On this map"));
         let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog)";
         let mission = own(ui, MISSION, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint);
         ui.add_enabled_ui(mission, |ui| {
@@ -501,7 +502,7 @@ impl LogMap {
             .kind(egui::PopupKind::Menu)
             .open_bool(&mut open)
             .show(|ui| {
-                ui.weak("Bookmark which pass?");
+                ui.weak(tr!("Bookmark which pass?"));
                 chosen = passes(ui, r, all);
             });
         if let Some(t) = chosen {
@@ -634,7 +635,7 @@ impl Layer<'_> {
         let more = lines.len().saturating_sub(MAX_TIP);
         let mut tip: Vec<String> = lines.into_iter().take(MAX_TIP).map(|l| l.1).collect();
         if more > 0 {
-            tip.push(format!("and {more} more"));
+            tip.push(tr!("and {more} more", more));
         }
         Some(Pointed::at(first, Some(tip.join("\n"))))
     }
@@ -674,7 +675,7 @@ impl Layer<'_> {
             let foot = p + vec2(6.0, -6.0);
             let flag = self.tag(painter, foot, Align2::LEFT_BOTTOM, &e.seq.to_string(), back, text, self.t.accent, on);
             if pointer.is_some_and(|q| flag.contains(q)) {
-                let tip = format!("{} at {}", event_text(e), fmt_time(e.time, 1));
+                let tip = tr!("{event} at {time}", event = event_text(e), time = fmt_time(e.time, 1));
                 found = Some(Pointed::at(e.time, Some(tip)));
             }
         }
@@ -699,10 +700,10 @@ impl Layer<'_> {
                 false,
             );
             if pointer.is_some_and(|q| mark.contains(q)) {
-                let tip = format!(
-                    "Bookmark {} ({}): click to show it; right-click to play from it or remove it",
-                    b.n,
-                    fmt_time(b.time, 1)
+                let tip = tr!(
+                    "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it",
+                    n = b.n,
+                    time = fmt_time(b.time, 1)
                 );
                 found = Some(Pointed {
                     bookmark: Some(*b),
@@ -737,7 +738,7 @@ impl Layer<'_> {
         let row = hit.row?;
         let seq = row as u32 + 1;
         let item = s.mission.iter().find(|i| i.seq == seq);
-        let name = item.map_or_else(|| format!("WP {seq}"), |i| item_label(seq, &i.name));
+        let name = item.map_or_else(|| tr!("WP {seq}", seq), |i| item_label(seq, &i.name));
         let events: Vec<_> = s.mission_events.iter().filter(|e| e.seq == seq).collect();
         let first = events.first()?;
         let how = if first.reached { "reached" } else { "started" };

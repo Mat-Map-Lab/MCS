@@ -1,6 +1,7 @@
 //! Is it ready to fly: the pre-arm checks that fail, the EKF and the vibration (HudPopups.tsx,
 //! prearmFixes.ts, clipping.ts, terrainNote.ts). For the HUD's panels and VEHICLE > Preflight.
 
+use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -108,13 +109,16 @@ fn terrain_note(v: &VehicleState) -> Vec<String> {
         (!names.is_empty()).then(|| names.join(", "))
     };
     if let Some(a) = names(TerrainGap::Offline) {
-        out.push(format!("MCS can't send terrain for {a}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."));
+        out.push(tr!("MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet).", areaNames = a));
     }
     if let Some(a) = names(TerrainGap::Downloading) {
-        out.push(format!("Downloading terrain for {a}; MCS sends it to the vehicle when it arrives."));
+        out.push(tr!(
+            "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives.",
+            areaNames = a
+        ));
     }
     if let Some(a) = names(TerrainGap::NoData) {
-        out.push(format!("The terrain data has no height in {a}."));
+        out.push(tr!("The terrain data has no height in {areaNames}.", areaNames = a));
     }
     let Some(report) = &v.terrain else { return out };
     let (n, loaded) = (report.pending, report.loaded);
@@ -155,19 +159,19 @@ impl Prearm {
         let t = theme::of(ui.ctx());
         let mut open = None;
         let Some(v) = v else {
-            ui.weak("No vehicle connected.");
+            ui.weak(tr!("No vehicle connected."));
             return None;
         };
         if !v.connected {
-            ui.weak("No data from the vehicle: whether it is ready to arm isn't known.");
+            ui.weak(tr!("No data from the vehicle: whether it is ready to arm isn't known."));
             return None;
         }
         if v.armed {
-            ui.weak("The vehicle is armed.");
+            ui.weak(tr!("The vehicle is armed."));
             return None;
         }
         ui.horizontal_wrapped(|ui| {
-            let b = ui.button("Re-check").on_hover_text("Ask the autopilot to run its checks now");
+            let b = ui.button(tr!("Re-check")).on_hover_text(tr!("Ask the autopilot to run its checks now"));
             let due = self.asked.is_none_or(|(id, at)| id != v.sysid || at.elapsed() >= RECHECK);
             if b.clicked() || due {
                 self.asked = Some((v.sysid, Instant::now()));
@@ -178,7 +182,7 @@ impl Prearm {
                     log::error!("prearm thread could not start: {e}");
                 }
             }
-            small(ui, format!("Re-checks every {} s while open", RECHECK.as_secs()));
+            small(ui, tr!("Re-checks every {recheckSeconds} s while open", recheckSeconds = RECHECK.as_secs()));
         });
         ui.ctx().request_repaint_after(Duration::from_secs(1));
         ui.add_space(4.0);
@@ -188,7 +192,12 @@ impl Prearm {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(format!("•  {f}")).color(on(&t, [0xff, 0x8a, 0x80])));
                 let page = page_fixing(f).filter(|p| pages.contains(p));
-                if page.is_some() && ui.small_button("Fix ›").on_hover_text("Open the VEHICLE page for this").clicked() {
+                if page.is_some()
+                    && ui
+                        .small_button(tr!("button: open the page that fixes a pre-arm failure" => "Fix ›"))
+                        .on_hover_text(tr!("Open the VEHICLE page for this"))
+                        .clicked()
+                {
                     open = page;
                 }
             });
@@ -200,10 +209,10 @@ impl Prearm {
             return open;
         }
         match (v.prearm_ok, v.prearm_enabled) {
-            (None, _) => ui.weak("Waiting for the vehicle's pre-arm state…"),
-            (_, Some(false)) => ui.weak("The vehicle isn't running pre-arm checks, so nothing here says it is ready."),
-            (Some(true), _) => ui.colored_label(on(&t, [0x6f, 0xdc, 0x6f]), "All pre-arm checks pass."),
-            _ => ui.weak("Pre-arm checks are failing. Waiting for the reasons from the vehicle…"),
+            (None, _) => ui.weak(tr!("Waiting for the vehicle's pre-arm state…")),
+            (_, Some(false)) => ui.weak(tr!("The vehicle isn't running pre-arm checks, so nothing here says it is ready.")),
+            (Some(true), _) => ui.colored_label(on(&t, [0x6f, 0xdc, 0x6f]), tr!("All pre-arm checks pass.")),
+            _ => ui.weak(tr!("Pre-arm checks are failing. Waiting for the reasons from the vehicle…")),
         };
         open
     }
@@ -255,7 +264,7 @@ const GPS_GLITCHING: u16 = 32768;
 pub fn ekf(ui: &mut Ui, v: Option<&VehicleState>) {
     let t = theme::of(ui.ctx());
     let Some((v, e)) = v.and_then(|v| Some((v, v.ekf.as_ref()?))) else {
-        ui.weak("No EKF status received from the vehicle yet.");
+        ui.weak(tr!("No EKF status received from the vehicle yet."));
         return;
     };
     let ratios = [
@@ -325,7 +334,7 @@ impl Vibe {
     pub fn ui(&mut self, ui: &mut Ui, v: Option<&VehicleState>) {
         let t = theme::of(ui.ctx());
         let Some((v, b)) = v.and_then(|v| Some((v, v.vibration.as_ref()?))) else {
-            ui.weak("No vibration data received from the vehicle yet.");
+            ui.weak(tr!("No vibration data received from the vehicle yet."));
             return;
         };
         for (axis, value) in [("X", b.x), ("Y", b.y), ("Z", b.z)] {
@@ -342,7 +351,7 @@ impl Vibe {
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 14.0;
-            ui.label("Clipping");
+            ui.label(tr!("Clipping"));
             for (imu, (n, was)) in (1..).zip(counts.into_iter().zip(from)) {
                 let rise = n - was;
                 let more = if rise > 0 { format!("  +{rise} in {seconds} s") } else { String::new() };
@@ -361,9 +370,9 @@ impl Vibe {
         ui.add_space(4.0);
         small(
             ui,
-            format!(
-                "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {} s means that IMU is clipping now.",
-                RECENT.as_secs()
+            tr!(
+                "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now.",
+                recentSeconds = RECENT.as_secs()
             ),
         );
     }

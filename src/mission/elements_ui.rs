@@ -3,6 +3,7 @@
 //! to look at: none is sent itself.
 
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use mcs_ui::tr;
 
 use super::geo::{LatLon, home_set};
 use super::los::LosReport;
@@ -264,7 +265,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
                 plan.set_hidden(e, !hidden);
             }
             let delete = ui.interact(cross, id.with("delete"), Sense::click());
-            delete.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Delete {label}")));
+            delete.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Delete {name}", name = label)));
             let ink = if delete.hovered() { t.text } else { t.text_muted };
             p.text(cross.center(), Align2::CENTER_CENTER, "✕", FontId::proportional(t.font_size), ink);
             let what = match e {

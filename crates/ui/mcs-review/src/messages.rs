@@ -2,6 +2,7 @@
 //! Pointing at one marks its moment in the other panels, a click keeps the mark there. The list
 //! follows the moment pointed at elsewhere: its latest message lit, and scrolled to.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use egui::{self, CursorIcon, FontId, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
@@ -100,7 +101,7 @@ impl MessagesPanel {
         let Some(s) = r.summary() else { return };
         self.lay_out(ui, t, &s.texts, r, levels);
         if self.rows.is_empty() {
-            empty(ui, t, "No messages.");
+            empty(ui, t, tr!("No messages."));
             return;
         }
         let now = r.cursor.and_then(|at| self.rows.partition_point(|x| x.time <= at).checked_sub(1));
@@ -207,7 +208,7 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
     let bad = |s: String| RichText::new(s).color(t.danger);
     ui.spacing_mut().item_spacing.x = 6.0;
     if r.link.busy {
-        ui.label(muted("Linking…"));
+        ui.label(muted(tr!("Linking…")));
         return;
     }
     if let Some((path, matched, total)) = r.link.linked.clone() {
@@ -235,21 +236,24 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
                 // Matched by their texts only: few in common, likely another flight.
                 if matched * 2 < total {
                     ui.label(bad("⚠ few matched".into()))
-                        .on_hover_text("Most of this log's messages aren't in that .tlog: it may be another flight");
+                        .on_hover_text(tr!("Most of this log's messages aren't in that .tlog: it may be another flight"));
                     ui.add_space(6.0);
                 }
-                let unlink = ui.button("Unlink");
-                if unlink.on_hover_text("Back to this log's own severities (its errors and events only)").clicked() {
+                let unlink = ui.button(tr!("Unlink"));
+                if unlink
+                    .on_hover_text(tr!("Back to this log's own severities (its errors and events only)"))
+                    .clicked()
+                {
                     r.unlink_tlog();
                 }
             });
         });
-        shown.response.on_hover_text(format!("Message severities from {}", path.display()));
+        shown.response.on_hover_text(tr!("Message severities from {path}", path = path.display()));
         return;
     }
     let best = r.link.found.as_ref().and_then(|f| f.first()).map(|b| (b.path.clone(), b.overlap));
     if let Some((path, overlap)) = &best {
-        let text = format!("Link {}", file_name(Path::new(path)));
+        let text = tr!("Link {bestName}", bestName = file_name(Path::new(path)));
         let about = format!(
             "{path}\nRecording for {} of this flight. Its messages' severities (error, warning, info) go on this log's messages.",
             fmt_time(*overlap, 0)

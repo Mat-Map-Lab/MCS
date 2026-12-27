@@ -6,6 +6,7 @@
 //! A part tried again starts from the next frame, which has none of this one's clicks and keys, and
 //! what a part takes to do is taken before it is done: so nothing is sent or written twice.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
@@ -165,7 +166,7 @@ impl Guards {
             frame.show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
-                    let hide = ui.button("Hide").clicked();
+                    let hide = ui.button(tr!("Hide")).clicked();
                     ui.label(RichText::new(off_text(part)).color(Color32::WHITE));
                     if hide {
                         self.read.insert(part);
@@ -264,7 +265,7 @@ impl App {
             let now = self.commands.hub.snapshot();
             let v = crate::selected(Some(&now), self.selected).or(now.vehicles.first());
             let Some(v) = v else {
-                ui.label("No vehicle");
+                ui.label(tr!("No vehicle"));
                 return;
             };
             let state = if !v.connected {

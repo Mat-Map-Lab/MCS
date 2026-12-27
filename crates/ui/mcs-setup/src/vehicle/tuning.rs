@@ -4,6 +4,7 @@
 //! every value is written straight away. Above the sections, one live graph of a loop as the
 //! vehicle runs it. The sections and the graph are also panels for any screen.
 
+use mcs_ui::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -96,7 +97,7 @@ impl PidGraph {
                         }
                     }
                 });
-                r.response.on_hover_text("The PID loop graphed");
+                r.response.on_hover_text(tr!("The PID loop graphed"));
                 graph::controls(ui, &mut seconds, &mut rate, hub.playback().is_some(), &mut self.view);
                 super::tree::separator(ui);
                 pid_loops::stream(ui, params, p, loops);
@@ -165,11 +166,11 @@ impl PidGraph {
         if !hub.is_connected() {
             "Not connected.".into()
         } else if none && !pid_loops::is_streamed(p, l) {
-            format!("Tick {} under Stream to have the vehicle send it.", l.label)
+            tr!("Tick {name} under Stream to have the vehicle send it.", name = l.label)
         } else if none {
-            format!("Nothing received yet for {}. {}", l.label, l.when)
+            tr!("Nothing received yet for {name}. {when}", name = l.label, when = l.when)
         } else if let Some((unit, _)) = l.unit {
-            format!("Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).")
+            tr!("Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).", unit)
         } else {
             "Values as the vehicle sends them (PID_TUNING).".into()
         }
@@ -312,7 +313,11 @@ fn field(ui: &mut Ui, params: &Params, p: &View, (label, name): &(&str, String))
 }
 
 fn guide(ui: &mut Ui, s: &Section) {
-    if ui.button("ArduPilot docs ↗").on_hover_text(format!("ArduPilot's guide: {}", s.doc)).clicked() {
+    if ui
+        .button(tr!("ArduPilot docs ↗"))
+        .on_hover_text(tr!("ArduPilot's guide: {doc}", doc = s.doc))
+        .clicked()
+    {
         ui.ctx().open_url(OpenUrl::new_tab(&s.doc));
     }
 }
@@ -424,7 +429,7 @@ impl Body for TuningPage {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Tuning") {
+        if kit::px4_note(ui, cx, tr!("Tuning")) {
             return;
         }
         let all = sections(cx.p);
@@ -436,10 +441,10 @@ impl Body for TuningPage {
                 return;
             }
             let hint = "Fold every section to its title: open the ones you are tuning";
-            if ui.button("Collapse all").on_hover_text(hint).clicked() {
+            if ui.button(tr!("Collapse all")).on_hover_text(hint).clicked() {
                 folded = all.iter().map(|s| s.id.clone()).collect();
             }
-            if ui.button("Expand all").on_hover_text("Open every section").clicked() {
+            if ui.button(tr!("Expand all")).on_hover_text(tr!("Open every section")).clicked() {
                 folded.clear();
             }
         });

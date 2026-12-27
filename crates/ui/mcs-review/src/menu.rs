@@ -3,6 +3,7 @@
 //! loiter circle) each pass is offered; pointing at one shows it everywhere.
 
 use egui::{Button, Ui};
+use mcs_ui::tr;
 
 use super::state::{Bookmark, Review, fmt_time};
 
@@ -18,7 +19,7 @@ impl MenuAt {
     pub fn ui(&self, ui: &mut Ui, r: &mut Review) {
         match (self.bookmark, self.passes.as_slice()) {
             (Some(b), _) => {
-                ui.weak(format!("Bookmark {}, {}", b.n, fmt_time(b.time, 1)));
+                ui.weak(tr!("Bookmark {bookmarkN}, {bookmarkTime}", bookmarkN = b.n, bookmarkTime = fmt_time(b.time, 1)));
             }
             (None, [t]) => {
                 ui.weak(fmt_time(*t, 1));
@@ -30,7 +31,7 @@ impl MenuAt {
             r.play_here(t);
         }
         if let Some(b) = self.bookmark {
-            if ui.button(format!("Remove bookmark {}", b.n)).clicked()
+            if ui.button(tr!("Remove bookmark {bookmarkN}", bookmarkN = b.n)).clicked()
                 && let Some(path) = r.path().map(str::to_string)
             {
                 r.remove_bookmark(&path, b.n);
@@ -48,7 +49,7 @@ impl MenuAt {
         match self.passes.as_slice() {
             [] => {
                 let b = ui.add_enabled(false, Button::new(label));
-                b.on_disabled_hover_text("Right-click a track or a message dot: its moment");
+                b.on_disabled_hover_text(tr!("Right-click a track or a message dot: its moment"));
                 None
             }
             [t] => ui.button(label).on_hover_text(hint).clicked().then_some(*t),

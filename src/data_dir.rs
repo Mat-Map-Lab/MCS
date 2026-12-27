@@ -2,6 +2,7 @@
 //! the data folder, which terrain answers ground heights, and how much memory it may take. Edited
 //! on SETTINGS > General only.
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -239,7 +240,10 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     out.push(match &info.layers {
         None => (false, r"No map tiles here (no gmapcache\TileDBv3\en folder).".into()),
         Some(l) if l.is_empty() => (false, "The map cache is empty.".into()),
-        Some(l) => (true, format!("Map tiles: {}", l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", "))),
+        Some(l) => (
+            true,
+            tr!("Map tiles: {names}", names = l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", ")),
+        ),
     });
     let count = |n: usize| if n == 1 { "1 tile".into() } else { format!("{n} tiles") };
     out.push(match info.squares {

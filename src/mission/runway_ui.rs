@@ -2,6 +2,7 @@
 //! direction its approach angle, aim point and elevation. It is drawn on the map with two clicks;
 //! waypoints are held on its approach from the table's Runway column or a waypoint's right-click menu.
 
+use mcs_ui::tr;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use eframe::egui::{self, Align, ComboBox, Grid, Layout, RichText, Ui, vec2};
@@ -50,7 +51,7 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32, right: f32) {
     shared(ui, "All runways");
     let mut on = DIMS.get();
     let hint = "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end";
-    if ui.checkbox(&mut on, "Show distances").on_hover_text(hint).changed() {
+    if ui.checkbox(&mut on, tr!("Show distances")).on_hover_text(hint).changed() {
         DIMS.set(&on);
         ui.ctx().request_repaint();
     }
@@ -81,7 +82,7 @@ fn label(ui: &mut Ui, text: impl Into<String>, hint: &str) {
 fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
     let units = units::of(ui.ctx());
     Grid::new(("runway editor", r.id)).num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| {
-        label(ui, "Name", "");
+        label(ui, tr!("Name"), "");
         if let Some(name) = name_cell(ui, r.id, &r.name, 200.0) {
             plan.rename_runway(r.id, &name);
         }
@@ -94,7 +95,11 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             }
             ui.end_row();
         }
-        label(ui, "Heading (°)", "The landing direction, true: typed, the runway turns about its threshold");
+        label(
+            ui,
+            tr!("Heading (°)"),
+            tr!("The landing direction, true: typed, the runway turns about its threshold"),
+        );
         let mut heading = runway::heading(r);
         let f = Input::plain().width(80.0).wheel(1.0, false).ui(ui, (r.id, "heading"), &mut heading);
         if f.changed() {
@@ -102,7 +107,11 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             plan.set_runway_heading(r.id, heading.rem_euclid(360.0), live);
         }
         ui.end_row();
-        label(ui, format!("Length ({})", units.label(Quantity::Short)), "Typed, the far end moves");
+        label(
+            ui,
+            tr!("runway: its length, with the unit" => "Length ({lengthUnit})", lengthUnit = units.label(Quantity::Short)),
+            tr!("Typed, the far end moves"),
+        );
         let mut length = runway::length(r);
         let f = Input::new(Quantity::Short).width(80.0).wheel(1.0, true).ui(ui, (r.id, "length"), &mut length);
         if f.changed() {
@@ -111,7 +120,7 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         }
         ui.end_row();
         ui.label("");
-        if ui.button("Reverse").on_hover_text(REVERSE).clicked() {
+        if ui.button(tr!("Reverse")).on_hover_text(REVERSE).clicked() {
             plan.reverse_runway(r.id);
         }
         ui.end_row();
@@ -125,16 +134,15 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
     let of = ends.map(|end| runway::approach(r, end));
     Grid::new(("approaches", r.id)).num_columns(3).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
         let head = |ui: &mut Ui, s: String| ui.label(RichText::new(s).font(theme::semibold(FONT)));
-        head(ui, "Direction".into()).on_hover_text("The runway's two landing directions, each with its own approach");
+        head(ui, tr!("runway: a landing direction, as 09 or 27" => "Direction").into()).on_hover_text(tr!("The runway's two landing directions, each with its own approach"));
         for name in runway::direction_names(r) {
             head(ui, name);
         }
         ui.end_row();
         label(
             ui,
-            "Approach angle (°)",
-            "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim \
-             point. Empty: their altitudes are free",
+            tr!("runway: its approach angle" => "Approach angle (°)"),
+            tr!("The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
             let mut angle = a.angle;
@@ -148,8 +156,8 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         ui.end_row();
         label(
             ui,
-            "Aim point",
-            "Where on the runway the approach angle leads to, counted from the end landed over",
+            tr!("runway: where on it the approach angle leads to" => "Aim point"),
+            tr!("Where on the runway the approach angle leads to, counted from the end landed over"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
             let now = a.aim.unwrap_or(RunwayAim::Start);
@@ -165,9 +173,8 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         ui.end_row();
         label(
             ui,
-            format!("Elevation ({})", units.label(Quantity::Alt)),
-            "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it \
-             passes 15 above it",
+            tr!("runway: its aim point's elevation, with the unit" => "Elevation ({altUnit})", altUnit = units.label(Quantity::Alt)),
+            tr!("How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
             ui.horizontal(|ui| {
@@ -189,13 +196,12 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
                     }
                 });
                 r2.response.on_hover_text(
-                    "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps \
-                     the approach where it is",
+                    tr!("What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"),
                 );
             });
         }
         ui.end_row();
-        label(ui, "On approach", "Mission waypoints held on its approach (the Command list's Runway column)");
+        label(ui, tr!("runway: the waypoints held on its approach" => "On approach"), tr!("Mission waypoints held on its approach (the Command list's Runway column)"));
         let held = plan.held_on(r);
         for end in ends {
             let numbers: Vec<String> = held.iter().filter(|p| p.end == end).map(|p| p.n.to_string()).collect();

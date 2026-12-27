@@ -5,6 +5,7 @@
 //! `joystick-control` owns it (setup, on, off, closing), `joystick-buttons` says what happened and
 //! carries out device buttons. The window reads and sets [`Model`], held only for moments.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -203,7 +204,7 @@ pub fn stop_text(r: StopReason) -> &'static str {
 }
 
 fn no_joystick_for(fw: Firmware) -> String {
-    format!("MCS can't drive {fw:?} with a joystick yet")
+    tr!("MCS can't drive {firmware} with a joystick yet", firmware = format!("{:?}", fw))
 }
 
 /// Names whose values are kept when they pass by (read, set or listed by anyone).
@@ -503,7 +504,7 @@ impl Handle {
     // ---- On and off ----
 
     fn not_on(&self, why: &str) {
-        toast::say(&self.0.ctx, Kind::Bad, format!("Joystick not turned on: {why}"));
+        toast::say(&self.0.ctx, Kind::Bad, tr!("Joystick not turned on: {why}", why));
     }
 
     fn begin(&self, sysid: u8) -> Result<(), String> {
@@ -554,8 +555,9 @@ impl Handle {
             }
             // A mode channel not read can't be checked against the sticks: refused, not assumed clear.
             if let Some(p) = mode_channel_param(preset).filter(|p| m.param(p).is_none()) {
-                return Err(format!(
-                    "the vehicle didn't send {p} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+                return Err(tr!(
+                    "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again",
+                    modeParam = p
                 ));
             }
             let checks = vehicle_checks(preset, setup, |n| m.param(n), gcs_sysid());
@@ -631,7 +633,7 @@ impl Handle {
                 if has.as_ref() != Some(&now) {
                     has = Some(now.clone());
                     if let Err(e) = runner.set_config(now) {
-                        self.0.inbox.say(4, format!("Joystick setup isn't valid: {e}"));
+                        self.0.inbox.say(4, tr!("Joystick setup isn't valid: {error}", error = e));
                     }
                 }
                 if self.lock().is_shown() {
@@ -743,14 +745,14 @@ impl Handle {
                 presses.clear();
                 let why = stop_text(reason);
                 if reason == StopReason::User {
-                    say(5, format!("Joystick off: {why}"));
+                    say(5, tr!("Joystick off: {why}", why));
                     return;
                 }
                 let more = if detail.is_empty() { String::new() } else { format!(" ({detail})") };
                 say(4, format!("Joystick off: {why}{more}"));
                 let kind = if reason == StopReason::Button { Kind::Info } else { Kind::Bad };
-                toast::say(&self.0.ctx, kind, format!("Joystick off: {why}"));
-                (self.0.speak)(&format!("Joystick off, {why}"));
+                toast::say(&self.0.ctx, kind, tr!("Joystick off: {why}", why));
+                (self.0.speak)(&tr!("Joystick off, {why}", why));
             }
             JoystickEvent::Devices { .. } => {}
             JoystickEvent::Button {
@@ -791,7 +793,11 @@ impl Handle {
             let other = m.active.filter(|_| m.selected.is_some_and(|s| s.connected));
             drop(m);
             if let Some(active) = other {
-                self.refuse(format!("{name}: not done, the joystick drives vehicle {active}, not the one selected"));
+                self.refuse(tr!(
+                    "{name}: not done, the joystick drives vehicle {active}, not the one selected",
+                    name,
+                    active
+                ));
             }
             return;
         };
@@ -807,7 +813,7 @@ impl Handle {
         };
         let step = match action_for(item, &v, &known) {
             Ok(a) => presses.press(key, name, item, a, v.armed, Instant::now()),
-            Err(why) => Step::Refuse(format!("{name}: not done, {why}")),
+            Err(why) => Step::Refuse(tr!("{name}: not done, {a}", name, a = why)),
         };
         // Turned off since the press, even if on again: nothing is done.
         if self.lock().offs != offs {
@@ -830,7 +836,7 @@ impl Handle {
 
     fn act(&self, sysid: u8, a: Action) {
         let Some(v) = self.driven().filter(|v| v.sysid == sysid) else {
-            return self.refuse(format!("{}: not done, the joystick is off or drives another vehicle now", a.label));
+            return self.refuse(tr!("{label}: not done, the joystick is off or drives another vehicle now", label = a.label));
         };
         if v.armed && !a.allow_armed {
             return self.refuse(disarmed_only(&a.label));
@@ -841,7 +847,7 @@ impl Handle {
         let what = match &a.run {
             Run::Servos(true) => "Servos active (safety off)".into(),
             Run::Servos(false) => "Servos safed (safety on)".into(),
-            Run::Mode(_) => format!("Set mode {}", a.label),
+            Run::Mode(_) => tr!("Set mode {modeName}", modeName = a.label),
             _ => a.label.clone(),
         };
         let inbox = self.0.inbox.clone();
@@ -859,8 +865,8 @@ impl Handle {
                 Run::Toggle(id) => return drop(logic.set_switch(&id, SwitchState::Toggle)),
             };
             match sent {
-                Ok(()) => inbox.say(6, format!("Sent: {what}")),
-                Err(e) => inbox.say(3, format!("{what} failed: {e}")),
+                Ok(()) => inbox.say(6, tr!("Sent: {what}", what)),
+                Err(e) => inbox.say(3, tr!("{what} failed: {error}", what, error = e)),
             }
         };
         let n = self.0.commands.fetch_add(1, Ordering::Relaxed);

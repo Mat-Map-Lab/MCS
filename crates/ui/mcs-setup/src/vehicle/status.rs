@@ -2,6 +2,7 @@
 //! (src/vehicle/setupStatus.ts), and what the pages share about them.
 
 use mcs_pages::setup_screen::Level;
+use mcs_ui::tr;
 
 /// A parameter's value; None: the vehicle doesn't have it, or it isn't read.
 pub type Get<'a> = &'a dyn Fn(&str) -> Option<f64>;
@@ -114,7 +115,7 @@ pub fn accel(get: Get) -> Status {
     Some(if not.is_empty() {
         (Level::Ok, "Calibrated".into())
     } else {
-        (Level::Warn, format!("Not calibrated: IMU {}", not.join(", ")))
+        (Level::Warn, tr!("Not calibrated: IMU {list}", list = not.join(", ")))
     })
 }
 

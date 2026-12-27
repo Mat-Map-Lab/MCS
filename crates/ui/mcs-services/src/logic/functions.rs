@@ -2,6 +2,7 @@
 //! They read like sentences, with every condition showing its live value and ✓ / ✗, so it is
 //! clear why a function is active or isn't.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use egui::{self, Color32, RichText, Stroke, TextEdit, Ui, vec2};
@@ -51,7 +52,7 @@ fn count(n: usize, one: &str, many: &str) -> String {
 
 /// What an import added, and what this version couldn't take.
 fn added(i: &import::Imported) -> (Severity, String) {
-    let mut text = format!("Added {}", count(i.rules.len(), "function", "functions"));
+    let mut text = tr!("Added {functions}", functions = count(i.rules.len(), "function", "functions"));
     if !i.controls.is_empty() {
         text += &format!(" and {}", count(i.controls.len(), "button / switch", "buttons / switches"));
     }
@@ -96,7 +97,7 @@ impl Functions {
             if widgets::primary(ui, "+ New").clicked() {
                 add(link, model::new_rule(model::NEW), vec![]);
             }
-            if ui.selectable_label(self.examples, "Examples…").clicked() {
+            if ui.selectable_label(self.examples, tr!("Examples…")).clicked() {
                 self.examples = !self.examples;
             }
         });
@@ -111,16 +112,16 @@ impl Functions {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
                 let hint = "Add logic functions (and their buttons / switches) from a file, e.g. from another PC";
-                if ui.button("Import…").on_hover_text(hint).clicked() {
+                if ui.button(tr!("Import…")).on_hover_text(hint).clicked() {
                     self.file.asking(ui.ctx(), "logic file", dialog().open(), |path| Ok(read_file(path)));
                 }
                 let hint = "Save every logic function and button / switch to a file";
-                if ui.button("Export all…").on_hover_text(hint).clicked() {
+                if ui.button(tr!("Export all…")).on_hover_text(hint).clicked() {
                     self.save(ui, "logic-functions", to_text(around.rules, around.controls));
                 }
                 let Some(r) = selected else { return };
-                let hint = format!("Save only \"{}\" (and the buttons / switches it uses)", r.name);
-                if ui.button("Export this…").on_hover_text(hint).clicked() {
+                let hint = tr!("Save only \"{ruleName}\" (and the buttons / switches it uses)", ruleName = r.name);
+                if ui.button(tr!("Export this…")).on_hover_text(hint).clicked() {
                     let name: String = r.name.chars().filter(|c| !r#"\/:*?"<>|"#.contains(*c)).collect();
                     let name = if name.trim().is_empty() { "logic-function" } else { name.trim() };
                     self.save(ui, name, import::export_one(r, around.controls));
@@ -133,7 +134,7 @@ impl Functions {
             ui.horizontal(|ui| super::controls::mark(ui, c.kind, on, named(&c.name)));
         }
         let hint = "Make buttons and switches, and what they do (a function can watch them too)";
-        if ui.button("Edit on Buttons & Switches…").on_hover_text(hint).clicked() {
+        if ui.button(tr!("Edit on Buttons & Switches…")).on_hover_text(hint).clicked() {
             open_page(ui.ctx(), Page::Controls);
         }
         ui.add_space(12.0);
@@ -142,7 +143,7 @@ impl Functions {
     fn save(&mut self, ui: &Ui, name: &str, text: Result<String, String>) {
         let text = match text {
             Ok(text) => text,
-            Err(e) => return toast::bad(ui.ctx(), format!("Export failed: {e}")),
+            Err(e) => return toast::bad(ui.ctx(), tr!("Export failed: {why}", why = e)),
         };
         let name = format!("{name}.mcslogic");
         self.file.asking(ui.ctx(), "logic file", dialog().set_file_name(name).save(), move |path| {
@@ -154,9 +155,9 @@ impl Functions {
 
     fn filed(&mut self, ctx: &egui::Context, link: &Link) {
         match self.file.take().and_then(Result::ok) {
-            Some(Filed::Saved(Some(Ok(name)))) => toast::info(ctx, format!("Saved to {name}")),
-            Some(Filed::Saved(Some(Err(e)))) => toast::bad(ctx, format!("Export failed: {e}")),
-            Some(Filed::Read(Some(Err(e)))) => toast::bad(ctx, format!("Import failed: {e}")),
+            Some(Filed::Saved(Some(Ok(name)))) => toast::info(ctx, tr!("Saved to {file}", file = name)),
+            Some(Filed::Saved(Some(Err(e)))) => toast::bad(ctx, tr!("Export failed: {why}", why = e)),
+            Some(Filed::Read(Some(Err(e)))) => toast::bad(ctx, tr!("Import failed: {why}", why = e)),
             Some(Filed::Read(Some(Ok(i)))) => {
                 let (severity, text) = added(&i);
                 toast::say(ctx, severity, text);
@@ -208,12 +209,13 @@ fn examples(ui: &mut Ui, link: &Link) -> bool {
 
 fn intro(ui: &mut Ui, link: &Link) {
     ui.set_max_width(620.0);
-    ui.label(RichText::new("Make MCS react to what the vehicle is doing").font(theme::bold(16.0)));
+    ui.label(RichText::new(tr!("Make MCS react to what the vehicle is doing")).font(theme::bold(16.0)));
     ui.add_space(6.0);
     widgets::muted(
         ui,
-        "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows \
-         text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one.",
+        tr!(
+            "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+        ),
     );
     ui.add_space(8.0);
     examples(ui, link);
@@ -231,7 +233,7 @@ fn edit(ui: &mut Ui, link: &Link, rule: &LogicRule, around: &Around<'_>) {
         Some(Do::Duplicate) => {
             let copy = LogicRule {
                 id: model::new_id(),
-                name: format!("{} (copy)", r.name),
+                name: tr!("{name} (copy)", name = r.name),
                 ..r
             };
             add(link, copy, vec![]);
@@ -315,7 +317,7 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
         r.conditions.remove(i);
     }
     if r.conditions.is_empty() {
-        small(ui, "No conditions yet: add one below.");
+        small(ui, tr!("No conditions yet: add one below."));
     }
     let (_, new) = inputs(ui, "add a condition", "+ Add a condition…", "", &own, around);
     r.conditions.extend(new.map(|i| i.condition(around.modes)));
@@ -326,11 +328,11 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
             r.hold_sec = r.hold_sec.max(0.0);
         }
         ui.label("seconds before it becomes active");
-        small(ui, "(the conditions must stay true that long; 0 = at once)");
+        small(ui, tr!("(the conditions must stay true that long; 0 = at once)"));
     });
 
     ui.add_space(14.0);
-    title(ui, "Then");
+    title(ui, tr!("when … then …" => "Then"));
     let confirm = r.confirm;
     parts::action_list(ui, &mut r.actions, around, Some(confirm), "Nothing happens yet: add an action below.");
     todo
@@ -349,18 +351,18 @@ fn head(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option<u8
             TextEdit::singleline(&mut r.name)
                 .font(theme::semibold(16.0))
                 .desired_width(300.0)
-                .hint_text("Name"),
+                .hint_text(tr!("Name")),
         );
         status(ui, r, around, watching);
-        ui.checkbox(&mut r.enabled, "On").on_hover_text("Turn this logic function on or off");
-        let ask = RichText::new("Prompt for confirmation").color(if r.confirm { t.text } else { t.warn });
+        ui.checkbox(&mut r.enabled, "On").on_hover_text(tr!("Turn this logic function on or off"));
+        let ask = RichText::new(tr!("Prompt for confirmation")).color(if r.confirm { t.text } else { t.warn });
         room(ui, 180.0);
         ui.checkbox(&mut r.confirm, ask).on_hover_text(
             "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n\
              Unticked: they are sent straight away. Arm and disarm always ask.",
         );
         push_right(ui, 186.0);
-        if ui.add_sized([86.0, 24.0], egui::Button::new("Duplicate")).clicked() {
+        if ui.add_sized([86.0, 24.0], egui::Button::new(tr!("Duplicate"))).clicked() {
             todo = Some(Do::Duplicate);
         }
         if parts::delete(ui, &r.id, "Delete this logic function") {
@@ -383,7 +385,11 @@ fn status(ui: &mut Ui, r: &LogicRule, around: &Around<'_>, watching: Option<u8>)
         ("Active now".into(), hex(0x1f, 0x5a, 0x2c), hex(0xb8, 0xf5, 0xc4))
     } else if r.hold_sec > 0.0 && met() {
         let wait = units::trimmed(r.hold_sec, 3);
-        (format!("Conditions met, waiting {wait} s"), hex(0x5a, 0x4a, 0x1a), hex(0xff, 0xe3, 0x9a))
+        (
+            tr!("Conditions met, waiting {hold} s", hold = wait),
+            hex(0x5a, 0x4a, 0x1a),
+            hex(0xff, 0xe3, 0x9a),
+        )
     } else {
         ("Not active".into(), t.chip, t.text_muted)
     };
@@ -398,15 +404,15 @@ fn status(ui: &mut Ui, r: &LogicRule, around: &Around<'_>, watching: Option<u8>)
 fn vehicle(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option<u8>) {
     let t = theme::of(ui.ctx());
     ui.horizontal_wrapped(|ui| {
-        ui.label("Vehicle")
-            .on_hover_text("Which vehicle this function watches, and sends its commands to");
+        ui.label(tr!("Vehicle"))
+            .on_hover_text(tr!("Which vehicle this function watches, and sends its commands to"));
         let mut ids = around.vehicles.to_vec();
         if let VehicleTarget::Sysid { sysid } = r.vehicle {
             ids.push(sysid);
         }
         ids.sort_unstable();
         ids.dedup();
-        let names: Vec<_> = ids.iter().map(|id| (*id, format!("Vehicle {id}"))).collect();
+        let names: Vec<_> = ids.iter().map(|id| (*id, tr!("Vehicle {vehicleSelect}", vehicleSelect = id))).collect();
         let named = names.iter().map(|(id, n)| (VehicleTarget::Sysid { sysid: *id }, n.as_str()));
         let options: Vec<_> = std::iter::once((VehicleTarget::Selected, "Selected vehicle")).chain(named).collect();
         select(ui, "vehicle", &mut r.vehicle, &options);
@@ -473,7 +479,7 @@ fn condition(ui: &mut Ui, c: &mut Condition, live: Option<&ConditionLive>, own: 
                 i.live(live.and_then(|l| l.value.as_ref()), around.modes, &around.units)
             }
             None => {
-                small(ui, "This input no longer exists");
+                small(ui, tr!("This input no longer exists"));
                 "—".into()
             }
         };
@@ -521,7 +527,7 @@ fn point(ui: &mut Ui, c: &mut Condition, around: &Around<'_>) {
         let danger = theme::of(ui.ctx()).danger;
         ui.painter().rect_stroke(r.rect, 3.0, Stroke::new(1.0, danger), egui::StrokeKind::Outside);
     }
-    r.on_hover_text("The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)");
+    r.on_hover_text(tr!("The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"));
     if let Some(s) = typed {
         c.arg = Some(s.trim().into());
     }
@@ -531,7 +537,7 @@ fn point(ui: &mut Ui, c: &mut Condition, around: &Around<'_>) {
     } else {
         "No vehicle position"
     };
-    let b = ui.add_enabled(v.is_some(), egui::Button::new("Vehicle here"));
+    let b = ui.add_enabled(v.is_some(), egui::Button::new(tr!("Vehicle here")));
     if let Some(v) = v.filter(|_| b.on_hover_text(hint).on_disabled_hover_text(hint).clicked()) {
         c.arg = Some(format!("{:.7}, {:.7}", v.lat, v.lon));
     }
@@ -580,7 +586,7 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
             let mut s = v.text();
             room(ui, 218.0);
             if ui
-                .add(TextEdit::singleline(&mut s).desired_width(210.0).hint_text("words in the message"))
+                .add(TextEdit::singleline(&mut s).desired_width(210.0).hint_text(tr!("words in the message")))
                 .changed()
             {
                 *v = Scalar::Text(s);

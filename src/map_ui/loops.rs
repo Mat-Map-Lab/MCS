@@ -1,6 +1,7 @@
 //! The loops laid over the maps (src/panels/map/loopOverlay.ts): weather radar and the users' own
 //! loop servers. Each has its frames and one playback, shared by every map that shows it.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -180,7 +181,7 @@ pub fn advice(o: &Overlay, feed: &Feed, now_ms: i64, online: bool) -> Advice {
     let what = if radar { "Radar" } else { name };
     let Some(&latest) = feed.frames.last() else {
         return if online {
-            say(false, format!("{what}: looking for the latest frame…"), about.to_string())
+            say(false, tr!("{name}: looking for the latest frame…", name = what), about.to_string())
         } else {
             say(
                 radar,
@@ -205,9 +206,9 @@ pub fn advice(o: &Overlay, feed: &Feed, now_ms: i64, online: bool) -> Advice {
         _ => format!("{} hours", min / 60),
     };
     match radar {
-        false => say(false, format!("{name}: latest frame is {age} old"), detail),
-        true if min >= CAUTION_MIN => say(true, format!("⚠ Caution: latest radar frame is {age} old"), detail),
-        true => say(false, format!("Latest radar frame is {age} old"), detail),
+        false => say(false, tr!("{name}: latest frame is {age} old", name, age), detail),
+        true if min >= CAUTION_MIN => say(true, tr!("⚠ Caution: latest radar frame is {age} old", age), detail),
+        true => say(false, tr!("Latest radar frame is {age} old", age), detail),
     }
 }
 

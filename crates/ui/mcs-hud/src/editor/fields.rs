@@ -1,6 +1,7 @@
 //! What the tapes, the angle of attack gauge and the horizon show and how (src/layout/
 //! TapesEditor.tsx, AoaZonesEditor.tsx, HorizonEditor.tsx). Saved as they change.
 
+use mcs_ui::tr;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use egui::color_picker::{Alpha, color_edit_button_srgba};
@@ -45,7 +46,7 @@ fn px(ui: &mut Ui, name: &str, on: bool, value: &mut f64, (least, most): (f64, f
             named(ui, 70.0, name);
             ui.spacing_mut().slider_width = 110.0;
             let r = ui.add(Slider::new(value, least..=most).step_by(1.0).show_value(false));
-            r.on_hover_text("In px at the default HUD size; it grows and shrinks with the tape");
+            r.on_hover_text(tr!("In px at the default HUD size; it grows and shrinks with the tape"));
             ui.label(format!("{value:.0} px"));
         });
     });
@@ -172,7 +173,7 @@ fn bands(ui: &mut Ui, p: &View) {
     let mut b = saved.clone();
     ui.label(muted(
         ui,
-        "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter.",
+        tr!("Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."),
     ));
     let now = tapes::limit_speeds(&b, p, false);
     let rows = [
@@ -229,7 +230,7 @@ fn limit(ui: &mut Ui, p: &View, name: &str, hint: &str, speed: Option<f64>, l: &
         let text = if own { "Enter a speed".into() } else { name_here(&l.param) };
         let list = ComboBox::from_id_salt(name).selected_text(text).width(COLUMN - NAME - 40.0).truncate();
         list.show_ui(ui, |ui| {
-            if ui.selectable_label(own, "Enter a speed").clicked() {
+            if ui.selectable_label(own, tr!("Enter a speed")).clicked() {
                 // From the speed used until now.
                 (l.from, l.value) = (From::Value, speed.unwrap_or(l.value));
             }
@@ -275,7 +276,7 @@ fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
     let t = pick(&mut all);
     ui.label(muted(
         ui,
-        "What the autopilot is flying to: a green bar from the current value, and a marker at the target.",
+        tr!("What the autopilot is flying to: a green bar from the current value, and a marker at the target."),
     ));
     ui.horizontal(|ui| {
         named(ui, 70.0, "Marker");
@@ -288,9 +289,9 @@ fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
             });
         });
     });
-    ui.checkbox(&mut t.show_marker, "Show marker");
+    ui.checkbox(&mut t.show_marker, tr!("Show marker"));
     px(ui, "Marker size", t.show_marker, &mut t.size, MARKERS);
-    ui.checkbox(&mut t.show_bar, "Show bar");
+    ui.checkbox(&mut t.show_bar, tr!("Show bar"));
     px(ui, "Bar width", t.show_bar, &mut t.width, WIDTHS);
     let usual = *pick(&mut Targets::default());
     if ui.add_enabled(*t != usual, wide(ui, format!("Default {of} target marker"))).clicked() {
@@ -336,9 +337,9 @@ impl Angles {
         if z.go_up() {
             Ok(z)
         } else if yellow <= green {
-            Err(format!("Yellow ({yellow}°) must be above green ({green}°)."))
+            Err(tr!("Yellow ({yellow}°) must be above green ({green}°).", yellow, green))
         } else {
-            Err(format!("Red ({red}°) must be above yellow ({yellow}°)."))
+            Err(tr!("Red ({red}°) must be above yellow ({yellow}°).", red, yellow))
         }
     }
 
@@ -346,7 +347,7 @@ impl Angles {
         let saved = ZONES.get();
         ui.label(muted(
             ui,
-            "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°).",
+            tr!("Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."),
         ));
         let rows = [
             (
@@ -376,7 +377,7 @@ impl Angles {
                 }
                 ui.label("°");
                 if self.error.is_some() && typed.is_some() {
-                    wrong(ui, &format!("uses {uses}°"));
+                    wrong(ui, &tr!("uses {uses}°", uses));
                 }
             });
         }
@@ -439,19 +440,18 @@ impl Horizons {
         }
         ui.horizontal(|ui| {
             ui.add_enabled_ui(h.show_horizon_line, |ui| color_edit_button_srgba(ui, &mut h.horizon_line, Alpha::Opaque));
-            ui.checkbox(&mut h.show_horizon_line, "Horizon line");
+            ui.checkbox(&mut h.show_horizon_line, tr!("Horizon line"));
         });
         let plain = h.plain();
         let default = ui.add_enabled(h != plain, wide(ui, "Default colors"));
-        if default.on_hover_text("Back to the default colors").clicked() {
+        if default.on_hover_text(tr!("Back to the default colors")).clicked() {
             h = plain;
         }
         ui.add_space(4.0);
-        ui.label(RichText::new("Background image").font(theme::semibold(13.0)));
+        ui.label(RichText::new(tr!("Background image")).font(theme::semibold(13.0)));
         ui.label(muted(
             ui,
-            "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the \
-             pitch ladder and all HUD elements are drawn on top.",
+            tr!("A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."),
         ));
         if let Some(t) = h.image.as_ref().and_then(|p| p.texture(ui.ctx())) {
             let most = vec2(ui.available_width(), 110.0);
@@ -462,7 +462,7 @@ impl Horizons {
                 self.error = None;
                 self.choose(ui.ctx());
             }
-            if h.image.is_some() && ui.button("Remove image").clicked() {
+            if h.image.is_some() && ui.button(tr!("Remove image")).clicked() {
                 h.image = None;
             }
         });

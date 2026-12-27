@@ -1,6 +1,7 @@
 //! SETTINGS > General (src/system/SystemSettings.tsx): what holds for the whole program.
 
 use eframe::egui::{Button, ComboBox, RichText, Ui};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 
 use super::link;
@@ -81,7 +82,7 @@ impl Body<Lent> for General {
 fn planning(ui: &mut Ui) {
     let u = units::of(ui.ctx());
     let shown = |m| u.format(Quantity::Alt, m, 0);
-    section(ui, "Mission planning", |ui| {
+    section(ui, tr!("Mission planning"), |ui| {
         rule(ui);
         let control = |ui: &mut Ui| {
             let now = clearance_of(CLEARANCE.get());
@@ -94,10 +95,10 @@ fn planning(ui: &mut Ui) {
             if m != now {
                 CLEARANCE.set(&Some(m));
             }
-            let b = Button::new(format!("Default ({})", shown(CLEARANCE_M)));
+            let b = Button::new(tr!("Default ({fallback})", fallback = shown(CLEARANCE_M)));
             if ui
                 .add_enabled(now != CLEARANCE_M, b)
-                .on_hover_text("Back to the default caution distance")
+                .on_hover_text(tr!("Back to the default caution distance"))
                 .clicked()
             {
                 CLEARANCE.reset();
@@ -108,17 +109,17 @@ fn planning(ui: &mut Ui) {
              has no towers or wires. 0: only legs into it. Up to {}.",
             shown(CLEARANCE_MAX_M)
         );
-        row(ui, "Terrain caution distance", &about, control, "");
+        row(ui, tr!("Terrain caution distance"), &about, control, "");
     });
 }
 
 fn smoothing(ui: &mut Ui) {
-    section(ui, "Motion smoothing", |ui| {
+    section(ui, tr!("Motion smoothing"), |ui| {
         rule(ui);
         let mut on = motion::SMOOTHING.get();
         let about = "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from \
                      the last speed and turn rate. Untick to see each value as reported, in steps.";
-        if check(ui, &mut on, "Smooth vehicle motion between telemetry messages", about) {
+        if check(ui, &mut on, tr!("Smooth vehicle motion between telemetry messages"), about) {
             motion::SMOOTHING.set(&on);
         }
     });
@@ -160,7 +161,11 @@ pub(super) fn row(ui: &mut Ui, name: &str, about: &str, control: impl FnOnce(&mu
 fn units_section(ui: &mut Ui) {
     let u = units::of(ui.ctx());
     let reset = |ui: &mut Ui| {
-        if ui.button("Reset to metric").on_hover_text("Meters and meters per second everywhere").clicked() {
+        if ui
+            .button(tr!("Reset to metric"))
+            .on_hover_text(tr!("Meters and meters per second everywhere"))
+            .clicked()
+        {
             units::reset();
         }
     };
@@ -200,6 +205,6 @@ fn units_section(ui: &mut Ui) {
                     }
                 });
         };
-        row(ui, "Position", &about, control, "");
+        row(ui, tr!("Position"), &about, control, "");
     });
 }

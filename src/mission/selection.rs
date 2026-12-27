@@ -3,6 +3,7 @@
 
 use eframe::egui::Ui;
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 
 use crate::plan::Plan;
 
@@ -72,7 +73,7 @@ pub fn items(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     if n == 0 {
         return;
     }
-    ui.weak(format!("{n} selected"));
+    ui.weak(tr!("{selRows} selected", selRows = n));
     for a in Action::ALL {
         if a.applies(plan, k) && ui.button(a.name()).on_hover_text(a.hint()).clicked() {
             a.run(plan, k);

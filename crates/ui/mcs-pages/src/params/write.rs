@@ -1,6 +1,7 @@
 //! Writing: one parameter straight away (the vehicle's setup pages), or the edits held in the
 //! parameter tree. Written means the vehicle reported the new value back.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use mcs_vehicle::calibration::SetupCommand;
@@ -25,7 +26,7 @@ impl Params {
             let mut s = self.state();
             let Some(target) = s.view.target().filter(|_| s.view.editable()) else {
                 drop(s);
-                self.problem(format!("{name}: Vehicle not connected"));
+                self.problem(tr!("{name}: Vehicle not connected", name));
                 return;
             };
             let now = Arc::make_mut(&mut s.view.now);
@@ -61,7 +62,7 @@ impl Params {
             self.send_together(changes);
             return;
         }
-        let list: Vec<_> = changes.iter().map(|(n, x)| format!("{n} to {}", number(*x, false))).collect();
+        let list: Vec<_> = changes.iter().map(|(n, x)| tr!("{min} to {max}", min = n, max = number(*x, false))).collect();
         let text = format!("Set {}?\n\n{}", list.join(", "), warnings.join("\n"));
         self.ask(TITLE, text, move |me| me.send_together(changes));
     }
@@ -150,9 +151,11 @@ impl Params {
             (Ok(()), Some(v)) => self.check_then_send(target, name, v),
             (Ok(()), None) => {}
             (Err(e), None) => self.problem(format!("{name}: {e}")),
-            (Err(e), Some(v)) => self.problem(format!(
-                "{name}: {e} (your newer change to {} wasn't sent either: set it again)",
-                number(v, false)
+            (Err(e), Some(v)) => self.problem(tr!(
+                "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)",
+                name,
+                error = e,
+                newer = number(v, false)
             )),
         }
     }
@@ -178,14 +181,14 @@ impl Params {
         let p = v
             .list
             .param(name)
-            .ok_or_else(|| format!("{name} isn't in this vehicle's parameter list (read the parameters first)"))?;
+            .ok_or_else(|| tr!("{param} isn't in this vehicle's parameter list (read the parameters first)", param = name))?;
         let got = params::set_async(&self.0.hub, target.link, target.sysid, None, name, value, p.ptype).await?;
         let mut s = self.state();
         if s.view.target() == Some(target) {
             Arc::make_mut(&mut s.view.list).set(name, got);
         }
         if !close(got, value, 1e-4) {
-            return Err(format!("the vehicle kept {name} = {}", number(got, false)));
+            return Err(tr!("the vehicle kept {name} = {got}", name, got = number(got, false)));
         }
         if s.view.target() == Some(target) {
             Arc::make_mut(&mut s.view.pending).remove(name);
@@ -263,16 +266,19 @@ impl Params {
     fn write_pending(&self) {
         let v = self.view();
         let Some(of) = v.list.of else {
-            self.tell("Parameters", "These parameters aren't from a connected vehicle");
+            self.tell(tr!("Parameters"), tr!("These parameters aren't from a connected vehicle"));
             return;
         };
         if !v.on_this_link() {
-            self.tell("Parameters", "These parameters were read on an earlier connection: press Refresh Params first");
+            self.tell(
+                tr!("Parameters"),
+                tr!("These parameters were read on an earlier connection: press Refresh Params first"),
+            );
             return;
         }
         if !v.from_link() {
-            let gone = v.list.component.as_ref().map(|c| format!("{c} is no longer on the link"));
-            self.tell("Parameters", gone.unwrap_or_else(|| "Vehicle not connected".into()));
+            let gone = v.list.component.as_ref().map(|c| tr!("{component} is no longer on the link", component = c));
+            self.tell(tr!("Parameters"), gone.unwrap_or_else(|| "Vehicle not connected".into()));
             return;
         }
         // An …_ENABLE last: the feature is set up before it is switched on.
@@ -358,8 +364,8 @@ impl Params {
             return;
         }
         self.away("param-commit", move |me| match params::commit(&me.0.hub, of.sysid, Some(of.compid)) {
-            Ok(()) => me.tell("Commit Params", "Parameters committed to the autopilot's permanent storage."),
-            Err(e) => me.tell("Parameters", e),
+            Ok(()) => me.tell(tr!("Commit Params"), tr!("Parameters committed to the autopilot's permanent storage.")),
+            Err(e) => me.tell(tr!("Parameters"), e),
         });
     }
 }
@@ -379,10 +385,16 @@ fn pending_warnings(v: &View) -> Vec<String> {
     let warn = |(name, value): (&String, &f64)| {
         let m = v.meta(name)?;
         if m.read_only {
-            return Some(format!("{name} is read-only"));
+            return Some(tr!("{name} is read-only", name));
         }
         let (lo, hi) = m.range.filter(|(lo, hi)| !(*lo..=*hi).contains(value))?;
-        Some(format!("{name} = {} is outside {lo} … {hi}", number(*value, false)))
+        Some(tr!(
+            "{name} = {v} is outside {min} … {max}",
+            name,
+            v = number(*value, false),
+            min = lo,
+            max = hi
+        ))
     };
     v.pending.iter().filter_map(warn).collect()
 }
@@ -397,7 +409,7 @@ fn together_warnings(v: &View, changes: &[(String, f64)]) -> Vec<String> {
 /// "5 is outside 0.01 … 0.5.", if the documentation gives this parameter a range and it is.
 fn out_of_range(v: &View, name: &str, value: f64) -> Option<String> {
     let (lo, hi) = v.meta(name)?.range?;
-    (!(lo..=hi).contains(&value)).then(|| format!("{} is outside {lo} … {hi}.", number(value, false)))
+    (!(lo..=hi).contains(&value)).then(|| tr!("{value} is outside {low} … {high}.", value = number(value, false), low = lo, high = hi))
 }
 
 /// These take effect only after a restart, though their docs may not say so.

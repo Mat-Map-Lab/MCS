@@ -11,6 +11,7 @@
 //! on 4.7.3 SITL against the vehicle's own body rates and speed: Copter rate loops rad/s, Plane
 //! fixed-wing rate loops and Rover steering deg/s, Rover speed and velocity m/s, Rover pitch deg.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 
 use egui::{Button, Id, TextWrapMode, Ui};
@@ -180,7 +181,9 @@ pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
     } else {
         "Shown only: these parameters weren't read from the connected vehicle"
     };
-    ui.weak("Stream").on_hover_text(hint).on_disabled_hover_text(hint);
+    ui.weak(tr!("PID loops the vehicle streams (check boxes follow)" => "Stream"))
+        .on_hover_text(hint)
+        .on_disabled_hover_text(hint);
     if p.being_written(MASK).is_some() {
         ui.visuals_mut().override_text_color = Some(t.warn);
     }
@@ -201,7 +204,7 @@ pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
     let Some(old) = before.filter(|old| !same_value(*old, value)) else { return };
     let text = number(old, true);
     let hint = format!("Put {MASK} back to {text}, the value it had before you changed it here");
-    if ui.add(Button::new(format!("Restore ({text})"))).on_hover_text(hint).clicked() {
+    if ui.add(Button::new(tr!("Restore ({old})", old = text))).on_hover_text(hint).clicked() {
         params.write(MASK, old);
     }
 }

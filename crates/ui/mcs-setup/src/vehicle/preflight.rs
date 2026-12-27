@@ -2,6 +2,7 @@
 //! arming and what to look at before a flight. It only shows: nothing is set here.
 
 use egui::{Align, Layout, RichText, Ui};
+use mcs_ui::tr;
 
 use super::status::{self, Get, Status};
 use super::{battery, failsafe_flow, kit};
@@ -33,7 +34,7 @@ impl Body for Preflight {
         let warns = CHECKED.iter().filter(|c| matches!(kit::mark(cx, c.2), Some((Level::Warn, _)))).count();
         let n = warns + usize::from(checks == Some(false));
         if n > 0 {
-            return Some((Level::Warn, format!("{n} to check")));
+            return Some((Level::Warn, tr!("{n} to check", n)));
         }
         // Checks that didn't run count as passing: no reason to say they pass.
         let ran = cx.vehicle.is_some_and(|v| v.prearm_enabled == Some(true));
@@ -50,16 +51,16 @@ impl Body for Preflight {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         kit::bar(ui, cx, "setup checks", kit::Writes::Never, |_| {});
         kit::scroll(ui, |ui| {
-            kit::section(ui, "Ready to arm", |ui| {
+            kit::section(ui, tr!("Ready to arm"), |ui| {
                 let page = self.prearm.ui(ui, cx.vehicle, cx.messages, &cx.commands.hub, cx.pages);
                 cx.open = page.or(cx.open);
             });
-            kit::section(ui, "Setup", |ui| setup(ui, cx));
+            kit::section(ui, tr!("preflight section: the setup pages' statuses" => "Setup"), |ui| setup(ui, cx));
             let v = cx.vehicle;
             kit::columns_of(ui, 300.0, 10.0, 3, |ui, i| match i {
                 0 => kit::section(ui, "Battery", |ui| batteries(ui, cx)),
-                1 => kit::section(ui, "Vibration (m/s²)", |ui| self.vibe.ui(ui, v)),
-                _ => kit::section(ui, "EKF status", |ui| health::ekf(ui, v)),
+                1 => kit::section(ui, tr!("Vibration (m/s²)"), |ui| self.vibe.ui(ui, v)),
+                _ => kit::section(ui, tr!("EKF status"), |ui| health::ekf(ui, v)),
             });
         });
     }
@@ -89,7 +90,11 @@ fn setup(ui: &mut Ui, cx: &mut Cx<'_>) {
                 return;
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button("Open ›").on_hover_text(format!("Open {label}")).clicked() {
+                if ui
+                    .button(tr!("button: open a setup page" => "Open ›"))
+                    .on_hover_text(tr!("Open {label}", label))
+                    .clicked()
+                {
                     cx.open = Some(id);
                 }
             });
@@ -114,7 +119,7 @@ fn batteries(ui: &mut Ui, cx: &Cx<'_>) {
         all.extend(battery::reading(cx.vehicle, 0));
     }
     if all.is_empty() {
-        ui.weak("No battery data received from the vehicle yet.");
+        ui.weak(tr!("No battery data received from the vehicle yet."));
     }
     for b in all {
         let has = [
@@ -123,7 +128,7 @@ fn batteries(ui: &mut Ui, cx: &Cx<'_>) {
             b.current.map(|a| format!("{a:.1} A")),
         ];
         let text = has.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-        row(ui, &format!("Battery {}", b.id + 1), |ui| {
+        row(ui, &tr!("Battery {n}", n = b.id + 1), |ui| {
             ui.label(if text.is_empty() { "–" } else { &text });
         });
     }

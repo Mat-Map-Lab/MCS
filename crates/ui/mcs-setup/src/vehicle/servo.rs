@@ -2,6 +2,7 @@
 //! position, reverse, function, min, trim and max, written as they are changed. [`ServoTable`] is
 //! for any page that shows some outputs (ESC Calibration).
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align, Align2, Button, FontId, Layout, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
@@ -63,8 +64,7 @@ impl Body for ServoPage {
         let p = cx.p;
         if p.firmware() == Some(mcs_vehicle::modes::Firmware::Px4) {
             ui.weak(
-                "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see \
-                 VEHICLE › Full Parameter Tree.",
+                tr!("Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."),
             );
             return;
         }
@@ -90,7 +90,7 @@ impl StepTools {
     pub fn ui(&mut self, ui: &mut Ui) {
         let t = theme::of(ui.ctx());
         let (all, now) = (steps(), STEP.get().min(3));
-        ui.weak("Arrow step");
+        ui.weak(tr!("Arrow step"));
         ui.spacing_mut().item_spacing.x = 0.0;
         let parse = |s: &String| s.trim().parse().ok().filter(|n| (1..=MOST).contains(n));
         let mut save = false;
@@ -99,12 +99,14 @@ impl StepTools {
                 let bad = parse(text).is_none();
                 let field = egui::TextEdit::singleline(text).margin(vec2(4.0, 2.0)).align(Align2::CENTER_CENTER);
                 let field = if bad { field.text_color(t.danger_text) } else { field };
-                let r = ui.add_sized([46.0, 26.0], field).on_hover_text(format!("A whole number, 1 … {MOST}"));
+                let r = ui
+                    .add_sized([46.0, 26.0], field)
+                    .on_hover_text(tr!("A whole number, 1 … {MAX_STEP}", MAX_STEP = MOST));
                 save |= r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             }
         } else {
             for (i, m) in all.iter().enumerate() {
-                let hint = format!("Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs");
+                let hint = tr!("Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs", m);
                 if toggle(ui, &t, &format!("{m}×"), i == now, 46.0).on_hover_text(hint).clicked() {
                     STEP.set(&i);
                 }
@@ -114,7 +116,7 @@ impl StepTools {
         ui.add_space(6.0);
         let small = |text| Button::new(text).min_size(vec2(28.0, 26.0));
         let Some(typing) = &self.typing else {
-            if ui.add(small("✎")).on_hover_text("Edit the four amounts").clicked() {
+            if ui.add(small("✎")).on_hover_text(tr!("Edit the four amounts")).clicked() {
                 self.typing = Some(all.map(|n| n.to_string()));
             }
             super::tree::separator(ui);
@@ -131,11 +133,11 @@ impl StepTools {
         };
         let good: Vec<u32> = typing.iter().filter_map(parse).collect();
         let all_good = good.len() == 4;
-        save |= ui.add_enabled(all_good, small("✓")).on_hover_text("Save these amounts (Enter)").clicked();
-        if ui.button("Defaults").on_hover_text("Back to 1 / 5 / 10 / 100").clicked() {
+        save |= ui.add_enabled(all_good, small("✓")).on_hover_text(tr!("Save these amounts (Enter)")).clicked();
+        if ui.button(tr!("Defaults")).on_hover_text("Back to 1 / 5 / 10 / 100").clicked() {
             self.typing = Some(DEFAULT_STEPS.map(|n| n.to_string()));
         }
-        let cancel = ui.button("Cancel").on_hover_text("Keep the amounts as they were (Esc)").clicked();
+        let cancel = ui.button(tr!("Cancel")).on_hover_text(tr!("Keep the amounts as they were (Esc)")).clicked();
         if save && all_good {
             STEPS.set(&good);
         }

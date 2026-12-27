@@ -2,6 +2,7 @@
 //! window, the vehicle's onboard logs, the latest first. The button is on every log page and MAVFTP;
 //! they share one list and one window. A download goes on with the window closed.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::BufWriter;
@@ -88,7 +89,7 @@ pub fn button(ui: &mut Ui) -> bool {
     let State { blocked, transfer } = ui.data(|d| d.get_temp(state_id())).unwrap_or_default();
     let t = theme::of(ui.ctx());
     let hint = match (&transfer, blocked) {
-        (Some(tr), _) => format!("Downloading log {}: {}%", tr.id, percent(tr)),
+        (Some(tr), _) => tr!("Downloading log {id}: {pct}%", id = tr.id, pct = percent(tr)),
         (None, Some(why)) => why.into(),
         _ => "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)".into(),
     };
@@ -267,7 +268,7 @@ impl Logs {
                     }
                     Err(e) if e == "cancelled" => break,
                     Err(e) => {
-                        r.failed.push(format!("Log {}: {e}", log.id));
+                        r.failed.push(tr!("Log {id}: {error}", id = log.id, error = e));
                         // Armed, or the link gone: the others would fail alike.
                         if ["armed", "the link changed", "not connected"].iter().any(|w| e.contains(w)) {
                             break;
@@ -333,7 +334,7 @@ impl Logs {
             Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("Not downloaded:\n{}", r.failed.join("\n"))),
             Ok(r) => match r.saved.as_slice() {
                 [] => {}
-                [one] => toast::info(ctx, format!("Downloaded {}", file_name(one))),
+                [one] => toast::info(ctx, tr!("Downloaded {name}", name = file_name(one))),
                 many => toast::info(ctx, format!("Downloaded {} logs", many.len())),
             },
         }
@@ -359,10 +360,10 @@ impl Logs {
             };
             let head = egui::Frame::new().inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Download logs from the vehicle").font(theme::bold(13.0)));
+                    ui.label(RichText::new(tr!("Download logs from the vehicle")).font(theme::bold(13.0)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let off = (self.busy() || blocked.is_some()).then_some(blocked.unwrap_or_default());
-                        if kit::button(ui, "Refresh", Look::Plain, off, "Ask the vehicle for its logs again") {
+                        if kit::button(ui, tr!("Refresh"), Look::Plain, off, tr!("Ask the vehicle for its logs again")) {
                             self.list(ctx, cx);
                         }
                     });
@@ -412,18 +413,22 @@ impl Logs {
 
     /// Right to left; whether to close.
     fn actions(&mut self, ui: &mut Ui, ctx: &Context, cx: &Cx, blocked: Option<&str>) -> bool {
-        let close = ui.button("Close").clicked();
-        if kit::button(ui, "Cancel", Look::Plain, (!self.busy()).then_some(""), "") {
+        let close = ui.button(tr!("Close")).clicked();
+        if kit::button(ui, tr!("Cancel"), Look::Plain, (!self.busy()).then_some(""), "") {
             self.cancel.store(true, Ordering::SeqCst);
         }
         let (n, bytes) = self.chosen().fold((0, 0.0), |(n, b), l| (n + 1, b + f64::from(l.size)));
         let off = (self.busy() || blocked.is_some() || n == 0).then_some(blocked.unwrap_or_default());
-        if kit::button(ui, "Download", Look::Primary, off, "") {
+        if kit::button(ui, tr!("Download"), Look::Primary, off, "") {
             self.download(ctx, cx);
         }
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             if n > 0 {
-                ui.label(RichText::new(format!("{n} selected, {}", size(bytes))).size(11.0).weak());
+                ui.label(
+                    RichText::new(tr!("{chosenCount} selected, {chosenSize}", chosenCount = n, chosenSize = size(bytes)))
+                        .size(11.0)
+                        .weak(),
+                );
             }
         });
         close
@@ -437,14 +442,14 @@ impl Logs {
             false
         };
         if self.listing.busy() {
-            return note(ui, "Asking the vehicle for its logs… (a full card takes a few seconds)".into());
+            return note(ui, tr!("Asking the vehicle for its logs… (a full card takes a few seconds)").into());
         }
         if let Some(e) = &self.error {
-            return note(ui, format!("Could not list the logs: {e}"));
+            return note(ui, tr!("Could not list the logs: {error}", error = e));
         }
         let logs = match &self.logs {
             None => return false,
-            Some(l) if l.is_empty() => return note(ui, "No logs on the vehicle.".into()),
+            Some(l) if l.is_empty() => return note(ui, tr!("No logs on the vehicle.").into()),
             Some(l) => l.clone(),
         };
         let saved = lock(&self.shared).saved.clone();
@@ -498,7 +503,7 @@ impl Logs {
                         Some(s) => _ = text(x[2], Align2::LEFT_CENTER, date(s), color),
                         None => {
                             text(x[2], Align2::LEFT_CENTER, "unknown".into(), t.text_muted);
-                            label = label.on_hover_text("The vehicle had no GPS time when it wrote this log");
+                            label = label.on_hover_text(tr!("The vehicle had no GPS time when it wrote this log"));
                         }
                     }
                     _ = label;
@@ -520,8 +525,8 @@ impl Logs {
         ui.spacing_mut().item_spacing.x = 4.0;
         ui.style_mut().override_font_id = Some(FontId::proportional(12.0));
         if ui
-            .button("Show file")
-            .on_hover_text(format!("Show in its folder: {}", path.display()))
+            .button(tr!("Show file"))
+            .on_hover_text(tr!("Show in its folder: {saved}", saved = path.display()))
             .clicked()
         {
             let (ctx, path) = (ui.ctx().clone(), path.to_path_buf());
@@ -535,7 +540,11 @@ impl Logs {
                 log::warn!("show file: {e}");
             }
         }
-        let review = can_open(path) && ui.button("Review").on_hover_text(format!("Open on REVIEW: {}", path.display())).clicked();
+        let review = can_open(path)
+            && ui
+                .button(tr!("Review"))
+                .on_hover_text(tr!("Open on REVIEW: {saved}", saved = path.display()))
+                .clicked();
         if review {
             self.open = Some(path.to_path_buf());
         }

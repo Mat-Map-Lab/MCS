@@ -10,6 +10,7 @@ mod draw;
 #[cfg(test)]
 mod tests;
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
@@ -174,7 +175,10 @@ fn command_name(id: u16) -> String {
 }
 
 fn frame_name(f: u8) -> String {
-    FRAMES.iter().find(|x| x.0 == f).map_or_else(|| format!("Frame {f}"), |x| x.1.into())
+    FRAMES
+        .iter()
+        .find(|x| x.0 == f)
+        .map_or_else(|| tr!("Frame {frameId}", frameId = f), |x| x.1.into())
 }
 
 /// The wheel's step on altitudes (shown units): about 1 % of their range, as 1, 2 or 5 × a power
@@ -618,8 +622,8 @@ impl Cx<'_> {
                 "Follows the ground (with terrain data on board)"
             };
             say = match f {
-                _ if status == GroundStatus::Missing => format!("{how}: no terrain data here, so its slope is unknown."),
-                None => format!("{how}: looking up the terrain…"),
+                _ if status == GroundStatus::Missing => tr!("{how}: no terrain data here, so its slope is unknown.", how),
+                None => tr!("{how}: looking up the terrain…", how),
                 Some(f) => {
                     let goes = if f.angle >= 0.0 { "climbs" } else { "descends" };
                     let mut say = format!("{how}: {goes} {:.1}° from the previous waypoint", f.angle.abs());
@@ -720,7 +724,14 @@ impl Cx<'_> {
                 let known = catalog::command(m.command);
                 let fits = known.is_none_or(|c| c.vehicles & self.family != 0);
                 let name = command_name(m.command);
-                Body::Pick(if fits { name } else { format!("{name} (not for this vehicle)") }, !fits)
+                Body::Pick(
+                    if fits {
+                        name
+                    } else {
+                        tr!("{commandLabel} (not for this vehicle)", commandLabel = name)
+                    },
+                    !fits,
+                )
             }
             Col::Polygon => {
                 let n = it.poly.and_then(|p| self.facts.polygons.get(&p));
@@ -796,7 +807,7 @@ impl Cx<'_> {
         let of = |i| {
             Analysis::marks(&self.ground, i)
                 .iter()
-                .map(move |m| (m.level, format!("Item {}: {}", i + 1, m.text)))
+                .map(move |m| (m.level, tr!("Item {item}: {text}", item = i + 1, text = m.text)))
         };
         let mut all: Vec<(Level, String)> = r.clone().flat_map(of).collect();
         all.sort_by_key(|m| std::cmp::Reverse(m.0));
@@ -804,7 +815,7 @@ impl Cx<'_> {
         let more = all.len().saturating_sub(6);
         let mut lines: Vec<String> = all.into_iter().take(6).map(|m| m.1).collect();
         if more > 0 {
-            lines.push(format!("…and {more} more"));
+            lines.push(tr!("…and {more} more", more));
         }
         Some((level, lines.join("\n")))
     }
@@ -865,7 +876,10 @@ impl Cx<'_> {
         Some(if l == LockAttr::Aoc {
             format!("Set by {name}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach.")
         } else {
-            format!("Set by {name}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.")
+            tr!(
+                "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.",
+                runwayName = name
+            )
         })
     }
 
@@ -910,15 +924,19 @@ impl Cx<'_> {
         let survey = it.survey.is_some();
         let off = self.frame_off(plan, r);
         match col {
-            Col::Idx if survey => format!("Items {}–{} (as sent to the vehicle). Drag to move the survey.", r.start + 1, r.end),
+            Col::Idx if survey => tr!(
+                "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey.",
+                firstItem = r.start + 1,
+                lastItem = r.end
+            ),
             Col::Idx => {
                 let hidden = self.hidden(it);
                 let mut say = Vec::new();
                 if r.len() > 1 {
-                    say.push(format!(
-                        "Items {}–{}: the waypoint MCS keeps for the tangent entry, then the loiter",
-                        r.start + 1,
-                        r.end
+                    say.push(tr!(
+                        "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter",
+                        entryItem = r.start + 1,
+                        loiterItem = r.end
                     ));
                 }
                 if !hidden.is_empty() {
@@ -951,7 +969,7 @@ impl Cx<'_> {
                     return format!("{g} ({})", def.hint);
                 }
                 match self.fallback(plan, i, f) {
-                    Some(b) => format!("{} (P{}). 0: shows {}", def.hint, map.slot, b.source),
+                    Some(b) => tr!("{hint} (P{slot}). 0: shows {source}", hint = def.hint, slot = map.slot, source = b.source),
                     None if is_auto(f) || !map.choices.is_empty() => def.hint.into(),
                     None => format!("{} (P{})", def.hint, map.slot),
                 }
@@ -982,7 +1000,7 @@ impl Cx<'_> {
                     let label = FIELDS.iter().find(|f| f.id == m.field).map_or(m.field, |f| f.label);
                     out.push(format!("{label}: {v}"));
                 }
-                None => out.push(format!("P{n} = {v} (not used by this command on this vehicle; kept as-is)")),
+                None => out.push(tr!("P{s} = {v} (not used by this command on this vehicle; kept as-is)", s = n, v)),
             }
         }
         out
@@ -1003,12 +1021,12 @@ impl Cx<'_> {
             Col::Lat => "Lat".into(),
             Col::Lon => "Lon".into(),
             Col::Pos => u.format.short().into(),
-            Col::Alt => format!("Alt ({})", u.label(Quantity::Alt)),
+            Col::Alt => tr!("mission table column: altitude" => "Alt ({altUnit})", altUnit = u.label(Quantity::Alt)),
             Col::Frame => "Frame".into(),
             Col::Runway => "Runway".into(),
             Col::EntryTangent => "Entry tangent".into(),
             Col::Leg => "Leg".into(),
-            Col::Dist => format!("Dist ({})", u.label(Quantity::Dist)),
+            Col::Dist => tr!("mission table column: leg distance" => "Dist ({distUnit})", distUnit = u.label(Quantity::Dist)),
             Col::Bearing => "Bearing (°)".into(),
             Col::Angle => "Angle (°)".into(),
             Col::Raw(_) => col.key().unwrap_or_default().into(),
@@ -1025,9 +1043,9 @@ impl Cx<'_> {
             Col::Polygon => "Which fence polygon this corner belongs to".into(),
             Col::Raw(_) => "Raw MAVLink parameter".into(),
             Col::Field(f) => FIELDS.iter().find(|d| d.id == f).map_or(String::new(), |d| d.hint.into()),
-            Col::Pos => format!(
-                "Position as {} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.",
-                self.units.format.short()
+            Col::Pos => tr!(
+                "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.",
+                posLabel = self.units.format.short()
             ),
             Col::Runway => "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway".into(),
             Col::EntryTangent => ENTRY_TANGENT.into(),

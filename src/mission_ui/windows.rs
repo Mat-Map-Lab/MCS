@@ -1,6 +1,7 @@
 //! The File menu's work, and the windows it asks in: opening and importing, unsaved changes, and
 //! which lists to read or write.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use eframe::egui::{self, ComboBox, Grid, RichText, Ui, vec2};
@@ -180,8 +181,8 @@ impl MissionPanel {
                 (files::taken(&made), Vec::new())
             }
         };
-        c.inbox.say(6, format!("Imported {name}: {what}"));
-        self.with_losses(c, format!("Imported {name}: {what}"), &warnings);
+        c.inbox.say(6, tr!("Imported {path}: {what}", path = name, what));
+        self.with_losses(c, tr!("Imported {path}: {what}", path = name, what), &warnings);
     }
 
     /// The next of the lists to read or write, once the one before is done.
@@ -212,7 +213,7 @@ fn buttons(ui: &mut Ui, go: impl FnOnce(&mut Ui) -> bool) -> Option<bool> {
     ui.horizontal(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let go = go(ui);
-            let cancel = ui.add(egui::Button::new("Cancel").min_size(vec2(90.0, 0.0))).clicked();
+            let cancel = ui.add(egui::Button::new(tr!("Cancel")).min_size(vec2(90.0, 0.0))).clicked();
             go.then_some(true).or(cancel.then_some(false))
         })
         .inner
@@ -227,7 +228,7 @@ fn green(ui: &mut Ui, text: &str, on: bool) -> bool {
 }
 
 fn leave(ui: &mut Ui, plan: &Plan) -> Option<bool> {
-    title(ui, "Unsaved changes");
+    title(ui, tr!("Unsaved changes"));
     let name = plan.path.as_deref().map_or("This mission".into(), name_of);
     ui.label(format!("{name} has unsaved changes."));
     buttons(ui, |ui| {
@@ -328,7 +329,7 @@ fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) 
     let watches = m.write && mcs_vehicle::page_link::only_watches();
     let can = m.lists.iter().any(|l| *l) && target.sysid.is_some() && !busy && !watches;
     if target.sysid.is_none() {
-        ui.weak("No vehicle connected");
+        ui.weak(tr!("No vehicle connected"));
     }
     buttons(ui, |ui| {
         if !(m.write && target.armed) {

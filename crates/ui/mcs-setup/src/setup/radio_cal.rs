@@ -3,6 +3,7 @@
 //! TRIM) and what looks wrong with it, and the flight mode switch.
 
 use crate::vehicle::status::Get;
+use mcs_ui::tr;
 
 /// ArduPilot reads up to 16 RC input channels.
 pub const MAX_RC: usize = 16;
@@ -83,7 +84,7 @@ pub fn plan(seen: &Capture, now: &[u16], channels: &[u8], map: [u8; 4], failsafe
         let mut warnings = Vec::new();
         let Some((lo, hi)) = seen.of(ch) else {
             if axis.is_some() {
-                warnings.push(format!("{name}: no signal on channel {ch}"));
+                warnings.push(tr!("{name}: no signal on channel {ch}", name, ch));
             }
             return Row {
                 ch,
@@ -99,20 +100,26 @@ pub fn plan(seen: &Capture, now: &[u16], channels: &[u8], map: [u8; 4], failsafe
         let trim = pwm_of(now, ch).unwrap_or((lo + hi).div_ceil(2)).clamp(lo, hi);
         let part = |v: u16| f32::from(v) / f32::from(travel.max(1));
         if axis.is_some() && !moved {
-            warnings.push(format!("{name} (channel {ch}) didn't move"));
+            warnings.push(tr!("{name} (channel {ch}) didn't move", name, ch));
         } else if axis.is_some() && travel < NARROW_SPAN {
-            warnings.push(format!("{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"));
+            warnings.push(tr!(
+                "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)",
+                name,
+                travel
+            ));
         }
         if moved && axis.is_some_and(|a| a != THROTTLE) && (part(trim - lo) < 0.25 || part(hi - trim) < 0.25) {
-            warnings.push(format!("{name}: trim {trim} is far from the center (was the stick centered?)"));
+            warnings.push(tr!("{name}: trim {trim} is far from the center (was the stick centered?)", name, trim));
         }
         if moved && axis == Some(THROTTLE) {
             if part(trim - lo) > 0.1 {
-                warnings.push(format!("Throttle trim {trim} isn't at the bottom (was the throttle down?)"));
+                warnings.push(tr!("Throttle trim {trim} isn't at the bottom (was the throttle down?)", trim));
             }
             if let Some(fs) = failsafe.filter(|fs| f64::from(lo) <= fs + 10.0) {
-                warnings.push(format!(
-                    "Throttle low {lo} µs is not above the throttle failsafe {fs} µs + 10: the failsafe would trigger at idle"
+                warnings.push(tr!(
+                    "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle",
+                    lo,
+                    fsThrottle = fs
                 ));
             }
         }

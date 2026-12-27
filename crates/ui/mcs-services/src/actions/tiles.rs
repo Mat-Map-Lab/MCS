@@ -1,6 +1,7 @@
 //! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells. Text
 //! is as large as fits its place, to be read in sunlight.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -150,9 +151,9 @@ pub fn default_color(kind: Kind) -> Option<&'static str> {
 /// A tile's name in the editor.
 pub fn tile_name(t: &GridTile, controls: &[LogicControl]) -> String {
     match t.kind {
-        Kind::Heading => format!("Heading: {}", t.text.as_deref().unwrap_or("Heading")),
+        Kind::Heading => tr!("Heading: {heading}", heading = t.text.as_deref().unwrap_or("Heading")),
         Kind::Mode => match t.quick() {
-            Some(n) => format!("Quick mode {}", n + 1),
+            Some(n) => tr!("Quick mode {n}", n = n + 1),
             None => t.mode.clone().unwrap_or_default(),
         },
         Kind::Control => match control_of(t, controls) {
@@ -366,7 +367,9 @@ impl View<'_> {
     /// Make this item the current one, if the vehicle has it.
     fn go(&self, i: usize) -> Option<(String, impl FnOnce(&Hub) -> Result<(), String> + Send + 'static)> {
         let (sysid, seq) = (self.v.sysid, u16::try_from(i + first_item(self.v.firmware)).ok()?);
-        Some((format!("Set current to {}", self.item(i)), move |hub: &Hub| hub.set_mission_current(sysid, seq)))
+        Some((tr!("Set current to {item}", item = self.item(i)), move |hub: &Hub| {
+            hub.set_mission_current(sysid, seq)
+        }))
     }
 
     fn is_plane(&self) -> bool {
@@ -687,7 +690,9 @@ impl Tiles {
                 at(ui, inner, |ui| {
                     let s = ui.spacing_mut();
                     (s.icon_width, s.icon_width_inner, s.icon_spacing) = (size, 0.6 * size, 0.3 * size);
-                    ui.checkbox(&mut self.force, RichText::new("Force").font(font)).on_hover_text(hint).changed()
+                    ui.checkbox(&mut self.force, RichText::new(tr!("checkbox: force arm / disarm" => "Force")).font(font))
+                        .on_hover_text(hint)
+                        .changed()
                 });
             }
             Kind::ArmedState => {
@@ -747,7 +752,7 @@ impl Tiles {
                     }
                 } else if c.button(ui, r, m.name, look, true, "") {
                     let number = m.number;
-                    view.run(format!("Set mode {}", m.name), move |hub| hub.set_mode(sysid, number));
+                    view.run(tr!("Set mode {modeName}", modeName = m.name), move |hub| hub.set_mode(sysid, number));
                 }
             }
             Kind::ModeSelect => {
@@ -756,7 +761,7 @@ impl Tiles {
                 let number = input.mode.map_or(v.mode_num, |p| p.number);
                 let name = all.iter().find(|m| m.number == number).map(|m| m.name);
                 let clicked = c.end_button(ui, "Set Mode", plain, name.is_some(), "");
-                let hint = format!("Current mode: {}", v.mode_name);
+                let hint = tr!("Current mode: {modeName}", modeName = v.mode_name);
                 c.list(ui, c.rect, name.unwrap_or(&v.mode_name), &hint, !all.is_empty(), |ui| {
                     for m in all {
                         if ui.selectable_label(number == m.number, m.name).clicked() {
@@ -768,7 +773,7 @@ impl Tiles {
                     }
                 });
                 if let Some(name) = name.filter(|_| clicked) {
-                    view.run(format!("Set mode {name}"), move |hub| hub.set_mode(sysid, number));
+                    view.run(tr!("Set mode {modeName}", modeName = name), move |hub| hub.set_mode(sysid, number));
                 }
             }
             Kind::CurrentMode => {
@@ -778,10 +783,10 @@ impl Tiles {
                 let (a, b) = (c.width(ui, "Mode", small.clone()), c.width(ui, name, bold.clone()));
                 let gap = 0.5 * size;
                 let line = Rect::from_center_size(r.center(), vec2((a + gap + b).min(r.width()), r.height()));
-                c.text(ui, line, Align2::LEFT_CENTER, "Mode", small, t.text_muted);
+                c.text(ui, line, Align2::LEFT_CENTER, tr!("flight mode" => "Mode"), small, t.text_muted);
                 c.text(ui, line.with_min_x(line.left() + a + gap), Align2::LEFT_CENTER, name, bold, t.text);
                 ui.interact(r, ui.scope_id().with("mode"), egui::Sense::hover())
-                    .on_hover_text("Current flight mode");
+                    .on_hover_text(tr!("Current flight mode"));
             }
             Kind::WpPick => {
                 let (some, current) = (!view.items.is_empty(), view.current());
@@ -790,7 +795,7 @@ impl Tiles {
                 let hint = "Make the selected item the current one (the vehicle goes to it in AUTO)";
                 let clicked = c.end_button(ui, "Execute", Look::primary(t), some, hint);
                 let text = if some { view.item(shown) } else { "No mission on the vehicle".into() };
-                c.list(ui, c.rect, &text, &format!("Current: {}", view.current_item()), some, |ui| {
+                c.list(ui, c.rect, &text, &tr!("Current: {current}", current = view.current_item()), some, |ui| {
                     for i in 0..view.items.len() {
                         let now = if current == Some(i) { "  (current)" } else { "" };
                         if ui.selectable_label(i == shown, view.item(i) + now).clicked() {
@@ -815,7 +820,7 @@ impl Tiles {
                 };
                 let to = to.filter(|i| *i < view.items.len());
                 let hint = match to {
-                    Some(i) => format!("Go to {}", view.item(i)),
+                    Some(i) => tr!("Go to {target}", target = view.item(i)),
                     None => format!("Already at the {} item", if back { "first" } else { "last" }),
                 };
                 let text = if back { "◀ Execute Previous WP" } else { "Execute Next WP ▶" };
@@ -827,7 +832,7 @@ impl Tiles {
             Kind::RestartMission => {
                 let some = !view.items.is_empty();
                 let hint = if some {
-                    format!("Make {} the current item (the vehicle goes there in AUTO)", view.item(0))
+                    tr!("Make {firstItem} the current item (the vehicle goes there in AUTO)", firstItem = view.item(0))
                 } else {
                     "No mission read from the vehicle".into()
                 };
@@ -881,13 +886,18 @@ impl Tiles {
                         }
                     }
                 });
-                c.label(ui, "Altitude", t.text_muted, "New target altitude; where the vehicle is going stays the same");
+                c.label(
+                    ui,
+                    tr!("Altitude"),
+                    t.text_muted,
+                    tr!("New target altitude; where the vehicle is going stays the same"),
+                );
                 c.unit(ui, u.label(Quantity::Alt));
                 c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), true);
                 if let Some(alt) = alt.filter(|_| clicked) {
                     let transfer = view.commands.transfer.clone();
                     view.run_async(
-                        format!("Change altitude to {} ({name})", u.format(Quantity::Alt, alt, 1)),
+                        tr!("Change altitude to {value} ({frame})", value = u.format(Quantity::Alt, alt, 1), frame = name),
                         move |hub| async move {
                             // Now or not at all: an altitude sent minutes later would be a surprise.
                             let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
@@ -915,7 +925,7 @@ impl Tiles {
                     }
                     None => "Needs the vehicle's parameters (WP_LOITER_RAD on planes)".into(),
                 };
-                c.label(ui, "Loiter radius", t.text_muted, &hint);
+                c.label(ui, tr!("Loiter radius"), t.text_muted, &hint);
                 c.unit(ui, u.label(Quantity::Short));
                 let now = || known.as_ref().map_or_else(String::new, |p| u.number(Quantity::Short, p.value.abs(), 0));
                 let mut text = input.text.clone().unwrap_or_else(now);
@@ -926,9 +936,10 @@ impl Tiles {
                     let value = signed_radius(typed, p.value, is_integer(&p));
                     input.sent = Some(value);
                     let params = params.clone();
-                    view.run_async(format!("Set {} to {} m", p.name, trimmed(value, 2)), move |_| async move {
-                        params.write_async(&p.name, value).await.map(drop)
-                    });
+                    view.run_async(
+                        tr!("Set {param} to {value} m", param = p.name, value = trimmed(value, 2)),
+                        move |_| async move { params.write_async(&p.name, value).await.map(drop) },
+                    );
                 }
             }
             Kind::Joystick => match view.joystick {
@@ -941,7 +952,7 @@ impl Tiles {
                     });
                 }
                 None => {
-                    c.button(ui, r, "Joystick On", plain, false, "");
+                    c.button(ui, r, tr!("Joystick On"), plain, false, "");
                 }
             },
             Kind::Control => {
@@ -954,7 +965,11 @@ impl Tiles {
                             false
                         });
                     }
-                    _ => c.empty(ui, "Deleted button", "Its button / switch was deleted (SETTINGS > Buttons & Switches)"),
+                    _ => c.empty(
+                        ui,
+                        tr!("Deleted button"),
+                        tr!("Its button / switch was deleted (SETTINGS > Buttons & Switches)"),
+                    ),
                 }
             }
         }
@@ -971,7 +986,11 @@ fn heading(ui: &Ui, c: &Cell, view: &View) {
         Some(Info::Mode) => view.v.mode_name.clone(),
         None => String::new(),
     };
-    let now = if now.is_empty() { now } else { format!("— current: {now}").to_uppercase() };
+    let now = if now.is_empty() {
+        now
+    } else {
+        tr!("— current: {info}", info = now).to_uppercase()
+    };
     // Both in one line; a little smaller than the buttons under it.
     let size = c.fitted(ui, &format!("{text}  {now}"), theme::semibold, r.with_min_y(r.top() + 0.15 * r.height()));
     let size = size.size.max(0.92 * c.font);
@@ -984,7 +1003,7 @@ fn heading(ui: &Ui, c: &Cell, view: &View) {
 fn safety(ui: &mut Ui, c: &Cell, view: &View) {
     let (r, sysid) = (c.rect, view.v.sysid);
     let Some(live) = view.v.outputs_active else {
-        return c.empty(ui, "No safety switch", "The vehicle doesn't report a safety switch");
+        return c.empty(ui, tr!("No safety switch"), tr!("The vehicle doesn't report a safety switch"));
     };
     let (key, label, question, hint, what) = if live {
         (

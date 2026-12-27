@@ -7,6 +7,7 @@
 //! part of the difference halved; it passes once every sample has agreed for 10 s.
 //! <https://ardupilot.org/plane/docs/parameters.html#arming-accthresh>
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
@@ -406,7 +407,7 @@ impl Imu {
                 }
             });
             r.response.on_hover_text(hint);
-            ui.checkbox(&mut kept.check, "ArduPilot check").on_hover_text(CHECK_HINT);
+            ui.checkbox(&mut kept.check, tr!("ArduPilot check")).on_hover_text(CHECK_HINT);
             controls(ui, &mut kept.seconds, &mut kept.rate, hub.playback().is_some(), &mut self.view);
         });
         ui.separator();
@@ -505,7 +506,7 @@ impl Imu {
                     return;
                 };
                 let high = spread > sensor.limit();
-                let mut text = format!("spread {spread:.2}");
+                let mut text = tr!("spread {spread}", spread = format!("{:.2}", spread));
                 if high {
                     text = format!("⚠ {text}");
                     if let Some(i) = odd {
@@ -595,7 +596,7 @@ impl Imu {
                     add(&format!("{}: {p:.2} / {limit:.2}", i + 1), font(high), color(high));
                 }
                 if let Some(ms) = r.passes_in {
-                    let text = format!("passes {} s after they agree", (ms / 1000.0).ceil());
+                    let text = tr!("passes {seconds} s after they agree", seconds = (ms / 1000.0).ceil());
                     add(&text, font(false), t.text_muted);
                 }
                 // Each sensor's on a line of its own rather than broken in two, where it fits on one.
@@ -621,7 +622,7 @@ impl Imu {
         let heard: Vec<usize> = gyros.iter().enumerate().filter(|(_, b)| b.is_some()).map(|(i, _)| i).collect();
         match heard[..] {
             [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
-            [only] => format!("The vehicle reports only IMU {}: nothing to compare it with.", only + 1),
+            [only] => tr!("The vehicle reports only IMU {only}: nothing to compare it with.", only = only + 1),
             _ if check => "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.".into(),
             [_, _] => "1, 2, 3: the IMUs. Numbers are averages over 5 s. With two, which one is wrong can't be told from this alone.".into(),
             _ => "1, 2, 3: the IMUs. Numbers are averages over 5 s.".into(),

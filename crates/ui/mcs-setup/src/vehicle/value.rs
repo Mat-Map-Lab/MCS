@@ -1,6 +1,7 @@
 //! A box for a parameter's number (FullParamTree.tsx ValueInput): Enter or leaving it takes the
 //! value, Esc puts the old one back.
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align2, Id, Key, Response, Stroke, TextEdit, Ui, vec2};
@@ -192,7 +193,7 @@ impl ValueBox {
             None => d.remove::<Edit>(self.id),
         });
         let done = done.map(|v| if self.integer { v.round() } else { v }).filter(|v| *v != self.value);
-        let r = if self.read_only { r.on_hover_text("Read-only") } else { r };
+        let r = if self.read_only { r.on_hover_text(tr!("Read-only")) } else { r };
         (r, done)
     }
 

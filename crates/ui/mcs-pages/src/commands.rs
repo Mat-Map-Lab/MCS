@@ -1,5 +1,6 @@
 //! Sending commands to the vehicle: every one goes out on a thread of its own.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use mcs_vehicle::hub::Hub;
@@ -34,12 +35,12 @@ impl Commands {
         let failed = (self.inbox.clone(), what.clone());
         let spawned = mcs_platform::go("command", move || async move {
             match send(me.hub.clone()).await {
-                Ok(()) => me.inbox.say(6, format!("Sent: {what}")),
-                Err(e) => me.inbox.say(3, format!("{what} failed: {e}")),
+                Ok(()) => me.inbox.say(6, tr!("Sent: {what}", what)),
+                Err(e) => me.inbox.say(3, tr!("{what} failed: {error}", what, error = e)),
             }
         });
         if let Err(e) = spawned {
-            failed.0.say(3, format!("{} failed: {e}", failed.1));
+            failed.0.say(3, tr!("{what} failed: {error}", what = failed.1, error = e));
         }
     }
 }

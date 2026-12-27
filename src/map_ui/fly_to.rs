@@ -1,5 +1,6 @@
 //! Fly To Here (src/panels/map/FlyTo.tsx): send the vehicle to a point in Guided.
 
+use mcs_ui::tr;
 use std::time::Instant;
 
 use eframe::egui::{self, Ui};
@@ -88,7 +89,7 @@ impl MapUi {
                 ui.close();
             }
             let hint = why.unwrap_or("Switch to Guided and fly here at an altitude you choose, then hold here");
-            if ui.button("Fly To Here Alt…").on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
+            if ui.button(tr!("Fly To Here Alt…")).on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
                 self.ask_alt = Some(AskAlt::new(at));
                 ui.close();
             }
@@ -140,13 +141,13 @@ impl AskAlt {
         let why = blocked(cx.vehicle);
         let answer = egui::Modal::new(egui::Id::unique("fly to here alt")).show(ctx, |ui| {
             ui.set_width(330.0);
-            ui.label(egui::RichText::new("Fly To Here").font(theme::bold(14.0)));
+            ui.label(egui::RichText::new(tr!("Fly To Here")).font(theme::bold(14.0)));
             ui.weak(u.position(self.at.0, self.at.1, 6));
             ui.add_space(4.0);
             let mut typing = false;
             let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
             ui.horizontal(|ui| {
-                ui.label("Altitude");
+                ui.label(tr!("Altitude"));
                 let input = units::Input::new(Quantity::Alt).width(80.0);
                 let r = input.ui_or_empty(ui, "fly alt", &mut self.alt);
                 self.typed |= r.changed();
@@ -190,7 +191,7 @@ impl AskAlt {
                     fly_to(ctx, cx.commands, targets, v.sysid, self.at, alt as f32, self.frame);
                     return true;
                 }
-                ui.add(egui::Button::new("Cancel").min_size(egui::vec2(80.0, 26.0))).clicked()
+                ui.add(egui::Button::new(tr!("Cancel")).min_size(egui::vec2(80.0, 26.0))).clicked()
             })
             .inner
         });

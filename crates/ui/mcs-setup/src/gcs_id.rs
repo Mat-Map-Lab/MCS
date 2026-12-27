@@ -2,6 +2,7 @@
 //! SETTINGS and VEHICLE > Failsafes.
 
 use egui::{self, RichText, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::link::{gcs_sysid, set_gcs_sysid};
 
 use mcs_pages::params::{View, number};
@@ -62,7 +63,7 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
                 });
                 new = new.or(to.filter(|_| clicked.inner));
             }
-            ui.label("MAVLink system id MCS sends with");
+            ui.label(tr!("MAVLink system id MCS sends with"));
             new
         })
         .inner;
@@ -90,11 +91,15 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
     };
     let (vehicle, name, value) = (of.sysid, &theirs.name, number(theirs.value, true));
     if theirs.value == f64::from(id) {
-        ui.colored_label(t.accent, format!("Vehicle {vehicle}: {name} is {value}, the same."));
+        ui.colored_label(t.accent, tr!("Vehicle {vehicle}: {param} is {value}, the same.", vehicle, param = name, value));
         return;
     }
-    let mut text = format!(
-        "Vehicle {vehicle}: {name} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+    let mut text = tr!(
+        "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats.",
+        vehicle,
+        param = name,
+        value,
+        id
     );
     if p.param("SYSID_ENFORCE").is_some_and(|e| e.value != 0.0) {
         text += &format!(" With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.");

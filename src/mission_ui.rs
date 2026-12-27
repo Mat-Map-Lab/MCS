@@ -2,6 +2,7 @@
 //! points get, and the line under the table. The table is `mission::table`; the File menu's work and
 //! its windows are in `windows`. Also what each vehicle holds, read when it appears.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -402,8 +403,8 @@ impl MissionPanel {
                     what.join(", ")
                 };
                 plan.open(*file, Some(path));
-                c.inbox.say(6, format!("Opened {name}: {what}"));
-                self.messages.push(Message::Fine(format!("Opened {name}: {what}")));
+                c.inbox.say(6, tr!("Opened {path}: {what}", path = name, what));
+                self.messages.push(Message::Fine(tr!("Opened {path}: {what}", path = name, what)));
             }
             Done::Parts(path, Ok(contents)) => self.question = Some(Question::Import(Box::new(Importing::new(path, contents)))),
             Done::Given(path, Ok(contents)) => {
@@ -451,7 +452,8 @@ impl MissionPanel {
                     c.inbox.say(6, format!("Could not read {} from vehicle {}: {e}", noun(k), from.sysid));
                 } else if a.tries >= TRIES {
                     a.next = KINDS.len();
-                    c.inbox.say(4, format!("Could not read mission from vehicle {}: {e}", from.sysid));
+                    c.inbox
+                        .say(4, tr!("Could not read mission from vehicle {sysid}: {error}", sysid = from.sysid, error = e));
                 }
                 return;
             }
@@ -513,7 +515,8 @@ impl MissionPanel {
             };
             return self.take_read(from, Ok(p.mission), plan, c, s);
         }
-        c.inbox.say(6, format!("Mission written to vehicle: {}", count(kind, p.mission.items.len())));
+        c.inbox
+            .say(6, tr!("Mission written to vehicle: {what}", what = count(kind, p.mission.items.len())));
         // Changed since it was sent: still to be written.
         if plan.to_mission(kind).items == p.mission.items {
             plan.mark_saved(kind, plan.doc(kind).revision);
@@ -677,7 +680,7 @@ impl MissionPanel {
             let raw = RAW.at(at.1);
             let mut on = raw.get();
             let hint = "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle";
-            if ui.checkbox(&mut on, "Raw P1–P4").on_hover_text(hint).changed() {
+            if ui.checkbox(&mut on, tr!("Raw P1–P4")).on_hover_text(hint).changed() {
                 raw.set(&on);
             }
             ui.separator();
@@ -886,7 +889,7 @@ fn families(ui: &mut Ui, plan: &mut Plan) {
         }
     });
     r.response
-        .on_hover_text("The vehicle type the list is planned for (the connected vehicle's when one is connected)");
+        .on_hover_text(tr!("The vehicle type the list is planned for (the connected vehicle's when one is connected)"));
 }
 
 fn tool(ui: &mut Ui, on: bool, text: &str, hint: &str) -> bool {
@@ -984,7 +987,7 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
                     }
                 }
             });
-        r.response.on_hover_text("Altitude frame for new points");
+        r.response.on_hover_text(tr!("Altitude frame for new points"));
     });
 }
 
@@ -1037,7 +1040,7 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
                     own = plan.legs();
                     &own
                 };
-                ui.weak("Distance");
+                ui.weak(tr!("Distance"));
                 let total = legs.iter().flatten().fold(0.0, |sum, l| sum + l.dist);
                 bold(ui, survey_ui::format_total(total, &units::of(ui.ctx())));
             }
@@ -1065,7 +1068,7 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
         }
         if plan.is_unsaved() && !plan.is_empty() {
             ui.add_space(8.0);
-            ui.colored_label(t.warn, "Unsaved changes");
+            ui.colored_label(t.warn, tr!("Unsaved changes"));
         }
     });
 }

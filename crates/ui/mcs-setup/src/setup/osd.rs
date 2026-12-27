@@ -3,6 +3,7 @@
 //! list of every item the vehicle has beside it, then the settings all screens share. The samples
 //! in the preview are MCS's own, not the OSD's font: right place, rough look.
 
+use mcs_ui::tr;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -114,7 +115,7 @@ impl Osd {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        if kit::px4_note(ui, cx, "OSD setup") {
+        if kit::px4_note(ui, cx, tr!("OSD setup")) {
             return;
         }
         self.drawn = true;
@@ -132,7 +133,7 @@ impl Osd {
                 return;
             };
             let screens: Vec<u8> = SCREENS.filter(|n| has(&format!("OSD{n}_ENABLE"))).collect();
-            kit::section(ui, "OSD type", |ui| {
+            kit::section(ui, tr!("OSD type"), |ui| {
                 let all = [("OSD_TYPE".into(), "Type"), ("OSD_TYPE2".into(), "Second OSD")];
                 fields(ui, cx, &all);
                 let warn = theme::of(ui.ctx()).warn;
@@ -141,7 +142,7 @@ impl Osd {
                 } else if screens.is_empty() {
                     ui.colored_label(
                         warn,
-                        "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.",
+                        tr!("The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."),
                     );
                 }
                 if same_type_twice(&|n| p.value(n)) {
@@ -221,9 +222,12 @@ impl Osd {
             if all.is_empty() {
                 let t = theme::of(ui.ctx());
                 if enabled {
-                    ui.colored_label(t.warn, "This screen's items aren't in the parameter list yet: Refresh Params.");
+                    ui.colored_label(t.warn, tr!("This screen's items aren't in the parameter list yet: Refresh Params."));
                 } else {
-                    kit::help(ui, "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params.");
+                    kit::help(
+                        ui,
+                        tr!("This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."),
+                    );
                 }
                 return;
             }
@@ -275,7 +279,7 @@ impl Osd {
                     ui.label(format!(": column {}, row {}", i.x, i.y));
                 });
             }
-            None => _ = ui.label("Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."),
+            None => _ = ui.label(tr!("Drag an item, or click it and use the arrow keys (Shift: 5 at a time).")),
         }
         let mut about = "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.".to_string();
         if grid.cols == 30 {
@@ -476,7 +480,7 @@ impl Osd {
         }
         let running = Arc::new(());
         m.how = How::Written(Arc::downgrade(&running));
-        let said: Vec<_> = differs.iter().map(|(n, v)| format!("{n} to {v}")).collect();
+        let said: Vec<_> = differs.iter().map(|(n, v)| tr!("{min} to {max}", min = n, max = v)).collect();
         let writer = self.writer.clone();
         let work = move |params: &Params| {
             let _running = running;
@@ -500,7 +504,7 @@ impl Osd {
     fn list(&mut self, ui: &mut Ui, cx: &Cx<'_>, grid: Grid, all: &[Item], over: &BTreeMap<String, Vec<String>>) {
         let t = theme::of(ui.ctx());
         let get = |n: &str| cx.p.value(n);
-        let find = TextEdit::singleline(&mut self.filter).hint_text("Find an item…").margin(vec2(6.0, 4.0));
+        let find = TextEdit::singleline(&mut self.filter).hint_text(tr!("Find an item…")).margin(vec2(6.0, 4.0));
         ui.add(find.desired_width(f32::INFINITY));
         ui.add_space(2.0);
         let problem = |i: &Item| {
@@ -513,7 +517,7 @@ impl Osd {
             } else if let Some(note) = telemetry_note(&i.id, &get) {
                 Some(note.into())
             } else {
-                over.get(&i.id).map(|o| format!("Overlaps {}", o.join(", ")))
+                over.get(&i.id).map(|o| tr!("Overlaps {others}", others = o.join(", ")))
             }
         };
         let q = self.filter.trim().to_lowercase();
@@ -566,16 +570,16 @@ impl Osd {
         };
         if let Some(to) = to {
             super::kit::wrap(ui, 260.0);
-            ui.label("Copy layout to");
+            ui.label(tr!("Copy layout to"));
             ui.add_enabled_ui(!busy, |ui| {
-                let list = ComboBox::from_id_salt("copy to").width(80.0).selected_text(format!("Screen {to}"));
+                let list = ComboBox::from_id_salt("copy to").width(80.0).selected_text(tr!("Screen {n}", n = to));
                 list.show_ui(ui, |ui| {
                     for n in &targets {
-                        ui.selectable_value(&mut self.copy_to, *n, format!("Screen {n}"));
+                        ui.selectable_value(&mut self.copy_to, *n, tr!("Screen {n}", n));
                     }
                 });
             });
-            let hint = format!("Give screen {to} the same items at the same positions");
+            let hint = tr!("Give screen {to} the same items at the same positions", to);
             // The question is about these two screens of this vehicle.
             let id = (p.list.generation, screen, to);
             if ask_as(
@@ -590,16 +594,19 @@ impl Osd {
             ) {
                 self.write_layout(ui, cx, copy_writes(screen, to, names, &get), move |done, of| {
                     if done == of {
-                        Ok(format!("Screen {screen} copied to screen {to}"))
+                        Ok(tr!("Screen {from} copied to screen {to}", from = screen, to))
                     } else {
-                        Err(format!("Copying to screen {to} stopped: {done} of {of} settings written"))
+                        Err(tr!("Copying to screen {to} stopped: {done} of {total} settings written", to, done, total = of))
                     }
                 });
             }
         }
         let default = |n: &str| p.param(n).and_then(|x| x.default);
         let writes = reset_writes(screen, names, &get, &default);
-        let hint = format!("Show screen {screen}'s default items at their default positions; its other settings stay");
+        let hint = tr!(
+            "Show screen {screen}'s default items at their default positions; its other settings stay",
+            screen
+        );
         let why = if !p.list.has_defaults {
             Some("Defaults are only known when read over MAVFTP (ArduPilot)")
         } else if armed {
@@ -613,9 +620,14 @@ impl Osd {
         if ask_as(ui, "osdReset", id, "Reset to defaults", "Overwrite?", Look::Plain, why, &hint) {
             self.write_layout(ui, cx, writes, move |done, of| {
                 if done == of {
-                    Ok(format!("Screen {screen} reset to its default layout"))
+                    Ok(tr!("Screen {screen} reset to its default layout", screen))
                 } else {
-                    Err(format!("Resetting screen {screen} stopped: {done} of {of} settings written"))
+                    Err(tr!(
+                        "Resetting screen {screen} stopped: {done} of {total} settings written",
+                        screen,
+                        done,
+                        total = of
+                    ))
                 }
             });
         }
@@ -670,7 +682,7 @@ fn tab(ui: &mut Ui, n: u8, active: bool, on: bool) -> bool {
     let t = theme::of(ui.ctx());
     let mut text = egui::text::LayoutJob::default();
     let part = |font, color| egui::TextFormat::simple(font, color);
-    text.append(&format!("Screen {n}"), 0.0, part(theme::bold(t.font_size), t.text));
+    text.append(&tr!("Screen {n}", n), 0.0, part(theme::bold(t.font_size), t.text));
     if !on {
         text.append(" (off)", 0.0, part(FontId::proportional(t.font_size), t.text_muted));
     }

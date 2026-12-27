@@ -2,6 +2,7 @@
 //! Planner's speech does. Nothing is said for what a vehicle already was when first heard (except a
 //! low battery), nor while a log plays. Logic functions' "Speak" is apart, in the same voice.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -160,9 +161,9 @@ fn is_low(v: &Now, s: &Alerts, was: bool) -> bool {
 
 fn battery_line(v: &Now, s: &Alerts) -> String {
     if s.battery_percent > 0.0 && v.percent >= 0.0 && v.percent <= s.battery_percent + 5.0 {
-        format!("Battery low, {:.0} percent", v.percent)
+        tr!("Battery low, {percent} percent", percent = format!("{:.0}", v.percent))
     } else {
-        format!("Battery low, {:.1} volts", v.volts)
+        tr!("Battery low, {volts} volts", volts = format!("{:.1}", v.volts))
     }
 }
 
@@ -231,7 +232,7 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     }
     t.low = low;
     if let Some(wp) = v.wp.filter(|wp| s.waypoint && t.last.wp != Some(*wp)) {
-        say.push(format!("Waypoint {wp}"));
+        say.push(tr!("Waypoint {n}", n = wp));
     }
     let dist = v.from_home.unwrap_or(f64::NAN);
     let callouts = [
@@ -297,7 +298,7 @@ pub fn start(hub: &Arc<Hub>) {
             let many = snapshot.vehicles.len() > 1;
             let say = |sysid: u8, line: &str| {
                 if !quiet {
-                    let line = if many { format!("Vehicle {sysid}, {line}") } else { line.into() };
+                    let line = if many { tr!("Vehicle {sysid}, {line}", sysid, line) } else { line.into() };
                     speech::say(&line, Source::Alert);
                 }
             };

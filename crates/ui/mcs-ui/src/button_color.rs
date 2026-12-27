@@ -2,6 +2,7 @@
 //! (src/shell/buttonColor.ts, ColorPicker.tsx), kept as "#rrggbb" and drawn with black or white
 //! text, whichever reads better.
 
+use crate::tr;
 use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::theme::Theme;
@@ -162,9 +163,9 @@ impl Look {
 pub fn field(ui: &mut Ui, t: Theme, value: &mut Option<String>, default: Option<&str>) -> bool {
     let before = value.clone();
     ui.horizontal(|ui| {
-        ui.label("Button color");
+        ui.label(tr!("Button color"));
         if value.is_none() {
-            ui.weak("(default)");
+            ui.weak(tr!("(default)"));
         }
     });
     let shown = value.as_deref().or(default).unwrap_or_default().to_lowercase();
@@ -190,7 +191,7 @@ pub fn field(ui: &mut Ui, t: Theme, value: &mut Option<String>, default: Option<
         ui.label("Custom");
         let c = parse(&shown).unwrap_or(Color32::from_rgb(0x30, 0x34, 0x3a));
         let mut rgb = [c.r(), c.g(), c.b()];
-        if ui.color_edit_button_srgb(&mut rgb).on_hover_text("Any color").changed() {
+        if ui.color_edit_button_srgb(&mut rgb).on_hover_text(tr!("Any color")).changed() {
             *value = Some(format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]));
         }
         let r = Rect::from_min_max(pos2(area.right() - 60.0, ui.max_rect().top()), pos2(area.right(), ui.max_rect().bottom()));

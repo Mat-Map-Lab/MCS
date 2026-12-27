@@ -6,6 +6,7 @@
 pub mod config;
 pub mod runner;
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -129,9 +130,7 @@ impl GcsRelay {
             ui.set_max_width(narrow);
             widgets::muted(
                 ui,
-                "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees \
-                 everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control \
-                 either way.",
+                tr!("Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."),
             );
         });
         // Read from disk on a thread: nothing to change until then.
@@ -142,7 +141,7 @@ impl GcsRelay {
             ui.set_max_width(narrow);
             ui.separator();
             let on = check(ui, &mut c.enabled, |ui| {
-                ui.strong("Share the vehicle link with other ground stations");
+                ui.strong(tr!("Share the vehicle link with other ground stations"));
                 small_wrapped(
                     ui,
                     "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.",
@@ -154,7 +153,7 @@ impl GcsRelay {
         });
         if let Some(e) = self.runner.error() {
             ui.add_space(6.0);
-            ui.add(Label::new(RichText::new(format!("Could not change it: {e}")).color(t.danger_text)).wrap());
+            ui.add(Label::new(RichText::new(tr!("Could not change it: {error}", error = e)).color(t.danger_text)).wrap());
         }
         ui.add_space(12.0);
 
@@ -175,7 +174,7 @@ impl GcsRelay {
             ui.add_space(6.0);
         }
         if c.endpoints.is_empty() {
-            widgets::muted(ui, "No endpoints yet: add one below.");
+            widgets::muted(ui, tr!("No endpoints yet: add one below."));
         }
         match clicked {
             Some((i, Click::Change(e))) => {
@@ -250,7 +249,7 @@ impl Card<'_> {
         match self.status {
             _ if !self.on || !self.e.enabled => ("Off".into(), t.text_muted),
             Some(s) if s.running => ("Open".into(), t.accent),
-            Some(RelayEndpointStatus { error: Some(e), .. }) => (format!("Could not open: {e}"), t.danger_text),
+            Some(RelayEndpointStatus { error: Some(e), .. }) => (tr!("Could not open: {error}", error = e), t.danger_text),
             _ => ("…".into(), t.text_muted),
         }
     }
@@ -278,7 +277,7 @@ impl Card<'_> {
                 self.pairing(ui, t);
                 self.access(ui, t, &mut next);
                 check(ui, &mut next.answer_reads, |ui| {
-                    ui.add(Label::new("Answer their parameter and mission reads from MCS").selectable(false));
+                    ui.add(Label::new(tr!("Answer their parameter and mission reads from MCS")).selectable(false));
                     let rest = if self.e.access == RelayAccess::Control {
                         "is asked of the vehicle."
                     } else {
@@ -337,24 +336,24 @@ impl Card<'_> {
     fn transport(&self, ui: &mut Ui, next: &mut RelayEndpoint) {
         ui.horizontal(|ui| match &mut next.transport {
             RelayTransport::UdpServer { port, local_only } | RelayTransport::TcpServer { port, local_only } | RelayTransport::Web { port, local_only } => {
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 port_field(ui, port);
-                ui.checkbox(local_only, "This PC only (127.0.0.1)");
+                ui.checkbox(local_only, tr!("This PC only (127.0.0.1)"));
             }
             RelayTransport::UdpClient { host, port } => {
-                label(ui, "Address");
+                label(ui, tr!("Address"));
                 if let Some(h) = widgets::draft(ui, "host", host, 170.0, "192.168.1.20").1 {
                     *host = h.trim().into();
                 }
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 port_field(ui, port);
             }
             RelayTransport::Serial { port, baud } => {
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 let present = self.ports.iter().any(|p| p.name == *port);
                 let mut names = vec![(String::new(), "Pick a port…".to_string())];
                 if !port.is_empty() && !present {
-                    names.push((port.clone(), format!("{port} (not present)")));
+                    names.push((port.clone(), tr!("{current} (not present)", current = port)));
                 }
                 names.extend(self.ports.iter().map(|p| {
                     let about = if p.description.is_empty() {
@@ -368,7 +367,7 @@ impl Card<'_> {
                 if let Some(p) = widgets::choose(ui, "serial", 260.0, port, &names) {
                     *port = p;
                 }
-                label(ui, "Baud");
+                label(ui, tr!("Baud"));
                 let rates = config::BAUD_RATES.map(|b| (b, b.to_string()));
                 let rates: Vec<_> = rates.iter().map(|(b, l)| (*b, l.as_str())).collect();
                 if let Some(b) = widgets::choose(ui, "baud", 90.0, baud, &rates) {
@@ -404,17 +403,17 @@ impl Card<'_> {
     fn access(&self, ui: &mut Ui, t: Theme, next: &mut RelayEndpoint) {
         let control = self.e.access == RelayAccess::Control;
         ui.horizontal(|ui| {
-            label(ui, "Access");
+            label(ui, tr!("Access"));
             let monitor = if control {
-                Button::new("Monitor only")
+                Button::new(tr!("Monitor only"))
             } else {
-                Button::new("Monitor only").fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent))
+                Button::new(tr!("Monitor only")).fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent))
             };
             if ui.add_sized([110.0, 24.0], monitor).clicked() {
                 next.access = RelayAccess::Monitor;
             }
             if control {
-                let b = Button::new("Full control").fill(t.danger_dim).stroke(Stroke::new(1.0, t.danger));
+                let b = Button::new(tr!("Full control")).fill(t.danger_dim).stroke(Stroke::new(1.0, t.danger));
                 ui.add_sized([110.0, 24.0], b);
             } else {
                 let give = Confirm {
@@ -443,7 +442,7 @@ impl Card<'_> {
 
     fn allowed(&mut self, ui: &mut Ui, t: Theme, next: &mut RelayEndpoint) {
         ui.horizontal(|ui| {
-            label(ui, "Allowed");
+            label(ui, tr!("allowed addresses" => "Allowed"));
             let now = self.e.allowed_ips.join(", ");
             let width = ui.available_width() - 8.0;
             let typed = widgets::draft(ui, "ips", &now, width, "Any address (or e.g. 192.168.1.20, 192.168.1.21)").1;
@@ -459,7 +458,7 @@ impl Card<'_> {
         if let Some((_, bad)) = self.bad_ip.as_ref().filter(|b| b.0 == self.e.id) {
             ui.horizontal(|ui| {
                 ui.add_space(LABEL + 8.0);
-                ui.label(RichText::new(format!("{bad} is not an IP address")).color(t.danger_text).small());
+                ui.label(RichText::new(tr!("{bad} is not an IP address", bad)).color(t.danger_text).small());
             });
         }
     }
@@ -481,7 +480,7 @@ impl Card<'_> {
             for c in clients {
                 client(ui, t, c);
                 let hint = "Disconnect it; its address can't connect again until the endpoint is turned off and on";
-                if can_kick && ui.button("Disconnect").on_hover_text(hint).clicked() {
+                if can_kick && ui.button(tr!("Disconnect")).on_hover_text(hint).clicked() {
                     kicked = Some(c.id);
                 }
                 ui.end_row();
@@ -498,8 +497,7 @@ fn client(ui: &mut Ui, t: Theme, c: &RelayClientStatus) {
         cell(ui, c.sysid.map_or("–".into(), |id| id.to_string()));
         if c.same_sysid_as_mcs {
             ui.label(RichText::new("⚠ same as MCS").size(12.0).color(t.warn)).on_hover_text(
-                "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it \
-                 another MAVLink system id in its settings.",
+                tr!("It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."),
             );
         }
     });
@@ -513,7 +511,7 @@ fn heard(ms: Option<u64>) -> String {
     match ms {
         None => "–".into(),
         Some(0..2000) => "now".into(),
-        Some(ms) => format!("{} s ago", (ms + 500) / 1000),
+        Some(ms) => tr!("{secs} s ago", secs = (ms + 500) / 1000),
     }
 }
 

@@ -1,6 +1,7 @@
 //! Plays one source once, on the player's thread. mcs-video receives RTSP, UDP, WebRTC and MJPEG and
 //! hands over the frames, and makes the requests of HLS streams and files; Windows decodes.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -116,7 +117,12 @@ impl Frames {
         }
         let known = Codec::of(codec);
         let name = known.map_or_else(|| codec.to_string(), |c| c.label().into());
-        let cannot = || unsupported(format!("This computer can't decode {name} video. Set the camera to H.264 if it can send that."));
+        let cannot = || {
+            unsupported(tr!(
+                "This computer can't decode {codec} video. Set the camera to H.264 if it can send that.",
+                codec = name
+            ))
+        };
         let codec = known.ok_or_else(cannot)?;
         let setup = Setup::of(description, codec == Codec::H265).ok_or_else(cannot)?;
         let decoder = Decoder::new(codec).map_err(|e| {

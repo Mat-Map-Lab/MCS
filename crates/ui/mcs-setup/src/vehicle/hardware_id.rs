@@ -3,6 +3,7 @@
 //! AP_Compass_Backend.h, AP_InertialSensor_Backend.h, AP_Baro_Backend.h, AP_Airspeed_Backend.h).
 
 use egui::{self, RichText, Ui};
+use mcs_ui::tr;
 
 use super::kit::{self, Writes};
 use super::status::Get;
@@ -174,7 +175,11 @@ pub enum Sensor {
 fn chip(kind: Sensor, d: &Device) -> String {
     // A DroneCAN compass's type is its number on the node, not a chip.
     if d.bus_type == DRONECAN && kind == Sensor::Compass {
-        return if d.kind == 0 { String::new() } else { format!("sensor {}", d.kind) };
+        return if d.kind == 0 {
+            String::new()
+        } else {
+            tr!("sensor {sensor}", sensor = d.kind)
+        };
     }
     let table = match kind {
         Sensor::Compass => COMPASS,
@@ -194,11 +199,11 @@ pub fn describe(kind: Sensor, id: u32) -> String {
     }
     let d = decode(id);
     let chip = chip(kind, &d);
-    let bus = format!("{chip} on {} bus {}", bus_name(d.bus_type), d.bus);
+    let bus = tr!("{chip} on {bus} bus {busNumber}", chip, bus = bus_name(d.bus_type), busNumber = d.bus);
     match d.bus_type {
         SITL => "SITL (simulated)".into(),
-        DRONECAN if chip.is_empty() || chip == "DroneCAN" => format!("DroneCAN node {}", d.address),
-        DRONECAN => format!("DroneCAN node {}, {chip}", d.address),
+        DRONECAN if chip.is_empty() || chip == "DroneCAN" => tr!("DroneCAN node {node}", node = d.address),
+        DRONECAN => tr!("DroneCAN node {node}, {chip}", node = d.address, chip),
         I2C => format!("{bus}, address 0x{:02X}", d.address),
         _ => bus,
     }
@@ -265,7 +270,7 @@ fn rows(get: Get) -> Vec<Row> {
             found.push(x);
             let mut r = row(kind, found.len(), param, x);
             if let Some(i) = priority.iter().position(|p| *p == x).filter(|_| kind == Sensor::Compass) {
-                r.note = format!("Priority {}", i + 1);
+                r.note = tr!("Priority {priority}", priority = i + 1);
             }
             out.push(r);
         }
@@ -275,7 +280,7 @@ fn rows(get: Get) -> Vec<Row> {
             .filter(|(_, x)| kind == Sensor::Compass && **x != 0 && !found.contains(x));
         for (more, (i, x)) in lost.enumerate() {
             let mut r = row(kind, found.len() + more + 1, &format!("COMPASS_PRIO{}_ID", i + 1), *x);
-            r.note = format!("Priority {}: not found at the last boot", i + 1);
+            r.note = tr!("Priority {priority}: not found at the last boot", priority = i + 1);
             r.missing = true;
             out.push(r);
         }
@@ -314,16 +319,16 @@ impl Body for HardwareId {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Hardware ID") {
+        if kit::px4_note(ui, cx, tr!("Hardware ID")) {
             return;
         }
         let rows = rows(&|n| cx.p.param(n).map(|p| p.value));
         kit::bar(ui, cx, "sensors", Writes::Never, |ui| {
-            let r = ui.add_enabled(!rows.is_empty(), egui::Button::new("Copy table"));
+            let r = ui.add_enabled(!rows.is_empty(), egui::Button::new(tr!("Copy table")));
             let hint = "Copy the table as tab-separated text, for a forum post or a spreadsheet";
             if r.on_hover_text(hint).clicked() {
                 ui.ctx().copy_text(text(&rows));
-                toast::info(ui.ctx(), "Hardware ids copied (tab-separated)");
+                toast::info(ui.ctx(), tr!("Hardware ids copied (tab-separated)"));
             }
         });
         kit::scroll(ui, |ui| {
@@ -335,10 +340,10 @@ impl Body for HardwareId {
                 });
                 return;
             }
-            kit::section(ui, "Sensors found at the last boot", |ui| {
+            kit::section(ui, tr!("Sensors found at the last boot"), |ui| {
                 kit::help(
                     ui,
-                    "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN.",
+                    tr!("From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."),
                 );
                 table(ui, &rows);
             });
@@ -364,7 +369,7 @@ fn table(ui: &mut Ui, rows: &[Row]) {
                 ui.label(r.bus.to_string());
                 match r.address {
                     None => ui.weak("–"),
-                    Some(a) if r.protocol == "DroneCAN" => ui.label(format!("node {a}")),
+                    Some(a) if r.protocol == "DroneCAN" => ui.label(tr!("node {node}", node = a)),
                     Some(a) => ui.label(format!("0x{a:02X}")),
                 };
                 ui.label(format!("{} (0x{:06X})", r.id, r.id));

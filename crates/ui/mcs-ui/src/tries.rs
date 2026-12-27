@@ -1,6 +1,7 @@
 //! When a part of the window that panicked is tried again: at once (from the next frame), after 2 s
 //! and after 5 s, then left off. Used by the app's `guard`, its panels and the pages.
 
+use crate::tr;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -91,7 +92,7 @@ pub fn in_its_place(ui: &mut egui::Ui, name: &str, off: bool) -> bool {
         if off {
             ui.label(format!("{name} keeps failing and is off. The System Log says why."));
             ui.add_space(6.0);
-            again = ui.button("Start again").clicked();
+            again = ui.button(tr!("Start again")).clicked();
         } else {
             ui.label(format!("{name} stopped working and starts again in a moment."));
         }

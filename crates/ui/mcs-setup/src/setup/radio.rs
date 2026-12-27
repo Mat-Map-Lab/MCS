@@ -2,6 +2,7 @@
 //! against its calibrated range, the calibration that records each stick's and switch's range and
 //! then the centers, the flight mode switch, channel options, and Spektrum bind.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -71,7 +72,10 @@ impl Radio {
                     let s = if rows.len() == 1 { "" } else { "s" };
                     (true, format!("Calibrated {} channel{s} ({}).", rows.len(), list.join(", ")))
                 }
-                Ok(failed) => (false, format!("{failed} of {total} parameters weren't written: see the error above.")),
+                Ok(failed) => (
+                    false,
+                    tr!("{failed} of {total} parameters weren't written: see the error above.", failed, total),
+                ),
                 Err(e) => (false, e),
             });
             self.phase = Phase::Idle;
@@ -84,15 +88,17 @@ impl Radio {
             self.binding = None;
             match self.bind.result() {
                 Some((true, words)) if words.ends_with(": accepted") => {
-                    toast::info(ctx, format!("{what}: the receiver is in bind mode. Bind the transmitter now."));
+                    toast::info(ctx, tr!("{label}: the receiver is in bind mode. Bind the transmitter now.", label = what));
                 }
                 // Started but not confirmed: say so, so the operator checks the receiver first.
                 Some((true, words)) => {
                     let answer = words.rsplit(": ").next().unwrap_or_default();
                     toast::warn(
                         ctx,
-                        format!(
-                            "{what}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+                        tr!(
+                            "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter.",
+                            label = what,
+                            answer
                         ),
                     );
                 }
@@ -126,7 +132,7 @@ impl Radio {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        if kit::px4_note(ui, cx, "Radio calibration") {
+        if kit::px4_note(ui, cx, tr!("Radio calibration")) {
             return;
         }
         self.drawn = true;
@@ -154,7 +160,7 @@ impl Radio {
         };
 
         kit::toolbar(ui, cx, "radio channels", |ui| {
-            ui.weak("Sticks");
+            ui.weak(tr!("transmitter sticks" => "Sticks"));
             let chosen = STICK_MODE.get();
             for (m, hint) in [(1, "Throttle and roll on the right stick"), (2, "Throttle and yaw on the left stick")] {
                 if ui.selectable_label(chosen == m, format!("Mode {m}")).on_hover_text(hint).clicked() {
@@ -194,7 +200,7 @@ impl Radio {
             body(ui);
         }
         ui.add_space(4.0);
-        kit::section(ui, "Channels", |ui| {
+        kit::section(ui, tr!("Channels"), |ui| {
             if channels.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
                     "Read the parameters to see the channels."
@@ -216,14 +222,16 @@ impl Radio {
             Phase::Idle => step(ui, t, "Calibration", |ui| {
                 kit::help(
                     ui,
-                    "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks.",
+                    tr!(
+                        "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+                    ),
                 );
                 let no_rc = !(1..=MAX_RC as u8).any(|ch| pwm_of(pwm, ch).is_some());
                 if no_rc && live(cx).is_some() {
-                    ui.colored_label(t.warn, "No RC input: is the transmitter on and the receiver bound?");
+                    ui.colored_label(t.warn, tr!("No RC input: is the transmitter on and the receiver bound?"));
                 }
                 let why = blocked.or(no_rc.then_some("Start recording"));
-                if button(ui, "Calibrate Radio", Look::Primary, why, "Start recording") {
+                if button(ui, tr!("Calibrate Radio"), Look::Primary, why, tr!("Start recording")) {
                     (self.seen, self.result) = Default::default();
                     self.skip.clear();
                     self.seen.add(pwm);
@@ -234,22 +242,30 @@ impl Radio {
                 }
             }),
             Phase::Capture => step(ui, t, "1 / 2 · Move everything to both ends", |ui| {
-                ui.label("Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below.");
+                ui.label(tr!(
+                    "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+                ));
                 ui.horizontal_wrapped(|ui| {
-                    if button(ui, "Next: center the sticks", Look::Primary, None, "") {
+                    if button(ui, tr!("Next: center the sticks"), Look::Primary, None, "") {
                         self.phase = Phase::Center;
                     }
-                    if button(ui, "Cancel", Look::Plain, None, "") {
+                    if button(ui, tr!("Cancel"), Look::Plain, None, "") {
                         self.phase = Phase::Idle;
                     }
                 });
             }),
             Phase::Center | Phase::Writing { .. } => step(ui, t, "2 / 2 · Center the sticks", |ui| {
                 let writing = match &self.phase {
-                    Phase::Writing { done, total, .. } => Some(format!("Writing {} / {total}", done.load(Ordering::Relaxed))),
+                    Phase::Writing { done, total, .. } => Some(tr!(
+                        "Writing {writtenSoFar} / {writeTotal}",
+                        writtenSoFar = done.load(Ordering::Relaxed),
+                        writeTotal = total
+                    )),
                     _ => None,
                 };
-                ui.label("Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save.");
+                ui.label(tr!(
+                    "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+                ));
                 let rows = plan.unwrap_or_default();
                 for w in rows.iter().filter(|r| !self.skip.contains(&r.ch)).flat_map(|r| &r.warnings) {
                     ui.colored_label(t.warn, format!("• {w}"));
@@ -264,7 +280,7 @@ impl Radio {
                     if save.on_disabled_hover_text(blocked.unwrap_or(hint)).clicked() {
                         self.save(ui.ctx(), cx, rows);
                     }
-                    if button(ui, "Cancel", Look::Plain, writing.is_some().then_some(""), "") {
+                    if button(ui, tr!("Cancel"), Look::Plain, writing.is_some().then_some(""), "") {
                         self.phase = Phase::Idle;
                     }
                 });
@@ -297,7 +313,9 @@ impl Radio {
         step(ui, t, "Spektrum bind", |ui| {
             kit::help(
                 ui,
-                "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol.",
+                tr!(
+                    "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+                ),
             );
             ui.horizontal_wrapped(|ui| {
                 let sysid = cx.vehicle.map(|v| v.sysid);
@@ -368,7 +386,7 @@ impl Radio {
                 let seen = (!matches!(self.phase, Phase::Idle)).then(|| self.seen.of(ch)).flatten();
                 let marks = ["MIN", "TRIM", "MAX"].map(|w| cx.p.value(&format!("RC{ch}_{w}")));
                 bar(ui, t, pwm_of(pwm, ch), marks, seen);
-                param_check(ui, cx, &format!("RC{ch}_REVERSED"), &format!("Reverse channel {ch}"));
+                param_check(ui, cx, &format!("RC{ch}_REVERSED"), &tr!("Reverse channel {ch}", ch));
                 for what in ["MIN", "TRIM", "MAX"] {
                     Field::new(&format!("RC{ch}_{what}")).unit("").width(64.0).ui(ui, cx.params, cx.p);
                 }
@@ -417,8 +435,9 @@ fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
             }
         });
     });
-    r.response.on_hover_text(format!(
-        "{direction}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+    r.response.on_hover_text(tr!(
+        "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply).",
+        hint = direction
     ));
 }
 
@@ -480,7 +499,7 @@ fn modes(ui: &mut Ui, cx: &Cx<'_>, t: &Theme, (channel, slots): (&str, &str), pw
     let now = cx.p.value(channel).and_then(|ch| pwm_of(pwm, ch as u8));
     step(ui, t, "Flight modes", |ui| {
         ui.horizontal_wrapped(|ui| {
-            Field::new(channel).label("on channel").number().width(48.0).ui(ui, cx.params, cx.p);
+            Field::new(channel).label(tr!("on channel")).number().width(48.0).ui(ui, cx.params, cx.p);
             ui.weak(now.map_or("no signal".into(), |v| format!("{v} µs")));
         });
         ui.spacing_mut().item_spacing.y = 2.0;

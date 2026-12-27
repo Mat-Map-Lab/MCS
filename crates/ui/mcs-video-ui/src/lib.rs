@@ -12,6 +12,7 @@ mod source;
 #[cfg(all(test, windows))]
 mod tests;
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 
 use egui::{Color32, Rect, RichText, Vec2, vec2};
@@ -216,7 +217,7 @@ impl VideoPanel {
                 ui.vertical_centered(|ui| {
                     ui.spacing_mut().item_spacing.y = 8.0;
                     let Some(s) = &stream else {
-                        ui.label(RichText::new("Choose a stream above.").color(TEXT));
+                        ui.label(RichText::new(tr!("Choose a stream above.")).color(TEXT));
                         return;
                     };
                     let status = shown.as_ref().map_or("Stopped", |s| status_text(&s.state));
@@ -224,7 +225,7 @@ impl VideoPanel {
                     ui.label(RichText::new(status).font(bold).color(TEXT));
                     if let Some(State::Ended { end, .. }) = shown.as_ref().map(|s| &s.state) {
                         ui.label(RichText::new(&end.message).color(TEXT));
-                        if ui.button("Try again now").clicked() {
+                        if ui.button(tr!("Try again now")).clicked() {
                             players.retry(&s.id);
                         }
                     }
@@ -256,10 +257,10 @@ impl VideoPanel {
         ui.scope_builder(place, |ui| {
             ui.set_opacity(see);
             if let Some(s) = &stream {
-                if ui.button("Edit").clicked() {
+                if ui.button(tr!("Edit")).clicked() {
                     self.form = Some(Form::new(s.clone()));
                 }
-                if kept.shows.on && ui.button("Stop").clicked() {
+                if kept.shows.on && ui.button(tr!("Stop")).clicked() {
                     kept.shows.on = false;
                 }
             }
@@ -274,7 +275,7 @@ impl VideoPanel {
                             kept.show(&s.id);
                         }
                     }
-                    if ui.selectable_label(false, "Add a stream…").clicked() {
+                    if ui.selectable_label(false, tr!("Add a stream…")).clicked() {
                         self.form = Some(Form::new(Stream::new()));
                     }
                 });

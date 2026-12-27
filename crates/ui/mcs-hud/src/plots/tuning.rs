@@ -1,6 +1,7 @@
 //! The Data Graph panel (src/panels/tuning/TuningPanel.tsx): any of the vehicle's numbers as live
 //! graphs. Values of one unit share a graph, the others get their own on the same time.
 
+use mcs_ui::tr;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -221,7 +222,7 @@ impl Tuning {
         if self.picking {
             b = b.fill(t.accent_dim).stroke(egui::Stroke::new(1.0, t.accent));
         }
-        if ui.add(b).on_hover_text("Choose the values to graph").clicked() {
+        if ui.add(b).on_hover_text(tr!("Choose the values to graph")).clicked() {
             self.picking = !self.picking;
         }
         let list = egui::ComboBox::from_id_salt("sets").width(72.0).height(420.0).selected_text("Sets…");
@@ -233,9 +234,9 @@ impl Tuning {
                 }
             }
         });
-        r.response.on_hover_text("Show one of these sets instead of the values now on the graph");
-        let clear = ui.add_enabled(!kept.lines.is_empty(), egui::Button::new("Clear"));
-        if clear.on_hover_text("Remove every value from the graph").clicked() {
+        r.response.on_hover_text(tr!("Show one of these sets instead of the values now on the graph"));
+        let clear = ui.add_enabled(!kept.lines.is_empty(), egui::Button::new(tr!("remove every value from the graph" => "Clear")));
+        if clear.on_hover_text(tr!("Remove every value from the graph")).clicked() {
             kept.lines.clear();
         }
         controls(ui, &mut kept.seconds, &mut kept.rate, playback, &mut self.view);
@@ -271,7 +272,7 @@ impl Tuning {
                             let v = v.map_or("--".into(), |v| units::fixed(v * factor(&l.id), decimals(&l.id)));
                             key(ui, line_color(t, l.color), picker::label(&l.id), &v, unit);
                             let x = egui::Button::new(RichText::new("✕").size(11.0).color(t.text_muted)).frame(false);
-                            if ui.add(x).on_hover_text("Remove from the graph").clicked() {
+                            if ui.add(x).on_hover_text(tr!("Remove from the graph")).clicked() {
                                 remove = Some(l.id.clone());
                             }
                             ui.add_space(6.0);
@@ -317,7 +318,7 @@ impl Tuning {
                     add(&mut kept.lines, id);
                 }
             }
-            if ui.button("Done").clicked() {
+            if ui.button(tr!("Done")).clicked() {
                 self.picking = false;
             }
         });
@@ -327,7 +328,7 @@ impl Tuning {
     fn note(&self, ids: &[String], hub: &Hub) -> String {
         if let Some(at) = self.view.cursor {
             let back = ((1.0 - at) * self.view.seconds * 10.0).round() / 10.0;
-            return format!("Values at {}", time_label(back));
+            return tr!("Values at {time}", time = time_label(back));
         }
         if !hub.is_connected() {
             return "Not connected.".into();
@@ -339,7 +340,7 @@ impl Tuning {
             String::new()
         } else {
             let names: Vec<&str> = missing.into_iter().map(picker::label).collect();
-            format!("Not received from the vehicle yet: {}.", names.join(", "))
+            tr!("Not received from the vehicle yet: {names}.", names = names.join(", "))
         }
     }
 }

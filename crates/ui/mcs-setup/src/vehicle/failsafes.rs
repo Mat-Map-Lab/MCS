@@ -2,6 +2,7 @@
 //! the vehicle then does, with how close it is now, a rehearsal of a lost link, and their
 //! parameters. The battery's are Battery Monitor's own editor.
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align, Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
@@ -39,7 +40,7 @@ impl Body for Failsafes {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Failsafe setup") {
+        if kit::px4_note(ui, cx, tr!("Failsafe setup")) {
             return;
         }
         kit::bar(ui, cx, "failsafes", Writes::AtOnce, |_| {});
@@ -47,7 +48,7 @@ impl Body for Failsafes {
             self.reboot.banner(ui, cx);
             let p = cx.p;
             if p.list.params.is_empty() {
-                ui.weak("Read the parameters to see the failsafes.");
+                ui.weak(tr!("Read the parameters to see the failsafes."));
                 return;
             }
             // What the vehicle will do: only values it has confirmed.
@@ -59,7 +60,7 @@ impl Body for Failsafes {
             let lanes = flow::lanes(&get, &label);
             let groups: Vec<_> = GROUPS.iter().filter(|g| g.fields.iter().any(|f| get(f.0).is_some())).collect();
             if lanes.is_empty() && groups.is_empty() {
-                ui.weak("No failsafe parameters in this vehicle's list.");
+                ui.weak(tr!("No failsafe parameters in this vehicle's list."));
                 return;
             }
             self.flow(ui, cx, &lanes, &get);
@@ -117,7 +118,7 @@ impl Failsafes {
                 // PC's MCS, which gives the page its id: the vehicle counts the PC's heartbeats.
                 if g.part == Part::Gcs && p.editable() && !is_pcs_page() {
                     ui.add_space(8.0);
-                    ui.label(RichText::new("This GCS ID").font(theme::bold(theme::of(ui.ctx()).font_size)));
+                    ui.label(RichText::new(tr!("This GCS ID")).font(theme::bold(theme::of(ui.ctx()).font_size)));
                     crate::gcs_id::ui(ui, p, live);
                 }
             });
@@ -135,12 +136,12 @@ impl Failsafes {
         self.part(ui, Part::Battery, |ui| {
             let link = |ui: &mut Ui| {
                 let hint = "Monitor type, sensor scaling and calibration";
-                open = more && ui.button("Battery Monitor ›").on_hover_text(hint).clicked();
+                open = more && ui.button(tr!("Battery Monitor ›")).on_hover_text(hint).clicked();
             };
             kit::section_with(ui, "Battery", link, |ui| {
                 kit::help(
                     ui,
-                    "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor).",
+                    tr!("Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."),
                 );
                 if all.iter().any(|m| m.index == 0 && m.kind == 0.0) {
                     let text = "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor.";
@@ -191,10 +192,10 @@ impl Failsafes {
             );
             let p = cx.p;
             if p.is_writing() {
-                ui.colored_label(t.warn, "Writing to the vehicle: the flow shows its values until it confirms the new ones.");
+                ui.colored_label(t.warn, tr!("Writing to the vehicle: the flow shows its values until it confirms the new ones."));
             }
             if !p.editable() {
-                ui.colored_label(t.warn, "These parameters aren't the connected vehicle's: no live checks.");
+                ui.colored_label(t.warn, tr!("These parameters aren't the connected vehicle's: no live checks."));
             }
             // A browser's page doesn't know the id of the PC, whose heartbeats count: no word on it.
             let theirs = p.first(&["MAV_GCS_SYSID", "SYSID_MYGCS"]).map(|x| x.value as u8);
@@ -245,7 +246,7 @@ fn controls(ui: &mut Ui, now: &mut (Option<f64>, bool), span: f64, timed: bool) 
         ui.spacing_mut().slider_width = 180.0;
         let mut time = now.0.unwrap_or(0.0);
         let slider = egui::Slider::new(&mut time, 0.0..=span).show_value(false);
-        if ui.add(slider).on_hover_text("Seconds since the link was lost").changed() {
+        if ui.add(slider).on_hover_text(tr!("Seconds since the link was lost")).changed() {
             *now = (Some(time), false);
         }
     });
@@ -256,8 +257,8 @@ fn controls(ui: &mut Ui, now: &mut (Option<f64>, bool), span: f64, timed: bool) 
         ui.painter()
             .text(r.right_center(), Align2::RIGHT_CENTER, text, FontId::proportional(13.0), color);
     }
-    let live = ui.add_enabled(now.0.is_some(), egui::Button::new("Live"));
-    if live.on_hover_text("Back to the live view").clicked() {
+    let live = ui.add_enabled(now.0.is_some(), egui::Button::new(tr!("button: back to the live view" => "Live")));
+    if live.on_hover_text(tr!("Back to the live view")).clicked() {
         *now = (None, false);
     }
 }
@@ -308,7 +309,7 @@ fn lane(ui: &mut Ui, t: &Theme, l: &Lane, live: &Live, time: Option<f64>, span: 
         body.painter().rect_filled(head.response.rect.expand(2.0), 4.0, t.hover());
     }
     let left = head.response.rect;
-    let clicked = head.response.on_hover_text("Go to its settings").clicked();
+    let clicked = head.response.on_hover_text(tr!("Go to its settings")).clicked();
 
     // The chain, in the middle of the trigger's height (as it was drawn last).
     let id = body.scope_id().with("chain");

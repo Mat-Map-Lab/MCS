@@ -1,6 +1,7 @@
 //! VEHICLE > MAVFTP: what runs on a thread (src/vehicle/ftpStore.ts, src-tauri/src/ftp.rs). One
 //! conversation per file, so others get their turn between two files of a batch.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -242,7 +243,7 @@ impl Work {
             match self.ftp(|ftp| if dir { ftp.remove_dir(&path) } else { ftp.remove_file(&path) }) {
                 Ok(()) => {}
                 Err(why) if ends(&why) => return Err(why),
-                Err(why) if dir && why.ends_with("failed") => failed.push(format!("{}: not empty", e.name)),
+                Err(why) if dir && why.ends_with("failed") => failed.push(tr!("{name}: not empty", name = e.name)),
                 Err(why) => failed.push(format!("{}: {why}", e.name)),
             }
         }

@@ -3,6 +3,7 @@
 //! there, the leg lit on the map as when pointed at in the table. Click: selects the nearest
 //! waypoint. Wheel: zoom, drag: pan, double click: all of it; a waypoint's altitude can be dragged.
 
+use mcs_ui::tr;
 use std::collections::{BTreeSet, HashSet};
 use std::ops::RangeInclusive;
 use std::sync::Arc;
@@ -405,14 +406,18 @@ fn stretch(l: &RouteLeg, width: f32) -> Option<(String, String)> {
             " on to where it leaves on the exit tangent."
         };
         return Some((
-            fit(format!("Loiter {to}, once round"), format!("Loiter {to}"), "⟳"),
+            fit(tr!("Loiter {item}, once round", item = to), tr!("Loiter {item}", item = to), "⟳"),
             format!("Loiter (item {to}): {circle}{on}"),
         ));
     }
     let jump = l.jump? + 1;
     let from = l.from.map_or("home".into(), |f| format!("item {}", f + 1));
     Some((
-        fit(format!("Jump (item {jump}) to {to}"), format!("Jump {to}"), "↩"),
+        fit(
+            tr!("Jump (item {jumpItem}) to {target}", jumpItem = jump, target = to),
+            tr!("Jump {target}", target = to),
+            "↩",
+        ),
         format!("DO_JUMP (item {jump}): from {from} back to item {to}. The loop is drawn once more after it."),
     ))
 }
@@ -492,7 +497,8 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
         for edge in [b.x.0, b.x.1].into_iter().filter(|e| axes.sees(*e)) {
             d.back.push(vline(edge, axes, Stroke::new(1.0, t.survey.gamma_multiply(0.6))));
         }
-        d.tips.push((rect, format!("{name}: items {}–{}", b.rows.0 + 1, b.rows.1 + 1)));
+        d.tips
+            .push((rect, tr!("{name}: items {first}–{last}", name, first = b.rows.0 + 1, last = b.rows.1 + 1)));
         labels.push((f32::midpoint(x0, x1), name.into(), t.survey, true, true));
     }
     d.tips.append(&mut tips);
@@ -575,7 +581,7 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
                 at,
                 row: m.row,
                 level: m.mark.level,
-                title: format!("Item {}: {}", m.row + 1, m.mark.text),
+                title: tr!("Item {item}: {text}", item = m.row + 1, text = m.mark.text),
             });
         }
         d.handles = s.handles.iter().filter_map(|(row, point)| Some((on_line(*point)?, *row, *point))).collect();
@@ -989,7 +995,7 @@ impl GraphPanel {
             if s.graph.y != Some(Measure::Alt)
                 && let Some(alt) = q.alt
             {
-                lines.push(muted_line(format!("Altitude {} AMSL", u.format(Quantity::Alt, alt, 0)), &t));
+                lines.push(muted_line(tr!("Altitude {alt} AMSL", alt = u.format(Quantity::Alt, alt, 0)), &t));
             }
             if let Some(h) = handle.filter(|_| self.drag.is_none()) {
                 inside.circle(h.0, 5.0, t.accent, Stroke::new(2.0, t.text));
@@ -1110,12 +1116,12 @@ impl GraphPanel {
                 _ => " straight on",
             };
             let mut lines = vec![
-                muted_line(format!("Waypoint {}", row + 1), &t),
+                muted_line(tr!("Waypoint {n}", n = row + 1), &t),
                 (None, t.text, vec![(format_y(None, value.abs(), &u), true), (way.into(), false)]),
             ];
             if let (Some(a), Some(b)) = (into, out) {
                 let dist = |l: &RouteLeg| u.format(Quantity::Dist, l.length(), 0);
-                lines.push(muted_line(format!("{} in, {} out", dist(a), dist(b)), &t));
+                lines.push(muted_line(tr!("{legIn} in, {legOut} out", legIn = dist(a), legOut = dist(b)), &t));
             }
             paint_tip(&p, rect, center(k), width, lines, &t);
             if r.clicked() {

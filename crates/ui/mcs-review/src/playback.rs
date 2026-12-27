@@ -1,5 +1,6 @@
 //! Log Playback (src/panels/tlog): the log played as if the vehicle were connected.
 
+use mcs_ui::tr;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -74,7 +75,7 @@ impl PlaybackPanel {
     fn bar(&mut self, ui: &mut Ui, t: Theme, r: &mut Review, s: &PlaybackStatus, position: f64) {
         ui.horizontal_wrapped(|ui| {
             let button = |text: &'static str| Button::new(text).min_size(vec2(0.0, 24.0));
-            if ui.add(button("⏮")).on_hover_text("Back to the start of the log").clicked() {
+            if ui.add(button("⏮")).on_hover_text(tr!("Back to the start of the log")).clicked() {
                 self.seek(r, s, 0.0);
             }
             if ui.add(button("⟲ 10 s")).on_hover_text("Back 10 seconds").clicked() {
@@ -98,7 +99,7 @@ impl PlaybackPanel {
             }
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                ui.label("Speed").on_hover_text("Playback speed (1× = as recorded)");
+                ui.label(tr!("Speed")).on_hover_text(tr!("Playback speed (1× = as recorded)"));
                 let mut speed = s.speed;
                 ComboBox::from_id_salt("speed")
                     .width(66.0)
@@ -118,13 +119,13 @@ impl PlaybackPanel {
             let time = format!("{} / {}", clock(position), clock(s.duration));
             ui.allocate_ui_with_layout(vec2(117.0, 24.0), Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
                 ui.set_min_size(vec2(117.0, 24.0));
-                ui.label(time).on_hover_text("Position / length of the log");
+                ui.label(time).on_hover_text(tr!("Position / length of the log"));
             });
             let hint = "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)";
             if ui.add(button("+ Bookmark")).on_hover_text(hint).clicked() {
                 r.add_bookmark(&s.path, s.position);
             }
-            if ui.add(button("■ Stop")).on_hover_text("Stop playing this log (as DISCONNECT does)").clicked() {
+            if ui.add(button("■ Stop")).on_hover_text(tr!("Stop playing this log (as DISCONNECT does)")).clicked() {
                 // It waits for the player's thread.
                 let hub = r.hub.clone();
                 r.away("stop-log", move || {
@@ -134,12 +135,12 @@ impl PlaybackPanel {
             }
             let mut pause = PAUSE_IN_PLAYBACK.get();
             let hint = "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent.";
-            if ui.checkbox(&mut pause, "Pause logic functions").on_hover_text(hint).changed() {
+            if ui.checkbox(&mut pause, tr!("Pause logic functions")).on_hover_text(hint).changed() {
                 PAUSE_IN_PLAYBACK.set(&pause);
             }
             let mut smooth = PLAYBACK_SMOOTHING.get();
             let hint = "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged.";
-            if ui.checkbox(&mut smooth, "Smooth playback").on_hover_text(hint).changed() {
+            if ui.checkbox(&mut smooth, tr!("Smooth playback")).on_hover_text(hint).changed() {
                 PLAYBACK_SMOOTHING.set(&smooth);
             }
         });
@@ -157,7 +158,7 @@ impl PlaybackPanel {
                 ui.add(Slider::new(&mut to, 0.0..=end).step_by(0.1).show_value(false).trailing_fill(true))
             })
             .inner
-            .on_hover_text("Drag to move in the log");
+            .on_hover_text(tr!("Drag to move in the log"));
         if bar.dragged() {
             self.dragging = Some(to);
         } else if let Some(to) = self.dragging.take() {
@@ -179,11 +180,13 @@ impl PlaybackPanel {
             let width = (n.size().x + 6.0).max(16.0);
             let mark = Rect::from_center_size(pos2(x, marks.top() + 7.0), vec2(width, 14.0));
             let m = ui.interact(mark, ui.scope_id().with(("mark", b.n)), Sense::click());
-            m.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Bookmark {}", b.n)));
+            m.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Bookmark {n}", n = b.n)));
             ui.painter().rect_filled(mark, 2.0, t.warn);
             ui.painter()
                 .galley(Align2::CENTER_CENTER.align_size_within_rect(n.size(), mark).min, n, t.bg_panel);
-            if m.on_hover_text(format!("Bookmark {} ({}): play from here", b.n, clock(b.time))).clicked() {
+            if m.on_hover_text(tr!("Bookmark {n} ({at}): play from here", n = b.n, at = clock(b.time)))
+                .clicked()
+            {
                 go = Some(b.time);
             }
         }
@@ -207,12 +210,12 @@ impl PlaybackPanel {
                 // Both on one line.
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
-                    let hint = format!("Play from bookmark {} ({at})", b.n);
+                    let hint = tr!("Play from bookmark {n} ({at})", n = b.n, at);
                     if ui.add(Button::new(text).min_size(vec2(0.0, 24.0))).on_hover_text(hint).clicked() {
                         go = Some(b.time);
                     }
                     let x = Button::new(RichText::new("✕").size(11.0));
-                    if ui.add_sized([22.0, 20.0], x).on_hover_text("Remove this bookmark").clicked() {
+                    if ui.add_sized([22.0, 20.0], x).on_hover_text(tr!("Remove this bookmark")).clicked() {
                         remove = Some(b.n);
                     }
                 });

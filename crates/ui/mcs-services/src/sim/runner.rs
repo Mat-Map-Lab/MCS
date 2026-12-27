@@ -1,6 +1,7 @@
 //! Starting, connecting to, watching and stopping ArduPilot's simulator (src-tauri/src/sim.rs,
 //! src/sim/sitlStore.ts), all off the UI thread.
 
+use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -50,12 +51,12 @@ impl State {
                 (self.message, self.progress) = (message, progress);
             }
             SitlEvent::Started { pid, command } => {
-                self.say(&format!("Simulator started (pid {pid})"));
+                self.say(&tr!("Simulator started (pid {pid})", pid));
                 self.say(&command);
                 self.running = true;
             }
             SitlEvent::Exited { message } => {
-                self.say(&format!("Simulator ended: {message}"));
+                self.say(&tr!("Simulator ended: {message}", message));
                 (self.running, self.starting, self.progress) = (false, false, None);
             }
         }
@@ -163,7 +164,7 @@ impl Runner {
             s.log.clear();
             s.message.clear();
             (s.starting, s.ready, s.progress) = (true, false, None);
-            s.say(&format!("Starting {vehicle} simulator"));
+            s.say(&tr!("Starting {vehicle} simulator", vehicle));
         }
         let me = self.0.clone();
         self.away(move || {
@@ -182,12 +183,12 @@ impl Runner {
             match done {
                 Ok(()) => {
                     s.ready = true;
-                    s.say("Ready: MCS is connected to the simulator.");
+                    s.say(tr!("Ready: MCS is connected to the simulator."));
                 }
                 Err(e) => {
-                    s.say(&format!("Failed: {e}"));
+                    s.say(&tr!("Failed: {error}", error = e));
                     (s.running, s.progress) = (false, None);
-                    me.inbox.say(3, format!("SITL failed: {e}"));
+                    me.inbox.say(3, tr!("SITL failed: {error}", error = e));
                 }
             }
         });
@@ -224,7 +225,7 @@ impl Runner {
         if let Err(e) = spawned {
             let mut s = self.state();
             s.starting = false;
-            s.say(&format!("Failed: {e}"));
+            s.say(&tr!("Failed: {error}", error = e));
         }
     }
 }
@@ -240,7 +241,7 @@ impl Shared {
 
     pub fn take(&self, e: SitlEvent) {
         if let SitlEvent::Exited { message } = &e {
-            self.inbox.say(4, format!("SITL: {message}"));
+            self.inbox.say(4, tr!("SITL: {message}", message));
         }
         lock(&self.state).take(e);
         self.ctx.request_repaint();

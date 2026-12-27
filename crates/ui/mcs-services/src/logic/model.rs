@@ -1,6 +1,7 @@
 //! What the editors add to `mcs_logic` (src/logic/model.ts): the choices they fill in, the
 //! comparisons' words, what something new starts with, the examples.
 
+use mcs_ui::tr;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -171,8 +172,8 @@ fn control_input(c: &LogicControl) -> Input {
     let (id, name) = (format!("ctrl:{}", c.id), named(&c.name));
     let hint = "True for a moment each time the button is pressed";
     match c.kind {
-        ControlType::Button => yes_no(id, format!("Button \"{name}\""), InputGroup::Controls, ["pressed", "not pressed"], Some(hint)),
-        ControlType::Switch => yes_no(id, format!("Switch \"{name}\""), InputGroup::Controls, ["on", "off"], None),
+        ControlType::Button => yes_no(id, tr!("Button \"{name}\"", name), InputGroup::Controls, ["pressed", "not pressed"], Some(hint)),
+        ControlType::Switch => yes_no(id, tr!("Switch \"{name}\"", name), InputGroup::Controls, ["on", "off"], None),
     }
 }
 
@@ -318,16 +319,16 @@ fn vehicle_words(r: &LogicRule) -> String {
         (VehicleTarget::Selected, VehicleKind::Any) => "the selected vehicle".into(),
         (VehicleTarget::Selected, VehicleKind::FixedWing) => "the fixed-wing vehicle".into(),
         (VehicleTarget::Selected, VehicleKind::Multirotor) => "the multirotor vehicle".into(),
-        (VehicleTarget::Sysid { sysid }, VehicleKind::Any) => format!("vehicle {sysid}"),
-        (VehicleTarget::Sysid { sysid }, VehicleKind::FixedWing) => format!("vehicle {sysid} (if fixed-wing)"),
-        (VehicleTarget::Sysid { sysid }, VehicleKind::Multirotor) => format!("vehicle {sysid} (if multirotor)"),
+        (VehicleTarget::Sysid { sysid }, VehicleKind::Any) => tr!("vehicle {sysid}", sysid),
+        (VehicleTarget::Sysid { sysid }, VehicleKind::FixedWing) => tr!("vehicle {sysid} (if fixed-wing)", sysid),
+        (VehicleTarget::Sysid { sysid }, VehicleKind::Multirotor) => tr!("vehicle {sysid} (if multirotor)", sysid),
     }
 }
 
 /// Which vehicle it watches, when that needs saying; true: it doesn't apply now.
 pub fn watching_note(r: &LogicRule, watching: Option<u8>, vehicles: usize) -> Option<(String, bool)> {
     if let Some(id) = watching {
-        return (vehicles > 1 || !is_default_vehicle(r)).then(|| (format!("Watching vehicle {id}"), false));
+        return (vehicles > 1 || !is_default_vehicle(r)).then(|| (tr!("Watching vehicle {watching}", watching = id), false));
     }
     let kind = match r.vehicle_kind {
         VehicleKind::Any => None,
@@ -363,9 +364,9 @@ pub fn screen_of(id: &str) -> Option<Screen> {
 
 pub fn describe(a: &Action, controls: &[LogicControl]) -> String {
     match a.kind {
-        ActionKind::Screen => format!(
-            "switch to {}",
-            screen_of(&a.text("screen")).map_or_else(|| a.text("screen"), |s| s.title().into())
+        ActionKind::Screen => tr!(
+            "switch to {screen}",
+            screen = screen_of(&a.text("screen")).map_or_else(|| a.text("screen"), |s| s.title().into())
         ),
         _ => catalog::describe(a, controls),
     }
@@ -386,7 +387,7 @@ fn condition_words(c: &Condition, inputs: &[Input], modes: &[Choice], u: &Units)
         InputType::Bool => i.word(c.values.first() != Some(&Scalar::Bool(false))).into(),
         InputType::Text => any(&|v| format!("\"{}\"", v.text())),
         InputType::Choice => any(&|v| label_of(v, i.choices(modes))),
-        InputType::Number if c.op == Op::Between => format!("{} and {}", number(0), number(1)),
+        InputType::Number if c.op == Op::Between => tr!("between two values" => "{low} and {high}", low = number(0), high = number(1)),
         InputType::Number => number(0),
     };
     format!("{subject} {} {values}", op_words(c.op))

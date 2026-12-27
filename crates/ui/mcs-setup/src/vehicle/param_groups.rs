@@ -2,6 +2,7 @@
 //! of parameters, to tune together.
 
 use egui::{self, Button, CornerRadius, FontId, Margin, RichText, Stroke, Ui, UiBuilder, vec2};
+use mcs_ui::tr;
 
 use super::grid::{self, Grid};
 use super::tree::{Rename, separator, write_button};
@@ -62,15 +63,15 @@ impl ParamGroups {
                 );
                 let names = || group.iter().flat_map(|g| &g.params).map(String::as_str);
                 let pending = names().any(|n| p.pending.contains_key(n)) && p.writing.is_none();
-                let b = ui.add_enabled(pending, Button::new("Discard group changes").min_size(vec2(0.0, 26.0)));
-                if b.on_hover_text("Forget the unwritten changes to this group's parameters").clicked() {
+                let b = ui.add_enabled(pending, Button::new(tr!("Discard group changes")).min_size(vec2(0.0, 26.0)));
+                if b.on_hover_text(tr!("Forget the unwritten changes to this group's parameters")).clicked() {
                     params.discard(names());
                 }
                 separator(ui);
                 let room = all.len() < MOST_GROUPS;
                 let b = ui.add_enabled(room, Button::new("+ New group").min_size(vec2(0.0, 26.0)));
-                let most = format!("At most {MOST_GROUPS} groups");
-                if b.on_hover_text("Add an empty group and name it").on_disabled_hover_text(most).clicked()
+                let most = tr!("At most {maxGroups} groups", maxGroups = MOST_GROUPS);
+                if b.on_hover_text(tr!("Add an empty group and name it")).on_disabled_hover_text(most).clicked()
                     && let Some(i) = groups::add()
                 {
                     self.go(&tab, i);
@@ -81,13 +82,13 @@ impl ParamGroups {
                     let ask = Confirm {
                         id: ui.scope_id().with(("delete", current, name)),
                         label: "Delete group",
-                        question: &format!("Delete \"{name}\"?"),
+                        question: &tr!("Delete \"{name}\"?", name),
                         how: How::As("delete"),
                         fill: t.danger_dim,
                         border: t.danger,
                         size: vec2(150.0, 26.0),
                     };
-                    let hint = format!("Delete the group \"{name}\" (its parameters and their values are not changed)");
+                    let hint = tr!("Delete the group \"{name}\" (its parameters and their values are not changed)", name);
                     if ask.ui(ui, &hint) {
                         groups::delete(current);
                         self.renaming = None;
@@ -112,9 +113,9 @@ impl ParamGroups {
             None => "No groups: press + New group.".to_string(),
             Some(_) if p.list.params.is_empty() => "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle).".into(),
             Some(g) if !g.params.is_empty() => "None of this group's parameters are on this vehicle.".into(),
-            Some(g) => format!(
-                "\"{0}\" is empty: right-click a parameter in any parameter list and choose \"Add to {0}\".",
-                g.name
+            Some(g) => tr!(
+                "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\".",
+                name = g.name
             ),
         };
         let (mut list, below) = grid::with_detail(ui);
@@ -122,7 +123,7 @@ impl ParamGroups {
             list.max.y -= 20.0;
             let at = egui::Rect::from_min_max(egui::pos2(list.left(), list.bottom()), egui::pos2(list.right(), list.bottom() + 20.0));
             ui.scope_builder(UiBuilder::new().max_rect(at.shrink2(vec2(8.0, 2.0))), |ui| {
-                let text = format!("Not on this vehicle: {}", missing.join(", "));
+                let text = tr!("Not on this vehicle: {missingList}", missingList = missing.join(", "));
                 let text = RichText::new(text).size(11.0).color(t.text_muted);
                 ui.add(egui::Label::new(text).truncate());
             });
@@ -158,7 +159,7 @@ impl ParamGroups {
             text.append(&g.params.len().to_string(), 6.0, small);
             let top = CornerRadius { nw: 4, ne: 4, sw: 0, se: 0 };
             let b = Button::new(text).fill(if on { t.bg_raised } else { t.bg_panel }).corner_radius(top);
-            let r = ui.add(b.min_size(vec2(0.0, 26.0))).on_hover_text("Double-click to rename");
+            let r = ui.add(b.min_size(vec2(0.0, 26.0))).on_hover_text(tr!("Double-click to rename"));
             if on {
                 ui.painter().hline(r.rect.x_range(), r.rect.bottom() - 0.5, Stroke::new(1.0, t.accent));
             }
@@ -173,7 +174,7 @@ impl ParamGroups {
         }
         if let Some(g) = all.get(current) {
             let r = ui.add(Button::new("✎").min_size(vec2(26.0, 26.0)));
-            if r.on_hover_text(format!("Rename \"{}\"", g.name)).clicked() {
+            if r.on_hover_text(tr!("Rename \"{name}\"", name = g.name)).clicked() {
                 self.renaming = Some(Rename::new(current));
             }
         }

@@ -2,6 +2,7 @@
 //! which voice. Edited nowhere else.
 
 use eframe::egui::{ComboBox, RichText, Slider, Ui};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 
 use super::general::row;
@@ -47,8 +48,12 @@ const FLAGS: [Flag; 7] = [
 
 pub fn ui(ui: &mut Ui) {
     let test = |ui: &mut Ui| {
-        if ui.button("Test voice").on_hover_text("Say a sample line in the chosen voice").clicked() {
-            speech::say("Mode Loiter. Battery low, 20 percent", Source::Other);
+        if ui
+            .button(tr!("Test voice"))
+            .on_hover_text(tr!("Say a sample line in the chosen voice"))
+            .clicked()
+        {
+            speech::say(tr!("Mode Loiter. Battery low, 20 percent"), Source::Other);
         }
     };
     section_with(ui, "Spoken alerts", test, |ui| {
@@ -56,7 +61,7 @@ pub fn ui(ui: &mut Ui) {
         let mut s = old.clone();
         let about = "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played \
                      back. Logic functions' \"Speak\" action is spoken either way.";
-        check(ui, &mut s.enabled, "Read out vehicle alerts", about);
+        check(ui, &mut s.enabled, tr!("Read out vehicle alerts"), about);
         ui.add_enabled_ui(s.enabled, |ui| {
             ui.indent("spoken", |ui| {
                 for (of, name, about) in FLAGS {
@@ -82,7 +87,7 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
         });
     };
     let about = "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute";
-    row(ui, "Vehicle messages", about, severity, "");
+    row(ui, tr!("Vehicle messages"), about, severity, "");
     let battery = |ui: &mut Ui| {
         ui.add_enabled_ui(s.battery, |ui| {
             ui.horizontal(|ui| {
@@ -97,7 +102,7 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
             });
         });
     };
-    row(ui, "Low battery at", "Percent left and / or volts; 0 turns that one off", battery, "");
+    row(ui, tr!("Low battery at"), tr!("Percent left and / or volts; 0 turns that one off"), battery, "");
     let u = units::of(ui.ctx());
     let mut callout = |name, about, q, decimals, step: &mut f64| {
         let control = |ui: &mut Ui| {
@@ -132,13 +137,13 @@ fn voice(ui: &mut Ui) {
                 }
             });
     };
-    row(ui, "Voice", "The voices installed in Windows", voices, "");
+    row(ui, tr!("Voice"), "The voices installed in Windows", voices, "");
     let mut rate = f64::from(v.rate);
     let slider = |ui: &mut Ui| {
         ui.add(Slider::new(&mut rate, 0.5..=2.0).step_by(0.1).show_value(false));
         ui.label(RichText::new(format!("{rate:.1}×")).color(theme::of(ui.ctx()).text_muted));
     };
-    row(ui, "Speaking rate", "1 is normal", slider, "");
+    row(ui, tr!("Speaking rate"), tr!("1 is normal"), slider, "");
     v.rate = rate as f32;
     if v != old {
         VOICE.set(&v);

@@ -4,6 +4,7 @@
 
 use eframe::egui::{self, Color32, Key as Button, Modifiers, Rect, Ui, pos2, vec2};
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 
 use super::geo::LatLon;
 use super::survey::survey_handles;
@@ -384,7 +385,7 @@ impl MissionLayer {
                         if show.on_hover_text(format!("Show the selected {what} in the Mission panel")).clicked() {
                             plan.show_list(k);
                         }
-                        if ui.small_button("✕").on_hover_text("Take these out of the selection").clicked() {
+                        if ui.small_button("✕").on_hover_text(tr!("Take these out of the selection")).clicked() {
                             plan.unselect(k);
                         }
                     }
@@ -404,8 +405,8 @@ impl MissionLayer {
 /// The runway being drawn has its threshold. Whether it is given up.
 fn runway_status(ui: &mut Ui, at: egui::Pos2) -> bool {
     beside(ui, at, |ui| {
-        ui.label("Click the runway's far end");
-        ui.button("Cancel").on_hover_text("Drop this runway (Esc)").clicked()
+        ui.label(tr!("Click the runway's far end"));
+        ui.button(tr!("Cancel")).on_hover_text(tr!("Drop this runway (Esc)")).clicked()
     })
 }
 
@@ -427,7 +428,7 @@ fn status(ui: &mut Ui, at: egui::Pos2, n: usize, line: bool, hint: &str) -> bool
     let needs = if n < least { format!(" (needs {least}+)") } else { String::new() };
     beside(ui, at, |ui| {
         ui.label(format!("{n} {what}{s}{needs}"));
-        ui.button("Finish").on_hover_text(hint).clicked()
+        ui.button(tr!("Finish")).on_hover_text(hint).clicked()
     })
 }
 

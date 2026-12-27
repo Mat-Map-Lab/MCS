@@ -2,6 +2,7 @@
 //! service MCS knows with its group's setting, its mirror and what was sent, the proxy and the
 //! administrator's policy.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -55,8 +56,9 @@ impl Body<Lent> for Online {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         note(
             ui,
-            "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps \
-             and terrain come from what is already on this PC.",
+            tr!(
+                "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+            ),
         );
         ui.add_space(8.0);
         net_ui::state_choice(ui);
@@ -70,21 +72,21 @@ impl Body<Lent> for Online {
                 status(ui, Level::Warn, "No connection: requests are failing (the network seems down).");
             }
             if s.metered {
-                note(ui, "Metered connection: large downloads (simulators, firmware, radar loops) ask first.");
+                note(ui, tr!("Metered connection: large downloads (simulators, firmware, radar loops) ask first."));
             }
             if !s.policy.is_empty() {
-                note(ui, &format!("Policy: {}", s.policy.join(", ")));
+                note(ui, &tr!("Policy: {policy}", policy = s.policy.join(", ")));
             }
         }
         if let Some(o) = &overview {
             let proxy = o.proxy.as_ref().map(|p| format!("Proxy: {p} from {}", proxy_from(o.proxy_source)));
             note(ui, proxy.as_deref().unwrap_or("Proxy: none"));
             if !o.mirror_hosts.is_empty() {
-                note(ui, &format!("Mirror hosts allowed: {}", o.mirror_hosts.join(", ")));
+                note(ui, &tr!("Mirror hosts allowed: {mirrorHosts}", mirrorHosts = o.mirror_hosts.join(", ")));
             }
         }
         ui.add_space(20.0);
-        section(ui, "Services", |ui| {
+        section(ui, tr!("Services"), |ui| {
             note(
                 ui,
                 "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its \
@@ -92,7 +94,7 @@ impl Body<Lent> for Online {
             );
             ui.add_space(6.0);
             let Some(o) = &overview else {
-                ui.weak("Loading…");
+                ui.weak(tr!("Loading…"));
                 return;
             };
             for g in &o.groups {
@@ -122,8 +124,7 @@ impl Online {
                 if is_commercial(g.group) {
                     note(
                         ui,
-                        "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map \
-                         menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms.",
+                        tr!("Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."),
                     );
                 }
                 if let Some((_, to)) = self.notice.filter(|n| n.0 == g.group) {
@@ -155,8 +156,11 @@ impl Online {
                 let all = [GroupSetting::On, GroupSetting::Ask, GroupSetting::Off];
                 all.into_iter().find(|s| ui.selectable_label(*s == now, setting_name(*s)).clicked())
             });
-            list.response
-                .on_hover_text(if locked { LOCKED.into() } else { format!("Downloads from {}", g.label) });
+            list.response.on_hover_text(if locked {
+                LOCKED.into()
+            } else {
+                tr!("Downloads from {service}", service = g.label)
+            });
             if let Some(s) = list.inner.flatten().filter(|s| *s != now) {
                 if is_commercial(g.group) && now == GroupSetting::Off {
                     self.notice = Some((g.group, s));
@@ -180,11 +184,11 @@ impl Online {
             ui.label("These downloads may also stop working at any time.");
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("I understand, turn on").clicked() {
+                if ui.button(tr!("I understand, turn on")).clicked() {
                     self.notice = None;
                     set(ui, group, to);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr!("Cancel")).clicked() {
                     self.notice = None;
                 }
             });
@@ -208,7 +212,7 @@ impl Online {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if can_mirror && !open {
                     let hint = "Send this service's requests to your own copy of it";
-                    if ui.add(Button::new("Mirror…").small()).on_hover_text(hint).clicked() {
+                    if ui.add(Button::new(tr!("Mirror…")).small()).on_hover_text(hint).clicked() {
                         self.mirrors.insert(s.service, String::new());
                     }
                 }
@@ -219,7 +223,7 @@ impl Online {
                 if s.stats.refused > 0 {
                     counts += &format!(" · {} held back", s.stats.refused);
                 }
-                ui.label(small(&counts)).on_hover_text("Sent · failed · held back by MCS");
+                ui.label(small(&counts)).on_hover_text(tr!("Sent · failed · held back by MCS"));
             });
         });
         if can_mirror {
@@ -239,9 +243,13 @@ impl Online {
         }
         ui.horizontal(|ui| {
             let mut text = self.mirrors.get(&s.service).cloned().unwrap_or_else(|| saved.to_string());
-            let edit = ui.add(TextEdit::singleline(&mut text).hint_text("Mirror (optional): https://…").desired_width(360.0));
+            let edit = ui.add(
+                TextEdit::singleline(&mut text)
+                    .hint_text(tr!("Mirror (optional): https://…"))
+                    .desired_width(360.0),
+            );
             let entered = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let save = ui.add_enabled(text.trim() != saved, Button::new("Save")).clicked();
+            let save = ui.add_enabled(text.trim() != saved, Button::new(tr!("Save"))).clicked();
             if (save || entered) && text.trim() != saved {
                 let (service, base) = (s.service, Some(text.trim().to_string()).filter(|b| !b.is_empty()));
                 net_ui::change(ui.ctx(), move || mcs_net::config::set_mirror(service, base));

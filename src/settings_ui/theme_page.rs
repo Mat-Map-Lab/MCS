@@ -1,6 +1,7 @@
 //! SETTINGS > General > Theme (src/system/ThemeSettings.tsx): choose one, change its colors live,
 //! keep it under a name, share it as a file.
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -39,7 +40,7 @@ fn all() -> Vec<Named> {
 fn save(name: &str) -> Result<String, String> {
     let name: String = name.trim().chars().take(60).collect();
     if theme::is_builtin(&name) {
-        return Err(format!("\"{name}\" is a built-in theme: choose another name."));
+        return Err(tr!("\"{n}\" is a built-in theme: choose another name.", n = name));
     }
     let new = Named::new(&name, CURRENT.get().theme());
     let mut own = OWN.get();
@@ -88,8 +89,11 @@ impl ThemeSection {
                 CURRENT.set(&t);
                 match save(&t.name) {
                     Err(e) => toast::bad(ctx, e),
-                    Ok(_) if taken => toast::info(ctx, format!("Loaded \"{name}\" as \"{}\" (a built-in theme has that name).", t.name)),
-                    Ok(_) => toast::info(ctx, format!("Loaded the theme \"{name}\" and added it to your presets.")),
+                    Ok(_) if taken => toast::info(
+                        ctx,
+                        tr!("Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name).", name, imported = t.name),
+                    ),
+                    Ok(_) => toast::info(ctx, tr!("Loaded the theme \"{name}\" and added it to your presets.", name)),
                 }
             }
         }
@@ -97,7 +101,7 @@ impl ThemeSection {
 
     pub fn ui(&mut self, ui: &mut Ui) {
         self.poll(ui.ctx());
-        section(ui, "Theme", |ui| {
+        section(ui, tr!("Theme"), |ui| {
             note(
                 ui,
                 "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors.",
@@ -119,8 +123,12 @@ impl ThemeSection {
         let ctx = ui.ctx().clone();
         ui.horizontal(|ui| {
             let Some(name) = &mut self.naming else {
-                let b = theme::colored("Save as preset…", t.accent_dim, t.accent);
-                if ui.add(b).on_hover_text("Keep these colors under a name, to pick them again later").clicked() {
+                let b = theme::colored(tr!("Save as preset…"), t.accent_dim, t.accent);
+                if ui
+                    .add(b)
+                    .on_hover_text(tr!("Keep these colors under a name, to pick them again later"))
+                    .clicked()
+                {
                     self.naming = Some(if theme::is_builtin(&now.name) { String::new() } else { now.name.clone() });
                 }
                 if OWN.get().iter().any(|p| p.name == now.name) {
@@ -137,7 +145,10 @@ impl ThemeSection {
                         let mut own = OWN.get();
                         own.retain(|p| p.name != now.name);
                         OWN.set(&own);
-                        let text = format!("Deleted the preset \"{}\" (its colors stay in use until you pick another theme).", now.name);
+                        let text = tr!(
+                            "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme).",
+                            name = now.name
+                        );
                         toast::info(&ctx, text);
                     }
                 }
@@ -145,10 +156,10 @@ impl ThemeSection {
                 self.files(ui, now);
                 return;
             };
-            let field = ui.add(egui::TextEdit::singleline(name).hint_text("Preset name").desired_width(200.0));
+            let field = ui.add(egui::TextEdit::singleline(name).hint_text(tr!("Preset name")).desired_width(200.0));
             let key = |k| ui.input(|i| i.key_pressed(k));
             let (enter, escape) = (field.lost_focus() && key(egui::Key::Enter), key(egui::Key::Escape));
-            let b = theme::colored("Save", t.accent_dim, t.accent);
+            let b = theme::colored(tr!("Save"), t.accent_dim, t.accent);
             let clicked = ui.add_enabled(!name.trim().is_empty(), b).clicked();
             if (clicked || enter) && !name.trim().is_empty() {
                 match save(name) {
@@ -158,7 +169,7 @@ impl ThemeSection {
                     }
                     Err(e) => toast::bad(&ctx, e),
                 }
-            } else if ui.button("Cancel").clicked() || escape {
+            } else if ui.button(tr!("Cancel")).clicked() || escape {
                 self.naming = None;
             }
         });
@@ -168,7 +179,7 @@ impl ThemeSection {
         let ctx = ui.ctx().clone();
         let hint = "Load a theme from an .mcstheme file (it is also added to your presets)";
         if ui
-            .add_enabled(self.import.is_none(), egui::Button::new("Import…"))
+            .add_enabled(self.import.is_none(), egui::Button::new(tr!("Import…")))
             .on_hover_text(hint)
             .clicked()
         {
@@ -176,7 +187,7 @@ impl ThemeSection {
             self.import = Some(crate::connection::away_asking(dialog().open(), &ctx, work));
         }
         let hint = "Save these colors to an .mcstheme file, e.g. to use on another PC";
-        if ui.button("Export…").on_hover_text(hint).clicked() {
+        if ui.button(tr!("Export…")).on_hover_text(hint).clicked() {
             let file = File {
                 format: FORMAT.into(),
                 version: 1,
@@ -189,7 +200,7 @@ impl ThemeSection {
                 let Some(path) = picked else { return };
                 let text = serde_json::to_string_pretty(&file).unwrap_or_default();
                 match mcs_util::file::write_whole(&path, text.as_bytes()) {
-                    Ok(()) => toast::info(&to, format!("Saved to {}.", path.file_name().unwrap_or_default().to_string_lossy())),
+                    Ok(()) => toast::info(&to, tr!("Saved to {file}.", file = path.file_name().unwrap_or_default().to_string_lossy())),
                     Err(e) => toast::bad(&to, format!("Not saved: {e}")),
                 }
             });
@@ -208,13 +219,13 @@ fn label(ui: &mut Ui, text: &str) {
 
 fn choose(ui: &mut Ui, now: &Named, preset: Option<&Named>) {
     ui.horizontal(|ui| {
-        label(ui, "Theme");
+        label(ui, tr!("Theme"));
         ComboBox::from_id_salt("theme").width(220.0).selected_text(&now.name).show_ui(ui, |ui| {
             for (i, p) in all().iter().enumerate() {
                 if i == 0 {
-                    ui.weak("Built-in");
+                    ui.weak(tr!("Built-in"));
                 } else if i == BUILTIN.len() {
-                    ui.weak("Your themes");
+                    ui.weak(tr!("Your themes"));
                 }
                 if ui.selectable_label(p.name == now.name, &p.name).clicked() {
                     CURRENT.set(p);
@@ -222,10 +233,10 @@ fn choose(ui: &mut Ui, now: &Named, preset: Option<&Named>) {
             }
         });
         if let Some(p) = preset.filter(|p| p.theme() != now.theme()) {
-            ui.weak("edited")
-                .on_hover_text("The colors were changed: save them as a preset to keep them under a name");
-            let hint = format!("Back to the colors of \"{}\"", p.name);
-            if ui.button("Undo changes").on_hover_text(hint).clicked() {
+            ui.weak(tr!("theme colors changed" => "edited"))
+                .on_hover_text(tr!("The colors were changed: save them as a preset to keep them under a name"));
+            let hint = tr!("Back to the colors of \"{presetName}\"", presetName = p.name);
+            if ui.button(tr!("Undo changes")).on_hover_text(hint).clicked() {
                 CURRENT.set(p);
             }
         }
@@ -236,7 +247,7 @@ fn looks(ui: &mut Ui, now: &Named) {
     let t = now.theme();
     let mut new = t;
     ui.horizontal(|ui| {
-        label(ui, "Controls");
+        label(ui, tr!("Controls"));
         let name = |light| if light { "Light" } else { "Dark" };
         ComboBox::from_id_salt("scheme").width(80.0).selected_text(name(t.light)).show_ui(ui, |ui| {
             for light in [false, true] {
@@ -244,10 +255,10 @@ fn looks(ui: &mut Ui, now: &Named) {
             }
         });
         ui.add_space(12.0);
-        label(ui, "Text size");
+        label(ui, tr!("Text size"));
         let name = |n: f32| {
             if n == theme::DEFAULT.font_size {
-                format!("{n} px (default)")
+                tr!("{n} px (default)", n)
             } else {
                 format!("{n} px")
             }

@@ -3,6 +3,7 @@
 
 use egui::{self, Align, Align2, Color32, Id, Layout, RichText, Stroke, vec2};
 use mcs_logic::runner::{Ask, AskFrom};
+use mcs_ui::tr;
 
 use mcs_ui::theme;
 
@@ -47,9 +48,15 @@ fn one(ui: &mut egui::Ui, a: &Ask) -> Option<(u64, bool)> {
             ui.label(RichText::new(what).font(theme::semibold(15.0)).color(Color32::from_gray(0xf0)));
             ui.add_space(4.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let dont = egui::Button::new(format!("Don't send ({})", a.seconds_left)).min_size(vec2(118.0, 0.0));
+                let dont = egui::Button::new(tr!("Don't send ({left})", left = a.seconds_left)).min_size(vec2(118.0, 0.0));
                 let dont = ui.add(dont).clicked();
-                let send = ui.add(theme::colored("Send", t.accent_dim, t.accent)).clicked();
+                let send = ui
+                    .add(theme::colored(
+                        tr!("logic function question: send the command to the vehicle" => "Send"),
+                        t.accent_dim,
+                        t.accent,
+                    ))
+                    .clicked();
                 (dont || send).then_some((a.id, send))
             })
             .inner

@@ -40,6 +40,7 @@ pub mod radio;
 mod radio_cal;
 mod sensor_ids;
 
+use mcs_ui::tr;
 use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -194,7 +195,7 @@ fn write_all(params: &Params, writes: &[(String, f64)], of: u64, all: bool, each
 /// [`write_all`] up to the first that fails, asking first while armed.
 fn write_in_turn(cx: &Cx<'_>, writes: Vec<(String, f64)>) {
     let of = cx.p.list.generation;
-    let set: Vec<_> = writes.iter().map(|(n, v)| format!("{n} to {v}")).collect();
+    let set: Vec<_> = writes.iter().map(|(n, v)| tr!("{min} to {max}", min = n, max = v)).collect();
     let write = move |params: &Params| _ = write_all(params, &writes, of, false, |_| {});
     if cx.p.armed() {
         let text = format!("Set {}?\n\nThe vehicle is ARMED.", set.join(" and "));

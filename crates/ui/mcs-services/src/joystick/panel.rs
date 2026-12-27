@@ -3,6 +3,7 @@
 //! button row a device's button and its job; then what the vehicle says about it, and On / Off.
 //! While on, the setup can't be edited (a change would turn it off).
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, ComboBox, Id, Rect, RichText, Sense, Stroke, Ui, vec2};
@@ -99,13 +100,13 @@ fn held_buttons(pads: &Readings) -> Vec<Key> {
 }
 
 fn axis_name(d: Option<&PadInfo>, i: usize) -> String {
-    d.and_then(|d| d.axes.get(i)).map_or_else(|| format!("Axis {}", i + 1), |a| a.name.clone())
+    d.and_then(|d| d.axes.get(i)).map_or_else(|| tr!("Axis {n}", n = i + 1), |a| a.name.clone())
 }
 
 fn button_name(d: Option<&PadInfo>, i: u16) -> String {
     d.and_then(|d| d.buttons.get(usize::from(i)))
         .cloned()
-        .unwrap_or_else(|| format!("Button {}", i + 1))
+        .unwrap_or_else(|| tr!("Button {n}", n = i + 1))
 }
 
 /// A live value: a stick from the middle, a lever from its idle end.
@@ -169,7 +170,7 @@ fn sent(out: Option<Output>, target: AxisTarget) -> String {
 
 fn target_name(t: AxisTarget) -> String {
     match t {
-        AxisTarget::Channel { channel } => format!("Channel {channel}"),
+        AxisTarget::Channel { channel } => tr!("Channel {channel}", channel),
         AxisTarget::Manual { axis } => manual_label(axis).into(),
     }
 }
@@ -223,7 +224,7 @@ impl Rows<'_> {
                     &if info.is_some() {
                         self.name(&id)
                     } else {
-                        format!("{} (not plugged in)", self.name(&id))
+                        tr!("{name} (not plugged in)", name = self.name(&id))
                     },
                 );
                 let used = c.axes.iter().filter(|a| a.device == id).map(|a| usize::from(a.input) + 1).max();
@@ -243,9 +244,9 @@ impl Rows<'_> {
         match a {
             None => "Nothing".into(),
             Some(ButtonAction::JoystickOff) => "Joystick off".into(),
-            Some(ButtonAction::VehicleButton { index }) => format!("Vehicle button {index} (BTN{index}_FUNCTION)"),
+            Some(ButtonAction::VehicleButton { index }) => tr!("Vehicle button {n} (BTN{n}_FUNCTION)", n = index),
             Some(ButtonAction::Bank { item }) => match fixed_mode(item) {
-                Some(m) => format!("Mode {m}"),
+                Some(m) => tr!("a button that sets this flight mode" => "Mode {savedModeName}", savedModeName = m),
                 None => {
                     let label = self.items.iter().find(|i| i.0 == *item).map(|i| i.1.clone());
                     label.unwrap_or_else(|| "Deleted button".into())
@@ -318,10 +319,7 @@ impl Panel {
                 ui.set_max_width(width);
                 muted(
                     ui,
-                    "Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, \
-                     read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. \
-                     Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \
-                     \"Click, then hold\" = hold it.",
+                    tr!("Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \"Click, then hold\" = hold it."),
                 );
             });
         });
@@ -333,10 +331,10 @@ impl Panel {
         let on = view.active.is_some();
         let blocked = view.snapshot.as_ref().and_then(|s| s.blocked.as_deref());
         ui.horizontal_wrapped(|ui| {
-            heading(ui, t, "Setup for", "");
+            heading(ui, t, tr!("Setup for"), "");
             if of_vehicle {
                 ui.label(RichText::new(preset_label(preset)).font(theme::bold(t.font_size)))
-                    .on_hover_text("The connected vehicle's kind");
+                    .on_hover_text(tr!("The connected vehicle's kind"));
             } else {
                 let kinds = PRESETS.map(|p| (p, preset_label(p)));
                 if let Some(p) = choose(ui, "kind", 110.0, &preset, &kinds) {
@@ -351,8 +349,8 @@ impl Panel {
             let size = vec2(190.0, 26.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if on {
-                    let b = theme::colored("Joystick ON · Turn off", t.danger_dim, t.danger);
-                    let r = ui.add_sized(size, b).on_hover_text("Hand the sticks back to the RC radio (never asks)");
+                    let b = theme::colored(tr!("Joystick ON · Turn off"), t.danger_dim, t.danger);
+                    let r = ui.add_sized(size, b).on_hover_text(tr!("Hand the sticks back to the RC radio (never asks)"));
                     if r.clicked() {
                         js.turn_off();
                     }
@@ -377,7 +375,10 @@ impl Panel {
         self.status(ui, t, v.is_some(), view, blocked);
         let plugged: Vec<&str> = view.devices.iter().map(|d| d.name.as_str()).collect();
         let plugged = if plugged.is_empty() { "none".into() } else { plugged.join(", ") };
-        muted(ui, &format!("Devices plugged in: {plugged}. Each axis and button below can use any of them."));
+        muted(
+            ui,
+            &tr!("Devices plugged in: {plugged}. Each axis and button below can use any of them.", plugged),
+        );
         if v.is_none() {
             return;
         }
@@ -396,10 +397,13 @@ impl Panel {
 
     fn status(&self, ui: &mut Ui, t: Theme, vehicle: bool, view: &View, blocked: Option<&str>) {
         let text = match (view.active, blocked) {
-            (Some(id), _) => format!("Driving vehicle {id}. It turns off by itself if any of its devices, the link or the vehicle goes."),
+            (Some(id), _) => tr!(
+                "Driving vehicle {active}. It turns off by itself if any of its devices, the link or the vehicle goes.",
+                active = id
+            ),
             _ if !vehicle => "Off. Connect a vehicle of this kind to drive it.".into(),
             _ if view.starting => "Off. Reading the vehicle's parameters to turn it on…".into(),
-            (_, Some(why)) => format!("Off: {why}."),
+            (_, Some(why)) => tr!("Off: {blocked}.", blocked = why),
             _ => "Off. Ready.".into(),
         };
         let on = view.active.is_some();
@@ -459,7 +463,13 @@ impl Panel {
                     border: rows.t.border,
                     size: vec2(180.0, 24.0),
                 };
-                reset = b.ui(ui, &format!("Back to MCS's {} setup for the devices plugged in", preset_label(preset)));
+                reset = b.ui(
+                    ui,
+                    &tr!(
+                        "Back to MCS's {presetLabel} setup for the devices plugged in",
+                        presetLabel = preset_label(preset)
+                    ),
+                );
             });
         });
         self.buttons(ui, &rows, &mut c);
@@ -508,18 +518,23 @@ impl Panel {
         let out = rows.view.snapshot.as_ref().and_then(|s| s.output);
         let mut remove = None;
         egui::Grid::new("joystick axes").num_columns(9).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
-            heading(ui, t, "Device and axis", "");
-            heading(ui, t, "Live", "");
-            heading(ui, t, "Drives", "");
+            heading(ui, t, tr!("Device and axis"), "");
+            heading(ui, t, tr!("live value" => "Live"), "");
+            heading(ui, t, tr!("what a joystick axis drives" => "Drives"), "");
             heading(
                 ui,
                 t,
-                "Lever",
-                "Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim.",
+                tr!("a joystick axis that rests at one end" => "Lever"),
+                tr!("Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim."),
             );
-            heading(ui, t, "Reverse", "Stick: the other way. Lever: its idle end is the other one.");
-            heading(ui, t, "Expo", "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges");
-            heading(ui, t, "Deadzone %", "Percent of the travel near rest that counts as rest");
+            heading(ui, t, tr!("Reverse"), tr!("Stick: the other way. Lever: its idle end is the other one."));
+            heading(
+                ui,
+                t,
+                tr!("Expo"),
+                tr!("-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"),
+            );
+            heading(ui, t, tr!("Deadzone %"), tr!("Percent of the travel near rest that counts as rest"));
             let (title, hint) = match (on, rc) {
                 (true, true) => ("Sent", "PWM sent (vehicle's RCn_MIN / TRIM / MAX)"),
                 (true, false) => ("Sent", "Value sent"),
@@ -573,7 +588,7 @@ impl Panel {
                             None => ("range not read".into(), t.warn),
                         };
                         ui.label(RichText::new(text).color(color).small())
-                            .on_hover_text("The vehicle's RCn_MIN / TRIM / MAX");
+                            .on_hover_text(tr!("The vehicle's RCn_MIN / TRIM / MAX"));
                     }
                 });
                 ui.add_enabled_ui(rows.editable, |ui| ui.checkbox(&mut b.lever, ""));
@@ -586,7 +601,7 @@ impl Panel {
                         }
                     })
                     .response
-                    .on_hover_text(format!("{min} to {max}"));
+                    .on_hover_text(tr!("{min} to {max}", min, max));
                 }
                 ui.label(sent(out, b.target));
                 if cross(ui, rows.editable, "Remove this axis") {
@@ -613,7 +628,7 @@ impl Panel {
         } else {
             "Plug a device in to see its axes"
         };
-        let b = ui.add_enabled(rows.editable && free.is_some(), egui::Button::new("+ Add axis"));
+        let b = ui.add_enabled(rows.editable && free.is_some(), egui::Button::new(tr!("+ Add axis")));
         let clicked = b.on_hover_text(hint).on_disabled_hover_text(hint).clicked();
         let Some((d, input, lever)) = free.filter(|_| clicked) else { return };
         let all = targets(c.output);
@@ -637,9 +652,9 @@ impl Panel {
         let t = rows.t;
         let mut change: Option<(usize, Option<ButtonAction>)> = None;
         egui::Grid::new("joystick buttons").num_columns(4).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
-            heading(ui, t, "Device and button", "");
+            heading(ui, t, tr!("Device and button"), "");
             ui.label("");
-            heading(ui, t, "Does (while the joystick is on)", "");
+            heading(ui, t, tr!("Does (while the joystick is on)"), "");
             ui.end_row();
             for (i, b) in c.buttons.iter().enumerate() {
                 let key = (b.device.clone(), b.button);
@@ -672,13 +687,13 @@ impl Panel {
         } else {
             "Plug a device with buttons in"
         };
-        let b = ui.add_enabled(rows.editable && self.adding.is_none() && free, egui::Button::new("+ Add button"));
+        let b = ui.add_enabled(rows.editable && self.adding.is_none() && free, egui::Button::new(tr!("+ Add button")));
         if b.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
             self.adding = Some(Adding::default());
         }
         let held: Vec<String> = rows.held.iter().map(|k| rows.button(k)).collect();
         let held = if held.is_empty() { "none".into() } else { held.join(", ") };
-        muted(ui, &format!("Held now: {held}"));
+        muted(ui, &tr!("Held now: {heldNow}", heldNow = held));
     }
 
     /// The row "+ Add button" opens: the button pressed next on any device, else one picked, and
@@ -712,10 +727,10 @@ impl Panel {
                 }
             }
         });
-        r.on_hover_text("Press a button on any device to pick it");
+        r.on_hover_text(tr!("Press a button on any device to pick it"));
         led(ui, rows.t, rows.held.contains(&key));
         let (r, job) = rows.pick_job(ui, "new job", None);
-        r.on_hover_text("Give the button a job (press a button on a device to pick it first)");
+        r.on_hover_text(tr!("Give the button a job (press a button on a device to pick it first)"));
         let cancel = cross(ui, true, "Don't add a button");
         ui.end_row();
         if let Some(Some(action)) = job {

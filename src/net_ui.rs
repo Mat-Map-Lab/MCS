@@ -3,6 +3,7 @@
 //! download. `mcs-net` owns all of it, with the administrator's policy over the user's choice;
 //! vehicle links never depend on it.
 
+use mcs_ui::tr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -109,7 +110,7 @@ pub fn change(ctx: &Context, work: impl FnOnce() -> Result<(), String> + Send + 
 /// was chosen.
 pub fn state_choice(ui: &mut Ui) -> bool {
     let Some(s) = status() else {
-        note(ui, "Network status not known yet.");
+        note(ui, tr!("Network status not known yet."));
         return false;
     };
     let mut chosen = false;
@@ -124,7 +125,7 @@ pub fn state_choice(ui: &mut Ui) -> bool {
     if s.locked {
         note(ui, "🔒 Set by your organization's policy.");
     }
-    note(ui, "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected.");
+    note(ui, tr!("Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."));
     chosen
 }
 
@@ -146,7 +147,7 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
     let mut hint = if down {
         "Requests are failing: the network seems down.".to_string()
     } else {
-        format!("Network: {label}.")
+        tr!("Network: {label}.", label)
     };
     hint += if s.locked {
         " Set by your organization's policy."
@@ -166,7 +167,7 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
             ui.close();
         }
         ui.separator();
-        if ui.button("Online services…").clicked() {
+        if ui.button(tr!("Online services…")).clicked() {
             open = true;
             ui.close();
         }
@@ -197,12 +198,12 @@ pub fn ask(ctx: &Context) {
         ui.set_width(420.0);
         let (question, why) = if metered {
             (
-                format!("The connection is metered. Download from {label} on it?"),
+                tr!("The connection is metered. Download from {label} on it?", label),
                 "Large downloads (simulators, firmware, radar loops) ask first on a metered connection.",
             )
         } else {
             (
-                format!("MCS wants to download from {label}."),
+                tr!("MCS wants to download from {label}.", label),
                 "Its setting is Ask first (SETTINGS > Online services).",
             )
         };
@@ -211,14 +212,14 @@ pub fn ask(ctx: &Context) {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             let mut answer = None;
-            if !metered && ui.button("Allow").on_hover_text("Turn it On: not asked again").clicked() {
+            if !metered && ui.button(tr!("Allow")).on_hover_text(tr!("Turn it On: not asked again")).clicked() {
                 answer = Some(AskAnswer::Allow);
             }
             let once = if metered { "Download" } else { "Just this once" };
-            if ui.button(once).on_hover_text("Allowed until MCS closes").clicked() {
+            if ui.button(once).on_hover_text(tr!("Allowed until MCS closes")).clicked() {
                 answer = Some(AskAnswer::JustThisOnce);
             }
-            if ui.button("Not now").on_hover_text("Not asked again until MCS closes").clicked() {
+            if ui.button(tr!("Not now")).on_hover_text(tr!("Not asked again until MCS closes")).clicked() {
                 answer = Some(AskAnswer::NotNow);
             }
             answer

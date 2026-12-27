@@ -1,6 +1,7 @@
 //! The right-click menu of a map that edits the mission. What it adds never changes the
 //! Mission panel's tab.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 
 use eframe::egui::{self, Response, Ui};
@@ -127,7 +128,7 @@ impl MissionLayer {
             }
             Some(Drawing::Runway(_)) | None => {}
         }
-        heading(ui, "Mission");
+        heading(ui, tr!("Mission"));
         if item(ui, "Add waypoint here") {
             plan.add_waypoint(at.0, at.1, true);
         }
@@ -137,7 +138,7 @@ impl MissionLayer {
         if item(ui, "Set home here") {
             plan.set_home(at.0, at.1, None, None);
         }
-        heading(ui, "Geofence");
+        heading(ui, tr!("Geofence"));
         let fence = [
             ("Start inclusion polygon here", Tool::PolyIn),
             ("Start exclusion polygon here", Tool::PolyOut),
@@ -153,7 +154,7 @@ impl MissionLayer {
                 Self::click_fence(plan, at, tool);
             }
         }
-        heading(ui, "Rally points and surveys");
+        heading(ui, tr!("Rally points and surveys"));
         if item(ui, "Add rally point here") {
             plan.add_rally(at.0, at.1);
         }
@@ -181,7 +182,7 @@ impl MissionLayer {
         let command = it.item.command;
         match k {
             MissionKind::Mission => {
-                heading(ui, &format!("Waypoint {}", row + 1));
+                heading(ui, &tr!("Waypoint {n}", n = row + 1));
                 if !is_made(&it) {
                     lock(ui, plan, a, uid, LockAttr::Pos, "Lock position");
                     if has_altitude(&it.item) {
@@ -192,15 +193,15 @@ impl MissionLayer {
                     }
                     ui.separator();
                 }
-                if ui.button(format!("Delete item {}", row + 1)).clicked() {
+                if ui.button(tr!("Delete item {itemNumber}", itemNumber = row + 1)).clicked() {
                     plan.delete(k, &one);
                 }
             }
             MissionKind::Fence if is_vertex(command) => {
-                if ui.button("Delete this corner").clicked() {
+                if ui.button(tr!("Delete this corner")).clicked() {
                     plan.delete(k, &one);
                 }
-                if ui.button("Delete polygon").clicked()
+                if ui.button(tr!("Delete polygon")).clicked()
                     && let Some(p) = it.poly
                 {
                     let all = plan.polygon_uids(p);
@@ -214,12 +215,12 @@ impl MissionLayer {
                 if ui.button(text).clicked() {
                     plan.set_fence_type(uid, to, None);
                 }
-                if ui.button("Add corners to this polygon").clicked() {
+                if ui.button(tr!("Add corners to this polygon")).clicked() {
                     it.poly.iter().for_each(|p| plan.draw(Drawing::Fence(*p)));
                 }
             }
             MissionKind::Fence if is_circle(command) => {
-                if ui.button("Delete circle").clicked() {
+                if ui.button(tr!("Delete circle")).clicked() {
                     plan.delete(k, &one);
                 }
                 let (text, to) = if is_inclusion(command) {
@@ -232,12 +233,12 @@ impl MissionLayer {
                 }
             }
             MissionKind::Fence => {
-                if ui.button("Delete return point").clicked() {
+                if ui.button(tr!("Delete return point")).clicked() {
                     plan.delete(k, &one);
                 }
             }
             MissionKind::Rally => {
-                if ui.button(format!("Delete rally point R{}", row + 1)).clicked() {
+                if ui.button(tr!("Delete rally point R{itemNumber}", itemNumber = row + 1)).clicked() {
                     plan.delete(k, &one);
                 }
             }
@@ -301,7 +302,7 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
 }
 
 fn reverse(ui: &mut Ui, plan: &mut Plan, id: u32) {
-    if plan.runway_of(id).is_some() && ui.button("Reverse landing direction").on_hover_text(REVERSE).clicked() {
+    if plan.runway_of(id).is_some() && ui.button(tr!("Reverse landing direction")).on_hover_text(REVERSE).clicked() {
         plan.reverse_runway(id);
     }
 }
@@ -325,14 +326,14 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
     }
     if let Element::Survey(id) = e
         && ui
-            .button("Decompose")
+            .button(tr!("button: turn a survey into plain rows" => "Decompose"))
             .on_hover_text("Turn it into plain waypoints; the survey is gone")
             .clicked()
     {
         plan.decompose_survey(id);
         ui.close();
     }
-    if ui.button("Delete").clicked() {
+    if ui.button(tr!("Delete")).clicked() {
         plan.remove_element(e);
         ui.close();
     }

@@ -3,6 +3,7 @@
 
 use egui::containers::menu::{MenuButton, MenuConfig};
 use egui::{PopupCloseBehavior, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use mcs_ui::tr;
 
 use super::{button, link::Link, model::named};
 use crate::{Env, Page, open_page, widgets};
@@ -35,7 +36,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         let (controls, rules, state) = (link.controls(), link.rules(), link.state());
         if controls.is_empty() {
-            widgets::small(ui, "No buttons or switches yet.");
+            widgets::small(ui, tr!("No buttons or switches yet."));
         }
         let here: Vec<_> = controls.iter().filter(|c| shown(&c.id)).collect();
         let lights = || rules.iter().filter(|r| r.enabled && shown(&r.id));

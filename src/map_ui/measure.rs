@@ -2,6 +2,7 @@
 //! and the total. A click adds a point; double-click or Enter ends it, Esc removes it.
 
 use eframe::egui::{self, Color32, Painter, Pos2, Shape, Stroke, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 
 use super::geo;
@@ -152,7 +153,7 @@ impl Measure {
             && let Some(end) = place(b)
         {
             let text = if points.len() > 2 {
-                format!("Total {}", distance_text(total, &u))
+                tr!("measured distance: the whole line" => "Total {distance}", distance = distance_text(total, &u))
             } else {
                 leg(a, b)
             };

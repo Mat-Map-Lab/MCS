@@ -4,6 +4,7 @@
 //! order, by angle from the nose or by roll / pitch factor. A frame not listed (V-tail, single,
 //! coax, heli, scripted) gets no diagram: the page still tests by letter.
 
+use mcs_ui::tr;
 pub type Get<'a> = &'a dyn Fn(&str) -> Option<f64>;
 
 /// Which way the propeller turns, seen from above.
@@ -146,7 +147,7 @@ pub fn class_name(class: f64) -> String {
         "Dynamic Scripting Matrix",
     ];
     let i = (class >= 0.0 && class.fract() == 0.0).then_some(class as usize);
-    i.and_then(|i| NAMES.get(i)).map_or_else(|| format!("class {class}"), |n| (*n).into())
+    i.and_then(|i| NAMES.get(i)).map_or_else(|| tr!("class {cls}", cls = class), |n| (*n).into())
 }
 
 /// Test order number → letter (1 = A).

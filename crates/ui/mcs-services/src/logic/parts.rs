@@ -5,6 +5,7 @@ use egui::{self, Color32, FontId, Rect, Response, RichText, Stroke, TextEdit, Ui
 use mcs_logic::catalog::{self, ActionDef, ActionGroup, ParamDef, ParamType};
 use mcs_logic::model::{Action, ActionKind, ControlType, LogicControl, LogicRule, Scalar, When};
 use mcs_logic::runner::LogicState;
+use mcs_ui::tr;
 use mcs_vehicle::vehicle::VehicleState;
 
 use super::common;
@@ -239,7 +240,7 @@ fn ending(ui: &mut Ui, a: &mut Action, def: &ActionDef, rule: Option<bool>) -> b
     push_right(ui, width);
     if rule.is_some() {
         if def.while_active {
-            small(ui, "while active");
+            small(ui, tr!("while active"));
         } else {
             let options = [(When::Start, "when it becomes active"), (When::End, "when it stops")];
             select(ui, "when", &mut a.when, &options);
@@ -348,7 +349,7 @@ fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
         ParamType::Switch => {
             let switches: Vec<_> = around.controls.iter().filter(|c| c.kind == ControlType::Switch).collect();
             if switches.is_empty() {
-                small(ui, "Add a switch first (SETTINGS › Buttons & Switches)");
+                small(ui, tr!("Add a switch first (SETTINGS › Buttons & Switches)"));
                 return;
             }
             let shown = switches.iter().find(|c| c.id == text).map_or("Choose a switch…", |c| named(&c.name));
@@ -410,7 +411,7 @@ pub fn item(ui: &mut Ui, on: bool, name: &str, off: bool, mark: impl FnOnce(&mut
         mark(ui);
         if off {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                small(ui, "off");
+                small(ui, tr!("a logic switch's state" => "off"));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     let name = RichText::new(named(name)).color(t.text_muted).strikethrough();
                     ui.add(egui::Label::new(name).truncate().selectable(false));

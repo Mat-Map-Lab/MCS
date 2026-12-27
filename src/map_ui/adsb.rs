@@ -1,6 +1,7 @@
 //! ADS-B traffic on the Flight Maps (src/panels/map/adsb.ts, adsbOverlay.ts): the user's choices
 //! (SETTINGS > ADS-B traffic), which aircraft they let through, and how those are drawn. In SI.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -276,7 +277,7 @@ fn details(s: &Shown<'_>, u: &Units) -> String {
         format!("Alt: {}", or(alt)),
         format!("Speed: {}", or(a.speed.map(|v| u.format(Quantity::Speed, v, 0)))),
         format!("VSpeed: {}", or(a.vspeed.map(|v| u.format(Quantity::Vspeed, v, 1)))),
-        format!("Heading: {}", or(a.heading.map(|v| format!("{v:.0}°")))),
+        tr!("Heading: {heading}", heading = or(a.heading.map(|v| format!("{v:.0}°")))),
     ];
     rows.extend(s.dist.map(|m| format!("Distance: {}", u.format(Quantity::Dist, m, 0))));
     rows.extend(s.rel_alt.map(|m| {
