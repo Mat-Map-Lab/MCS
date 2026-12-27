@@ -156,7 +156,7 @@ impl Mover {
     /// Zoomed so that this point (world coordinates, m AMSL) stays where it is on the screen.
     pub fn zoom_about(&mut self, o: &Orbit, levels: f64, at: ([f64; 2], f64)) {
         self.zoom(o, levels);
-        self.about = Some(at).filter(|_| self.glide.is_none());
+        self.about = self.glide.is_none().then_some(at);
     }
 
     /// Whether a zoom about another point is over, and `land` is due.
