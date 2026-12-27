@@ -130,7 +130,7 @@ Right-click the map for everything you can add there. Right-click a leg to lock 
 
 - Click a marker or row. Ctrl+click adds or removes one; Shift+click takes a range; Ctrl+A takes all.
 - Click a leg to select the waypoints at both ends.
-- Use the **Box** or **Lasso** tool to select by area. Hold Ctrl to add to the selection. On the 2D map,
+- Use the **Box** or **Lasso** tool to select by area. Hold Ctrl to add to the selection.
   Shift+drag draws a box without picking the tool.
 
 Drag one of the selected markers to move them all.

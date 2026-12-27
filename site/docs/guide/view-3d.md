@@ -16,9 +16,9 @@ remembers your choice.
 
 | To do this             | Do this                   |
 | ---------------------- | ------------------------- |
-| Turn and tilt          | Drag                      |
-| Move                   | Right-drag, or Shift-drag |
-| Zoom                   | Mouse wheel               |
+| Move                   | Drag                      |
+| Turn and tilt          | Right-drag                |
+| Zoom in on a place     | Mouse wheel, over it      |
 | Turn around a point    | Double-click it           |
 | Go back to the vehicle | Press the Home key        |
 | See the whole mission  | Press **Fit**             |

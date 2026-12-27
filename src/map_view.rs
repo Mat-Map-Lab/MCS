@@ -1255,7 +1255,8 @@ impl MapView {
         w.vehicles.get(&self.following(w)?)?.motion.shown(now)
     }
 
-    /// Drag: turn. Right-drag or Shift-drag: move over the ground. Wheel: nearer, further.
+    /// Drag: move over the ground, as in 2D. Right-drag: turn. Wheel: nearer to what is
+    /// under the mouse, or further; with the vehicle, to it.
     fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
         self.renew_look(w, ui.ctx());
         self.renew_relief(w, ui);
@@ -1322,7 +1323,7 @@ impl MapView {
         let selected = w.selected;
         let drawn = self.drawn(w);
         let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
-        let turning = response.dragged_by(PointerButton::Primary) && !ui.input(|i| i.modifiers.shift);
+        let turning = response.dragged_by(PointerButton::Secondary);
         if orbits && response.dragged() && !editing {
             map_ui::edge_wrap::on(response);
             let d = response.drag_delta();
@@ -1340,7 +1341,21 @@ impl MapView {
         if orbits && response.hovered() {
             let levels = zoom_levels(ui);
             if levels != 0.0 {
-                self.mover.zoom(&t.orbit, levels);
+                /// So many times as far as the point turned around, at most: near the horizon a
+                /// little zoom would go a long way.
+                const FURTHEST: f64 = 4.0;
+                let heights = &t.heights;
+                let at = response.hover_pos().zip(self.frame).filter(|_| followed.is_none()).and_then(|(p, f)| {
+                    let d = (p - rect.center()) * ppp as f32;
+                    let px = [f64::from(d.x), f64::from(d.y)];
+                    let away = f.ground_away(px, |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
+                    Some(f.point_at(px, away.min(t.orbit.dist * FURTHEST)))
+                });
+                match at {
+                    Some(at) => self.mover.zoom_about(&t.orbit, levels, at),
+                    // The vehicle, or the sky.
+                    None => self.mover.zoom(&t.orbit, levels),
+                }
             }
             back |= self.keys_3d(ui, &t.orbit);
         }
@@ -1359,6 +1374,17 @@ impl MapView {
         let (frame, mut more) = t.lay_out(&mut w.cache, &self.look.layers, self.size_px, alt, data_dir::radius_3d(), dt);
         more |= moving;
         self.frame = Some(frame);
+        if self.mover.landing() {
+            let heights = &t.heights;
+            let away = frame.ground_away([0.0; 2], |w| f64::from(heights.ground(w).unwrap_or(0.0)));
+            let middle = away.map(|s| (frame.point_at([0.0; 2], s), s));
+            // Lifted over the ground, the eye isn't where the orbit has it.
+            let lifted = frame.eye[2] > t.orbit.eye()[2] + 0.01;
+            // While the ground there isn't known yet it waits.
+            if middle.is_none_or(|((at, _), _)| heights.ground(at).is_some()) {
+                more |= self.mover.land(&mut t.orbit, middle.map(|((at, alt), s)| (at, alt, s)), lifted);
+            }
+        }
 
         let screen = project_3d(frame, rect, ppp);
         let space = Space {
