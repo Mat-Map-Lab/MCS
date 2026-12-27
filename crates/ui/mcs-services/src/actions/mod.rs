@@ -65,7 +65,7 @@ impl Actions {
         };
         let kept = ALT_FRAME.at(copy);
         let mut frame = kept.get();
-        self.0.ui(ui, area, &grid::for_tab(v.vehicle_class), &view, &mut frame);
+        self.0.ui(ui, area, &grid::for_tab(v.vehicle_class, copy), &view, &mut frame);
         kept.set(&frame);
     }
 }

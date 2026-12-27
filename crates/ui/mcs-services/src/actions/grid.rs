@@ -372,10 +372,39 @@ impl Default for Settings {
     }
 }
 
-/// The grid the tab shows for this type of vehicle.
-pub fn for_tab(class: VehicleClass) -> Grid {
+/// The preset a copy of the tab shows; empty: that of the vehicle's type.
+const SHOWN: Key<String> = Key::new("actions.shown", String::new);
+
+/// The preset chosen for this copy, while there is one.
+fn chosen(copy: &str, presets: &[Preset]) -> Option<String> {
+    let id = SHOWN.at(copy).get();
+    (id == MAIN || presets.iter().any(|p| p.id == id)).then_some(id)
+}
+
+/// Which grid this copy of the tab shows, in its menu.
+pub fn menu(ui: &mut egui::Ui, copy: &str) {
+    let s = Settings::load();
+    let now = chosen(copy, s.presets());
+    ui.menu_button("Buttons shown", |ui| {
+        let hint = "The preset made for the type of the vehicle selected";
+        let r = ui.radio(now.is_none(), "By vehicle type").on_hover_text(hint);
+        let mut picked = r.clicked().then_some("");
+        for id in std::iter::once(MAIN).chain(s.presets().iter().map(|p| p.id.as_str())) {
+            if ui.radio(now.as_deref() == Some(id), s.name(id)).clicked() {
+                picked = Some(id);
+            }
+        }
+        if let Some(id) = picked {
+            SHOWN.at(copy).set(&id.to_string());
+            ui.close();
+        }
+    });
+}
+
+/// The grid this copy of the tab shows for this type of vehicle.
+pub fn for_tab(class: VehicleClass, copy: &str) -> Grid {
     let mut p = PRESETS.get();
-    let id = p.preset_for(class).to_string();
+    let id = chosen(copy, &p.presets).unwrap_or_else(|| p.preset_for(class).to_string());
     match p.presets.iter().position(|p| p.id == id) {
         Some(i) => p.presets.swap_remove(i).grid,
         None => GRID.get(),
@@ -523,6 +552,18 @@ impl Settings {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_copy_keeps_to_the_preset_chosen_for_it() {
+        let mut s = Settings::default();
+        let id = s.add_preset(MAIN).unwrap();
+        let presets = s.presets();
+        assert_eq!(chosen("a", presets), None, "by the vehicle's type");
+        SHOWN.at("a").set(&id);
+        SHOWN.at("b").set(&MAIN.into());
+        SHOWN.at("c").set(&"deleted".into());
+        assert_eq!(["a", "b", "c"].map(|c| chosen(c, presets)), [Some(id), Some(MAIN.into()), None]);
+    }
 
     #[test]
     fn a_deleted_control_leaves_every_preset() {

@@ -300,6 +300,10 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             ui.separator();
             crate::hud::background::menu(ui, &pane.copy);
         }
+        if pane.panel == Panel::Actions {
+            ui.separator();
+            crate::actions::grid::menu(ui, &pane.copy);
+        }
         let kinds = MAPS.into_iter().filter(|p| p.is_in(platform::edition()));
         if MAPS.contains(&pane.panel) && kinds.clone().count() > 1 {
             ui.separator();
