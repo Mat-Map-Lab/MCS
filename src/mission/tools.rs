@@ -156,6 +156,9 @@ const FENCE: [Row; 5] = [
         "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0",
     ),
 ];
+/// Not a tool to pick: on a 3D map, which shows the vehicle's track while the plan is edited.
+const CLEAR: (Icon, &str, &str) = (icons::CLEAR, "Clear track", crate::map_ui::CLEAR_TRACK);
+
 const AREAS: [(Area, Icon, &str, &str); 2] = [
     (
         Area::Box,
@@ -382,11 +385,13 @@ impl MissionLayer {
     }
 
     /// The column, from `at` down; in more columns where the map isn't high enough. Its place, and
-    /// where there is room for the map's notes beside it.
-    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan) -> (Rect, egui::Pos2) {
+    /// where there is room for the map's notes beside it. `clear`: Clear track is there too, and is set
+    /// when it is clicked.
+    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan, clear: Option<&mut bool>) -> (Rect, egui::Pos2) {
         let picked = Tool::picked().filter(|_| self.area.is_none());
-        let groups = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len()];
-        let (spots, columns, high) = arrange(&groups, at.height());
+        let groups = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len(), 1];
+        let groups = if clear.is_some() { &groups[..] } else { &groups[..4] };
+        let (spots, columns, high) = arrange(groups, at.height());
         let wide = columns as f32 * (TOOL.x + PAD * 2.0);
         let back = Rect::from_min_size(at.min, vec2(wide, high));
         crate::map_ui::cover(ui, back, "tools cover");
@@ -417,10 +422,14 @@ impl MissionLayer {
                 }
             }
         }
-        for ((area, icon, name, hint), spot) in AREAS.iter().zip(spots.last().into_iter().flatten()) {
+        for ((area, icon, name, hint), spot) in AREAS.iter().zip(spots.get(3).into_iter().flatten()) {
             if tool_button(ui, place(*spot), icon, name, self.area == Some(*area), hint, None) {
                 self.pick_area(plan, *area);
             }
+        }
+        if let Some((clear, spot)) = clear.zip(spots.get(4).and_then(|g| g.first())) {
+            let (icon, name, hint) = CLEAR;
+            *clear = tool_button(ui, place(*spot), icon, name, false, hint, None);
         }
         // Beside the tools of the area being drawn, so that no tool moves.
         let top = |group: usize| spots.get(group).and_then(|g| g.first()).map_or(back.top(), |s| place(*s).top());
@@ -548,6 +557,7 @@ fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mcs_ui::draw::testing::Hand;
 
     #[test]
     fn tools_take_more_columns_on_a_low_map() {
@@ -562,5 +572,25 @@ mod tests {
             assert_eq!(all.len(), 15, "{height}: each has a place of its own");
         }
         assert_eq!([1000.0, 480.0].map(|h| arrange(&groups, h).1), [1, 2]);
+    }
+
+    #[test]
+    fn clear_track_is_a_tool_of_a_map_that_shows_the_track() {
+        let (mut layer, mut plan) = (MissionLayer::default(), Plan::default());
+        let room = Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 1000.0));
+        let mut hand = Hand::new(600.0, 1000.0);
+        hand.frame(vec![], &mut |ui| {
+            layer.toolbar(ui, room, &mut plan, None);
+        });
+        assert!(hand.shows("Lasso") && !hand.shows("Clear track"));
+        let mut cleared = 0;
+        let mut panel = |ui: &mut Ui| {
+            let mut clear = false;
+            layer.toolbar(ui, room, &mut plan, Some(&mut clear));
+            cleared += usize::from(clear);
+        };
+        hand.frame(vec![], &mut panel);
+        hand.click("Clear track", egui::PointerButton::Primary, &mut panel);
+        assert_eq!(cleared, 1);
     }
 }

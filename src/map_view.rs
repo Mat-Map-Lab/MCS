@@ -967,7 +967,7 @@ impl MapView {
     }
 
     /// The map's own menu (FLIGHT), or its items in the mission's.
-    fn menus(&mut self, w: &mut MapWorld, response: &egui::Response, plan: &mut Plan, space: &Space<'_>, cx: &MapCx<'_>) {
+    fn menus(&mut self, w: &mut MapWorld, response: &egui::Response, plan: &mut Plan, space: &Space<'_>, cx: &MapCx<'_>, in_3d: bool) {
         // (The Log Map has its own.)
         if self.log.is_some() || self.synthetic {
             return;
@@ -980,6 +980,11 @@ impl MapView {
         self.mission.menu(response, plan, cx.shown.of_plan, space, |ui, at| {
             over.map_items(ui, at);
             sim.menu_item(ui, at.0, at.1);
+            // The track is drawn there while the plan is edited too.
+            if in_3d && map_ui::controls::has_vehicles() && ui.button("Clear track").on_hover_text(map_ui::CLEAR_TRACK).clicked() {
+                w.clear_tracks();
+                ui.close();
+            }
         });
         if self.flight && self.over.flight_menu(response, cx, &w.targets, |ui, (lat, lon)| sim.menu_item(ui, lat, lon)) {
             w.clear_tracks();
@@ -1040,7 +1045,7 @@ impl MapView {
             ground: &ground,
             raised: None,
         };
-        self.menus(w, response, plan, &space, cx);
+        self.menus(w, response, plan, &space, cx, false);
         // The measuring tool first, then the vehicles, then the mission.
         let measuring = self.over.measure.input(ui, response, |p| seen.ground(p));
         let plugins = self.shows_plugins();
@@ -1283,7 +1288,7 @@ impl MapView {
                 ground: &ground,
                 raised: Some(&raised),
             };
-            self.menus(w, response, plan, &space, cx);
+            self.menus(w, response, plan, &space, cx, true);
             measuring = self.over.measure.input(ui, response, ground);
             editing = !measuring && self.mission.edit(ui, response, plan, &space);
             let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
@@ -1391,7 +1396,8 @@ impl MapView {
             instances.push((VehicleClass::Plane, vehicle_instance(&frame, &pose, Color32::TRANSPARENT, ppp)));
             rays.extend(drop(world(pose.lat, pose.lon), pose.alt));
         }
-        let tracks = self.flight && layers::TRAIL.shown(&hidden);
+        // Of the vehicles drawn, while the plan is edited too.
+        let tracked = |id: u8| drawn(id) && layers::TRAIL.shown(&hidden);
         for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
             let Some(pose) = v.motion.shown(now) else { continue };
             more |= v.motion.moving(now);
@@ -1414,11 +1420,10 @@ impl MapView {
                 let long = m_per_px(&frame, from) * 200.0 * ppp;
                 rays.push(Ray::new(from, [from[0] + s * long, from[1] + c * long, from[2]], 3.0 * ppp, color));
             };
-            if self.flight && layers::HEADING.shown(&hidden) {
+            if layers::HEADING.shown(&hidden) {
                 ray(pose.angles[2], vehicles::HEADING);
             }
-            if self.flight
-                && layers::BEARING.shown(&hidden)
+            if layers::BEARING.shown(&hidden)
                 && v.nav.is_some()
                 && let Some(to) = v.bearing.at(&pose, now)
             {
@@ -1432,9 +1437,9 @@ impl MapView {
         }
         for track in w
             .vehicles
-            .values_mut()
-            .map(|v| &mut v.track)
-            .filter(|_| tracks)
+            .iter_mut()
+            .filter(|(id, _)| tracked(**id))
+            .map(|(_, v)| &mut v.track)
             .chain(w.lines.iter_mut().filter(|_| live))
             .chain(&mut self.lines)
             .chain(self.mission.tracks_mut())
@@ -1445,7 +1450,7 @@ impl MapView {
             .lines
             .iter()
             .filter(|_| live)
-            .chain(w.vehicles.values().map(|v| &v.track).filter(|_| tracks))
+            .chain(w.vehicles.iter().filter(|(id, _)| tracked(**id)).map(|(_, v)| &v.track))
             .chain(&self.lines)
             .chain(self.mission.tracks())
             .chain(self.mission.blocked())
