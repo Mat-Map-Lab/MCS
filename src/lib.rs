@@ -353,6 +353,7 @@ impl App {
             }
         }
         theme::set_fonts(&cc.egui_ctx);
+        cc.egui_ctx.add_plugin(mcs_ui::bidi::Plugin::default());
         theme::apply_saved(&cc.egui_ctx);
         units::apply(&cc.egui_ctx);
         net_ui::start(&cc.egui_ctx);

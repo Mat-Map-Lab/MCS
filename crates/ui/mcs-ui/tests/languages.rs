@@ -67,7 +67,7 @@ fn shown_in_the_language_chosen() {
     i18n::set("de");
     assert_eq!((clear(), tr!("Clear"), tr!("No messages.")), ("Leeren", "Clear", "Keine Meldungen."));
     i18n::set("he");
-    assert_eq!(clear(), "ניקוי");
+    assert_eq!(mcs_ui::bidi::unmarked(clear()), "ניקוי");
     i18n::set("no such language");
     assert_eq!(clear(), "Clear");
 }

@@ -7,6 +7,7 @@
 #[cfg(target_arch = "wasm32")]
 extern crate mcs_web_std as std;
 
+pub mod bidi;
 pub mod button_color;
 pub mod confirm;
 pub mod confirm_styles;

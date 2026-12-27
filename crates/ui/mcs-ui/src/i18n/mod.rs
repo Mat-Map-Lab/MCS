@@ -95,6 +95,9 @@ impl Loaded {
         if let Err(e) = brotli_decompressor::Decompressor::new(language.packed, 4096).read_to_string(&mut texts) {
             log::error!("the translations into {}: {e}", language.code);
         }
+        if crate::bidi::is_rtl(language.code) {
+            texts = crate::bidi::mark(&texts);
+        }
         Self::new(language.code, texts)
     }
 
