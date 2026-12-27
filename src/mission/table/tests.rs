@@ -243,8 +243,8 @@ fn a_tangent_entry_is_ticked_and_shown_as_one_row() {
     p.set_command(Mission, uid, 18, None);
     let (mut h, mut draw) = (Hand::new(p), shown());
     h.idle(&mut draw);
-    assert!(h.shows("Entry tangent"));
-    let tick = |h: &Hand| Pos2::new(h.find("Entry tangent").x, h.find("LOITER_TURNS").y);
+    assert!(h.shows("Entry"));
+    let tick = |h: &Hand| Pos2::new(h.find("Entry").x, h.find("LOITER_TURNS").y);
     let at = tick(&h);
     h.click_at(at, &mut draw);
     h.idle(&mut draw);
@@ -291,7 +291,7 @@ fn the_wheel_may_leave_fewer_rows_before_a_survey() {
     assert!(p.rows()[n - 1].survey.is_some(), "it is last");
     let (mut h, mut draw) = (Hand::new(p), shown());
     h.idle(&mut draw);
-    let at = Pos2::new(h.find("Radius (m)").x, h.find("LOITER_TURNS").y);
+    let at = Pos2::new(h.find("Radius").x, h.find("LOITER_TURNS").y);
     h.click_at(at, &mut draw);
     for _ in 0..10 {
         h.wheel(at, true, Modifiers::NONE, &mut draw);
@@ -307,7 +307,7 @@ fn the_row_clicked_is_the_one_selected_after_a_value_typed_removes_a_row() {
     let (mut h, mut draw) = (Hand::new(entered()), shown());
     h.idle(&mut draw);
     let (number, uid) = (h.find("4"), h.plan.uid(3));
-    let at = Pos2::new(h.find("Radius (m)").x, h.find("LOITER_TURNS").y);
+    let at = Pos2::new(h.find("Radius").x, h.find("LOITER_TURNS").y);
     h.click_at(at, &mut draw);
     let all = Event::Key {
         key: egui::Key::A,
@@ -321,4 +321,12 @@ fn the_row_clicked_is_the_one_selected_after_a_value_typed_removes_a_row() {
     h.click_at(number, &mut draw);
     assert_eq!(h.plan.rows().len(), 4);
     assert_eq!(h.plan.selected(), &BTreeSet::from([uid]));
+}
+
+#[test]
+fn a_long_column_name_is_split_where_it_gets_narrowest() {
+    let two = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(head_lines("Accept radius (m)"), two("Accept", "radius (m)"));
+    assert_eq!(head_lines("Alt (m)"), two("Alt", "(m)"));
+    assert_eq!(head_lines("Command"), two("Command", ""));
 }

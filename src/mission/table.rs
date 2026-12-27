@@ -36,7 +36,8 @@ use crate::theme;
 use crate::units::{self, Quantity, Units, parse_number, trimmed};
 
 const ROW: f32 = 26.0;
-const HEAD: f32 = 26.0;
+/// Room for a name on two lines: long ones don't make a column wider than its values need.
+const HEAD: f32 = 36.0;
 const FONT: f32 = 12.0;
 /// Between the waypoints' half and the legs'.
 const GAP: f32 = 18.0;
@@ -1368,8 +1369,13 @@ impl Table {
             } else {
                 0.0
             };
-            let select = if *col == Col::Frame { self.text_width(ui, "Mixed") + 24.0 } else { 0.0 };
-            let mut need = self.text_width(ui, &cx.label(*col)) * 1.06 + 20.0 + lock + select;
+            let (first, second) = head_lines(&cx.label(*col));
+            let name = self.text_width(ui, &first).max(self.text_width(ui, &second));
+            let mut need = name * 1.06 + 14.0 + lock;
+            if *col == Col::Frame && cx.facts.frame.0 {
+                let shown = cx.facts.frame.1.map_or("Mixed".into(), frame_name);
+                need = need.max(self.text_width(ui, &shown) + 28.0);
+            }
             for line in &cx.facts.lines {
                 let more = if col.is_leg() { 12.0 } else { 0.0 };
                 let w = match cx.body(plan, line, *col) {
@@ -1624,6 +1630,15 @@ fn position_of(plan: &Plan, kind: MissionKind, key: Key) -> geo::LatLon {
             doc.row_of(uid).and_then(|i| doc.rows().get(i)).map_or((0.0, 0.0), |r| r.at())
         }
     }
+}
+
+/// A column's name on up to two lines, broken where the longer of them is shortest.
+fn head_lines(name: &str) -> (String, String) {
+    let len = |s: &str| s.chars().count();
+    name.match_indices(' ')
+        .filter_map(|(at, _)| name.get(..at).zip(name.get(at + 1..)))
+        .min_by_key(|(a, b)| len(a).max(len(b)))
+        .map_or((name.into(), String::new()), |(a, b)| (a.into(), b.into()))
 }
 
 fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
