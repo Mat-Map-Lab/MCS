@@ -7,8 +7,8 @@ description: "Use when writing or changing the website or its user guide (site/)
 
 VitePress in `site/`, with its own `package.json`. The website is the `site/` of the latest release
 (`.github/workflows/pages.yml`): a change on main shows there with the next one. So a guide change goes in with the
-feature it describes, and main's guide describes main's app. Don't merge steps that a known bug breaks. To correct
-the live guide sooner, the user runs that workflow with a branch made from the release's tag as `site_from`.
+feature it describes, and main's guide describes main's app. Don't merge steps that a known bug breaks.
+A correction of the live guide waits for a release too.
 
 ## A page
 - `site/docs/guide/<page>.md`, a `description` in its front matter, and a line in the sidebar

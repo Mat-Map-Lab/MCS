@@ -1,7 +1,7 @@
 # The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/ as it was in
 # the latest release, so the guide describes the MCS that people can download, not what main has since.
-# A change of site/ on main waits for the next release. To publish a correction sooner, run this workflow
-# by hand with a branch or tag in "site_from"; the next publish without one is the latest release's again.
+# A change of site/ on main waits for the next release. No other branch or tag can be chosen: its code would
+# run here with main's rights.
 #
 # With it, the web planner (/MCS/plan/) and web demo (/MCS/demo/) of one release: 0.10.0, the last of the
 # earlier app, until the repository variable WEB_RELEASE names another tag, or "latest" to follow the releases.
@@ -24,10 +24,6 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      site_from:
-        description: "Branch or tag to take the site from, for a correction. Empty: the latest release."
-        type: string
 
 permissions:
   contents: read
@@ -67,10 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SITE_FROM: ${{ inputs.site_from }}
         run: |
-          ref=$SITE_FROM
-          if [ -z "$ref" ]; then ref=refs/tags/$(gh release view --json tagName --jq .tagName); fi
+          ref=refs/tags/$(gh release view --json tagName --jq .tagName)
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "Site from: $ref" >> "$GITHUB_STEP_SUMMARY"
       # The site of that release (on a pull request: its own).
