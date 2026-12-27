@@ -12,7 +12,8 @@ use crate::platform::{self, Next, Worker};
 
 /// How often the Hub is looked at: what this adds to a message's way to the screen, at most.
 const EVERY: Duration = Duration::from_millis(if platform::DESKTOP { 5 } else { 20 });
-/// Without a new message, states are still passed on this often (a lost link shows by its age).
+/// Without a new message, states are still passed on this often (a lost link shows by its age), while
+/// there is a vehicle or a link.
 const AT_LEAST: Duration = Duration::from_millis(500);
 
 /// World coordinates, m AMSL, and the moment of the log playing, ms (live: not a number).
@@ -50,6 +51,8 @@ impl Telemetry {
 
 fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Send + 'static) -> impl FnMut() -> Next + Send + 'static {
     let mut last: Option<(u64, (u64, Option<u32>), Instant)> = None;
+    // Of the last state passed on.
+    let mut no_vehicles = false;
     let mut last_point: BTreeMap<u8, (f64, f64)> = BTreeMap::new();
     move || {
         let next = Next::At(Instant::now() + EVERY);
@@ -57,7 +60,8 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
         let run = |link| (link, hub.playback().map(|p| p.status().epoch));
         let before = hub.playback().map(|p| p.status().epoch);
         // Nothing new: not worth copying every vehicle's state for, some 200 times a second.
-        let unchanged = |&(version, run, at): &(u64, _, Instant)| run == (hub.link_id(), before) && version == hub.version() && at.elapsed() < AT_LEAST;
+        let resting = |at: Instant| at.elapsed() < AT_LEAST || (no_vehicles && !hub.is_connected());
+        let unchanged = |&(version, run, at): &(u64, _, Instant)| run == (hub.link_id(), before) && version == hub.version() && resting(at);
         if last.as_ref().is_some_and(unchanged) {
             return next;
         }
@@ -76,6 +80,7 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
             return next;
         }
         last = Some((snapshot.version, run, now));
+        no_vehicles = snapshot.vehicles.is_empty();
         if changed {
             last_point.clear();
         }
@@ -109,6 +114,8 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
 mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
+    use mcs_vehicle::link::LinkConfig;
+
     use super::*;
 
     #[test]
@@ -131,8 +138,15 @@ mod tests {
         look();
         assert_eq!(woken.load(Ordering::Relaxed), before + 1);
         assert_eq!(latest.lock().unwrap().as_ref().unwrap().snapshot.version, hub.version());
+        // Without a link or a vehicle no age goes on.
         std::thread::sleep(AT_LEAST);
         look();
-        assert_eq!(woken.load(Ordering::Relaxed), before + 2);
+        assert_eq!(woken.load(Ordering::Relaxed), before + 1);
+        hub.connect(LinkConfig::UdpIn { port: 0, local_only: true }).unwrap();
+        look();
+        let before = woken.load(Ordering::Relaxed);
+        std::thread::sleep(AT_LEAST);
+        look();
+        assert_eq!(woken.load(Ordering::Relaxed), before + 1);
     }
 }

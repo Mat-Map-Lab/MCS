@@ -179,7 +179,7 @@ impl Hud {
         let u = layout::unit(rect.size());
         let drawn = draw::draw(&ui.painter_at(rect), rect, u, &look, &scene);
         if moving {
-            ctx.request_repaint();
+            motion::draw_on(ctx);
         }
         // The clock, and what goes away after a while.
         ctx.request_repaint_after(Duration::from_secs(1));

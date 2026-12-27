@@ -445,7 +445,7 @@ impl Editor {
         }
         draw::draw(&ui.painter_at(hud), hud, u, &look, &scene);
         if moving {
-            ui.ctx().request_repaint();
+            mcs_pages::motion::draw_on(ui.ctx());
         }
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }
