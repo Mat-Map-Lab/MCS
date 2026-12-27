@@ -1,5 +1,6 @@
 //! REVIEW: a flight log from disk, in the log panels (src/logReview): its graph and fields, its
-//! parameters and messages, and the log played back as if live. One log for all of them; its map is
+//! parameters and messages, and the log played back as if live. One log and one moment for all of them,
+//! the rest is each panel's own; its map is
 //! the app's (`src/log_map.rs`), with the other maps.
 
 #[cfg(target_arch = "wasm32")]
@@ -24,42 +25,57 @@ use std::sync::Arc;
 use egui::{self, Color32, Pos2, Ui, Vec2};
 use mcs_vehicle::hub::Hub;
 
+use mcs_pages::copies::Copies;
 use mcs_pages::messages::Inbox;
 use mcs_pages::registry::Panel;
+use mcs_pages::screen::{Place, Screen};
 use mcs_ui::theme::{self, Theme};
 pub use state::Review;
 
 pub struct LogPanels {
     pub review: Review,
-    graph: graph::GraphPanel,
-    fields: fields::Fields,
-    params: params::ParamsPanel,
-    messages: messages::MessagesPanel,
-    playback: playback::PlaybackPanel,
+    graphs: Copies<(graph::GraphPanel, fields::Fields)>,
+    params: Copies<params::ParamsPanel>,
+    messages: Copies<messages::MessagesPanel>,
+    playback: Copies<playback::PlaybackPanel>,
 }
 
 impl LogPanels {
     pub fn new(hub: Arc<Hub>, inbox: Inbox, ctx: &egui::Context) -> Self {
         Self {
             review: Review::new(hub, inbox, ctx),
-            graph: graph::GraphPanel::default(),
-            fields: fields::Fields::default(),
-            params: params::ParamsPanel::default(),
-            messages: messages::MessagesPanel::default(),
-            playback: playback::PlaybackPanel::default(),
+            graphs: Copies::default(),
+            params: Copies::default(),
+            messages: Copies::default(),
+            playback: Copies::default(),
         }
     }
 
-    pub fn ui(&mut self, ui: &mut Ui, p: Panel) {
+    /// What the panels closed kept goes.
+    pub fn keep(&mut self, is_open: impl Fn(Panel, Screen, &str) -> bool) {
+        self.graphs.keep(|s, copy| is_open(Panel::LogGraph, s, copy));
+        self.review.keep_graphs(|s, copy| is_open(Panel::LogGraph, s, copy));
+        self.params.keep(|s, copy| is_open(Panel::LogParams, s, copy));
+        self.messages.keep(|s, copy| is_open(Panel::LogMessages, s, copy));
+        self.playback.keep(|s, copy| is_open(Panel::LogPlayback, s, copy));
+    }
+
+    pub fn ui(&mut self, ui: &mut Ui, at: &Place) {
         ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
         ui.spacing_mut().item_spacing.y = 0.0;
-        match p {
-            Panel::LogPlayback => self.playback.ui(ui, &mut self.review),
+        match at.panel {
+            Panel::LogPlayback => self.playback.of(at).ui(ui, &mut self.review),
             Panel::LogGraph if self.review.doc.is_none() => start::page(ui, &mut self.review, false),
             _ if self.review.doc.is_none() => start::no_log(ui, &mut self.review),
-            Panel::LogGraph => self.graph.ui(ui, &mut self.review, &mut self.fields),
-            Panel::LogParams => self.params.ui(ui, &mut self.review),
-            Panel::LogMessages => self.messages.ui(ui, &mut self.review),
+            Panel::LogGraph => {
+                let (panel, fields) = self.graphs.of(at);
+                self.review.with_graph(&at.id(), |r, g| panel.ui(ui, r, g, fields));
+            }
+            Panel::LogParams => self.params.of(at).ui(ui, &mut self.review),
+            Panel::LogMessages => {
+                let levels = state::LEVELS.at(&at.copy);
+                self.messages.of(at).ui(ui, &mut self.review, &levels);
+            }
             _ => {}
         }
     }

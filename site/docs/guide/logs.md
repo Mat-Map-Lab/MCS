@@ -69,7 +69,7 @@ You can open a log to graph it while a vehicle is connected. To play it back, di
 3. Point at the graph to read the values at that moment. The map and the messages follow.
 
 The shaded background shows the flight mode. **Waypoints** and **Messages** turn their marks on the graph
-and the map on or off. In the legend, click **L** or **R** to move a line to the other axis, or **✕** to
+on or off, and **▾** picks which levels of messages it marks. In the legend, click **L** or **R** to move a line to the other axis, or **✕** to
 remove it.
 
 | To                 | Do this                                     |
@@ -91,7 +91,11 @@ went down.
 the mission. A PX4 log doesn't hold the mission, only when each of its waypoints was reached. Point at a track to see that moment on the graph, or click it to stay there.
 
 Turn single tracks off under **Layers** > **Log tracks**. Below them, **On this map** has a switch each for
-the mission, its waypoints, terrain warnings, messages, bookmarks and your overlay files.
+the mission, its waypoints, terrain warnings, messages and their levels, bookmarks and your overlay files.
+
+You can open several Log Maps and Log Graphs, for example to look at two sets of fields. Each has its own
+switches, fields and stretch of time. They all show the same log, and pointing at a moment on one shows it
+on the others.
 
 ![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
 

@@ -90,6 +90,7 @@ use map_ui::vehicles::Nav;
 use map_world::{MapWorld, VehicleUpdate};
 use maps::{Maps, Start};
 use mcs_mission::MissionKind;
+use mcs_pages::copies::Copies;
 use mcs_ui::tries::{Tries, in_its_place, restarted};
 use messages::{Inbox, Messages};
 use mission::analysis::VehicleParams;
@@ -226,17 +227,18 @@ struct App {
     params: Params,
     connection: Connection,
     messages: Messages,
+    message_lists: Copies<messages::Shows>,
     live: plots::Panels,
     video: video::Videos,
     prearm: health::Prearm,
     vibe: health::Vibe,
     hud: Hud,
-    actions: Actions,
+    actions: Copies<Actions>,
     services: Services,
     about: about::About,
     debug: debug::Debug,
     review: review::LogPanels,
-    log_map: log_map::LogMap,
+    log_maps: Copies<log_map::LogMap>,
     sim: sim::Sim,
     /// The vehicle the panels show, and commands go to.
     selected: Option<u8>,
@@ -412,6 +414,7 @@ impl App {
             telemetry: Telemetry::start(hub, move || wake.request_repaint()),
             maps,
             messages: Messages::new(inbox.clone(), &cc.egui_ctx),
+            message_lists: Copies::default(),
             params,
             commands,
             connection,
@@ -420,11 +423,11 @@ impl App {
             prearm: health::Prearm::default(),
             vibe: health::Vibe::default(),
             hud: Hud::new(services::logic::hud_texts),
-            actions: Actions::default(),
+            actions: Copies::default(),
             about: about::About::default(),
             debug: debug::Debug::default(),
             review,
-            log_map: log_map::LogMap::default(),
+            log_maps: Copies::default(),
             sim,
             selected: None,
             on_vehicle: Plan::default(),
@@ -735,6 +738,7 @@ impl App {
             snapshot,
             failed,
             messages,
+            message_lists,
             live,
             video,
             prearm,
@@ -744,7 +748,7 @@ impl App {
             actions,
             debug,
             review,
-            log_map,
+            log_maps,
             sim,
             on_vehicle,
             homes,
@@ -779,7 +783,15 @@ impl App {
         };
         // Closed and opened again, it gets another chance.
         failed.retain(|p| dock.holds(p));
-        live.keep(|panel, copy| dock.holds(&Pane { panel, copy: copy.into() }));
+        let is_open = |panel, screen, copy: &str| dock.holds_on(screen, &Pane { panel, copy: copy.into() });
+        live.keep(is_open);
+        review.keep(is_open);
+        shared.keep(is_open);
+        debug.keep(is_open);
+        actions.keep(|s, copy| is_open(Panel::Actions, s, copy));
+        message_lists.keep(|s, copy| is_open(Panel::Messages, s, copy));
+        log_maps.keep(|s, copy| is_open(Panel::LogMap, s, copy));
+        graphs.retain(|(s, copy), _| is_open(Panel::MissionGraph, *s, copy));
         video.keep(|copy| {
             dock.holds(&Pane {
                 panel: Panel::Video,
@@ -788,9 +800,6 @@ impl App {
         });
         maps.begin(ui.ctx(), dock);
         let before = plan.revision;
-        if !dock.shows(Panel::LogMap) {
-            log_map.rest();
-        }
         let main = ui.ctx().viewport_id();
         let mut fix = None;
         let mut detail = None;
@@ -814,10 +823,8 @@ impl App {
             }
             // One broken panel doesn't take the window along.
             let drawn = catch_unwind(AssertUnwindSafe(|| match p {
-                Panel::Parameters => shared.tree.borrow_mut().ui(ui, params, &params.view()),
+                Panel::Parameters | Panel::PidGraph | Panel::ParamGroups => shared.panel(ui, at, params, &params.view()),
                 Panel::PidTuning => vehicle::tuning::panel(ui, params, &params.view(), &at.copy),
-                Panel::PidGraph => shared.pid_graph.borrow_mut().panel(ui, params, &params.view()),
-                Panel::ParamGroups => shared.groups.borrow_mut().ui(ui, params, &params.view()),
                 Panel::Map | Panel::PlanMap => {
                     if ui.rect_contains_pointer(ui.max_rect()) {
                         maps.used(at.screen, &pane);
@@ -840,10 +847,11 @@ impl App {
                 }
                 Panel::Video => video.ui(ui, &at.copy),
                 Panel::LogMap => {
+                    let log_map = log_maps.of(at);
                     log_map.take_overlays(plan);
-                    log_map.ui(ui, &mut review.review, maps, &cx);
+                    log_map.ui(ui, (at.screen, &pane), &mut review.review, maps, &cx);
                 }
-                Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, p),
+                Panel::LogGraph | Panel::LogParams | Panel::LogMessages | Panel::LogPlayback => review.ui(ui, at),
                 Panel::Hud if hud::background::is_synthetic(&at.copy) => {
                     hud.at(ui, at, ui.max_rect());
                     let (world, map) = maps.get(at.screen, &pane, ui.ctx());
@@ -867,16 +875,16 @@ impl App {
                     egui::Frame::new().inner_margin(6.0).show(ui, |ui| match p {
                         Panel::Quick => readouts::quick(ui, v, &at.copy),
                         Panel::Status => readouts::status(ui, v),
-                        Panel::Messages => messages.ui(ui),
-                        Panel::DataGraph => live.data(&at.copy).ui(ui, params, snapshot.as_ref(), v, &at.copy),
-                        Panel::LinkStats => live.link(&at.copy).ui(ui, &commands.hub, &at.copy),
+                        Panel::Messages => messages.ui(ui, message_lists.of(at)),
+                        Panel::DataGraph => live.data.of(at).ui(ui, params, snapshot.as_ref(), v, &at.copy),
+                        Panel::LinkStats => live.links.of(at).ui(ui, &commands.hub, &at.copy),
                         Panel::Prearm => scrolled(ui, |ui| fix = prearm.ui(ui, v, messages, &commands.hub, vehicle_pages)),
                         Panel::Ekf => scrolled(ui, |ui| health::ekf(ui, v)),
                         Panel::Vibe => scrolled(ui, |ui| vibe.ui(ui, v)),
                         Panel::Imu => {
                             let view = params.view();
                             let param = |name: &str| view.first(&[name]).map(|p| p.value);
-                            live.imu.ui(ui, &commands.hub, v.map(|v| v.sysid), &param);
+                            live.imu.of(at).ui(ui, &commands.hub, v.map(|v| v.sysid), &param, &at.copy);
                         }
                         Panel::Actions => {
                             let cx = actions::Cx {
@@ -886,7 +894,7 @@ impl App {
                                 params,
                                 joystick: &services.joystick.handle(),
                             };
-                            actions.ui(ui, &cx);
+                            actions.of(at).ui(ui, &cx, &at.copy);
                         }
                         Panel::Waypoints => mission.ui(ui, (at.screen, &at.copy), plan, commands, snapshot.as_ref(), target, of_plan, los),
                         Panel::Joystick => {
@@ -904,8 +912,8 @@ impl App {
                             sim::options::OPTIONS.set(&o);
                         }
                         Panel::SimLog => sim.log(ui),
-                        Panel::Inspector => debug.inspector(ui, commands),
-                        Panel::SystemLog => debug.system_log(ui),
+                        Panel::Inspector => debug.inspector(ui, at, commands),
+                        Panel::SystemLog => debug.system_log(ui, at),
                         // Drawn above, up to the edges.
                         Panel::Map
                         | Panel::PlanMap
@@ -923,7 +931,11 @@ impl App {
             if drawn.is_err() {
                 log::error!("the {} panel panicked", p.title());
                 maps.forget(at.screen, &pane);
-                graphs.remove(&(at.screen, at.copy.clone()));
+                match p {
+                    Panel::MissionGraph => drop(graphs.remove(&(at.screen, at.copy.clone()))),
+                    Panel::LogMap => log_maps.forget(at),
+                    _ => {}
+                }
                 egui::Popup::close_all(ui.ctx());
                 if let Some(wait) = failed.failed(pane, std::time::Instant::now(), frame) {
                     toast::bad(ui.ctx(), restarted(&format!("The {} panel", p.title()), false, wait));
@@ -942,6 +954,7 @@ impl App {
         if std::mem::replace(graph_at, pointed) != pointed {
             ui.ctx().request_repaint();
         }
+        self.log_maps.values_mut().for_each(log_map::LogMap::rest);
         self.maps.end();
         if let Some(id) = fix {
             self.vehicle.open(id);

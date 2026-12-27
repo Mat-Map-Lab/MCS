@@ -355,27 +355,28 @@ mod tests {
     #[test]
     fn a_panel_goes_to_another_screen() {
         let mut d = Dock::new(None);
-        for p in [Panel::Hud, Panel::Actions] {
+        d.add(Panel::Joystick, None);
+        for p in [Panel::Hud, Panel::Joystick] {
             let t = d.find(p).unwrap();
             d.pop_out(Screen::Flight, t);
         }
-        let (hud, actions) = (Some(d.popouts[0].id), Some(d.popouts[1].id));
+        let (hud, joystick) = (Some(d.popouts[0].id), Some(d.popouts[1].id));
         d.screen = Screen::Simulate;
         let group = |d: &mut Dock| {
             let map = d.find(Panel::Map).unwrap();
             d.tree().tiles.parent_of(map).unwrap()
         };
-        // SIMULATE has one of each. A HUD may be there twice, Actions once.
+        // SIMULATE has one of each. A HUD may be there twice, the Joystick once.
         let (to, t) = (group(&mut d), tile(&d.popouts[0].tree, Panel::Hud));
         d.land(&carry(hud, t, None), Some(Drop::Into(to, 0)));
         assert_eq!(count(&mut d, Screen::Simulate, Panel::Hud), 2);
         let names = tiling::titles(d.tree());
         assert!(names.values().any(|n| n == "HUD 2"), "{names:?}");
-        let (to, t) = (group(&mut d), tile(&d.popouts[1].tree, Panel::Actions));
-        d.land(&carry(actions, t, None), Some(Drop::Into(to, 0)));
-        assert_eq!(count(&mut d, Screen::Simulate, Panel::Actions), 1);
-        assert!(d.shows_here(Panel::Actions));
-        for p in [Panel::Hud, Panel::Actions] {
+        let (to, t) = (group(&mut d), tile(&d.popouts[1].tree, Panel::Joystick));
+        d.land(&carry(joystick, t, None), Some(Drop::Into(to, 0)));
+        assert_eq!(count(&mut d, Screen::Simulate, Panel::Joystick), 1);
+        assert!(d.shows_here(Panel::Joystick));
+        for p in [Panel::Hud, Panel::Joystick] {
             assert_eq!(count(&mut d, Screen::Flight, p), 0, "{p:?} was moved");
         }
     }

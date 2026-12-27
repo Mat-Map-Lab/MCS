@@ -3,7 +3,7 @@
 //! selection, the bookmarks, the log playing. Reading and long sums happen on threads, which send
 //! back what to change.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -21,7 +21,9 @@ use serde::{Deserialize, Serialize};
 
 use super::series::Series;
 use super::summary::{self, LogFormat, Summary, TlogMatch, file_name};
+use mcs_pages::copies::CopyId;
 use mcs_pages::messages::Inbox;
+use mcs_pages::screen::Screen;
 use mcs_pages::tlog;
 use mcs_platform::settings::Key;
 use mcs_platform::{Ask, FileDialog};
@@ -30,10 +32,12 @@ use mcs_ui::toast;
 
 /// The app's settings, by its keys.
 pub const RECENT: Key<Vec<String>> = Key::new("logReview.recent", Vec::new);
-/// The mission on the graph and the map.
-pub const MISSION: Key<bool> = Key::new("logReview.mission", || true);
-/// The vehicle's messages on the graph and the map.
-pub const MESSAGES: Key<bool> = Key::new("logReview.messages", || true);
+/// The mission on a graph.
+const MISSION: Key<bool> = Key::new("logReview.mission", || true);
+/// The vehicle's messages on a graph, and which.
+const MESSAGES: Key<bool> = Key::new("logReview.messages", || true);
+const GRAPH_LEVELS: Key<Levels> = Key::new("logReview.graphLevels", Levels::default);
+/// Those a list shows.
 pub const LEVELS: Key<Levels> = Key::new("logReview.levels", Levels::default);
 
 const RECENT_MOST: usize = 8;
@@ -44,7 +48,7 @@ pub const MIN_SPAN: f64 = 0.01;
 /// How long a selection must stay put before it is summed up: not on every move of a drag.
 const STATS_WAIT: Duration = Duration::from_millis(150);
 
-/// Which messages are shown (list, graph, map).
+/// Which messages are shown: each list, graph and map has its own choice.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Levels {
@@ -64,6 +68,14 @@ impl Default for Levels {
 }
 
 impl Levels {
+    pub fn of(&mut self, l: Level) -> &mut bool {
+        match l {
+            Level::Error => &mut self.error,
+            Level::Warn => &mut self.warn,
+            Level::Info => &mut self.info,
+        }
+    }
+
     pub fn has(self, l: Level) -> bool {
         match l {
             Level::Error => self.error,
@@ -78,6 +90,18 @@ pub enum Level {
     Error,
     Warn,
     Info,
+}
+
+impl Level {
+    pub const ALL: [Self; 3] = [Self::Error, Self::Warn, Self::Info];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Error => "Error",
+            Self::Warn => "Warning",
+            Self::Info => "Info",
+        }
+    }
 }
 
 /// Emergency to error, warning, the rest. Unknown (a .bin's texts, without a .tlog linked) counts
@@ -160,26 +184,34 @@ struct Stats {
     fits: Vec<ReviewFit>,
 }
 
-pub struct Review {
-    pub doc: Option<Doc>,
-    /// Goes up with each log opened or closed: what was asked about the one before is dropped.
-    pub doc_id: u64,
-    pub opening: Option<PathBuf>,
-    pub error: Option<String>,
+/// What one Log Graph shows of the log.
+pub struct Graph {
+    id: CopyId,
     pub plotted: Vec<Plotted>,
-    /// What the graph shows.
     pub view: Span,
-    /// The moment pointed at, in any panel; else the one clicked last.
-    pub cursor: Option<f64>,
-    kept: Option<f64>,
-    /// Pointed at in this frame.
-    pointed: Option<f64>,
     selection: Option<Span>,
     selected_at: Instant,
     stats: Option<Stats>,
     summing: bool,
     /// The lines fitted to the selection are drawn.
     pub fitted: bool,
+    /// The moment playing at the last look, if it was in view then.
+    head_in_view: Option<f64>,
+}
+
+pub struct Review {
+    pub doc: Option<Doc>,
+    /// Goes up with each log opened or closed: what was asked about the one before is dropped.
+    pub doc_id: u64,
+    pub opening: Option<PathBuf>,
+    pub error: Option<String>,
+    /// Of each Log Graph open; not the one being drawn (`with_graph`).
+    graphs: BTreeMap<CopyId, Graph>,
+    /// The moment pointed at, in any panel; else the one clicked last.
+    pub cursor: Option<f64>,
+    kept: Option<f64>,
+    /// Pointed at in this frame.
+    pointed: Option<f64>,
     pub link: Link,
     /// The log's parameters' documentation.
     pub docs: Option<MetaSet>,
@@ -189,8 +221,6 @@ pub struct Review {
     bookmarks: HashMap<String, Vec<Bookmark>>,
     player: Option<Arc<Player>>,
     pub playback: Option<PlaybackStatus>,
-    /// The moment playing at the last look, if it was in view then.
-    head_in_view: Option<f64>,
     pub hub: Arc<Hub>,
     inbox: Inbox,
     pub ctx: egui::Context,
@@ -214,23 +244,16 @@ impl Review {
             doc_id: 0,
             opening: None,
             error: None,
-            plotted: Vec::new(),
-            view: Span { from: 0.0, to: 1.0 },
+            graphs: BTreeMap::new(),
             cursor: None,
             kept: None,
             pointed: None,
-            selection: None,
-            selected_at: Instant::now(),
-            stats: None,
-            summing: false,
-            fitted: false,
             link: Link::default(),
             docs: None,
             field_docs: None,
             bookmarks: HashMap::new(),
             player: None,
             playback: None,
-            head_in_view: None,
             hub,
             inbox,
             ctx: ctx.clone(),
@@ -292,8 +315,12 @@ impl Review {
         let playing = self.playback.as_ref().map(|p| key_of(&p.path));
         // A log's bookmarks go when it is neither open here nor playing.
         self.bookmarks.retain(|k, _| Some(k) == open.as_ref() || Some(k) == playing.as_ref());
-        self.follow_playhead();
-        self.sum_selection();
+        let mut graphs = std::mem::take(&mut self.graphs);
+        for g in graphs.values_mut() {
+            g.follow_playhead(self);
+            g.sum_selection(self);
+        }
+        self.graphs = graphs;
     }
 
     /// At the end of every frame.
@@ -394,11 +421,13 @@ impl Review {
 
     fn reset(&mut self) {
         self.doc_id += 1;
-        (self.selection, self.stats, self.summing, self.fitted) = (None, None, false, false);
+        for g in self.graphs.values_mut() {
+            (g.selection, g.stats, g.summing, g.fitted) = (None, None, false, false);
+            g.plotted.iter_mut().for_each(|p| p.data = None);
+        }
         (self.cursor, self.kept, self.pointed) = (None, None, None);
         (self.docs, self.field_docs) = (None, None);
         self.link = Link::default();
-        self.plotted.iter_mut().for_each(|p| p.data = None);
     }
 
     fn opened(&mut self, doc: Doc) {
@@ -406,14 +435,14 @@ impl Review {
         let (format, firmware) = (doc.summary.format, doc.summary.firmware);
         let version = doc.summary.version.clone();
         let params = !doc.summary.params.is_empty();
-        self.view = Span {
-            from: 0.0,
-            to: doc.summary.duration.max(MIN_SPAN),
-        };
         self.doc = Some(doc);
-        let ids: Vec<String> = self.plotted.iter().map(|p| p.id.clone()).filter(|id| self.has_field(id)).collect();
-        self.plotted.retain(|p| ids.contains(&p.id));
-        ids.into_iter().for_each(|id| self.read_field(id));
+        let mut graphs = std::mem::take(&mut self.graphs);
+        for g in graphs.values_mut() {
+            g.view = self.whole();
+            g.plotted.retain(|p| self.has_field(&p.id));
+            g.plotted.iter().for_each(|p| g.read_field(self, &p.id));
+        }
+        self.graphs = graphs;
         if format == LogFormat::Bin {
             self.away_for_doc("log-docs", move |log| {
                 let docs = log_meta::load(firmware, &mcs_pages::params::docs::folder(), ONLINE);
@@ -528,6 +557,19 @@ impl Review {
 
     // ---------------------------------------------------------------- what is plotted
 
+    /// Do something with a Log Graph's own; one not seen before shows the whole log.
+    pub fn with_graph<D>(&mut self, id: &CopyId, work: impl FnOnce(&mut Self, &mut Graph) -> D) -> D {
+        let mut g = self.graphs.remove(id).unwrap_or_else(|| Graph::new(id.clone(), self.whole()));
+        let done = work(self, &mut g);
+        self.graphs.insert(id.clone(), g);
+        done
+    }
+
+    /// Those of the Log Graphs closed go.
+    pub fn keep_graphs(&mut self, is_open: impl Fn(Screen, &str) -> bool) {
+        self.graphs.retain(|(screen, copy), _| is_open(*screen, copy));
+    }
+
     fn has_field(&self, id: &str) -> bool {
         let Some((message, field)) = id.rsplit_once('.') else { return false };
         let m = self.summary().and_then(|s| s.messages.iter().find(|m| m.name == message));
@@ -541,93 +583,25 @@ impl Review {
         m.fields.iter().find(|f| f.name == field)?.unit.as_deref()
     }
 
-    fn read_field(&self, id: String) {
-        self.away_for_doc("log-field", move |log| {
-            let data = log.values(&id).map(|v| Arc::new(Series::new(v)));
-            move |r: &mut Self| {
-                let Some(data) = data else {
-                    r.remove_plot(&id);
-                    return;
-                };
-                if let Some(p) = r.plotted.iter_mut().find(|p| p.id == id) {
-                    p.data = Some(data);
-                }
-            }
-        });
-    }
-
-    /// Click on a field: on `axis` if it isn't, off if it already is there.
-    pub fn toggle_plot(&mut self, id: &str, axis: Axis) {
-        self.fitted = false;
-        if let Some(i) = self.plotted.iter().position(|p| p.id == id) {
-            match self.plotted.get_mut(i) {
-                Some(p) if p.axis != axis => p.axis = axis,
-                _ => _ = self.plotted.remove(i),
-            }
-            return;
-        }
-        let used = |c: &usize| self.plotted.iter().any(|p| p.color == *c);
-        let color = (0..COLORS).find(|c| !used(c)).unwrap_or(self.plotted.len() % COLORS);
-        self.plotted.push(Plotted {
-            id: id.into(),
-            axis,
-            color,
-            data: None,
-        });
-        self.read_field(id.into());
-    }
-
-    pub fn remove_plot(&mut self, id: &str) {
-        self.plotted.retain(|p| p.id != id);
-    }
-
-    // ---------------------------------------------------------------- the stretch shown
-
     fn duration(&self) -> f64 {
         self.summary().map_or(1.0, |s| s.duration).max(MIN_SPAN)
     }
 
-    /// Show a stretch, kept inside the log and at least `MIN_SPAN` long.
-    pub fn show_span(&mut self, s: Span) {
-        let d = self.duration();
-        let width = if s.len().is_finite() { s.len().clamp(MIN_SPAN, d) } else { d };
-        let from = s.from.clamp(0.0, d - width);
-        self.view = Span { from, to: from + width };
-        // Moved by the user: the moment playing is followed again only if it is still in view.
-        self.head_in_view = self.playhead().filter(|t| self.view.has(*t));
-    }
-
-    /// Zoom by `factor` (> 1: out) keeping the moment `at` where it is.
-    pub fn zoom_at(&mut self, at: f64, factor: f64) {
-        let Span { from, to } = self.view;
-        self.show_span(Span {
-            from: at - (at - from) * factor,
-            to: at + (to - at) * factor,
-        });
-    }
-
-    pub fn pan_by(&mut self, seconds: f64) {
-        let Span { from, to } = self.view;
-        self.show_span(Span {
-            from: from + seconds,
-            to: to + seconds,
-        });
-    }
-
-    pub fn show_all(&mut self) {
-        let to = self.duration();
-        self.show_span(Span { from: 0.0, to });
+    fn whole(&self) -> Span {
+        Span {
+            from: 0.0,
+            to: self.duration(),
+        }
     }
 
     // ---------------------------------------------------------------- the moment
 
-    /// Show `t` on the graph (moved there if it is outside the stretch shown); kept there when
+    /// Show `t` on every graph (moved there if it is outside the stretch shown); kept there when
     /// the pointer moves off.
     pub fn show_moment(&mut self, t: f64) {
-        if !self.view.has(t) {
-            let half = self.view.len() / 2.0;
-            self.show_span(Span { from: t - half, to: t + half });
-        }
+        let mut graphs = std::mem::take(&mut self.graphs);
+        graphs.values_mut().for_each(|g| g.reveal(self, t));
+        self.graphs = graphs;
         self.kept = Some(t);
         self.point_at(t);
     }
@@ -652,9 +626,8 @@ impl Review {
         Some(&modes.get(i.checked_sub(1)?)?.name)
     }
 
-    /// The text nearest a moment, of the levels shown.
-    pub fn text_near(&self, t: f64, within: f64) -> Option<&ReviewText> {
-        let levels = LEVELS.get();
+    /// The text nearest a moment, of these levels.
+    pub fn text_near(&self, t: f64, within: f64, levels: Levels) -> Option<&ReviewText> {
         let all = self.summary()?.texts.iter().filter(|x| levels.has(level_of(x.severity)));
         nearest(all, t, within, |x| x.time)
     }
@@ -662,48 +635,6 @@ impl Review {
     /// The mission item that started or was reached nearest a moment.
     pub fn event_near(&self, t: f64, within: f64) -> Option<&ReviewMissionEvent> {
         nearest(self.summary()?.mission_events.iter(), t, within, |e| e.time)
-    }
-
-    // ---------------------------------------------------------------- the selection
-
-    pub fn selection(&self) -> Option<Span> {
-        self.selection
-    }
-
-    pub fn select(&mut self, s: Option<Span>) {
-        if s != self.selection {
-            (self.selection, self.selected_at, self.fitted) = (s, Instant::now(), false);
-        }
-    }
-
-    /// Each plotted field summed up over the selection (every sample), in their order; None: no
-    /// selection, or not known yet.
-    pub fn stats(&self) -> Option<&[ReviewFit]> {
-        let s = self.stats.as_ref()?;
-        let same = Some(s.of) == self.selection && s.ids.iter().eq(self.plotted.iter().map(|p| &p.id));
-        same.then_some(&s.fits)
-    }
-
-    fn sum_selection(&mut self) {
-        let Some(of) = self.selection.filter(|_| !self.plotted.is_empty() && !self.summing && self.stats().is_none()) else {
-            return;
-        };
-        let left = STATS_WAIT.saturating_sub(self.selected_at.elapsed());
-        if !left.is_zero() {
-            self.ctx.request_repaint_after(left);
-            return;
-        }
-        let of_all: Option<Vec<_>> = self.plotted.iter().map(|p| Some((p.id.clone(), p.data.clone()?))).collect();
-        let Some(fields) = of_all else { return };
-        self.summing = true;
-        self.away_for_doc("log-stats", move |_| {
-            let fits = fields.iter().map(|(id, s)| crate_series::fit(id, &s.values, of.from, of.to)).collect();
-            move |r: &mut Self| {
-                r.summing = false;
-                let ids = fields.into_iter().map(|f| f.0).collect();
-                r.stats = Some(Stats { of, ids, fits });
-            }
-        });
     }
 
     // ---------------------------------------------------------------- playback and bookmarks
@@ -788,23 +719,185 @@ impl Review {
             list.retain(|b| b.n != n);
         }
     }
+}
+
+impl Graph {
+    fn new(id: CopyId, view: Span) -> Self {
+        Self {
+            id,
+            plotted: Vec::new(),
+            view,
+            selection: None,
+            selected_at: Instant::now(),
+            stats: None,
+            summing: false,
+            fitted: false,
+            head_in_view: None,
+        }
+    }
+
+    /// Whether it shows the mission.
+    pub fn mission(&self) -> Key<bool> {
+        MISSION.at(&self.id.1)
+    }
+
+    /// Whether it shows the vehicle's messages, and which.
+    pub fn messages(&self) -> Key<bool> {
+        MESSAGES.at(&self.id.1)
+    }
+
+    pub fn levels(&self) -> Key<Levels> {
+        GRAPH_LEVELS.at(&self.id.1)
+    }
+
+    fn read_field(&self, r: &Review, id: &str) {
+        let (me, id) = (self.id.clone(), id.to_string());
+        r.away_for_doc("log-field", move |log| {
+            let data = log.values(&id).map(|v| Arc::new(Series::new(v)));
+            move |r: &mut Review| {
+                let Some(g) = r.graphs.get_mut(&me) else { return };
+                let Some(data) = data else {
+                    g.remove_plot(&id);
+                    return;
+                };
+                if let Some(p) = g.plotted.iter_mut().find(|p| p.id == id) {
+                    p.data = Some(data);
+                }
+            }
+        });
+    }
+
+    /// Click on a field: on `axis` if it isn't, off if it already is there.
+    pub fn toggle_plot(&mut self, r: &Review, id: &str, axis: Axis) {
+        self.fitted = false;
+        if let Some(i) = self.plotted.iter().position(|p| p.id == id) {
+            match self.plotted.get_mut(i) {
+                Some(p) if p.axis != axis => p.axis = axis,
+                _ => _ = self.plotted.remove(i),
+            }
+            return;
+        }
+        let used = |c: &usize| self.plotted.iter().any(|p| p.color == *c);
+        let color = (0..COLORS).find(|c| !used(c)).unwrap_or(self.plotted.len() % COLORS);
+        self.plotted.push(Plotted {
+            id: id.into(),
+            axis,
+            color,
+            data: None,
+        });
+        self.read_field(r, id);
+    }
+
+    pub fn remove_plot(&mut self, id: &str) {
+        self.plotted.retain(|p| p.id != id);
+    }
+
+    /// Show a stretch, kept inside the log and at least `MIN_SPAN` long.
+    pub fn show_span(&mut self, r: &Review, s: Span) {
+        let d = r.duration();
+        let width = if s.len().is_finite() { s.len().clamp(MIN_SPAN, d) } else { d };
+        let from = s.from.clamp(0.0, d - width);
+        self.view = Span { from, to: from + width };
+        // Moved by the user: the moment playing is followed again only if it is still in view.
+        self.head_in_view = r.playhead().filter(|t| self.view.has(*t));
+    }
+
+    /// Zoom by `factor` (> 1: out) keeping the moment `at` where it is.
+    pub fn zoom_at(&mut self, r: &Review, at: f64, factor: f64) {
+        let Span { from, to } = self.view;
+        self.show_span(
+            r,
+            Span {
+                from: at - (at - from) * factor,
+                to: at + (to - at) * factor,
+            },
+        );
+    }
+
+    pub fn pan_by(&mut self, r: &Review, seconds: f64) {
+        let Span { from, to } = self.view;
+        self.show_span(
+            r,
+            Span {
+                from: from + seconds,
+                to: to + seconds,
+            },
+        );
+    }
+
+    pub fn show_all(&mut self, r: &Review) {
+        self.show_span(r, r.whole());
+    }
+
+    /// Move to a moment out of view.
+    pub fn reveal(&mut self, r: &Review, t: f64) {
+        if !self.view.has(t) {
+            let half = self.view.len() / 2.0;
+            self.show_span(r, Span { from: t - half, to: t + half });
+        }
+    }
+
+    pub fn selection(&self) -> Option<Span> {
+        self.selection
+    }
+
+    pub fn select(&mut self, s: Option<Span>) {
+        if s != self.selection {
+            (self.selection, self.selected_at, self.fitted) = (s, Instant::now(), false);
+        }
+    }
+
+    /// Each plotted field summed up over the selection (every sample), in their order; None: no
+    /// selection, or not known yet.
+    pub fn stats(&self) -> Option<&[ReviewFit]> {
+        let s = self.stats.as_ref()?;
+        let same = Some(s.of) == self.selection && s.ids.iter().eq(self.plotted.iter().map(|p| &p.id));
+        same.then_some(&s.fits)
+    }
+
+    fn sum_selection(&mut self, r: &Review) {
+        let Some(of) = self.selection.filter(|_| !self.plotted.is_empty() && !self.summing && self.stats().is_none()) else {
+            return;
+        };
+        let left = STATS_WAIT.saturating_sub(self.selected_at.elapsed());
+        if !left.is_zero() {
+            r.ctx.request_repaint_after(left);
+            return;
+        }
+        let of_all: Option<Vec<_>> = self.plotted.iter().map(|p| Some((p.id.clone(), p.data.clone()?))).collect();
+        let Some(fields) = of_all else { return };
+        self.summing = true;
+        let me = self.id.clone();
+        r.away_for_doc("log-stats", move |_| {
+            let fits = fields.iter().map(|(id, s)| crate_series::fit(id, &s.values, of.from, of.to)).collect();
+            move |r: &mut Review| {
+                let Some(g) = r.graphs.get_mut(&me) else { return };
+                g.summing = false;
+                let ids = fields.into_iter().map(|f| f.0).collect();
+                g.stats = Some(Stats { of, ids, fits });
+            }
+        });
+    }
 
     /// While it plays the graph keeps the moment playing in view: when it runs off the right, the
     /// next stretch is shown, starting a little before it. Not when the user had moved the graph
     /// away from it, nor after a jump back.
-    fn follow_playhead(&mut self) {
+    fn follow_playhead(&mut self, r: &Review) {
         let was = self.head_in_view;
-        let head = self.playhead();
+        let head = r.playhead();
         self.head_in_view = head.filter(|t| self.view.has(*t));
-        let playing = self.playback.as_ref().is_some_and(|p| p.playing);
+        let playing = r.playback.as_ref().is_some_and(|p| p.playing);
         if let (Some(t), Some(was), None, true) = (head, was, self.head_in_view, playing)
             && t >= was
         {
             let span = self.view.len();
-            self.show_span(Span {
-                from: t - span * 0.05,
-                to: t + span * 0.95,
-            });
+            self.show_span(
+                r,
+                Span {
+                    from: t - span * 0.05,
+                    to: t + span * 0.95,
+                },
+            );
         }
     }
 }
@@ -913,6 +1006,18 @@ mod tests {
         }
     }
 
+    fn first() -> CopyId {
+        (Screen::Review, String::new())
+    }
+
+    fn graph(r: &Review) -> &Graph {
+        r.graphs.get(&first()).unwrap()
+    }
+
+    fn change(r: &mut Review, work: impl FnOnce(&mut Graph, &Review)) {
+        r.with_graph(&first(), |r, g| work(g, r));
+    }
+
     /// The graph as the playback's timeline: it pages along, but not after the user moved away.
     #[test]
     fn follows_the_log_playing() {
@@ -928,21 +1033,21 @@ mod tests {
             assert!(r.seek_here(t));
             wait(r, |r| r.playhead().is_some_and(|p| (p - t).abs() < 0.5));
         };
-        let near = |r: &Review, from: f64, to: f64| (r.view.from - from).abs() < 0.2 && (r.view.to - to).abs() < 0.2;
-        r.show_span(Span { from: 0.0, to: 10.0 });
+        let near = |r: &Review, from: f64, to: f64| (graph(r).view.from - from).abs() < 0.2 && (graph(r).view.to - to).abs() < 0.2;
+        change(&mut r, |g, r| g.show_span(r, Span { from: 0.0, to: 10.0 }));
         paused(&mut r, 9.6);
         assert!(near(&r, 0.0, 10.0));
         // Off the right edge: the next stretch, from a little before it.
         r.play_here(9.6);
-        wait(&mut r, |r| r.view.from > 5.0);
-        assert!(near(&r, 9.5, 19.5), "{:?}", r.view);
+        wait(&mut r, |r| graph(r).view.from > 5.0);
+        assert!(near(&r, 9.5, 19.5), "{:?}", graph(&r).view);
         // Moved away by hand: left alone.
-        r.show_span(Span { from: 40.0, to: 50.0 });
+        change(&mut r, |g, r| g.show_span(r, Span { from: 40.0, to: 50.0 }));
         let at = r.playhead().unwrap();
         wait(&mut r, |r| r.playhead().is_some_and(|p| p > at + 0.3));
         assert!(near(&r, 40.0, 50.0));
         // In view again, then a jump back out of it.
-        r.show_span(Span { from: 5.0, to: 15.0 });
+        change(&mut r, |g, r| g.show_span(r, Span { from: 5.0, to: 15.0 }));
         r.poll();
         assert!(r.seek_here(1.0));
         wait(&mut r, |r| r.playhead().is_some_and(|p| p < 3.0));
@@ -967,27 +1072,31 @@ mod tests {
             s.duration,
             s.modes.len()
         );
-        r.toggle_plot("ATT.Roll", Axis::Left);
-        r.toggle_plot("GPS[0].Alt", Axis::Right);
-        wait(&mut r, |r| r.plotted.iter().all(|p| p.data.is_some()));
-        assert_eq!((r.plotted[0].color, r.plotted[1].color), (0, 1));
+        change(&mut r, |g, r| g.toggle_plot(r, "ATT.Roll", Axis::Left));
+        change(&mut r, |g, r| g.toggle_plot(r, "GPS[0].Alt", Axis::Right));
+        wait(&mut r, |r| graph(r).plotted.iter().all(|p| p.data.is_some()));
+        assert_eq!((graph(&r).plotted[0].color, graph(&r).plotted[1].color), (0, 1));
 
-        r.zoom_at(10.0, 0.5);
-        assert!((r.view.from - 5.0).abs() < 1e-9 && (r.view.to - 15.0).abs() < 0.02, "{:?}", r.view);
-        r.pan_by(100.0);
-        assert!((r.view.to - r.duration()).abs() < 1e-9 && (r.view.len() - 10.0).abs() < 0.02);
+        change(&mut r, |g, r| g.zoom_at(r, 10.0, 0.5));
+        assert!(
+            (graph(&r).view.from - 5.0).abs() < 1e-9 && (graph(&r).view.to - 15.0).abs() < 0.02,
+            "{:?}",
+            graph(&r).view
+        );
+        change(&mut r, |g, r| g.pan_by(r, 100.0));
+        assert!((graph(&r).view.to - r.duration()).abs() < 1e-9 && (graph(&r).view.len() - 10.0).abs() < 0.02);
         r.show_moment(1.0);
-        assert!(r.view.has(1.0) && r.cursor == Some(1.0));
+        assert!(graph(&r).view.has(1.0) && r.cursor == Some(1.0));
         r.point_at(2.0);
         r.poll();
         assert_eq!(r.cursor, Some(2.0), "pointed at in the last frame");
         r.poll();
         assert_eq!(r.cursor, Some(1.0), "back to the one clicked");
 
-        r.select(Some(Span { from: 2.0, to: 4.0 }));
-        assert!(r.stats().is_none());
-        wait(&mut r, |r| r.stats().is_some());
-        assert!(r.stats().unwrap()[0].count >= 100);
+        change(&mut r, |g, _| g.select(Some(Span { from: 2.0, to: 4.0 })));
+        assert!(graph(&r).stats().is_none());
+        wait(&mut r, |r| graph(r).stats().is_some());
+        assert!(graph(&r).stats().unwrap()[0].count >= 100);
 
         r.bookmark_here(3.0);
         r.bookmark_here(1.0);
@@ -1004,5 +1113,23 @@ mod tests {
         r.poll();
         assert!(r.doc.is_none() && r.bookmarks.is_empty());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn two_graphs_keep_their_own_fields_and_stretch() {
+        let mut r = super::super::testing::open_log("two-graphs", &egui::Context::default());
+        let other = (Screen::Review, "2".to_string());
+        change(&mut r, |g, r| g.toggle_plot(r, "ATT.Roll", Axis::Left));
+        r.with_graph(&other, |r, g| g.toggle_plot(r, "ATT.Pitch", Axis::Right));
+        change(&mut r, |g, r| g.show_span(r, Span { from: 2.0, to: 4.0 }));
+        let ids = |r: &Review, id: &CopyId| r.graphs[id].plotted.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&r, &first()), ["ATT.Roll"]);
+        assert_eq!(ids(&r, &other), ["ATT.Pitch"]);
+        assert_eq!(r.graphs[&other].view, r.whole());
+        // A moment picked anywhere comes into view on both.
+        r.show_moment(6.0);
+        assert!(r.graphs.values().all(|g| g.view.has(6.0)));
+        r.keep_graphs(|_, copy| copy.is_empty());
+        assert_eq!(r.graphs.len(), 1);
     }
 }

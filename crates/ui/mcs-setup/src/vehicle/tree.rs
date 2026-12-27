@@ -36,7 +36,7 @@ struct Filter {
     pick: Pick,
 }
 
-/// Kept while other screens are shown, and the same on both places.
+/// Kept while other screens are shown; the first panel's is the page's.
 pub struct ParamTree {
     filter: Filter,
     /// Of this list.
@@ -49,6 +49,8 @@ pub struct ParamTree {
     renaming: Option<Rename>,
     found: Arc<Mutex<Option<Compare>>>,
     compare: Option<Compare>,
+    /// How wide the prefixes are: this copy's setting.
+    width: Key<Option<f32>>,
 }
 
 /// A name being typed.
@@ -102,6 +104,7 @@ impl Default for ParamTree {
             renaming: None,
             found: Arc::default(),
             compare: None,
+            width: TREE_WIDTH,
         }
     }
 }
@@ -134,7 +137,9 @@ fn line_under(ui: &Ui) {
 }
 
 impl ParamTree {
-    pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View) {
+    /// `copy`: of the panel; the page is the first.
+    pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View, copy: &str) {
+        self.width = TREE_WIDTH.at(copy);
         if let Some(found) = self.found.lock().unwrap_or_else(PoisonError::into_inner).take() {
             self.compare = Some(found);
         }
@@ -303,7 +308,7 @@ impl ParamTree {
         flatten(root, 0, &self.open, &mut rows);
         let font = FontId::proportional(12.0);
         let bar = ui.spacing().scroll.allocated_width();
-        let set = TREE_WIDTH.get();
+        let set = self.width.get();
         let width = set.unwrap_or_else(|| {
             let wide = |text: &str| ui.painter().layout_no_wrap(text.into(), font.clone(), t.text).size().x;
             let named = groups.iter().map(|g| 6.0 + wide(&g.name));
@@ -392,9 +397,9 @@ impl ParamTree {
             ui.painter().vline(edge.left() + 0.5, edge.y_range(), Stroke::new(1.0, t.border));
         }
         if r.double_clicked() {
-            TREE_WIDTH.reset();
+            self.width.reset();
         } else if let Some(at) = r.interact_pointer_pos().filter(|_| r.dragged()) {
-            TREE_WIDTH.set(&Some((at.x - all.left()).round().clamp(80.0, 800.0)));
+            self.width.set(&Some((at.x - all.left()).round().clamp(80.0, 800.0)));
         }
         r.on_hover_cursor(egui::CursorIcon::ResizeColumn)
             .on_hover_text("Drag to resize · double-click to fit the names");
@@ -663,7 +668,7 @@ mod tests {
                 ..Default::default()
             };
             let view = self.params.view();
-            let mut out = self.ctx.clone().run_ui(input, |ui| self.tree.ui(ui, &self.params, &view));
+            let mut out = self.ctx.clone().run_ui(input, |ui| self.tree.ui(ui, &self.params, &view, ""));
             out.textures_delta.clear();
             self.drawn = out.shapes;
         }

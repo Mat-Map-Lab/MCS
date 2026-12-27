@@ -170,6 +170,8 @@ pub(crate) struct Keys {
     map_type: Key<String>,
     /// Zoomed out the 2D map is a globe.
     pub globe: Key<bool>,
+    /// What is laid over it, in 2D and in 3D.
+    overlay: Key<Choice>,
     overlay_3d: Key<Choice>,
     /// While it shows a flight, and while the plan is edited on it.
     pub hidden: [Key<Vec<String>>; 2],
@@ -252,45 +254,55 @@ impl Keys3d {
 
 impl Keys {
     fn new(screen: Screen, pane: &Pane) -> Self {
-        let home = if pane.panel == Panel::Map { Screen::Flight } else { Screen::Mission };
-        if !pane.copy.is_empty() || screen == home {
-            return Self::at(pane, &pane.copy);
+        let [own, shared] = crate::maps::copies_of(screen, pane);
+        let keys = Self::at(pane, &own, &shared);
+        if !pane.copy.is_empty() {
+            return keys;
         }
-        let keys = Self::at(pane, &String::from(screen));
         // Never seen: as the one at home.
-        if keys.map_type.get().is_empty() {
-            let first = Self::at(pane, "");
-            keys.follow.set(&first.follow.get());
+        let first = Self::at(pane, "", "");
+        if !own.is_empty() && !keys.globe.is_saved() {
             keys.view.set(&first.view.get());
             keys.orbit.set(&first.orbit.get());
             keys.map_type.set(&first.map_type.get());
             keys.globe.set(&first.globe.get());
+            keys.overlay.set(&first.overlay.get());
+            keys.overlay_3d.set(&first.overlay_3d.get());
+        }
+        if !shared.is_empty() && !keys.follow.is_saved() {
+            keys.follow.set(&first.follow.get());
             keys.hidden.iter().zip(&first.hidden).for_each(|(k, of)| k.set(&of.get()));
             keys.three_d.start_as(&first.three_d);
         }
         keys
     }
 
-    fn at(pane: &Pane, copy: &str) -> Self {
+    /// `shared`: of the names that maps of all kinds use (`crate::maps::copies_of`).
+    fn at(pane: &Pane, copy: &str, shared: &str) -> Self {
         const FOLLOW: Key<bool> = Key::new("omniMap.follow", || true);
         const VIEWS: [Key<Option<SavedView>>; 2] = [Key::new("omniMap.view", || None), Key::new("omniMap.planView", || None)];
         const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
         const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
         const GLOBES: [Key<bool>; 2] = [Key::new("omniMap.globe", || false), Key::new("omniMap.planGlobe", || false)];
-        const OVERLAYS: [Key<Choice>; 2] = [Key::new("map3d.overlay", Choice::default), Key::new("map3d.planOverlay", Choice::default)];
+        const OVERLAYS: [Key<Choice>; 2] = [
+            Key::new("omniMap.overlay", || overlays::FLAT.get()),
+            Key::new("omniMap.planOverlay", || overlays::FLAT.get()),
+        ];
+        const OVERLAYS_3D: [Key<Choice>; 2] = [Key::new("map3d.overlay", Choice::default), Key::new("map3d.planOverlay", Choice::default)];
         let map = pane.panel == Panel::Map;
         fn one<T>(map: bool, [of_map, of_plan]: [T; 2]) -> T {
             if map { of_map } else { of_plan }
         }
         Self {
-            follow: FOLLOW.at(copy),
+            follow: FOLLOW.at(shared),
             view: one(map, VIEWS).at(copy),
             orbit: one(map, ORBITS).at(copy),
             map_type: one(map, TYPES).at(copy),
             globe: one(map, GLOBES).at(copy),
-            overlay_3d: one(map, OVERLAYS).at(copy),
-            hidden: [layers::HIDDEN[0].at(copy), layers::HIDDEN[1].at(copy)],
-            three_d: Keys3d::at(copy),
+            overlay: one(map, OVERLAYS).at(copy),
+            overlay_3d: one(map, OVERLAYS_3D).at(copy),
+            hidden: [layers::HIDDEN[0].at(shared), layers::HIDDEN[1].at(shared)],
+            three_d: Keys3d::at(shared),
         }
     }
 }
@@ -474,6 +486,7 @@ impl MapView {
         self.set_follow((other.flight || other.planning) && other.follow);
         self.keys.hidden.iter().zip(&other.keys.hidden).for_each(|(k, of)| k.set(&of.get()));
         self.keys.three_d.start_as(&other.keys.three_d);
+        self.keys.overlay.set(&other.keys.overlay.get());
         self.keys.overlay_3d.set(&other.keys.overlay_3d.get());
         self.save();
     }
@@ -530,6 +543,9 @@ impl MapView {
     /// The setting with the layers hidden now.
     pub(crate) fn hidden(&self) -> &Key<Vec<String>> {
         let [flight, planning] = &self.keys.hidden;
+        if let Some(l) = &self.log {
+            return &l.hidden;
+        }
         if self.flight { flight } else { planning }
     }
 
@@ -654,15 +670,11 @@ impl MapView {
 
     /// The Log Map (REVIEW): the log's tracks and mission, no vehicles, and nothing remembered.
     /// `look`: where it starts.
-    pub fn for_log(w: &MapWorld, look: Option<(Camera, String)>) -> Self {
-        let pane = Pane {
-            panel: Panel::LogMap,
-            copy: Default::default(),
-        };
+    pub fn for_log(w: &MapWorld, at: (Screen, &Pane), look: Option<(Camera, String)>) -> Self {
         let (camera, map_type) = look.unzip();
-        let mut map = Self::new(w, (Screen::Review, &pane), camera, map_type);
+        let mut map = Self::new(w, at, camera, map_type);
         map.keep = false;
-        map.log = Some(LogLayers::default());
+        map.log = Some(LogLayers::new(at));
         map
     }
 
@@ -712,10 +724,10 @@ impl MapView {
         self.map_type = id;
     }
 
-    /// The setting of what is laid over it: all 2D maps share one, a 3D view has its own.
+    /// The setting of what is laid over it: a 3D view has its own.
     pub(crate) fn overlay_key(&self) -> Key<Choice> {
         let flat = self.three_d.is_none();
-        if flat { overlays::FLAT } else { self.keys.overlay_3d.at("") }
+        if flat { &self.keys.overlay } else { &self.keys.overlay_3d }.at("")
     }
 
     /// Before a frame: what the choices come to now.
@@ -1340,7 +1352,7 @@ impl MapView {
             raised: None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
-        let mut hidden = self.keys.three_d.hidden.get();
+        let mut hidden = self.log.as_ref().map_or(&self.keys.three_d.hidden, |l| &l.hidden).get();
         if self.synthetic {
             // Not offered there: other vehicles are drawn without their lines.
             hidden.extend([&layers::HEADING, &layers::BEARING, &layers::GUIDED].map(|l| l.id.into()));

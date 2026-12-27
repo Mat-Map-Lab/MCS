@@ -12,7 +12,8 @@ Adding a panel: `mcs-ui`.
 ## Rules (user requirements)
 - **No floating windows inside MCS.** Panels are tiled, or popped out into real OS windows (another
   egui viewport). Dialogs are `egui::Modal`.
-- Every panel can be opened on every tiled screen. `Many` panels get another copy, `One` panels move.
+- Every panel can be opened on every tiled screen. Each gets another copy, with its own
+  settings (`Many`); only what there is one of (`One`: simulator, joystick) moves.
 - VEHICLE is the aircraft, SETTINGS this program: fixed pages, never mixed.
 - User screens are never touched by a reset. Resets name what they reset; "Reset layout" is for
   built-in screens only.

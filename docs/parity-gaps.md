@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 94 open, 25 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 91 open, 28 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -13,8 +13,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | SHELL-9 | different | In a narrow window RESET SCREENS moves into the ▾ menu. React kept it visible beside + and ▾. Scrolling, ‹ ›, wheel, ▾ and + are there. | `src/top_bar.rs:85`; `src/top_bar.rs:90` |
 | SHELL-13 | partial | No "+" after MCS's commit for a build with uncommitted changes (searched dirty, MCS_COMMIT); a plain cargo build shows no commit at all. New: a release that isn't official is named after the version ("-beta"). | `src/top_bar.rs:473`; `src/top_bar.rs:488` |
 | SHELL-21 | partial | Panels and the start flag are right, but not "always opening in 2D": the first time SIMULATE's map is seen it copies FLIGHT's saved 3D view, so it opens in 3D if FLIGHT was left in 3D. React set 2D for it. The right column's widths are shares of the window, not a fixed 360 px / 220 px. | `src/dock.rs:102`; `src/map_view.rs:253,262,400` |
-| SHELL-27 | partial | Only one Log Map per screen. In React it was a mode of the Map panel, which could be open several times. All the others named can have several copies. | `crates/ui/mcs-pages/src/registry.rs:57`; `crates/ui/mcs-pages/src/registry.rs:227` |
-| SHELL-31 | partial | No "Map type" in a map tab's menu: a Flight Map can't be turned into a Mission Map or Log Map; the user closes it and adds the other. Background on the HUD tab is there. | `src/tiling.rs:389`; `src/tiling.rs:392` |
 | SHELL-35 | different | A panel that leaves gives its room to all the tiles in its row or column in proportion (egui_tiles' shares), not just to its neighbor. React added code of its own to keep the other sizes (#5). | `src/tiling.rs:698`; `src/tiling.rs:100` |
 | SHELL-56 | different | The menu opens right under ⚙, over the lock button. | `src/top_bar.rs:67`; `src/top_bar.rs:416` |
 | SHELL-61 | partial | The menus don't close when the window loses focus (Alt+Tab); only the text fields' Cut / Copy / Paste menu does. egui's popups close on Escape, a press outside or when not drawn. | `src/edit_menu.rs:137`; `src/map_ui/mod.rs:87` |
@@ -150,7 +148,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| LOG-47 | partial | All the switches are there, the same in 2D and 3D and carried in profiles, but there is one Log Map with one setting. In React a map tab in Log Map mode could be opened several times, each with its own switches (src/logReview/logLayers.tsx:33, src/panels/registry.ts:190) | `src/log_map.rs:38`; `src/log_map.rs:72` |
 | LOG-52 | different | 500 flags at most, and 3D as flown, as before; in 2D a leg after a loiter starts at its tangent and splines are curved, React joined the waypoints with straight lines (src/logReview/ReviewMode.tsx:305) | `src/log_map.rs:34`; `src/mission/draw.rs:530` |
 
 ## Logic, buttons, joystick
@@ -227,6 +224,9 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - SHELL-47: Fixed: no ▾ in pop-outs. Adding a panel is still there, on a right-click of the tab bar or the title bar.
 - SHELL-49: Fixed: Link Stats and Simulator open in a window that fits them, on their monitor (Windows); Full / Compact fits it again.
 - SHELL-71: Fixed: only in the window the user works in, or worked in last.
+- LOG-47: Fixed: each Log Map has its own switches, the mission, messages and their levels too; the Log Graph has its own.
+- SHELL-27: Fixed: any number of Log Maps, and of every other panel but the Simulator and the Joystick, which there is one of. Each copy has its own settings; so has each map, its 2D overlay too (React: one for all).
+- SHELL-31: Fixed: "Map type" is in the menu of a map's tab.
 
 ## Decided
 

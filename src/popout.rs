@@ -271,6 +271,11 @@ impl Dock {
                     tiling::insert(&mut p.tree, pane, group);
                 }
             }
+            Act::Become(t, to) => {
+                if let Some((was, now)) = tiling::turn(&mut p.tree, t, to, &open) {
+                    opened = Some((now, Some(was)));
+                }
+            }
             Act::PopOut(_) | Act::Reset => {}
         }
         if let Some((p, t)) = self.popouts.get(i).zip(self.trees.get_mut(&screen)) {
@@ -463,13 +468,14 @@ mod tests {
         let id = d.popouts[0].id;
         d.close_window(id);
         assert_eq!((count(&mut d), d.popouts.len()), (before, 0));
-        let actions = d.find(Panel::Actions).unwrap();
-        d.pop_out(Screen::Flight, actions);
-        assert_eq!(d.elsewhere(), [Panel::Actions]);
-        let actions = tiling::panes(&d.popouts[0].tree)[0].0;
-        d.popouts[0].tree.remove_recursively(actions);
+        d.add(Panel::Joystick, None);
+        let joystick = d.find(Panel::Joystick).unwrap();
+        d.pop_out(Screen::Flight, joystick);
+        assert_eq!(d.elsewhere(), [Panel::Joystick]);
+        let joystick = tiling::panes(&d.popouts[0].tree)[0].0;
+        d.popouts[0].tree.remove_recursively(joystick);
         let id = d.popouts[0].id;
         d.close_window(id);
-        assert!(!d.is_open(Panel::Actions));
+        assert!(!d.is_open(Panel::Joystick));
     }
 }

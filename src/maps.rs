@@ -15,6 +15,27 @@ use crate::mission::layers::Role;
 /// A screen's copy of a map: the first copies on two screens are two maps.
 pub type MapId = (Screen, Pane);
 
+/// What the settings of a map end in (`settings::Key::at`): its own; and those which a Flight Map, a
+/// Mission Map and a Log Map have by the same names. First copies are maps of their own on each screen.
+pub fn copies_of(screen: Screen, pane: &Pane) -> [String; 2] {
+    if !pane.copy.is_empty() {
+        return [pane.copy.clone(), pane.copy.clone()];
+    }
+    let [own, plan, log] = first_copies(screen);
+    let at = |home| if screen == home { String::new() } else { own.clone() };
+    match pane.panel {
+        Panel::LogMap => [log.clone(), log],
+        Panel::PlanMap => [at(Screen::Mission), plan],
+        _ => [at(Screen::Flight), at(Screen::Flight)],
+    }
+}
+
+/// All that the first maps on a screen have of their own there.
+pub fn first_copies(screen: Screen) -> [String; 3] {
+    let s = String::from(screen);
+    [s.clone(), format!("{s}.plan"), format!("{s}.log")]
+}
+
 /// What the command line says of the maps.
 #[derive(Clone, Default)]
 pub struct Start {
@@ -154,5 +175,30 @@ impl Maps {
 
     pub fn tiles_pending(&self) -> usize {
         self.world.cache.loader.pending() + self.views.values().map(MapView::heights_pending).sum::<usize>()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No two maps have a setting in common, whatever their kinds and screens.
+    #[test]
+    fn every_map_has_settings_of_its_own() {
+        let mut seen = BTreeSet::new();
+        for screen in [Screen::Flight, Screen::Mission, Screen::Review, Screen::User(5)] {
+            for panel in [Panel::Map, Panel::PlanMap, Panel::LogMap] {
+                let [_, shared] = copies_of(screen, &panel.into());
+                assert!(seen.insert(shared.clone()), "{panel:?} on {screen:?}: {shared:?}");
+            }
+        }
+        let copy = Pane {
+            panel: Panel::PlanMap,
+            copy: "x".into(),
+        };
+        assert_eq!(copies_of(Screen::Flight, &copy), ["x", "x"]);
+        // A screen deleted takes all of its own with it.
+        let own = first_copies(Screen::User(5));
+        assert!(own.iter().all(|c| seen.contains(c)));
     }
 }

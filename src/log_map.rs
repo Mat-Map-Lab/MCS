@@ -8,6 +8,7 @@ use mcs_dataflash::log::{ReviewMissionEvent, ReviewPath};
 use mcs_vehicle::modes::Firmware;
 
 use crate::camera::{Camera, lat_lon, world};
+use crate::dock::{Pane, Screen};
 use crate::map_edit::Shown;
 use crate::map_ui::controls::tool;
 use crate::map_ui::layers::{self, Swatch, section};
@@ -21,7 +22,7 @@ use crate::motion::Pose;
 use crate::plan::Plan;
 use crate::review::menu::{MenuAt, passes};
 use crate::review::messages::SEVERITY_NAMES;
-use crate::review::state::{Bookmark, LEVELS, Level, MESSAGES, MISSION, Review, event_text, fmt_time, item_label, level_of};
+use crate::review::state::{Bookmark, Level, Review, event_text, fmt_time, item_label, level_of};
 use crate::review::summary::{LogFormat, Summary};
 use crate::review::{line_color, nearest_on};
 use crate::settings::Key;
@@ -38,15 +39,23 @@ const MAX_FLAGS: usize = 500;
 const MAX_TIP: usize = 6;
 /// The layers hidden, by id.
 const HIDDEN: Key<Vec<String>> = Key::new("omniMap.reviewHidden", Vec::new);
+const MISSION: &str = "mission";
+const MESSAGES: &str = "messages";
+const LEVELS: [(Level, &str, &str); 3] = [
+    (Level::Error, "errors", "Errors"),
+    (Level::Warn, "warnings", "Warnings"),
+    (Level::Info, "info", "Info"),
+];
 
-/// Whether the Log Map shows this layer.
-pub fn shown(id: &str) -> bool {
-    !HIDDEN.get().iter().any(|h| h == id)
+/// Whether a Log Map shows this layer. `hidden`: its own setting.
+pub fn shown(hidden: &[String], id: &str) -> bool {
+    !hidden.iter().any(|h| h == id)
 }
 
 /// What the Layers panel and the tools offer for the log open.
-#[derive(Default)]
 pub struct LogLayers {
+    /// This map's setting.
+    pub hidden: Key<Vec<String>>,
     /// What Fit shows.
     pub extent: Vec<[f64; 2]>,
     tracks: Vec<TrackLayer>,
@@ -64,6 +73,23 @@ struct TrackLayer {
 }
 
 impl LogLayers {
+    pub fn new((screen, pane): (Screen, &Pane)) -> Self {
+        let [_, copy] = crate::maps::copies_of(screen, pane);
+        let hidden = HIDDEN.at(if screen == Screen::Review { &pane.copy } else { &copy });
+        // Never seen: as REVIEW's.
+        if pane.copy.is_empty() && !hidden.is_saved() {
+            hidden.set(&HIDDEN.get());
+        }
+        Self {
+            hidden,
+            extent: Vec::new(),
+            tracks: Vec::new(),
+            reached: false,
+            open: false,
+            marking: false,
+        }
+    }
+
     pub fn tools(&mut self, ui: &mut Ui) {
         let hint = "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down.";
         if self.open && tool(ui, icons::BOOKMARK, "Bookmark", self.marking, hint) {
@@ -74,15 +100,16 @@ impl LogLayers {
     pub fn layers(&self, ui: &mut Ui) {
         let t = theme::of(ui.ctx());
         let own = |ui: &mut Ui, id: &str, label: &str, color: Option<Color32>, hint: &str| {
-            let mut on = shown(id);
-            if switch(ui, &mut on, label, color, hint) {
-                let mut list = HIDDEN.get();
+            let mut list = self.hidden.get();
+            let mut on = shown(&list, id);
+            if layers::switch(ui, &mut on, label, Swatch::of(color), hint).changed() {
                 list.retain(|h| h != id);
                 if !on {
                     list.push(id.into());
                 }
-                HIDDEN.set(&list);
+                self.hidden.set(&list);
             }
+            on
         };
         if !self.tracks.is_empty() {
             section(ui, "Log tracks");
@@ -97,11 +124,8 @@ impl LogLayers {
             }
         }
         section(ui, "On this map");
-        let mut mission = MISSION.get();
-        let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog); also on the Log Graph";
-        if switch(ui, &mut mission, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint) {
-            MISSION.set(&mission);
-        }
+        let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog)";
+        let mission = own(ui, MISSION, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint);
         ui.add_enabled_ui(mission, |ui| {
             own(ui, "waypoints", "Waypoints", None, "Numbered markers at the mission's waypoints");
             let (label, how) = if self.reached {
@@ -114,19 +138,25 @@ impl LogLayers {
             let hint = "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why.";
             own(ui, "groundCheck", "Terrain warnings", None, hint);
         });
-        let mut messages = MESSAGES.get();
-        let hint = "A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it";
-        if switch(ui, &mut messages, "Messages", None, hint) {
-            MESSAGES.set(&messages);
-        }
+        let hint = "A dot where the vehicle was at each message; point at one to read it";
+        let messages = own(ui, MESSAGES, "Messages", None, hint);
+        ui.add_enabled_ui(messages, |ui| {
+            for (level, id, label) in LEVELS {
+                own(ui, id, label, Some(level_color(&t, level)), "Whether the messages of this level have a dot");
+            }
+        });
         let hint = "A numbered mark where the vehicle was at each of the log's bookmarks";
         own(ui, "bookmarks", "Bookmarks", Some(t.warn), hint);
         own(ui, "kml", "Overlays", None, "The overlay files loaded on the MISSION screen (Overlay)");
     }
 }
 
-fn switch(ui: &mut Ui, on: &mut bool, label: &str, color: Option<Color32>, hint: &str) -> bool {
-    layers::switch(ui, on, label, Swatch::of(color), hint).changed()
+fn level_color(t: &Theme, l: Level) -> Color32 {
+    match l {
+        Level::Error => t.danger,
+        Level::Warn => t.warn,
+        Level::Info => t.text_muted,
+    }
 }
 
 /// A track of the log, in the map's coordinates.
@@ -305,19 +335,23 @@ pub struct LogMap {
     /// Whose overlays are in it: the plan's revision, and which they were.
     overlays_of: Option<(u64, Vec<OverlayId>)>,
     /// What the lines and the mission were made of: the log, light colors, the layers.
-    made: Option<(u64, bool, bool, Vec<String>)>,
+    made: Option<(u64, bool, Vec<String>)>,
     flown: Vec<Flown>,
     /// The log the view was moved to.
     fitted: Option<u64>,
     menu: MenuAt,
     /// The Bookmark tool's click where the track passes more than once: which pass it meant.
     pick: Option<(Pos2, Vec<f64>)>,
+    /// This frame.
+    drawn: bool,
 }
 
 impl LogMap {
-    /// Not in view.
+    /// After a frame. Not in view: it lets go of its map.
     pub fn rest(&mut self) {
-        if let Some(m) = self.map.take() {
+        if !std::mem::take(&mut self.drawn)
+            && let Some(m) = self.map.take()
+        {
             self.left = Some(Left {
                 camera: m.camera,
                 three_d: m.three_d.as_ref().map(|t| t.orbit),
@@ -337,12 +371,13 @@ impl LogMap {
         }
     }
 
-    pub fn ui(&mut self, ui: &mut Ui, r: &mut Review, maps: &mut Maps, cx: &MapCx<'_>) {
+    pub fn ui(&mut self, ui: &mut Ui, at: (Screen, &Pane), r: &mut Review, maps: &mut Maps, cx: &MapCx<'_>) {
+        self.drawn = true;
         let rect = ui.available_rect_before_wrap();
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let left = &mut self.left;
         let map = self.map.get_or_insert_with(|| {
-            let mut map = MapView::for_log(&maps.world, maps.look());
+            let mut map = MapView::for_log(&maps.world, at, maps.look());
             if let Some(l) = left.take() {
                 (map.camera, map.size_px) = (l.camera, [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp]);
                 map.set_map_type(l.map_type);
@@ -406,6 +441,7 @@ impl LogMap {
                 rect,
                 plan: &self.plan,
                 flown: &self.flown,
+                hidden: self.made.as_ref().map_or(&[], |m| &m.2),
                 marking: map.log.as_ref().is_some_and(|l| l.marking),
                 three_d: map.three_d.is_some(),
                 on,
@@ -479,21 +515,21 @@ impl LogMap {
     /// Take the log open: its tracks and mission; the view moves there when it is another one.
     fn take(&mut self, r: &Review, t: Theme, world: &MapWorld) {
         let Some(map) = &mut self.map else { return };
-        let of = (r.doc_id, t.light, MISSION.get(), HIDDEN.get());
+        let of = (r.doc_id, t.light, map.hidden().get());
         if self.made.as_ref() == Some(&of) {
             return;
         }
         let new = self.made.as_ref().is_none_or(|m| m.0 != of.0);
         let s = r.summary();
         self.flown = s.map_or(Vec::new(), |s| flown(&s.paths, &t));
-        let on = self.flown.iter().filter(|f| shown(&f.layer));
+        let on = self.flown.iter().filter(|f| shown(&of.2, &f.layer));
         map.set_lines(world, on.map(|f| (f.color, f.at.iter().map(|(w, alt)| (*w, *alt as f32)).collect())));
         self.plan = Plan::default();
-        if let Some(m) = s.and_then(|s| s.mission_plan.clone()).filter(|_| of.2) {
+        if let Some(m) = s.and_then(|s| s.mission_plan.clone()).filter(|_| shown(&of.2, MISSION)) {
             self.plan.replace_mission(m);
         }
         map.mission.renew();
-        let log = map.log.get_or_insert_default();
+        let Some(log) = &mut map.log else { return };
         let labels = s.map_or(&[][..], |s| &s.paths);
         log.tracks = (self.flown.iter().zip(labels))
             .map(|(f, p)| TrackLayer {
@@ -523,6 +559,7 @@ struct Layer<'a> {
     rect: Rect,
     plan: &'a Plan,
     flown: &'a [Flown],
+    hidden: &'a [String],
     marking: bool,
     three_d: bool,
     /// The mission item started or reached last: its number, and when.
@@ -533,6 +570,10 @@ struct Layer<'a> {
 impl Layer<'_> {
     fn main(&self) -> Option<&Flown> {
         main_of(self.flown)
+    }
+
+    fn shows(&self, id: &str) -> bool {
+        shown(self.hidden, id)
     }
 
     fn seen(&self, at: ([f64; 2], f64)) -> Option<Pos2> {
@@ -557,16 +598,13 @@ impl Layer<'_> {
 
     /// The messages where the vehicle was, by level; the latest one at the moment shown is ringed.
     fn messages(&self, painter: &egui::Painter, s: &Summary, pointer: Option<Pos2>) -> Option<Pointed> {
-        let main = self.main().filter(|_| MESSAGES.get())?;
-        let levels = LEVELS.get();
+        let main = self.main().filter(|_| self.shows(MESSAGES))?;
+        let levels = LEVELS.map(|(l, id, _)| (l, self.shows(id)));
+        let has = |l: Level| levels.contains(&(l, true));
         let (mut under, mut now) = (Vec::new(), None);
-        for m in s.texts.iter().filter(|m| levels.has(level_of(m.severity))) {
+        for m in s.texts.iter().filter(|m| has(level_of(m.severity))) {
             let Some(at) = main.at(m.time) else { continue };
-            let color = match level_of(m.severity) {
-                Level::Error => self.t.danger,
-                Level::Warn => self.t.warn,
-                Level::Info => self.t.text_muted,
-            };
+            let color = level_color(&self.t, level_of(m.severity));
             if self.r.cursor.is_some_and(|c| m.time <= c) {
                 now = Some((at, color));
             }
@@ -604,7 +642,7 @@ impl Layer<'_> {
     /// A dot on each track at the moment pointed at.
     fn cursor(&self, painter: &egui::Painter) {
         let Some(t) = self.r.cursor else { return };
-        for f in self.flown.iter().filter(|f| shown(&f.layer)) {
+        for f in self.flown.iter().filter(|f| self.shows(&f.layer)) {
             if let Some(p) = f.at(t).and_then(|at| self.seen(at)) {
                 painter.circle(p, 7.0, f.color, Stroke::new(2.0, self.t.text));
             }
@@ -614,7 +652,7 @@ impl Layer<'_> {
     /// Where each mission item started or was reached: a small flag off that point, clear of the
     /// mission's own marker.
     fn flags(&self, painter: &egui::Painter, s: &Summary, pointer: Option<Pos2>) -> Option<Pointed> {
-        if !MISSION.get() || !shown("events") {
+        if !self.shows(MISSION) || !self.shows("events") {
             return None;
         }
         let main = self.main();
@@ -645,7 +683,7 @@ impl Layer<'_> {
 
     /// The bookmarks (shown with the tool down whatever the layer says: what it adds is seen).
     fn marks(&self, painter: &egui::Painter, pointer: Option<Pos2>) -> Option<Pointed> {
-        let main = self.main().filter(|_| self.marking || shown("bookmarks"))?;
+        let main = self.main().filter(|_| self.marking || self.shows("bookmarks"))?;
         let mut found = None;
         for b in self.r.bookmarks() {
             let Some(p) = main.at(b.time).and_then(|at| self.seen(at)) else { continue };
@@ -727,7 +765,7 @@ impl Layer<'_> {
     /// Each pass of the tracks shown near the pointer, the nearest first.
     fn track(&self, p: Pos2) -> Option<Pointed> {
         let mut near: Vec<(f32, f64)> = Vec::new();
-        for f in self.flown.iter().filter(|f| shown(&f.layer)) {
+        for f in self.flown.iter().filter(|f| self.shows(&f.layer)) {
             near.extend(passes_of(f.at.iter().zip(&f.time).map(|(at, t)| ((self.place)(*at), *t)), p));
         }
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -756,6 +794,21 @@ fn tooltip(ui: &Ui, t: Theme, rect: Rect, at: Pos2, text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_log_map_has_its_own_switches() {
+        let map = |screen, copy: &str| {
+            let pane = Pane {
+                panel: crate::dock::Panel::LogMap,
+                copy: copy.into(),
+            };
+            LogLayers::new((screen, &pane)).hidden
+        };
+        let (one, two) = (map(Screen::User(71), ""), map(Screen::User(71), "log map 2"));
+        one.set(&vec![MISSION.into(), "info".into()]);
+        assert!(!shown(&one.get(), MISSION) && shown(&one.get(), MESSAGES));
+        assert!(shown(&two.get(), MISSION) && shown(&map(Screen::Review, "").get(), "info"));
+    }
 
     #[test]
     fn a_circle_flown_twice_passes_twice() {

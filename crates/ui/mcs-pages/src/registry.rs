@@ -6,10 +6,10 @@
 //!
 //! - The id (first) is saved in layouts: never rename it.
 //! - The group is the screen it belongs to: its column in the menu. It can be opened on any screen.
-//! - `One`: one per screen, "add" moves it; it is drawn in one place at a time, so it may keep its
-//!   state in `App`. `Many`: any number, each with settings of its own: read and saved with
-//!   `settings::Key::at(&at.copy)`, and no other state that two copies would share.
-//!   `Soon`: not made yet, so not in the menu.
+//! - `Many`: any number, each with settings of its own: read and saved with
+//!   `settings::Key::at(&at.copy)`, and what it keeps while open in `copies::Copies`.
+//!   `One`: only for what there is one of (the simulator, the joystick), whose settings are that
+//!   thing's: one per screen, "add" moves it. `Soon`: not made yet, so not in the menu.
 //! - `Rest`; `First` for what is better larger (maps, graphs), `Last` for what keeps its size (HUD).
 
 use egui::Color32;
@@ -40,35 +40,35 @@ panels! {
     Hud, "HUD", Flight, Many, Last;
     Map, "Flight Map", Flight, Many, First;
     Quick, "Quick", Flight, Many, Rest;
-    Actions, "Actions", Flight, One, Rest;
+    Actions, "Actions", Flight, Many, Rest;
     Messages, "Messages", Flight, Many, Rest;
     Status, "Status", Flight, Many, Rest;
     DataGraph, "Data Graph", Flight, Many, Rest;
     LinkStats, "Link Stats", Flight, Many, Rest;
     Video, "Video", Flight, Many, Rest;
-    Imu, "Gyro / Accel", Flight, One, Rest;
-    Prearm, "Pre-arm checks", Flight, One, Rest;
-    Ekf, "EKF status", Flight, One, Rest;
-    Vibe, "Vibration (m/s²)", Flight, One, Rest;
+    Imu, "Gyro / Accel", Flight, Many, Rest;
+    Prearm, "Pre-arm checks", Flight, Many, Rest;
+    Ekf, "EKF status", Flight, Many, Rest;
+    Vibe, "Vibration (m/s²)", Flight, Many, Rest;
     PlanMap, "Mission Map", Mission, Many, First;
     Waypoints, "Mission", Mission, Many, Rest;
     MissionGraph, "Mission Graph", Mission, Many, First;
     Plugin, "Plugin", Mission, Many, Rest;
-    LogMap, "Log Map", Review, One, First;
-    LogGraph, "Log Graph", Review, One, First;
-    LogParams, "Log Parameters", Review, One, Rest;
-    LogMessages, "Log Messages", Review, One, Rest;
-    LogPlayback, "Log Playback", Review, One, Rest;
-    Parameters, "Parameters", Vehicle, One, Rest;
-    ParamGroups, "Param Groups", Vehicle, One, Rest;
+    LogMap, "Log Map", Review, Many, First;
+    LogGraph, "Log Graph", Review, Many, First;
+    LogParams, "Log Parameters", Review, Many, Rest;
+    LogMessages, "Log Messages", Review, Many, Rest;
+    LogPlayback, "Log Playback", Review, Many, Rest;
+    Parameters, "Parameters", Vehicle, Many, Rest;
+    ParamGroups, "Param Groups", Vehicle, Many, Rest;
     PidTuning, "PID Tuning", Vehicle, Many, Rest;
-    PidGraph, "PID Graph", Vehicle, One, Rest;
-    LogicControls, "Logic Controls", Settings, One, Rest;
+    PidGraph, "PID Graph", Vehicle, Many, Rest;
+    LogicControls, "Logic Controls", Settings, Many, Rest;
     Joystick, "Joystick", Settings, One, Rest;
     SimSetup, "Simulator", Simulate, One, Rest;
-    SimLog, "Simulator Log", Simulate, One, Rest;
-    Inspector, "MAVLink Inspector", Debug, One, Rest;
-    SystemLog, "System Log", Debug, One, Rest;
+    SimLog, "Simulator Log", Simulate, Many, Rest;
+    Inspector, "MAVLink Inspector", Debug, Many, Rest;
+    SystemLog, "System Log", Debug, Many, Rest;
 }
 
 struct Entry {

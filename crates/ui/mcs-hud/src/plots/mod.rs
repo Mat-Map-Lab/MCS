@@ -4,34 +4,24 @@ pub mod imu;
 pub mod picker;
 pub mod tuning;
 
-use std::collections::BTreeMap;
-
+use mcs_pages::copies::Copies;
 pub use mcs_pages::graph::*;
 use mcs_pages::registry::Panel;
+use mcs_pages::screen::Screen;
 
 /// The graph panels: each copy has its own samples and pause.
 #[derive(Default)]
 pub struct Panels {
-    data: BTreeMap<String, tuning::Tuning>,
-    pub imu: imu::Imu,
-    links: BTreeMap<String, crate::link_stats::LinkStats>,
+    pub data: Copies<tuning::Tuning>,
+    pub imu: Copies<imu::Imu>,
+    pub links: Copies<crate::link_stats::LinkStats>,
 }
 
 impl Panels {
-    pub fn data(&mut self, copy: &str) -> &mut tuning::Tuning {
-        self.data.entry(copy.into()).or_default()
-    }
-
-    pub fn link(&mut self, copy: &str) -> &mut crate::link_stats::LinkStats {
-        self.links.entry(copy.into()).or_default()
-    }
-
     /// Closed, not only hidden: nothing is recorded for them any more.
-    pub fn keep(&mut self, is_open: impl Fn(Panel, &str) -> bool) {
-        self.data.retain(|copy, _| is_open(Panel::DataGraph, copy));
-        self.links.retain(|copy, _| is_open(Panel::LinkStats, copy));
-        if !is_open(Panel::Imu, "") {
-            self.imu.close();
-        }
+    pub fn keep(&mut self, is_open: impl Fn(Panel, Screen, &str) -> bool) {
+        self.data.keep(|s, copy| is_open(Panel::DataGraph, s, copy));
+        self.links.keep(|s, copy| is_open(Panel::LinkStats, s, copy));
+        self.imu.keep(|s, copy| is_open(Panel::Imu, s, copy));
     }
 }

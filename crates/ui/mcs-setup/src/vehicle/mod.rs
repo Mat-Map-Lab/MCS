@@ -34,7 +34,10 @@ use egui::Ui;
 use mcs_vehicle::vehicle::VehicleState;
 
 use crate::setup::{Entry, Page as Hardware, Setup};
+use mcs_pages::copies::Copies;
 use mcs_pages::params::{Params, View};
+use mcs_pages::registry::Panel;
+use mcs_pages::screen::{Place, Screen};
 use mcs_pages::setup_screen::{Body, Cx, Group, SetupScreen, page};
 use mcs_platform::settings::Key;
 use mcs_platform::{Edition, edition};
@@ -47,8 +50,40 @@ pub struct Shared {
     pub tree: Rc<RefCell<tree::ParamTree>>,
     pub groups: Rc<RefCell<param_groups::ParamGroups>>,
     pub pid_graph: Rc<RefCell<tuning::PidGraph>>,
+    more: More,
     /// The pages that act on hardware.
     pub setup: Rc<RefCell<Setup>>,
+}
+
+/// The panels' further copies: a first one is the page's.
+#[derive(Default)]
+struct More {
+    trees: Copies<tree::ParamTree>,
+    groups: Copies<param_groups::ParamGroups>,
+    pid_graphs: Copies<tuning::PidGraph>,
+}
+
+impl Shared {
+    /// What the panels closed kept goes.
+    pub fn keep(&mut self, is_open: impl Fn(Panel, Screen, &str) -> bool) {
+        self.more.trees.keep(|s, copy| is_open(Panel::Parameters, s, copy));
+        self.more.groups.keep(|s, copy| is_open(Panel::ParamGroups, s, copy));
+        self.more.pid_graphs.keep(|s, copy| is_open(Panel::PidGraph, s, copy));
+    }
+
+    /// The Parameters, Param Groups and PID Graph panels.
+    pub fn panel(&mut self, ui: &mut Ui, at: &Place, params: &Params, p: &View) {
+        let (copy, more) = (at.copy.as_str(), &mut self.more);
+        match (at.panel, copy.is_empty()) {
+            (Panel::Parameters, true) => self.tree.borrow_mut().ui(ui, params, p, copy),
+            (Panel::Parameters, false) => more.trees.of(at).ui(ui, params, p, copy),
+            (Panel::ParamGroups, true) => self.groups.borrow_mut().ui(ui, params, p, copy),
+            (Panel::ParamGroups, false) => more.groups.of(at).ui(ui, params, p, copy),
+            (Panel::PidGraph, true) => self.pid_graph.borrow_mut().panel(ui, params, p, copy),
+            (Panel::PidGraph, false) => more.pid_graphs.of(at).panel(ui, params, p, copy),
+            _ => {}
+        }
+    }
 }
 
 /// A page that lays itself out, of something shared.
@@ -66,8 +101,8 @@ impl<T> Body for Whole<T> {
 
 /// The pages, in the app's order (VehicleView.tsx).
 fn groups(shared: &Shared) -> Vec<Group> {
-    let tree = Whole(shared.tree.clone(), tree::ParamTree::ui);
-    let own = Whole(shared.groups.clone(), param_groups::ParamGroups::ui);
+    let tree = Whole(shared.tree.clone(), |tree, ui, params, p| tree.ui(ui, params, p, ""));
+    let own = Whole(shared.groups.clone(), |own, ui, params, p| own.ui(ui, params, p, ""));
     let failsafes = "Radio, GCS, EKF, battery and geofence: what trips each, what happens";
     let battery = "Monitor type, sensor scaling and calibration, failsafes";
     let hardware = |p| Entry(shared.setup.clone(), p);

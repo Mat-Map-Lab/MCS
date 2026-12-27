@@ -150,7 +150,7 @@ the area at the zoom levels you will use. More in
 ## Overlays
 
 An overlay is laid over the base map. Pick one under **Overlay** in Layers and set how see-through it is
-with **Opacity**. One shows at a time, and the choice applies to every 2D map.
+with **Opacity**. One shows at a time. Each map has its own choice.
 
 ### FAA sectional chart
 

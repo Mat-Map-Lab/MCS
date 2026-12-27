@@ -9,7 +9,10 @@ use std::sync::{Arc, Once};
 
 use eframe::egui::{self, FontData, FontFamily, FontId, Margin, Stroke, Ui};
 
+use mcs_pages::copies::Copies;
+
 use crate::actions::Commands;
+use crate::dock::{Panel, Place, Screen};
 use crate::settings::Key;
 use crate::theme::Theme;
 
@@ -20,18 +23,26 @@ const LOG_LEVEL: Key<syslog::Level> = Key::new("debug.log.level", syslog::Level:
 
 #[derive(Default)]
 pub struct Debug {
-    inspector: inspector::InspectorPanel,
-    log: log_panel::LogPanel,
+    inspectors: Copies<inspector::InspectorPanel>,
+    logs: Copies<log_panel::LogPanel>,
     pub report: report::Report,
 }
 
 impl Debug {
-    pub fn inspector(&mut self, ui: &mut Ui, commands: &Commands) {
-        whole_pane(ui, |ui| self.inspector.ui(ui, |open| commands.hub.inspector().snapshot(open)));
+    /// What the panels closed kept goes.
+    pub fn keep(&mut self, is_open: impl Fn(Panel, Screen, &str) -> bool) {
+        self.inspectors.keep(|s, copy| is_open(Panel::Inspector, s, copy));
+        self.logs.keep(|s, copy| is_open(Panel::SystemLog, s, copy));
     }
 
-    pub fn system_log(&mut self, ui: &mut Ui) {
-        whole_pane(ui, |ui| self.log.ui(ui));
+    pub fn inspector(&mut self, ui: &mut Ui, at: &Place, commands: &Commands) {
+        let (panel, gcs) = (self.inspectors.of(at), GCS_TRAFFIC.at(&at.copy));
+        whole_pane(ui, |ui| panel.ui(ui, &gcs, |open| commands.hub.inspector().snapshot(open)));
+    }
+
+    pub fn system_log(&mut self, ui: &mut Ui, at: &Place) {
+        let (panel, least) = (self.logs.of(at), LOG_LEVEL.at(&at.copy));
+        whole_pane(ui, |ui| panel.ui(ui, &least));
     }
 }
 

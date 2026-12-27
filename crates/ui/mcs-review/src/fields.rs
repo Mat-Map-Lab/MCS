@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use egui::{self, CursorIcon, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::search::{self, MessageHit};
-use super::state::{Axis, count};
+use super::state::{Axis, Graph, count};
 use super::{Review, line_color};
 use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
 use mcs_ui::theme::{self, Theme};
@@ -50,7 +50,7 @@ enum Clicked {
 }
 
 impl Fields {
-    pub fn ui(&mut self, ui: &mut Ui, r: &mut Review) {
+    pub fn ui(&mut self, ui: &mut Ui, r: &Review, g: &mut Graph) {
         let t = theme::of(ui.ctx());
         egui::Frame::new().inner_margin(6.0).show(ui, |ui| {
             let width = ui.available_width();
@@ -70,7 +70,7 @@ impl Fields {
         let list = egui::ScrollArea::vertical().id_salt("log fields").auto_shrink(false);
         let clicked = list.show_viewport(ui, |ui, view| {
             self.lay_out(ui, t, r);
-            self.draw(ui, t, r, view)
+            self.draw(ui, t, r, g, view)
         });
         match clicked.inner {
             Some(Clicked::Message(name)) => {
@@ -80,7 +80,7 @@ impl Fields {
                 self.rows_of = None;
                 ui.request_repaint();
             }
-            Some(Clicked::Field(id, axis)) => r.toggle_plot(&id, axis),
+            Some(Clicked::Field(id, axis)) => g.toggle_plot(r, &id, axis),
             None => {}
         }
     }
@@ -129,7 +129,7 @@ impl Fields {
         }
     }
 
-    fn draw(&self, ui: &mut Ui, t: Theme, r: &Review, view: Rect) -> Option<Clicked> {
+    fn draw(&self, ui: &mut Ui, t: Theme, r: &Review, graph: &Graph, view: Rect) -> Option<Clicked> {
         ui.set_min_height(self.rows.last().map_or(0.0, |r| r.top + r.height) + 8.0);
         let messages = &r.summary()?.messages;
         let (at, width) = (ui.max_rect().min, ui.max_rect().width());
@@ -155,7 +155,7 @@ impl Fields {
                     let (message, field) = p.id.rsplit_once('.').unwrap_or_default();
                     message == m.name && h.fields.iter().filter_map(|f| m.fields.get(f.field)).any(|f| f.name == field)
                 };
-                let plotted = r.plotted.iter().filter(plotted).count();
+                let plotted = graph.plotted.iter().filter(plotted).count();
                 if plotted > 0 {
                     let g = line(ui, &plotted.to_string(), FontId::proportional(11.0), t.accent, 40.0);
                     put(ui, rect, rect.right() - PAD - g.size().x, g);
@@ -176,7 +176,7 @@ impl Fields {
             };
             let id = format!("{}.{}", m.name, f.name);
             let unit = f.unit.as_deref().unwrap_or("");
-            let plotted = r.plotted.iter().find(|p| p.id == id);
+            let plotted = graph.plotted.iter().find(|p| p.id == id);
             let swatch = Rect::from_center_size(pos2(rect.left() + SWATCH + 5.0, rect.center().y.round()), vec2(10.0, 10.0));
             let color = plotted.map_or(egui::Color32::TRANSPARENT, |p| line_color(&t, p.color));
             ui.painter().rect(swatch, 2.0, color, Stroke::new(1.0, t.row_line), StrokeKind::Inside);
@@ -243,7 +243,8 @@ mod tests {
         let mut hand = Hand::new(240.0, 700.0);
         let mut r = open_log("fields", &hand.ctx);
         let mut fields = Fields::default();
-        let panel = &mut |ui: &mut Ui| fields.ui(ui, &mut r);
+        let id = (mcs_pages::screen::Screen::Review, String::new());
+        let panel = &mut |ui: &mut Ui| r.with_graph(&id, |r, g| fields.ui(ui, r, g));
         hand.frame(Vec::new(), panel);
         assert!(hand.shows("ATT") && !hand.shows("DesRoll"));
         hand.click("ATT", Primary, panel);
@@ -266,9 +267,7 @@ mod tests {
         assert!(hand.shows("ATT"));
         hand.write("zzzz", panel);
         assert!(hand.shows("No field matches."));
-        assert_eq!(
-            r.plotted.iter().map(|p| (p.id.as_str(), p.axis)).collect::<Vec<_>>(),
-            [("ATT.Pitch", Axis::Left)]
-        );
+        let plotted = r.with_graph(&id, |_, g| g.plotted.iter().map(|p| (p.id.clone(), p.axis)).collect::<Vec<_>>());
+        assert_eq!(plotted, [("ATT.Pitch".to_string(), Axis::Left)]);
     }
 }

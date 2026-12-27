@@ -5,6 +5,7 @@
 extern crate mcs_web_std as std;
 
 mod commands;
+pub mod copies;
 pub mod graph;
 pub mod messages;
 pub mod motion;

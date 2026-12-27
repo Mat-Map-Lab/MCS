@@ -9,8 +9,9 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align, Color32, Rect, Ui, pos2, vec2};
 
 use super::syslog::{self, KEEP, Level, Line};
-use super::{LOG_LEVEL, Mono, toolbar};
+use super::{Mono, toolbar};
 use crate::draw::{at_end, empty, line, selectable, span, wrapped};
+use crate::settings::Key;
 use crate::theme::{self, Theme};
 use crate::toast;
 
@@ -76,13 +77,14 @@ fn copied(n: usize) -> String {
 }
 
 impl LogPanel {
-    pub fn ui(&mut self, ui: &mut Ui) {
+    /// `kept`: the least serious lines this copy shows.
+    pub fn ui(&mut self, ui: &mut Ui, kept: &Key<Level>) {
         let t = theme::of(ui.ctx());
         self.poll(ui.ctx());
-        self.filter(LOG_LEVEL.get());
-        self.toolbar(ui, t);
+        self.filter(kept.get());
+        self.toolbar(ui, t, kept);
         // The toolbar may have changed what is shown.
-        self.filter(LOG_LEVEL.get());
+        self.filter(kept.get());
         if self.shown.is_empty() {
             let none = self.lines.is_empty();
             empty(ui, t, if none { "Nothing logged yet." } else { "No lines match." });
@@ -134,16 +136,16 @@ impl LogPanel {
         self.layout.tops.clear();
     }
 
-    fn toolbar(&mut self, ui: &mut Ui, t: Theme) {
+    fn toolbar(&mut self, ui: &mut Ui, t: Theme, kept: &Key<Level>) {
         toolbar(ui, t, |ui| {
-            let mut level = LOG_LEVEL.get();
+            let mut level = kept.get();
             let levels = egui::ComboBox::from_id_salt("level").selected_text(level_name(level)).width(84.0);
             let levels = levels.show_ui(ui, |ui| {
                 for l in Level::ALL {
                     ui.selectable_value(&mut level, l, level_name(l));
                 }
             });
-            LOG_LEVEL.set(&level);
+            kept.set(&level);
             levels.response.on_hover_text("Lowest level shown: it and everything more serious");
             let width = (ui.available_width() - 290.0).clamp(60.0, 160.0);
             ui.add_sized([width, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text("Filter…"));

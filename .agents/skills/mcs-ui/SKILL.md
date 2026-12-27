@@ -18,8 +18,8 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 - `src/lib.rs`, `src/dock.rs`, `registry.rs` are everybody's: small edits, your work in a module.
 
 ## State
-- `One` panels may keep state in `App`. A `Many` panel's state is keyed by `at.screen` **and**
-  `at.copy`: a window popped out of one screen is drawn while another screen shows.
+- What a panel keeps while open is per copy, in `mcs_pages::copies::Copies` (by screen **and** copy:
+  a window popped out of one screen is drawn while another shows).
 - Saved settings: `settings::Key`, a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
