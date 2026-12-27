@@ -4,7 +4,7 @@ struct Scene {
     view_proj: mat4x4f,
     // xyz: the camera; w: exaggeration
     eye: vec4f,
-    // plane height (m AMSL), terrain radius, its fade, far
+    // plane height (m AMSL), terrain radius, its fade, where the haze begins (m from the pivot)
     edge: vec4f,
     horizon: vec4f,
     zenith: vec4f,
@@ -201,9 +201,9 @@ fn ground_fs(in: GroundOut) -> @location(0) vec4f {
         color = mix(color, vec3f(0.0), lines.x * 0.3);
         color = mix(color, vec3f(1.0), lines.y);
     }
-    let d = distance(in.world, scene.eye.xyz) / scene.edge.w;
-    // The far end of the plane goes over into the sky.
-    return vec4f(mix(color, scene.horizon.rgb, smoothstep(0.7, 0.97, d)), 1.0);
+    // The edge of the terrain goes over into the sky: by its place, not by how far the camera is,
+    // or zooming out would haze all of it.
+    return vec4f(mix(color, scene.horizon.rgb, smoothstep(scene.edge.w, scene.edge.y, length(in.world.xy))), 1.0);
 }
 
 struct SkyOut {
