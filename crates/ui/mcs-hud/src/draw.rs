@@ -476,7 +476,11 @@ impl Spot<'_> {
     fn pill(&self, text: &str, bg: Color32, fg: Color32) {
         let line = Stroke::new(1.0, Color32::from_black_alpha(140));
         self.pen.p.rect(self.r, (4.0 * self.k).min(self.h / 2.0), bg, line, StrokeKind::Inside);
-        self.pen.plain(text, self.w / 2.0, self.h / 2.0, Align::Center, bold(self.k, 12.0), fg);
+        // Other languages need more room for the same.
+        let room = self.w - 8.0 * self.k;
+        let wide = self.pen.p.layout_no_wrap(text.into(), bold(self.k, 12.0), fg).size().x;
+        let size = 12.0 * (room / wide).min(1.0);
+        self.pen.plain(text, self.w / 2.0, self.h / 2.0, Align::Center, bold(self.k, size), fg);
     }
 
     fn roll(&self, roll: f32) {

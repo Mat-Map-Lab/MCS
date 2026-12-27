@@ -317,6 +317,8 @@ pub fn set_fonts_for(ctx: &Context, languages: &[&str]) {
     f.families.insert(FontFamily::Proportional, fallback);
     f.families.insert(FontFamily::Name("bold".into()), strong);
     let mono = f.families.get(&FontFamily::Monospace).cloned().unwrap_or_default();
+    // Consolas has no Hebrew.
+    let mono = with(&f, "segoe", &mono);
     f.families.insert(FontFamily::Monospace, with(&f, "consolas", &mono));
     for language in languages {
         if let Some(font) = font_of(language) {

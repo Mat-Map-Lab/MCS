@@ -27,8 +27,8 @@ pub fn tool(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     icons::paint(ui.painter(), Rect::from_center_size(r.center() - vec2(0.0, 6.0), vec2(22.0, 22.0)), icon, color);
     let at = pos2(r.center().x, r.bottom() - 4.0);
-    ui.painter()
-        .text(at, egui::Align2::CENTER_BOTTOM, name, egui::FontId::proportional(10.0), color);
+    let font = crate::draw::no_wider(ui, name, egui::FontId::proportional(10.0), r.width() - 4.0);
+    ui.painter().text(at, egui::Align2::CENTER_BOTTOM, name, font, color);
     response.clicked()
 }
 

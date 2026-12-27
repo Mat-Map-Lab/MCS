@@ -99,7 +99,7 @@ fn reordered(galley: &Galley) -> Galley {
         let text: String = rows.iter().flat_map(|r| &r.row.glyphs).map(|g| g.chr).collect();
         if text.contains(MARK) {
             // The mark must not count as the Latin letter it is.
-            let text = text.replace(MARK, "\u{2060}");
+            let text = with_signs(&text.replace(MARK, "\u{2060}"));
             let info = BidiInfo::new(&text, Some(Level::rtl()));
             let levels: Vec<Level> = text.char_indices().filter_map(|(i, _)| info.levels.get(i).copied()).collect();
             let mut at = 0;
@@ -110,6 +110,24 @@ fn reordered(galley: &Galley) -> Galley {
             }
         }
         from = to;
+    }
+    out
+}
+
+/// The text with the sign of each number as one of its digits: UAX #9 puts it behind the number, and
+/// "-87.6" would read "87.6-". Only to order the glyphs by; each letter keeps its place in bytes.
+fn with_signs(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let (mut before, mut rest) = (None, text.chars().peekable());
+    while let Some(c) = rest.next() {
+        // Not the hyphen of a prefix (ב-57600), a range or a name.
+        let is_sign = !before.is_some_and(char::is_alphanumeric) && rest.peek().is_some_and(char::is_ascii_digit);
+        out.push(match c {
+            '-' | '+' if is_sign => '0',
+            '\u{2212}' if is_sign => '\u{ff10}',
+            c => c,
+        });
+        before = Some(c);
     }
     out
 }
@@ -221,6 +239,8 @@ mod tests {
         let mixed = drawn("מחובר: UDP 127.0.0.1:14550 (פעיל)", 500.0);
         // The brackets keep their characters and are drawn turned around.
         assert_eq!(mixed, [format!("){}( UDP 127.0.0.1:14550 :{}", backwards("פעיל"), backwards("מחובר"))]);
+        assert_eq!(drawn("גובה -87.6", 500.0), [format!("-87.6 {}", backwards("גובה"))]);
+        assert_eq!(drawn("ב-57600", 500.0), ["57600-ב"]);
         assert_eq!(drawn("MCS מחובר", 500.0), [format!("{} MCS", backwards("מחובר"))]);
     }
 
