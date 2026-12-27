@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "clear the message list"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Copy all messages"
+msgstr ""
+
+msgid "Copy message"
+msgstr ""
+
+msgid "Empty this panel's list"
+msgstr ""
+
+msgid "Errors only"
+msgstr "שגיאות בלבד"
+
+msgid "Everything"
+msgstr "הכול"
+
+msgid "Info and above"
+msgstr "מידע ומעלה"
+
+msgid "No messages."
+msgstr "אין הודעות."
+
+msgctxt "messages filter: which severities to show"
+msgid "Show"
+msgstr "הצגה"
+
+msgid "Warnings and errors"
+msgstr "אזהרות ושגיאות"

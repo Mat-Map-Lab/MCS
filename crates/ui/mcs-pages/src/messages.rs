@@ -8,7 +8,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use egui::{self, Color32, FontId, RichText, Sense};
 use mcs_vehicle::hub::{HubEvent, StatusText};
 
+use mcs_ui::i18n::Msg;
 use mcs_ui::theme::{self, Theme};
+use mcs_ui::{msg, tr};
 
 const MOST: usize = 1000;
 
@@ -72,7 +74,8 @@ impl Inbox {
         self.put(0, severity, text.into(), false);
     }
 
-    /// The Hub's events, worded as the app words them.
+    /// The Hub's events, worded as the app words them. In English, whatever the UI's language: they
+    /// stand among the vehicle's, and are copied into bug reports.
     pub fn take(&self, e: HubEvent) {
         match e {
             HubEvent::StatusText(s) => {
@@ -111,13 +114,13 @@ fn gcs_failsafe(text: &str) -> Option<bool> {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-struct Filter(u8, &'static str);
+struct Filter(u8, Msg);
 
 const FILTERS: [Filter; 4] = [
-    Filter(7, "Everything"),
-    Filter(6, "Info and above"),
-    Filter(4, "Warnings and errors"),
-    Filter(3, "Errors only"),
+    Filter(7, msg!("Everything")),
+    Filter(6, msg!("Info and above")),
+    Filter(4, msg!("Warnings and errors")),
+    Filter(3, msg!("Errors only")),
 ];
 const SEVERITY: [&str; 8] = ["EMERG", "ALERT", "CRIT", "ERROR", "WARN", "NOTICE", "INFO", "DEBUG"];
 
@@ -206,13 +209,17 @@ impl Messages {
         let t = theme::of(ui.ctx());
         let filter = &mut shows.filter;
         ui.horizontal(|ui| {
-            ui.label("Show");
-            egui::ComboBox::from_id_salt("severity").selected_text(filter.1).width(150.0).show_ui(ui, |ui| {
-                for f in FILTERS {
-                    ui.selectable_value(filter, f, f.1);
-                }
-            });
-            if ui.button("Clear").on_hover_text("Empty this panel's list").clicked() {
+            ui.label(tr!("messages filter: which severities to show" => "Show"));
+            egui::ComboBox::from_id_salt("severity")
+                .selected_text(filter.1.tr())
+                .width(150.0)
+                .show_ui(ui, |ui| {
+                    for f in FILTERS {
+                        ui.selectable_value(filter, f, f.1.tr());
+                    }
+                });
+            let clear = ui.button(tr!("clear the message list" => "Clear"));
+            if clear.on_hover_text(tr!("Empty this panel's list")).clicked() {
                 shows.cleared = Some(Instant::now());
             }
         });
@@ -224,7 +231,7 @@ impl Messages {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 ui.add_space(10.0);
-                ui.label(RichText::new("No messages.").color(t.text_muted));
+                ui.label(RichText::new(tr!("No messages.")).color(t.text_muted));
             });
             return;
         }
@@ -307,10 +314,10 @@ impl Row {
         put(TEXT, rect.right() - 4.0, RichText::new(&m.text).font(small()).color(text));
         let mut all = false;
         row.context_menu(|ui| {
-            if ui.button("Copy message").clicked() {
+            if ui.button(tr!("Copy message")).clicked() {
                 ui.ctx().copy_text(m.text.clone());
             }
-            all = ui.button("Copy all messages").clicked();
+            all = ui.button(tr!("Copy all messages")).clicked();
         });
         all
     }

@@ -13,6 +13,7 @@ pub mod confirm_styles;
 pub mod coords;
 pub mod draw;
 pub mod fit;
+pub mod i18n;
 pub mod icons;
 pub mod job;
 pub mod theme;
