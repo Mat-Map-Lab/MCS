@@ -157,7 +157,7 @@ fn bus_name(kind: u8) -> &'static str {
         3 => "DroneCAN",
         4 => "SITL",
         5 => "MSP",
-        6 => "Serial",
+        6 => tr!("sensor bus type" => "Serial"),
         7 => "QSPI",
         _ => "Unknown",
     }
@@ -201,7 +201,7 @@ pub fn describe(kind: Sensor, id: u32) -> String {
     let chip = chip(kind, &d);
     let bus = tr!("{chip} on {bus} bus {busNumber}", chip, bus = bus_name(d.bus_type), busNumber = d.bus);
     match d.bus_type {
-        SITL => "SITL (simulated)".into(),
+        SITL => tr!("SITL (simulated)").into(),
         DRONECAN if chip.is_empty() || chip == "DroneCAN" => tr!("DroneCAN node {node}", node = d.address),
         DRONECAN => tr!("DroneCAN node {node}, {chip}", node = d.address, chip),
         I2C => format!("{bus}, address 0x{:02X}", d.address),
@@ -227,11 +227,11 @@ struct Row {
 fn row(kind: Sensor, n: usize, param: &str, id: u32) -> Row {
     let d = decode(id);
     let name = match kind {
-        Sensor::Compass => "Compass",
-        Sensor::Accelerometer => "Accelerometer",
-        Sensor::Gyro => "Gyro",
+        Sensor::Compass => tr!("Compass"),
+        Sensor::Accelerometer => tr!("Accelerometer"),
+        Sensor::Gyro => tr!("Gyro"),
         Sensor::Barometer => "Barometer",
-        Sensor::Airspeed => "Airspeed",
+        Sensor::Airspeed => tr!("Airspeed"),
     };
     Row {
         sensor: format!("{name} {n}"),
@@ -325,7 +325,7 @@ impl Body for HardwareId {
         let rows = rows(&|n| cx.p.param(n).map(|p| p.value));
         kit::bar(ui, cx, "sensors", Writes::Never, |ui| {
             let r = ui.add_enabled(!rows.is_empty(), egui::Button::new(tr!("Copy table")));
-            let hint = "Copy the table as tab-separated text, for a forum post or a spreadsheet";
+            let hint = tr!("Copy the table as tab-separated text, for a forum post or a spreadsheet");
             if r.on_hover_text(hint).clicked() {
                 ui.ctx().copy_text(text(&rows));
                 toast::info(ui.ctx(), tr!("Hardware ids copied (tab-separated)"));
@@ -334,9 +334,9 @@ impl Body for HardwareId {
         kit::scroll(ui, |ui| {
             if rows.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the sensors."
+                    tr!("Read the parameters to see the sensors.")
                 } else {
-                    "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+                    tr!("No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…).")
                 });
                 return;
             }
@@ -356,7 +356,16 @@ fn table(ui: &mut Ui, rows: &[Row]) {
     ui.style_mut().override_font_id = Some(egui::FontId::proportional(12.0));
     egui::ScrollArea::horizontal().show(ui, |ui| {
         egui::Grid::new("sensors").num_columns(8).spacing([20.0, 8.0]).show(ui, |ui| {
-            for name in ["Sensor", "Chip", "Protocol", "Bus", "Address", "Device ID", "Parameter", ""] {
+            for name in [
+                tr!("Sensor"),
+                tr!("Chip"),
+                tr!("Protocol"),
+                tr!("sensor bus" => "Bus"),
+                tr!("Address"),
+                tr!("Device ID"),
+                tr!("Parameter"),
+                "",
+            ] {
                 ui.label(RichText::new(name).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();

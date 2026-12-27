@@ -93,18 +93,18 @@ enum Level {
 /// How the link reads now.
 fn health(s: &LinkStatsSnapshot) -> (Level, String) {
     if s.closed {
-        return (Level::None, "Link closed".into());
+        return (Level::None, tr!("Link closed").into());
     }
     if s.rx_packets == 0 {
-        return (Level::None, "Waiting for packets".into());
+        return (Level::None, tr!("Waiting for packets").into());
     }
     if let Some(ms) = s.silence_ms.filter(|ms| *ms >= SILENT) {
         return (Level::Poor, tr!("No packets for {secs} s", secs = format!("{:.1}", ms as f64 / 1000.0)));
     }
     let (level, text) = match s.quality.unwrap_or(100.0) {
-        q if q >= 95.0 => (Level::Good, "Good link"),
-        q if q >= 80.0 => (Level::Fair, "Losing some packets"),
-        _ => (Level::Poor, "Losing many packets"),
+        q if q >= 95.0 => (Level::Good, tr!("Good link")),
+        q if q >= 80.0 => (Level::Fair, tr!("Losing some packets")),
+        _ => (Level::Poor, tr!("Losing many packets")),
     };
     (level, text.into())
 }
@@ -150,20 +150,20 @@ fn series(trend: usize, history: &[LinkSecond], t: Theme) -> Vec<Series> {
     let db: fn(f64) -> String = |v| format!("{v:.0} dB");
     match trend {
         1 => vec![
-            of("Received", first, false, per_second, &|h| Some(h.rx_bytes.into())),
-            of("Sent", second, false, per_second, &|h| Some(h.tx_bytes.into())),
+            of(tr!("Received"), first, false, per_second, &|h| Some(h.rx_bytes.into())),
+            of(tr!("Sent"), second, false, per_second, &|h| Some(h.tx_bytes.into())),
         ],
-        2 => vec![of("Longest gap", fourth, true, |v| format!("{v:.0} ms"), &|h| {
+        2 => vec![of(tr!("Longest gap"), fourth, true, |v| format!("{v:.0} ms"), &|h| {
             h.max_gap_ms.map(f64::from).or((h.rx_packets > 0).then_some(0.0))
         })],
         3 if history.iter().all(|h| h.radio.is_none()) => Vec::new(),
         3 => vec![
             of("Ground", first, false, db, &|h| h.radio.map(|r| snr(r.rssi, r.noise))),
-            of("Vehicle", second, false, db, &|h| h.radio.map(|r| snr(r.remrssi, r.remnoise))),
+            of(tr!("Vehicle"), second, false, db, &|h| h.radio.map(|r| snr(r.remrssi, r.remnoise))),
         ],
         _ => vec![
-            of("Lost", t.danger, true, |v| format!("{v:.0}"), &|h| Some(h.lost.into())),
-            of("Received", first, false, |v| format!("{v:.1}%"), &|h| {
+            of(tr!("packets lost" => "Lost"), t.danger, true, |v| format!("{v:.0}"), &|h| Some(h.lost.into())),
+            of(tr!("Received"), first, false, |v| format!("{v:.1}%"), &|h| {
                 let all = h.rx_packets + h.lost;
                 (all > 0).then(|| 100.0 * f64::from(h.rx_packets) / f64::from(all))
             }),
@@ -214,9 +214,9 @@ fn radio_main(r: &mcs_vehicle::link_stats::LinkRadio) -> [Stat; 2] {
 /// The groups of numbers: their names, what they are, and the numbers.
 fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(&'static str, String, Vec<Stat>)> {
     let lost_hint = if compact {
-        "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+        tr!("Missed packets since counting started: gaps in each sender's MAVLink sequence numbers")
     } else {
-        "Missed packets: gaps in each sender's MAVLink sequence numbers"
+        tr!("Missed packets: gaps in each sender's MAVLink sequence numbers")
     };
     let mut down = vec![
         stat(
@@ -379,18 +379,23 @@ impl LinkStats {
         let inside = body.with_min_x(rect.left() + ring + 22.0).with_max_x(rect.right() - 8.0);
         let builder = egui::UiBuilder::new().max_rect(inside).layout(Layout::right_to_left(Align::Center));
         ui.scope_builder(builder, |ui| {
-            let hint = "Start counting again (totals, longest gap and the graphs)";
+            let hint = tr!("Start counting again (totals, longest gap and the graphs)");
             reset = ui.button(tr!("start counting again" => "Reset")).on_hover_text(hint).clicked();
             // One switch of two halves.
             let (switch, _) = ui.allocate_exact_size(vec2(122.0, 24.0), Sense::hover());
             let (full, compact) = switch.split_left_right_at_x(switch.left() + 48.0);
             for (rect, is, text, hint) in [
-                (full, false, "Full", "Every total, the radio's report, trends and each sender"),
+                (
+                    full,
+                    false,
+                    tr!("Link Stats layout" => "Full"),
+                    tr!("Every total, the radio's report, trends and each sender"),
+                ),
                 (
                     compact,
                     true,
-                    "Compact",
-                    "The main numbers only (as Mission Planner's Link Stats), for a small window",
+                    tr!("Link Stats layout" => "Compact"),
+                    tr!("The main numbers only (as Mission Planner's Link Stats), for a small window"),
                 ),
             ] {
                 let r = ui.interact(rect, ui.scope_id().with(text), Sense::click()).on_hover_text(hint);
@@ -417,7 +422,7 @@ impl LinkStats {
                     duration = duration(s.counted_ms)
                 )
             } else {
-                "Counting starts with the first packet".into()
+                tr!("Counting starts with the first packet").into()
             };
             let room = ui.available_rect_before_wrap();
             let lines = Rect::from_center_size(room.center(), vec2(room.width(), if kept.compact { 32.0 } else { 38.0 }));
@@ -541,7 +546,15 @@ impl LinkStats {
             ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, line));
             r
         };
-        let head = ["Sender", "Type", "Packets", "Lost", "Quality", "Pkt/s"].map(|s| (s.to_string(), t.text_muted));
+        let head = [
+            tr!("Sender"),
+            tr!("Type"),
+            "Packets",
+            tr!("packets lost" => "Lost"),
+            tr!("link quality" => "Quality"),
+            "Pkt/s",
+        ]
+        .map(|s| (s.to_string(), t.text_muted));
         row(head, theme::semibold(t.font_size), t.border).on_hover_text(tr!("Each system / component on the link, with its own sequence numbers"));
         for s in &self.shown.senders {
             let cells = [
@@ -612,7 +625,7 @@ fn chart(ui: &mut Ui, trend: usize, history: &[LinkSecond], span: usize) {
     let when = hover.map_or("now".into(), |i| tr!("{secs} s ago", secs = history.len() - i));
     p.text(legend.right_center(), Align2::RIGHT_CENTER, when, small.clone(), t.text_muted);
     if series.is_empty() {
-        let text = "No telemetry radio report (RADIO_STATUS) in this time";
+        let text = tr!("No telemetry radio report (RADIO_STATUS) in this time");
         p.text(rect.center(), Align2::CENTER_CENTER, text, FontId::proportional(t.font_size), t.text_muted);
         return;
     }

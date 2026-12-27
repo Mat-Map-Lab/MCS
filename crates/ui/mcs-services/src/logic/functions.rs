@@ -38,7 +38,7 @@ pub struct Functions {
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter("MCS logic functions", &["mcslogic", "json"])
+    mcs_platform::FileDialog::new().add_filter(tr!("MCS logic functions"), &["mcslogic", "json"])
 }
 
 fn file_name(p: &Path) -> String {
@@ -107,15 +107,15 @@ impl Functions {
                 self.examples = false;
             }
         }
-        parts::part_title(ui, "File");
+        parts::part_title(ui, tr!("File"));
         ui.add_enabled_ui(!self.file.busy(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
-                let hint = "Add logic functions (and their buttons / switches) from a file, e.g. from another PC";
+                let hint = tr!("Add logic functions (and their buttons / switches) from a file, e.g. from another PC");
                 if ui.button(tr!("Import…")).on_hover_text(hint).clicked() {
                     self.file.asking(ui.ctx(), "logic file", dialog().open(), |path| Ok(read_file(path)));
                 }
-                let hint = "Save every logic function and button / switch to a file";
+                let hint = tr!("Save every logic function and button / switch to a file");
                 if ui.button(tr!("Export all…")).on_hover_text(hint).clicked() {
                     self.save(ui, "logic-functions", to_text(around.rules, around.controls));
                 }
@@ -128,12 +128,12 @@ impl Functions {
                 }
             });
         });
-        parts::part_title(ui, "Buttons & switches");
+        parts::part_title(ui, tr!("Buttons & switches"));
         for c in around.controls {
             let on = around.state.switches.get(&c.id).copied().unwrap_or(false);
             ui.horizontal(|ui| super::controls::mark(ui, c.kind, on, named(&c.name)));
         }
-        let hint = "Make buttons and switches, and what they do (a function can watch them too)";
+        let hint = tr!("Make buttons and switches, and what they do (a function can watch them too)");
         if ui.button(tr!("Edit on Buttons & Switches…")).on_hover_text(hint).clicked() {
             open_page(ui.ctx(), Page::Controls);
         }
@@ -180,7 +180,7 @@ fn read_file(picked: Option<PathBuf>) -> Filed {
     let read = |p: PathBuf| {
         let size = std::fs::metadata(&p).map_err(|e| e.to_string())?.len();
         if size > MOST {
-            return Err("this isn't an MCS logic functions file".into());
+            return Err(tr!("this isn't an MCS logic functions file").into());
         }
         import::import(&std::fs::read_to_string(&p).map_err(|e| e.to_string())?)
     };
@@ -334,7 +334,7 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
     ui.add_space(14.0);
     title(ui, tr!("when … then …" => "Then"));
     let confirm = r.confirm;
-    parts::action_list(ui, &mut r.actions, around, Some(confirm), "Nothing happens yet: add an action below.");
+    parts::action_list(ui, &mut r.actions, around, Some(confirm), tr!("Nothing happens yet: add an action below."));
     todo
 }
 
@@ -378,11 +378,11 @@ fn status(ui: &mut Ui, r: &LogicRule, around: &Around<'_>, watching: Option<u8>)
     let met = || model::is_met(r, |c| around.state.live.get(&r.id).and_then(|l| l.get(c)).cloned());
     let hex = Color32::from_rgb;
     let (text, fill, color) = if !r.enabled {
-        ("Turned off".into(), t.bg, t.text_muted)
+        (tr!("Turned off").into(), t.bg, t.text_muted)
     } else if watching.is_none() && !model::is_default_vehicle(r) {
-        ("Doesn't apply now".into(), t.bg, t.text_muted)
+        (tr!("Doesn't apply now").into(), t.bg, t.text_muted)
     } else if around.state.active.get(&r.id) == Some(&true) {
-        ("Active now".into(), hex(0x1f, 0x5a, 0x2c), hex(0xb8, 0xf5, 0xc4))
+        (tr!("Active now").into(), hex(0x1f, 0x5a, 0x2c), hex(0xb8, 0xf5, 0xc4))
     } else if r.hold_sec > 0.0 && met() {
         let wait = units::trimmed(r.hold_sec, 3);
         (
@@ -391,7 +391,7 @@ fn status(ui: &mut Ui, r: &LogicRule, around: &Around<'_>, watching: Option<u8>)
             hex(0xff, 0xe3, 0x9a),
         )
     } else {
-        ("Not active".into(), t.chip, t.text_muted)
+        (tr!("Not active").into(), t.chip, t.text_muted)
     };
     let (rect, _) = ui.allocate_exact_size(vec2(210.0, 24.0), egui::Sense::hover());
     let g = ui.painter().layout_no_wrap(text, egui::FontId::proportional(12.0), color);
@@ -414,7 +414,7 @@ fn vehicle(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option
         ids.dedup();
         let names: Vec<_> = ids.iter().map(|id| (*id, tr!("Vehicle {vehicleSelect}", vehicleSelect = id))).collect();
         let named = names.iter().map(|(id, n)| (VehicleTarget::Sysid { sysid: *id }, n.as_str()));
-        let options: Vec<_> = std::iter::once((VehicleTarget::Selected, "Selected vehicle")).chain(named).collect();
+        let options: Vec<_> = std::iter::once((VehicleTarget::Selected, tr!("Selected vehicle"))).chain(named).collect();
         select(ui, "vehicle", &mut r.vehicle, &options);
         ui.add_space(8.0);
         ui.label("For").on_hover_text(
@@ -492,7 +492,7 @@ fn condition(ui: &mut Ui, c: &mut Condition, live: Option<&ConditionLive>, own: 
         };
         push_right(ui, parts::text_width(ui, &text, egui::FontId::proportional(12.0)) + 6.0 + parts::REMOVE);
         let text = egui::Label::new(RichText::new(text).size(12.0).color(color)).wrap_mode(egui::TextWrapMode::Extend);
-        ui.add(text).on_hover_text(if ok { "True now" } else { "Not true now" });
+        ui.add(text).on_hover_text(if ok { tr!("True now") } else { tr!("Not true now") });
         gone = parts::remove(ui, "Remove this condition");
     });
     gone
@@ -522,7 +522,7 @@ fn compared(ui: &mut Ui, c: &mut Condition, i: &Input) {
 fn point(ui: &mut Ui, c: &mut Condition, around: &Around<'_>) {
     let now = c.arg.clone().unwrap_or_default();
     room(ui, 300.0);
-    let (r, typed) = widgets::draft(ui, "point", &now, 190.0, "lat, lon (degrees)");
+    let (r, typed) = widgets::draft(ui, "point", &now, 190.0, tr!("lat, lon (degrees)"));
     if !r.has_focus() && !now.trim().is_empty() && catalog::parse_point(Some(&now)).is_none() {
         let danger = theme::of(ui.ctx()).danger;
         ui.painter().rect_stroke(r.rect, 3.0, Stroke::new(1.0, danger), egui::StrokeKind::Outside);
@@ -533,9 +533,9 @@ fn point(ui: &mut Ui, c: &mut Condition, around: &Around<'_>) {
     }
     let v = around.v.filter(|v| v.has_position);
     let hint = if v.is_some() {
-        "Use the vehicle's position now"
+        tr!("Use the vehicle's position now")
     } else {
-        "No vehicle position"
+        tr!("No vehicle position")
     };
     let b = ui.add_enabled(v.is_some(), egui::Button::new(tr!("Vehicle here")));
     if let Some(v) = v.filter(|_| b.on_hover_text(hint).on_disabled_hover_text(hint).clicked()) {
@@ -595,7 +595,7 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
             let width = if choices.len() > 40 { 200.0 } else { 160.0 };
             parts::choose(ui, ("choice", n), width, v, choices);
         }
-        let hint = if text { "Remove this phrase" } else { "Remove this choice" };
+        let hint = if text { tr!("Remove this phrase") } else { tr!("Remove this choice") };
         if shown > 1 && ui.push_id(n, |ui| parts::remove(ui, hint)).inner {
             gone = Some(n);
         }
@@ -603,7 +603,11 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
     if let Some(n) = gone {
         c.values.remove(n);
     }
-    let hint = if text { "Also match another phrase" } else { "Also accept another value" };
+    let hint = if text {
+        tr!("Also match another phrase")
+    } else {
+        tr!("Also accept another value")
+    };
     if several {
         room(ui, 44.0);
         if ui.small_button("+ or").on_hover_text(hint).clicked() {

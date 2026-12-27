@@ -430,7 +430,7 @@ impl Table {
         room.rect_filled(back, 3.0, t.survey);
         room.galley(back.center() - tag.size() / 2.0, tag, Color32::BLACK);
         x = back.right() + 6.0;
-        let name = v.map_or("Survey", |v| v.name.as_str());
+        let name = v.map_or(tr!("Survey"), |v| v.name.as_str());
         x = room
             .text(pos2(x, r.center().y), Align2::LEFT_CENTER, name, theme::semibold(FONT), t.text)
             .right()
@@ -647,7 +647,11 @@ impl Table {
 
     fn position_menu(&mut self, ui: &mut Ui, plan: &mut Plan, cx: &Cx<'_>, key: Key, (lat, lon): geo::LatLon) {
         ui.set_min_width(230.0);
-        ui.weak(if key == Key::Home { "Home" } else { "Position" });
+        ui.weak(if key == Key::Home {
+            tr!("ground station at the home position" => "Home")
+        } else {
+            "Position"
+        });
         for f in Format::ALL {
             let text = coords::format(lat, lon, 7, f);
             if ui.button(format!("Copy {}: {text}", f.short())).on_hover_text(f.name()).clicked() {
@@ -725,7 +729,7 @@ impl Table {
                 }
             }
             if framed {
-                let name = cx.facts.frame.1.map_or("Mixed".into(), frame_name);
+                let name = cx.facts.frame.1.map_or(tr!("altitude frames that differ" => "Mixed").into(), frame_name);
                 let b = Rect::from_min_max(pos2(cell.left() + 3.0, cell.center().y), cell.max - vec2(3.0, 2.0));
                 let on_it = pointed.is_some_and(|a| b.contains(a));
                 p.rect(
@@ -760,8 +764,8 @@ impl Table {
         if let Some((col, part)) = over {
             let hint = match part {
                 1 => self.lock_hint(cx, col),
-                2 if cx.is_mission() => "Change the altitude frame of every mission item".into(),
-                2 => "Change the altitude frame of every rally point".into(),
+                2 if cx.is_mission() => tr!("Change the altitude frame of every mission item").into(),
+                2 => tr!("Change the altitude frame of every rally point").into(),
                 _ => cx.head_hint(col),
             };
             response.on_hover_ui_at_pointer(|ui| {

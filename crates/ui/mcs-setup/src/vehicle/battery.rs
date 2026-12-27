@@ -147,7 +147,7 @@ impl Body for BatteryPage {
             if hidden.is_empty() {
                 return;
             }
-            let list = ComboBox::from_id_salt("another").selected_text("+ Another battery monitor…").width(190.0);
+            let list = ComboBox::from_id_salt("another").selected_text(tr!("+ Another battery monitor…")).width(190.0);
             let r = list.show_ui(ui, |ui| {
                 for m in &hidden {
                     if ui.selectable_label(false, m.name()).clicked() {
@@ -157,15 +157,15 @@ impl Body for BatteryPage {
             });
             r.response.on_hover_text(tr!("Monitors that are off: pick one to set it up"));
         };
-        kit::bar(ui, cx, "battery monitors", kit::Writes::AtOnce, tools);
+        kit::bar(ui, cx, tr!("battery monitors"), kit::Writes::AtOnce, tools);
         self.shown.extend(pick);
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             if all.is_empty() {
                 ui.weak(if p.list.params.is_empty() {
-                    "Read the parameters to see the battery monitors."
+                    tr!("Read the parameters to see the battery monitors.")
                 } else {
-                    "No battery monitor parameters (BATT_MONITOR)."
+                    tr!("No battery monitor parameters (BATT_MONITOR).")
                 });
             }
             for m in all.iter().filter(|m| m.kind != 0.0 || m.index == 0 || self.shown.contains(&m.index)) {
@@ -194,7 +194,7 @@ fn card(ui: &mut Ui, cx: &Cx<'_>, m: &Monitor, typed: &mut Typed) {
         live(ui, p, pre, b.as_ref(), cells);
         if !["VOLT_PIN", "VOLT_MULT", "CAPACITY"].into_iter().any(has) {
             let t = theme::of(ui.ctx());
-            let text = "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.";
+            let text = tr!("This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.");
             ui.colored_label(t.warn, text);
         }
         let amps = per_volt(p, pre);
@@ -202,12 +202,12 @@ fn card(ui: &mut Ui, cx: &Cx<'_>, m: &Monitor, typed: &mut Typed) {
             0 => {
                 kit::heading(ui, tr!("Sensor"));
                 let fields = [
-                    (format!("{pre}_VOLT_PIN"), "Voltage pin"),
-                    (format!("{pre}_CURR_PIN"), "Current pin"),
-                    (format!("{pre}_VOLT_MULT"), "Voltage multiplier"),
-                    (amps.clone(), "Amps per volt"),
-                    (format!("{pre}_AMP_OFFSET"), "Current offset"),
-                    (format!("{pre}_CAPACITY"), "Capacity"),
+                    (format!("{pre}_VOLT_PIN"), tr!("Voltage pin")),
+                    (format!("{pre}_CURR_PIN"), tr!("Current pin")),
+                    (format!("{pre}_VOLT_MULT"), tr!("Voltage multiplier")),
+                    (amps.clone(), tr!("Amps per volt")),
+                    (format!("{pre}_AMP_OFFSET"), tr!("Current offset")),
+                    (format!("{pre}_CAPACITY"), tr!("battery capacity field" => "Capacity")),
                 ];
                 for (name, label) in &fields {
                     Field::new(name).label(label).label_width(LABEL).ui(ui, params, p);
@@ -284,9 +284,9 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
                     }
                 });
                 r.response.on_hover_text(if cells.is_some_and(|c| !c.1) {
-                    "Cell count (for the per-cell voltages)"
+                    tr!("Cell count (for the per-cell voltages)")
                 } else {
-                    "Guessed from the voltage: type the real count"
+                    tr!("Guessed from the voltage: type the real count")
                 });
             });
             let best = b.cells.iter().copied().fold(0.0, f32::max);
@@ -353,13 +353,13 @@ fn calibrate(ui: &mut Ui, cx: &Cx<'_>, pre: &str, amps_name: &str, b: Option<&Ba
     }
     let counted = b.and_then(|b| b.consumed).map(mah);
     let used = if typed.used.trim().is_empty() { counted } else { parse_number(&typed.used) };
-    let hint = "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted";
+    let hint = tr!("After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted");
     row(ui, tr!("Charger put back"), "mAh", &mut typed.charged, amps_name, used, MIN_MAH, hint);
     if p.value(amps_name).is_some() {
-        let hint = "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)";
+        let hint = tr!("The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)");
         let now = counted.map_or(String::new(), |c| format!("{c:.0}"));
         ui.add_enabled_ui(p.editable(), |ui| {
-            kit::typed(ui, "…the vehicle counted", "mAh", &mut typed.used, &now, hint);
+            kit::typed(ui, tr!("…the vehicle counted"), "mAh", &mut typed.used, &now, hint);
         });
     }
 }
@@ -373,14 +373,14 @@ pub fn failsafe(ui: &mut Ui, params: &Params, p: &View, pre: &str, b: Option<&Ba
     let (low, crit) = (value("LOW_VOLT"), value("CRT_VOLT"));
     let cells = cells.map(f64::from);
     for (what, label) in [
-        ("LOW_VOLT", "Low voltage"),
-        ("CRT_VOLT", "Critical voltage"),
-        ("LOW_MAH", "Low remaining"),
-        ("CRT_MAH", "Critical remaining"),
-        ("FS_LOW_ACT", "Low action"),
-        ("FS_CRT_ACT", "Critical action"),
-        ("FS_VOLTSRC", "Voltage used"),
-        ("ARM_VOLT", "Arm only above"),
+        ("LOW_VOLT", tr!("Low voltage")),
+        ("CRT_VOLT", tr!("Critical voltage")),
+        ("LOW_MAH", tr!("Low remaining")),
+        ("CRT_MAH", tr!("Critical remaining")),
+        ("FS_LOW_ACT", tr!("Low action")),
+        ("FS_CRT_ACT", tr!("Critical action")),
+        ("FS_VOLTSRC", tr!("Voltage used")),
+        ("ARM_VOLT", tr!("Arm only above")),
     ] {
         ui.horizontal(|ui| {
             Field::new(&format!("{pre}_{what}")).label(label).label_width(LABEL).ui(ui, params, p);

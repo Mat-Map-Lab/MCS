@@ -50,7 +50,7 @@ fn save(name: &str) -> Result<String, String> {
     own.push(new.clone());
     OWN.set(&own);
     CURRENT.set(&new);
-    let what = if replaced { "Updated" } else { "Saved" };
+    let what = if replaced { "Updated" } else { tr!("Saved") };
     Ok(format!("{what} the preset \"{name}\"."))
 }
 
@@ -58,14 +58,14 @@ fn read(path: &PathBuf) -> Result<Named, String> {
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let f: File = serde_json::from_str(&text).map_err(|_| "this isn't an MCS theme file")?;
     if f.format != FORMAT {
-        return Err("this isn't an MCS theme file".into());
+        return Err(tr!("this isn't an MCS theme file").into());
     }
     let name = if f.theme.name.trim().is_empty() { "Custom" } else { f.theme.name.trim() };
     Ok(Named::new(name, f.theme.theme()))
 }
 
 fn dialog() -> crate::platform::FileDialog {
-    crate::platform::FileDialog::new().add_filter("MCS theme", &["mcstheme", "json"])
+    crate::platform::FileDialog::new().add_filter(tr!("MCS theme"), &["mcstheme", "json"])
 }
 
 impl ThemeSection {
@@ -134,8 +134,8 @@ impl ThemeSection {
                 if OWN.get().iter().any(|p| p.name == now.name) {
                     let b = Confirm {
                         id: Id::unique("delete-theme").with(&now.name),
-                        label: "Delete preset",
-                        question: "Delete it?",
+                        label: tr!("Delete preset"),
+                        question: tr!("Delete it?"),
                         how: How::As("delete"),
                         fill: t.bg_raised,
                         border: t.border,
@@ -177,7 +177,7 @@ impl ThemeSection {
 
     fn files(&mut self, ui: &mut Ui, now: &Named) {
         let ctx = ui.ctx().clone();
-        let hint = "Load a theme from an .mcstheme file (it is also added to your presets)";
+        let hint = tr!("Load a theme from an .mcstheme file (it is also added to your presets)");
         if ui
             .add_enabled(self.import.is_none(), egui::Button::new(tr!("Import…")))
             .on_hover_text(hint)
@@ -186,7 +186,7 @@ impl ThemeSection {
             let work = |picked: Option<PathBuf>| picked.map(|p| read(&p));
             self.import = Some(crate::connection::away_asking(dialog().open(), &ctx, work));
         }
-        let hint = "Save these colors to an .mcstheme file, e.g. to use on another PC";
+        let hint = tr!("Save these colors to an .mcstheme file, e.g. to use on another PC");
         if ui.button(tr!("Export…")).on_hover_text(hint).clicked() {
             let file = File {
                 format: FORMAT.into(),
@@ -248,7 +248,7 @@ fn looks(ui: &mut Ui, now: &Named) {
     let mut new = t;
     ui.horizontal(|ui| {
         label(ui, tr!("Controls"));
-        let name = |light| if light { "Light" } else { "Dark" };
+        let name = |light| if light { "Light" } else { tr!("color scheme" => "Dark") };
         ComboBox::from_id_salt("scheme").width(80.0).selected_text(name(t.light)).show_ui(ui, |ui| {
             for light in [false, true] {
                 ui.selectable_value(&mut new.light, light, name(light));

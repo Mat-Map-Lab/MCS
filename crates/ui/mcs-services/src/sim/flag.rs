@@ -54,7 +54,7 @@ impl StartFlag {
         if mcs_platform::edition() == mcs_platform::Edition::Remote {
             return; // SIMULATE is on the PC
         }
-        let hint = "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)";
+        let hint = tr!("Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)");
         if ui.button(tr!("Set simulator start here")).on_hover_text(hint).clicked() {
             self.set = Some((lat, lon));
             ui.close();

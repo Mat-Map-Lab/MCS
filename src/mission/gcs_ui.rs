@@ -175,15 +175,21 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>,
             }
             ui.end_row();
             ui.weak(tr!("Color"));
-            ui.scope(|ui| color_cell(ui, &mut p.color, "Its marker on the maps, and its name where the path is hovered"));
+            ui.scope(|ui| color_cell(ui, &mut p.color, tr!("Its marker on the maps, and its name where the path is hovered")));
             ui.end_row();
             ui.weak(tr!("Position"));
             ui.horizontal(|ui| {
-                let hint = "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it";
+                let hint = tr!("The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it");
                 if let Some(at) = position_input(ui, id, (p.lat, p.lon), 170.0, hint) {
                     (p.lat, p.lon) = (at.0, super::geo::wrap_lon(at.1));
                 }
-                tool_toggle(ui, plan, Tool::Place(id), "Pick", "Place it with a click on a map");
+                tool_toggle(
+                    ui,
+                    plan,
+                    Tool::Place(id),
+                    tr!("button: pick a position on the map" => "Pick"),
+                    "Place it with a click on a map",
+                );
             });
             ui.end_row();
             ui.weak(&high).on_hover_text(HIGH);
@@ -198,7 +204,7 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>,
         }
         _ => {
             ui.weak(tr!("Position")).on_hover_text(tr!("Home: the vehicle's, else the mission's"));
-            ui.label(home.map_or("No home yet".into(), |h| units.position(h.0, h.1, 6)));
+            ui.label(home.map_or(tr!("No home yet").into(), |h| units.position(h.0, h.1, 6)));
             ui.end_row();
             ui.weak(&high).on_hover_text(HIGH);
             height(ui, "home", &mut g.home_height);
@@ -248,7 +254,8 @@ fn settings(ui: &mut Ui, g: &mut GroundStations, report: Option<&LosReport>, uni
             }
             ui.weak(tr!("Earth curvature" => "Curvature"));
             ui.horizontal(|ui| {
-                let hint = "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)";
+                let hint =
+                    tr!("The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)");
                 ui.checkbox(&mut g.curvature, "").on_hover_text(hint);
                 ui.label("k =");
                 ui.add_enabled_ui(g.curvature, |ui| {
@@ -264,7 +271,7 @@ fn settings(ui: &mut Ui, g: &mut GroundStations, report: Option<&LosReport>, uni
             ui.weak(tr!("cruise speed, with its unit" => "Cruise ({speedUnit})", speedUnit = units.label(Quantity::Speed)))
                 .on_hover_text(tr!("The speed the obstructed stretches are timed at"));
             let mut cruise = g.cruise.or(report.and_then(|r| r.vehicle_cruise));
-            let field = Input::new(Quantity::Speed).hint("Not known").width(80.0);
+            let field = Input::new(Quantity::Speed).hint(tr!("Not known")).width(80.0);
             if field.ui_or_empty(ui, "cruise", &mut cruise).changed() {
                 cruise = cruise.filter(|v| *v > 0.0);
                 g.cruise = cruise;
@@ -313,7 +320,7 @@ fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units:
 /// A list's text, said to be partial where some of the path's terrain isn't known: none found there
 /// isn't "nowhere". `partial`: parts weren't checked at all, so no share of the whole can be given.
 fn with_unknown(text: Option<String>, unknown: Option<f64>, partial: bool) -> String {
-    let Some(unknown) = unknown else { return "Not checked yet".into() };
+    let Some(unknown) = unknown else { return tr!("Not checked yet").into() };
     if unknown <= 0.0 && !partial {
         return text.unwrap_or_else(|| "Nowhere along the path".into());
     }

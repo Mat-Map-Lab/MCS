@@ -120,7 +120,7 @@ pub fn separator(ui: &mut Ui) {
 pub fn write_button(ui: &mut Ui, params: &Params, p: &View, hint: &str) {
     let t = theme::of(ui.ctx());
     let text = match p.pending.len() {
-        0 => "⇪ Write Params".to_string(),
+        0 => tr!("⇪ Write Params").to_string(),
         n => tr!("⇪ Write Params ({pendingCount})", pendingCount = n),
     };
     let watches = mcs_vehicle::page_link::only_watches();
@@ -173,7 +173,7 @@ impl ParamTree {
                     p,
                     rows: &self.rows,
                     selected: &mut self.selected,
-                    empty: "No parameters match.",
+                    empty: tr!("No parameters match."),
                     top,
                 };
                 g.ui(ui);
@@ -199,14 +199,14 @@ impl ParamTree {
                     "Read all parameters from {pickedName} (picked in the vehicle list, top right)",
                     pickedName = name
                 ),
-                None => "Read all parameters from the vehicle".into(),
+                None => tr!("Read all parameters from the vehicle").into(),
             };
             let b = theme::colored(tr!("⟳ Refresh Params"), t.danger_dim, t.danger).min_size(vec2(126.0, 26.0));
             if ui.add_enabled(p.can_read() && !busy, b).on_hover_text(hint).clicked() {
                 params.ask_refresh();
             }
         }
-        write_button(ui, params, p, "Write the highlighted changes to the vehicle");
+        write_button(ui, params, p, tr!("Write the highlighted changes to the vehicle"));
         let button = |ui: &mut Ui, on: bool, name: &str, hint: &str| ui.add_enabled(on, Button::new(name).min_size(size)).on_hover_text(hint).clicked();
         if button(
             ui,
@@ -236,7 +236,7 @@ impl ParamTree {
                 *found.lock().unwrap_or_else(PoisonError::into_inner) = Some(Compare { rows, of, take });
             });
         }
-        let hint = "Save to the autopilot's permanent storage (ArduPilot already does this on every write)";
+        let hint = tr!("Save to the autopilot's permanent storage (ArduPilot already does this on every write)");
         if button(ui, p.from_link() && !busy, tr!("Commit Params"), hint) {
             params.commit();
         }
@@ -249,10 +249,10 @@ impl ParamTree {
         ui.checkbox(&mut f.modified, tr!("Modified"))
             .on_hover_text(tr!("Only parameters with unwritten changes"));
         let hint = if p.list.has_defaults {
-            "Only parameters that differ from the firmware default"
+            tr!("Only parameters that differ from the firmware default")
         } else {
             f.non_default = false;
-            "Defaults are only known when read over MAVFTP (ArduPilot)"
+            tr!("Defaults are only known when read over MAVFTP (ArduPilot)")
         };
         let r = ui.add_enabled(p.list.has_defaults, egui::Checkbox::new(&mut f.non_default, "Non-default"));
         r.on_hover_text(hint).on_disabled_hover_text(hint);
@@ -338,7 +338,7 @@ impl ParamTree {
             ui.spacing_mut().item_spacing.y = 0.0;
             ui.add_space(4.0);
             let on = self.filter.pick == Pick::Favorites;
-            let r = tree_row(ui, t, 0, "★", "Favorites", favorites, on);
+            let r = tree_row(ui, t, 0, "★", tr!("Favorites"), favorites, on);
             if r.on_hover_text(tr!("Your favorite parameters (★)")).clicked() {
                 pick = Some(Pick::Favorites);
             }
@@ -446,13 +446,18 @@ impl ParamTree {
                 response
             };
             ui.spacing_mut().item_spacing.y = 0.0;
-            row(ui, ["Name", "Current", "File"], &theme::bold(12.0), t.text_muted);
+            row(
+                ui,
+                [tr!("Name"), tr!("current value" => "Current"), tr!("value in the file" => "File")],
+                &theme::bold(12.0),
+                t.text_muted,
+            );
             let most = ui.ctx().content_rect().height() * 0.6;
             ScrollArea::vertical().max_height(most).show_rows(ui, 24.0, n, |ui, seen| {
                 for i in seen {
                     let Some(x) = c.rows.get(i) else { break };
                     let has = x.current.is_some();
-                    let current = x.current.map_or("not on vehicle".into(), |v| number(v, false));
+                    let current = x.current.map_or(tr!("not on vehicle").into(), |v| number(v, false));
                     let color = if has { t.text } else { t.text_muted };
                     let r = row(ui, [&x.name, &current, &number(x.file, false)], &FontId::proportional(12.0), color);
                     let mut on = c.take.contains(&i);
@@ -573,9 +578,9 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
             }
         } else if p.waiting_for_disarm.is_none() {
             ui.weak(if p.can_read() {
-                "No parameters read yet: Refresh Params."
+                tr!("No parameters read yet: Refresh Params.")
             } else {
-                "Connect a vehicle to read its parameters, or Load from file to view one offline."
+                tr!("Connect a vehicle to read its parameters, or Load from file to view one offline.")
             });
         }
         if let Some(sysid) = p.waiting_for_disarm.filter(|_| p.loading.is_none()) {
@@ -607,13 +612,13 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if p.list.of.is_none() && n > 0 {
                 let kinds = [
-                    (Firmware::ArduPlane, "Plane"),
-                    (Firmware::ArduCopter, "Copter"),
-                    (Firmware::ArduRover, "Rover"),
-                    (Firmware::ArduSub, "Sub"),
+                    (Firmware::ArduPlane, tr!("vehicle type" => "Plane")),
+                    (Firmware::ArduCopter, tr!("vehicle type" => "Copter")),
+                    (Firmware::ArduRover, tr!("vehicle type" => "Rover")),
+                    (Firmware::ArduSub, tr!("vehicle type" => "Sub")),
                 ];
                 let now = p.docs().map(|d| d.firmware);
-                let shown = kinds.iter().find(|k| Some(k.0) == now).map_or("Vehicle type…", |k| k.1);
+                let shown = kinds.iter().find(|k| Some(k.0) == now).map_or(tr!("Vehicle type…"), |k| k.1);
                 let list = egui::ComboBox::from_id_salt("docs of").selected_text(shown).width(100.0);
                 let r = list.show_ui(ui, |ui| {
                     for (fw, name) in kinds {
@@ -626,10 +631,10 @@ fn status(ui: &mut Ui, params: &Params, p: &View) {
             }
             let docs = p.docs().map(mcs_pages::params::Docs::fit);
             let (text, hint, warn) = match (docs, &p.list.component, p.firmware()) {
-                (_, Some(_), _) => ("none for this component".into(), String::new(), false),
+                (_, Some(_), _) => (tr!("none for this component").into(), String::new(), false),
                 (Some(f), ..) => (f.text, f.hint, f.warn),
-                (None, _, Some(Firmware::Px4)) => ("not available for PX4".into(), String::new(), false),
-                _ => ("loading / not available".into(), String::new(), false),
+                (None, _, Some(Firmware::Px4)) => (tr!("not available for PX4").into(), String::new(), false),
+                _ => (tr!("loading / not available").into(), String::new(), false),
             };
             let color = if warn { t.warn } else { t.text_muted };
             let label = egui::Label::new(RichText::new(tr!("Parameter dictionary: {error}", error = text)).color(color)).truncate();

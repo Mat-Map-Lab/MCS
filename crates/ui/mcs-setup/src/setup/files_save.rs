@@ -11,13 +11,13 @@ use std::sync::atomic::{AtomicU32, Ordering};
 pub fn local_name_problem(name: &str) -> Option<&'static str> {
     let bad = |c: char| c < ' ' || r#"<>:"/\|?*"#.contains(c);
     if name.is_empty() || name.contains(bad) || name.ends_with(['.', ' ']) {
-        return Some("not a name a file on this PC can have");
+        return Some(tr!("not a name a file on this PC can have"));
     }
     let stem = name.split('.').next().unwrap_or_default().trim_end().to_uppercase();
     let port = stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT"));
     let numbered = port.is_some_and(|n| n.chars().count() == 1 && n.chars().all(|c| c.is_ascii_digit() || "¹²³".contains(c)));
     let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$");
-    (device || numbered).then_some("a reserved name on Windows")
+    (device || numbered).then_some(tr!("a reserved name on Windows"))
 }
 
 fn at(path: &Path) -> impl Fn(io::Error) -> String + '_ {

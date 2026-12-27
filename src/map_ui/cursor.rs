@@ -176,10 +176,10 @@ impl Cursor {
             (_, None) => "…".into(),
             (_, Some(Terrain::Height(h))) => tr!("{elevation} AMSL", elevation = meters(h)),
             (_, Some(Terrain::Ocean)) => tr!("{elevation} AMSL (sea)", elevation = meters(0.0)),
-            (_, Some(Terrain::Downloading)) => "downloading terrain…".into(),
-            (_, Some(Terrain::Offline)) => "no terrain data (offline)".into(),
-            (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => "zoom in for terrain".into(),
-            (_, Some(Terrain::Missing)) => "no terrain data".into(),
+            (_, Some(Terrain::Downloading)) => tr!("downloading terrain…").into(),
+            (_, Some(Terrain::Offline)) => tr!("no terrain data (offline)").into(),
+            (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => tr!("zoom in for terrain").into(),
+            (_, Some(Terrain::Missing)) => tr!("no terrain data").into(),
         };
         let position = self.at.map_or("—, —".into(), |(lat, lon)| u.position(lat, lon, 6));
         let mono = FontId::monospace(11.0);

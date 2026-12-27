@@ -221,8 +221,8 @@ pub fn ui_3d(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String
             }
         });
         if l.id == "mission" {
-            let hint = "Numbered markers at the waypoints, each on a line down to the ground";
-            changed = layers::switch(ui, waypoints, "Waypoints", Swatch::Blank, hint).changed();
+            let hint = tr!("Numbered markers at the waypoints, each on a line down to the ground");
+            changed = layers::switch(ui, waypoints, tr!("Waypoints"), Swatch::Blank, hint).changed();
             WARNINGS.ui(ui, hidden);
         }
     }
@@ -234,7 +234,7 @@ pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
     const HELP: &str = "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
     let mut shown = *on && off.is_none();
     let changed = ui.add_enabled_ui(off.is_none(), |ui| {
-        let r = layers::switch(ui, &mut shown, "Expected path", Swatch::Color(EXPECTED), HELP);
+        let r = layers::switch(ui, &mut shown, tr!("Expected path"), Swatch::Color(EXPECTED), HELP);
         match off {
             Some(why) => r.on_disabled_hover_text(format!("{why} {HELP}")),
             None => r,
@@ -257,7 +257,7 @@ pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) ->
         los_color(LosStatus::Fresnel),
         los_color(LosStatus::Blocked),
     ];
-    let changed = layers::switch(ui, on, "Antenna LOS", Swatch::Scale(scale), HELP).changed();
+    let changed = layers::switch(ui, on, tr!("Antenna LOS"), Swatch::Scale(scale), HELP).changed();
     if let Some((text, error)) = note.filter(|_| *on) {
         ui.horizontal(|ui| {
             ui.add_space(20.0);
@@ -331,9 +331,9 @@ fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: MissionKind, hidden: &mut Vec
 pub fn ui(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>) {
     let flight = role != Role::Plan;
     let sections = if flight {
-        [("On vehicle", &ON_VEHICLE[..]), ("In MCS", &OF_PLAN[..])]
+        [(tr!("On vehicle"), &ON_VEHICLE[..]), ("In MCS", &OF_PLAN[..])]
     } else {
-        [("Editing", &OF_PLAN[..]), ("On vehicle", &ON_VEHICLE[..])]
+        [(tr!("Editing"), &OF_PLAN[..]), (tr!("On vehicle"), &ON_VEHICLE[..])]
     };
     for (i, (name, layers)) in sections.into_iter().enumerate() {
         section(ui, name);

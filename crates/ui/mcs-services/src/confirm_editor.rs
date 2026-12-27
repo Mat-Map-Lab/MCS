@@ -26,7 +26,7 @@ const ONLY_ARMED: &str = "Ask only while armed: checked, the button asks only wh
 /// The page of every button that asks.
 pub fn page(ui: &mut Ui) {
     frame(ui, "confirmations", |ui| {
-        let hint = "Every MCS button back to its default (your own buttons and switches keep theirs)";
+        let hint = tr!("Every MCS button back to its default (your own buttons and switches keep theirs)");
         if ui.button(tr!("All to defaults")).on_hover_text(hint).clicked() {
             STYLES.reset();
         }
@@ -102,16 +102,16 @@ pub fn table(ui: &mut Ui, place: Option<Place>, mine: impl Fn(&LogicControl) -> 
     ui.spacing_mut().item_spacing.y = 4.0;
     let shown = || CONFIRMABLE.iter().filter(|c| place.is_none_or(|p| c.place == p));
     let heads = row(ui, 38.0, t.border);
-    let only = if shown().any(|c| c.def.only_armed) { "Ask only while armed" } else { "" };
+    let only = if shown().any(|c| c.def.only_armed) { tr!("Ask only while armed") } else { "" };
     let hints = [
         "",
         "",
         "",
         ALLOW_ARMED,
         ONLY_ARMED,
-        "The button as it looks in MCS: try its confirmation here (it does nothing)",
+        tr!("The button as it looks in MCS: try its confirmation here (it does nothing)"),
     ];
-    let texts = ["Button", "Confirmation", "Hold", "Allow while armed", only, "Try it"];
+    let texts = [tr!("Button"), tr!("Confirmation"), "Hold", tr!("Allow while armed"), only, tr!("Try it")];
     for (i, ((text, hint), head)) in texts.into_iter().zip(hints).zip(heads).enumerate() {
         let g = ui.painter().layout(text.into(), theme::semibold(12.0), t.text_muted, head.width());
         let at = Align2::LEFT_CENTER.align_size_within_rect(g.size(), head).min;
@@ -172,7 +172,7 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
     if !controls.iter().any(&mine) {
         return;
     }
-    group(ui, t, "Your buttons & switches");
+    group(ui, t, tr!("Your buttons & switches"));
     for (i, c) in controls.iter().enumerate().filter(|c| mine(c.1)) {
         let name = if c.name.trim().is_empty() { "(unnamed)" } else { &c.name };
         let is_button = c.kind == ControlType::Button;
@@ -181,13 +181,13 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
             id: &c.id,
             label: &if is_button { name.into() } else { tr!("{name} (switch)", name) },
             hint: if sends {
-                "Asks only when it sends something to the vehicle"
+                tr!("Asks only when it sends something to the vehicle")
             } else {
-                "Sends nothing to the vehicle yet, so it doesn't ask"
+                tr!("Sends nothing to the vehicle yet, so it doesn't ask")
             },
             always: false,
             def: TWICE,
-            sample: Sample::Plain(name, &if is_button { format!("{name}?") } else { "Turn on?".into() }),
+            sample: Sample::Plain(name, &if is_button { format!("{name}?") } else { tr!("Turn on?").into() }),
         };
         if let Some(s) = row.ui(ui, t, style_of(c)) {
             let mut all = controls.to_vec();
@@ -322,7 +322,7 @@ impl Row<'_> {
             b = b.font(theme::bold(t.font_size)).size(vec2(150.0, 24.0));
         }
         let id = Id::unique("tried").with(c.id);
-        if b.ui(ui, "Try this confirmation (does nothing)") {
+        if b.ui(ui, tr!("Try this confirmation (does nothing)")) {
             ui.data_mut(|d| d.insert_temp(id, Instant::now()));
         }
         let since: Option<Instant> = ui.data(|d| d.get_temp(id));

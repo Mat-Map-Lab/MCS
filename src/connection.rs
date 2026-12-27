@@ -210,7 +210,7 @@ impl Connection {
                     self.disconnect(hub, ui.ctx());
                 }
             } else {
-                let label = if busy { "Connecting…" } else { "CONNECT" };
+                let label = if busy { tr!("Connecting…") } else { "CONNECT" };
                 fit(ui, label, size.x);
                 if ui.add_sized(size, theme::colored(label, t.connect_bg, t.danger)).clicked() {
                     self.connect(hub, link.config(self.lan), ui.ctx());
@@ -307,9 +307,9 @@ impl Connection {
                     .on_hover_text(tr!("Host"));
             }
             let (port, hint) = match link.kind {
-                Kind::Tcp => (&mut link.tcp, "Port"),
-                Kind::Udp => (&mut link.port, "Listen port"),
-                _ => (&mut link.port, "Port"),
+                Kind::Tcp => (&mut link.tcp, tr!("Port")),
+                Kind::Udp => (&mut link.port, tr!("Listen port")),
+                _ => (&mut link.port, tr!("Port")),
             };
             ui.add(egui::DragValue::new(port).range(1..=65535).speed(0.0)).on_hover_text(hint);
         }

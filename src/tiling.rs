@@ -191,9 +191,9 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         if let Some(g) = group.filter(|_| platform::DESKTOP) {
             heading(ui, tr!("OS window" => "Window"));
             let (text, hint, act) = if self.window {
-                ("Return to MCS", "Closing the window does the same", Act::Return)
+                (tr!("Return to MCS"), tr!("Closing the window does the same"), Act::Return)
             } else {
-                ("Pop out", "Its own OS window: any monitor, Windows Snap", Act::PopOut(g))
+                (tr!("Pop out"), tr!("Its own OS window: any monitor, Windows Snap"), Act::PopOut(g))
             };
             if ui.button(text).on_hover_text(hint).clicked() {
                 self.acts.push(act);
@@ -201,7 +201,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             }
             ui.separator();
         }
-        heading(ui, if group.is_some() { "Add panel here" } else { "Add panel" });
+        heading(ui, if group.is_some() { tr!("Add panel here") } else { tr!("Add panel") });
         let here: Vec<Panel> = group.and_then(|g| self.groups.get(&g)).into_iter().flatten().map(|p| p.1).collect();
         // A panel's window can be smaller than the menu.
         let most = ui.ctx().content_rect().size() - vec2(40.0, 60.0);
@@ -211,7 +211,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             .show(ui, |ui| self.panel_columns(ui, group, &here));
         if let Some(name) = &self.reset {
             ui.separator();
-            let hint = "Put this screen's panels back in their default places";
+            let hint = tr!("Put this screen's panels back in their default places");
             if ui.button(tr!("Reset {screenName} layout", screenName = name)).on_hover_text(hint).clicked() {
                 self.acts.push(Act::Reset);
                 ui.close();
@@ -281,13 +281,13 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
                 ui.close();
             });
         };
-        item(ui, true, "Close", "", Act::Close(tile));
-        item(ui, !alone, "Close other tabs", "", Act::CloseOthers(tile));
+        item(ui, true, tr!("Close"), "", Act::Close(tile));
+        item(ui, !alone, tr!("Close other tabs"), "", Act::CloseOthers(tile));
         ui.separator();
         if self.window {
-            item(ui, true, "Return window to MCS", "Closing the window does the same", Act::Return);
+            item(ui, true, tr!("Return window to MCS"), tr!("Closing the window does the same"), Act::Return);
         } else if platform::DESKTOP {
-            item(ui, true, "Pop out this tab", "This tab in its own OS window", Act::PopOut(tile));
+            item(ui, true, tr!("Pop out this tab"), tr!("This tab in its own OS window"), Act::PopOut(tile));
         }
         if multi {
             item(ui, true, &tr!("Add another {tabBase}", tabBase = title), "", Act::Copy(tile));
@@ -365,7 +365,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         if !platform::DESKTOP {
             return;
         }
-        let hint = "Pop out into its own window (drag it anywhere, even to another monitor)";
+        let hint = tr!("Pop out into its own window (drag it anywhere, even to another monitor)");
         if ui.add(flat("⇱")).on_hover_text(hint).clicked() {
             self.acts.push(Act::PopOut(id));
         }

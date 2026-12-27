@@ -56,11 +56,12 @@ pub fn ui(ui: &mut Ui) {
             speech::say(tr!("Mode Loiter. Battery low, 20 percent"), Source::Other);
         }
     };
-    section_with(ui, "Spoken alerts", test, |ui| {
+    section_with(ui, tr!("Spoken alerts"), test, |ui| {
         let old = ALERTS.get();
         let mut s = old.clone();
-        let about = "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played \
-                     back. Logic functions' \"Speak\" action is spoken either way.";
+        let about = tr!(
+            "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+        );
         check(ui, &mut s.enabled, tr!("Read out vehicle alerts"), about);
         ui.add_enabled_ui(s.enabled, |ui| {
             ui.indent("spoken", |ui| {
@@ -86,7 +87,7 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
             }
         });
     };
-    let about = "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute";
+    let about = tr!("Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute");
     row(ui, tr!("Vehicle messages"), about, severity, "");
     let battery = |ui: &mut Ui| {
         ui.add_enabled_ui(s.battery, |ui| {
@@ -115,10 +116,10 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
         };
         row(ui, name, about, control, "");
     };
-    let about = "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off";
-    callout("Altitude callout every", about, Quantity::Alt, 0, &mut s.alt_step);
-    let about = "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off";
-    callout("Distance callout every", about, Quantity::Dist, 2, &mut s.dist_step);
+    let about = tr!("Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off");
+    callout(tr!("Altitude callout every"), about, Quantity::Alt, 0, &mut s.alt_step);
+    let about = tr!("Distance from home while armed (\"Distance 500 meters\"); empty or 0: off");
+    callout(tr!("Distance callout every"), about, Quantity::Dist, 2, &mut s.dist_step);
 }
 
 fn voice(ui: &mut Ui) {

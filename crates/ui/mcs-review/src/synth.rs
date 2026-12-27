@@ -1,6 +1,7 @@
 //! A made-up DataFlash log, for tests, pictures and measuring (`--fake-log minutes,hz`).
 
 use mcs_dataflash::synth::{Value as V, Writer};
+use mcs_ui::tr;
 
 /// `hz`: the attitude's rate (a real log's IMU has up to thousands).
 pub fn log(seconds: f64, hz: u32) -> Vec<u8> {
@@ -59,7 +60,7 @@ pub fn log(seconds: f64, hz: u32) -> Vec<u8> {
         "Mission: 1 WP",
         "EKF3 IMU0 is using GPS",
         "Airspeed sensor calibrated",
-        "Battery low",
+        tr!("Battery low"),
     ];
     let when = |i: usize| seconds * (0.02 + 0.2 * i as f64);
     let mut events: Vec<(f64, usize, &str)> = texts.into_iter().enumerate().map(|(i, text)| (when(i), i, text)).collect();

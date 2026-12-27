@@ -222,7 +222,7 @@ impl MotorTest {
         };
         self.since.get_or_insert_with(Instant::now);
         let label = if count > 1 {
-            "Motor test (all in sequence)".to_string()
+            tr!("Motor test (all in sequence)").to_string()
         } else {
             tr!("Motor test {letter}", letter = letter(first))
         };
@@ -250,9 +250,9 @@ impl MotorTest {
         let Some(v) = cx.vehicle else { return };
         self.since.get_or_insert_with(Instant::now);
         self.stop_label = if plane {
-            "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+            tr!("Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)")
         } else {
-            "Stop"
+            tr!("Stop")
         };
         (self.stop_sent, self.watch) = (Some(Instant::now()), None);
         let (hub, sysid) = (cx.commands.hub.clone(), v.sysid);
@@ -277,12 +277,14 @@ impl MotorTest {
         let firmware = cx.p.firmware();
         let which = frame_params(&get);
         let unsupported = match firmware {
-            Some(Firmware::Px4) => Some("Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."),
-            Some(Firmware::ArduRover | Firmware::ArduSub) => Some("Motor Test is for ArduPilot multicopters and QuadPlanes."),
-            Some(Firmware::ArduPlane) if editable && which.is_none() => {
-                Some("Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs.")
-            }
-            _ if editable && which.is_none() => Some("Motor Test is for ArduPilot multicopters and QuadPlanes."),
+            Some(Firmware::Px4) => Some(tr!(
+                "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+            )),
+            Some(Firmware::ArduRover | Firmware::ArduSub) => Some(tr!("Motor Test is for ArduPilot multicopters and QuadPlanes.")),
+            Some(Firmware::ArduPlane) if editable && which.is_none() => Some(tr!(
+                "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+            )),
+            _ if editable && which.is_none() => Some(tr!("Motor Test is for ArduPilot multicopters and QuadPlanes.")),
             _ => None,
         };
         if let Some(text) = unsupported {
@@ -302,11 +304,11 @@ impl MotorTest {
             layout,
             range: pwm_range(&get, plane),
             blocked: match cx.vehicle {
-                None => Some("Connect a vehicle first"),
-                Some(v) if !v.connected => Some("The vehicle isn't connected (no heartbeat)"),
-                Some(_) if !editable => Some("Read this vehicle's parameters first (Refresh Params): the frame comes from them"),
+                None => Some(tr!("Connect a vehicle first")),
+                Some(v) if !v.connected => Some(tr!("The vehicle isn't connected (no heartbeat)")),
+                Some(_) if !editable => Some(tr!("Read this vehicle's parameters first (Refresh Params): the frame comes from them")),
                 Some(_) if armed && !self.ours() && self.watch.is_none() && self.drive.is_none() => {
-                    Some("The vehicle is armed (a motor test arms it too): Stop, or disarm it first")
+                    Some(tr!("The vehicle is armed (a motor test arms it too): Stop, or disarm it first"))
                 }
                 _ => None,
             },
@@ -338,7 +340,7 @@ impl MotorTest {
                     legend(ui, l, &now.t);
                     return;
                 }
-                let why = which.map_or("Read the parameters to see the frame.".to_string(), |[c, k]| {
+                let why = which.map_or(tr!("Read the parameters to see the frame.").to_string(), |[c, k]| {
                     let v = |v: Option<f64>| v.map_or("–".into(), |v| v.to_string());
                     tr!(
                         "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue}).",
@@ -382,10 +384,10 @@ impl MotorTest {
             ui.horizontal_wrapped(|ui| {
                 entry(ui, &t, "Throttle", &mut self.throttle, throttle_ok, "%");
                 ui.add_space(10.0);
-                entry(ui, &t, "Duration", &mut self.duration, each_ok, "s");
+                entry(ui, &t, tr!("Duration"), &mut self.duration, each_ok, "s");
             });
             let bad = if !throttle_ok {
-                Some("Throttle is 0 to 100 %")
+                Some(tr!("Throttle is 0 to 100 %"))
             } else if !each_ok && now.plane {
                 Some("Duration is above 0 and at most 30 s on a QuadPlane")
             } else {
@@ -411,7 +413,7 @@ impl MotorTest {
             let why = now
                 .blocked
                 .or(bad)
-                .or(self.ours().then_some("A test is running: Stop it or wait for it to end"))
+                .or(self.ours().then_some(tr!("A test is running: Stop it or wait for it to end")))
                 .or(busy.then_some(""));
             let mut go = None;
             ui.horizontal_wrapped(|ui| {
@@ -438,7 +440,16 @@ impl MotorTest {
                     "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)",
                     duration = each
                 );
-                if ask_as(ui, "motorTestAll", id, "Spin all in sequence", "Spin all? Props off?", Look::Danger, why, &hint) {
+                if ask_as(
+                    ui,
+                    "motorTestAll",
+                    id,
+                    tr!("Spin all in sequence"),
+                    tr!("Spin all? Props off?"),
+                    Look::Danger,
+                    why,
+                    &hint,
+                ) {
                     go = Some((1, count));
                 }
                 let off = live(cx).is_none() || self.stopping.busy();
@@ -476,7 +487,7 @@ impl MotorTest {
         if self.motor > now.count {
             self.motor = 0;
         }
-        let names = |m: u8| if m == 0 { "all motors".to_string() } else { now.motor(m) };
+        let names = |m: u8| if m == 0 { tr!("all motors").to_string() } else { now.motor(m) };
         kit::section(ui, tr!("Manual throttle"), |ui| {
             kit::help(
                 ui,
@@ -490,7 +501,7 @@ impl MotorTest {
                 ui.colored_label(now.t.text_muted, tr!("manual motor throttle: which motor" => "Motor"));
                 ui.add_enabled_ui(!on, |ui| {
                     let label = |m: u8| {
-                        if m == 0 { "All motors (together)".into() } else { now.motor(m) }
+                        if m == 0 { tr!("All motors (together)").into() } else { now.motor(m) }
                     };
                     let shown = if now.count == 0 { String::new() } else { label(self.motor) };
                     let list = egui::ComboBox::from_id_salt("manual motor").selected_text(shown).width(170.0);
@@ -510,12 +521,12 @@ impl MotorTest {
                 let busy = v.is_some_and(|v| v.armed) || self.ours() || self.waiting();
                 let why = now
                     .blocked
-                    .or(busy.then_some("A test is running: Stop it or wait for it to end"))
+                    .or(busy.then_some(tr!("A test is running: Stop it or wait for it to end")))
                     .or((now.count == 0).then_some(""));
                 let id = ("manual throttle", v.map(|v| v.sysid), self.motor, min);
                 let question = tr!("Drive {motorLabel}? Props off?", motorLabel = names(self.motor));
                 let hint = tr!("Start at {rangeMin} µs; the slider then sets the motor's output", rangeMin = min);
-                if ask_as(ui, "motorTest", id, "Start manual throttle", &question, Look::Danger, why, &hint)
+                if ask_as(ui, "motorTest", id, tr!("Start manual throttle"), &question, Look::Danger, why, &hint)
                     && let Some(v) = v
                 {
                     self.since.get_or_insert_with(Instant::now);

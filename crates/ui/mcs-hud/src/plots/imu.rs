@@ -42,7 +42,7 @@ impl Sensor {
     const ALL: [Self; 2] = [Gyro, Acc];
 
     fn name(self) -> &'static str {
-        if self == Gyro { "Gyro" } else { "Accel" }
+        if self == Gyro { tr!("Gyro") } else { tr!("Accel") }
     }
 
     fn unit(self) -> &'static str {
@@ -70,7 +70,7 @@ impl Sensor {
 
     /// A value's id in the crate's sources.rs.
     fn id(self, imu: usize, axis: usize) -> String {
-        let sensor = if self == Gyro { "Gyro" } else { "Acc" };
+        let sensor = if self == Gyro { tr!("Gyro") } else { "Acc" };
         format!("imu{}{sensor}{}", imu + 1, AXES.get(axis).unwrap_or(&"?"))
     }
 
@@ -395,11 +395,11 @@ impl Imu {
     fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>, kept: &mut Kept) {
         ui.horizontal_wrapped(|ui| {
             let hint = if kept.check {
-                "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+                tr!("Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged")
             } else {
-                "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+                tr!("Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift")
             };
-            let name = |d: bool| if d { "Differences" } else { "Readings" };
+            let name = |d: bool| if d { tr!("Differences") } else { tr!("Readings") };
             let list = egui::ComboBox::from_id_salt("graphed").width(96.0).selected_text(name(kept.differences));
             let r = list.show_ui(ui, |ui| {
                 for d in [false, true] {
@@ -616,14 +616,14 @@ impl Imu {
     /// What the numbers are, and what can't be told.
     fn note(&self, check: bool, connected: bool) -> String {
         if !connected {
-            return "Not connected.".into();
+            return tr!("Not connected.").into();
         }
         let gyros = axis_of(&self.feed, self.fitted, Gyro, 0);
         let heard: Vec<usize> = gyros.iter().enumerate().filter(|(_, b)| b.is_some()).map(|(i, _)| i).collect();
         match heard[..] {
-            [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
+            [] => tr!("No gyro or accelerometer values received from the vehicle yet.").into(),
             [only] => tr!("The vehicle reports only IMU {only}: nothing to compare it with.", only = only + 1),
-            _ if check => "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.".into(),
+            _ if check => tr!("1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.").into(),
             [_, _] => "1, 2, 3: the IMUs. Numbers are averages over 5 s. With two, which one is wrong can't be told from this alone.".into(),
             _ => "1, 2, 3: the IMUs. Numbers are averages over 5 s.".into(),
         }

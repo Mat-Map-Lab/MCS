@@ -50,7 +50,7 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32, right: f32) {
     }
     shared(ui, "All runways");
     let mut on = DIMS.get();
-    let hint = "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end";
+    let hint = tr!("Draw on the maps how far each waypoint held on an approach is from the runway's nearer end");
     if ui.checkbox(&mut on, tr!("Show distances")).on_hover_text(hint).changed() {
         DIMS.set(&on);
         ui.ctx().request_repaint();
@@ -88,7 +88,13 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         }
         ui.end_row();
         let ends = runway::ends(r);
-        for ((end, name, hint), at) in [(0, "Threshold", "The end landed over"), (1, "Far end", "")].into_iter().zip(ends) {
+        for ((end, name, hint), at) in [
+            (0, tr!("runway: the end landed over" => "Threshold"), tr!("The end landed over")),
+            (1, tr!("runway: the end away from the threshold" => "Far end"), ""),
+        ]
+        .into_iter()
+        .zip(ends)
+        {
             label(ui, name, hint);
             if let Some(at) = position_input(ui, (r.id, end), at, 200.0, POSITION) {
                 plan.move_runway_end(r.id, end, at, None);

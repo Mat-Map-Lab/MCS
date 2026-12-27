@@ -31,22 +31,22 @@ const SILENT: Duration = Duration::from_millis(2500);
 fn label(p: AccelPosition) -> &'static str {
     match p {
         AccelPosition::Level => "Level",
-        AccelPosition::Left => "Left side",
-        AccelPosition::Right => "Right side",
-        AccelPosition::NoseDown => "Nose down",
-        AccelPosition::NoseUp => "Nose up",
-        AccelPosition::Back => "Upside down",
+        AccelPosition::Left => tr!("Left side"),
+        AccelPosition::Right => tr!("Right side"),
+        AccelPosition::NoseDown => tr!("Nose down"),
+        AccelPosition::NoseUp => tr!("Nose up"),
+        AccelPosition::Back => tr!("Upside down"),
     }
 }
 
 fn how(p: AccelPosition) -> &'static str {
     match p {
-        AccelPosition::Level => "Put the vehicle level on a flat surface, the right way up.",
-        AccelPosition::Left => "Put the vehicle on its LEFT side (left wing / arms down).",
-        AccelPosition::Right => "Put the vehicle on its RIGHT side (right wing / arms down).",
-        AccelPosition::NoseDown => "Stand the vehicle on its nose (nose pointing straight down).",
-        AccelPosition::NoseUp => "Stand the vehicle on its tail (nose pointing straight up).",
-        AccelPosition::Back => "Turn the vehicle upside down (on its back).",
+        AccelPosition::Level => tr!("Put the vehicle level on a flat surface, the right way up."),
+        AccelPosition::Left => tr!("Put the vehicle on its LEFT side (left wing / arms down)."),
+        AccelPosition::Right => tr!("Put the vehicle on its RIGHT side (right wing / arms down)."),
+        AccelPosition::NoseDown => tr!("Stand the vehicle on its nose (nose pointing straight down)."),
+        AccelPosition::NoseUp => tr!("Stand the vehicle on its tail (nose pointing straight up)."),
+        AccelPosition::Back => tr!("Turn the vehicle upside down (on its back)."),
     }
 }
 
@@ -137,7 +137,7 @@ impl Accel {
         if v.accel_cal != Some(AccelCalStep::Success) {
             self.noted.remove(&v.sysid);
         } else if self.noted.insert(v.sysid) {
-            cx.params.note_reboot(v.sysid, "Accelerometer calibration");
+            cx.params.note_reboot(v.sysid, tr!("Accelerometer calibration"));
         }
     }
 
@@ -169,7 +169,7 @@ impl Accel {
                 AUTO.set(&auto);
             }
         };
-        kit::section_with(ui, "Accelerometer calibration (6 positions)", beside, |ui| {
+        kit::section_with(ui, tr!("Accelerometer calibration (6 positions)"), beside, |ui| {
             kit::help(
                 ui,
                 tr!(
@@ -191,13 +191,17 @@ impl Accel {
             let why = blocked.or((running || self.run.is_busy()).then_some(""));
             ui.horizontal_wrapped(|ui| {
                 let again = matches!(step, Some(AccelCalStep::Success | AccelCalStep::Failed));
-                let text = if again { "Calibrate again" } else { "Calibrate Accel" };
+                let text = if again { tr!("Calibrate again") } else { tr!("Calibrate Accel") };
                 if button(ui, text, Look::Primary, why, tr!("Start the six-position calibration")) {
-                    self.start(cx, SetupCommand::AccelFull, "Calibrate accelerometers");
+                    self.start(cx, SetupCommand::AccelFull, tr!("Calibrate accelerometers"));
                 }
                 let t = theme::of(ui.ctx());
                 for i in status::imus(&|n| cx.p.get(n)) {
-                    let (text, color) = if i.calibrated { ("calibrated", t.accent) } else { ("not calibrated", t.warn) };
+                    let (text, color) = if i.calibrated {
+                        ("calibrated", t.accent)
+                    } else {
+                        (tr!("not calibrated"), t.warn)
+                    };
                     let [x, y, z] = i.offsets;
                     kit::chip(ui, &tr!("IMU {n}: {value}", n = i.n, value = text), Some(color)).on_hover_text(format!("Offsets {x:.3}, {y:.3}, {z:.3}"));
                 }
@@ -214,7 +218,7 @@ impl Accel {
             );
             ui.horizontal_wrapped(|ui| {
                 if button(ui, tr!("Calibrate Level"), Look::Plain, why, tr!("Take the attitude now as level")) {
-                    self.start(cx, SetupCommand::Level, "Calibrate level");
+                    self.start(cx, SetupCommand::Level, tr!("Calibrate level"));
                 }
                 Field::new("AHRS_TRIM_X").label(tr!("Trim roll")).ui(ui, cx.params, cx.p);
                 Field::new("AHRS_TRIM_Y").label(tr!("Trim pitch")).ui(ui, cx.params, cx.p);
@@ -294,7 +298,7 @@ impl Accel {
                         "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position).",
                         t.danger_text,
                     ),
-                    _ => ("Starting… waiting for the autopilot to ask for the first position.", t.text_muted),
+                    _ => (tr!("Starting… waiting for the autopilot to ask for the first position."), t.text_muted),
                 };
                 ui.colored_label(color, text);
                 return;
@@ -313,11 +317,11 @@ impl Accel {
                     }
                     ui.horizontal(|ui| {
                         let (color, text) = match (matched, still) {
-                            (true, true) => (t.accent, "✓ In position and still"),
-                            (true, false) => (t.accent, "✓ In position: hold it still"),
-                            _ => (t.warn, "Not in this position yet"),
+                            (true, true) => (t.accent, tr!("✓ In position and still")),
+                            (true, false) => (t.accent, tr!("✓ In position: hold it still")),
+                            _ => (t.warn, tr!("Not in this position yet")),
                         };
-                        let hint = "From the vehicle's attitude estimate: a guide, the autopilot checks for itself";
+                        let hint = tr!("From the vehicle's attitude estimate: a guide, the autopilot checks for itself");
                         ui.colored_label(color, text).on_hover_text(hint);
                         ui.weak(tr!(
                             "(roll {roll}°, pitch {pitch}°)",

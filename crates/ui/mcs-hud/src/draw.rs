@@ -179,22 +179,22 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
     match s.v {
         None => {
             let how = match mcs_platform::edition() {
-                mcs_platform::Edition::Desktop => "Connect using the controls at the top right",
+                mcs_platform::Edition::Desktop => tr!("Connect using the controls at the top right"),
                 mcs_platform::Edition::Remote => "MCS on the PC has none connected",
                 _ => "Press Start on SIMULATE",
             };
-            whole("NO VEHICLE", how, hex(0xe0e0e0));
+            whole(tr!("NO VEHICLE"), how, hex(0xe0e0e0));
         }
         Some(v) if !v.connected => {
             let since = tr!("No heartbeat for {seconds} s", seconds = (v.ms_since_heartbeat + 500) / 1000);
-            whole("LINK LOST", &since, hex(0xff4040));
+            whole(tr!("LINK LOST"), &since, hex(0xff4040));
         }
         // Not dimmed: the attitude under it is what is left to fly by.
         Some(v) if s.position_needed && no_position(v) => {
             let armed = armed.map(|r| r.translate(-hud.min.to_vec2()));
             let y = banner_y(hud.height(), u, armed, v.armed);
             let at = pos2(hud.center().x, hud.top() + y);
-            write("NO POSITION", "Position lost: attitude only", hex(0xffb020), at, (30.0, 13.0), 22.0);
+            write(tr!("NO POSITION"), tr!("Position lost: attitude only"), hex(0xffb020), at, (30.0, 13.0), 22.0);
         }
         Some(_) => {}
     }
@@ -363,7 +363,7 @@ impl Spot<'_> {
                 }
             }
             Element::Message => {
-                let example = s.editing.then_some(("PreArm: example status message", 4));
+                let example = s.editing.then_some((tr!("PreArm: example status message"), 4));
                 let Some((text, severity)) = s.message.or(example) else { return false };
                 let color = match severity {
                     0..=3 => hex(0xff5050),
@@ -373,7 +373,7 @@ impl Spot<'_> {
                 self.center(text, font(k, 14.0), color);
             }
             Element::LogicText => {
-                let example = [("Logic function text".to_string(), hex(0x30ff60), true)];
+                let example = [(tr!("Logic function text").to_string(), hex(0x30ff60), true)];
                 let lines = if s.logic.is_empty() && s.editing { &example[..] } else { &s.logic };
                 let mut y = 0.0;
                 for (text, color, large) in lines {
@@ -418,9 +418,9 @@ impl Spot<'_> {
                 self.pill("VIBE", bg, fg);
             }
             Element::Prearm => match v.filter(|v| !v.armed).and_then(|v| v.prearm_ok) {
-                Some(true) => self.pill("Ready to Arm", GREEN, WHITE),
+                Some(true) => self.pill(tr!("Ready to Arm"), GREEN, WHITE),
                 None if !s.editing => return false,
-                _ => self.pill("Not Ready to Arm", RED, WHITE),
+                _ => self.pill(tr!("Not Ready to Arm"), RED, WHITE),
             },
             Element::Gps => {
                 let fix = v.map_or(0, |v| v.gps_fix);
@@ -452,7 +452,7 @@ impl Spot<'_> {
             return false;
         }
         if text.is_empty() {
-            text = "New item".into();
+            text = tr!("New item").into();
         }
         let align = item.align.align();
         self.pen
@@ -724,15 +724,15 @@ fn flight_path(p: &Painter, at: Pos2, k: f32) {
 
 fn fix_name(fix: u8) -> &'static str {
     match fix {
-        1 => "No Fix",
-        2 => "2D Fix",
-        3 => "3D Fix",
-        4 => "3D DGPS",
-        5 => "RTK Float",
-        6 => "RTK Fixed",
-        7 => "Static",
+        1 => tr!("GPS fix type" => "No Fix"),
+        2 => tr!("GPS fix type" => "2D Fix"),
+        3 => tr!("GPS fix type" => "3D Fix"),
+        4 => tr!("GPS fix type" => "3D DGPS"),
+        5 => tr!("GPS fix type" => "RTK Float"),
+        6 => tr!("GPS fix type" => "RTK Fixed"),
+        7 => tr!("GPS fix type" => "Static"),
         8 => "PPP",
-        _ => "No GPS",
+        _ => tr!("GPS fix type" => "No GPS"),
     }
 }
 

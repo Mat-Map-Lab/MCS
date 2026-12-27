@@ -144,7 +144,7 @@ impl GcsRelay {
                 ui.strong(tr!("Share the vehicle link with other ground stations"));
                 small_wrapped(
                     ui,
-                    "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.",
+                    tr!("Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."),
                 );
             });
             if on {
@@ -248,7 +248,7 @@ impl Card<'_> {
     fn state(&self, t: Theme) -> (String, Color32) {
         match self.status {
             _ if !self.on || !self.e.enabled => ("Off".into(), t.text_muted),
-            Some(s) if s.running => ("Open".into(), t.accent),
+            Some(s) if s.running => (tr!("Open").into(), t.accent),
             Some(RelayEndpointStatus { error: Some(e), .. }) => (tr!("Could not open: {error}", error = e), t.danger_text),
             _ => ("…".into(), t.text_muted),
         }
@@ -313,8 +313,8 @@ impl Card<'_> {
         ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let remove = Confirm {
                 id: ui.scope_id().with("remove"),
-                label: "Remove",
-                question: "Remove it?",
+                label: tr!("Remove"),
+                question: tr!("Remove it?"),
                 how: How::As("delete"),
                 fill: t.bg_raised,
                 border: t.border,
@@ -324,7 +324,11 @@ impl Card<'_> {
             ui.label(RichText::new(state).color(color).size(12.0));
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 let title = RichText::new(config::describe(&self.e.transport)).font(theme::semibold(t.font_size));
-                let hint = if missing { "Fill in where it connects first" } else { "Open this endpoint" };
+                let hint = if missing {
+                    tr!("Fill in where it connects first")
+                } else {
+                    tr!("Open this endpoint")
+                };
                 let b = egui::Checkbox::new(&mut next.enabled, title);
                 ui.add_enabled(!missing || self.e.enabled, b).on_hover_text(hint).on_disabled_hover_text(hint);
             });
@@ -351,7 +355,7 @@ impl Card<'_> {
             RelayTransport::Serial { port, baud } => {
                 label(ui, tr!("Port"));
                 let present = self.ports.iter().any(|p| p.name == *port);
-                let mut names = vec![(String::new(), "Pick a port…".to_string())];
+                let mut names = vec![(String::new(), tr!("Pick a port…").to_string())];
                 if !port.is_empty() && !present {
                     names.push((port.clone(), tr!("{current} (not present)", current = port)));
                 }
@@ -418,8 +422,8 @@ impl Card<'_> {
             } else {
                 let give = Confirm {
                     id: ui.scope_id().with("control"),
-                    label: "Full control",
-                    question: "Allow control?",
+                    label: tr!("Full control"),
+                    question: tr!("Allow control?"),
                     how: How::As("relayControl"),
                     fill: t.bg_raised,
                     border: t.border,
@@ -432,9 +436,9 @@ impl Card<'_> {
             small_wrapped(
                 ui,
                 if control {
-                    "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+                    tr!("Everything they send goes to the vehicle: arming, modes, missions, parameters.")
                 } else {
-                    "Nothing they send reaches the vehicle: their commands are refused at once."
+                    tr!("Nothing they send reaches the vehicle: their commands are refused at once.")
                 },
             );
         });
@@ -445,7 +449,7 @@ impl Card<'_> {
             label(ui, tr!("allowed addresses" => "Allowed"));
             let now = self.e.allowed_ips.join(", ");
             let width = ui.available_width() - 8.0;
-            let typed = widgets::draft(ui, "ips", &now, width, "Any address (or e.g. 192.168.1.20, 192.168.1.21)").1;
+            let typed = widgets::draft(ui, "ips", &now, width, tr!("Any address (or e.g. 192.168.1.20, 192.168.1.21)")).1;
             match typed.as_deref().map(config::parse_allowed_ips) {
                 Some(Ok(ips)) => {
                     next.allowed_ips = ips;
@@ -473,13 +477,20 @@ impl Card<'_> {
         let mut kicked = None;
         ui.separator();
         egui::Grid::new("clients").num_columns(7).spacing([18.0, 4.0]).show(ui, |ui| {
-            for h in ["Ground station", "System id", "Last heard", "To vehicle", "Kept back", "Answered by MCS"] {
+            for h in [
+                tr!("Ground station"),
+                tr!("System id"),
+                tr!("Last heard"),
+                tr!("To vehicle"),
+                tr!("Kept back"),
+                tr!("Answered by MCS"),
+            ] {
                 ui.label(RichText::new(h).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
             for c in clients {
                 client(ui, t, c);
-                let hint = "Disconnect it; its address can't connect again until the endpoint is turned off and on";
+                let hint = tr!("Disconnect it; its address can't connect again until the endpoint is turned off and on");
                 if can_kick && ui.button(tr!("Disconnect")).on_hover_text(hint).clicked() {
                     kicked = Some(c.id);
                 }

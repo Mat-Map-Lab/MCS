@@ -102,7 +102,7 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
     let n = feed.frames.len();
     let i = feed.shown();
     let hint = match feed.frames.get(i).zip(feed.frames.last()) {
-        None => "No frames yet".to_string(),
+        None => tr!("No frames yet").to_string(),
         Some((t, last)) => {
             let as_of = format!("{} as of {}", o.label, zulu(*t));
             match (last - t + 30) / 60 {
@@ -116,7 +116,7 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let (icon, about) = if feed.playing {
-                ("⏸", "Pause the loop".to_string())
+                ("⏸", tr!("Pause the loop").to_string())
             } else {
                 ("▶", format!("Play the last {n} frames of {}", o.label))
             };
@@ -153,8 +153,8 @@ fn chart_advice(s: &ChartStatus) -> Advice {
     let shown = s.oldest_tile_day.map(edition_of).into_iter().chain(s.service_edition_day).min();
     let Some(shown) = shown else {
         return Advice {
-            text: "VFR chart: zoom in to see it".into(),
-            detail: "No chart tiles shown yet: zoom in to level 8 or closer over the US".into(),
+            text: tr!("VFR chart: zoom in to see it").into(),
+            detail: tr!("No chart tiles shown yet: zoom in to level 8 or closer over the US").into(),
             caution: false,
         };
     };
@@ -177,7 +177,7 @@ fn chart_advice(s: &ChartStatus) -> Advice {
                 caution: false,
             };
         }
-        0 => "⚠ Caution: VFR chart expired today".into(),
+        0 => tr!("⚠ Caution: VFR chart expired today").into(),
         1 => "⚠ Caution: VFR chart is 1 day out of date".into(),
         n => format!("⚠ Caution: VFR chart is {n} days out of date"),
     };
@@ -257,9 +257,9 @@ fn groups(map: Option<&MapType>, over: Option<&Overlay>) -> Vec<(ServiceGroup, S
 fn not_downloaded(of: &[(ServiceGroup, String)], s: &NetStatus, o: Option<&NetOverview>, policy: TilePolicy) -> Vec<(String, &'static str)> {
     let off = |locked| {
         if locked {
-            "downloads are off by your organization's policy"
+            tr!("downloads are off by your organization's policy")
         } else {
-            "downloads are off (SETTINGS > Online services)"
+            tr!("downloads are off (SETTINGS > Online services)")
         }
     };
     let mut out: Vec<(String, &str)> = Vec::new();
@@ -267,13 +267,13 @@ fn not_downloaded(of: &[(ServiceGroup, String)], s: &NetStatus, o: Option<&NetOv
         let row = o.and_then(|o| o.groups.iter().find(|r| r.group == *g));
         let mine = *g == ServiceGroup::UserServers;
         let why = match row {
-            _ if s.state == NetworkState::Off => "MCS is offline (the network button at the top)",
+            _ if s.state == NetworkState::Off => tr!("MCS is offline (the network button at the top)"),
             Some(r) if r.setting.value == GroupSetting::Off => off(r.setting.locked),
             // The user's servers are the user's own: still asked.
             Some(r) if s.state == NetworkState::MirrorsOnly && !mine && r.services.iter().all(|s| s.mirror.is_none()) => {
-                "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+                tr!("Mirrors only, and it has no mirror (SETTINGS > Online services)")
             }
-            _ if s.no_connection => "no connection: the network seems down",
+            _ if s.no_connection => tr!("no connection: the network seems down"),
             None if matches!(g, ServiceGroup::Google | ServiceGroup::Bing) && !policy.commercial_downloads => off(policy.locked_off),
             _ => continue,
         };

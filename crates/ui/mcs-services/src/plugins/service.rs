@@ -3,6 +3,7 @@
 //! floods can't hold up the window: its lines are handled on its own thread and only stored; the
 //! pump looks ten times a second whether there is something new to draw.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -160,7 +161,7 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
     };
     host.drawings.clear(id);
     lock(&host.views).remove(id);
-    show(host, id, State::Running, "Starting");
+    show(host, id, State::Running, tr!("plugin run status" => "Starting"));
     running.insert(id.into(), Arc::new(r));
     Ok(())
 }

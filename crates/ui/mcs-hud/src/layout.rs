@@ -2,6 +2,7 @@
 //! its center as a share of the HUD's width and height, with a size factor, so a layout fits a HUD
 //! of any size.
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -295,7 +296,7 @@ pub fn widgets() -> Vec<Widget> {
     let items = items::ITEMS.get().0.into_iter().map(|i| Widget {
         id: i.id.clone().into(),
         label: i.label().into(),
-        hint: "Your own text and value",
+        hint: tr!("Your own text and value"),
         kind: Kind::Item(i),
     });
     own.chain(items).collect()

@@ -102,7 +102,7 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
         }
         *r = Run {
             running: true,
-            status: "Starting".into(),
+            status: tr!("plugin run status" => "Starting").into(),
             cancel: cancel.clone(),
             ..Run::default()
         };

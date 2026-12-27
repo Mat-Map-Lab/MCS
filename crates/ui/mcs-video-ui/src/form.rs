@@ -78,8 +78,8 @@ impl Form {
                 done = Some(Done::Canceled);
             }
             if kept.get(&self.draft.id).is_some() {
-                let delete = Risky::new("delete", &self.draft.id, "Delete").question("Delete it?");
-                if delete.ui(ui, "Delete this stream: the panels and HUDs that show it show none") {
+                let delete = Risky::new("delete", &self.draft.id, tr!("Delete")).question(tr!("Delete it?"));
+                if delete.ui(ui, tr!("Delete this stream: the panels and HUDs that show it show none")) {
                     kept.delete(&self.draft.id);
                     done = Some(Done::Deleted);
                 }
@@ -185,7 +185,7 @@ impl Form {
         label(ui, tr!("Device"));
         let there = known.iter().any(|(id, name)| is_device(&d.device, id, name));
         let now = match () {
-            () if d.device.id.is_empty() => "Choose a device".into(),
+            () if d.device.id.is_empty() => tr!("Choose a device").into(),
             () if there || devices.is_none() => d.device.label.clone(),
             () => tr!("{label} (not connected)", label = d.device.label),
         };
@@ -265,7 +265,7 @@ fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
     if !kept.0.is_empty() {
         let edited = form.as_ref().map(|f| f.draft.id.clone());
         egui::Grid::new("streams").num_columns(4).spacing([18.0, 6.0]).striped(true).show(ui, |ui| {
-            for h in ["Name", "Kind of source", "Source", ""] {
+            for h in [tr!("Name"), tr!("Kind of source"), "Source", ""] {
                 ui.label(RichText::new(h).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
@@ -285,7 +285,7 @@ fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
     }
     match form {
         Some(f) => {
-            if f.ui(ui, kept, "Save", true).is_some() {
+            if f.ui(ui, kept, tr!("Save"), true).is_some() {
                 *form = None;
             }
         }

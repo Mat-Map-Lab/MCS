@@ -270,7 +270,7 @@ impl DroneCan {
                 Ok(Done::Restarting(node))
             }),
             Act::File(node) => self.run(ctx, "Firmware file", move |_| {
-                let dialog = mcs_platform::FileDialog::new().add_filter("Firmware", &["bin", "apj"]);
+                let dialog = mcs_platform::FileDialog::new().add_filter(tr!("Firmware"), &["bin", "apj"]);
                 let Some(path) = dialog.pick_file() else {
                     return Ok(Done::Quiet);
                 };
@@ -283,7 +283,7 @@ impl DroneCan {
                 }))
             }),
             Act::Online(node, beta) => {
-                let what = if beta { "Find beta firmware" } else { "Find firmware" };
+                let what = if beta { tr!("Find beta firmware") } else { tr!("Find firmware") };
                 self.run(ctx, what, move |host| {
                     let offer = host.find_update(epoch, node, beta)?;
                     Ok(Done::Offer { epoch, node, beta, offer })
@@ -332,13 +332,13 @@ impl DroneCan {
             Tab::Filter if self.view.mavlink() => {
                 self.filter.ui(ui, &self.host, connected, self.view.filter.as_deref());
             }
-            Tab::Filter => look::nothing(ui, "The filter is for MAVLink CAN connections."),
+            Tab::Filter => look::nothing(ui, tr!("The filter is for MAVLink CAN connections.")),
         }
     }
 
     fn list_ports(&mut self, ctx: &Context) {
         if !self.listing.busy() && due(&mut self.listed, Duration::from_secs(2)) {
-            self.listing.start(ctx, "serial ports", || Ok(list_serial_ports()));
+            self.listing.start(ctx, tr!("serial ports"), || Ok(list_serial_ports()));
         }
     }
 
@@ -354,15 +354,15 @@ impl DroneCan {
         let slcan = o.kind == Kind::Slcan;
         let has_vehicle = cx.snapshot.is_some_and(|s| !s.vehicles.is_empty());
         let why = if slcan && self.port.is_empty() {
-            Some("Pick the serial port")
+            Some(tr!("Pick the serial port"))
         } else if (o.kind.mavlink() || o.through_autopilot()) && !has_vehicle {
-            Some("Connect the autopilot first (top bar)")
+            Some(tr!("Connect the autopilot first (top bar)"))
         } else {
             None
         };
         let on = !busy && why.is_none();
         if connected {
-            if look::sized(ui, "Disconnect", "Disconnect", Look::Danger, !busy, "Leave the CAN bus") {
+            if look::sized(ui, tr!("Disconnect"), tr!("Disconnect"), Look::Danger, !busy, tr!("Leave the CAN bus")) {
                 let hub = cx.commands.hub.clone();
                 self.run(&ctx, "Disconnect DroneCAN", move |host| {
                     host.disconnect(&hub);
@@ -371,27 +371,34 @@ impl DroneCan {
                 self.pick = None;
             }
         } else if o.through_autopilot() {
-            let hint = "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)";
+            let hint = tr!("Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)");
             let id = ("canSlcan", self.port.clone(), o.slcan_bus);
             if ask_as(
                 ui,
                 "canSlcan",
                 id,
-                "Connect",
-                "Switch to SLCAN?",
+                tr!("Connect"),
+                tr!("Switch to SLCAN?"),
                 Look::Primary,
                 (!on).then(|| why.unwrap_or(hint)),
                 hint,
             ) {
                 self.connect(&ctx, cx);
             }
-        } else if look::sized(ui, "Connect", "Disconnect", Look::Primary, on, why.unwrap_or("Connect to the CAN bus")) {
+        } else if look::sized(
+            ui,
+            tr!("Connect"),
+            tr!("Disconnect"),
+            Look::Primary,
+            on,
+            why.unwrap_or(tr!("Connect to the CAN bus")),
+        ) {
             self.connect(&ctx, cx);
         }
 
-        let check = "Check for updates";
+        let check = tr!("Check for updates");
         look::push_right(ui, look::text_width(ui, check) + ui.spacing().icon_width + ui.spacing().icon_spacing);
-        let hint = "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)";
+        let hint = tr!("Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)");
         if look::check(ui, &mut self.check_updates, check, hint) {
             self.checked = None;
             if !self.check_updates {
@@ -405,7 +412,7 @@ impl DroneCan {
     fn connect_options(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         let list = |id: &str, shown: String, width: f32| egui::ComboBox::from_id_salt(id).selected_text(shown).width(width);
-        let hint = "How MCS reaches the CAN bus";
+        let hint = tr!("How MCS reaches the CAN bus");
         let kinds = list("dronecan kind", self.options.kind.label().into(), 170.0).show_ui(ui, |ui| {
             for k in Kind::ALL {
                 ui.selectable_value(&mut self.options.kind, k, k.label());
@@ -419,7 +426,7 @@ impl DroneCan {
                 }
                 let there = self.ports.iter().any(|p| p.name == self.port);
                 let port = match &self.port {
-                    p if p.is_empty() => "Port…".into(),
+                    p if p.is_empty() => tr!("Port…").into(),
                     p if there => p.clone(),
                     p => tr!("{current} (not present)", current = p),
                 };
@@ -437,9 +444,9 @@ impl DroneCan {
                 if ports.inner.is_some() {
                     self.list_ports(&ctx);
                 }
-                let hint = "The serial port of the CAN adapter, or of the autopilot";
+                let hint = tr!("The serial port of the CAN adapter, or of the autopilot");
                 ports.response.on_hover_text(hint).on_disabled_hover_text(hint);
-                let ways = ["CAN adapter", "Autopilot USB, CAN1", "Autopilot USB, CAN2"];
+                let ways = [tr!("CAN adapter"), tr!("Autopilot USB, CAN1"), tr!("Autopilot USB, CAN2")];
                 let bus = &mut self.options.slcan_bus;
                 let chosen = match *bus {
                     0 => ways[0],
@@ -451,7 +458,9 @@ impl DroneCan {
                         ui.selectable_value(bus, i as u8, w);
                     }
                 });
-                let hint = "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)";
+                let hint = tr!(
+                    "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+                );
                 way.response.on_hover_text(hint).on_disabled_hover_text(hint);
                 if !self.options.through_autopilot() {
                     let baud = &mut self.options.baud;
@@ -460,25 +469,27 @@ impl DroneCan {
                             ui.selectable_value(baud, b, b.to_string());
                         }
                     });
-                    let hint = "The adapter's serial speed (USB adapters ignore it)";
+                    let hint = tr!("The adapter's serial speed (USB adapters ignore it)");
                     bauds.response.on_hover_text(hint).on_disabled_hover_text(hint);
                 }
             }
             Kind::Mcast1 | Kind::Mcast2 => {
-                let hint = "The IPv4 address of the network interface to join the multicast group on (empty: the default one)";
+                let hint = tr!("The IPv4 address of the network interface to join the multicast group on (empty: the default one)");
                 let field = TextEdit::singleline(&mut self.iface).hint_text(tr!("Interface IP (default)"));
                 ui.add(field.desired_width(142.0)).on_hover_text(hint).on_disabled_hover_text(hint);
             }
             Kind::MavCan1 | Kind::MavCan2 => {}
         }
-        let hint = "MCS's own node id on the bus (1-127): pick one no device uses";
+        let hint = tr!("MCS's own node id on the bus (1-127): pick one no device uses");
         ui.label(tr!("Node id")).on_hover_text(hint);
         ui.add(DragValue::new(&mut self.options.local_node).range(1..=127).speed(0.0))
             .on_hover_text(hint)
             .on_disabled_hover_text(hint);
-        let hint = "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)";
+        let hint = tr!(
+            "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+        );
         look::check(ui, &mut self.options.dna, tr!("DNA server"), hint);
-        let hint = "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)";
+        let hint = tr!("Record every CAN frame to a .can file in the logs folder (SLCAN text lines)");
         look::check(ui, &mut self.options.log, "Log", hint);
     }
 
@@ -487,9 +498,9 @@ impl DroneCan {
         look::status(ui, Color32::TRANSPARENT, |ui| {
             let Some(s) = &self.view.session else {
                 ui.weak(if self.view.reconnecting {
-                    "Waiting for the autopilot to return to MAVLink…"
+                    tr!("Waiting for the autopilot to return to MAVLink…")
                 } else {
-                    "Not connected: pick how MCS reaches the CAN bus and Connect."
+                    tr!("Not connected: pick how MCS reaches the CAN bus and Connect.")
                 });
                 return;
             };
@@ -532,7 +543,7 @@ impl DroneCan {
         if u.phase == CanUpdatePhase::Sending {
             look::progress(ui, u.sent as f32 / u.total.max(1) as f32);
         }
-        let hint = "Stop the update (the node keeps its old firmware, or waits in its bootloader)";
+        let hint = tr!("Stop the update (the node keeps its old firmware, or waits in its bootloader)");
         if text::update_running(u) && ui.button(tr!("Cancel")).on_hover_text(hint).clicked() {
             self.host.cancel_update();
         }
@@ -551,7 +562,7 @@ impl DroneCan {
                 ptPort = p.port
             ),
         };
-        let client = if p.client { "client connected" } else { "waiting for a client" };
+        let client = if p.client { tr!("client connected") } else { tr!("waiting for a client") };
         let error = p.error.as_ref().map(|e| format!(" · {e}")).unwrap_or_default();
         let color = if p.error.is_some() { look::tone(t, look::BAD) } else { t.text };
         ui.colored_label(color, format!("{what} · {client} · {} B in, {} B out{error}", p.to_bus, p.from_bus));
@@ -574,9 +585,9 @@ impl DroneCan {
             ui.label(format!("Update node {} ({name}) with", p.node));
             ui.label(look::strong(&p.label));
             ui.label("?");
-            let hint = "Send the firmware to the node: it is out of action until it restarts";
+            let hint = tr!("Send the firmware to the node: it is out of action until it restarts");
             let id = ("canUpdate", p.epoch, p.node, p.label.clone());
-            start = ask_as(ui, "canUpdate", id, "Update", "Update it?", Look::Danger, (!on).then_some(hint), hint);
+            start = ask_as(ui, "canUpdate", id, tr!("Update"), tr!("Update it?"), Look::Danger, (!on).then_some(hint), hint);
             forget = ui.button(tr!("Cancel")).clicked();
         });
         if start {
@@ -631,9 +642,18 @@ impl DroneCan {
             if button(ui, tr!("Parameters"), Look::Plain, on, tr!("Read and edit the selected node's parameters")) {
                 acts.push(Act::Params(id));
             }
-            let hint = "Restart the selected node";
+            let hint = tr!("Restart the selected node");
             let confirm = ("canRestart", self.view.epoch, id);
-            if ask_as(ui, "canRestart", confirm, "Restart", "Restart it?", Look::Danger, (!on).then_some(hint), hint) {
+            if ask_as(
+                ui,
+                "canRestart",
+                confirm,
+                tr!("Restart"),
+                tr!("Restart it?"),
+                Look::Danger,
+                (!on).then_some(hint),
+                hint,
+            ) {
                 acts.push(Act::Restart(id));
             }
             ui.separator();
@@ -666,7 +686,7 @@ impl DroneCan {
             ) {
                 acts.push(Act::Online(id, true));
             }
-            let more = "Right-click a node for more";
+            let more = tr!("Right-click a node for more");
             look::push_right(ui, look::text_width(ui, more));
             ui.weak(more);
         });
@@ -674,9 +694,9 @@ impl DroneCan {
             look::nothing(
                 ui,
                 if connected {
-                    "No nodes heard yet."
+                    tr!("No nodes heard yet.")
                 } else {
-                    "Connect to see the nodes on the bus."
+                    tr!("Connect to see the nodes on the bus.")
                 },
             );
         } else {
@@ -694,11 +714,11 @@ impl DroneCan {
             head(tr!("Name"), Column::auto().at_least(150.0)),
             head("Mode", Column::auto().at_least(74.0)),
             head(tr!("DroneCAN node health" => "Health"), Column::exact(56.0)),
-            head_right("Uptime", Column::exact(64.0)),
+            head_right(tr!("Uptime"), Column::exact(64.0)),
             head(tr!("hardware version" => "HW"), Column::exact(32.0)),
             head("SW", Column::auto().at_least(90.0)),
             head(tr!("software CRC" => "SW CRC"), Column::exact(120.0)),
-            head_right("Vendor", Column::exact(48.0)),
+            head_right(tr!("Vendor"), Column::exact(48.0)),
             head(tr!("Unique id"), Column::exact(180.0).clip(true)),
             head(tr!("Update"), Column::auto().at_least(60.0)),
         ];
@@ -772,31 +792,31 @@ impl DroneCan {
         };
         ui.set_min_width(200.0);
         ui.weak(node_label(nodes, n.id));
-        item(ui, "Parameters", true, "", Act::Params(n.id));
+        item(ui, tr!("Parameters"), true, "", Act::Params(n.id));
         ui.separator();
-        item(ui, "Update from file…", !busy, "", Act::File(n.id));
+        item(ui, tr!("Update from file…"), !busy, "", Act::File(n.id));
         let named = !busy && n.name.is_some();
-        item(ui, "Update (latest published)", named, "", Act::Online(n.id, false));
-        item(ui, "Update beta", named, "", Act::Online(n.id, true));
+        item(ui, tr!("Update (latest published)"), named, "", Act::Online(n.id, false));
+        item(ui, tr!("Update beta"), named, "", Act::Online(n.id, true));
         ui.separator();
         let free = self.view.passthrough.is_none();
-        let hint = "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)";
+        let hint = tr!("RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)");
         let act = Act::Passthrough(CanPassthroughKind::Rtcm, n.id);
-        item(ui, "GPS: inject RTCM (TCP 5791)", free, hint, act);
-        let hint = "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)";
+        item(ui, tr!("GPS: inject RTCM (TCP 5791)"), free, hint, act);
+        let hint = tr!("u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)");
         let act = Act::Passthrough(CanPassthroughKind::GpsTunnel, n.id);
-        item(ui, "GPS: u-center tunnel (TCP 5792)", free, hint, act);
+        item(ui, tr!("GPS: u-center tunnel (TCP 5792)"), free, hint, act);
         ui.separator();
         let id = ("canRestart menu", self.view.epoch, n.id);
         if ask_as(
             ui,
             "canRestart",
             id,
-            "Restart",
-            "Restart it? Click again",
+            tr!("Restart"),
+            tr!("Restart it? Click again"),
             Look::Danger,
             None,
-            "Restart this node",
+            tr!("Restart this node"),
         ) {
             chosen = Some(Act::Restart(n.id));
         }

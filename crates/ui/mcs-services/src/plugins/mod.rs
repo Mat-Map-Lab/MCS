@@ -167,7 +167,7 @@ impl Plugins {
     fn nav(&mut self, ui: &mut Ui, t: Theme, host: &Host, plugins: &[PluginInfo], current: Option<&PluginInfo>, loaded: bool) {
         ui.label(RichText::new("PLUGINS").font(theme::bold(11.0)).color(t.text_muted));
         let wide = vec2(ui.available_width(), 26.0);
-        let hint = "A plugin you add is turned on: only add programs you trust";
+        let hint = tr!("A plugin you add is turned on: only add programs you trust");
         let add = ui.add_enabled(!self.picking.busy(), Button::new(tr!("Add plugin folder…")).min_size(wide));
         if add.on_hover_text(hint).clicked() {
             self.picking.start(ui.ctx(), "plugin folder", || {
@@ -215,7 +215,7 @@ impl Plugins {
                     h.registry.set_enabled(Path::new(&dir), on)
                 });
             }
-            let hint = "Take it off the list (its folder stays as it is)";
+            let hint = tr!("Take it off the list (its folder stays as it is)");
             if !p.installed && ui.button(tr!("Remove from list")).on_hover_text(hint).clicked() {
                 let dir = p.dir.clone();
                 self.act(move |h| {
@@ -289,9 +289,9 @@ impl Plugins {
             ui,
             32.0,
             on,
-            "Send without asking",
-            "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)",
-            "Only for a plugin you trust: its commands reach the vehicle without a question",
+            tr!("Send without asking"),
+            tr!("its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"),
+            tr!("Only for a plugin you trust: its commands reach the vehicle without a question"),
         );
         if clicked {
             let dir = p.dir.clone();
@@ -305,9 +305,9 @@ impl Plugins {
             ui,
             64.0,
             armed,
-            "…also while armed",
-            "in flight too; unticked, each command asks you while the vehicle is armed",
-            "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question",
+            tr!("…also while armed"),
+            tr!("in flight too; unticked, each command asks you while the vehicle is armed"),
+            tr!("Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"),
         );
         if clicked {
             let dir = p.dir.clone();
@@ -332,9 +332,9 @@ impl Plugins {
             });
         }
         let text = match &now {
-            None => "Not started",
+            None => tr!("Not started"),
             Some(s) if !s.status.is_empty() => &s.status,
-            Some(_) if running => "Running",
+            Some(_) if running => tr!("service state" => "Running"),
             Some(_) => "Stopped",
         };
         status(ui, t, text, now.as_ref().is_some_and(|s| s.state == State::Failed));
@@ -346,13 +346,13 @@ impl Plugins {
             ui.label(RichText::new(tr!("a plugin's background service" => "Service")).font(theme::bold(14.0)));
             self.service_buttons(ui, t, host, p, id);
         });
-        let hint = "Started a few seconds after MCS opens, while the plugin is turned on";
+        let hint = tr!("Started a few seconds after MCS opens, while the plugin is turned on");
         if tick(
             ui,
             0.0,
             p.autostart,
-            "Start with MCS",
-            "runs beside MCS from when it opens until it closes",
+            tr!("Start with MCS"),
+            tr!("runs beside MCS from when it opens until it closes"),
             hint,
         ) {
             let (dir, on) = (p.dir.clone(), !p.autostart);
@@ -468,9 +468,9 @@ fn nav_item(ui: &mut Ui, t: Theme, p: &PluginInfo, on: bool, running: bool) -> b
         painter.galley(r.min + vec2(10.0, y), g, color);
     };
     let m = p.manifest.as_ref();
-    line(6.0, m.map_or("(no manifest)", |m| &m.name), theme::bold(t.font_size), t.text);
+    line(6.0, m.map_or(tr!("(no manifest)"), |m| &m.name), theme::bold(t.font_size), t.text);
     let state = match (&p.error, p.enabled) {
-        (Some(_), _) => "Problem",
+        (Some(_), _) => tr!("plugin state" => "Problem"),
         (None, true) => "On",
         (None, false) => "Off",
     };
@@ -506,7 +506,11 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
     row(
         ui,
         tr!("Gets"),
-        if gets.is_empty() { "nothing from MCS".into() } else { gets.join("; ").into() },
+        if gets.is_empty() {
+            tr!("nothing from MCS").into()
+        } else {
+            gets.join("; ").into()
+        },
     );
     let shown = match &m.ui {
         Some(PluginUi::Panel {}) => "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)",
@@ -531,25 +535,28 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
 /// What a plugin gets, in words.
 fn input(i: PluginInput) -> &'static str {
     match i {
-        PluginInput::Mission => "the mission (MISSION screen, unsaved edits included)",
-        PluginInput::Terrain => "SRTM terrain around the mission (downloaded first while the maps are online)",
+        PluginInput::Mission => tr!("the mission (MISSION screen, unsaved edits included)"),
+        PluginInput::Terrain => tr!("SRTM terrain around the mission (downloaded first while the maps are online)"),
     }
 }
 
 fn permission(p: PluginPermission) -> (&'static str, &'static str) {
     match p {
         PluginPermission::Telemetry => (
-            "Vehicle telemetry",
-            "every vehicle's position, attitude, speeds and state, up to 10 times a second",
+            tr!("Vehicle telemetry"),
+            tr!("every vehicle's position, attitude, speeds and state, up to 10 times a second"),
         ),
         PluginPermission::Mission => (
-            "Mission (MISSION screen)",
-            "the mission on the MISSION screen as you edit it (unsaved edits included)",
+            tr!("Mission (MISSION screen)"),
+            tr!("the mission on the MISSION screen as you edit it (unsaved edits included)"),
         ),
-        PluginPermission::Map => ("Draw on the maps", "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"),
+        PluginPermission::Map => (
+            tr!("Draw on the maps"),
+            tr!("shapes and markers on the MISSION and FLIGHT maps, markers you can drag"),
+        ),
         PluginPermission::Command => (
-            "Send vehicle commands",
-            "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below",
+            tr!("Send vehicle commands"),
+            tr!("mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"),
         ),
     }
 }

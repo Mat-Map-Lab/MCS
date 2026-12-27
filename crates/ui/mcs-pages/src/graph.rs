@@ -302,7 +302,7 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
         }
     });
     r.response.on_hover_text(tr!("How much time the graph shows. The last 10 minutes are kept"));
-    let name = |hz: u16| if hz == 0 { "Vehicle's rate".into() } else { format!("{hz} Hz") };
+    let name = |hz: u16| if hz == 0 { tr!("Vehicle's rate").into() } else { format!("{hz} Hz") };
     mcs_ui::draw::wrap(ui, 112.0);
     ui.add_enabled_ui(!playback, |ui| {
         let list = egui::ComboBox::from_id_salt("rate").width(112.0).selected_text(name(*rate));
@@ -315,8 +315,8 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
     });
     let t = theme::of(ui.ctx());
     let (text, hint) = match view.paused {
-        Some(_) => ("▶ Resume", "Go on with the live values"),
-        None => ("⏸ Pause", "Hold the graph still to look at it (recording goes on)"),
+        Some(_) => ("▶ Resume", tr!("Go on with the live values")),
+        None => ("⏸ Pause", tr!("Hold the graph still to look at it (recording goes on)")),
     };
     let mut b = egui::Button::new(text).min_size(vec2(84.0, 0.0));
     if view.paused.is_some() {

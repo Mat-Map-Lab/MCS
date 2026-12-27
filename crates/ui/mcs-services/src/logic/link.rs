@@ -2,6 +2,7 @@
 //! became of the last presses. Any panel gets it with [`of`]. Changes and presses go to the engine
 //! in order, on a thread: they save a file, and wait for the vehicle.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -196,9 +197,9 @@ impl Link {
             }
             if vehicle {
                 let sending = Outcome {
-                    short: "… sending".into(),
+                    short: tr!("… sending").into(),
                     ok: true,
-                    all: "Waiting for the vehicle's answer".into(),
+                    all: tr!("Waiting for the vehicle's answer").into(),
                     until: None,
                 };
                 d.results.insert(c.id.clone(), sending);

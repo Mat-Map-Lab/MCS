@@ -42,7 +42,7 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
             None => {}
             Some(0.0) => add(
                 Level::Warn,
-                "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.".into(),
+                tr!("Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.").into(),
             ),
             Some(1.0) => add(Level::Ok, format!("{stop} warns only (FS_PILOT_INPUT).")),
             Some(2.0) => add(Level::Ok, format!("{stop} disarms (FS_PILOT_INPUT).")),
@@ -52,10 +52,10 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     }
     match get("RC_OVERRIDE_TIME") {
         None => {}
-        Some(0.0) => add(Level::Error, "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0.".into()),
+        Some(0.0) => add(Level::Error, tr!("The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0.").into()),
         Some(t) if t < 0.0 => add(
             Level::Warn,
-            "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.".into(),
+            tr!("RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.").into(),
         ),
         Some(t) => add(
             Level::Ok,
@@ -68,7 +68,7 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     if get("RC_OPTIONS").is_some_and(|o| o as i64 & 2 != 0) {
         add(
             Level::Error,
-            "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1).".into(),
+            tr!("The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1).").into(),
         );
     }
     if let Some(name) = mode_channel_param(p)

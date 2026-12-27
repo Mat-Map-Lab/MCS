@@ -63,7 +63,11 @@ impl Presets {
 }
 
 fn name(id: &str) -> String {
-    if id == DEFAULT { "Default (system)".into() } else { format!("Preset {id}") }
+    if id == DEFAULT {
+        tr!("Default (system)").into()
+    } else {
+        format!("Preset {id}")
+    }
 }
 
 /// The layout of this copy of the HUD. A preset that is gone: the one in use.
@@ -112,7 +116,7 @@ impl Loading {
     pub fn ui(&mut self, ui: &mut Ui) -> bool {
         let mut loaded = false;
         head(ui, tr!("Presets"), |ui| {
-            let hint = "Put every element back to its default place and size; your own items are hidden, not deleted";
+            let hint = tr!("Put every element back to its default place and size; your own items are hidden, not deleted");
             if ui.button(tr!("Reset HUD")).on_hover_text(hint).clicked() {
                 LAYOUT.reset();
                 loaded = true;
@@ -127,7 +131,7 @@ impl Loading {
         };
         let text = match shown {
             Some(id) => name(id),
-            None if active == DEFAULT => "Custom layout (not saved)".into(),
+            None if active == DEFAULT => tr!("Custom layout (not saved)").into(),
             None => tr!("{activeName} (modified)", activeName = name(&active)),
         };
         let mut asked = None;

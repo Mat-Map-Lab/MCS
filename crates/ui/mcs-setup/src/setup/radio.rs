@@ -159,10 +159,10 @@ impl Radio {
             _ => None,
         };
 
-        kit::toolbar(ui, cx, "radio channels", |ui| {
+        kit::toolbar(ui, cx, tr!("radio channels"), |ui| {
             ui.weak(tr!("transmitter sticks" => "Sticks"));
             let chosen = STICK_MODE.get();
-            for (m, hint) in [(1, "Throttle and roll on the right stick"), (2, "Throttle and yaw on the left stick")] {
+            for (m, hint) in [(1, tr!("Throttle and roll on the right stick")), (2, tr!("Throttle and yaw on the left stick"))] {
                 if ui.selectable_label(chosen == m, format!("Mode {m}")).on_hover_text(hint).clicked() {
                     STICK_MODE.set(&m);
                 }
@@ -203,9 +203,9 @@ impl Radio {
         kit::section(ui, tr!("Channels"), |ui| {
             if channels.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the channels."
+                    tr!("Read the parameters to see the channels.")
                 } else {
-                    "No RC channel parameters (RC1_MIN …)."
+                    tr!("No RC channel parameters (RC1_MIN …).")
                 });
                 return;
             }
@@ -217,9 +217,9 @@ impl Radio {
     }
 
     fn steps(&mut self, ui: &mut Ui, cx: &Cx<'_>, t: &Theme, pwm: &[u16], plan: Option<&[Row]>) {
-        let blocked = kit::blocked(cx).or((!cx.p.editable()).then_some("Read this vehicle's parameters first"));
+        let blocked = kit::blocked(cx).or((!cx.p.editable()).then_some(tr!("Read this vehicle's parameters first")));
         match &self.phase {
-            Phase::Idle => step(ui, t, "Calibration", |ui| {
+            Phase::Idle => step(ui, t, tr!("Calibration"), |ui| {
                 kit::help(
                     ui,
                     tr!(
@@ -230,7 +230,7 @@ impl Radio {
                 if no_rc && live(cx).is_some() {
                     ui.colored_label(t.warn, tr!("No RC input: is the transmitter on and the receiver bound?"));
                 }
-                let why = blocked.or(no_rc.then_some("Start recording"));
+                let why = blocked.or(no_rc.then_some(tr!("Start recording")));
                 if button(ui, tr!("Calibrate Radio"), Look::Primary, why, tr!("Start recording")) {
                     (self.seen, self.result) = Default::default();
                     self.skip.clear();
@@ -241,7 +241,7 @@ impl Radio {
                     ui.colored_label(if *ok { t.accent } else { t.danger_text }, text);
                 }
             }),
-            Phase::Capture => step(ui, t, "1 / 2 · Move everything to both ends", |ui| {
+            Phase::Capture => step(ui, t, tr!("1 / 2 · Move everything to both ends"), |ui| {
                 ui.label(tr!(
                     "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
                 ));
@@ -254,7 +254,7 @@ impl Radio {
                     }
                 });
             }),
-            Phase::Center | Phase::Writing { .. } => step(ui, t, "2 / 2 · Center the sticks", |ui| {
+            Phase::Center | Phase::Writing { .. } => step(ui, t, tr!("2 / 2 · Center the sticks"), |ui| {
                 let writing = match &self.phase {
                     Phase::Writing { done, total, .. } => Some(tr!(
                         "Writing {writtenSoFar} / {writeTotal}",
@@ -272,9 +272,9 @@ impl Radio {
                 }
                 let rows: Vec<Row> = rows.iter().filter(|r| r.moved && !self.skip.contains(&r.ch)).cloned().collect();
                 ui.horizontal_wrapped(|ui| {
-                    let hint = "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels";
+                    let hint = tr!("Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels");
                     let off = writing.is_some() || rows.is_empty();
-                    let save = theme::colored(writing.as_deref().unwrap_or("Save calibration"), t.accent_dim, t.accent);
+                    let save = theme::colored(writing.as_deref().unwrap_or(tr!("Save calibration")), t.accent_dim, t.accent);
                     let save = save.min_size(vec2(140.0, 0.0));
                     let save = ui.add_enabled(blocked.is_none() && !off, save).on_hover_text(hint);
                     if save.on_disabled_hover_text(blocked.unwrap_or(hint)).clicked() {
@@ -310,7 +310,7 @@ impl Radio {
     /// Spektrum satellite receivers have no bind button: the autopilot puts the one on its DSM port
     /// into bind mode (https://ardupilot.org/copter/docs/common-spektrum-rc.html).
     fn spektrum(&mut self, ui: &mut Ui, cx: &Cx<'_>, t: &Theme) {
-        step(ui, t, "Spektrum bind", |ui| {
+        step(ui, t, tr!("Spektrum bind"), |ui| {
             kit::help(
                 ui,
                 tr!(
@@ -320,17 +320,17 @@ impl Radio {
             ui.horizontal_wrapped(|ui| {
                 let sysid = cx.vehicle.map(|v| v.sysid);
                 for (protocol, label, hint) in [
-                    (DsmProtocol::Dsm2, "Bind DSM2", "Bind mode for a DSM2 transmitter"),
-                    (DsmProtocol::Dsmx, "Bind DSMX", "Bind mode for a DSMX transmitter"),
+                    (DsmProtocol::Dsm2, tr!("Bind DSM2"), tr!("Bind mode for a DSM2 transmitter")),
+                    (DsmProtocol::Dsmx, tr!("Bind DSMX"), tr!("Bind mode for a DSMX transmitter")),
                     (
                         DsmProtocol::Dsmx8,
-                        "Bind DSM8",
-                        "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)",
+                        tr!("Bind DSM8"),
+                        tr!("Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"),
                     ),
                 ] {
                     let why = kit::blocked(cx).or(self.bind.is_busy().then_some(hint));
                     let id = ("spektrumBind", sysid, label);
-                    if ask_as(ui, "spektrumBind", id, label, "Bind now?", Look::Plain, why, hint)
+                    if ask_as(ui, "spektrumBind", id, label, tr!("Bind now?"), Look::Plain, why, hint)
                         && let Some(sysid) = sysid
                     {
                         self.binding = Some(label);
@@ -497,10 +497,10 @@ fn sticks(ui: &mut Ui, t: &Theme, map: [u8; 4], pwm: &[u16], get: status::Get) {
 /// The flight mode switch: its channel, the position it is in and the six modes.
 fn modes(ui: &mut Ui, cx: &Cx<'_>, t: &Theme, (channel, slots): (&str, &str), pwm: &[u16]) {
     let now = cx.p.value(channel).and_then(|ch| pwm_of(pwm, ch as u8));
-    step(ui, t, "Flight modes", |ui| {
+    step(ui, t, tr!("Flight modes"), |ui| {
         ui.horizontal_wrapped(|ui| {
             Field::new(channel).label(tr!("on channel")).number().width(48.0).ui(ui, cx.params, cx.p);
-            ui.weak(now.map_or("no signal".into(), |v| format!("{v} µs")));
+            ui.weak(now.map_or(tr!("no signal").into(), |v| format!("{v} µs")));
         });
         ui.spacing_mut().item_spacing.y = 2.0;
         for (i, (range, _)) in SLOTS.iter().enumerate() {

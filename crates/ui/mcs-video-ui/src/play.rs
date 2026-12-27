@@ -184,7 +184,7 @@ impl Frames {
         *errors += 1;
         if *errors >= MAX_ERRORS {
             log::warn!("video: the decoder failed: {e}");
-            return Err(lost("The video can't be decoded."));
+            return Err(lost(tr!("The video can't be decoded.")));
         }
         Ok(())
     }
@@ -307,7 +307,7 @@ fn device(shared: &Shared, chosen: &Device) -> Result<(), Stop> {
         match reader.read().map_err(|e| device_end(&e))? {
             Read::Frame(_, sample) => shared.show(reader.picture(&sample).map_err(|e| device_end(&e))?),
             Read::Nothing => {}
-            Read::End => return Err(lost("The device was disconnected.").into()),
+            Read::End => return Err(lost(tr!("The device was disconnected.")).into()),
         }
     }
     Err(Stop::Unwanted)
@@ -445,7 +445,7 @@ fn file(open: &mut Open<'_>) -> Result<(), Stop> {
     let mut reader = Reader::open(data, &head.content_type).map_err(|e| {
         log::warn!("video: the file can't be played: {e}");
         open.failed(String::new());
-        unsupported("This video file can't be played.")
+        unsupported(tr!("This video file can't be played."))
     })?;
     let length = reader.duration().unwrap_or(0.0);
     let mut clock = Clock::default();

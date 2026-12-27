@@ -135,7 +135,7 @@ impl Failsafes {
         let more = cx.pages.contains(&"battery");
         self.part(ui, Part::Battery, |ui| {
             let link = |ui: &mut Ui| {
-                let hint = "Monitor type, sensor scaling and calibration";
+                let hint = tr!("Monitor type, sensor scaling and calibration");
                 open = more && ui.button(tr!("Battery Monitor ›")).on_hover_text(hint).clicked();
             };
             kit::section_with(ui, "Battery", link, |ui| {
@@ -144,7 +144,7 @@ impl Failsafes {
                     tr!("Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."),
                 );
                 if all.iter().any(|m| m.index == 0 && m.kind == 0.0) {
-                    let text = "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor.";
+                    let text = tr!("Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor.");
                     ui.colored_label(theme::of(ui.ctx()).warn, text);
                 }
                 let on: Vec<_> = all.iter().filter(|m| m.kind != 0.0).collect();
@@ -180,14 +180,15 @@ impl Failsafes {
         let mut next = (self.time, self.playing);
         let time = self.time;
         let controls = |ui: &mut Ui| controls(ui, &mut next, span, timed);
-        kit::section_with(ui, "Failsafe flow", controls, |ui| {
+        kit::section_with(ui, tr!("Failsafe flow"), controls, |ui| {
             kit::help(
                 ui,
                 if time.is_some() {
-                    "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+                    tr!("Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying).")
                 } else {
-                    "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its \
-                     settings."
+                    tr!(
+                        "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+                    )
                 },
             );
             let p = cx.p;
@@ -206,7 +207,7 @@ impl Failsafes {
                     flow::check(l, get, cx.vehicle, (gcs, said))
                 } else {
                     Live {
-                        text: "Not this vehicle's parameters".into(),
+                        text: tr!("Not this vehicle's parameters").into(),
                         tripped: None,
                     }
                 };
@@ -230,11 +231,11 @@ fn is_pcs_page() -> bool {
 fn controls(ui: &mut Ui, now: &mut (Option<f64>, bool), span: f64, timed: bool) {
     ui.spacing_mut().item_spacing.x = 8.0;
     ui.add_enabled_ui(timed, |ui| {
-        let text = if now.1 { "■ Pause" } else { "▶ Rehearse lost link" };
+        let text = if now.1 { tr!("■ Pause") } else { tr!("▶ Rehearse lost link") };
         let hint = if timed {
             "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
         } else {
-            "No radio or GCS failsafe is on"
+            tr!("No radio or GCS failsafe is on")
         };
         let r = ui.add(egui::Button::new(text).min_size(vec2(170.0, 24.0)));
         if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
@@ -299,7 +300,7 @@ fn lane(ui: &mut Ui, t: &Theme, l: &Lane, live: &Live, time: Option<f64>, span: 
         });
         ui.add(small(&l.trigger, t.text_muted));
         let text = match time_here {
-            Some(_) if l.on => "lost at T+0",
+            Some(_) if l.on => tr!("lost at T+0"),
             Some(_) => "",
             None => &live.text,
         };
@@ -321,7 +322,7 @@ fn lane(ui: &mut Ui, t: &Theme, l: &Lane, live: &Live, time: Option<f64>, span: 
             ui.spacing_mut().item_spacing = vec2(0.0, 4.0);
             if !l.on {
                 arrow(ui, t, "off", t.warn, true);
-                pill(ui, "Nothing happens", Color32::TRANSPARENT, t.warn, t.warn, false);
+                pill(ui, tr!("Nothing happens"), Color32::TRANSPARENT, t.warn, t.warn, false);
             }
             for (i, s) in l.stages.iter().enumerate() {
                 let (past, on) = (now.is_some_and(|n| i < n), now == Some(i));
@@ -340,7 +341,7 @@ fn lane(ui: &mut Ui, t: &Theme, l: &Lane, live: &Live, time: Option<f64>, span: 
                 };
                 pill(ui, &s.action, fill, border, color, past);
             }
-            let wait = (time_here.is_some() && l.on && now.is_none()).then_some("still flying as before…");
+            let wait = (time_here.is_some() && l.on && now.is_none()).then_some(tr!("still flying as before…"));
             for text in wait.into_iter().chain(l.note.as_deref()) {
                 ui.add_space(12.0);
                 ui.add(small(text, t.text_muted));

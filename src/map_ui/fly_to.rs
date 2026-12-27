@@ -29,9 +29,9 @@ fn frame_name(frame: u8) -> &'static str {
 pub fn blocked(v: Option<&VehicleState>) -> Option<&'static str> {
     match v {
         _ if mcs_vehicle::page_link::only_watches() => Some(WATCHES),
-        None => Some("No vehicle selected"),
-        Some(v) if !v.connected => Some("The vehicle isn't connected"),
-        Some(v) if matches!(v.firmware, Firmware::Px4 | Firmware::Unknown) => Some("Fly To Here works with ArduPilot vehicles only for now"),
+        None => Some(tr!("No vehicle selected")),
+        Some(v) if !v.connected => Some(tr!("The vehicle isn't connected")),
+        Some(v) if matches!(v.firmware, Firmware::Px4 | Firmware::Unknown) => Some(tr!("Fly To Here works with ArduPilot vehicles only for now")),
         _ => None,
     }
 }
@@ -74,21 +74,21 @@ impl MapUi {
             let go = Confirm {
                 // For this vehicle and this point only.
                 id: egui::Id::unique(("fly to here", sysid, at.0.to_bits(), at.1.to_bits())),
-                label: "Fly To Here",
-                question: "Fly here? Click again",
+                label: tr!("Fly To Here"),
+                question: tr!("Fly here? Click again"),
                 how: How::As("flyToHere"),
                 fill: t.accent_dim,
                 border: t.accent,
                 size: egui::vec2(ui.available_width(), 26.0),
             };
-            let hint = why.unwrap_or("Switch to Guided and fly here at the current altitude, then hold here");
+            let hint = why.unwrap_or(tr!("Switch to Guided and fly here at the current altitude, then hold here"));
             if go.ui(ui, hint)
                 && let Some(v) = cx.vehicle
             {
                 fly_to(ui.ctx(), cx.commands, targets, v.sysid, at, v.alt_rel, RELATIVE);
                 ui.close();
             }
-            let hint = why.unwrap_or("Switch to Guided and fly here at an altitude you choose, then hold here");
+            let hint = why.unwrap_or(tr!("Switch to Guided and fly here at an altitude you choose, then hold here"));
             if ui.button(tr!("Fly To Here Alt…")).on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
                 self.ask_alt = Some(AskAlt::new(at));
                 ui.close();
@@ -180,11 +180,11 @@ impl AskAlt {
             ui.horizontal(|ui| {
                 let ready = (self.alt.is_some() || typing) && why.is_none();
                 let of = cx.vehicle.map(|v| v.sysid);
-                let fly = Risky::new("flyToHereAlt", ("fly to here alt", of), "Fly")
+                let fly = Risky::new("flyToHereAlt", ("fly to here alt", of), tr!("button: fly to the point" => "Fly"))
                     .look(Look::primary(theme::of(ui.ctx())))
                     .size(egui::vec2(96.0, 26.0))
                     .pressed(enter);
-                let hint = why.unwrap_or(if ready { "" } else { "Type an altitude" });
+                let hint = why.unwrap_or(if ready { "" } else { tr!("Type an altitude") });
                 if ui.add_enabled_ui(ready, |ui| fly.ui(ui, hint)).inner
                     && let (Some(alt), Some(v)) = (self.alt, cx.vehicle)
                 {

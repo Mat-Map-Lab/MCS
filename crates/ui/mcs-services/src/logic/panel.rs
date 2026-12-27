@@ -22,7 +22,7 @@ pub fn light(ui: &mut Ui, on: bool) {
         ui.painter().circle_filled(r.center(), 6.5, green.gamma_multiply(0.35));
     }
     ui.painter().circle_filled(r.center(), 4.0, if on { green } else { t.led_off });
-    dot.on_hover_text(if on { "Active now" } else { "Not active" });
+    dot.on_hover_text(if on { tr!("Active now") } else { tr!("Not active") });
 }
 
 /// The buttons, switches and lights this copy leaves out, by id.
@@ -87,7 +87,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
                 });
                 r.on_hover_text("Which buttons, switches and lights this panel shows");
             }
-            for (text, page) in [("Edit buttons and switches…", Page::Controls), ("Edit logic functions…", Page::Logic)] {
+            for (text, page) in [(tr!("Edit buttons and switches…"), Page::Controls), (tr!("Edit logic functions…"), Page::Logic)] {
                 if ui.button(text).clicked() {
                     open_page(ui.ctx(), page);
                 }

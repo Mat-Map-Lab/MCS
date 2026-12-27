@@ -31,9 +31,9 @@ impl Action {
 
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Reverse => "Reverse the order of the selected rows",
-            Self::Swap => "Swap the two selected rows",
-            Self::Shortest => "Shortest path through the selected rows (a survey is one stop, flown from its best corner)",
+            Self::Reverse => tr!("Reverse the order of the selected rows"),
+            Self::Swap => tr!("Swap the two selected rows"),
+            Self::Shortest => tr!("Shortest path through the selected rows (a survey is one stop, flown from its best corner)"),
             Self::Unlock => "Remove the locks of the selected rows, and let them go from their runway",
             Self::Delete => "Delete every selected item, of every list",
         }

@@ -197,9 +197,9 @@ impl Now<'_> {
     /// Another link opened and its vehicles aren't here yet, or it is armed.
     fn vehicle_blocked(&self, cx: &Cx) -> Option<&'static str> {
         if self.connected && cx.link() != Some(self.link) {
-            Some("The connection changed: waiting for the vehicle")
+            Some(tr!("The connection changed: waiting for the vehicle"))
         } else {
-            self.armed.then_some("Disarm the vehicle first")
+            self.armed.then_some(tr!("Disarm the vehicle first"))
         }
     }
 }
@@ -296,7 +296,7 @@ impl InstallFirmware {
         }
         if let Some(r) = self.bl_update.take() {
             self.bl_answer = Some(match r {
-                Ok(_) => (true, "The autopilot's bootloader is up to date (written now, or it already was).".into()),
+                Ok(_) => (true, tr!("The autopilot's bootloader is up to date (written now, or it already was).").into()),
                 Err(e) => (
                     false,
                     tr!("The autopilot did not update its bootloader: {error}. Its messages say why.", error = e),
@@ -336,7 +336,7 @@ impl InstallFirmware {
 
     fn start(&mut self, ctx: &Context, cx: &Cx, load: Load, save_to: Option<PathBuf>) {
         let (flasher, hub) = (self.flasher.clone(), cx.commands.hub.clone());
-        self.starting_what = "Load firmware";
+        self.starting_what = tr!("Load firmware");
         self.starting.start(ctx, "load firmware", move || {
             if let Some(path) = save_to {
                 std::fs::write(&path, write_param_file(&load.params)).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -354,7 +354,7 @@ impl InstallFirmware {
             return;
         };
         let flasher = self.flasher.clone();
-        self.starting_what = "Install bootloader";
+        self.starting_what = tr!("Install bootloader");
         self.starting.start(ctx, "install bootloader", move || flasher.install_bootloader(from));
     }
 
@@ -478,9 +478,9 @@ impl InstallFirmware {
             }
             let versions = self.versions.got.as_ref().map(|r| r.as_deref().unwrap_or_default());
             let head = if versions.is_none() {
-                "Stable versions (reading…)"
+                tr!("Stable versions (reading…)")
             } else {
-                "Stable versions"
+                tr!("Stable versions")
             };
             ui.label(RichText::new(head).font(theme::bold(now.t.font_size)).color(now.t.text_muted));
             // The one chosen stays listed when this vehicle has no such version.
@@ -496,15 +496,15 @@ impl InstallFirmware {
         // The label goes with it.
         kit::wrap(ui, 440.0);
         ui.label(tr!("flight controller board" => "Board"));
-        self.board_select(ui, "firmware board", 386.0, "Firmware list not available", true);
+        self.board_select(ui, "firmware board", 386.0, tr!("Firmware list not available"), true);
     }
 
     fn board_select(&mut self, ui: &mut Ui, id: &str, width: f32, no_list: &str, brands: bool) {
         let list = self.builds.list();
         let none = match list {
-            Some(_) => "Choose the board…",
+            Some(_) => tr!("Choose the board…"),
             None if self.builds.error().is_some() => no_list,
-            None => "Reading ArduPilot's firmware list…",
+            None => tr!("Reading ArduPilot's firmware list…"),
         };
         let name = |b: &FirmwareBuild| match &b.brand_name {
             Some(brand) if brands && !brand.is_empty() && *brand != b.platform => format!("{} ({brand})", b.platform),
@@ -573,9 +573,9 @@ impl InstallFirmware {
     /// Why firmware can't be loaded now.
     fn load_blocked(&self, cx: &Cx, now: &Now) -> Option<&'static str> {
         let choice = match (self.source, &self.file) {
-            (Source::File, None) => Some("Choose a firmware file first"),
-            (Source::File, Some((_, f))) if f.external_flash => Some("This file has an external flash image: not supported yet"),
-            (Source::Published, _) if self.build().is_none() => Some("Choose the board"),
+            (Source::File, None) => Some(tr!("Choose a firmware file first")),
+            (Source::File, Some((_, f))) if f.external_flash => Some(tr!("This file has an external flash image: not supported yet")),
+            (Source::Published, _) if self.build().is_none() => Some(tr!("Choose the board")),
             _ => None,
         };
         choice.or_else(|| now.vehicle_blocked(cx))
@@ -583,18 +583,18 @@ impl InstallFirmware {
 
     fn load_section(&mut self, ui: &mut Ui, cx: &Cx, now: &Now) {
         ui.horizontal(|ui| {
-            let hint = "Erase the board's firmware and write this file's: the board is out of action until it ends";
+            let hint = tr!("Erase the board's firmware and write this file's: the board is out of action until it ends");
             let why_not = self.load_blocked(cx, now).or(now.busy.then_some(hint));
             // Another link or vehicle: a confirmation half given ends.
             let id = ("firmwareFlash", now.link, now.vehicle.filter(|_| now.connected).map(|v| v.sysid));
-            if ask_as(ui, "firmwareFlash", id, "Load firmware", "Load it?", Look::Danger, why_not, hint) {
+            if ask_as(ui, "firmwareFlash", id, tr!("Load firmware"), tr!("Load it?"), Look::Danger, why_not, hint) {
                 self.load(ui.ctx(), cx, now);
             }
             self.cancel_button(
                 ui,
                 now,
                 FlashJob::Firmware,
-                "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed.",
+                tr!("Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."),
             );
         });
         status(ui, now, FlashJob::Firmware);
@@ -609,8 +609,8 @@ impl InstallFirmware {
     /// Why the autopilot can't update its bootloader now.
     fn update_blocked(&self, cx: &Cx, now: &Now) -> Option<&'static str> {
         match cx.live() {
-            None => Some("Connect to the vehicle first"),
-            Some(v) if matches!(v.firmware, modes::Firmware::Px4 | modes::Firmware::Unknown) => Some("Only ArduPilot updates its own bootloader"),
+            None => Some(tr!("Connect to the vehicle first")),
+            Some(v) if matches!(v.firmware, modes::Firmware::Px4 | modes::Firmware::Unknown) => Some(tr!("Only ArduPilot updates its own bootloader")),
             _ => now.vehicle_blocked(cx),
         }
     }
@@ -624,15 +624,15 @@ impl InstallFirmware {
         );
         heading(ui, "UPDATE THE AUTOPILOT'S BOOTLOADER");
         ui.horizontal(|ui| {
-            let hint = "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers";
+            let hint = tr!("The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers");
             let why_not = self.update_blocked(cx, now).or(now.busy.then_some(hint));
             let id = ("firmwareUpdateBootloader", now.link, now.vehicle.map(|v| v.sysid));
             if ask_as(
                 ui,
                 "firmwareUpdateBootloader",
                 id,
-                "Update bootloader",
-                "Update it?",
+                tr!("Update bootloader"),
+                tr!("Update it?"),
                 Look::Danger,
                 why_not,
                 hint,
@@ -657,8 +657,8 @@ impl InstallFirmware {
     /// Why a bootloader can't be installed now.
     fn install_blocked(&self) -> Option<&'static str> {
         match self.bl_source() {
-            Source::File if self.bl_file.is_none() => Some("Choose a bootloader file first"),
-            Source::Published if self.platform.is_none() => Some("Choose the board"),
+            Source::File if self.bl_file.is_none() => Some(tr!("Choose a bootloader file first")),
+            Source::Published if self.platform.is_none() => Some(tr!("Choose the board")),
             _ => None,
         }
     }
@@ -683,7 +683,7 @@ impl InstallFirmware {
             ui.horizontal_wrapped(|ui| {
                 if source == Source::Published {
                     ui.label(tr!("Bootloader for"));
-                    self.board_select(ui, "bootloader board", 194.0, "Board list not available", false);
+                    self.board_select(ui, "bootloader board", 194.0, tr!("Board list not available"), false);
                     if let Some(p) = &self.platform {
                         ui.weak(format!("firmware.ardupilot.org/Tools/Bootloaders/{p}_bl.bin"));
                     }
@@ -703,14 +703,14 @@ impl InstallFirmware {
         // only once the install is confirmed.
         kit::help(ui, "MCS looks for a board in DFU mode after you press Install bootloader.");
         ui.horizontal(|ui| {
-            let hint = "Erase the start of the chip's flash and write this bootloader, read back and compared";
+            let hint = tr!("Erase the start of the chip's flash and write this bootloader, read back and compared");
             let why_not = self.install_blocked().or(now.busy.then_some(hint));
             if ask_as(
                 ui,
                 "firmwareInstallBootloader",
                 "firmwareInstallBootloader",
-                "Install bootloader",
-                "Install it?",
+                tr!("Install bootloader"),
+                tr!("Install it?"),
                 Look::Danger,
                 why_not,
                 hint,
@@ -721,7 +721,7 @@ impl InstallFirmware {
                 ui,
                 now,
                 FlashJob::Bootloader,
-                "Stop. The chip's DFU mode is built in: the install can be done again.",
+                tr!("Stop. The chip's DFU mode is built in: the install can be done again."),
             );
         });
         status(ui, now, FlashJob::Bootloader);
@@ -743,14 +743,16 @@ fn same_vehicle(cx: &Cx, load: &Load) -> bool {
 fn board_section(ui: &mut Ui, now: &Now) {
     let t = now.t;
     if now.connected {
-        let what = "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable.";
+        let what = tr!("MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable.");
         let armed = if now.armed { " The vehicle is armed: disarm it first." } else { "" };
         return para(ui, &[(what, t.text), (armed, t.danger_text)]);
     }
     para(
         ui,
         &[(
-            "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is.",
+            tr!(
+                "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+            ),
             t.text,
         )],
     );

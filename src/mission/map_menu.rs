@@ -106,22 +106,22 @@ impl MissionLayer {
         let item = |ui: &mut Ui, text: &str| ui.button(text).clicked();
         match self.drawing(plan) {
             Some(Drawing::Fence(_)) => {
-                if item(ui, "Add corner here") {
+                if item(ui, tr!("Add corner here")) {
                     Self::click_fence(plan, at, Tool::PolyIn);
                 }
-                if item(ui, "Finish polygon") {
+                if item(ui, tr!("Finish polygon")) {
                     plan.finish_drawing();
                 }
                 ui.separator();
             }
             Some(Drawing::Survey(id)) => {
                 let line = plan.survey_of(id).is_some_and(|v| v.line.is_some());
-                if item(ui, if line { "Add point here" } else { "Add corner here" }) {
+                if item(ui, if line { tr!("Add point here") } else { tr!("Add corner here") }) {
                     plan.edit_survey(id, None, |v| {
                         survey_rows::add_corner(v, [at.0, at.1], None);
                     });
                 }
-                if item(ui, if line { "Finish line" } else { "Finish area" }) {
+                if item(ui, if line { tr!("Finish line") } else { tr!("Finish area") }) {
                     plan.finish_drawing();
                 }
                 ui.separator();
@@ -129,22 +129,22 @@ impl MissionLayer {
             Some(Drawing::Runway(_)) | None => {}
         }
         heading(ui, tr!("Mission"));
-        if item(ui, "Add waypoint here") {
+        if item(ui, tr!("Add waypoint here")) {
             plan.add_waypoint(at.0, at.1, true);
         }
-        if item(ui, "Insert waypoint after selected") {
+        if item(ui, tr!("Insert waypoint after selected")) {
             plan.add_waypoint(at.0, at.1, false);
         }
-        if item(ui, "Set home here") {
+        if item(ui, tr!("Set home here")) {
             plan.set_home(at.0, at.1, None, None);
         }
         heading(ui, tr!("Geofence"));
         let fence = [
-            ("Start inclusion polygon here", Tool::PolyIn),
-            ("Start exclusion polygon here", Tool::PolyOut),
-            ("Inclusion circle here", Tool::CircleIn),
-            ("Exclusion circle here", Tool::CircleOut),
-            ("Set return point here", Tool::Return),
+            (tr!("Start inclusion polygon here"), Tool::PolyIn),
+            (tr!("Start exclusion polygon here"), Tool::PolyOut),
+            (tr!("Inclusion circle here"), Tool::CircleIn),
+            (tr!("Exclusion circle here"), Tool::CircleOut),
+            (tr!("Set return point here"), Tool::Return),
         ];
         for (text, tool) in fence {
             if item(ui, text) {
@@ -155,19 +155,19 @@ impl MissionLayer {
             }
         }
         heading(ui, tr!("Rally points and surveys"));
-        if item(ui, "Add rally point here") {
+        if item(ui, tr!("Add rally point here")) {
             plan.add_rally(at.0, at.1);
         }
-        for (text, line) in [("Start a survey area here", false), ("Start a survey line here", true)] {
+        for (text, line) in [(tr!("Start a survey area here"), false), (tr!("Start a survey line here"), true)] {
             if item(ui, text) {
                 plan.put_down();
                 start_survey(plan, at, line);
             }
         }
-        if item(ui, "Survey circle here") {
+        if item(ui, tr!("Survey circle here")) {
             add_circle_survey(plan, at);
         }
-        if item(ui, "Start a runway here") {
+        if item(ui, tr!("Start a runway here")) {
             // Its threshold; the next click puts the far end. An area being drawn ends.
             plan.put_down();
             plan.runway_click(at);
@@ -184,9 +184,9 @@ impl MissionLayer {
             MissionKind::Mission => {
                 heading(ui, &tr!("Waypoint {n}", n = row + 1));
                 if !is_made(&it) {
-                    lock(ui, plan, a, uid, LockAttr::Pos, "Lock position");
+                    lock(ui, plan, a, uid, LockAttr::Pos, tr!("Lock position"));
                     if has_altitude(&it.item) {
-                        lock(ui, plan, a, uid, LockAttr::Alt, "Lock altitude");
+                        lock(ui, plan, a, uid, LockAttr::Alt, tr!("Lock altitude"));
                     }
                     if can_hold(&it) {
                         approaches(ui, plan, uid);
@@ -208,9 +208,9 @@ impl MissionLayer {
                     plan.delete(k, &all);
                 }
                 let (text, to) = if is_inclusion(command) {
-                    ("Make it an exclusion polygon", cmd::POLY_OUT)
+                    (tr!("Make it an exclusion polygon"), cmd::POLY_OUT)
                 } else {
-                    ("Make it an inclusion polygon", cmd::POLY_IN)
+                    (tr!("Make it an inclusion polygon"), cmd::POLY_IN)
                 };
                 if ui.button(text).clicked() {
                     plan.set_fence_type(uid, to, None);
@@ -224,9 +224,9 @@ impl MissionLayer {
                     plan.delete(k, &one);
                 }
                 let (text, to) = if is_inclusion(command) {
-                    ("Make it an exclusion circle", cmd::CIRCLE_OUT)
+                    (tr!("Make it an exclusion circle"), cmd::CIRCLE_OUT)
                 } else {
-                    ("Make it an inclusion circle", cmd::CIRCLE_IN)
+                    (tr!("Make it an inclusion circle"), cmd::CIRCLE_IN)
                 };
                 if ui.button(text).clicked() {
                     plan.set_fence_type(uid, to, None);
@@ -272,8 +272,8 @@ fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid, attr: LockAttr, te
     let mark = if on { "✓" } else { "   " };
     let can = on || plan.can_lock(row, attr, &a.legs);
     let why = match a.legs.get(row).copied().flatten() {
-        Some(l) if l.terrain => "This leg follows the ground (a Terrain end): its climb angle can't be locked",
-        _ => "Can't compare these altitude frames",
+        Some(l) if l.terrain => tr!("This leg follows the ground (a Terrain end): its climb angle can't be locked"),
+        _ => tr!("Can't compare these altitude frames"),
     };
     if ui
         .add_enabled(can, egui::Button::new(format!("{mark} {text}{of}")))
@@ -320,7 +320,7 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
         Element::Station(_) => "Its marker on the maps; Antenna LOS still uses it",
         Element::Home | Element::Overlay(_) => "Its lines on the maps",
     };
-    if ui.button(if hidden { "Show" } else { "Hide" }).on_hover_text(hint).clicked() {
+    if ui.button(if hidden { tr!("Show") } else { tr!("Hide") }).on_hover_text(hint).clicked() {
         plan.set_hidden(e, !hidden);
         ui.close();
     }
@@ -349,9 +349,9 @@ fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid) {
     ui.separator();
     let from = leg.from.map_or("H".into(), |r| (r + 1).to_string());
     heading(ui, &format!("Leg {from} → {}", row + 1));
-    lock(ui, plan, a, uid, LockAttr::Dist, "Lock distance");
-    lock(ui, plan, a, uid, LockAttr::Bearing, "Lock bearing");
-    lock(ui, plan, a, uid, LockAttr::Aoc, "Lock climb angle");
+    lock(ui, plan, a, uid, LockAttr::Dist, tr!("Lock distance"));
+    lock(ui, plan, a, uid, LockAttr::Bearing, tr!("Lock bearing"));
+    lock(ui, plan, a, uid, LockAttr::Aoc, tr!("Lock climb angle"));
 }
 
 fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
@@ -368,9 +368,9 @@ fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
     let what = if line { "point" } else { "corner" };
     heading(ui, &format!("{}, {what} {}", v.name, i + 1));
     let least = if line {
-        "A line needs at least 2 points"
+        tr!("A line needs at least 2 points")
     } else {
-        "An area needs at least 3 corners"
+        tr!("An area needs at least 3 corners")
     };
     let delete = egui::Button::new(format!("Delete this {what}"));
     if ui.add_enabled(!last, delete).on_disabled_hover_text(least).clicked() {
@@ -378,7 +378,14 @@ fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
             survey_rows::remove_corner(v, i);
         });
     }
-    if ui.button(if line { "Add points to this line" } else { "Add corners to this area" }).clicked() {
+    if ui
+        .button(if line {
+            tr!("Add points to this line")
+        } else {
+            tr!("Add corners to this area")
+        })
+        .clicked()
+    {
         plan.select_element(Some(Element::Survey(id)));
         plan.draw(Drawing::Survey(id));
     }

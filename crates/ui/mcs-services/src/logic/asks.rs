@@ -40,7 +40,7 @@ fn one(ui: &mut egui::Ui, a: &Ask) -> Option<(u64, bool)> {
             ui.spacing_mut().item_spacing.y = 4.0;
             let who = match a.from {
                 AskFrom::Function => "Logic function",
-                AskFrom::Plugin => "Plugin",
+                AskFrom::Plugin => tr!("panel name" => "Plugin"),
             };
             let title = format!("{who} \"{}\" wants to:", a.rule);
             ui.label(RichText::new(title).size(12.0).color(Color32::from_gray(0xb8)));

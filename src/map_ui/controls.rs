@@ -74,8 +74,8 @@ fn side_for(count: f32, high: f32) -> f32 {
 /// The same setting as on SETTINGS > ADS-B traffic, for every Flight Map.
 fn traffic_switch(ui: &mut Ui) {
     let mut d = super::adsb::DISPLAY.get();
-    let hint = "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)";
-    if layers::switch(ui, &mut d.show, "ADS-B traffic", Swatch::Blank, hint).changed() {
+    let hint = tr!("Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)");
+    if layers::switch(ui, &mut d.show, tr!("ADS-B traffic"), Swatch::Blank, hint).changed() {
         super::adsb::DISPLAY.set(&d);
     }
 }
@@ -145,7 +145,7 @@ impl MapView {
                 if tool(ui, icons::WAYPOINT, "Edit mission", false, hint) {
                     self.over.edit_plan = true;
                 }
-                if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {
+                if tool(ui, icons::CLEAR, tr!("Clear track"), false, super::CLEAR_TRACK) {
                     w.clear_tracks();
                 }
             }
@@ -182,7 +182,7 @@ impl MapView {
         let seat = if flat { Seat::Orbit } else { self.seat(w) };
         // The other cameras are where the vehicle is.
         let free = seat == Seat::Orbit;
-        for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, "Zoom out", -1.0)] {
+        for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, tr!("Zoom out"), -1.0)] {
             if ui.add_enabled_ui(free, |ui| view(ui, icon, name, false, name)).inner {
                 match &self.three_d {
                     Some(t) => self.mover.zoom(&t.orbit, by),
@@ -220,11 +220,11 @@ impl MapView {
         if !flat {
             self.cameras(w, ui, seat, plan);
         } else if flight {
-            let hint = "Follow: keep the selected vehicle centered (dragging the map stops it)";
+            let hint = tr!("Follow: keep the selected vehicle centered (dragging the map stops it)");
             if view(ui, icons::FOLLOW, "Follow", self.follow, hint) {
                 self.set_follow(!self.follow);
             }
-            if view(ui, icons::CENTER, "Center", false, "Center on the selected vehicle") {
+            if view(ui, icons::CENTER, "Center", false, tr!("Center on the selected vehicle")) {
                 self.center_on_vehicle(w);
             }
         }
@@ -244,7 +244,7 @@ impl MapView {
             }
         };
         ui.add_enabled_ui(!none, |ui| {
-            if view(ui, icons::FIT, "Fit", false, hint) {
+            if view(ui, icons::FIT, tr!("map button: zoom to fit" => "Fit"), false, hint) {
                 match self.log.as_ref().map(|l| l.extent.clone()) {
                     Some(points) => self.show_points(&points, 0.4),
                     None => self.show_all(&self.to_fit(plan, cx)),
@@ -254,9 +254,9 @@ impl MapView {
         if !flat {
             let on = seat == Seat::Cockpit;
             let hint = if on {
-                "Draw the HUD over the cockpit view"
+                tr!("Draw the HUD over the cockpit view")
             } else {
-                "The HUD over the view (Cockpit camera)"
+                tr!("The HUD over the view (Cockpit camera)")
             };
             let key = &self.keys.three_d.hud;
             let shown = key.get();
@@ -265,7 +265,7 @@ impl MapView {
             }
         }
         let open = self.over.layers_open;
-        if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+        if view(ui, icons::LAYERS, tr!("Layers"), open, "Map type and what the map shows") {
             self.over.layers_open = !open;
         }
         if self.over.layers_open {
@@ -287,7 +287,7 @@ impl MapView {
             let usual = ui.spacing().interact_size;
             ui.spacing_mut().interact_size = Vec2::splat(VIEW);
             let open = self.over.layers_open;
-            if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+            if view(ui, icons::LAYERS, tr!("Layers"), open, "Map type and what the map shows") {
                 self.over.layers_open = !open;
             }
             if self.over.layers_open {
@@ -314,10 +314,10 @@ impl MapView {
         }
         let (orbits, with) = (seat == Seat::Orbit, vehicle && self.with_vehicle());
         let (name, hint) = match (vehicle, orbits, with) {
-            (false, ..) => ("Orbit home", "Orbit home again (Home)"),
-            (true, false, _) => ("Orbit the vehicle", "Orbit the vehicle again (Orbit camera)"),
-            (true, true, true) => ("Orbit the vehicle", "Orbiting the vehicle"),
-            (true, true, false) => ("Orbit the vehicle", "Orbit the vehicle again (Home)"),
+            (false, ..) => (tr!("Orbit home"), tr!("Orbit home again (Home)")),
+            (true, false, _) => (tr!("Orbit the vehicle"), tr!("Orbit the vehicle again (Orbit camera)")),
+            (true, true, true) => (tr!("Orbit the vehicle"), tr!("Orbiting the vehicle")),
+            (true, true, false) => (tr!("Orbit the vehicle"), tr!("Orbit the vehicle again (Home)")),
         };
         if ui.add_enabled_ui(orbits && !with, |ui| view(ui, icons::CENTER, name, false, hint)).inner {
             self.orbit_vehicle(w, plan);
@@ -417,22 +417,22 @@ impl MapView {
         section(ui, tr!("Terrain"));
         layers::field(ui, "Ground", |ui| {
             let mut map = !keys.elevation();
-            let name = |map: bool| if map { "Map" } else { "Elevation colors" }.to_owned();
-            let hint = "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)";
+            let name = |map: bool| if map { "Map" } else { tr!("Elevation colors") }.to_owned();
+            let hint = tr!("What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)");
             if layers::choose(ui, "ground", &mut map, &[false, true], name, hint) {
                 keys.ground.set(&if map { "map" } else { "elevation" }.into());
             }
         });
         layers::field(ui, tr!("Exaggeration"), |ui| {
             let mut now = keys.exaggeration.get();
-            let hint = "How much taller the terrain is drawn than it is";
+            let hint = tr!("How much taller the terrain is drawn than it is");
             if layers::choose(ui, "exaggeration", &mut now, &layers::EXAGGERATIONS, |x| format!("{x}×"), hint) {
                 keys.exaggeration.set(&now);
             }
         });
         layers::GRID.ui(ui, hidden);
         let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
-        let label = step.map_or("Contours".into(), |s| tr!("Contours ({contourStep})", contourStep = s));
+        let label = step.map_or(tr!("Contours").into(), |s| tr!("Contours ({contourStep})", contourStep = s));
         layers::CONTOURS.ui_as(ui, hidden, &label);
     }
 
@@ -480,8 +480,8 @@ impl MapView {
         if crate::platform::edition() == crate::platform::Edition::Remote {
             return; // SIMULATE is on the PC
         }
-        let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
-        layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
+        let hint = tr!("Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)");
+        layers::switch(ui, &mut self.sim_start.shown, tr!("Simulator start"), swatch, hint);
     }
 }
 

@@ -207,26 +207,32 @@ fn radio(get: Get, label: Label) -> Option<Lane> {
         let pilot = get("FS_PILOT_INPUT")?;
         let at = get("FS_PILOT_TIMEOUT").unwrap_or(3.0);
         let stages = vec![after(at, label("FS_PILOT_INPUT", pilot))];
-        let mut l = lane(Part::Radio, "Pilot input lost", "No joystick input from the GCS", pilot != 0.0, stages);
+        let mut l = lane(
+            Part::Radio,
+            tr!("Pilot input lost"),
+            tr!("No joystick input from the GCS"),
+            pilot != 0.0,
+            stages,
+        );
         l.pilot = true;
         return Some(l);
     };
     let trigger = match throttle(get) {
-        None => "No RC".into(),
+        None => tr!("No RC").into(),
         Some((v, true)) => tr!("No RC, or throttle above {value} µs (reversed)", value = num(v)),
         Some((v, false)) => tr!("No RC, or throttle below {value} µs", value = num(v)),
     };
     let timeout = get("RC_FS_TIMEOUT").unwrap_or(1.0);
     let mut note = None;
     let stages = if plane && enabled == 2.0 {
-        note = Some("Detected and reported only: no failsafe action.");
+        note = Some(tr!("Detected and reported only: no failsafe action."));
         vec![Stage {
-            when: "at once".into(),
+            when: tr!("failsafe stage start" => "at once").into(),
             action: label(name, enabled),
             at: 0.0,
         }]
     } else if plane {
-        note = Some("Plane: short, then long (the GCS failsafe uses only the long stage).");
+        note = Some(tr!("Plane: short, then long (the GCS failsafe uses only the long stage)."));
         let at = get("FS_SHORT_TIMEOUT").unwrap_or(timeout + 0.5);
         let short = get("FS_SHORT_ACTN").map(|a| after(at, label("FS_SHORT_ACTN", a)));
         short.into_iter().chain(long(get, label)).collect()
@@ -235,7 +241,7 @@ fn radio(get: Get, label: Label) -> Option<Lane> {
     } else {
         vec![after(timeout, label(name, enabled))]
     };
-    let mut l = lane(Part::Radio, "Radio lost", trigger, enabled != 0.0, stages);
+    let mut l = lane(Part::Radio, tr!("Radio lost"), trigger, enabled != 0.0, stages);
     l.note = note.filter(|_| l.on).map(Into::into);
     Some(l)
 }
@@ -253,7 +259,7 @@ fn gcs(get: Get, label: Label) -> Option<Lane> {
     } else {
         vec![after(timeout, label(name, enabled))]
     };
-    let mut l = lane(Part::Gcs, "GCS lost", "No GCS heartbeat", enabled != 0.0, stages);
+    let mut l = lane(Part::Gcs, tr!("GCS lost"), tr!("No GCS heartbeat"), enabled != 0.0, stages);
     l.note = note.filter(|_| l.on);
     Some(l)
 }
@@ -267,12 +273,12 @@ fn ekf(get: Get, label: Label) -> Option<Lane> {
         velocityAlone = num(2.0 * threshold)
     );
     let stage = Stage {
-        when: "for 1 s".into(),
+        when: tr!("for 1 s").into(),
         action: label("FS_EKF_ACTION", action),
         at: 0.0,
     };
     // A threshold of 0 turns it off; action 0 still reports.
-    Some(lane(Part::Ekf, "EKF bad", trigger, threshold > 0.0, vec![stage]))
+    Some(lane(Part::Ekf, tr!("EKF bad"), trigger, threshold > 0.0, vec![stage]))
 }
 
 fn batteries(get: Get, label: Label) -> Vec<Lane> {
@@ -290,13 +296,16 @@ fn batteries(get: Get, label: Label) -> Vec<Lane> {
             let action = get(&name).filter(|a| *a != 0.0);
             Some(Stage {
                 when: format!("{word}: {limit}"),
-                action: action.map_or("Warn only".into(), |a| label(&name, a)),
+                action: action.map_or(tr!("Warn only").into(), |a| label(&name, a)),
                 at: 0.0,
             })
         };
-        let stages: Vec<_> = [stage("LOW", "Low"), stage("CRT", "Critical")].into_iter().flatten().collect();
+        let stages: Vec<_> = [stage("LOW", "Low"), stage("CRT", tr!("DroneCAN node health" => "Critical"))]
+            .into_iter()
+            .flatten()
+            .collect();
         let title = tr!("Battery {n}", n = m.index + 1);
-        let mut l = lane(Part::Battery, title, "Pack voltage or capacity runs low", !stages.is_empty(), stages);
+        let mut l = lane(Part::Battery, title, tr!("Pack voltage or capacity runs low"), !stages.is_empty(), stages);
         l.key = m.prefix;
         l
     };
@@ -313,13 +322,13 @@ fn fence(get: Get, label: Label) -> Option<Lane> {
     let set = enabled || auto > 0.0;
     let none = get("FENCE_TYPE") == Some(0.0);
     let stage = Stage {
-        when: "on breach".into(),
+        when: tr!("fence failsafe stage start" => "on breach").into(),
         action: action.map_or("?".into(), |a| label("FENCE_ACTION", a)),
         at: 0.0,
     };
-    let mut l = lane(Part::Fence, "Fence breach", "Outside the fence", set && !none, vec![stage]);
+    let mut l = lane(Part::Fence, tr!("Fence breach"), tr!("Outside the fence"), set && !none, vec![stage]);
     if set && none {
-        l.note = Some("Enabled, but no fence type is ticked.".into());
+        l.note = Some(tr!("Enabled, but no fence type is ticked.").into());
     } else if set && !enabled {
         l.note = Some(tr!("Turns on by itself ({autoLabel}).", autoLabel = label("FENCE_AUTOENABLE", auto)));
     }
@@ -359,14 +368,14 @@ fn live(text: impl Into<String>, tripped: Option<bool>) -> Live {
 /// `gcs`: the id MCS sends with, and what the vehicle last said of its GCS failsafe.
 pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&(bool, String)>)) -> Live {
     let Some(v) = v.filter(|v| v.connected) else {
-        return live("Not connected", None);
+        return live(tr!("Not connected"), None);
     };
     match lane.part {
         Part::Radio if lane.pilot => live("Sticks come from the GCS's joystick", None),
         Part::Radio => {
             let ch = rc_map(get)[2];
             let Some(pwm) = v.rc_channels.get(usize::from(ch) - 1).filter(|p| **p != 0) else {
-                return live("No RC channels reported", None);
+                return live(tr!("No RC channels reported"), None);
             };
             let x = f64::from(*pwm);
             let over = throttle(get).is_some_and(|(limit, above)| if above { x > limit } else { x < limit });
@@ -374,7 +383,7 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
         }
         Part::Gcs => heard(get, v, gcs.0, gcs.1),
         Part::Ekf => {
-            let Some(e) = v.ekf else { return live("No EKF status reported", None) };
+            let Some(e) = v.ekf else { return live(tr!("No EKF status reported"), None) };
             let text = tr!(
                 "Compass {compass}, velocity {velocity}, position {position}",
                 compass = format!("{:.2}", e.compass),
@@ -387,14 +396,14 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
         Part::Battery => {
             let m = monitors(get).into_iter().find(|m| m.prefix == lane.key);
             let Some(b) = m.and_then(|m| reading(Some(v), m.index)) else {
-                return live("No reading", None);
+                return live(tr!("No reading"), None);
             };
             live(tr!("{volts} V now", volts = format!("{:.2}", b.voltage)), battery_low(&lane.key, get, &b))
         }
         Part::Fence => match v.fence_breached {
-            None => live("No fence status reported", None),
-            Some(true) => live("Outside the fence", Some(true)),
-            Some(false) => live("Inside the fence", Some(false)),
+            None => live(tr!("No fence status reported"), None),
+            Some(true) => live(tr!("Outside the fence"), Some(true)),
+            Some(false) => live(tr!("Inside the fence"), Some(false)),
         },
         Part::Other => live("", None),
     }
@@ -466,7 +475,7 @@ pub fn summary(get: Get) -> Status {
     let off = all.iter().filter(|l| !l.on && matches!(l.part, Part::Radio | Part::Battery));
     let mut off: Vec<_> = off.map(|l| l.title.as_str()).collect();
     if get("BATT_MONITOR") == Some(0.0) {
-        off.push("Battery monitor");
+        off.push(tr!("Battery monitor"));
     }
     Some(if off.is_empty() {
         (Level::Ok, tr!("{count} on", count = all.iter().filter(|l| l.on).count()))

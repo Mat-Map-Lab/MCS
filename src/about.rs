@@ -34,7 +34,7 @@ fn link(ui: &mut egui::Ui, text: &str, url: &str) {
 /// what its release is called, and its tag.
 fn release(version: &str) -> (String, String) {
     if version.contains("-nightly.") {
-        ("MCS nightly release".into(), "nightly".into())
+        (tr!("MCS nightly release").into(), "nightly".into())
     } else {
         (tr!("MCS v{version} release", version), format!("v{version}"))
     }

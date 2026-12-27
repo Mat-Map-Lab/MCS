@@ -133,8 +133,8 @@ impl Relief {
         let line = 14.0;
         let note = match (self.near, self.known, self.downloading) {
             (false, ..) => tr!("Terrain: zoom in to level {level}", level = MIN_LEVEL),
-            (_, false, true) => "Terrain: downloading…".into(),
-            (_, false, false) => "Terrain: no data here".into(),
+            (_, false, true) => tr!("Terrain: downloading…").into(),
+            (_, false, false) => tr!("Terrain: no data here").into(),
             (_, true, true) => "downloading…".into(),
             _ => String::new(),
         };

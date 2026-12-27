@@ -80,10 +80,10 @@ impl Outside for Real {
     fn choose(&self, what: Choose) -> Option<PathBuf> {
         let d = mcs_platform::FileDialog::new();
         match what {
-            Choose::Firmware => d.add_filter("Firmware", &["apj", "px4"]).pick_file(),
-            Choose::Bootloader => d.add_filter("Bootloader", &["bin"]).pick_file(),
+            Choose::Firmware => d.add_filter(tr!("Firmware"), &["apj", "px4"]).pick_file(),
+            Choose::Bootloader => d.add_filter(tr!("Bootloader"), &["bin"]).pick_file(),
             Choose::Params => d
-                .add_filter("Parameter file", &["param", "parm"])
+                .add_filter(tr!("Parameter file"), &["param", "parm"])
                 .set_title("Save the parameters before loading firmware")
                 .set_file_name("before-firmware.param")
                 .save_file(),
@@ -209,7 +209,7 @@ impl FlashState {
         use FlashPhase::*;
         let pct = (100 * self.done).checked_div(self.total).unwrap_or(0);
         let bootloader = self.job == FlashJob::Bootloader;
-        let what = if bootloader { "the bootloader" } else { "the firmware" };
+        let what = if bootloader { tr!("the bootloader") } else { tr!("the firmware") };
         let file = self.file.as_deref().unwrap_or(what);
         let ended = |else_say: &str| self.message.clone().unwrap_or_else(|| else_say.into());
         match self.phase {
@@ -217,31 +217,31 @@ impl FlashState {
             Downloading => tr!("Downloading {file}…", file),
             Program => tr!("Writing… {pct}%", pct),
             Cancelled => ended("Cancelled."),
-            Failed if bootloader => ended("The install failed."),
-            Failed => ended("The update failed."),
-            Restarting | Waiting if bootloader => "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…".into(),
-            Identify if bootloader => "Checking the chip…".into(),
-            Erase if bootloader => "Erasing the start of the chip's flash…".into(),
+            Failed if bootloader => ended(tr!("The install failed.")),
+            Failed => ended(tr!("The update failed.")),
+            Restarting | Waiting if bootloader => tr!("Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…").into(),
+            Identify if bootloader => tr!("Checking the chip…").into(),
+            Erase if bootloader => tr!("Erasing the start of the chip's flash…").into(),
             Verify if bootloader => tr!("Reading it back: comparing the chip's flash with the file… {pct}%", pct),
-            Boot if bootloader => "Starting the bootloader…".into(),
+            Boot if bootloader => tr!("Starting the bootloader…").into(),
             Done if bootloader => {
                 tr!(
                     "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above.",
                     name = file
                 )
             }
-            Restarting => "Restarting the autopilot into its bootloader…".into(),
+            Restarting => tr!("Restarting the autopilot into its bootloader…").into(),
             Waiting => {
                 let why = self.message.iter().map(|m| format!(" {m}")).collect::<String>();
                 format!("Looking for the board: plug in its USB cable…{why}")
             }
             Identify => match &self.port {
                 Some(p) => tr!("Checking the board on {port}…", port = p),
-                None => "Checking the board…".into(),
+                None => tr!("Checking the board…").into(),
             },
-            Erase => "Erasing the old firmware (up to 30 s)…".into(),
-            Verify => "Verifying: comparing the board's flash with the file…".into(),
-            Boot => "Starting the new firmware…".into(),
+            Erase => tr!("Erasing the old firmware (up to 30 s)…").into(),
+            Verify => tr!("Verifying: comparing the board's flash with the file…").into(),
+            Boot => tr!("Starting the new firmware…").into(),
             Done => {
                 let port = self.port.iter().map(|p| format!(" ({p})")).collect::<String>();
                 format!("Done: {file} was written, verified and started{port}. Connect to the vehicle again.")

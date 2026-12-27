@@ -296,16 +296,27 @@ impl Quick {
                 }
                 (Page::Count, _) => {
                     let (mut columns, mut rows) = (self.columns, self.rows);
-                    stepper(ui, "Columns", &mut columns, 1, 1..=MAX_COLUMNS, ["Fewer columns", "More columns"]);
-                    stepper(ui, "Rows", &mut rows, 1, 1..=MAX_ROWS, ["Fewer rows", "More rows"]);
+                    stepper(
+                        ui,
+                        tr!("Columns"),
+                        &mut columns,
+                        1,
+                        1..=MAX_COLUMNS,
+                        [tr!("Fewer columns"), tr!("More columns")],
+                    );
+                    stepper(ui, tr!("Rows"), &mut rows, 1, 1..=MAX_ROWS, [tr!("Fewer rows"), tr!("More rows")]);
                     (self.columns, self.rows) = (columns, rows);
                     self.fill_to(columns * rows);
                 }
                 (Page::Size, _) => {
-                    stepper(ui, "Text size %", &mut self.scale, 10, 50..=200, ["Smaller text", "Larger text"]);
+                    stepper(ui, tr!("Text size %"), &mut self.scale, 10, 50..=200, [tr!("Smaller text"), tr!("Larger text")]);
                 }
                 _ => {
-                    let items = [("Change color…", Page::Color), ("Set view count…", Page::Count), ("Text size…", Page::Size)];
+                    let items = [
+                        (tr!("Change color…"), Page::Color),
+                        (tr!("Set view count…"), Page::Count),
+                        (tr!("Text size…"), Page::Size),
+                    ];
                     for (text, to) in items.into_iter().skip(usize::from(cell.is_none())) {
                         if ui.button(text).clicked() {
                             page = to;

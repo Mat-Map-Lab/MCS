@@ -101,11 +101,11 @@ fn index(k: MissionKind) -> usize {
 }
 
 fn noun(k: MissionKind) -> &'static str {
-    by_kind(k, ["commands", "fence", "rally points"])
+    by_kind(k, ["commands", "fence", tr!("plan list, in a sentence" => "rally points")])
 }
 
 fn capital(k: MissionKind) -> &'static str {
-    by_kind(k, ["Commands", "Fence", "Rally points"])
+    by_kind(k, ["Commands", "Fence", tr!("Rally points")])
 }
 
 fn count(k: MissionKind, n: usize) -> String {
@@ -275,20 +275,20 @@ fn open_dialog() -> Ask {
             "Missions, waypoint files, KML and flight logs",
             &[&PLAN_FILES[..], &["kml", "kmz"], &LOG_FILES].concat(),
         )
-        .add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"])
+        .add_filter(tr!("Google Earth (KML / KMZ)"), &["kml", "kmz"])
         .add_filter("MCS mission", &["mission"])
-        .add_filter("QGroundControl plan", &["plan"])
-        .add_filter("Waypoint files (Mission Planner)", &PLAN_FILES[2..])
-        .add_filter("Flight logs (the mission in them)", &LOG_FILES)
+        .add_filter(tr!("QGroundControl plan"), &["plan"])
+        .add_filter(tr!("Waypoint files (Mission Planner)"), &PLAN_FILES[2..])
+        .add_filter(tr!("Flight logs (the mission in them)"), &LOG_FILES)
         .open()
 }
 
 fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
     let filter = match what {
         Save::Plan => "MCS mission",
-        Save::Qgc => "QGroundControl plan",
+        Save::Qgc => tr!("QGroundControl plan"),
         Save::Kml => "Google Earth",
-        Save::List(_) | Save::Set => "Waypoint files",
+        Save::List(_) | Save::Set => tr!("Waypoint files"),
     };
     FileDialog::new()
         .set_title("Save")
@@ -392,7 +392,7 @@ impl MissionPanel {
                             [
                                 plural(n, "command", "commands"),
                                 plural(n, "fence item", "fence items"),
-                                plural(n, "rally point", "rally points"),
+                                plural(n, "rally point", tr!("plan list, in a sentence" => "rally points")),
                             ],
                         )
                     })
@@ -581,7 +581,7 @@ impl MissionPanel {
     }
 
     pub fn open_path(&mut self, path: PathBuf, ctx: &egui::Context) {
-        let job = start("Open", ctx, move |_| {
+        let job = start(tr!("Open"), ctx, move |_| {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("mission")) {
                 let r = files::read_mission(&path);
                 return Done::Opened(path, r.map(Box::new));
@@ -597,7 +597,7 @@ impl MissionPanel {
         let (file, at, path) = (plan.file(), (plan.revisions(), plan.edits()), plan.path.clone());
         let own = path.clone().filter(|_| !ask);
         let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, path.as_deref()) };
-        let job = start_asking(dialog, "Save", ctx, move |picked, _| {
+        let job = start_asking(dialog, tr!("Save"), ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
             let r = what.write(&to, &file, target.qgc());
@@ -624,12 +624,20 @@ impl MissionPanel {
     pub fn write(&mut self, plan: &Plan, c: &Commands, sysid: u8, kind: MissionKind, fast: bool, ctx: &egui::Context) {
         let (c, m, link) = (c.clone(), plan.to_mission(kind), self.link);
         let revision = plan.doc(kind).revision;
-        let job = start_transfer(if fast { "Write Fast" } else { "Write" }, ctx, move |report| async move {
-            let _one = c.transfer.held().await;
-            let r = mcs_vehicle::mission::upload_async(&c.hub, sysid, kind, &m, fast, &|n, of| report.tell(n, of)).await;
-            let unasked = false;
-            Done::Written(Whose { link, sysid, kind, unasked }, revision, r.map(|()| m))
-        });
+        let job = start_transfer(
+            if fast {
+                tr!("button: write to the vehicle" => "Write Fast")
+            } else {
+                tr!("button: write to the vehicle" => "Write")
+            },
+            ctx,
+            move |report| async move {
+                let _one = c.transfer.held().await;
+                let r = mcs_vehicle::mission::upload_async(&c.hub, sysid, kind, &m, fast, &|n, of| report.tell(n, of)).await;
+                let unasked = false;
+                Done::Written(Whose { link, sysid, kind, unasked }, revision, r.map(|()| m))
+            },
+        );
         self.begin(job, true);
     }
 
@@ -669,8 +677,8 @@ impl MissionPanel {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
             if k == MissionKind::Mission && edition() != Edition::Planner {
-                let hint = "Set home to the vehicle's home position (or right-click the map: Set home here)";
-                if tool(ui, vehicle_home.is_some(), "Use vehicle home", hint)
+                let hint = tr!("Set home to the vehicle's home position (or right-click the map: Set home here)");
+                if tool(ui, vehicle_home.is_some(), tr!("Use vehicle home"), hint)
                     && let Some((lat, lon, alt)) = vehicle_home
                 {
                     plan.set_home(lat, lon, Some(alt), None);
@@ -679,7 +687,7 @@ impl MissionPanel {
             }
             let raw = RAW.at(at.1);
             let mut on = raw.get();
-            let hint = "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle";
+            let hint = tr!("Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle");
             if ui.checkbox(&mut on, tr!("Raw P1–P4")).on_hover_text(hint).changed() {
                 raw.set(&on);
             }
@@ -732,13 +740,17 @@ impl MissionPanel {
 
         let mut write = None;
         for fast in [false, true] {
-            let name = if fast { "Write Fast" } else { "Write" };
+            let name = if fast {
+                tr!("button: write to the vehicle" => "Write Fast")
+            } else {
+                tr!("button: write to the vehicle" => "Write")
+            };
             let at = progress(name);
             let empty = if plan.doc(k).rows().is_empty() { "; empty = clears it" } else { "" };
             let hint = match target.sysid {
                 None => format!("Connect a vehicle to write the {}", noun(k)),
                 Some(_) if fast => {
-                    "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms.".into()
+                    tr!("Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms.").into()
                 }
                 Some(_) => format!("Upload the {} to the vehicle (replaces {them}{empty})", noun(k)),
             };
@@ -755,7 +767,7 @@ impl MissionPanel {
                     let ask = Confirm {
                         id,
                         label: &label,
-                        question: "ARMED: write?",
+                        question: tr!("ARMED: write?"),
                         how: How::As("missionWriteArmed"),
                         fill: back,
                         border: edge,
@@ -784,14 +796,14 @@ impl MissionPanel {
 /// What a Read says of a list identical to the plan's.
 fn identical(k: MissionKind, plan: Option<Place>, vehicle: Option<Place>) -> Message {
     match k {
-        MissionKind::Fence => return Message::Fine("The fence on the vehicle is identical: no changes".into()),
-        MissionKind::Rally => return Message::Fine("The rally points on the vehicle are identical: no changes".into()),
+        MissionKind::Fence => return Message::Fine(tr!("The fence on the vehicle is identical: no changes").into()),
+        MissionKind::Rally => return Message::Fine(tr!("The rally points on the vehicle are identical: no changes").into()),
         MissionKind::Mission => {}
     }
     match holds::match_home(plan, vehicle, &units::saved()) {
-        HomeMatch::Same => Message::Fine("The mission on the vehicle is identical: no changes. Home matches.".into()),
-        HomeMatch::NoVehicle => Message::Warn("The mission on the vehicle is identical. The vehicle has no home yet.".into()),
-        HomeMatch::NoPlan => Message::Fine("The mission on the vehicle is identical: no changes".into()),
+        HomeMatch::Same => Message::Fine(tr!("The mission on the vehicle is identical: no changes. Home matches.").into()),
+        HomeMatch::NoVehicle => Message::Warn(tr!("The mission on the vehicle is identical. The vehicle has no home yet.").into()),
+        HomeMatch::NoPlan => Message::Fine(tr!("The mission on the vehicle is identical: no changes").into()),
         HomeMatch::Off { distance, height, higher } => {
             let how = if higher { "higher" } else { "lower" };
             Message::Warn(format!(
@@ -955,26 +967,26 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
     };
     match k {
         MissionKind::Mission => {
-            let hint = "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.";
+            let hint = tr!("Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.");
             together(ui, "wp radius", |ui| {
-                number(ui, "WP Radius", &plan::DEFAULT_WP_RADIUS, Quantity::Short, 0.0, hint)
+                number(ui, tr!("WP Radius"), &plan::DEFAULT_WP_RADIUS, Quantity::Short, 0.0, hint)
             });
         }
         MissionKind::Fence => {
-            let hint = "Radius of new fence circles. Existing circles are not changed.";
+            let hint = tr!("Radius of new fence circles. Existing circles are not changed.");
             return together(ui, "circle radius", |ui| {
-                number(ui, "Circle radius", &plan::DEFAULT_FENCE_RADIUS, Quantity::Short, 1.0, hint)
+                number(ui, tr!("Circle radius"), &plan::DEFAULT_FENCE_RADIUS, Quantity::Short, 1.0, hint)
             });
         }
         MissionKind::Rally => {}
     }
     let hint = if k == MissionKind::Mission {
-        "Altitude given to new waypoints and commands. Existing ones are not changed."
+        tr!("Altitude given to new waypoints and commands. Existing ones are not changed.")
     } else {
-        "Altitude given to new rally points. Existing ones are not changed."
+        tr!("Altitude given to new rally points. Existing ones are not changed.")
     };
     together(ui, "default alt", |ui| {
-        number(ui, "Default Alt", &plan::DEFAULT_ALT, Quantity::Alt, -1000.0, hint);
+        number(ui, tr!("Default Alt"), &plan::DEFAULT_ALT, Quantity::Alt, -1000.0, hint);
         let now = plan::DEFAULT_FRAME.get();
         let name = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.2);
         let r = egui::ComboBox::from_id_salt("default frame")
@@ -1014,7 +1026,7 @@ fn fence_summary(plan: &Plan) -> (String, usize) {
     ];
     let mut text: Vec<String> = parts.iter().filter(|p| p.0 > 0).map(|(n, one)| plural(*n, one, &format!("{one}s"))).collect();
     if home {
-        text.push("return point".into());
+        text.push(tr!("return point").into());
     }
     let bad = polygons.values().filter(|p| p.1 < 3).count();
     (if text.is_empty() { "empty".into() } else { text.join(", ") }, bad)
@@ -1046,7 +1058,7 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
             }
             MissionKind::Fence => {
                 let (text, bad) = fence_summary(plan);
-                let hint = "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach).";
+                let hint = tr!("The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach).");
                 ui.weak("Fence").on_hover_text(hint);
                 bold(ui, text).on_hover_text(hint);
                 if bad > 0 {
@@ -1056,12 +1068,12 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
                 }
             }
             MissionKind::Rally => {
-                ui.weak(plural(n, "rally point", "rally points"));
+                ui.weak(plural(n, "rally point", tr!("plan list, in a sentence" => "rally points")));
             }
         }
         ui.add_space(8.0);
         ui.weak("Planned for");
-        bold(ui, FAMILIES.iter().find(|f| f.0 == plan.family).map_or("Plane / QuadPlane", |f| f.1).into());
+        bold(ui, FAMILIES.iter().find(|f| f.0 == plan.family).map_or(tr!("Plane / QuadPlane"), |f| f.1).into());
         if let Some(p) = &plan.path {
             ui.add_space(8.0);
             ui.weak(name_of(p)).on_hover_text(crate::platform::shown(p));

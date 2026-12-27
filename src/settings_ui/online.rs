@@ -32,7 +32,7 @@ pub struct Online {
 fn setting_name(s: GroupSetting) -> &'static str {
     match s {
         GroupSetting::On => "On",
-        GroupSetting::Ask => "Ask first",
+        GroupSetting::Ask => tr!("Ask first"),
         GroupSetting::Off => "Off",
     }
 }
@@ -43,10 +43,10 @@ fn is_commercial(g: ServiceGroup) -> bool {
 
 fn proxy_from(s: ProxySource) -> &'static str {
     match s {
-        ProxySource::None => "none (direct)",
-        ProxySource::Policy => "your organization's policy",
-        ProxySource::Environment => "the HTTPS_PROXY / HTTP_PROXY variables",
-        ProxySource::System => "Windows (Settings > Network & internet > Proxy)",
+        ProxySource::None => tr!("none (direct)"),
+        ProxySource::Policy => tr!("your organization's policy"),
+        ProxySource::Environment => tr!("the HTTPS_PROXY / HTTP_PROXY variables"),
+        ProxySource::System => tr!("Windows (Settings > Network & internet > Proxy)"),
     }
 }
 
@@ -69,7 +69,7 @@ impl Body<Lent> for Online {
         ui.add_space(8.0);
         if let Some(s) = net_ui::status() {
             if s.no_connection {
-                status(ui, Level::Warn, "No connection: requests are failing (the network seems down).");
+                status(ui, Level::Warn, tr!("No connection: requests are failing (the network seems down)."));
             }
             if s.metered {
                 note(ui, tr!("Metered connection: large downloads (simulators, firmware, radar loops) ask first."));
@@ -80,7 +80,7 @@ impl Body<Lent> for Online {
         }
         if let Some(o) = &overview {
             let proxy = o.proxy.as_ref().map(|p| format!("Proxy: {p} from {}", proxy_from(o.proxy_source)));
-            note(ui, proxy.as_deref().unwrap_or("Proxy: none"));
+            note(ui, proxy.as_deref().unwrap_or(tr!("Proxy: none")));
             if !o.mirror_hosts.is_empty() {
                 note(ui, &tr!("Mirror hosts allowed: {mirrorHosts}", mirrorHosts = o.mirror_hosts.join(", ")));
             }
@@ -204,14 +204,14 @@ impl Online {
         ui.horizontal(|ui| {
             ui.label(s.label);
             if s.reveals_location {
-                tag(ui, "location", "Its requests show the provider where the map or vehicle is");
+                tag(ui, "location", tr!("Its requests show the provider where the map or vehicle is"));
             }
             if s.large_download {
-                tag(ui, "large", "Asks first on a metered connection");
+                tag(ui, "large", tr!("Asks first on a metered connection"));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if can_mirror && !open {
-                    let hint = "Send this service's requests to your own copy of it";
+                    let hint = tr!("Send this service's requests to your own copy of it");
                     if ui.add(Button::new(tr!("Mirror…")).small()).on_hover_text(hint).clicked() {
                         self.mirrors.insert(s.service, String::new());
                     }

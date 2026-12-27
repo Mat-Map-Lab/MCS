@@ -85,7 +85,15 @@ impl Grid<'_> {
         let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
         ui.painter().rect_filled(head, 0.0, t.bg_panel);
         ui.painter().hline(head.x_range(), head.bottom() - 0.5, Stroke::new(1.0, t.border));
-        let names = ["Name", "Value", "Default", "Units", "Options", "Description", "★"];
+        let names = [
+            tr!("Name"),
+            tr!("Value"),
+            tr!("default value" => "Default"),
+            tr!("Units"),
+            tr!("Options"),
+            tr!("Description"),
+            "★",
+        ];
         for (cell, name) in c.cells(head).into_iter().zip(names) {
             cut(ui, cell, name, theme::bold(12.0), t.text_muted);
         }
@@ -223,7 +231,7 @@ fn row(ui: &mut Ui, t: &Theme, c: &Columns, rect: Rect, params: &Params, p: &Vie
     let color = if favorite { Color32::from_rgb(0xff, 0xd0, 0x40) } else { t.text_muted };
     let mark = if favorite { "★" } else { "☆" };
     ui.painter().text(star.center(), Align2::CENTER_CENTER, mark, FontId::proportional(14.0), color);
-    let r = r.on_hover_text(if favorite { "Remove from favorites" } else { "Add to favorites" });
+    let r = r.on_hover_text(if favorite { tr!("Remove from favorites") } else { tr!("Add to favorites") });
     if r.clicked() {
         groups::toggle_favorite(name);
     }
@@ -296,7 +304,14 @@ pub fn undocumented(docs: &str) -> String {
 fn menu(ui: &mut Ui, name: &str, favorite: bool) {
     ui.set_min_width(220.0);
     ui.weak(name);
-    if ui.button(if favorite { "★ Remove from favorites" } else { "☆ Add to favorites" }).clicked() {
+    if ui
+        .button(if favorite {
+            tr!("★ Remove from favorites")
+        } else {
+            tr!("☆ Add to favorites")
+        })
+        .clicked()
+    {
         groups::toggle_favorite(name);
     }
     ui.separator();
@@ -412,7 +427,7 @@ fn about(ui: &mut Ui, params: &Params, p: &View, param: &Param) {
             facts.push(m.user.clone());
         }
         if m.reboot_required {
-            facts.push("Reboot required".into());
+            facts.push(tr!("Reboot required").into());
         }
         if m.read_only {
             facts.push("Read-only".into());

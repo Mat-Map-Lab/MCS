@@ -99,7 +99,7 @@ impl Level {
     pub fn name(self) -> &'static str {
         match self {
             Self::Error => "Error",
-            Self::Warn => "Warning",
+            Self::Warn => tr!("Warning"),
             Self::Info => "Info",
         }
     }
@@ -489,11 +489,11 @@ impl Review {
         let dialog = FileDialog::new()
             .set_title("Open a flight log")
             .set_directory(dir)
-            .add_filter("Flight logs (.bin, .ulg, .tlog)", &["bin", "ulg", "tlog"])
-            .add_filter("DataFlash logs (.bin)", &["bin"])
-            .add_filter("PX4 logs (.ulg)", &["ulg"])
-            .add_filter("Telemetry logs (.tlog)", &["tlog"])
-            .add_filter("All files", &["*"]);
+            .add_filter(tr!("Flight logs (.bin, .ulg, .tlog)"), &["bin", "ulg", "tlog"])
+            .add_filter(tr!("DataFlash logs (.bin)"), &["bin"])
+            .add_filter(tr!("PX4 logs (.ulg)"), &["ulg"])
+            .add_filter(tr!("Telemetry logs (.tlog)"), &["tlog"])
+            .add_filter(tr!("All files"), &["*"]);
         self.away_asking(dialog.open(), "pick-log", move |picked| {
             move |r: &mut Self| {
                 let Some(path) = picked else { return };
@@ -538,7 +538,7 @@ impl Review {
         let dialog = FileDialog::new()
             .set_title("Link the telemetry log (.tlog) of the same flight")
             .set_directory(dir)
-            .add_filter("Telemetry logs (.tlog)", &["tlog"]);
+            .add_filter(tr!("Telemetry logs (.tlog)"), &["tlog"]);
         self.away_asking(dialog.open(), "pick-tlog", move |picked| {
             move |r: &mut Self| {
                 if let Some(path) = picked.filter(|_| r.doc_id == id) {

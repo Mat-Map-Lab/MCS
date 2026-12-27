@@ -55,7 +55,7 @@ impl PlaybackPanel {
                 self.slider(ui, t, r, &s, position);
                 self.bookmarks(ui, t, r, &s);
                 if s.ended {
-                    let text = "End of the log. Play starts it over; drag the slider to see another moment.";
+                    let text = tr!("End of the log. Play starts it over; drag the slider to see another moment.");
                     ui.add(Label::new(RichText::new(text).size(11.0).color(t.text_muted)).wrap());
                 }
             });
@@ -82,9 +82,9 @@ impl PlaybackPanel {
                 self.seek(r, s, position - SKIP_BACK);
             }
             let (text, hint) = match (s.playing, s.ended) {
-                (true, _) => ("⏸ Pause", "Pause"),
-                (false, true) => ("▶ Play", "Play again from the start"),
-                (false, false) => ("▶ Play", "Play"),
+                (true, _) => ("⏸ Pause", tr!("Pause")),
+                (false, true) => ("▶ Play", tr!("Play again from the start")),
+                (false, false) => ("▶ Play", tr!("Play")),
             };
             // One size for both.
             let mut play = button(text).min_size(vec2(76.0, 24.0));
@@ -121,7 +121,7 @@ impl PlaybackPanel {
                 ui.set_min_size(vec2(117.0, 24.0));
                 ui.label(time).on_hover_text(tr!("Position / length of the log"));
             });
-            let hint = "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)";
+            let hint = tr!("Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)");
             if ui.add(button("+ Bookmark")).on_hover_text(hint).clicked() {
                 r.add_bookmark(&s.path, s.position);
             }
@@ -134,7 +134,7 @@ impl PlaybackPanel {
                 });
             }
             let mut pause = PAUSE_IN_PLAYBACK.get();
-            let hint = "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent.";
+            let hint = tr!("Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent.");
             if ui.checkbox(&mut pause, tr!("Pause logic functions")).on_hover_text(hint).changed() {
                 PAUSE_IN_PLAYBACK.set(&pause);
             }

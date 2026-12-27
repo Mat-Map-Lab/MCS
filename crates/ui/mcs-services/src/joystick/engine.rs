@@ -194,12 +194,12 @@ pub struct Handle(Arc<Inner>);
 
 pub fn stop_text(r: StopReason) -> &'static str {
     match r {
-        StopReason::User => "turned off",
-        StopReason::Button => "turned off by a joystick button",
-        StopReason::PadLost => "the game controller was unplugged",
-        StopReason::SendFailed => "the vehicle link was lost",
-        StopReason::ConfigChanged => "the setup changed",
-        StopReason::Fault => "MCS's joystick loop failed",
+        StopReason::User => tr!("turned off"),
+        StopReason::Button => tr!("turned off by a joystick button"),
+        StopReason::PadLost => tr!("the game controller was unplugged"),
+        StopReason::SendFailed => tr!("the vehicle link was lost"),
+        StopReason::ConfigChanged => tr!("the setup changed"),
+        StopReason::Fault => tr!("MCS's joystick loop failed"),
     }
 }
 
@@ -512,9 +512,9 @@ impl Handle {
         if m.starting.is_some() || m.closing {
             return Ok(());
         }
-        let s = m.selected.filter(|s| s.connected).ok_or("no vehicle connected")?;
+        let s = m.selected.filter(|s| s.connected).ok_or(tr!("no vehicle connected"))?;
         if s.sysid != sysid {
-            return Err("another vehicle is selected now: confirm again".into());
+            return Err(tr!("another vehicle is selected now: confirm again").into());
         }
         let preset = preset_of(s.firmware).ok_or_else(|| no_joystick_for(s.firmware))?;
         let setup = m.setup(preset);
@@ -549,9 +549,9 @@ impl Handle {
             let m = self.lock();
             // The reads took a while: the vehicle and the setup must still be the ones checked.
             let s = m.selected.filter(|s| s.connected && s.sysid == sysid && preset_of(s.firmware) == Some(preset));
-            let s = s.ok_or("the vehicle changed while MCS read its parameters")?;
+            let s = s.ok_or(tr!("the vehicle changed while MCS read its parameters"))?;
             if m.setup(preset) != *setup {
-                return Err("the setup changed while MCS read the parameters: try again".into());
+                return Err(tr!("the setup changed while MCS read the parameters: try again").into());
             }
             // A mode channel not read can't be checked against the sticks: refused, not assumed clear.
             if let Some(p) = mode_channel_param(preset).filter(|p| m.param(p).is_none()) {
@@ -577,7 +577,7 @@ impl Handle {
         // No link change in between: a start can't land on a link after its closing release.
         hub.with_steady_link(|link| {
             if link != s.link {
-                return Err("the vehicle changed while MCS read its parameters".into());
+                return Err(tr!("the vehicle changed while MCS read its parameters").into());
             }
             runner.start_with(Target { link, sysid }, output_for(preset), config.clone())
         })?;
@@ -738,7 +738,11 @@ impl Handle {
                     .unwrap_or_default();
                 drop(m);
                 let verb = if names.len() > 1 { "drive" } else { "drives" };
-                let devices = if names.is_empty() { "the game controller".into() } else { names.join(" + ") };
+                let devices = if names.is_empty() {
+                    tr!("the game controller").into()
+                } else {
+                    names.join(" + ")
+                };
                 say(5, format!("Joystick on: {devices} {verb} the vehicle"));
             }
             JoystickEvent::Stopped { reason, detail, .. } => {
@@ -845,8 +849,8 @@ impl Handle {
             return;
         };
         let what = match &a.run {
-            Run::Servos(true) => "Servos active (safety off)".into(),
-            Run::Servos(false) => "Servos safed (safety on)".into(),
+            Run::Servos(true) => tr!("Servos active (safety off)").into(),
+            Run::Servos(false) => tr!("Servos safed (safety on)").into(),
             Run::Mode(_) => tr!("Set mode {modeName}", modeName = a.label),
             _ => a.label.clone(),
         };
@@ -884,7 +888,7 @@ fn reboot(hub: &Hub, v: &VehicleState) -> Result<(), String> {
         && cal != 0.0
         && cal != 9.0
     {
-        return Err("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first".into());
+        return Err(tr!("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first").into());
     }
     hub.setup_command(v.sysid, SetupCommand::Reboot).map(|_| ())
 }

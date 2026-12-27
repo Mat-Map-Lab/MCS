@@ -78,7 +78,15 @@ impl Dial {
         let from = w.direction.round().rem_euclid(360.0);
         let speed = |ms: f32| u.format(Quantity::Speed, ms.abs(), 1);
         let line = |text: String, font: FontId, color| p.layout_no_wrap(text, font, color);
-        let first = line(if calm { "Calm".into() } else { speed(w.speed) }, theme::bold(13.0), Color32::WHITE);
+        let first = line(
+            if calm {
+                tr!("wind indicator: no wind" => "Calm").into()
+            } else {
+                speed(w.speed)
+            },
+            theme::bold(13.0),
+            Color32::WHITE,
+        );
         let second = (!calm).then(|| {
             line(
                 tr!("wind direction" => "from {direction}°", direction = format!("{:03.0}", from)),

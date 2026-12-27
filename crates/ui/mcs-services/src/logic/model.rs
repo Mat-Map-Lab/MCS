@@ -125,7 +125,10 @@ fn catalog_inputs() -> &'static [Input] {
             kind: d.kind,
             point: d.arg == Some(InputArg::Point),
             hint: d.hint.clone(),
-            words: d.bool_labels.clone().map_or_else(|| ["Yes".into(), "No".into()], |(yes, no)| [yes, no]),
+            words: d
+                .bool_labels
+                .clone()
+                .map_or_else(|| [tr!("Yes").into(), tr!("No").into()], |(yes, no)| [yes, no]),
             quantity: d.quantity,
             unit: d.unit.clone().unwrap_or_default(),
             decimals: d.decimals.unwrap_or(1).into(),
@@ -165,14 +168,26 @@ fn yes_no(id: String, label: String, group: InputGroup, words: [&str; 2], hint: 
 }
 
 fn rule_input(r: &LogicRule) -> Input {
-    yes_no(format!("rule:{}", r.id), named(&r.name).into(), InputGroup::Functions, ["Yes", "No"], None)
+    yes_no(
+        format!("rule:{}", r.id),
+        named(&r.name).into(),
+        InputGroup::Functions,
+        [tr!("Yes"), tr!("No")],
+        None,
+    )
 }
 
 fn control_input(c: &LogicControl) -> Input {
     let (id, name) = (format!("ctrl:{}", c.id), named(&c.name));
-    let hint = "True for a moment each time the button is pressed";
+    let hint = tr!("True for a moment each time the button is pressed");
     match c.kind {
-        ControlType::Button => yes_no(id, tr!("Button \"{name}\"", name), InputGroup::Controls, ["pressed", "not pressed"], Some(hint)),
+        ControlType::Button => yes_no(
+            id,
+            tr!("Button \"{name}\"", name),
+            InputGroup::Controls,
+            ["pressed", tr!("a logic button's state" => "not pressed")],
+            Some(hint),
+        ),
         ControlType::Switch => yes_no(id, tr!("Switch \"{name}\"", name), InputGroup::Controls, ["on", "off"], None),
     }
 }
@@ -250,7 +265,12 @@ impl Input {
     /// What it reads now.
     pub fn live(&self, v: Option<&Scalar>, modes: &[Choice], u: &Units) -> String {
         let Some(v) = v else {
-            return if self.kind == InputType::Text { "no message just now" } else { "unknown" }.into();
+            return if self.kind == InputType::Text {
+                tr!("no message just now")
+            } else {
+                "unknown"
+            }
+            .into();
         };
         match self.kind {
             InputType::Text => {
@@ -272,12 +292,12 @@ impl Input {
 pub fn op_words(op: Op) -> &'static str {
     match op {
         Op::Is => "is",
-        Op::IsNot => "is not",
-        Op::AtLeast | Op::Ge => "is at least",
-        Op::Below | Op::Lt => "is below",
-        Op::Gt => "is above",
-        Op::Le => "is at most",
-        Op::Between => "is between",
+        Op::IsNot => tr!("logic condition operator" => "is not"),
+        Op::AtLeast | Op::Ge => tr!("logic condition operator" => "is at least"),
+        Op::Below | Op::Lt => tr!("logic condition operator" => "is below"),
+        Op::Gt => tr!("logic condition operator" => "is above"),
+        Op::Le => tr!("logic condition operator" => "is at most"),
+        Op::Between => tr!("logic condition operator" => "is between"),
         Op::Contains => "contains",
     }
 }
@@ -316,9 +336,9 @@ pub fn is_default_vehicle(r: &LogicRule) -> bool {
 
 fn vehicle_words(r: &LogicRule) -> String {
     match (r.vehicle, r.vehicle_kind) {
-        (VehicleTarget::Selected, VehicleKind::Any) => "the selected vehicle".into(),
-        (VehicleTarget::Selected, VehicleKind::FixedWing) => "the fixed-wing vehicle".into(),
-        (VehicleTarget::Selected, VehicleKind::Multirotor) => "the multirotor vehicle".into(),
+        (VehicleTarget::Selected, VehicleKind::Any) => tr!("the selected vehicle").into(),
+        (VehicleTarget::Selected, VehicleKind::FixedWing) => tr!("the fixed-wing vehicle").into(),
+        (VehicleTarget::Selected, VehicleKind::Multirotor) => tr!("the multirotor vehicle").into(),
         (VehicleTarget::Sysid { sysid }, VehicleKind::Any) => tr!("vehicle {sysid}", sysid),
         (VehicleTarget::Sysid { sysid }, VehicleKind::FixedWing) => tr!("vehicle {sysid} (if fixed-wing)", sysid),
         (VehicleTarget::Sysid { sysid }, VehicleKind::Multirotor) => tr!("vehicle {sysid} (if multirotor)", sysid),
@@ -339,7 +359,7 @@ pub fn watching_note(r: &LogicRule, watching: Option<u8>, vehicles: usize) -> Op
         (VehicleTarget::Sysid { sysid }, Some(k)) => format!("vehicle {sysid} is not a {k} vehicle"),
         (VehicleTarget::Sysid { sysid }, None) => format!("vehicle {sysid} is not connected"),
         (VehicleTarget::Selected, Some(k)) => format!("no {k} vehicle connected"),
-        (VehicleTarget::Selected, None) => "no vehicle connected".into(),
+        (VehicleTarget::Selected, None) => tr!("no vehicle connected").into(),
     };
     Some((format!("Doesn't apply: {why}"), true))
 }
@@ -374,12 +394,12 @@ pub fn describe(a: &Action, controls: &[LogicControl]) -> String {
 
 fn condition_words(c: &Condition, inputs: &[Input], modes: &[Choice], u: &Units) -> String {
     let Some(i) = inputs.iter().find(|i| i.id == c.input) else {
-        return "(missing input)".into();
+        return tr!("(missing input)").into();
     };
     let mut subject = i.label.clone();
     if i.point {
         let at = c.arg.as_deref().map(str::trim).filter(|s| !s.is_empty());
-        subject = format!("{subject} {}", at.unwrap_or("(no position set)"));
+        subject = format!("{subject} {}", at.unwrap_or(tr!("(no position set)")));
     }
     let any = |f: &dyn Fn(&Scalar) -> String| c.values.iter().map(f).collect::<Vec<_>>().join(" or ");
     let number = |n: usize| i.number(c.values.get(n).map_or(0.0, Scalar::number), u);

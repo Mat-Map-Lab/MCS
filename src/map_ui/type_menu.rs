@@ -59,7 +59,7 @@ impl MapView {
         let was = choice.clone();
         let over = self.look.overlay.clone();
         row(ui, "Overlay", &mut |ui| {
-            let shown = over.as_ref().map_or("No overlay", |o| &o.label);
+            let shown = over.as_ref().map_or(tr!("No overlay"), |o| &o.label);
             let list = ComboBox::from_id_salt("map overlay").width(ui.available_width()).truncate();
             let list = list.selected_text(shown).show_ui(ui, |ui| {
                 if ui.selectable_label(over.is_none(), tr!("No overlay")).clicked() {
@@ -82,7 +82,7 @@ impl MapView {
             });
             list.response.on_hover_text(match &over {
                 Some(o) => tr!("Overlay: {overlayTitle}", overlayTitle = o.about),
-                None => "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map".into(),
+                None => tr!("Lay terrain colors, a chart, weather radar or one of your overlay servers over this map").into(),
             });
         });
         row(ui, tr!("Opacity"), &mut |ui| {

@@ -35,12 +35,16 @@ fn quick_modes(fw: Firmware) -> &'static [&'static str] {
 /// The Actions tab buttons a device button can press (the others need a value), by the app's ids.
 pub fn items(controls: &[LogicControl]) -> Vec<(String, String)> {
     let one = |id: &str, label: &str| (id.to_string(), label.to_string());
-    let mut all = vec![one("arm", "Arm / Disarm"), one("safety", "Safety switch"), one("reboot", "Reboot Vehicle")];
+    let mut all = vec![
+        one("arm", tr!("Arm / Disarm")),
+        one("safety", tr!("Safety switch")),
+        one("reboot", tr!("Reboot Vehicle")),
+    ];
     all.extend((0..QUICK_SLOTS).map(|i| (format!("mode:quick:{i}"), tr!("Quick mode {n}", n = i + 1))));
     all.extend([
-        one("wpPrev", "Execute Previous WP"),
-        one("wpNext", "Execute Next WP"),
-        one("restartMission", "Restart Mission"),
+        one("wpPrev", tr!("Execute Previous WP")),
+        one("wpNext", tr!("Execute Next WP")),
+        one("restartMission", tr!("Restart Mission")),
     ]);
     all.extend(controls.iter().map(|c| (format!("control:{}", c.id), name_of(c).to_string())));
     all
@@ -142,7 +146,7 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
     }
     if let Some(id) = item.strip_prefix("control:") {
         let c = known.controls.iter().find(|c| c.id == id);
-        let c = c.ok_or("its button / switch was deleted (SETTINGS > Buttons & Switches)")?;
+        let c = c.ok_or(tr!("its button / switch was deleted (SETTINGS > Buttons & Switches)"))?;
         // It asks only when what it is about to do sends something to the vehicle.
         let button = c.kind == ControlType::Button;
         let next = if button || !(known.switch_on)(id) { &c.actions } else { &c.off_actions };
@@ -163,22 +167,25 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
         "arm" if v.armed => Ok(styled("disarm", action("Disarm", "Disarm?", How::Now, Run::Arm(false)))),
         "arm" => Ok(styled("arm", action("Arm", "Arm?", How::Now, Run::Arm(true)))),
         "safety" => match v.outputs_active {
-            None => Err("the vehicle doesn't report a safety switch".into()),
+            None => Err(tr!("the vehicle doesn't report a safety switch").into()),
             Some(true) => Ok(styled(
                 "servosSafe",
-                action("Safe the servos", "Safe the servos?", How::Now, Run::Servos(false)),
+                action(tr!("Safe the servos"), tr!("Safe the servos?"), How::Now, Run::Servos(false)),
             )),
             Some(false) => Ok(styled(
                 "servosLive",
-                action("Make servos live", "Make servos live?", How::Now, Run::Servos(true)),
+                action(tr!("Make servos live"), tr!("Make servos live?"), How::Now, Run::Servos(true)),
             )),
         },
-        "reboot" => Ok(styled("rebootVehicle", action("Reboot Vehicle", "Reboot now?", How::Now, Run::Reboot))),
+        "reboot" => Ok(styled(
+            "rebootVehicle",
+            action(tr!("Reboot Vehicle"), tr!("Reboot now?"), How::Now, Run::Reboot),
+        )),
         "wpPrev" | "wpNext" | "restartMission" => {
             let a = waypoint(item, v, known.mission_command)?;
             Ok(if item == "restartMission" { styled(item, a) } else { a })
         }
-        _ => Err("a joystick button can't press that button".into()),
+        _ => Err(tr!("a joystick button can't press that button").into()),
     }
 }
 
@@ -186,19 +193,19 @@ fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) 
     // ArduPilot's item 0 is home.
     let first = u16::from(v.firmware != Firmware::Px4);
     if command(first).is_none() {
-        return Err("no mission read from the vehicle".into());
+        return Err(tr!("no mission read from the vehicle").into());
     }
     let current = Some(v.current_wp).filter(|w| *w >= first && command(*w).is_some());
     let (to, end) = match item {
         "restartMission" => (Some(first), ""),
-        "wpNext" => (current.map_or(Some(first), |w| w.checked_add(1)), "already at the last item"),
-        _ => (current.and_then(|w| w.checked_sub(1)).filter(|w| *w >= first), "already at the first item"),
+        "wpNext" => (current.map_or(Some(first), |w| w.checked_add(1)), tr!("already at the last item")),
+        _ => (current.and_then(|w| w.checked_sub(1)).filter(|w| *w >= first), tr!("already at the first item")),
     };
     let (to, id) = to.and_then(|w| Some((w, command(w)?))).ok_or(end)?;
     let name = mission_commands::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into());
     let what = tr!("Set current to {n} - {command}", n = to - first + 1, command = name);
     Ok(if item == "restartMission" {
-        action("Restart Mission", "Restart from 1?", How::Now, Run::SetCurrent(to))
+        action(tr!("Restart Mission"), tr!("Restart from 1?"), How::Now, Run::SetCurrent(to))
     } else {
         action(what.clone(), what + "?", How::Now, Run::SetCurrent(to))
     })

@@ -100,8 +100,8 @@ impl Choosing {
 
     fn title(&self) -> String {
         match &self.what {
-            What::Export => "Export current setup".into(),
-            What::Save(None) => "Save as preset".into(),
+            What::Export => tr!("Export current setup").into(),
+            What::Save(None) => tr!("Save as preset").into(),
             What::Save(Some(p)) => tr!("Save over \"{overName}\"", overName = p.name),
             What::Load(_, from) => tr!("Load profile from {source}", source = from),
         }
@@ -109,9 +109,9 @@ impl Choosing {
 
     fn action(&self) -> &'static str {
         match self.what {
-            What::Export => "Export…",
-            What::Save(_) => "Save preset",
-            What::Load(..) => "Apply",
+            What::Export => tr!("Export…"),
+            What::Save(_) => tr!("Save preset"),
+            What::Load(..) => tr!("Apply"),
         }
     }
 
@@ -141,7 +141,7 @@ impl Choosing {
             }
             ui.horizontal(|ui| {
                 let loads = matches!(self.what, What::Load(..));
-                ui.label(small(t, if loads { "Apply these parts:" } else { "Save these parts:" }));
+                ui.label(small(t, if loads { tr!("Apply these parts:") } else { tr!("Save these parts:") }));
                 if ui.small_button("All").clicked() {
                     self.chosen = self.parts.iter().map(|c| c.id.clone()).collect();
                 }
@@ -286,7 +286,7 @@ fn safe(name: &str) -> String {
 }
 
 fn dialog() -> FileDialog {
-    FileDialog::new().add_filter("MCS UI profile", &[EXTENSION])
+    FileDialog::new().add_filter(tr!("MCS UI profile"), &[EXTENSION])
 }
 
 fn ask_where(name: &str) -> Ask {
@@ -419,8 +419,8 @@ impl Profiles {
             rename = ui.button(tr!("Rename")).clicked();
             let delete = Confirm {
                 id: Id::unique(("delete preset", &p.id)),
-                label: "Delete",
-                question: "Delete it?",
+                label: tr!("Delete"),
+                question: tr!("Delete it?"),
                 how: How::Twice,
                 fill: t.bg_raised,
                 border: t.danger_dim,
@@ -496,9 +496,9 @@ impl Body<Lent> for Profiles {
         let link = logic::of(&ctx);
         let here = || cx.dock.map(|d| Here::now(d, link.as_ref())).unwrap_or_default();
         self.poll(&ctx, here);
-        let text = "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter \
-                    groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and \
-                    which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't.";
+        let text = tr!(
+            "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+        );
         ui.label(small(t, text));
         ui.add_space(10.0);
         if let Some(n) = apply::note(&ctx) {
@@ -538,12 +538,12 @@ impl Body<Lent> for Profiles {
         let name = |ui: &mut Ui| {
             ui.label(RichText::new(tr!("MCS defaults")).font(theme::semibold(t.font_size)));
         };
-        listed(ui, t, name, "Built in · screens, layouts, HUD, theme, settings as MCS comes", "", |ui| {
-            let hint = "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map \
-                        and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are \
-                        not changed.";
+        listed(ui, t, name, tr!("Built in · screens, layouts, HUD, theme, settings as MCS comes"), "", |ui| {
+            let hint = tr!(
+                "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+            );
             if ui.add(theme::colored(tr!("Load…"), t.accent_dim, t.accent)).on_hover_text(hint).clicked() {
-                what = Some(What::Load(Box::new(profile::defaults()), "MCS defaults".into()));
+                what = Some(What::Load(Box::new(profile::defaults()), tr!("MCS defaults").into()));
             }
         });
         if presets.is_empty() {

@@ -49,9 +49,9 @@ struct Hand {
 /// Why this kind of output isn't calibrated.
 fn no_need(kind: PwmKind) -> Option<&'static str> {
     Some(match kind {
-        PwmKind::Digital => "These motors use DShot, a digital protocol: its ESCs need no calibration.",
-        PwmKind::Brushed => "These motors are set as brushed: there is no ESC range to calibrate.",
-        PwmKind::Fixed => "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead.",
+        PwmKind::Digital => tr!("These motors use DShot, a digital protocol: its ESCs need no calibration."),
+        PwmKind::Brushed => tr!("These motors are set as brushed: there is no ESC range to calibrate."),
+        PwmKind::Fixed => tr!("This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."),
         PwmKind::Pwm | PwmKind::Unknown => return None,
     })
 }
@@ -59,7 +59,7 @@ fn no_need(kind: PwmKind) -> Option<&'static str> {
 /// Why a calibration can't be set now.
 fn blocked(cx: &Cx<'_>, kind: PwmKind) -> Option<&'static str> {
     kit::blocked(cx)
-        .or((!cx.p.editable()).then_some("Read this vehicle's parameters first (Refresh Params)"))
+        .or((!cx.p.editable()).then_some(tr!("Read this vehicle's parameters first (Refresh Params)")))
         .or(no_need(kind))
 }
 
@@ -87,12 +87,12 @@ fn link(ui: &mut Ui, cx: &mut Cx<'_>, id: &'static str, label: &str) {
 /// The motor outputs' type and range: MOT_… on Copter, Q_M_… on a QuadPlane.
 fn motor_fields(ui: &mut Ui, cx: &Cx<'_>, prefix: &str) {
     let all = [
-        ("PWM_TYPE", "Output type"),
-        ("PWM_MIN", "PWM minimum"),
-        ("PWM_MAX", "PWM maximum"),
-        ("SPIN_ARM", "Spin when armed"),
-        ("SPIN_MIN", "Spin minimum"),
-        ("SPIN_MAX", "Spin maximum"),
+        ("PWM_TYPE", tr!("Output type")),
+        ("PWM_MIN", tr!("PWM minimum")),
+        ("PWM_MAX", tr!("PWM maximum")),
+        ("SPIN_ARM", tr!("Spin when armed")),
+        ("SPIN_MIN", tr!("Spin minimum")),
+        ("SPIN_MAX", tr!("Spin maximum")),
     ];
     let columns = ((ui.available_width() / 340.0) as usize).clamp(1, 3);
     egui::Grid::new(("esc fields", prefix)).spacing(vec2(24.0, 4.0)).show(ui, |ui| {
@@ -131,7 +131,7 @@ impl EscCalibration {
         let t = theme::of(ui.ctx());
         let p = cx.p;
         let get = |n: &str| p.value(n);
-        kit::toolbar(ui, cx, "ESC settings", |_| {});
+        kit::toolbar(ui, cx, tr!("ESC settings"), |_| {});
         colored(ui, t.danger, |ui| {
             let title = "⚠ Remove all propellers before calibrating ESCs.";
             ui.label(RichText::new(title).font(theme::bold(t.font_size)).color(t.danger_text));
@@ -159,9 +159,9 @@ impl EscCalibration {
         let rows = throttles(cx);
         if !copter && !quad && rows.is_empty() {
             ui.weak(if heli {
-                "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+                tr!("ArduPilot has no ESC calibration for helicopters: follow the ESC's manual.")
             } else {
-                "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+                tr!("No ESC to calibrate in these parameters: no output is set to a throttle or motor function.")
             });
         }
         if copter {
@@ -173,9 +173,9 @@ impl EscCalibration {
         if !rows.is_empty() {
             let rover = p.firmware() == Some(Firmware::ArduRover);
             let title = if rover {
-                "Rover motors: by hand"
+                tr!("Rover motors: by hand")
             } else {
-                "Throttle (forward motor): by hand"
+                tr!("Throttle (forward motor): by hand")
             };
             kit::section(ui, title, |ui| self.hand.ui(ui, cx, &rows, rover));
         }
@@ -210,31 +210,33 @@ impl EscCalibration {
         if none.is_none() && status::radio(&get).is_some_and(|s| s.0 == Level::Warn) {
             kit::banner(ui, |ui| {
                 ui.label(tr!("The radio isn't calibrated: ArduCopter then skips the ESC calibration."));
-                link(ui, cx, "radio", "Radio Calibration ›");
+                link(ui, cx, "radio", tr!("Radio Calibration ›"));
             });
         }
         numbered(
             ui,
             &[
-                "Propellers off, battery disconnected: the autopilot runs on USB only.",
-                "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet.",
-                "Unplug USB too, so the autopilot powers down.",
-                "Connect the battery (not USB). If there is a safety switch, press it until its light is solid.",
-                "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done.",
-                "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0.",
-                "Still without propellers, check on Motor Test that every motor starts at the same throttle.",
+                tr!("Propellers off, battery disconnected: the autopilot runs on USB only."),
+                tr!("Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."),
+                tr!("Unplug USB too, so the autopilot powers down."),
+                tr!("Connect the battery (not USB). If there is a safety switch, press it until its light is solid."),
+                tr!(
+                    "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+                ),
+                tr!("Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."),
+                tr!("Still without propellers, check on Motor Test that every motor starts at the same throttle."),
             ],
         );
         ui.horizontal_wrapped(|ui| {
             let off = why.or(pending.map(|_| "Already set"));
-            let hint = "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on";
+            let hint = tr!("Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on");
             let id = ("escCalibration", "copter", self.of);
             if ask_as(
                 ui,
                 "escCalibration",
                 id,
-                "Calibrate at next start",
-                "Props off? Set it?",
+                tr!("Calibrate at next start"),
+                tr!("Props off? Set it?"),
                 Look::Danger,
                 off,
                 hint,
@@ -242,12 +244,12 @@ impl EscCalibration {
                 self.copter = Some(Instant::now());
                 cx.params.write("ESC_CALIBRATION", COPTER_CAL_AUTO);
             }
-            let hint = "Set ESC_CALIBRATION back to 0: the next start is a normal one";
+            let hint = tr!("Set ESC_CALIBRATION back to 0: the next start is a normal one");
             let off = (!p.editable() || pending.is_none()).then_some(hint);
             if button(ui, tr!("Cancel calibration"), Look::Plain, off, hint) {
                 cx.params.write("ESC_CALIBRATION", COPTER_CAL_NONE);
             }
-            link(ui, cx, "motors", "Motor Test ›");
+            link(ui, cx, "motors", tr!("Motor Test ›"));
             if let Some(why) = why.filter(|_| none.is_none()) {
                 ui.colored_label(t.warn, why);
             }
@@ -281,11 +283,11 @@ impl EscCalibration {
                 let title = tr!("ESC calibration is on (Q_ESC_CAL = {set}): don't fly.", set);
                 ui.label(RichText::new(title).font(theme::bold(t.font_size)).color(t.danger_text));
                 ui.label(if set == QUAD_CAL_FULL {
-                    "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+                    tr!("Armed in QSTABILIZE, every VTOL motor runs at full throttle.")
                 } else {
-                    "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+                    tr!("Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization.")
                 });
-                let hint = "Set Q_ESC_CAL to 0";
+                let hint = tr!("Set Q_ESC_CAL to 0");
                 let off = (!p.editable()).then_some(hint);
                 if button(ui, tr!("Turn calibration off"), Look::Plain, off, hint) {
                     cx.params.write("Q_ESC_CAL", 0.0);
@@ -295,31 +297,33 @@ impl EscCalibration {
         numbered(
             ui,
             &[
-                "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected.",
-                "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero).",
-                "Switch to QSTABILIZE, turn the safety switch off and arm.",
-                "With \"Throttle stick\": move the throttle stick to maximum.",
-                "Connect the battery and wait for the beeps that say full throttle is learned.",
-                "Lower the throttle stick to zero and disarm. The ESCs beep again: done.",
-                "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start.",
+                tr!("Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."),
+                tr!(
+                    "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+                ),
+                tr!("Switch to QSTABILIZE, turn the safety switch off and arm."),
+                tr!("With \"Throttle stick\": move the throttle stick to maximum."),
+                tr!("Connect the battery and wait for the beeps that say full throttle is learned."),
+                tr!("Lower the throttle stick to zero and disarm. The ESCs beep again: done."),
+                tr!("Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."),
             ],
         );
         ui.horizontal_wrapped(|ui| {
             for (value, label, hint) in [
                 (
                     QUAD_CAL_STICK,
-                    "Throttle stick",
-                    "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE",
+                    tr!("Throttle stick"),
+                    tr!("Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"),
                 ),
                 (
                     QUAD_CAL_FULL,
-                    "Full throttle",
-                    "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE",
+                    tr!("ESC calibration method: button" => "Full throttle"),
+                    tr!("Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"),
                 ),
             ] {
                 let off = why.or((set == Some(value)).then_some(hint));
                 let id = ("escCalibration", label, self.of);
-                if ask_as(ui, "escCalibration", id, label, "Props off?", Look::Danger, off, hint) {
+                if ask_as(ui, "escCalibration", id, label, tr!("Props off?"), Look::Danger, off, hint) {
                     self.quad = Some(Instant::now());
                     cx.params.write("Q_ESC_CAL", value);
                 }
@@ -334,9 +338,9 @@ impl EscCalibration {
                 let color = |ok: bool| Some(if ok { t.accent } else { t.warn });
                 kit::chip(ui, &tr!("Mode: {mode}", mode = v.mode_name), color(v.mode_num == QSTABILIZE));
                 let (text, ok) = match v.outputs_active {
-                    None => ("Safety switch: not reported", None),
-                    Some(true) => ("Safety switch: off (outputs live)", color(true)),
-                    Some(false) => ("Safety switch: on (press it)", color(false)),
+                    None => (tr!("Safety switch: not reported"), None),
+                    Some(true) => (tr!("Safety switch: off (outputs live)"), color(true)),
+                    Some(false) => (tr!("Safety switch: on (press it)"), color(false)),
                 };
                 kit::chip(ui, text, ok);
                 kit::chip(ui, if v.armed { "ARMED" } else { "DISARMED" }, None);
@@ -419,7 +423,7 @@ impl Hand {
         );
         self.wizard(ui, cx, rows);
         ui.add_space(6.0);
-        let title = "If the ESC can't be calibrated: fit the output to it";
+        let title = tr!("If the ESC can't be calibrated: fit the output to it");
         ui.label(RichText::new(title).font(theme::bold(t.font_size)));
         kit::help(
             ui,
@@ -427,9 +431,17 @@ impl Hand {
                 "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
             ),
         );
-        link(ui, cx, "servo", "Servo Output ›");
+        link(ui, cx, "servo", tr!("Servo Output ›"));
         egui::Grid::new("esc outputs").spacing(vec2(18.0, 5.0)).striped(true).show(ui, |ui| {
-            for head in ["#", "Function", "Now", "Rev", "Min", "Trim", "Max"] {
+            for head in [
+                "#",
+                tr!("servo output table column: SERVOn_FUNCTION" => "Function"),
+                tr!("Now"),
+                tr!("radio table column: reversed" => "Rev"),
+                "Min",
+                "Trim",
+                "Max",
+            ] {
                 ui.label(RichText::new(head).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
@@ -455,7 +467,7 @@ impl Hand {
         let v = live(cx);
         let now = v.map(|v| reading(cx, v, rows));
         if v.is_none() {
-            let text = "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports.";
+            let text = tr!("Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports.");
             colored(ui, t.border, |ui| ui.label(text));
         }
         if self.aborted {
@@ -545,13 +557,13 @@ impl Hand {
                 ui.weak(tr!("Mode now: {mode}", mode = v.mode_name));
             }
             Step::Safety => {
-                let hint = "Or press the safety switch on the vehicle";
+                let hint = tr!("Or press the safety switch on the vehicle");
                 if ask_as(
                     ui,
                     "servosLive",
                     ("servosLive", sysid),
-                    "Make servos live",
-                    "Make servos live?",
+                    tr!("Make servos live"),
+                    tr!("Make servos live?"),
                     Look::Plain,
                     None,
                     hint,

@@ -617,9 +617,9 @@ impl Cx<'_> {
             faint = status != GroundStatus::Ok;
             let window = self.units.format(Quantity::Dist, SLOPE_WINDOW_M, 0);
             let how = if straight {
-                "Flown straight from the previous waypoint's height above the ground"
+                tr!("Flown straight from the previous waypoint's height above the ground")
             } else {
-                "Follows the ground (with terrain data on board)"
+                tr!("Follows the ground (with terrain data on board)")
             };
             say = match f {
                 _ if status == GroundStatus::Missing => tr!("{how}: no terrain data here, so its slope is unknown.", how),
@@ -689,7 +689,7 @@ impl Cx<'_> {
                     Col::Command => Body::Text("HOME".into()),
                     Col::Lat | Col::Lon | Col::Pos => self.position(col, lat, lon),
                     Col::Alt => Body::Number(self.alt(alt, ABSOLUTE)),
-                    Col::Frame => Body::Text("Abs".into()),
+                    Col::Frame => Body::Text(tr!("altitude frame: above mean sea level, abbreviated" => "Abs").into()),
                     _ => Body::Blank,
                 };
             }
@@ -885,11 +885,11 @@ impl Cx<'_> {
 
     /// A cell's tooltip.
     fn hint(&self, plan: &Plan, line: &Line, col: Col) -> String {
-        let position = "Right-click to enter or copy the position as DMS, UTM or MGRS";
+        let position = tr!("Right-click to enter or copy the position as DMS, UTM or MGRS");
         let leg_hint = match col {
-            Col::Dist => "Distance from the previous waypoint",
-            Col::Bearing => "Bearing from the previous waypoint (° true)",
-            _ => "Climb angle from the previous waypoint (negative = descending)",
+            Col::Dist => tr!("Distance from the previous waypoint"),
+            Col::Bearing => tr!("Bearing from the previous waypoint (° true)"),
+            _ => tr!("Climb angle from the previous waypoint (negative = descending)"),
         };
         let as_text = |lat, lon| format!("{}\nRight-click to enter or copy it in another format.", coords::in_all_formats(lat, lon, 7));
         let r = match line {
@@ -898,7 +898,7 @@ impl Cx<'_> {
                     Col::Lat | Col::Lon => position.into(),
                     Col::Pos => plan.home().map(|h| as_text(h.x, h.y)).unwrap_or_default(),
                     Col::Alt => {
-                        "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)".into()
+                        tr!("Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)").into()
                     }
                     _ => String::new(),
                 };
@@ -916,7 +916,7 @@ impl Cx<'_> {
             return match (col, self.leg(i)) {
                 (Col::Leg, _) | (_, None) => String::new(),
                 (Col::Angle, Some(l)) if l.terrain => self.terrain_angle(i, rows).1,
-                (Col::Angle, Some(l)) if l.angle.is_none() => "Can't compare these altitude frames".into(),
+                (Col::Angle, Some(l)) if l.angle.is_none() => tr!("Can't compare these altitude frames").into(),
                 (Col::Angle, _) => self.too_steep(i, rows).unwrap_or_else(|| leg_hint.into()),
                 _ => leg_hint.into(),
             };
@@ -946,14 +946,17 @@ impl Cx<'_> {
             }
             Col::EntryTangent if takes_tangent_entry(it.item.command, self.family) => ENTRY_TANGENT.into(),
             Col::Command if !survey => {
-                catalog::command(it.item.command).map_or("Command not in MCS's list; parameters shown raw".into(), |c| c.description.into())
+                catalog::command(it.item.command).map_or(tr!("Command not in MCS's list; parameters shown raw").into(), |c| c.description.into())
             }
             Col::Lat | Col::Lon if !survey && has_location(it) => position.into(),
             Col::Pos if !survey && has_location(it) => as_text(it.item.x, it.item.y),
             Col::Alt if survey => ground.unwrap_or_else(|| "Altitude of every survey waypoint".into()),
             Col::Alt if has_alt(it) => ground.unwrap_or_else(|| "Altitude".into()),
             Col::Alt => ground.unwrap_or_default(),
-            Col::Frame if survey => [off.unwrap_or_default(), "Altitude frame of every survey waypoint"].join(" ").trim().into(),
+            Col::Frame if survey => [off.unwrap_or_default(), tr!("Altitude frame of every survey waypoint")]
+                .join(" ")
+                .trim()
+                .into(),
             Col::Frame if has_alt(it) => {
                 let stop = if self.stops(i) { SPLINE_STOP } else { "" };
                 [off.unwrap_or_default(), stop].join(" ").trim().into()
@@ -1010,24 +1013,24 @@ impl Cx<'_> {
         let u = &self.units;
         match col {
             Col::Idx => "#".into(),
-            Col::Command if self.is_mission() => "Command".into(),
-            Col::Command => "Type".into(),
+            Col::Command if self.is_mission() => tr!("plan list: the mission (its commands)" => "Command").into(),
+            Col::Command => tr!("Type").into(),
             Col::Polygon => "Polygon".into(),
             // "Radius (m)" → "Radius (ft)".
             Col::Field(f) => {
                 let label = FIELDS.iter().find(|d| d.id == f).map_or(f, |d| d.label);
                 quantity(f).map_or(label.into(), |q| format!("{} ({})", label.split(" (").next().unwrap_or(label), u.label(q)))
             }
-            Col::Lat => "Lat".into(),
-            Col::Lon => "Lon".into(),
+            Col::Lat => tr!("mission table column: latitude" => "Lat").into(),
+            Col::Lon => tr!("mission table column: longitude" => "Lon").into(),
             Col::Pos => u.format.short().into(),
             Col::Alt => tr!("mission table column: altitude" => "Alt ({altUnit})", altUnit = u.label(Quantity::Alt)),
-            Col::Frame => "Frame".into(),
-            Col::Runway => "Runway".into(),
-            Col::EntryTangent => "Entry tangent".into(),
-            Col::Leg => "Leg".into(),
+            Col::Frame => tr!("mission table column: altitude frame" => "Frame").into(),
+            Col::Runway => tr!("mission table column: the runway whose approach the waypoint is held on" => "Runway").into(),
+            Col::EntryTangent => tr!("mission table column" => "Entry tangent").into(),
+            Col::Leg => tr!("mission table column: a leg between two waypoints" => "Leg").into(),
             Col::Dist => tr!("mission table column: leg distance" => "Dist ({distUnit})", distUnit = u.label(Quantity::Dist)),
-            Col::Bearing => "Bearing (°)".into(),
+            Col::Bearing => tr!("mission table column: leg bearing" => "Bearing (°)").into(),
             Col::Angle => "Angle (°)".into(),
             Col::Raw(_) => col.key().unwrap_or_default().into(),
             Col::Actions | Col::Gap => String::new(),
@@ -1036,24 +1039,22 @@ impl Cx<'_> {
 
     fn head_hint(&self, col: Col) -> String {
         match col {
-            Col::Idx => "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in \
-                         Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to \
-                         all of them. Drag a row's number to move it (with the other selected rows)."
+            Col::Idx => tr!("Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows).")
                 .into(),
-            Col::Polygon => "Which fence polygon this corner belongs to".into(),
-            Col::Raw(_) => "Raw MAVLink parameter".into(),
+            Col::Polygon => tr!("Which fence polygon this corner belongs to").into(),
+            Col::Raw(_) => tr!("Raw MAVLink parameter").into(),
             Col::Field(f) => FIELDS.iter().find(|d| d.id == f).map_or(String::new(), |d| d.hint.into()),
             Col::Pos => tr!(
                 "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format.",
                 posLabel = self.units.format.short()
             ),
-            Col::Runway => "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway".into(),
+            Col::Runway => tr!("Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway").into(),
             Col::EntryTangent => ENTRY_TANGENT.into(),
-            Col::Leg => "The leg's two waypoints".into(),
-            Col::Dist => "Distance from the previous waypoint".into(),
-            Col::Bearing => "Bearing from the previous waypoint (° true)".into(),
-            Col::Angle => "Climb angle from the previous waypoint (negative = descending)".into(),
-            _ => "Right-click a column for its menu".into(),
+            Col::Leg => tr!("The leg's two waypoints").into(),
+            Col::Dist => tr!("Distance from the previous waypoint").into(),
+            Col::Bearing => tr!("Bearing from the previous waypoint (° true)").into(),
+            Col::Angle => tr!("Climb angle from the previous waypoint (negative = descending)").into(),
+            _ => tr!("Right-click a column for its menu").into(),
         }
     }
 
@@ -1187,16 +1188,16 @@ fn valid(col: Col, v: f64) -> bool {
 
 pub(super) fn pattern_name(p: SurveyPattern) -> &'static str {
     match p {
-        SurveyPattern::Lines => "Lines",
-        SurveyPattern::Crosshatch => "Crosshatch",
-        SurveyPattern::Zigzag => "Zigzag",
-        SurveyPattern::Concentric => "Concentric rings",
-        SurveyPattern::Spiral => "Spiral",
-        SurveyPattern::Sector => "Sector",
-        SurveyPattern::Square => "Expanding square",
-        SurveyPattern::Loops => "Loops",
-        SurveyPattern::Racetrack => "Racetrack",
-        SurveyPattern::Figure8 => "Figure 8",
+        SurveyPattern::Lines => tr!("survey pattern" => "Lines"),
+        SurveyPattern::Crosshatch => tr!("survey pattern" => "Crosshatch"),
+        SurveyPattern::Zigzag => tr!("survey pattern" => "Zigzag"),
+        SurveyPattern::Concentric => tr!("Concentric rings"),
+        SurveyPattern::Spiral => tr!("survey pattern" => "Spiral"),
+        SurveyPattern::Sector => tr!("survey pattern" => "Sector"),
+        SurveyPattern::Square => tr!("survey pattern" => "Expanding square"),
+        SurveyPattern::Loops => tr!("survey pattern" => "Loops"),
+        SurveyPattern::Racetrack => tr!("survey pattern" => "Racetrack"),
+        SurveyPattern::Figure8 => tr!("survey pattern" => "Figure 8"),
     }
 }
 
@@ -1393,7 +1394,7 @@ impl Table {
             let name = self.text_width(ui, &first).max(self.text_width(ui, &second));
             let mut need = name * 1.06 + 14.0 + lock;
             if *col == Col::Frame && cx.facts.frame.0 {
-                let shown = cx.facts.frame.1.map_or("Mixed".into(), frame_name);
+                let shown = cx.facts.frame.1.map_or(tr!("altitude frames that differ" => "Mixed").into(), frame_name);
                 need = need.max(self.text_width(ui, &shown) + 28.0);
             }
             for line in &cx.facts.lines {
@@ -1596,7 +1597,7 @@ impl Table {
             Some(Format::Dms) => r#"41°51'33.8"N 87°36'30.6"W"#,
             Some(Format::Utm) => "16T 449494 4634344",
             Some(Format::Mgrs) => "16T DM 49494 34344",
-            _ => "lat, lon",
+            _ => tr!("position format hint: latitude, longitude" => "lat, lon"),
         };
         let edit = egui::TextEdit::singleline(&mut e.text)
             .id(id)

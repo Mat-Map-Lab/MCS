@@ -27,6 +27,7 @@ mod tuning_layout;
 mod value;
 mod warnings;
 
+use mcs_ui::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -103,141 +104,141 @@ impl<T> Body for Whole<T> {
 fn groups(shared: &Shared) -> Vec<Group> {
     let tree = Whole(shared.tree.clone(), |tree, ui, params, p| tree.ui(ui, params, p, ""));
     let own = Whole(shared.groups.clone(), |own, ui, params, p| own.ui(ui, params, p, ""));
-    let failsafes = "Radio, GCS, EKF, battery and geofence: what trips each, what happens";
-    let battery = "Monitor type, sensor scaling and calibration, failsafes";
+    let failsafes = tr!("Radio, GCS, EKF, battery and geofence: what trips each, what happens");
+    let battery = tr!("Monitor type, sensor scaling and calibration, failsafes");
     let hardware = |p| Entry(shared.setup.clone(), p);
     vec![
         Group {
-            label: "Preflight",
+            label: tr!("Preflight"),
             pages: vec![
                 page(
                     "preflight",
-                    "Preflight check",
-                    "What stops it arming and what to look at before a flight, with the page that fixes it",
+                    tr!("Preflight check"),
+                    tr!("What stops it arming and what to look at before a flight, with the page that fixes it"),
                     preflight::Preflight::default(),
                 )
                 .find("pre-arm prearm ready arming ekf vibration battery checklist"),
             ],
         },
         Group {
-            label: "Calibrate",
+            label: tr!("radio table column: write the calibration" => "Calibrate"),
             pages: vec![
                 page(
                     "accel",
-                    "Accelerometer",
-                    "Six-position calibration, level, gyros, barometer",
+                    tr!("Accelerometer"),
+                    tr!("Six-position calibration, level, gyros, barometer"),
                     hardware(Hardware::Accel),
                 )
                 .find("imu"),
                 page(
                     "compass",
-                    "Compass",
-                    "Priorities, orientation, onboard and large-vehicle calibration",
+                    tr!("Compass"),
+                    tr!("Priorities, orientation, onboard and large-vehicle calibration"),
                     hardware(Hardware::Compass),
                 )
                 .find("magnetometer"),
                 page(
                     "radio",
-                    "Radio Calibration",
-                    "Stick and switch ranges, reverse, mode switch, channel options",
+                    tr!("Radio Calibration"),
+                    tr!("Stick and switch ranges, reverse, mode switch, channel options"),
                     hardware(Hardware::Radio),
                 )
                 .find("rc transmitter receiver spektrum bind"),
                 page(
                     "esc",
-                    "ESC Calibration",
-                    "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor",
+                    tr!("ESC Calibration"),
+                    tr!("Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"),
                     hardware(Hardware::Esc),
                 )
                 .find("motor speed controller throttle pwm range endpoints"),
             ],
         },
         Group {
-            label: "Configure",
+            label: tr!("Configure"),
             pages: vec![
                 page(
                     "servo",
-                    "Servo Output",
-                    "Each output's function, reverse, min / trim / max, live position",
+                    tr!("Servo Output"),
+                    tr!("Each output's function, reverse, min / trim / max, live position"),
                     servo::ServoPage::default(),
                 )
                 .find("pwm"),
-                page("failsafes", "Failsafes", failsafes, failsafes::Failsafes::default()).find("lost link rtl"),
-                page("battery", "Battery Monitor", battery, battery::BatteryPage::default()).find("voltage current power"),
+                page("failsafes", tr!("Failsafes"), failsafes, failsafes::Failsafes::default()).find("lost link rtl"),
+                page("battery", tr!("Battery Monitor"), battery, battery::BatteryPage::default()).find("voltage current power"),
                 page(
                     "osd",
                     "OSD",
-                    "On-screen display over the FPV video: what each screen shows and where",
+                    tr!("On-screen display over the FPV video: what each screen shows and where"),
                     hardware(Hardware::Osd),
                 )
                 .find("goggles overlay msp displayport dji walksnail hdzero max7456"),
             ],
         },
         Group {
-            label: "Tune",
+            label: tr!("Tune"),
             pages: vec![
                 page(
                     "tuning",
-                    "Tuning",
-                    "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel",
+                    tr!("Tuning"),
+                    tr!("PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"),
                     tuning::TuningPage::new(shared.pid_graph.clone()),
                 )
                 .find("pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping"),
             ],
         },
         Group {
-            label: "Test",
+            label: tr!("motor test section heading" => "Test"),
             pages: vec![
                 page(
                     "motors",
-                    "Motor Test",
-                    "Spin each motor: order and direction, with the frame's diagram",
+                    tr!("Motor Test"),
+                    tr!("Spin each motor: order and direction, with the frame's diagram"),
                     hardware(Hardware::Motors),
                 )
                 .find("propeller esc"),
             ],
         },
         Group {
-            label: "Parameters",
+            label: tr!("Parameters"),
             pages: vec![
-                page("params", "Full Parameter Tree", "Every parameter, grouped by prefix", tree).find("settings tuning"),
-                page("paramGroups", "Param Groups", "Your own parameter groups, to tune together", own).find("favorites"),
+                page("params", tr!("Full Parameter Tree"), tr!("Every parameter, grouped by prefix"), tree).find("settings tuning"),
+                page("paramGroups", tr!("Param Groups"), tr!("Your own parameter groups, to tune together"), own).find("favorites"),
             ],
         },
         Group {
-            label: "Hardware & files",
+            label: tr!("Hardware & files"),
             pages: vec![
                 page(
                     "hwid",
-                    "Hardware ID",
-                    "Sensors found: chip, protocol, bus, address, device id",
+                    tr!("Hardware ID"),
+                    tr!("Sensors found: chip, protocol, bus, address, device id"),
                     hardware_id::HardwareId,
                 ),
                 page(
                     "dronecan",
                     "DroneCAN / UAVCAN",
-                    "CAN devices: node list, parameters, firmware updates, inspector",
+                    tr!("CAN devices: node list, parameters, firmware updates, inspector"),
                     hardware(Hardware::DroneCan),
                 ),
                 page(
                     "passthrough",
-                    "Passthrough",
-                    "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC",
+                    tr!("Passthrough"),
+                    tr!("Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"),
                     hardware(Hardware::Passthrough),
                 )
                 .find("serial com port rfd900 sik radio u-center ublox gps here3 bridge"),
                 page(
                     "ftp",
                     "MAVFTP",
-                    "Files on the vehicle: logs, scripts, system reports",
+                    tr!("Files on the vehicle: logs, scripts, system reports"),
                     hardware(Hardware::Files),
                 )
                 .find("download sd card"),
                 // Last: rarely needed, and the one page that erases the board.
                 page(
                     "firmware",
-                    "Install Firmware",
-                    "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB",
+                    tr!("Install Firmware"),
+                    tr!("ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"),
                     hardware(Hardware::Firmware),
                 )
                 .find("flash bootloader dfu update apj px4"),
@@ -270,17 +271,17 @@ pub fn screen(shared: &Shared) -> SetupScreen {
     };
     groups.iter_mut().for_each(|g| g.pages.retain(|p| !gone.contains(&p.id)));
     groups.retain(|g| !g.pages.is_empty());
-    SetupScreen::new("Vehicle", "", |t| t.accent, PAGE, groups)
+    SetupScreen::new(tr!("Vehicle"), "", |t| t.accent, PAGE, groups)
 }
 
 /// Which aircraft this is about: "ArduPlane 4.7.1 · ID 1".
 pub fn subject(v: Option<&VehicleState>) -> String {
     let Some(v) = v.filter(|v| v.connected) else {
-        return "No vehicle connected".into();
+        return tr!("No vehicle connected").into();
     };
     let name = match v.firmware {
         mcs_vehicle::modes::Firmware::Px4 => "PX4".into(),
-        mcs_vehicle::modes::Firmware::Unknown => "Vehicle".into(),
+        mcs_vehicle::modes::Firmware::Unknown => tr!("Vehicle").into(),
         other => format!("{other:?}"),
     };
     let version = v.firmware_version.as_ref().map_or(String::new(), |f| format!(" {}", f.label()));

@@ -120,12 +120,12 @@ impl Handle {
         }
         let ok = Self::can_drive(v);
         let hint = if ok {
-            "The joystick drives the vehicle (set it up in the Joystick panel)".into()
+            tr!("The joystick drives the vehicle (set it up in the Joystick panel)").into()
         } else {
             tr!("No joystick for {firmware}", firmware = format!("{:?}", v.firmware))
         };
         let r = ui.add_enabled_ui(ok, |ui| {
-            if panel::turn_on_button(ui, v.sysid, "Joystick On", &hint, (t.bg_raised, t.border), size) {
+            if panel::turn_on_button(ui, v.sysid, tr!("Joystick On"), &hint, (t.bg_raised, t.border), size) {
                 self.turn_on(v.sysid);
             }
         });

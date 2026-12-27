@@ -106,7 +106,14 @@ impl Inspector {
     fn list(&mut self, ui: &mut Ui, connected: bool, nodes: &[CanNode]) {
         let t = theme::of(ui.ctx());
         if self.entries.is_empty() {
-            return look::nothing(ui, if connected { "Nothing heard yet." } else { "Connect to see the bus." });
+            return look::nothing(
+                ui,
+                if connected {
+                    tr!("Nothing heard yet.")
+                } else {
+                    tr!("Connect to see the bus.")
+                },
+            );
         }
         let mut pick = None;
         egui::ScrollArea::vertical().id_salt("types").auto_shrink(false).show(ui, |ui| {
@@ -161,7 +168,7 @@ impl Inspector {
     fn detail(&mut self, ui: &mut Ui, nodes: &[CanNode]) {
         let t = theme::of(ui.ctx());
         let Some(key) = self.pick.clone() else {
-            return look::nothing(ui, "Pick a message on the left to see its fields.");
+            return look::nothing(ui, tr!("Pick a message on the left to see its fields."));
         };
         let count = self
             .entries
@@ -172,7 +179,7 @@ impl Inspector {
             ui.label(look::strong(&key.1));
             ui.weak(tr!("from {node} · {count} heard", node = node_label(nodes, key.0), count));
             if self.graph.is_some() {
-                look::push_right(ui, look::text_width(ui, "Close graph") + 16.0);
+                look::push_right(ui, look::text_width(ui, tr!("Close graph")) + 16.0);
                 if ui.button(tr!("Close graph")).on_hover_text(tr!("Stop graphing")).clicked() {
                     self.graph = None;
                 }
@@ -250,7 +257,7 @@ fn row(ui: &mut Ui, f: &InspectField, path: &mut Vec<String>, graphed: Option<&[
                     vec![at(0.0, 1.0), at(0.0, -0.1), at(1.0, -0.1)],
                     Stroke::new(1.0, t.text_muted),
                 ));
-                b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Graph this field"));
+                b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Graph this field")));
                 if b.on_hover_text(tr!("Graph this field")).clicked() {
                     *chosen = Some(path.clone());
                 }

@@ -201,7 +201,7 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     };
     let mut say = Vec::new();
     if s.link && t.last.connected != v.connected {
-        say.push(if v.connected { "Link regained" } else { "Link lost" }.to_string());
+        say.push(if v.connected { tr!("Link regained") } else { tr!("Link lost") }.to_string());
     }
     if !v.connected {
         // What it was before the loss is compared with when it is back.
@@ -209,7 +209,14 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
         return say;
     }
     if s.armed && t.last.armed != v.armed {
-        say.push(if v.armed { "Armed" } else { "Disarmed" }.into());
+        say.push(
+            if v.armed {
+                tr!("spoken alert" => "Armed")
+            } else {
+                tr!("spoken alert" => "Disarmed")
+            }
+            .into(),
+        );
     }
     if s.mode && t.last.mode != v.mode && !v.mode.is_empty() {
         say.push(format!("Mode {}", v.mode));
@@ -217,12 +224,12 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     if s.failsafe {
         let bad = |s| s == CRITICAL || s == EMERGENCY;
         if v.status == EMERGENCY && t.last.status != EMERGENCY {
-            say.push("Emergency".into());
+            say.push(tr!("spoken alert" => "Emergency").into());
         } else if bad(v.status) && !bad(t.last.status) {
-            say.push("Failsafe".into());
+            say.push(tr!("Failsafe").into());
         }
         if v.fence && !t.last.fence {
-            say.push("Fence breached".into());
+            say.push(tr!("Fence breached").into());
         }
     }
     let low = is_low(&v, s, t.low);
@@ -237,7 +244,7 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     let dist = v.from_home.unwrap_or(f64::NAN);
     let callouts = [
         ("Altitude", Quantity::Alt, v.alt, s.alt_step, &mut t.alt_mark),
-        ("Distance", Quantity::Dist, dist, s.dist_step, &mut t.dist_mark),
+        (tr!("Distance"), Quantity::Dist, dist, s.dist_step, &mut t.dist_mark),
     ];
     for (what, q, value, step, said) in callouts {
         if !v.armed {

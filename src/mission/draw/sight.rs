@@ -190,7 +190,7 @@ fn said(s: &Stretch, n: usize, cruise: Option<f64>, several: bool, units: &Units
     let time = cruise.map(|v| (short_time(s.length / v), units.format(Quantity::Speed, v, 0)));
     let amount = time.as_ref().map_or_else(|| length.clone(), |(t, _)| format!("~{t}"));
     let (name, what) = match s.kind {
-        Kind::Overlap => ("Overlap", "Two or more ground stations see the vehicle clearly"),
+        Kind::Overlap => (tr!("Overlap"), "Two or more ground stations see the vehicle clearly"),
         Kind::Of(LosStatus::Blocked) => ("Blocked", "Terrain blocks the line of sight"),
         Kind::Of(_) => ("Fresnel", "The Fresnel zone is obstructed"),
     };
@@ -228,7 +228,7 @@ fn tip(painter: &Painter, pointer: Pos2, los: &Los, spot: &Spot, t: &Theme) {
     } else if spot.status.contains(&LosStatus::Unknown) {
         "Line of sight not known here".into()
     } else {
-        "No ground station in clear line of sight".into()
+        tr!("No ground station in clear line of sight").into()
     };
     let title = painter.layout_no_wrap(title, theme::bold(12.0), t.text);
     let text = |s: &str| painter.layout_no_wrap(s.into(), eframe::egui::FontId::proportional(12.0), t.text);

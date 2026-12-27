@@ -199,7 +199,7 @@ fn write_in_turn(cx: &Cx<'_>, writes: Vec<(String, f64)>) {
     let write = move |params: &Params| _ = write_all(params, &writes, of, false, |_| {});
     if cx.p.armed() {
         let text = format!("Set {}?\n\nThe vehicle is ARMED.", set.join(" and "));
-        return cx.params.ask("Write Params", text, move |p| p.away("write params", write));
+        return cx.params.ask(tr!("Write Params"), text, move |p| p.away("write params", write));
     }
     cx.params.away("write params", write);
 }

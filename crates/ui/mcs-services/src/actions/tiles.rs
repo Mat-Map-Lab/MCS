@@ -158,7 +158,7 @@ pub fn tile_name(t: &GridTile, controls: &[LogicControl]) -> String {
         },
         Kind::Control => match control_of(t, controls) {
             Some(c) if !c.name.is_empty() => c.name.clone(),
-            _ => "Deleted button".into(),
+            _ => tr!("Deleted button").into(),
         },
         kind => def_of(kind).label.into(),
     }
@@ -232,10 +232,10 @@ fn short_name(command: u16) -> String {
         195 => "ROI",
         197 => "ROI None",
         207 => "Fence En.",
-        208 => "Parachute",
+        208 => tr!("ADS-B aircraft type" => "Parachute"),
         211 => "Gripper",
         210 => "Inverted",
-        212 => "Autotune",
+        212 => tr!("tuning section" => "Autotune"),
         3000 => "VTOL Trans.",
         _ => "",
     };
@@ -359,7 +359,7 @@ impl View<'_> {
     fn current_item(&self) -> String {
         match self.current() {
             Some(i) => self.item(i),
-            None if self.items.is_empty() => "no mission read".into(),
+            None if self.items.is_empty() => tr!("no mission read").into(),
             None => "–".into(),
         }
     }
@@ -682,11 +682,16 @@ impl Tiles {
             Kind::Force => {
                 ui.painter().rect_stroke(r, 3.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
                 // The box is as large as the text.
-                let font = c.fitted(ui, "Force", FontId::proportional, r.with_max_x(r.right() - r.height()));
+                let font = c.fitted(
+                    ui,
+                    tr!("checkbox: force arm / disarm" => "Force"),
+                    FontId::proportional,
+                    r.with_max_x(r.right() - r.height()),
+                );
                 let size = font.size;
-                let w = c.width(ui, "Force", font.clone()) + 1.3 * size;
+                let w = c.width(ui, tr!("checkbox: force arm / disarm" => "Force"), font.clone()) + 1.3 * size;
                 let inner = Rect::from_center_size(r.center(), vec2(w.min(r.width()), r.height()));
-                let hint = "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.";
+                let hint = tr!("Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.");
                 at(ui, inner, |ui| {
                     let s = ui.spacing_mut();
                     (s.icon_width, s.icon_width_inner, s.icon_spacing) = (size, 0.6 * size, 0.3 * size);
@@ -706,20 +711,20 @@ impl Tiles {
             }
             Kind::Reboot => {
                 let b = c
-                    .risky(ui, "rebootVehicle", who, "Reboot Vehicle", plain, r)
-                    .question("Reboot now?")
+                    .risky(ui, "rebootVehicle", who, tr!("Reboot Vehicle"), plain, r)
+                    .question(tr!("Reboot now?"))
                     .armed(v.armed);
-                let hint = "Restart the autopilot (the link drops for a few seconds). It refuses while armed.";
+                let hint = tr!("Restart the autopilot (the link drops for a few seconds). It refuses while armed.");
                 if at(ui, r, |ui| b.ui(ui, hint)) {
-                    view.reboot_asked("rebootVehicle", "Reboot Vehicle");
+                    view.reboot_asked("rebootVehicle", tr!("Reboot Vehicle"));
                 }
             }
             Kind::Safety => safety(ui, &c, view),
             Kind::DoAction => {
-                let end = c.end(ui, "Do Action");
+                let end = c.end(ui, tr!("Do Action"));
                 let picked = input.action.and_then(|i| do_actions().nth(i));
-                let shown = picked.map_or("Choose an action…", |a| a.label);
-                let hint = picked.map_or("Pick an action to send to the vehicle", |a| a.hint);
+                let shown = picked.map_or(tr!("Choose an action…"), |a| a.label);
+                let hint = picked.map_or(tr!("Pick an action to send to the vehicle"), |a| a.hint);
                 c.list(ui, c.rect, shown, hint, true, |ui| {
                     for (n, a) in do_actions().enumerate() {
                         ui.selectable_value(&mut input.action, Some(n), a.label).on_hover_text(a.hint);
@@ -727,7 +732,7 @@ impl Tiles {
                 });
                 // Another action is another button: an answer is never for one picked after the
                 // question.
-                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label)), "Do Action", plain, end);
+                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label)), tr!("Do Action"), plain, end);
                 let b = b.question("Confirm?").armed(v.armed);
                 let sent = at(ui, end, |ui| {
                     enable(ui, picked.is_some());
@@ -760,7 +765,7 @@ impl Tiles {
                 input.mode = input.mode.filter(|p| p.over == v.mode_num);
                 let number = input.mode.map_or(v.mode_num, |p| p.number);
                 let name = all.iter().find(|m| m.number == number).map(|m| m.name);
-                let clicked = c.end_button(ui, "Set Mode", plain, name.is_some(), "");
+                let clicked = c.end_button(ui, tr!("Set Mode"), plain, name.is_some(), "");
                 let hint = tr!("Current mode: {modeName}", modeName = v.mode_name);
                 c.list(ui, c.rect, name.unwrap_or(&v.mode_name), &hint, !all.is_empty(), |ui| {
                     for m in all {
@@ -780,7 +785,7 @@ impl Tiles {
                 let name = if v.mode_name.is_empty() { "–" } else { &v.mode_name };
                 let size = c.fitted(ui, &format!("Mode  {name}"), theme::bold, r).size;
                 let (small, bold) = (FontId::proportional(size), theme::bold(size));
-                let (a, b) = (c.width(ui, "Mode", small.clone()), c.width(ui, name, bold.clone()));
+                let (a, b) = (c.width(ui, tr!("flight mode" => "Mode"), small.clone()), c.width(ui, name, bold.clone()));
                 let gap = 0.5 * size;
                 let line = Rect::from_center_size(r.center(), vec2((a + gap + b).min(r.width()), r.height()));
                 c.text(ui, line, Align2::LEFT_CENTER, tr!("flight mode" => "Mode"), small, t.text_muted);
@@ -792,9 +797,9 @@ impl Tiles {
                 let (some, current) = (!view.items.is_empty(), view.current());
                 input.item = input.item.filter(|p| PickedItem::of(view.items, p.row) == Some(*p));
                 let shown = input.item.map(|p| p.row).or(current).unwrap_or(0);
-                let hint = "Make the selected item the current one (the vehicle goes to it in AUTO)";
-                let clicked = c.end_button(ui, "Execute", Look::primary(t), some, hint);
-                let text = if some { view.item(shown) } else { "No mission on the vehicle".into() };
+                let hint = tr!("Make the selected item the current one (the vehicle goes to it in AUTO)");
+                let clicked = c.end_button(ui, tr!("Execute"), Look::primary(t), some, hint);
+                let text = if some { view.item(shown) } else { tr!("No mission on the vehicle").into() };
                 c.list(ui, c.rect, &text, &tr!("Current: {current}", current = view.current_item()), some, |ui| {
                     for i in 0..view.items.len() {
                         let now = if current == Some(i) { "  (current)" } else { "" };
@@ -834,11 +839,11 @@ impl Tiles {
                 let hint = if some {
                     tr!("Make {firstItem} the current item (the vehicle goes there in AUTO)", firstItem = view.item(0))
                 } else {
-                    "No mission read from the vehicle".into()
+                    tr!("No mission read from the vehicle").into()
                 };
                 let b = c
-                    .risky(ui, "restartMission", who, "Restart Mission", plain, r)
-                    .question("Restart from 1?")
+                    .risky(ui, "restartMission", who, tr!("Restart Mission"), plain, r)
+                    .question(tr!("Restart from 1?"))
                     .armed(v.armed);
                 let sent = at(ui, r, |ui| {
                     enable(ui, some);
@@ -853,13 +858,13 @@ impl Tiles {
                 let refused = plane && v.firmware == Firmware::ArduPlane && !["auto", "guided"].contains(&v.mode_name.to_lowercase().as_str());
                 let text = input.text.get_or_insert_default();
                 let speed = u.parse(Quantity::Speed, text).filter(|s| *s > 0.0);
-                let clicked = c.end_button(ui, "Change Speed", plain, speed.is_some(), "");
-                let label = if plane { "Airspeed" } else { "Speed" };
+                let clicked = c.end_button(ui, tr!("Change Speed"), plain, speed.is_some(), "");
+                let label = if plane { tr!("Airspeed") } else { tr!("Speed") };
                 if refused {
-                    let hint = "ArduPlane only changes speed in Auto or Guided; in other modes it refuses";
+                    let hint = tr!("ArduPlane only changes speed in Auto or Guided; in other modes it refuses");
                     c.label(ui, &format!("{label} ⚠"), t.warn, hint);
                 } else {
-                    c.label(ui, label, t.text_muted, if plane { "Target airspeed" } else { "Target ground speed" });
+                    c.label(ui, label, t.text_muted, if plane { tr!("Target airspeed") } else { tr!("Target ground speed") });
                 }
                 c.unit(ui, u.label(Quantity::Speed));
                 let now = if plane { v.airspeed } else { v.groundspeed };
@@ -874,10 +879,10 @@ impl Tiles {
             Kind::Altitude => {
                 let text = input.text.get_or_insert_default();
                 let alt = u.parse(Quantity::Alt, text);
-                let clicked = c.end_button(ui, "Change Altitude", plain, alt.is_some(), "");
+                let clicked = c.end_button(ui, tr!("Change Altitude"), plain, alt.is_some(), "");
                 let (number, name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
-                let size = c.shared(ui, "Relative", FontId::proportional, LIST_SHARE);
-                let width = c.width(ui, "Relative", FontId::proportional(size)) + c.edge() + c.arrow();
+                let size = c.shared(ui, tr!("altitude frame" => "Relative"), FontId::proportional, LIST_SHARE);
+                let width = c.width(ui, tr!("altitude frame" => "Relative"), FontId::proportional(size)) + c.edge() + c.arrow();
                 let list = c.right(width.min(0.4 * c.rect.width()));
                 c.list(ui, list, name, hint, true, |ui| {
                     for (n, name, hint) in FRAMES {
@@ -916,14 +921,14 @@ impl Tiles {
                     (input.text, input.sent) = (None, None);
                 }
                 let typed = input.text.as_deref().and_then(|s| u.parse(Quantity::Short, s)).filter(|r| *r > 0.0);
-                let clicked = c.end_button(ui, "Set Loiter Radius", plain, known.is_some() && typed.is_some(), "");
+                let clicked = c.end_button(ui, tr!("Set Loiter Radius"), plain, known.is_some() && typed.is_some(), "");
                 let hint = match &known {
                     Some(p) => {
                         let whole = if is_integer(p) { " (whole meters)" } else { "" };
                         let way = if p.value < 0.0 { "; anticlockwise kept" } else { "" };
                         format!("Sets {}{whole}{way}", p.name)
                     }
-                    None => "Needs the vehicle's parameters (WP_LOITER_RAD on planes)".into(),
+                    None => tr!("Needs the vehicle's parameters (WP_LOITER_RAD on planes)").into(),
                 };
                 c.label(ui, tr!("Loiter radius"), t.text_muted, &hint);
                 c.unit(ui, u.label(Quantity::Short));
@@ -944,7 +949,7 @@ impl Tiles {
             }
             Kind::Joystick => match view.joystick {
                 Some(js) => {
-                    let font = c.fitted(ui, "Joystick Off", theme::bold, r);
+                    let font = c.fitted(ui, tr!("Joystick Off"), theme::bold, r);
                     at(ui, r, |ui| {
                         ui.style_mut().text_styles.insert(TextStyle::Button, font);
                         js.tile(ui, v, r.size());
@@ -1008,18 +1013,18 @@ fn safety(ui: &mut Ui, c: &Cell, view: &View) {
     let (key, label, question, hint, what) = if live {
         (
             "servosSafe",
-            "Servos Active",
-            "Safe the servos?",
-            "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on).",
-            "Servos safed (safety on)",
+            tr!("Servos Active"),
+            tr!("Safe the servos?"),
+            tr!("Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."),
+            tr!("Servos safed (safety on)"),
         )
     } else {
         (
             "servosLive",
-            "Servos Safed",
-            "Make servos live?",
-            "Servos and motors are safed (safety switch on). Confirm to make them live (safety off).",
-            "Servos active (safety off)",
+            tr!("Servos Safed"),
+            tr!("Make servos live?"),
+            tr!("Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."),
+            tr!("Servos active (safety off)"),
         )
     };
     let font = c.fitted(ui, label, theme::bold, r);

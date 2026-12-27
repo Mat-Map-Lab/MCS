@@ -39,9 +39,9 @@ impl Stats {
             return look::nothing(
                 ui,
                 if connected {
-                    "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+                    tr!("No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds).")
                 } else {
-                    "Connect to see the bus counters."
+                    tr!("Connect to see the bus counters.")
                 },
             );
         }
@@ -115,10 +115,10 @@ impl DebugLog {
             ui.weak(tr!("The last 100 messages, newest first"));
         });
         if shown.is_empty() {
-            return look::nothing(ui, "No messages.");
+            return look::nothing(ui, tr!("No messages."));
         }
         let heads = vec![
-            head_right("Time (s)", Column::exact(64.0)),
+            head_right(tr!("Time (s)"), Column::exact(64.0)),
             head(tr!("Node"), Column::auto().at_least(120.0)),
             head("Level", Column::exact(60.0)),
             head("Source", Column::auto().at_least(80.0)),
@@ -185,7 +185,7 @@ impl Filter {
         }
         toolbar(ui, |ui| {
             let on = connected && !self.job.busy();
-            let hint = "Forward only the ticked message types (and service calls), to save link bandwidth";
+            let hint = tr!("Forward only the ticked message types (and service calls), to save link bandwidth");
             if button(ui, tr!("Forward ticked only"), Look::Primary, on && !self.chosen.is_empty(), hint) {
                 self.apply(&ctx, host, Some(self.chosen.iter().copied().collect()));
             }
@@ -201,7 +201,7 @@ impl Filter {
             );
             ui.weak(match filter {
                 Some(ids) => format!("Filter on: {}", count(ids.len(), "type")),
-                None => "No filter: everything is forwarded".into(),
+                None => tr!("No filter: everything is forwarded").into(),
             });
         });
         let q = self.search.trim().to_lowercase();

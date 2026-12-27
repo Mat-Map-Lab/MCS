@@ -98,7 +98,7 @@ impl MissionPanel {
             FileAct::New => plan.start_new(),
             FileAct::Open => {
                 let dialog = FileDialog::new().set_title("Open mission").add_filter("MCS mission", &["mission"]).open();
-                self.pick(dialog, "Open", ctx, |p| {
+                self.pick(dialog, tr!("Open"), ctx, |p| {
                     let r = files::read_mission(&p);
                     Done::Opened(p, r.map(Box::new))
                 });
@@ -108,9 +108,9 @@ impl MissionPanel {
                     open_dialog()
                 } else {
                     let d = FileDialog::new().set_title("Overlay from a file");
-                    d.add_filter("Google Earth (KML / KMZ)", &["kml", "kmz"]).open()
+                    d.add_filter(tr!("Google Earth (KML / KMZ)"), &["kml", "kmz"]).open()
                 };
-                self.pick(dialog, "Import", ctx, |p| {
+                self.pick(dialog, tr!("Import"), ctx, |p| {
                     let r = files::read_parts(&p);
                     Done::Parts(p, r)
                 });
@@ -258,7 +258,7 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
                 if n == 0 {
                     continue;
                 }
-                ui.label(by_kind(k, ["Commands", "Fence", "Rally points"]));
+                ui.label(by_kind(k, ["Commands", "Fence", tr!("Rally points")]));
                 ui.weak(format!("{} in the file · {have} in the mission", count(k, n)));
                 let mut takes = TAKES;
                 if k == MissionKind::Mission {
@@ -281,10 +281,10 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
         Contents::Shapes(shapes) => {
             let kind = |s: &Shape| match s {
                 Shape::Polygon { .. } => "Polygons",
-                Shape::Line { .. } => "Lines",
+                Shape::Line { .. } => tr!("survey pattern" => "Lines"),
                 Shape::Point { .. } => "Points",
             };
-            for (name, how) in ["Polygons", "Lines", "Points"].into_iter().zip(&mut i.shapes) {
+            for (name, how) in ["Polygons", tr!("survey pattern" => "Lines"), "Points"].into_iter().zip(&mut i.shapes) {
                 let names: Vec<&str> = shapes.iter().filter(|s| kind(s) == name).map(files::shape_name).collect();
                 if names.is_empty() {
                     continue;
@@ -301,7 +301,7 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
             }
         }
     });
-    buttons(ui, |ui| green(ui, "Import", some))
+    buttons(ui, |ui| green(ui, tr!("Import"), some))
 }
 
 fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) -> Option<bool> {
@@ -314,7 +314,7 @@ fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) 
     ui.add_space(4.0);
     Grid::new("lists").num_columns(2).spacing(vec2(14.0, 8.0)).show(ui, |ui| {
         for (k, on) in KINDS.into_iter().zip(&mut m.lists) {
-            ui.checkbox(on, by_kind(k, ["Commands", "Fence", "Rally points"]));
+            ui.checkbox(on, by_kind(k, ["Commands", "Fence", tr!("Rally points")]));
             let n = plan.doc(k).rows().len();
             ui.weak(match (n, m.write) {
                 (0, true) => "None in the mission: writing clears the vehicle's".into(),
@@ -333,14 +333,14 @@ fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) 
     }
     buttons(ui, |ui| {
         if !(m.write && target.armed) {
-            return green(ui, if m.write { "Write" } else { "Read" }, can);
+            return green(ui, if m.write { tr!("button: write to the vehicle" => "Write") } else { "Read" }, can);
         }
         let t = theme::of(ui.ctx());
         ui.add_enabled_ui(can, |ui| {
             let ask = Confirm {
                 id: ui.scope_id().with("write lists"),
-                label: "Write",
-                question: "ARMED: write?",
+                label: tr!("button: write to the vehicle" => "Write"),
+                question: tr!("ARMED: write?"),
                 how: How::As("missionWriteArmed"),
                 fill: t.accent_dim,
                 border: t.accent,

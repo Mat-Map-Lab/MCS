@@ -1,5 +1,6 @@
 //! The mission's files: what each kind holds and what is made of it. Reading and writing them is off the UI thread, in `crate::mission_ui`.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use mcs_mission::convert::{self, Format, LogKind};
@@ -86,7 +87,7 @@ pub fn elements(f: &PlanFile) -> usize {
 pub fn format_name(path: &Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("mission") => "MCS mission",
-        Some("plan") => "QGroundControl plan",
+        Some("plan") => tr!("QGroundControl plan"),
         Some("kml" | "kmz") => "Google Earth",
         Some("bin" | "log" | "tlog") => "flight log",
         _ => "waypoint file (Mission Planner)",

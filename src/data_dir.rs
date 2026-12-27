@@ -229,7 +229,7 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     let custom = folder.source == Source::Custom;
     let mut out = Vec::new();
     if custom && folder.chosen().is_none() {
-        out.push((false, "Choose a folder. Until then the default folder is used.".into()));
+        out.push((false, tr!("Choose a folder. Until then the default folder is used.").into()));
     }
     let dir = info.dir.display();
     if !info.exists {
@@ -239,7 +239,7 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     }
     out.push(match &info.layers {
         None => (false, r"No map tiles here (no gmapcache\TileDBv3\en folder).".into()),
-        Some(l) if l.is_empty() => (false, "The map cache is empty.".into()),
+        Some(l) if l.is_empty() => (false, tr!("The map cache is empty.").into()),
         Some(l) => (
             true,
             tr!("Map tiles: {names}", names = l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", ")),
@@ -247,8 +247,8 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     });
     let count = |n: usize| if n == 1 { "1 tile".into() } else { format!("{n} tiles") };
     out.push(match info.squares {
-        None => (false, "No terrain here (no srtm folder).".into()),
-        Some(0) => (false, "No terrain tiles (.hgt) in the srtm folder.".into()),
+        None => (false, tr!("No terrain here (no srtm folder).").into()),
+        Some(0) => (false, tr!("No terrain tiles (.hgt) in the srtm folder.").into()),
         Some(n) => (true, format!("Terrain: {} (.hgt)", count(n))),
     });
     if let Some(n) = info.terrarium.filter(|n| *n > 0) {
@@ -257,7 +257,7 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     // A common slip.
     let name = info.dir.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     if info.layers.is_none() && info.squares.is_none() && ["gmapcache", "tiledbv3", "srtm"].contains(&name.as_str()) {
-        out.push((false, "Pick the folder that contains gmapcache and srtm, not one of them.".into()));
+        out.push((false, tr!("Pick the folder that contains gmapcache and srtm, not one of them.").into()));
     }
     out
 }

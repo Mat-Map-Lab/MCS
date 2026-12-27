@@ -48,7 +48,7 @@ impl RtkInject {
                     ui.label(value);
                 });
             };
-            value(ui, "Satellites", satellites(v.gps_sats));
+            value(ui, tr!("Satellites"), satellites(v.gps_sats));
             value(ui, "HDOP", hdop(v.gps_hdop));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
@@ -61,8 +61,8 @@ impl RtkInject {
                 if page::toggle(ui, "All", self.all).on_hover_text(hint).clicked() {
                     self.all = true;
                 }
-                let hint = "The positions since the fix type last changed";
-                if page::toggle(ui, "This fix", !self.all).on_hover_text(hint).clicked() {
+                let hint = tr!("The positions since the fix type last changed");
+                if page::toggle(ui, tr!("This fix"), !self.all).on_hover_text(hint).clicked() {
                     self.all = false;
                 }
             });
@@ -96,7 +96,7 @@ impl RtkInject {
         }
         let text = match &self.status.base_fix {
             Some(f) => format!("Base fixes: {} satellites, horizontal accuracy ±{}", f.satellites, show::short(f.h_acc_m, 2)),
-            None => "No fixes from the base yet.".into(),
+            None => tr!("No fixes from the base yet.").into(),
         };
         ui.add_space(4.0);
         ui.label(RichText::new(text).size(12.0).color(theme::of(ui.ctx()).text_muted));
@@ -211,7 +211,7 @@ fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let small = |ui: &mut Ui, text: &str, color| ui.label(RichText::new(text).size(12.0).color(color));
-            for (name, m) in [("Half within", s.cep50), ("95% within", s.r95)] {
+            for (name, m) in [(tr!("Half within"), s.cep50), (tr!("95% within"), s.r95)] {
                 small(ui, name, t.text_muted);
                 small(ui, &dist(m), t.text);
                 ui.add_space(6.0);

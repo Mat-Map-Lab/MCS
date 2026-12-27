@@ -26,8 +26,8 @@ impl MenuAt {
             }
             _ => {}
         }
-        let hint = "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.";
-        if let Some(t) = self.item(ui, r, "Play from here", hint) {
+        let hint = tr!("Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.");
+        if let Some(t) = self.item(ui, r, tr!("Play from here"), hint) {
             r.play_here(t);
         }
         if let Some(b) = self.bookmark {
@@ -38,8 +38,8 @@ impl MenuAt {
             }
             return;
         }
-        let hint = "Bookmark this moment, to play from it later (kept while this log is open or playing)";
-        if let Some(t) = self.item(ui, r, "Add bookmark here", hint) {
+        let hint = tr!("Bookmark this moment, to play from it later (kept while this log is open or playing)");
+        if let Some(t) = self.item(ui, r, tr!("Add bookmark here"), hint) {
             r.bookmark_here(t);
         }
     }

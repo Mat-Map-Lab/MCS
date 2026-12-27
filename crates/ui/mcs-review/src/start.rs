@@ -147,10 +147,12 @@ fn opening(r: &Review) -> Option<String> {
 /// "Open log…", "Download via MAVLink…" and "Logs folder", on the start page and above the player.
 pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     let t = theme::of(ui.ctx());
-    let text = if r.opening.is_some() { "Reading…" } else { "Open log…" };
+    let text = if r.opening.is_some() { tr!("Reading…") } else { tr!("Open log…") };
     // One size for both.
     let open = theme::colored(text, t.accent_dim, t.accent).min_size(vec2(84.0, 24.0));
-    let hint = "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight";
+    let hint = tr!(
+        "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+    );
     if ui.add_enabled(r.opening.is_none(), open).on_hover_text(hint).clicked() {
         r.pick(play);
     }
@@ -181,9 +183,9 @@ pub fn recording(ui: &mut Ui, r: &Review) {
             job.append("● ", 0.0, format(t.danger));
             tr!("Recording {name}", name = file_name(path))
         }
-        None if r.hub.log_dir().is_none() => "Not recording logs (SETTINGS > General)".into(),
-        None if link.connected && !link.playback => "Not recording this connection".into(),
-        None => "A log is recorded while a vehicle is connected".into(),
+        None if r.hub.log_dir().is_none() => tr!("Not recording logs (SETTINGS > General)").into(),
+        None if link.connected && !link.playback => tr!("Not recording this connection").into(),
+        None => tr!("A log is recorded while a vehicle is connected").into(),
     };
     job.append(&text, 0.0, format(t.text_muted));
     let shown = ui.add(Label::new(job).truncate());
@@ -255,7 +257,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
         .or_else(|| Some(file_name(Path::new(path.as_ref()?))))
         .unwrap_or_else(|| "No log".into());
     let (rect, b) = ui.allocate_exact_size(CHIP, Sense::click());
-    b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Flight log"));
+    b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Flight log")));
     let hot = b.hovered() || b.has_focus();
     let border = if r.error.is_some() {
         t.danger
@@ -279,7 +281,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
     });
     b.on_hover_text(match path {
         Some(p) => format!("{p}\nThe log every log panel shows: open another, or close it"),
-        None => "Open a flight log (.bin, .ulg or .tlog) for the log panels".into(),
+        None => tr!("Open a flight log (.bin, .ulg or .tlog) for the log panels").into(),
     });
 }
 
@@ -297,7 +299,7 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
     }
     let idle = r.opening.is_none();
     let open = ui.add_enabled(idle, Button::new(tr!("Open log…")));
-    let hint = "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)";
+    let hint = tr!("Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)");
     if open.on_hover_text(hint).clicked() {
         r.pick(false);
         ui.close();
@@ -343,9 +345,9 @@ fn info(ui: &mut Ui, t: Theme, s: &Summary) {
             ui,
             muted(
                 match s.format {
-                    LogFormat::Bin => "DataFlash log",
-                    LogFormat::Ulg => "PX4 log",
-                    LogFormat::Tlog => "Telemetry log",
+                    LogFormat::Bin => tr!("DataFlash log"),
+                    LogFormat::Ulg => tr!("PX4 log"),
+                    LogFormat::Tlog => tr!("Telemetry log"),
                 }
                 .into(),
             ),

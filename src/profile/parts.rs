@@ -2,6 +2,7 @@
 //! (src/profiles/profile.ts), which never change.
 
 use crate::dock::Panel;
+use mcs_ui::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
@@ -17,10 +18,10 @@ impl Group {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Screens => "Screens",
-            Self::Look => "Layout and look",
-            Self::Settings => "Settings",
-            Self::Computer => "This computer",
+            Self::Screens => tr!("profile part group" => "Screens"),
+            Self::Look => tr!("profile part group" => "Layout and look"),
+            Self::Settings => tr!("profile part group" => "Settings"),
+            Self::Computer => tr!("profile part group" => "This computer"),
         }
     }
 }
@@ -397,8 +398,8 @@ pub fn module_of(panel: &str) -> &str {
 /// `mode`: of a map panel.
 pub fn panel(id: &str, mode: &str) -> Option<Panel> {
     let title = match (module_of(id), mode) {
-        (MAP, "plan") => "Mission Map",
-        (MAP, "review") => "Log Map",
+        (MAP, "plan") => tr!("Mission Map"),
+        (MAP, "review") => tr!("Log Map"),
         (id, _) => MODULES.iter().find(|m| m.id == id)?.title,
     };
     Panel::named(title)

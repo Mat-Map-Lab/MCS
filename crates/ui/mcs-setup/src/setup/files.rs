@@ -67,11 +67,11 @@ fn crumbs(path: &str) -> Vec<(&str, String)> {
 /// Why the vehicle can't store `name` as one path part.
 fn name_problem(name: &str) -> Option<&'static str> {
     if name.trim().is_empty() {
-        Some("Type a name")
+        Some(tr!("Type a name"))
     } else if name.contains(['/', '\\', '\0']) {
-        Some("No / or \\ in a name")
+        Some(tr!("No / or \\ in a name"))
     } else {
-        matches!(name, "." | "..").then_some("Not a name")
+        matches!(name, "." | "..").then_some(tr!("Not a name"))
     }
 }
 
@@ -623,7 +623,7 @@ impl Files {
             let path = w.place.file(&name);
             let text = match w.ftp(|ftp| ftp.crc(&path))? {
                 Some(v) => tr!("CRC32 of {name}: {value}", name, value = format!("{:08X}", v)),
-                None => "The vehicle can't compute a CRC32".into(),
+                None => tr!("The vehicle can't compute a CRC32").into(),
             };
             Ok(Done::Say(Severity::Info, text, 10))
         });
@@ -682,7 +682,7 @@ impl Files {
             Act::Refresh => self.refresh(ctx, cx),
             Act::Upload => {
                 let title = tr!("Upload into {folder}", folder = self.path);
-                self.pick(ctx, "Upload".into(), move || {
+                self.pick(ctx, tr!("Upload").into(), move || {
                     mcs_platform::FileDialog::new().set_title(title).pick_files().map(Want::Upload)
                 });
             }
@@ -786,10 +786,14 @@ impl Files {
                     act = then();
                 }
             };
-            tool(ui, "↑ Up", move_ok && up.is_some(), "The folder above (Backspace)", &|| {
-                up.clone().map(Act::Go)
-            });
-            tool(ui, "⟳ Refresh", move_ok, "Read this folder again (F5)", &|| Some(Act::Refresh));
+            tool(
+                ui,
+                tr!("parent folder" => "↑ Up"),
+                move_ok && up.is_some(),
+                tr!("The folder above (Backspace)"),
+                &|| up.clone().map(Act::Go),
+            );
+            tool(ui, tr!("⟳ Refresh"), move_ok, tr!("Read this folder again (F5)"), &|| Some(Act::Refresh));
             let path = egui::TextEdit::singleline(&mut self.typed)
                 .align(Align2::LEFT_CENTER)
                 .font(FontId::monospace(12.0))
@@ -803,8 +807,8 @@ impl Files {
                 p => p.to_string(),
             });
             ui.add_enabled_ui(move_ok, |ui| {
-                let hint = "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)";
-                let places = egui::ComboBox::from_id_salt("ftp places").selected_text("Go to…").width(80.0);
+                let hint = tr!("Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)");
+                let places = egui::ComboBox::from_id_salt("ftp places").selected_text(tr!("Go to…")).width(80.0);
                 let places = places.show_ui(ui, |ui| {
                     for (path, label) in PLACES {
                         if ui.selectable_label(false, label).clicked() {
@@ -821,32 +825,40 @@ impl Files {
                 self.resort();
             }
             separator(ui);
-            let hint = "Copy files from this PC into this folder (each checked by the vehicle's CRC32)";
-            tool(ui, "⇧ Upload…", act_ok && s.ready, hint, &|| Some(Act::Upload));
-            tool(ui, "+ New folder", act_ok && s.ready, "Create a folder here", &|| Some(Act::Mkdir));
+            let hint = tr!("Copy files from this PC into this folder (each checked by the vehicle's CRC32)");
+            tool(ui, tr!("⇧ Upload…"), act_ok && s.ready, hint, &|| Some(Act::Upload));
+            tool(ui, tr!("+ New folder"), act_ok && s.ready, tr!("Create a folder here"), &|| Some(Act::Mkdir));
             separator(ui);
-            let hint = "Copy the selection to this PC (folders with everything in them)";
-            tool(ui, "⇩ Download…", act_ok && !s.sel.is_empty(), hint, &|| Some(Act::Download(s.sel.clone())));
+            let hint = tr!("Copy the selection to this PC (folders with everything in them)");
+            tool(ui, tr!("⇩ Download…"), act_ok && !s.sel.is_empty(), hint, &|| {
+                Some(Act::Download(s.sel.clone()))
+            });
             let small = file.is_some_and(|e| e.size <= u64::from(VIEW_MAX));
             let hint = tr!("Show the selected file as text (up to {viewMaxKb} KB)", viewMaxKb = VIEW_MAX / 1024);
-            tool(ui, "View", act_ok && small, &hint, &|| file.map(|e| Act::View(e.name.clone())));
-            tool(ui, "Rename", act_ok && one.is_some(), "Rename the selected file or folder (F2)", &|| {
-                one.map(|e| Act::Rename(e.name.clone()))
+            tool(ui, tr!("view a file" => "View"), act_ok && small, &hint, &|| {
+                file.map(|e| Act::View(e.name.clone()))
             });
-            let hint = "The vehicle's CRC32 of the selected file (to compare with a copy)";
+            tool(
+                ui,
+                tr!("Rename"),
+                act_ok && one.is_some(),
+                tr!("Rename the selected file or folder (F2)"),
+                &|| one.map(|e| Act::Rename(e.name.clone())),
+            );
+            let hint = tr!("The vehicle's CRC32 of the selected file (to compare with a copy)");
             tool(ui, "CRC32", act_ok && file.is_some(), hint, &|| file.map(|e| Act::Crc(e.name.clone())));
             let question = if s.sel.len() > 1 {
                 tr!("Delete {selCount}?", selCount = s.sel.len())
             } else {
-                "Delete it?".into()
+                tr!("Delete it?").into()
             };
-            let hint = "Delete the selection from the vehicle (folders only when empty)";
+            let hint = tr!("Delete the selection from the vehicle (folders only when empty)");
             let off = (!act_ok || s.sel.is_empty()).then_some(hint);
             if kit::ask_as(
                 ui,
                 "ftpDelete",
                 ("ftp delete", self.delete_key(s)),
-                "Delete",
+                tr!("Delete"),
                 &question,
                 Look::Danger,
                 off,
@@ -957,8 +969,8 @@ impl Files {
         let (head, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
         let (name_head, size_head) = head.split_left_right_at_x(head.right() - SIZE_COLUMN);
         for (rect, key, text, hint) in [
-            (name_head, SortKey::Name, "Name", "Sort by name"),
-            (size_head, SortKey::Size, "Size", "Sort by size"),
+            (name_head, SortKey::Name, tr!("Name"), tr!("Sort by name")),
+            (size_head, SortKey::Size, tr!("Size"), tr!("Sort by size")),
         ] {
             let r = ui.interact(rect, Id::unique(("ftp sort", hint)), Sense::click()).on_hover_text(hint);
             let arrow = match self.sort {
@@ -1025,9 +1037,9 @@ impl Files {
             }
             if s.ready && self.rows.is_empty() && !mkdir {
                 let text = if self.filter.is_empty() {
-                    "Empty folder"
+                    tr!("Empty folder")
                 } else {
-                    "No names match the filter."
+                    tr!("No names match the filter.")
                 };
                 let at = pos2(ui.clip_rect().center().x, row_at(first).top() + 30.0);
                 ui.painter().text(at, Align2::CENTER_CENTER, text, FontId::proportional(13.0), t.text_muted);
@@ -1104,7 +1116,7 @@ impl Files {
     fn name_field(&mut self, ui: &mut Ui, cx: &Cx, row: Rect) {
         let new = std::mem::take(&mut self.edit_new);
         let (name, hint) = match &mut self.editing {
-            Some(Editing::Mkdir(name)) => (name, "Folder name"),
+            Some(Editing::Mkdir(name)) => (name, tr!("Folder name")),
             Some(Editing::Rename { name, .. }) => (name, ""),
             None => return,
         };
@@ -1253,7 +1265,7 @@ impl Files {
         ui.weak(one.map_or_else(|| selected_text(&s.sel), |e| e.name.clone()));
         if let Some(e) = one {
             if is_dir(e) {
-                item(ui, "Open", s.transfer.is_none(), "", self.activate(e));
+                item(ui, tr!("Open"), s.transfer.is_none(), "", self.activate(e));
             } else {
                 let small = e.size <= u64::from(VIEW_MAX);
                 let hint = if small {
@@ -1261,25 +1273,25 @@ impl Files {
                 } else {
                     tr!("Larger than {viewMaxKb} KB: download it", viewMaxKb = VIEW_MAX / 1024)
                 };
-                item(ui, "View as text", !s.busy && small, &hint, Act::View(e.name.clone()));
+                item(ui, tr!("View as text"), !s.busy && small, &hint, Act::View(e.name.clone()));
             }
         }
         let download = match n {
-            _ if s.sel.iter().any(is_dir) => "Download with folder contents…".into(),
-            1 => "Download…".into(),
+            _ if s.sel.iter().any(is_dir) => tr!("Download with folder contents…").into(),
+            1 => tr!("Download…").into(),
             _ => format!("Download {n} files…"),
         };
         item(ui, &download, !s.busy, "", Act::Download(s.sel.clone()));
         ui.separator();
         let name = one.map(|e| e.name.clone()).unwrap_or_default();
-        item(ui, "Rename", !s.busy && one.is_some(), "", Act::Rename(name.clone()));
-        item(ui, if n > 1 { "Copy paths" } else { "Copy path" }, true, "", Act::Copy(s.sel.clone()));
+        item(ui, tr!("Rename"), !s.busy && one.is_some(), "", Act::Rename(name.clone()));
+        item(ui, if n > 1 { tr!("Copy paths") } else { tr!("Copy path") }, true, "", Act::Copy(s.sel.clone()));
         if one.is_some_and(|e| !is_dir(e)) {
             item(ui, "CRC32", !s.busy, "", Act::Crc(name));
         }
         ui.separator();
         let (label, question) = match n {
-            1 => ("Delete".into(), "Delete it? Click again".into()),
+            1 => (tr!("Delete").into(), tr!("Delete it? Click again").into()),
             _ => (format!("Delete {n} items"), format!("Delete {n} items? Click again")),
         };
         ui.scope(|ui| {
@@ -1296,7 +1308,7 @@ impl Files {
                 border: Color32::TRANSPARENT,
                 size: vec2(ui.available_width(), ui.spacing().interact_size.y),
             };
-            let hint = "Delete from the vehicle (folders only when empty)";
+            let hint = tr!("Delete from the vehicle (folders only when empty)");
             if ui.add_enabled_ui(!s.busy, |ui| delete.ui(ui, hint)).inner {
                 act = Some(Act::Delete(s.sel.clone()));
             }
@@ -1308,12 +1320,12 @@ impl Files {
         ui.weak(&self.path);
         let ok = !s.busy && s.ready;
         let item = |ui: &mut Ui, text: &str, on: bool, act: Act| ui.add_enabled(on, egui::Button::new(text)).clicked().then_some(act);
-        let mut act = item(ui, "Upload files here…", ok, Act::Upload);
-        act = item(ui, "New folder", ok, Act::Mkdir).or(act);
+        let mut act = item(ui, tr!("Upload files here…"), ok, Act::Upload);
+        act = item(ui, tr!("New folder"), ok, Act::Mkdir).or(act);
         ui.separator();
-        act = item(ui, "Select all", !self.rows.is_empty(), Act::SelectAll).or(act);
-        act = item(ui, "Copy folder path", true, Act::Copy(Vec::new())).or(act);
-        item(ui, "Refresh", s.transfer.is_none(), Act::Refresh).or(act)
+        act = item(ui, tr!("Select all"), !self.rows.is_empty(), Act::SelectAll).or(act);
+        act = item(ui, tr!("Copy folder path"), true, Act::Copy(Vec::new())).or(act);
+        item(ui, tr!("Refresh"), s.transfer.is_none(), Act::Refresh).or(act)
     }
 }
 

@@ -91,7 +91,7 @@ pub fn button(ui: &mut Ui) -> bool {
     let hint = match (&transfer, blocked) {
         (Some(tr), _) => tr!("Downloading log {id}: {pct}%", id = tr.id, pct = percent(tr)),
         (None, Some(why)) => why.into(),
-        _ => "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)".into(),
+        _ => tr!("Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)").into(),
     };
     // Painted under the text, once the button's place is known.
     let under = [ui.painter().add(Shape::Noop), ui.painter().add(Shape::Noop)];
@@ -143,8 +143,8 @@ fn blocked(cx: &Cx) -> Option<&'static str> {
         .live()
         .filter(|_| cx.snapshot.is_some_and(|s| s.playback_ms.is_none() && s.link == cx.commands.hub.link_id()));
     match live {
-        None => Some("Connect to the vehicle first"),
-        Some(v) => v.armed.then_some("Disarm first: the vehicle sends its logs only while disarmed"),
+        None => Some(tr!("Connect to the vehicle first")),
+        Some(v) => v.armed.then_some(tr!("Disarm first: the vehicle sends its logs only while disarmed")),
     }
 }
 
@@ -397,7 +397,9 @@ impl Logs {
         let t = theme::of(ui.ctx());
         let font = FontId::proportional(12.0);
         let Some(tr) = transfer else {
-            let text = blocked.unwrap_or("Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads.");
+            let text = blocked.unwrap_or(tr!(
+                "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+            ));
             ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, font, t.text_muted);
             return;
         };
@@ -462,8 +464,8 @@ impl Logs {
         let bold = theme::bold(12.0);
         for (at, align, text) in [
             (x[1], Align2::LEFT_CENTER, "Log"),
-            (x[2], Align2::LEFT_CENTER, "Date"),
-            (x[3], Align2::RIGHT_CENTER, "Size"),
+            (x[2], Align2::LEFT_CENTER, tr!("Date")),
+            (x[3], Align2::RIGHT_CENTER, tr!("Size")),
         ] {
             ui.painter().text(pos2(head.left() + at, head.center().y), align, text, bold.clone(), t.text);
         }

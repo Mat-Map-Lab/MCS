@@ -39,8 +39,8 @@ impl Body for Preflight {
         // Checks that didn't run count as passing: no reason to say they pass.
         let ran = cx.vehicle.is_some_and(|v| v.prearm_enabled == Some(true));
         checks.map(|_| match ran {
-            true => (Level::Ok, "Pre-arm checks pass".into()),
-            false => (Level::Off, "Pre-arm checks not run".into()),
+            true => (Level::Ok, tr!("Pre-arm checks pass").into()),
+            false => (Level::Off, tr!("Pre-arm checks not run").into()),
         })
     }
 
@@ -49,7 +49,7 @@ impl Body for Preflight {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        kit::bar(ui, cx, "setup checks", kit::Writes::Never, |_| {});
+        kit::bar(ui, cx, tr!("setup checks"), kit::Writes::Never, |_| {});
         kit::scroll(ui, |ui| {
             kit::section(ui, tr!("Ready to arm"), |ui| {
                 let page = self.prearm.ui(ui, cx.vehicle, cx.messages, &cx.commands.hub, cx.pages);
@@ -102,13 +102,13 @@ fn setup(ui: &mut Ui, cx: &mut Cx<'_>) {
     }
     if !any {
         ui.weak(if cx.p.list.params.is_empty() {
-            "Read the parameters to check the setup."
+            tr!("Read the parameters to check the setup.")
         } else if kit::are_its_own(cx.p) {
-            "Nothing to check in these parameters."
+            tr!("Nothing to check in these parameters.")
         } else if cx.p.connected() {
-            "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+            tr!("Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them.")
         } else {
-            "Setup not checked: connect the vehicle these parameters are from."
+            tr!("Setup not checked: connect the vehicle these parameters are from.")
         });
     }
 }

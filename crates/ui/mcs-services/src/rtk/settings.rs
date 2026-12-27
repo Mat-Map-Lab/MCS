@@ -3,6 +3,7 @@
 
 use mcs_rtk::ntrip::Caster;
 use mcs_rtk::{BasePosition, RtkConnect, RtkSource, SurveyInSettings};
+use mcs_ui::tr;
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub const KEY: &str = "rtk.settings.v1";
@@ -29,8 +30,8 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Serial => "Base GPS (serial)",
-            Self::Ntrip => "NTRIP caster",
+            Self::Serial => tr!("Base GPS (serial)"),
+            Self::Ntrip => tr!("NTRIP caster"),
             Self::Tcp => "TCP",
             Self::Udp => "UDP",
         }

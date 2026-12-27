@@ -3,6 +3,7 @@
 //! removed, never edited: another address is another id, so tiles cached from the old one are never
 //! shown as the new one's.
 
+use mcs_ui::tr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -58,8 +59,8 @@ impl ServerKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Overlay => "Overlay (static)",
-            Self::OverlayLoop => "Overlay (loop)",
+            Self::Overlay => tr!("Overlay (static)"),
+            Self::OverlayLoop => tr!("Overlay (loop)"),
             _ => self.map().map_or("", Kind::label),
         }
     }

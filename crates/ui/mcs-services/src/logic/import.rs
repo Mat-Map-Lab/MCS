@@ -132,7 +132,7 @@ fn read(v: &Value, new: bool) -> Imported {
             to.revert_on_refusal = field(c, "revertOnRefusal").unwrap_or(false);
         }
         if !lost.is_empty() {
-            let kind = if kind == ControlType::Button { "Button" } else { "Switch" };
+            let kind = if kind == ControlType::Button { tr!("Button") } else { tr!("Switch") };
             out.lost.push((format!("{kind} \"{}\"", to.name), lost));
         }
         out.controls.push(to);

@@ -73,17 +73,17 @@ pub fn status() -> Option<NetStatus> {
 
 pub fn state_name(s: NetworkState) -> &'static str {
     match s {
-        NetworkState::Online => "Online",
-        NetworkState::MirrorsOnly => "Mirrors only",
+        NetworkState::Online => tr!("network state" => "Online"),
+        NetworkState::MirrorsOnly => tr!("network state" => "Mirrors only"),
         NetworkState::Off => "Offline",
     }
 }
 
 fn state_hint(s: NetworkState) -> &'static str {
     match s {
-        NetworkState::Online => "The outside services, each by its setting below",
-        NetworkState::MirrorsOnly => "Only the mirrors and tile servers you or your organization set",
-        NetworkState::Off => "Nothing leaves this PC: maps and terrain from what is already on it",
+        NetworkState::Online => tr!("The outside services, each by its setting below"),
+        NetworkState::MirrorsOnly => tr!("Only the mirrors and tile servers you or your organization set"),
+        NetworkState::Off => tr!("Nothing leaves this PC: maps and terrain from what is already on it"),
     }
 }
 
@@ -137,7 +137,7 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
     };
     let t = theme::of(ui.ctx());
     let down = s.no_connection && s.state != NetworkState::Off;
-    let label = if down { "No connection" } else { state_name(s.state) };
+    let label = if down { tr!("No connection") } else { state_name(s.state) };
     let color = match s.state {
         _ if down => t.danger,
         NetworkState::Online => t.accent,
@@ -145,7 +145,7 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
         NetworkState::Off => t.text_muted,
     };
     let mut hint = if down {
-        "Requests are failing: the network seems down.".to_string()
+        tr!("Requests are failing: the network seems down.").to_string()
     } else {
         tr!("Network: {label}.", label)
     };
@@ -199,12 +199,12 @@ pub fn ask(ctx: &Context) {
         let (question, why) = if metered {
             (
                 tr!("The connection is metered. Download from {label} on it?", label),
-                "Large downloads (simulators, firmware, radar loops) ask first on a metered connection.",
+                tr!("Large downloads (simulators, firmware, radar loops) ask first on a metered connection."),
             )
         } else {
             (
                 tr!("MCS wants to download from {label}.", label),
-                "Its setting is Ask first (SETTINGS > Online services).",
+                tr!("Its setting is Ask first (SETTINGS > Online services)."),
             )
         };
         ui.label(RichText::new(question).font(theme::bold(15.0)));
@@ -215,7 +215,7 @@ pub fn ask(ctx: &Context) {
             if !metered && ui.button(tr!("Allow")).on_hover_text(tr!("Turn it On: not asked again")).clicked() {
                 answer = Some(AskAnswer::Allow);
             }
-            let once = if metered { "Download" } else { "Just this once" };
+            let once = if metered { tr!("Download") } else { tr!("Just this once") };
             if ui.button(once).on_hover_text(tr!("Allowed until MCS closes")).clicked() {
                 answer = Some(AskAnswer::JustThisOnce);
             }

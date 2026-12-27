@@ -204,12 +204,12 @@ impl Editor {
                     }
                 });
                 section(ui, 1, |ui| self.elements(ui, cx, side));
-                fold(ui, 2, "Speed tape", |ui| fields::speed_tape(ui, cx.p));
+                fold(ui, 2, tr!("Speed tape"), |ui| fields::speed_tape(ui, cx.p));
             } else {
                 section(ui, 0, |ui| self.elements(ui, cx, side));
-                fold(ui, 1, "Altitude tape", fields::altitude_tape);
-                fold(ui, 2, "Angle of attack gauge", |ui| self.angles.ui(ui));
-                fold(ui, 3, "Horizon (AHI)", |ui| self.horizon.ui(ui));
+                fold(ui, 1, tr!("Altitude tape"), fields::altitude_tape);
+                fold(ui, 2, tr!("Angle of attack gauge"), |ui| self.angles.ui(ui));
+                fold(ui, 3, tr!("Horizon (AHI)"), |ui| self.horizon.ui(ui));
             }
         });
     }
@@ -217,8 +217,8 @@ impl Editor {
     /// One side's elements, and the settings of the one chosen.
     fn elements(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, side: Side) {
         let (title, about) = match side {
-            Side::Left => ("Left side", "left third of the HUD"),
-            _ => ("Right side", "right third of the HUD"),
+            Side::Left => (tr!("Left side"), tr!("left third of the HUD")),
+            _ => (tr!("Right side"), tr!("right third of the HUD")),
         };
         head(ui, title, |ui| {
             ui.label(muted(ui, about));
@@ -274,19 +274,19 @@ impl Editor {
             self.item.ui(ui, id, &cx.commands.hub, cx.vehicle.map(|v| v.sysid));
         }
         let own = w.own_width();
-        if let Some(n) = scale_row(ui, if own { "Height" } else { "Size" }, p.scale, MAX_SCALE) {
+        if let Some(n) = scale_row(ui, if own { tr!("Height") } else { tr!("Size") }, p.scale, MAX_SCALE) {
             // A width that still follows the height is kept, so only the height changes.
             let width = own.then(|| p.width());
             layout::change(id, |p| (p.scale, p.width_scale) = (n, width.or(p.width_scale)));
         }
-        if own && let Some(n) = scale_row(ui, "Width", p.width(), MAX_WIDTH_SCALE) {
+        if own && let Some(n) = scale_row(ui, tr!("Width"), p.width(), MAX_WIDTH_SCALE) {
             layout::change(id, |p| p.width_scale = Some(n));
         }
         ui.horizontal(|ui| {
             ui.label(tr!("Position"));
             for (name, hint, share, across) in [
-                ("X", "Center left-right, as % of the HUD (50 = center)", p.x, true),
-                ("Y", "Center up-down, as % of the HUD (50 = center)", p.y, false),
+                ("X", tr!("Center left-right, as % of the HUD (50 = center)"), p.x, true),
+                ("Y", tr!("Center up-down, as % of the HUD (50 = center)"), p.y, false),
             ] {
                 ui.label(name);
                 let mut n = share * 100.0;
@@ -298,7 +298,7 @@ impl Editor {
             }
         });
         ui.horizontal(|ui| {
-            let hint = "Center on the HUD's vertical center line (left-right)";
+            let hint = tr!("Center on the HUD's vertical center line (left-right)");
             if ui.button("Center ↔").on_hover_text(hint).clicked() {
                 layout::change(id, |p| p.x = 0.5);
             }
@@ -307,7 +307,7 @@ impl Editor {
             }
         });
         ui.horizontal(|ui| {
-            let text = egui::Button::new(if p.visible { "Hide" } else { "Show" }).min_size(vec2(48.0, 0.0));
+            let text = egui::Button::new(if p.visible { tr!("Hide") } else { tr!("Show") }).min_size(vec2(48.0, 0.0));
             if ui.add(text).clicked() {
                 layout::change(id, |p| p.visible = !p.visible);
             }
@@ -320,9 +320,9 @@ impl Editor {
                 return;
             }
             let locked = self.locked;
-            let hint = if locked { LOCKED } else { "Delete this item (Hide keeps it for later)" };
+            let hint = if locked { LOCKED } else { tr!("Delete this item (Hide keeps it for later)") };
             let deleted = ui.add_enabled_ui(!locked, |ui| {
-                let b = Risky::new("delete", ("hud item", id), "Delete item").question("Delete it?");
+                let b = Risky::new("delete", ("hud item", id), tr!("Delete item")).question(tr!("Delete it?"));
                 b.ui(ui, hint)
             });
             if deleted.inner {
@@ -362,7 +362,7 @@ impl Editor {
     fn middle(&mut self, ui: &mut Ui) {
         ui.horizontal_top(|ui| {
             let title = RichText::new("Center").font(theme::bold(theme::of(ui.ctx()).font_size));
-            let hint = "Elements in the middle third of the HUD; their settings show in the right column";
+            let hint = tr!("Elements in the middle third of the HUD; their settings show in the right column");
             ui.label(title).on_hover_text(hint);
             const ADD: f32 = 120.0;
             let list = vec2(ui.available_width() - ADD, ui.available_height());
@@ -378,7 +378,7 @@ impl Editor {
             let hint = if locked {
                 LOCKED
             } else {
-                "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+                tr!("Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…")
             };
             let r = ui.add_enabled(!locked, egui::Button::new(tr!("Add user item")));
             if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
@@ -654,7 +654,7 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
         ui.spacing_mut().item_spacing.x = 10.0;
         ui.label(muted(ui, tr!("Preview")));
         let live = PREVIEW.get() == "live";
-        for (on, id, name) in [(!live, "demo", "Sample data"), (live, "live", "Live vehicle")] {
+        for (on, id, name) in [(!live, "demo", tr!("Sample data")), (live, "live", tr!("Live vehicle"))] {
             if ui.radio(on, name).clicked() {
                 PREVIEW.set(&id.into());
             }
@@ -681,8 +681,7 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
         );
         ui.separator();
         let mut snap = SNAP.get();
-        let hint = "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. \
-                    Hold Alt to drag freely.";
+        let hint = tr!("While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely.");
         if ui.checkbox(&mut snap, tr!("Snap")).on_hover_text(hint).changed() {
             SNAP.set(&snap);
         }

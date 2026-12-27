@@ -79,7 +79,7 @@ pub fn name(plan: &Plan, e: Element) -> String {
     match e {
         Element::Survey(id) => plan.survey_of(id).map(|v| v.name.clone()),
         Element::Runway(id) => plan.runway_of(id).map(|r| r.name.clone()),
-        Element::Home => Some("Home".into()),
+        Element::Home => Some(tr!("ground station at the home position" => "Home").into()),
         Element::Station(id) => plan.station(id).map(|p| p.name.clone()),
         Element::Overlay(id) => plan.overlay(id).map(|o| o.name.clone()),
     }
@@ -248,7 +248,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             }
             let [eye, cross] = [0.0, 28.0].map(|x| Rect::from_min_size(buttons.min + vec2(x, 0.0), vec2(28.0, ROW)));
             let show = ui.interact(eye, id.with("show"), Sense::click());
-            let what = format!("{} {label}", if hidden { "Show" } else { "Hide" });
+            let what = format!("{} {label}", if hidden { tr!("Show") } else { tr!("Hide") });
             show.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &what));
             let ink = see(if show.hovered() { t.text } else { t.text_muted });
             icons::paint(&p, Rect::from_center_size(eye.center(), vec2(16.0, 16.0)), icons::COCKPIT, ink);
@@ -269,7 +269,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             let ink = if delete.hovered() { t.text } else { t.text_muted };
             p.text(cross.center(), Align2::CENTER_CENTER, "✕", FontId::proportional(t.font_size), ink);
             let what = match e {
-                Element::Survey(_) => "Delete the survey and its waypoints (Undo brings them back)",
+                Element::Survey(_) => tr!("Delete the survey and its waypoints (Undo brings them back)"),
                 Element::Runway(_) => "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)",
                 _ => "Delete it (Undo brings it back)",
             };
@@ -296,15 +296,15 @@ fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
             }
         };
         let surveys = [
-            (Tool::Survey, "Survey polygon", "Click the map for each corner, then Finish (or Esc)"),
+            (Tool::Survey, tr!("Survey polygon"), "Click the map for each corner, then Finish (or Esc)"),
             (
                 Tool::SurveyCircle,
-                "Survey circle",
+                tr!("Survey circle"),
                 "Click its center on the map, then drag its edge or type the radius",
             ),
             (
                 Tool::SurveyLine,
-                "Survey line",
+                tr!("Survey line"),
                 "Click the map along a road, river or shore, then Finish (or Esc)",
             ),
         ];
@@ -319,8 +319,16 @@ fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
         });
         ui.separator();
         let others = [
-            (Tool::Runway, "Runway", "Click its landing threshold on the map, then its far end"),
-            (Tool::Gcs, "Ground station", "Click the map where another crew's antenna is, for Antenna LOS"),
+            (
+                Tool::Runway,
+                tr!("mission table column: the runway whose approach the waypoint is held on" => "Runway"),
+                "Click its landing threshold on the map, then its far end",
+            ),
+            (
+                Tool::Gcs,
+                tr!("Ground station"),
+                "Click the map where another crew's antenna is, for Antenna LOS",
+            ),
         ];
         tools(ui, plan, &others);
         ui.separator();

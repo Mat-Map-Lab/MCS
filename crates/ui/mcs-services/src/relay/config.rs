@@ -29,10 +29,10 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::UdpServer => "UDP server",
-            Self::UdpClient => "UDP to an address",
-            Self::TcpServer => "TCP server",
-            Self::Serial => "Serial port",
+            Self::UdpServer => tr!("UDP server"),
+            Self::UdpClient => tr!("UDP to an address"),
+            Self::TcpServer => tr!("TCP server"),
+            Self::Serial => tr!("Serial port"),
             Self::Web => "Web browser",
         }
     }
@@ -122,7 +122,7 @@ pub fn describe(tr: &RelayTransport) -> String {
         RelayTransport::TcpServer { port, local_only } => server(Kind::TcpServer, *port, *local_only),
         RelayTransport::Web { port, local_only } => server(Kind::Web, *port, *local_only),
         RelayTransport::UdpClient { host, port } => tr!("UDP to {host}:{port}", host = if host.is_empty() { "…" } else { host }, port),
-        RelayTransport::Serial { port, baud } => tr!("{port} at {baud} baud", port = if port.is_empty() { "Serial port" } else { port }, baud),
+        RelayTransport::Serial { port, baud } => tr!("{port} at {baud} baud", port = if port.is_empty() { tr!("Serial port") } else { port }, baud),
     }
 }
 
@@ -157,7 +157,7 @@ pub fn how_to_connect(tr: &RelayTransport) -> String {
             "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that \
              it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
         ),
-        RelayTransport::Serial { .. } => "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.".into(),
+        RelayTransport::Serial { .. } => tr!("Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.").into(),
     }
 }
 

@@ -489,7 +489,7 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
     bands.retain(|b| b.x.1 >= plot.left() && b.x.0 <= plot.right());
     let mut labels: Vec<(f32, String, Color32, bool, bool)> = Vec::new();
     for b in &bands {
-        let name = s.input.survey_names.get(&b.id).map_or("Survey", String::as_str);
+        let name = s.input.survey_names.get(&b.id).map_or(tr!("Survey"), String::as_str);
         let (x0, x1) = (axes.clamp(b.x.0), axes.clamp(b.x.1));
         let rect = Rect::from_min_max(pos2(x0, plot.top()), pos2(x1.max(x0 + 1.0), plot.bottom()));
         let (color, opacity) = if b.selected { (t.accent, 0.16) } else { (t.survey, 0.08) };
@@ -746,9 +746,9 @@ impl GraphPanel {
         let plot = Rect::from_min_max(all.min, pos2(all.right(), bottom.max(all.top() + 60.0)));
 
         let empty = if home_set(plan.home()).is_none() {
-            Some("Set home to draw the mission along its route.")
+            Some(tr!("Set home to draw the mission along its route."))
         } else if plan.rows().is_empty() || shown.as_ref().is_some_and(|s| s.profile.legs.is_empty()) {
-            Some("Add waypoints to the mission to draw it.")
+            Some(tr!("Add waypoints to the mission to draw it."))
         } else {
             None
         };
@@ -810,8 +810,8 @@ impl GraphPanel {
             let status = match s.profile.status {
                 _ if !s.graph.needs_ground || s.profile.legs.is_empty() => "",
                 GroundStatus::Ok => "",
-                GroundStatus::Loading => "Looking up terrain…",
-                GroundStatus::Missing => "No terrain data for part of the route (offline?)",
+                GroundStatus::Loading => tr!("Looking up terrain…"),
+                GroundStatus::Missing => tr!("No terrain data for part of the route (offline?)"),
             };
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if !status.is_empty() {
@@ -1026,7 +1026,7 @@ impl GraphPanel {
         let bars = s.graph.bars.as_deref().unwrap_or_default();
         if bars.is_empty() {
             self.let_go(plan);
-            return message(ui, rect, "No turns: the route needs a waypoint between two others.", &t);
+            return message(ui, rect, tr!("No turns: the route needs a waypoint between two others."), &t);
         }
         let r = ui.interact(rect, ui.scope_id().with("plot"), Sense::click_and_drag());
         let n = bars.len() as f64;

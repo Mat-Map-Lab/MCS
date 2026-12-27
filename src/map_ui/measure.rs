@@ -80,20 +80,23 @@ impl Measure {
             r.clicked()
         };
         if self.measuring {
-            if item("Finish measuring", "Stop measuring and keep the line on the map (or double-click / Enter)") {
+            if item(
+                tr!("Finish measuring"),
+                tr!("Stop measuring and keep the line on the map (or double-click / Enter)"),
+            ) {
                 self.finish();
             }
-            if item("Cancel measuring", "Remove the measurement (Esc)") {
+            if item(tr!("Cancel measuring"), tr!("Remove the measurement (Esc)")) {
                 self.clear();
             }
             return;
         }
         if item(
-            "Measure distance from here",
-            "Click to add points; double-click or Enter to finish, Esc to cancel",
+            tr!("Measure distance from here"),
+            tr!("Click to add points; double-click or Enter to finish, Esc to cancel"),
         ) {
             self.start(lat, lon);
-        } else if !self.points.is_empty() && item("Clear measurement", "") {
+        } else if !self.points.is_empty() && item(tr!("Clear measurement"), "") {
             self.clear();
         }
     }

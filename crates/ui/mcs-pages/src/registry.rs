@@ -13,6 +13,7 @@
 //! - `Rest`; `First` for what is better larger (maps, graphs), `Last` for what keeps its size (HUD).
 
 use egui::Color32;
+use mcs_ui::tr;
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::{Edition, edition};
@@ -127,12 +128,12 @@ impl Group {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Flight => "Flight",
+            Self::Flight => tr!("screen name: column of the add-panel menu" => "Flight"),
             Self::Mission => "Mission",
-            Self::Review => "Review",
-            Self::Vehicle => "Vehicle",
-            Self::Settings => "Settings",
-            Self::Simulate => "Simulate",
+            Self::Review => tr!("Review"),
+            Self::Vehicle => tr!("Vehicle"),
+            Self::Settings => tr!("Settings"),
+            Self::Simulate => tr!("screen name: column of the add-panel menu" => "Simulate"),
             Self::Debug => "Debug",
         }
     }

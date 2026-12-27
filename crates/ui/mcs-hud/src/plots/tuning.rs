@@ -225,7 +225,10 @@ impl Tuning {
         if ui.add(b).on_hover_text(tr!("Choose the values to graph")).clicked() {
             self.picking = !self.picking;
         }
-        let list = egui::ComboBox::from_id_salt("sets").width(72.0).height(420.0).selected_text("Sets…");
+        let list = egui::ComboBox::from_id_salt("sets")
+            .width(72.0)
+            .height(420.0)
+            .selected_text(tr!("sets of graph values" => "Sets…"));
         let r = list.show_ui(ui, |ui| {
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
             for (name, ids) in sets() {
@@ -308,7 +311,7 @@ impl Tuning {
             let text = if ids.len() >= MOST {
                 format!("{MOST} values at most: remove one first.")
             } else {
-                "Click a value to add it, again to remove it.".into()
+                tr!("Click a value to add it, again to remove it.").into()
             };
             ui.label(RichText::new(text).small().weak());
             if let Some(id) = self.picker.ui(ui, hub, sysid, ids, true, 32.0) {
@@ -331,11 +334,11 @@ impl Tuning {
             return tr!("Values at {time}", time = time_label(back));
         }
         if !hub.is_connected() {
-            return "Not connected.".into();
+            return tr!("Not connected.").into();
         }
         let missing: Vec<&str> = ids.iter().filter(|id| self.feed.get(id).is_none()).map(String::as_str).collect();
         if missing.iter().any(|id| is_pid(id)) {
-            "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK).".into()
+            tr!("ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK).").into()
         } else if missing.is_empty() {
             String::new()
         } else {

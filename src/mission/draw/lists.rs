@@ -218,7 +218,7 @@ impl Legend {
         frame.inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             if self.vehicle {
-                let hint = "The mission, geofence and rally points as read from the selected vehicle";
+                let hint = tr!("The mission, geofence and rally points as read from the selected vehicle");
                 row(ui, VEHICLE, false, tr!("On vehicle"), hint);
             }
             if self.plan {
@@ -229,8 +229,7 @@ impl Legend {
                 ui.label(egui::RichText::new(note).size(12.0).color(t.text_muted));
             }
             if let Some((text, warn)) = home.filter(|_| self.note.is_some() || self.vehicle) {
-                let hint = "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. \
-                            Use vehicle home (MISSION, the Mission panel) puts the plan's there.";
+                let hint = tr!("Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there.");
                 let color = if *warn { t.warn } else { t.text_muted };
                 let r = ui.label(egui::RichText::new(text).size(12.0).color(color));
                 if *warn {

@@ -129,9 +129,9 @@ fn terrain_note(v: &VehicleState) -> Vec<String> {
     out.push(format!("The vehicle lacks {n} terrain {blocks} and holds {loaded}{sent}."));
     // The check also wants the ground's height under the vehicle and under home.
     if n == 0 && (!v.has_position || v.home.is_none()) {
-        out.push("It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes.".into());
+        out.push(tr!("It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes.").into());
     } else if n == 0 && report.terrain_height.is_none() {
-        out.push("It has no terrain under its position yet: it will ask for it.".into());
+        out.push(tr!("It has no terrain under its position yet: it will ask for it.").into());
     }
     out
 }
@@ -268,11 +268,11 @@ pub fn ekf(ui: &mut Ui, v: Option<&VehicleState>) {
         return;
     };
     let ratios = [
-        ("Velocity", e.velocity),
-        ("Position (horiz)", e.pos_horiz),
-        ("Position (vert)", e.pos_vert),
-        ("Compass", e.compass),
-        ("Terrain alt", e.terrain),
+        (tr!("Velocity"), e.velocity),
+        (tr!("Position (horiz)"), e.pos_horiz),
+        (tr!("Position (vert)"), e.pos_vert),
+        (tr!("Compass"), e.compass),
+        (tr!("Terrain alt"), e.terrain),
     ];
     for (label, value) in ratios {
         level(ui, label, value, [0.5, 0.8, 1.2], 2);
@@ -282,7 +282,7 @@ pub fn ekf(ui: &mut Ui, v: Option<&VehicleState>) {
         return;
     }
     ui.add_space(8.0);
-    for (bit, text) in [(UNINITIALIZED, "EKF not initialized"), (GPS_GLITCHING, "GPS glitching")] {
+    for (bit, text) in [(UNINITIALIZED, tr!("EKF not initialized")), (GPS_GLITCHING, tr!("GPS glitching"))] {
         if e.flags & bit != 0 {
             ui.colored_label(on(&t, [0xff, 0x6b, 0x6b]), text);
         }

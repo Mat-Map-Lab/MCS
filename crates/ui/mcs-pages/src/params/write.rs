@@ -72,7 +72,7 @@ impl Params {
             let mut s = self.state();
             let Some(target) = s.view.target().filter(|_| s.view.editable()) else {
                 drop(s);
-                self.problem("Vehicle not connected");
+                self.problem(tr!("Vehicle not connected"));
                 return;
             };
             let now = Arc::make_mut(&mut s.view.now);
@@ -107,7 +107,7 @@ impl Params {
         let v = self.view();
         let mut warnings: Vec<_> = out_of_range(&v, &name, value).into_iter().collect();
         if v.armed() {
-            warnings.push("The vehicle is ARMED.".into());
+            warnings.push(tr!("The vehicle is ARMED.").into());
         }
         if warnings.is_empty() {
             self.send(target, name, value);
@@ -169,7 +169,7 @@ impl Params {
     /// [`Params::write_now`], awaited (`mcs_vehicle::wait`).
     pub async fn write_async(&self, name: &str, value: f64) -> Result<f64, String> {
         let v = self.view();
-        let target = v.target().filter(|_| v.editable()).ok_or("Vehicle not connected")?;
+        let target = v.target().filter(|_| v.editable()).ok_or(tr!("Vehicle not connected"))?;
         self.write_to(target, name, value).await
     }
 
@@ -231,7 +231,7 @@ impl Params {
             None
         };
         if calibration.is_some_and(|c| c != 0.0 && c != 9.0) {
-            return Err("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first".into());
+            return Err(tr!("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first").into());
         }
         let answer = hub.setup_command_async(sysid, SetupCommand::Reboot).await?;
         self.state().view.reboot = Arc::default();
@@ -324,8 +324,8 @@ impl Params {
                 let component = v.list.component.clone();
                 let read = move |p: &Params| p.refresh(of, component);
                 if me.view().armed() {
-                    let text = "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?";
-                    me.ask("Refresh Params", text, read);
+                    let text = tr!("New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?");
+                    me.ask(tr!("Refresh Params"), text, read);
                 } else {
                     read(&me);
                 }

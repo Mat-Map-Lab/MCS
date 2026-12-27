@@ -45,9 +45,9 @@ pub fn mark(ui: &mut Ui, kind: ControlType, on: bool, name: &str) {
     let t = theme::of(ui.ctx());
     let color = if on { egui::Color32::from_rgb(0x30, 0xd1, 0x58) } else { t.text_muted };
     let hint = match (kind, on) {
-        (ControlType::Button, _) => "Button",
-        (_, true) => "Switch: on",
-        _ => "Switch: off",
+        (ControlType::Button, _) => tr!("Button"),
+        (_, true) => tr!("Switch: on"),
+        _ => tr!("Switch: off"),
     };
     ui.label(RichText::new(sign(kind, on)).color(color)).on_hover_text(hint);
     ui.add(egui::Label::new(name).truncate());
@@ -84,7 +84,7 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
     for c in around.controls {
         let on = selected.is_some_and(|s| s.id == c.id);
         let mark = |ui: &mut Ui| {
-            let hint = if c.kind == ControlType::Button { "Button" } else { "Switch" };
+            let hint = if c.kind == ControlType::Button { tr!("Button") } else { tr!("Switch") };
             ui.label(RichText::new(sign(c.kind, true)).color(t.text_muted)).on_hover_text(hint);
         };
         if parts::item(ui, on, &c.name, false, mark) {
@@ -104,9 +104,9 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
         {
             new(ControlType::Button, tr!("Button"));
         }
-        let hint = "Stays on or off: actions for turning on, and for turning off";
+        let hint = tr!("Stays on or off: actions for turning on, and for turning off");
         if ui.button("+ Switch").on_hover_text(hint).clicked() {
-            new(ControlType::Switch, "Switch");
+            new(ControlType::Switch, tr!("Switch"));
         }
         if ui.selectable_label(*examples, tr!("Examples…")).clicked() {
             *examples = !*examples;
@@ -135,7 +135,7 @@ fn intro(ui: &mut Ui) -> bool {
         ),
     );
     ui.add_space(8.0);
-    widgets::primary(ui, "Start from an example…").clicked()
+    widgets::primary(ui, tr!("Start from an example…")).clicked()
 }
 
 fn edit(ui: &mut Ui, link: &Link, control: &LogicControl, around: &Around<'_>) {
@@ -167,7 +167,7 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         ui.label(RichText::new(sign(c.kind, true)).size(16.0).color(t.text_muted));
         let name = TextEdit::singleline(&mut c.name).font(theme::semibold(16.0)).desired_width(300.0);
         ui.add(name.hint_text(tr!("Name")).char_limit(40));
-        ui.label(RichText::new(if is_switch { "Switch" } else { "Button" }).color(t.text_muted));
+        ui.label(RichText::new(if is_switch { tr!("Switch") } else { tr!("Button") }).color(t.text_muted));
         push_right(ui, 90.0);
         delete = parts::delete(ui, &c.id, &format!("Delete this {kind}"));
     });
@@ -177,13 +177,16 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
     color(ui, c);
 
     let (on, none) = if is_switch {
-        ("When turned on", "Nothing yet: add an action below.")
+        (tr!("When turned on"), tr!("Nothing yet: add an action below."))
     } else {
-        ("When pressed", "Nothing yet (a logic function can still watch it): add an action below.")
+        (
+            tr!("When pressed"),
+            tr!("Nothing yet (a logic function can still watch it): add an action below."),
+        )
     };
     actions(ui, on, &mut c.actions, around, none);
     if is_switch {
-        actions(ui, "When turned off", &mut c.off_actions, around, none);
+        actions(ui, tr!("When turned off"), &mut c.off_actions, around, none);
         ui.add_space(10.0);
         mcs_pages::setup_screen::check(
             ui,
@@ -260,16 +263,16 @@ fn asks(ui: &mut Ui, c: &mut LogicControl) {
     ui.horizontal_wrapped(|ui| {
         ui.label(tr!("Ask first"));
         let modes = [
-            (PressConfirm::Double, "Click twice"),
-            (PressConfirm::Hold, "Click, then hold"),
-            (PressConfirm::Dialog, "Confirm window"),
-            (PressConfirm::None, "No confirmation"),
+            (PressConfirm::Double, tr!("Click twice")),
+            (PressConfirm::Hold, tr!("Click, then hold")),
+            (PressConfirm::Dialog, tr!("Confirm window")),
+            (PressConfirm::None, tr!("No confirmation")),
         ];
         let about = match c.confirm {
-            PressConfirm::Double => "Click, then click again within 3 s",
-            PressConfirm::Hold => "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it",
-            PressConfirm::Dialog => "A window asks: Confirm or Cancel",
-            PressConfirm::None => "Runs on the first click",
+            PressConfirm::Double => tr!("Click, then click again within 3 s"),
+            PressConfirm::Hold => tr!("Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"),
+            PressConfirm::Dialog => tr!("A window asks: Confirm or Cancel"),
+            PressConfirm::None => tr!("Runs on the first click"),
         };
         ui.scope(|ui| select(ui, "confirm", &mut c.confirm, &modes)).response.on_hover_text(about);
         // The same room for each: what follows stays.

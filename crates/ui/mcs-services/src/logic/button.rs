@@ -103,8 +103,8 @@ fn draw(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&Vehic
     };
     let question = match (is_switch, on) {
         (false, _) => format!("{}?", named(&c.name)),
-        (_, true) => "Turn off?".into(),
-        _ => "Turn on?".into(),
+        (_, true) => tr!("Turn off?").into(),
+        _ => tr!("Turn on?").into(),
     };
     let place = ui.scope_id().with(("control", &c.id));
     // Another vehicle, or a switch turned meanwhile, is another question.

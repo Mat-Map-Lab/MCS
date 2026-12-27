@@ -5,6 +5,7 @@
 use super::icons::{self, Icon};
 use crate::settings::Key;
 use crate::terrain::{MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, meters_per_world};
+use mcs_ui::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Seat {
@@ -44,8 +45,8 @@ impl Seat {
     pub fn name(self) -> &'static str {
         match self {
             Self::Orbit => "Orbit",
-            Self::Chase => "Chase",
-            Self::Cockpit => "Cockpit",
+            Self::Chase => tr!("3D map camera" => "Chase"),
+            Self::Cockpit => tr!("3D map camera" => "Cockpit"),
         }
     }
 
@@ -54,8 +55,8 @@ impl Seat {
             Self::Orbit => {
                 "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
             }
-            Self::Chase => "Chase: behind and above the vehicle",
-            Self::Cockpit => "Cockpit: from the vehicle, looking ahead",
+            Self::Chase => tr!("Chase: behind and above the vehicle"),
+            Self::Cockpit => tr!("Cockpit: from the vehicle, looking ahead"),
         }
     }
 }

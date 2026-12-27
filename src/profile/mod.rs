@@ -90,7 +90,7 @@ impl Profile {
     pub fn read(v: &Value) -> Result<Self, String> {
         let parts = v.get("parts").and_then(Value::as_array);
         let Some(parts) = parts.filter(|_| v.get("format").and_then(Value::as_str) == Some(FORMAT)) else {
-            return Err("this isn't an MCS UI profile".into());
+            return Err(tr!("this isn't an MCS UI profile").into());
         };
         let part = |v: &Value| {
             let id = v.get("id")?.as_str()?.to_string();
@@ -110,7 +110,7 @@ impl Profile {
         Ok(Self {
             format: FORMAT,
             version: VERSION,
-            name: text("name").unwrap_or("Profile").into(),
+            name: text("name").unwrap_or(tr!("Profile")).into(),
             created_at: text("createdAt").unwrap_or_default().into(),
             app: v.get("app").cloned().unwrap_or_default(),
             parts: parts.iter().filter_map(part).collect(),
@@ -405,7 +405,7 @@ pub fn defaults() -> Profile {
     Profile {
         format: FORMAT,
         version: VERSION,
-        name: "MCS defaults".into(),
+        name: tr!("MCS defaults").into(),
         created_at: String::new(),
         app: Value::Null,
         parts,

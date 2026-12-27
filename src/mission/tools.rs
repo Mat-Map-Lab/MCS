@@ -192,9 +192,9 @@ fn colors(tool: Tool, t: theme::Theme) -> Option<(Color32, Color32)> {
 
 pub fn kind_name(k: MissionKind) -> &'static str {
     match k {
-        MissionKind::Mission => "Waypoints",
-        MissionKind::Fence => "Fence",
-        MissionKind::Rally => "Rally",
+        MissionKind::Mission => tr!("Waypoints"),
+        MissionKind::Fence => tr!("plan list: the geofence" => "Fence"),
+        MissionKind::Rally => tr!("plan list: the rally points" => "Rally"),
     }
 }
 
@@ -353,14 +353,14 @@ impl MissionLayer {
             Some(Drawing::Survey(id)) => plan.survey_of(id).is_some_and(|v| {
                 let line = v.line.is_some();
                 let hint = if line {
-                    "Finish this survey line (Esc); drag its points to change it"
+                    tr!("Finish this survey line (Esc); drag its points to change it")
                 } else {
-                    "Finish this survey area (Esc); drag its corners to change it"
+                    tr!("Finish this survey area (Esc); drag its corners to change it")
                 };
                 status(ui, beside(1), survey_handles(v).len(), line, hint)
             }),
             Some(Drawing::Fence(_)) => {
-                let hint = "Finish this polygon (Esc); the next click starts a new one";
+                let hint = tr!("Finish this polygon (Esc); the next click starts a new one");
                 status(ui, beside(2), Self::corners(plan), false, hint)
             }
             None => false,
@@ -379,7 +379,7 @@ impl MissionLayer {
             if n.iter().filter(|n| **n > 0).count() >= 2 {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    let what = ["waypoints", "fence items", "rally points"];
+                    let what = ["waypoints", "fence items", tr!("plan list, in a sentence" => "rally points")];
                     for ((k, n), what) in KINDS.into_iter().zip(n).zip(what).filter(|l| l.0.1 > 0) {
                         let show = ui.button(format!("{} {n}", kind_name(k)));
                         if show.on_hover_text(format!("Show the selected {what} in the Mission panel")).clicked() {

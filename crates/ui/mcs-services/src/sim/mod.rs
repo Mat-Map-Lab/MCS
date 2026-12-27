@@ -151,10 +151,12 @@ impl Sim {
 
     fn browse(&mut self, file: File, now: &str, ctx: &egui::Context) {
         let (name, extensions): (_, &[&str]) = match file {
-            File::Program => ("SITL program", &["exe", "elf"]),
-            File::Params => ("Parameter files", &["parm", "param"]),
+            File::Program => (tr!("SITL program"), &["exe", "elf"]),
+            File::Params => (tr!("Parameter files"), &["parm", "param"]),
         };
-        let mut dialog = mcs_platform::FileDialog::new().add_filter(name, extensions).add_filter("All files", &["*"]);
+        let mut dialog = mcs_platform::FileDialog::new()
+            .add_filter(name, extensions)
+            .add_filter(tr!("All files"), &["*"]);
         if let Some(dir) = std::path::Path::new(now.trim()).parent().filter(|d| !d.as_os_str().is_empty()) {
             dialog = dialog.set_directory(dir);
         }
@@ -187,7 +189,11 @@ impl Sim {
                     // One size for Start and Restart.
                     ui.add_enabled_ui(on, |ui| ui.add_sized([96.0, 37.0], b).clicked()).inner
                 };
-                let start = if running { "Restart" } else { "Start" };
+                let start = if running {
+                    tr!("restart the simulator" => "Restart")
+                } else {
+                    tr!("start the simulator" => "Start")
+                };
                 if button(ui, !busy, start, t.accent_dim, t.accent) {
                     self.start(o);
                 }
@@ -246,7 +252,7 @@ impl Sim {
             }
             let from = match (o.home_alt, self.ground.height) {
                 (Some(_), _) => "manual".into(),
-                (None, Some(_)) => "from terrain cache".into(),
+                (None, Some(_)) => tr!("from terrain cache").into(),
                 (None, None) => tr!("no terrain data here: 0 {altUnit}", altUnit = unit),
             };
             ui.label(RichText::new(from).color(t.text_muted));
@@ -256,7 +262,7 @@ impl Sim {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.vertical(|ui| {
                 ui.set_width(72.0);
-                let hint = "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true.";
+                let hint = tr!("With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true.");
                 let r = label(ui, t, tr!("Heading (°)"), "");
                 if realflight.is_some() {
                     r.on_hover_text(hint);
@@ -323,14 +329,18 @@ impl Sim {
         let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), egui::Sense::hover());
         ui.painter().hline(line.x_range(), line.center().y, Stroke::new(1.0, t.border));
 
-        let hint = "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters.";
+        let hint = tr!(
+            "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+        );
         label(ui, t, "Custom SITL program", "(optional)").on_hover_text(hint);
         self.file(ui, &mut o.custom_binary, File::Program);
         if !o.custom_binary.trim().is_empty() {
             note(ui, t, tr!("Release is ignored; runtime files still come from the stable release."));
         }
 
-        let hint = "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model.";
+        let hint = tr!(
+            "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+        );
         label(ui, t, tr!("Parameter file"), "(optional)").on_hover_text(hint);
         self.file(ui, &mut o.params_file, File::Params);
         if !o.params_file.trim().is_empty() && !o.wipe {
@@ -341,15 +351,16 @@ impl Sim {
             );
         }
 
-        let hint = "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.";
+        let hint =
+            tr!("Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.");
         label(ui, t, "Extra arguments", "(optional)").on_hover_text(hint);
         ui.horizontal(|ui| {
-            path(ui, &mut o.extra_args, "e.g. --serial1 udpclient:127.0.0.1:14560", 85.0);
+            path(ui, &mut o.extra_args, tr!("e.g. --serial1 udpclient:127.0.0.1:14560"), 85.0);
             let mut b = egui::Button::new("RealFlight");
             if realflight.is_some() {
                 b = b.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
             }
-            let hint = "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address.";
+            let hint = tr!("Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address.");
             if ui.add_sized([76.0, 24.0], b).on_hover_text(hint).clicked() {
                 o.extra_args = with_realflight(&o.extra_args);
                 o.speedup = 1;
@@ -365,9 +376,9 @@ impl Sim {
         vehicles(ui, t, o);
 
         label(ui, t, tr!("Physics model"), "").on_hover_text(if realflight {
-            "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+            tr!("With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters.")
         } else {
-            "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+            tr!("SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters.")
         });
         let frames = || self.frames.iter().filter(|f| f.vehicle == o.vehicle);
         let frame = o.frame.or_else(|| frames().find(|f| f.default).map(|f| f.frame));
@@ -397,20 +408,27 @@ impl Sim {
             "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
         ));
         let site = o.site();
-        select(ui, "site", site.map_or("Custom", |s| s.name).into(), 282.0, |ui| {
-            for s in &SITES {
-                if ui.selectable_label(site == Some(s), s.name).clicked() {
-                    o.set_site(s);
+        select(
+            ui,
+            "site",
+            site.map_or(tr!("simulator start position: not one of the listed flying sites" => "Custom"), |s| s.name)
+                .into(),
+            282.0,
+            |ui| {
+                for s in &SITES {
+                    if ui.selectable_label(site == Some(s), s.name).clicked() {
+                        o.set_site(s);
+                    }
                 }
-            }
-        });
+            },
+        );
     }
 
     /// A file's path, with Browse… and ✕ (none).
     fn file(&mut self, ui: &mut Ui, value: &mut String, file: File) {
         let (hint, none) = match file {
-            File::Program => ("Use the downloaded simulator", "Use the downloaded simulator again"),
-            File::Params => ("The physics model's defaults only", "Use the physics model's defaults only"),
+            File::Program => (tr!("Use the downloaded simulator"), tr!("Use the downloaded simulator again")),
+            File::Params => (tr!("The physics model's defaults only"), tr!("Use the physics model's defaults only")),
         };
         ui.horizontal(|ui| {
             let set = !value.trim().is_empty();
@@ -468,7 +486,7 @@ fn position(ui: &mut Ui, at: (f64, f64)) -> Option<(f64, f64)> {
                 width: room.min(260.0),
                 at,
                 format,
-                hint: &hint("Start position"),
+                hint: &hint(tr!("Start position")),
             };
             let (r, entered) = one.ui(ui);
             new = entered;
@@ -487,9 +505,9 @@ fn position(ui: &mut Ui, at: (f64, f64)) -> Option<(f64, f64)> {
             valid,
             wheel: Some(LAT_LON_STEP),
         };
-        let (r, lat) = cell("lat", at.0, |v| v.abs() <= 90.0).show(ui, &hint("Start latitude"));
+        let (r, lat) = cell("lat", at.0, |v| v.abs() <= 90.0).show(ui, &hint(tr!("Start latitude")));
         r.context_menu(position_menu(at, entering));
-        let (r, lon) = cell("lon", at.1, |v| v.abs() <= 180.0).show(ui, &hint("Start longitude"));
+        let (r, lon) = cell("lon", at.1, |v| v.abs() <= 180.0).show(ui, &hint(tr!("Start longitude")));
         r.context_menu(position_menu(at, entering));
         if let Some(Some(lat)) = lat {
             new = Some((lat, at.1));
@@ -532,7 +550,11 @@ fn position_menu(at: (f64, f64), entering: Id) -> impl FnOnce(&mut Ui) {
 }
 
 fn format_name(f: Format) -> &'static str {
-    if f == Format::Dd { "Lat, Lon" } else { f.short() }
+    if f == Format::Dd {
+        tr!("position format: latitude, longitude" => "Lat, Lon")
+    } else {
+        f.short()
+    }
 }
 
 /// Run `work` off the UI thread and wake the UI for its result.

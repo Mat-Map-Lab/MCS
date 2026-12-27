@@ -80,7 +80,9 @@ impl MessagesPanel {
         });
         kept.set(&levels);
         if unknown {
-            let note = "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.";
+            let note = tr!(
+                "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+            );
             let margin = Margin {
                 left: 8,
                 right: 8,
@@ -262,8 +264,8 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
             r.link_tlog(Path::new(path));
         }
     }
-    let other = ui.button(if best.is_some() { "Other .tlog…" } else { "Link a .tlog…" });
-    let about = "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages";
+    let other = ui.button(if best.is_some() { tr!("Other .tlog…") } else { tr!("Link a .tlog…") });
+    let about = tr!("Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages");
     if other.on_hover_text(about).clicked() {
         r.pick_and_link();
     }
@@ -272,9 +274,9 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
         return;
     }
     let state = match r.link.found {
-        None => "Looking for this flight's .tlog…",
-        Some(_) if best.is_some() => "A .tlog recorded during this flight",
-        Some(_) => "No .tlog of this flight found",
+        None => tr!("Looking for this flight's .tlog…"),
+        Some(_) if best.is_some() => tr!("A .tlog recorded during this flight"),
+        Some(_) => tr!("No .tlog of this flight found"),
     };
     // On a line of its own when there is no room, not broken up.
     ui.add(egui::Label::new(muted(state)).extend());

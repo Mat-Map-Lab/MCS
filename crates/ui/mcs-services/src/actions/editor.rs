@@ -136,7 +136,7 @@ fn small(text: impl Into<String>) -> RichText {
 
 fn type_names(ids: &[VehicleClass]) -> String {
     if ids.is_empty() {
-        return "no vehicle type".into();
+        return tr!("no vehicle type").into();
     }
     let names = PRESET_VEHICLES.iter().filter(|v| ids.contains(&v.0)).map(|v| v.1);
     names.collect::<Vec<_>>().join(", ")
@@ -195,7 +195,7 @@ impl Editor {
             ui.label(RichText::new(tr!("Confirmations")).font(theme::bold(14.0)));
             intro(
                 ui,
-                "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations.",
+                tr!("How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."),
             );
             table(ui, Some(Place::Actions), |c| kept.has_control(&c.id));
         });
@@ -206,8 +206,8 @@ impl Editor {
         let changed = (now.cols, now.rows, &now.tiles) != (standard.cols, standard.rows, &standard.tiles);
         ui.horizontal(|ui| {
             ui.add_enabled_ui(changed && !kept.locked(), |ui| {
-                let b = Risky::new("defaultGrid", id, "Default grid").question("Replace with the default?");
-                if b.ui(ui, "Replace this preset's grid with the built-in one") {
+                let b = Risky::new("defaultGrid", id, tr!("Default grid")).question(tr!("Replace with the default?"));
+                if b.ui(ui, tr!("Replace this preset's grid with the built-in one")) {
                     let g = kept.grid_mut(id);
                     *g = Grid { locked: g.locked, ..standard };
                     self.selected = None;
@@ -267,7 +267,7 @@ impl Editor {
                 let hint = if full {
                     tr!("There can be {most} presets at most", most = MAX_PRESETS + 1)
                 } else {
-                    "A new preset, starting as a copy of this one".into()
+                    tr!("A new preset, starting as a copy of this one").into()
                 };
                 let new = ui.add_enabled(!locked && !full, egui::Button::new("+ New preset"));
                 if new.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
@@ -282,7 +282,9 @@ impl Editor {
                     tr!("Delete {name}; its vehicle types go back to {mainName}", name = kept.name(id), mainName = main)
                 };
                 let deleted = ui.add_enabled_ui(!locked && id != MAIN, |ui| {
-                    Risky::new("delete", ("preset", id), "Delete preset").question("Delete it?").ui(ui, &hint)
+                    Risky::new("delete", ("preset", id), tr!("Delete preset"))
+                        .question(tr!("Delete it?"))
+                        .ui(ui, &hint)
                 });
                 if deleted.inner {
                     kept.delete_preset(id);
@@ -332,7 +334,7 @@ impl Editor {
             let g = kept.grid_mut(id);
             let (mut cols, mut rows) = (g.cols, g.rows);
             ui.add_enabled_ui(!locked, |ui| {
-                for (name, n, most) in [("Columns", &mut cols, MAX_COLS), ("Rows", &mut rows, MAX_ROWS)] {
+                for (name, n, most) in [(tr!("Columns"), &mut cols, MAX_COLS), (tr!("Rows"), &mut rows, MAX_ROWS)] {
                     ui.label(name);
                     let list = egui::ComboBox::from_id_salt(name).selected_text(n.to_string()).width(56.0);
                     list.height(400.0).show_ui(ui, |ui| {
@@ -357,7 +359,7 @@ impl Editor {
             } else {
                 RichText::new(tr!("Lock grid"))
             };
-            let hint = "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked";
+            let hint = tr!("Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked");
             if ui.checkbox(&mut locked, text).on_hover_text(hint).changed() {
                 kept.lock(locked);
                 (self.selected, self.drag) = (None, None);
@@ -441,7 +443,7 @@ impl Editor {
             });
         });
         if dropping {
-            let text = "Drop to remove it from the grid";
+            let text = tr!("Drop to remove it from the grid");
             let at = list.response.rect.center();
             let p = ui.ctx().layer_painter(LayerId::new(Order::Foreground, Id::unique("bank drop")));
             tag(&p, at, Align2::CENTER_CENTER, text, theme::semibold(12.0), t.danger, t.bg_panel, Some(t.danger));
@@ -646,13 +648,15 @@ impl Editor {
         let t = theme::of(ui.ctx());
         let Some(tile) = self.selected.as_ref().and_then(|k| g.tiles.iter_mut().find(|t| t.key == *k)) else {
             let first = if locked {
-                "The grid is locked. Untick Lock grid to change it."
+                tr!("The grid is locked. Untick Lock grid to change it.")
             } else {
-                "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+                tr!(
+                    "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+                )
             };
-            let modes = "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell \
-                         stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in \
-                         its options.";
+            let modes = tr!(
+                "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+            );
             ui.set_max_width(STAGE_WIDTH);
             ui.label(small(first).weak());
             ui.add_space(8.0);
@@ -683,8 +687,8 @@ impl Editor {
                             ui.label(tr!("Also show"));
                             let choices = [
                                 (None, "Nothing"),
-                                (Some(Info::Mode), "The current flight mode"),
-                                (Some(Info::Mission), "The current mission item"),
+                                (Some(Info::Mode), tr!("The current flight mode")),
+                                (Some(Info::Mission), tr!("The current mission item")),
                             ];
                             let shown = choices.iter().find(|c| c.0 == tile.info).map_or("", |c| c.1);
                             egui::ComboBox::from_id_salt("info").selected_text(shown).width(170.0).show_ui(ui, |ui| {
@@ -717,8 +721,8 @@ impl Editor {
             }
             ui.label(small(cells_text(tile)).weak());
             ui.add_enabled_ui(!locked, |ui| {
-                remove = Risky::new("delete", ("tile", tile.key.clone()), "Remove tile")
-                    .question("Remove it?")
+                remove = Risky::new("delete", ("tile", tile.key.clone()), tr!("Remove tile"))
+                    .question(tr!("Remove it?"))
                     .ui(ui, "");
             });
         });
@@ -809,8 +813,8 @@ fn mode_list(ui: &mut Ui, tile: &mut GridTile) {
             let firmwares = [
                 (Firmware::ArduPlane, "Plane"),
                 (Firmware::ArduCopter, "Copter"),
-                (Firmware::ArduRover, "Rover"),
-                (Firmware::ArduSub, "Sub"),
+                (Firmware::ArduRover, tr!("kind of vehicle" => "Rover")),
+                (Firmware::ArduSub, tr!("kind of vehicle: submarine" => "Sub")),
                 (Firmware::Px4, "PX4"),
             ];
             for (fw, name) in firmwares {

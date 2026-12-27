@@ -84,11 +84,11 @@ impl MapData {
         let info = data_dir::info();
         let default = info.as_ref().map_or_else(String::new, |i| format!("{}\n", i.default_dir.display()));
         let about = format!("{default}Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS.");
-        if choice(ui, f.source == Source::MissionPlanner, "Default folder", &about) {
+        if choice(ui, f.source == Source::MissionPlanner, tr!("Default folder"), &about) {
             f.source = Source::MissionPlanner;
             self.choose(ui, &f);
         }
-        if choice(ui, f.source == Source::Custom, "Custom folder", "") {
+        if choice(ui, f.source == Source::Custom, tr!("Custom folder"), "") {
             f.source = Source::Custom;
             self.choose(ui, &f);
         }
@@ -141,7 +141,7 @@ impl MapData {
 fn terrain(ui: &mut Ui) {
     let mut s = TERRAIN.get();
     let old = s;
-    sub(ui, "Terrain heights");
+    sub(ui, tr!("Terrain heights"));
     note(
         ui,
         "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home.",
@@ -171,7 +171,7 @@ fn terrain(ui: &mut Ui) {
     let f = &mut s.fill_gaps;
     check(ui, &mut f.maps, tr!("Maps"), "The Ground readout under the mouse and the 3D view");
     check(ui, &mut f.mission, tr!("Mission checks"), "Ground heights for the mission, home altitude");
-    let vehicle = "Heights sent to the autopilot's terrain database (terrain following)";
+    let vehicle = tr!("Heights sent to the autopilot's terrain database (terrain following)");
     check(ui, &mut f.vehicle, tr!("Vehicle terrain data"), vehicle);
     check(ui, &mut f.sitl, tr!("Simulator home"), tr!("The ground height the simulator starts at"));
     if s != old {
@@ -181,11 +181,12 @@ fn terrain(ui: &mut Ui) {
 }
 
 fn memory(ui: &mut Ui) {
-    sub(ui, "Terrain memory");
+    sub(ui, tr!("Terrain memory"));
     let now = MEMORY.get();
     let name = |mb| if mb == DEFAULT_MB { tr!("{mb} MB (default)", mb) } else { format!("{mb} MB") };
-    let about = "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise \
-                 it if missions or flights cross many squares.";
+    let about = tr!(
+        "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+    );
     let control = |ui: &mut Ui| {
         ComboBox::from_id_salt("terrain-memory")
             .width(160.0)
@@ -214,7 +215,7 @@ fn long_unit(u: &units::Units) -> (&'static str, f64) {
 fn radius(ui: &mut Ui) {
     let (label, m) = long_unit(&units::of(ui.ctx()));
     let shown = |r: f64| format!("{} {label}", units::trimmed(r / m, 1));
-    sub(ui, "3D terrain radius");
+    sub(ui, tr!("3D terrain radius"));
     note(
         ui,
         &tr!(

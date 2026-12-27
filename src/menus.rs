@@ -99,7 +99,7 @@ impl App {
                 let lists = [
                     (MissionKind::Mission, "Commands"),
                     (MissionKind::Fence, "Fence"),
-                    (MissionKind::Rally, "Rally points"),
+                    (MissionKind::Rally, tr!("Rally points")),
                 ];
                 for (k, name) in lists {
                     let some = !plan.doc(k).rows().is_empty();
@@ -113,7 +113,7 @@ impl App {
                 }
                 item(ui, idle, "Mission Planner set (3 files)…", "", FileAct::Export(Save::Set));
                 ui.separator();
-                item(ui, idle, "QGroundControl plan (.plan)…", "", FileAct::Export(Save::Qgc));
+                item(ui, idle, tr!("QGroundControl plan (.plan)…"), "", FileAct::Export(Save::Qgc));
                 item(ui, idle, "Google Earth (.kml)…", "", FileAct::Export(Save::Kml));
             });
             if edition() != Edition::Planner {
@@ -145,7 +145,7 @@ impl App {
                     plan.redo();
                 }
                 ui.separator();
-                if entry(ui, !plan.doc(k).rows().is_empty(), "Select all", "Ctrl+A") {
+                if entry(ui, !plan.doc(k).rows().is_empty(), tr!("Select all"), "Ctrl+A") {
                     plan.select_all(k);
                 }
                 if entry(ui, Action::Delete.applies(plan, k), Action::Delete.name(), "Del") {

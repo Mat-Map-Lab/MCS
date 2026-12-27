@@ -21,8 +21,8 @@ fn time_format(f: TimeFormat) -> &'static str {
     match f {
         TimeFormat::Iso => "ISO 8601 (2026-12-05T03:40:00Z)",
         TimeFormat::Compact => "YYYYMMDDHHmm (202612050340)",
-        TimeFormat::UnixSeconds => "Unix seconds (1796442000)",
-        TimeFormat::UnixMs => "Unix milliseconds (1796442000000)",
+        TimeFormat::UnixSeconds => tr!("Unix seconds (1796442000)"),
+        TimeFormat::UnixMs => tr!("Unix milliseconds (1796442000000)"),
     }
 }
 
@@ -59,7 +59,7 @@ impl TileServers {
             let mut new = d.clone();
             new.name = new.name.trim().into();
             if new.name.is_empty() {
-                self.error = Some("Give the server a name.".into());
+                self.error = Some(tr!("Give the server a name.").into());
             } else {
                 new.id = servers::new_id(&new.name, &all);
                 (new.url, new.attribution) = (new.url.trim().into(), new.attribution.trim().into());
@@ -122,7 +122,7 @@ fn form(ui: &mut Ui, d: &mut Server) {
         ui.label(tr!("Name"));
         ui.add(TextEdit::singleline(&mut d.name).desired_width(220.0));
         ui.end_row();
-        let hint = "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu";
+        let hint = tr!("Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu");
         ui.label(tr!("kind of map" => "Kind")).on_hover_text(hint);
         let list = ComboBox::from_id_salt("kind").width(180.0).selected_text(d.kind.label());
         let list = list.show_ui(ui, |ui| {
@@ -136,7 +136,7 @@ fn form(ui: &mut Ui, d: &mut Server) {
         ui.vertical(|ui| {
             let hint = "https://tiles.example.org/{z}/{x}/{y}.png";
             ui.add(TextEdit::singleline(&mut d.url).hint_text(hint).desired_width(440.0));
-            CollapsingHeader::new("What the address may hold").show(ui, |ui| {
+            CollapsingHeader::new(tr!("What the address may hold")).show(ui, |ui| {
                 note(
                     ui,
                     "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An \
@@ -147,15 +147,15 @@ fn form(ui: &mut Ui, d: &mut Server) {
         });
         ui.end_row();
         ui.label(tr!("Attribution"));
-        let hint = "Shown on the map, e.g. © Example Imagery";
+        let hint = tr!("Shown on the map, e.g. © Example Imagery");
         ui.add(TextEdit::singleline(&mut d.attribution).hint_text(hint).desired_width(440.0));
         ui.end_row();
-        let hint = "The highest tile level the server has; maps enlarge it beyond";
+        let hint = tr!("The highest tile level the server has; maps enlarge it beyond");
         ui.label(tr!("Max level")).on_hover_text(hint);
         ui.horizontal(|ui| {
             ui.add(DragValue::new(&mut d.max_zoom).range(1..=22)).on_hover_text(hint);
             if d.kind.map().is_some() {
-                let hint = "A see-through layer (labels, charts) drawn over the open satellite imagery";
+                let hint = tr!("A see-through layer (labels, charts) drawn over the open satellite imagery");
                 ui.checkbox(&mut d.overlay, tr!("Over satellite")).on_hover_text(hint);
             }
         });
@@ -174,15 +174,15 @@ fn form(ui: &mut Ui, d: &mut Server) {
         });
         list.response.on_hover_text(hint);
         ui.end_row();
-        let hint = "Minutes between frames (frames fall on this step from midnight UTC)";
+        let hint = tr!("Minutes between frames (frames fall on this step from midnight UTC)");
         ui.label("Every").on_hover_text(hint);
         ui.add(DragValue::new(&mut l.step_minutes).range(1..=1440).suffix(" min")).on_hover_text(hint);
         ui.end_row();
-        let hint = "How many frames the loop shows (2 to 48)";
+        let hint = tr!("How many frames the loop shows (2 to 48)");
         ui.label("Frames").on_hover_text(hint);
         ui.add(DragValue::new(&mut l.frames).range(2..=48)).on_hover_text(hint);
         ui.end_row();
-        let hint = "How long after a frame's time the server has it: the newest frame asked for is at least this old";
+        let hint = tr!("How long after a frame's time the server has it: the newest frame asked for is at least this old");
         ui.label("Delay").on_hover_text(hint);
         ui.add(DragValue::new(&mut l.delay_minutes).range(0..=1440).suffix(" min")).on_hover_text(hint);
         ui.end_row();

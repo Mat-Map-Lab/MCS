@@ -23,17 +23,17 @@ const FIELD_OK: std::ops::RangeInclusive<f32> = 200.0..=800.0;
 
 fn text(s: MagCalStatus) -> &'static str {
     match s {
-        MagCalStatus::NotStarted => "Not started",
-        MagCalStatus::WaitingToStart => "Waiting to start",
-        MagCalStatus::RunningStepOne => "Collecting (step 1)",
-        MagCalStatus::RunningStepTwo => "Collecting (step 2)",
-        MagCalStatus::Success => "Done",
-        MagCalStatus::Failed => "Failed",
-        MagCalStatus::FailedOrientation => "Failed: orientation (COMPASS_ORIENT looks wrong)",
-        MagCalStatus::FailedRadius => "Failed: field strength far from expected here",
-        MagCalStatus::FailedOffsets => "Failed: offsets too large (interference)",
-        MagCalStatus::FailedDiagScaling => "Failed: scaling out of range",
-        MagCalStatus::FailedResidualsHigh => "Failed: fit too poor (interference, or not turned enough)",
+        MagCalStatus::NotStarted => tr!("Not started"),
+        MagCalStatus::WaitingToStart => tr!("Waiting to start"),
+        MagCalStatus::RunningStepOne => tr!("Collecting (step 1)"),
+        MagCalStatus::RunningStepTwo => tr!("Collecting (step 2)"),
+        MagCalStatus::Success => tr!("Done"),
+        MagCalStatus::Failed => tr!("compass calibration status" => "Failed"),
+        MagCalStatus::FailedOrientation => tr!("Failed: orientation (COMPASS_ORIENT looks wrong)"),
+        MagCalStatus::FailedRadius => tr!("Failed: field strength far from expected here"),
+        MagCalStatus::FailedOffsets => tr!("Failed: offsets too large (interference)"),
+        MagCalStatus::FailedDiagScaling => tr!("Failed: scaling out of range"),
+        MagCalStatus::FailedResidualsHigh => tr!("Failed: fit too poor (interference, or not turned enough)"),
     }
 }
 
@@ -85,7 +85,7 @@ impl Compass {
         if saved != self.noted {
             self.noted = saved;
             if let Some(sysid) = saved {
-                cx.params.note_reboot(sysid, "Compass calibration");
+                cx.params.note_reboot(sysid, tr!("Compass calibration"));
             }
         }
     }
@@ -97,7 +97,7 @@ impl Compass {
         let params = cx.params.clone();
         self.run.run(cx.params, sysid, command, label, move |answer| {
             if restart && answer.is_ok() {
-                params.note_reboot(sysid, "Compass calibration");
+                params.note_reboot(sysid, tr!("Compass calibration"));
             }
         });
     }
@@ -124,12 +124,12 @@ impl Compass {
                 .label(tr!("COMPASS_ENABLE field: compasses on or off" => "Compasses"))
                 .ui(ui, cx.params, cx.p)
         };
-        kit::section_with(ui, "Compasses (in priority order)", enable, |ui| {
+        kit::section_with(ui, tr!("Compasses (in priority order)"), enable, |ui| {
             if slots.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the compasses."
+                    tr!("Read the parameters to see the compasses.")
                 } else {
-                    "No compass in the parameter list."
+                    tr!("No compass in the parameter list.")
                 });
             } else {
                 egui::ScrollArea::horizontal().show(ui, |ui| table(ui, cx, &slots, &t));
@@ -152,7 +152,7 @@ impl Compass {
                 .ui(ui, cx.params, cx.p);
             Field::new("COMPASS_AUTO_ROT").label(tr!("Fix orientation")).ui(ui, cx.params, cx.p);
         };
-        kit::section_with(ui, "Onboard calibration", beside, |ui| {
+        kit::section_with(ui, tr!("Onboard calibration"), beside, |ui| {
             kit::help(
                 ui,
                 tr!(
@@ -161,27 +161,27 @@ impl Compass {
             );
             ui.horizontal_wrapped(|ui| {
                 let mut autosave = AUTOSAVE.get();
-                let hint = "Start calibrating every compass";
+                let hint = tr!("Start calibrating every compass");
                 if button(ui, "Start", Look::Primary, blocked.or((running || busy).then_some(hint)), hint) {
                     let command = SetupCommand::CompassStart {
                         autosave,
                         retry: true,
                         delay: 0,
                     };
-                    self.start(cx, command, "Start compass calibration");
+                    self.start(cx, command, tr!("Start compass calibration"));
                 }
                 let unsaved = |c: &MagCal| c.status == MagCalStatus::Success && c.report.is_some_and(|r| !r.autosaved);
                 let waits = !running && cals.iter().any(unsaved);
                 let why = if waits {
-                    busy.then_some("Save the result")
+                    busy.then_some(tr!("Save the result"))
                 } else {
-                    Some("After a successful calibration that wasn't saved by itself")
+                    Some(tr!("After a successful calibration that wasn't saved by itself"))
                 };
                 if button(ui, "Accept", Look::Primary, why, tr!("Save the result")) {
                     self.start(cx, SetupCommand::CompassAccept, "Accept");
                 }
                 if button(ui, tr!("Cancel"), Look::Plain, (!running || busy).then_some(""), "") {
-                    self.start(cx, SetupCommand::CompassCancel, "Cancel calibration");
+                    self.start(cx, SetupCommand::CompassCancel, tr!("Cancel calibration"));
                 }
                 let r = ui.checkbox(&mut autosave, tr!("Save automatically when done"));
                 if r.on_hover_text(tr!("Save a successful result without Accept")).changed() {
@@ -222,15 +222,15 @@ impl Compass {
                 });
                 ui.weak("°");
                 let fix = v.is_some_and(|v| v.gps_fix >= 3);
-                let hint = "Calibrate every compass from this heading";
+                let hint = tr!("Calibrate every compass from this heading");
                 let why = blocked
-                    .or((!fix).then_some("Needs a 3D GPS fix"))
-                    .or(to.is_none().then_some("Enter the heading, 0 to 359°"))
+                    .or((!fix).then_some(tr!("Needs a 3D GPS fix")))
+                    .or(to.is_none().then_some(tr!("Enter the heading, 0 to 359°")))
                     .or((running || busy).then_some(hint));
                 if button(ui, tr!("Calibrate from heading"), Look::Plain, why, hint)
                     && let Some(heading) = to
                 {
-                    self.start(cx, SetupCommand::CompassFromHeading { heading }, "Large vehicle calibration");
+                    self.start(cx, SetupCommand::CompassFromHeading { heading }, tr!("Large vehicle calibration"));
                 }
                 if let Some(v) = v {
                     let fix = if fix { "" } else { " · no 3D fix" };
@@ -284,8 +284,8 @@ fn row(ui: &mut Ui, cx: &Cx<'_>, slots: &[Slot], i: usize, c: &Slot, t: &Theme) 
         let can = cx.p.editable() && c.priority.is_some();
         let up = i.checked_sub(1).and_then(|i| slots.get(i));
         for (mark, other, hint) in [
-            ("▲", up, "Higher priority (reboot to apply)"),
-            ("▼", slots.get(i + 1), "Lower priority (reboot to apply)"),
+            ("▲", up, tr!("Higher priority (reboot to apply)")),
+            ("▼", slots.get(i + 1), tr!("Lower priority (reboot to apply)")),
         ] {
             let b = ui.add_enabled(can && other.is_some(), egui::Button::new(mark).min_size(vec2(22.0, 22.0)));
             if b.on_hover_text(hint).clicked()

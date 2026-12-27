@@ -10,6 +10,7 @@
 
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands as catalog;
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use super::geo::distance_m;
@@ -156,8 +157,8 @@ impl Homes {
         Some(match &self.differ {
             _ if self.of_plan => ("No vehicle home yet: heights from the mission's home".into(), true),
             HomeMatch::NoPlan => return None,
-            HomeMatch::Same => ("Home matches".into(), false),
-            HomeMatch::NoVehicle => ("No vehicle home yet".into(), true),
+            HomeMatch::Same => (tr!("Home matches").into(), false),
+            HomeMatch::NoVehicle => (tr!("No vehicle home yet").into(), true),
             HomeMatch::Off { distance, height, higher } => {
                 let how = if *higher { "higher" } else { "lower" };
                 (format!("Vehicle home {distance} away, {height} {how}"), true)

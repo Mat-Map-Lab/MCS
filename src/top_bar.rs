@@ -203,7 +203,7 @@ impl App {
     fn reset_screens_button(&mut self, ui: &mut Ui, t: Theme) {
         let reset = Confirm {
             id: Id::unique("reset-screens"),
-            label: "RESET SCREENS",
+            label: tr!("RESET SCREENS"),
             question: "CONFIRM",
             how: How::As("resetScreens"),
             fill: Color32::TRANSPARENT,
@@ -344,21 +344,21 @@ impl App {
         if !e.is_built_in() {
             let delete = Confirm {
                 id: Id::unique(("delete-screen", s)),
-                label: "Delete screen",
-                question: "Click again to delete",
+                label: tr!("Delete screen"),
+                question: tr!("Click again to delete"),
                 how: How::As("deleteScreen"),
                 fill: Color32::TRANSPARENT,
                 border: t.danger_dim,
                 size: vec2(ui.available_width(), 24.0),
             };
-            if delete.ui(ui, "Delete this screen and its layout") {
+            if delete.ui(ui, tr!("Delete this screen and its layout")) {
                 self.dock.delete_screen(s);
                 ui.close();
             }
             return;
         }
         if s.is_tiled() {
-            let hint = "Put this screen's panels back in their default places";
+            let hint = tr!("Put this screen's panels back in their default places");
             if ui.button(tr!("Reset {screenName} layout", screenName = label)).on_hover_text(hint).clicked() {
                 self.dock.reset_layout(s);
                 self.failed.clear();
@@ -381,7 +381,7 @@ impl App {
             let part = s.and_then(|s| s.components.iter().find(|c| c.sysid == id && c.autopilot));
             part.map_or_else(|| id.to_string(), |c| format!("{id}-{}", c.name))
         };
-        let shown = self.selected.map_or("No vehicle".into(), name);
+        let shown = self.selected.map_or(tr!("No vehicle").into(), name);
         ui.add_enabled_ui(self.selected.is_some(), |ui| {
             egui::ComboBox::from_id_salt("vehicle").selected_text(shown).width(140.0).show_ui(ui, |ui| {
                 for v in s.map_or(&[][..], |s| &s.vehicles) {
@@ -401,9 +401,11 @@ impl App {
             b = b.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
         }
         let hint = if on {
-            "Screens and panels are locked. Click to unlock."
+            tr!("Screens and panels are locked. Click to unlock.")
         } else {
-            "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+            tr!(
+                "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+            )
         };
         if ui.add_sized([30.0, TOOL.y], b).on_hover_text(hint).clicked() {
             self.dock.locked = !on;
@@ -437,14 +439,14 @@ impl App {
                 ui.separator();
                 let reset = Confirm {
                     id: Id::unique("reset-all-ui"),
-                    label: "Reset all UI…",
-                    question: "Click again: deletes your screens",
+                    label: tr!("Reset all UI…"),
+                    question: tr!("Click again: deletes your screens"),
                     how: How::As("resetAllUi"),
                     fill: Color32::TRANSPARENT,
                     border: t.danger_dim,
                     size: vec2(ui.available_width(), 24.0),
                 };
-                let hint = "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept.";
+                let hint = tr!("Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept.");
                 if reset.ui(ui, hint) {
                     self.dock.reset_all();
                     self.failed.clear();
@@ -457,7 +459,7 @@ impl App {
             if ui.checkbox(&mut on, "Debug bar").on_hover_text("Frame rate and map numbers at the bottom").changed() {
                 crate::DEBUG_BAR.set(&on);
             }
-            let hint = "A bug report with MCS's version and recent log, for GitHub";
+            let hint = tr!("A bug report with MCS's version and recent log, for GitHub");
             if ui.button(tr!("Report an issue…")).on_hover_text(hint).clicked() {
                 self.debug.report.open(ui.ctx());
                 ui.close();
@@ -514,12 +516,12 @@ fn remote_link(ui: &mut Ui, t: Theme) {
     use mcs_vehicle::page_link::RelayAccess;
     use mcs_vehicle::page_link::{State, state};
     let (name, color, what) = match state() {
-        State::Off | State::Connecting => ("Connecting…", t.text_muted, "To MCS on the PC"),
-        State::Open(RelayAccess::Monitor) => ("Monitor only", t.text, "This browser watches the vehicle of MCS on the PC"),
-        State::Open(RelayAccess::Control) => ("Full control", t.warn, "This browser may command the vehicle of MCS on the PC"),
+        State::Off | State::Connecting => (tr!("Connecting…"), t.text_muted, "To MCS on the PC"),
+        State::Open(RelayAccess::Monitor) => (tr!("Monitor only"), t.text, "This browser watches the vehicle of MCS on the PC"),
+        State::Open(RelayAccess::Control) => (tr!("Full control"), t.warn, "This browser may command the vehicle of MCS on the PC"),
         State::Lost => ("Connection lost", t.danger_text, "MCS on the PC doesn't answer. Trying again…"),
         State::Unpaired => ("Not paired", t.danger_text, "MCS on the PC ended this browser's session"),
-        State::Full => ("Not connected", t.danger_text, "Too many browsers are connected to MCS on the PC"),
+        State::Full => (tr!("Not connected"), t.danger_text, "Too many browsers are connected to MCS on the PC"),
     };
     if matches!(state(), State::Unpaired | State::Full) && ui.button("Connect again").clicked() {
         ui.ctx().open_url(egui::OpenUrl::same_tab("/"));
@@ -543,20 +545,20 @@ fn about_page(ui: &mut Ui, t: Theme, e: Edition) {
         r.on_hover_text(hint);
     };
     ui.spacing_mut().item_spacing.x = 10.0;
-    link(ui, "MCS site", SITE, "The MCS website");
+    link(ui, tr!("MCS site"), SITE, tr!("The MCS website"));
     let (get, hint, name, what, more) = if planner {
         (
-            "Get MCS to fly it",
+            tr!("Get MCS to fly it"),
             "Download MCS for Windows to fly the mission",
-            "Web planner",
+            tr!("Web planner"),
             "Plan, open and save missions in your browser",
             "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app.",
         )
     } else {
         (
-            "Get MCS",
-            "Download MCS for Windows to fly a real vehicle",
-            "Web demo",
+            tr!("Get MCS"),
+            tr!("Download MCS for Windows to fly a real vehicle"),
+            tr!("Web demo"),
             "Simulated plane, made-up data, not every feature",
             "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, \
              calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app.",

@@ -97,10 +97,10 @@ const SHOWS: Key<Shows> = Key::new("video.panel.v1", Shows::default);
 
 pub fn status_text(s: &State) -> &'static str {
     match s {
-        State::Connecting => "Connecting…",
+        State::Connecting => tr!("Connecting…"),
         State::Playing => "Live",
-        State::Ended { again: true, .. } => "No video: trying again",
-        State::Ended { .. } => "No video",
+        State::Ended { again: true, .. } => tr!("No video: trying again"),
+        State::Ended { .. } => tr!("No video"),
     }
 }
 
@@ -189,7 +189,7 @@ impl VideoPanel {
         egui::Frame::new().inner_margin(10.0).show(ui, |ui| {
             egui::ScrollArea::vertical()
                 .auto_shrink(false)
-                .show(ui, |ui| done = form.ui(ui, &mut kept.streams, "Watch", cancel));
+                .show(ui, |ui| done = form.ui(ui, &mut kept.streams, tr!("Watch"), cancel));
         });
         let Some(done) = done else { return };
         self.form = None;
@@ -229,7 +229,7 @@ impl VideoPanel {
                             players.retry(&s.id);
                         }
                     }
-                    if !kept.shows.on && primary(ui, "Watch").clicked() {
+                    if !kept.shows.on && primary(ui, tr!("Watch")).clicked() {
                         kept.shows.on = true;
                     }
                 });
@@ -264,7 +264,7 @@ impl VideoPanel {
                     kept.shows.on = false;
                 }
             }
-            let name = stream.as_ref().map_or("Choose a stream".into(), Stream::shown_name);
+            let name = stream.as_ref().map_or(tr!("Choose a stream").into(), Stream::shown_name);
             let r = egui::ComboBox::from_id_salt("stream")
                 .selected_text(name)
                 .width(ui.available_width())
@@ -298,7 +298,7 @@ fn file_bar(ui: &mut egui::Ui, area: Rect, players: &Players, id: &str, file: Fi
     ui.scope_builder(place, |ui| {
         ui.set_opacity(see);
         let button = egui::Button::new(if file.paused { "▶" } else { "⏸" }).min_size(Vec2::new(30.0, 24.0));
-        if ui.add(button).on_hover_text(if file.paused { "Play" } else { "Pause" }).clicked() {
+        if ui.add(button).on_hover_text(if file.paused { tr!("Play") } else { tr!("Pause") }).clicked() {
             players.pause(id, !file.paused);
         }
         let time = |s: f64| format!("{}:{:02}", s as u64 / 60, s as u64 % 60);

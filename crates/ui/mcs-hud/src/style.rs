@@ -1,6 +1,7 @@
 //! How the horizon and the angle-of-attack gauge look (src/panels/hud/horizonStyle.ts,
 //! aoaZones.ts).
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use base64::Engine;
@@ -149,7 +150,7 @@ impl Picture {
     pub fn from_file(bytes: &[u8]) -> Result<Self, String> {
         let format = image::guess_format(bytes).ok();
         let Some(format @ (ImageFormat::Png | ImageFormat::Jpeg)) = format else {
-            return Err("Please choose a .png or .jpg image".into());
+            return Err(tr!("Please choose a .png or .jpg image").into());
         };
         let png = format == ImageFormat::Png;
         let mut img = decode(bytes)?;

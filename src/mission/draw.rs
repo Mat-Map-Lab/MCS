@@ -923,7 +923,13 @@ impl PlanLayer {
                 title,
             });
         };
-        let name = |inclusion: bool| if inclusion { "Inclusion" } else { "Exclusion" };
+        let name = |inclusion: bool| {
+            if inclusion {
+                tr!("fence tool: inclusion polygon" => "Inclusion")
+            } else {
+                tr!("fence tool: exclusion polygon" => "Exclusion")
+            }
+        };
         for (n, p) in shapes.polygons.iter().enumerate() {
             for (k, (row, c)) in p.corners.iter().enumerate() {
                 let title = format!("{} polygon {}, corner {}", name(p.inclusion), n + 1, k + 1);
@@ -934,11 +940,11 @@ impl PlanLayer {
             pin(*row, *c, PinKind::Center(*inclusion), format!("{} circle (drag to move)", name(*inclusion)));
             if !now.on_vehicle && radius.is_finite() {
                 let edge = crate::mission::geo::destination(*c, 90.0, *radius);
-                pin(*row, edge, PinKind::Radius(*inclusion), "Drag to change the radius".into());
+                pin(*row, edge, PinKind::Radius(*inclusion), tr!("Drag to change the radius").into());
             }
         }
         if let Some((row, p)) = shapes.return_point {
-            pin(row, p, PinKind::Return, "Fence return point".into());
+            pin(row, p, PinKind::Return, tr!("Fence return point").into());
         }
     }
 
@@ -1030,8 +1036,8 @@ impl PlanLayer {
         for (i, p) in survey_handles(v).iter().enumerate() {
             let p = (p[0], p[1]);
             let (kind, title) = match (v.circle.is_some(), i) {
-                (true, 0) => (PinKind::SurveyCenter, "Survey center: drag to move".into()),
-                (true, _) => (PinKind::SurveyRadius, "Drag to change the radius".into()),
+                (true, 0) => (PinKind::SurveyCenter, tr!("Survey center: drag to move").into()),
+                (true, _) => (PinKind::SurveyRadius, tr!("Drag to change the radius").into()),
                 (false, _) => {
                     let what = if v.line.is_some() { "line point" } else { "corner" };
                     (

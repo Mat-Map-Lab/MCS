@@ -55,10 +55,10 @@ impl Fields {
         let t = theme::of(ui.ctx());
         egui::Frame::new().inner_margin(6.0).show(ui, |ui| {
             let width = ui.available_width();
-            search_box(ui, &mut self.filter, "Search (GPS.Alt, altitude, elevator…)", width)
+            search_box(ui, &mut self.filter, tr!("Search (GPS.Alt, altitude, elevator…)"), width)
                 .on_hover_text(tr!("Names, units and what each field is; typos and abbreviations are fine"));
         });
-        let hint = "Click: left axis · right-click: right axis";
+        let hint = tr!("Click: left axis · right-click: right axis");
         let (at, _) = ui.allocate_exact_size(vec2(ui.available_width(), 19.0), Sense::hover());
         let hint = line(ui, hint, FontId::proportional(11.0), t.text_muted, at.width() - 2.0 * PAD);
         ui.painter().galley(at.min + vec2(PAD, 0.0), hint, t.text_muted);

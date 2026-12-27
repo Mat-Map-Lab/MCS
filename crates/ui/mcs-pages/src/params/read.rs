@@ -27,7 +27,11 @@ impl Params {
     /// Refresh Params: asks first while armed.
     pub fn ask_refresh(&self) {
         if self.view().armed() {
-            self.ask("Refresh Params", "The vehicle is ARMED. Re-read all parameters anyway?", Params::refresh_picked);
+            self.ask(
+                tr!("Refresh Params"),
+                tr!("The vehicle is ARMED. Re-read all parameters anyway?"),
+                Params::refresh_picked,
+            );
         } else {
             self.refresh_picked();
         }
@@ -43,10 +47,10 @@ impl Params {
                 },
                 None,
             ),
-            None => p.problem("No vehicle connected"),
+            None => p.problem(tr!("No vehicle connected")),
         };
         if self.view().armed() {
-            self.ask("Refresh Params", "The vehicle is ARMED. Read all parameters anyway?", read);
+            self.ask(tr!("Refresh Params"), tr!("The vehicle is ARMED. Read all parameters anyway?"), read);
         } else {
             read(self);
         }
@@ -63,7 +67,7 @@ impl Params {
                 },
                 None,
             ),
-            _ => self.problem("No vehicle connected"),
+            _ => self.problem(tr!("No vehicle connected")),
         }
     }
 
@@ -110,7 +114,7 @@ impl Params {
                         has_defaults: set.has_defaults,
                         source: match set.via {
                             ParamSource::Ftp => "MAVFTP",
-                            ParamSource::List => "parameter list",
+                            ParamSource::List => tr!("parameter list"),
                             ParamSource::Log => LOG_SOURCE,
                         }
                         .into(),

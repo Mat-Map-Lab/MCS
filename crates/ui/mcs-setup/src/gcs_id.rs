@@ -40,16 +40,16 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
             ui.add_sized([60.0, 22.0], field).on_hover_text("A whole number from 1 to 255");
             let typed: Option<u8> = text.trim().parse().ok().filter(|n| *n != 0);
             let hint = if live {
-                "Send with this id from now on: the open link switches at once"
+                tr!("Send with this id from now on: the open link switches at once")
             } else {
-                "Send with this id from now on"
+                tr!("Send with this id from now on")
             };
             let mut new = None;
-            for (label, to, hint) in [("Apply", typed, hint), ("Default", Some(DEFAULT), "Back to 255")] {
+            for (label, to, hint) in [(tr!("Apply"), typed, hint), ("Default", Some(DEFAULT), "Back to 255")] {
                 let ask = Confirm {
                     id: at.with((label, to)),
                     label,
-                    question: "Change id?",
+                    question: tr!("Change id?"),
                     how: How::As("gcsSysid"),
                     fill: t.bg_raised,
                     border: t.border,

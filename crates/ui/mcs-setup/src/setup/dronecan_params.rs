@@ -153,7 +153,7 @@ fn write(host: &Host, epoch: u64, node: u8, edits: &Edits, wrote: &AtomicUsize) 
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
+    mcs_platform::FileDialog::new().add_filter(tr!("Parameter file"), &["param", "parm"])
 }
 
 fn load() -> Result<Option<Vec<(String, f64)>>, String> {
@@ -368,7 +368,7 @@ impl Params {
         };
         let mut pick = self.node;
         egui::ComboBox::from_id_salt("dronecan node")
-            .selected_text(self.node.map_or("Node…".into(), label))
+            .selected_text(self.node.map_or(tr!("Node…").into(), label))
             .width(220.0)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut pick, None, tr!("Node…"));
@@ -394,10 +394,10 @@ impl Params {
                 writeTotal = total
             ),
             None if edits > 0 => tr!("⇪ Write ({pendingCount})", pendingCount = edits),
-            None => "⇪ Write".into(),
+            None => tr!("⇪ Write").into(),
         };
-        let hint = "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash";
-        if look::sized(ui, &write, "Writing 888 / 888", Look::Primary, on && edits > 0, hint) {
+        let hint = tr!("Write the highlighted changes (ENABLE parameters last), then save them to the node's flash");
+        if look::sized(ui, &write, tr!("Writing 888 / 888"), Look::Primary, on && edits > 0, hint) {
             self.request(&ctx, now, Ask::Write);
         }
         if button(
@@ -422,7 +422,7 @@ impl Params {
             files,
             tr!("Load a .param file: its values become changes to write"),
         ) {
-            self.with_file(&ctx, node_or_0, "Load from file", || Ok(load()?.map_or(FileDone::Closed, FileDone::Load)));
+            self.with_file(&ctx, node_or_0, tr!("Load from file"), || Ok(load()?.map_or(FileDone::Closed, FileDone::Load)));
         }
         if button(
             ui,
@@ -440,7 +440,7 @@ impl Params {
             files,
             tr!("Compare with a .param file and pick values to take"),
         ) {
-            self.with_file(&ctx, node_or_0, "Compare", || Ok(load()?.map_or(FileDone::Closed, FileDone::Compare)));
+            self.with_file(&ctx, node_or_0, tr!("Compare"), || Ok(load()?.map_or(FileDone::Closed, FileDone::Compare)));
         }
         ui.separator();
         if button(
@@ -452,14 +452,14 @@ impl Params {
         ) {
             self.opcode(&ctx, now, node_or_0, true);
         }
-        let hint = "Erase the node's saved parameters: it starts with its defaults after a restart";
+        let hint = tr!("Erase the node's saved parameters: it starts with its defaults after a restart");
         let id = ("dronecan reset", node, self.epoch);
         if ask_as(
             ui,
             "canParamsReset",
             id,
-            "Reset to defaults",
-            "Erase them?",
+            tr!("Reset to defaults"),
+            tr!("Erase them?"),
             Look::Danger,
             (!on).then_some(hint),
             hint,
@@ -491,7 +491,7 @@ impl Params {
                 base.push('_');
             }
         }
-        self.with_file(ctx, node, "Save to file", move || {
+        self.with_file(ctx, node, tr!("Save to file"), move || {
             let Some(path): Option<PathBuf> = dialog().set_file_name(format!("{base}.param")).save_file() else {
                 return Ok(FileDone::Closed);
             };
@@ -536,9 +536,9 @@ impl Params {
                 ui.label(s);
             } else {
                 ui.weak(match self.node {
-                    None => "Pick a node (or double-click one on the Nodes tab).",
-                    Some(_) if now.view.connected() => "Refresh to read its parameters.",
-                    Some(_) => "Not connected.",
+                    None => tr!("Pick a node (or double-click one on the Nodes tab)."),
+                    Some(_) if now.view.connected() => tr!("Refresh to read its parameters."),
+                    Some(_) => tr!("Not connected."),
                 });
             }
         });
@@ -729,7 +729,7 @@ impl Params {
             let n = c.rows.len();
             ui.label(RichText::new(format!("Compare Params: {}", count(n, "difference"))).font(theme::bold(14.0)));
             if n == 0 {
-                look::nothing(ui, "The file matches the shown values.");
+                look::nothing(ui, tr!("The file matches the shown values."));
             } else {
                 let heads = vec![
                     head("", Column::exact(18.0)),
@@ -746,7 +746,7 @@ impl Params {
                             flip = ui.add_enabled(d.current.is_some(), egui::Checkbox::without_text(&mut on)).changed();
                         });
                         let color = if d.current.is_some() { t.text } else { t.text_muted };
-                        let current = d.current.map_or("not on node".into(), text::number);
+                        let current = d.current.map_or(tr!("not on node").into(), text::number);
                         for s in [d.name.clone(), current, text::number(d.file)] {
                             look::cell(&mut row, RichText::new(s).color(color));
                         }

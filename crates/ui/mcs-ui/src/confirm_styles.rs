@@ -1,6 +1,7 @@
 //! How each risky button asks (src/shell/confirmStyles.ts): the list of them, their defaults and
 //! what the user chose instead. Saved as the app saves `confirm.styles.v1`.
 
+use crate::tr;
 use std::collections::BTreeMap;
 
 use egui::{Context, Id};
@@ -27,19 +28,19 @@ impl Mode {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Double => "Click twice",
-            Self::Hold => "Click, then hold",
-            Self::Dialog => "Confirm window",
-            Self::None => "No confirmation",
+            Self::Double => tr!("Click twice"),
+            Self::Hold => tr!("Click, then hold"),
+            Self::Dialog => tr!("Confirm window"),
+            Self::None => tr!("No confirmation"),
         }
     }
 
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Double => "Click, then click again within 3 s",
-            Self::Hold => "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it",
-            Self::Dialog => "A window asks: Confirm or Cancel",
-            Self::None => "Runs on the first click",
+            Self::Double => tr!("Click, then click again within 3 s"),
+            Self::Hold => tr!("Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"),
+            Self::Dialog => tr!("A window asks: Confirm or Cancel"),
+            Self::None => tr!("Runs on the first click"),
         }
     }
 
@@ -102,14 +103,14 @@ pub enum Place {
 impl Place {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Actions => "Actions tab",
-            Self::Map => "Flight map",
-            Self::Planning => "Planning",
-            Self::Setup => "Vehicle setup",
-            Self::Connection => "Connection",
-            Self::Screens => "Screens and settings",
-            Self::Editing => "Editing",
-            Self::Files => "Vehicle files",
+            Self::Actions => tr!("Actions tab"),
+            Self::Map => tr!("Flight map"),
+            Self::Planning => tr!("Planning"),
+            Self::Setup => tr!("Vehicle setup"),
+            Self::Connection => tr!("Connection"),
+            Self::Screens => tr!("Screens and settings"),
+            Self::Editing => tr!("Editing"),
+            Self::Files => tr!("Vehicle files"),
         }
     }
 }

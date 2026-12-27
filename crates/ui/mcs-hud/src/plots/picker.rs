@@ -51,7 +51,7 @@ pub fn all() -> &'static [Source] {
         let readouts = READOUTS.iter().map(|d| Source {
             id: d.id,
             label: d.label,
-            group: "Main readouts",
+            group: tr!("Main readouts"),
             quantity: d.quantity,
             fixed: d.unit.unwrap_or(""),
             decimals: d.decimals.into(),
@@ -121,9 +121,9 @@ impl Picker {
             rows.push(Row::Known(s));
         }
         let mut named = sysid.map(|id| hub.named_values(id)).unwrap_or_default();
-        named.retain(|n| matches("Named values", n));
+        named.retain(|n| matches(tr!("Named values"), n));
         if !named.is_empty() {
-            rows.push(Row::Group("Named values"));
+            rows.push(Row::Group(tr!("Named values")));
             rows.extend(named.into_iter().map(Row::Named));
         }
         const ROW: f32 = 22.0;
@@ -168,7 +168,7 @@ impl Picker {
             });
         ui.horizontal(|ui| {
             let edit = egui::TextEdit::singleline(&mut self.name).hint_text(tr!("Named value…")).char_limit(10);
-            let hint = "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above";
+            let hint = tr!("A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above");
             let r = ui.add(edit.desired_width(ui.available_width() - 60.0)).on_hover_text(hint);
             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let name = self.name.trim();

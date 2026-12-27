@@ -174,7 +174,7 @@ impl Report {
             ui.horizontal(|ui| {
                 if ui.button(tr!("Copy report")).clicked() {
                     ui.ctx().copy_text(text);
-                    self.note = "Report copied.";
+                    self.note = tr!("Report copied.");
                 }
                 let ready = !self.summary.trim().is_empty();
                 let open = ui.add_enabled(ready, Button::new(tr!("Open on GitHub")));

@@ -122,11 +122,11 @@ impl StepTools {
             super::tree::separator(ui);
             let on = EQUIDISTANT.get();
             let hint = if on {
-                "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+                tr!("On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)")
             } else {
-                "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+                tr!("Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it")
             };
-            if toggle(ui, &t, "Equidistant", on, 96.0).on_hover_text(hint).clicked() {
+            if toggle(ui, &t, tr!("Equidistant"), on, 96.0).on_hover_text(hint).clicked() {
                 EQUIDISTANT.set(&!on);
             }
             return;
@@ -349,9 +349,9 @@ impl Row<'_> {
         let (r, new) = b.step(Some(step), self.range(what)).settle(SETTLE).nudge(nudge).ui(ui);
         if bad {
             r.on_hover_text(if what == "TRIM" {
-                "Trim must be between Min and Max"
+                tr!("Trim must be between Min and Max")
             } else {
-                "Min must be below Max"
+                tr!("Min must be below Max")
             });
         }
         if let Some(v) = new {

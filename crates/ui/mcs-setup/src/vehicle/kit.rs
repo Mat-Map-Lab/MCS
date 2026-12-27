@@ -79,7 +79,7 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
             (tr!("Reading parameters… {progress}", progress), t.text_muted)
         } else if p.list.params.is_empty() {
             let text = if p.connected() {
-                "No parameters read yet: Refresh Params.".into()
+                tr!("No parameters read yet: Refresh Params.").into()
             } else {
                 tr!("Connect a vehicle to see its {what}.", what)
             };
@@ -92,7 +92,7 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
                     (format!("{text} ({source}): shown only, not written. Refresh Params reads them."), t.warn)
                 }
                 Writes::Else(note) => (note.into(), t.text_muted),
-                Writes::AtOnce => ("Changes are written to the vehicle straight away.".into(), t.text_muted),
+                Writes::AtOnce => (tr!("Changes are written to the vehicle straight away.").into(), t.text_muted),
             }
         };
         ui.colored_label(color, text);
@@ -526,15 +526,15 @@ impl Runner {
         let hint = if watches {
             mcs_pages::WATCHES
         } else if armed {
-            "Disarm first: the autopilot refuses to reboot while armed"
+            tr!("Disarm first: the autopilot refuses to reboot while armed")
         } else {
-            "Restart the autopilot (the link drops for a few seconds)"
+            tr!("Restart the autopilot (the link drops for a few seconds)")
         };
         ui.add_enabled_ui(v.is_some() && !armed && !watches && !self.is_busy(), |ui| {
             let ask = Confirm {
                 id: ui.scope_id().with(("reboot", v.map(|v| v.sysid))),
-                label: "⟳ Reboot autopilot",
-                question: "Reboot now?",
+                label: tr!("⟳ Reboot autopilot"),
+                question: tr!("Reboot now?"),
                 how: How::As("reboot"),
                 fill: t.danger_dim,
                 border: t.danger,
@@ -609,9 +609,9 @@ pub fn messages(ui: &mut Ui, cx: &Cx<'_>, since: Instant) {
 /// Why a calibration can't start now.
 pub fn blocked(cx: &Cx<'_>) -> Option<&'static str> {
     match cx.vehicle {
-        None => Some("Connect a vehicle first"),
-        Some(v) if !v.connected => Some("The vehicle isn't connected (no heartbeat)"),
-        Some(v) if v.armed => Some("Disarm first: the autopilot calibrates only while disarmed"),
+        None => Some(tr!("Connect a vehicle first")),
+        Some(v) if !v.connected => Some(tr!("The vehicle isn't connected (no heartbeat)")),
+        Some(v) if v.armed => Some(tr!("Disarm first: the autopilot calibrates only while disarmed")),
         _ => None,
     }
 }

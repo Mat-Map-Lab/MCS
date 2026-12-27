@@ -37,7 +37,7 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     ui.horizontal(|ui| {
         check(ui, &mut d.show, tr!("Display on Flight Map"), "Show ADS-B aircraft on every Flight Map");
         let changed = d != Display::default();
-        let hint = "Every choice on this page back to its default";
+        let hint = tr!("Every choice on this page back to its default");
         if ui.add_enabled(changed, egui::Button::new(tr!("All to defaults"))).on_hover_text(hint).clicked() {
             d = Display::default();
         }
@@ -51,7 +51,7 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     );
     let shown = if d.show { adsb::filter(&heard, cx.vehicle, &d).len() } else { 0 };
     let now = match heard.len() {
-        0 => "No aircraft heard now.".into(),
+        0 => tr!("No aircraft heard now.").into(),
         n => format!("{n} aircraft heard now, {shown} shown with these choices."),
     };
     ui.label(RichText::new(now).font(theme::bold(12.0)));
@@ -147,13 +147,13 @@ fn icons(ui: &mut Ui, d: &mut Display) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         let all = [
-            (C::Large, "Airliner", colors[0]),
+            (C::Large, tr!("Airliner"), colors[0]),
             (C::Light, "Light", colors[0]),
-            (C::Rotorcraft, "Helicopter", colors[0]),
-            (C::Glider, "Glider", colors[0]),
-            (C::LighterThanAir, "Balloon", colors[0]),
-            (C::Uav, "Drone", colors[0]),
-            (C::Light, "Alert", colors[1]),
+            (C::Rotorcraft, tr!("Helicopter"), colors[0]),
+            (C::Glider, tr!("Glider"), colors[0]),
+            (C::LighterThanAir, tr!("Balloon"), colors[0]),
+            (C::Uav, tr!("Drone"), colors[0]),
+            (C::Light, tr!("Alert"), colors[1]),
         ];
         let muted = theme::of(ui.ctx()).text_muted;
         for (category, name, color) in all {
@@ -182,7 +182,7 @@ fn alerts(ui: &mut Ui, d: &mut Display) {
     row(ui, tr!("and within ±"), |ui| {
         let r = Input::new(Quantity::Alt).decimals(0).range(0.0, 1e5);
         r.ui(ui, "alert height", &mut d.alert_height);
-        unit(ui, Quantity::Alt, "of its altitude");
+        unit(ui, Quantity::Alt, tr!("of its altitude"));
     });
 }
 
@@ -206,7 +206,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
             field.ui_or_empty(ui, "range", &mut d.max_range);
             d.max_range = d.max_range.filter(|m| *m > 0.0);
         });
-        unit(ui, Quantity::Dist, "of the vehicle");
+        unit(ui, Quantity::Dist, tr!("of the vehicle"));
     });
     ui.add_space(4.0);
     row(ui, tr!("Altitude"), |ui| {
@@ -220,7 +220,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
             alt().range(-1000.0, 1e5).ui(ui, "from", &mut d.alt_min);
             ui.label("and");
             alt().range(-1000.0, 1e5).ui(ui, "to", &mut d.alt_max);
-            unit(ui, Quantity::Alt, "above sea level");
+            unit(ui, Quantity::Alt, tr!("above sea level"));
             if d.alt_min > d.alt_max {
                 warn(ui, tr!("the lower one is higher: nothing is shown"));
             }
@@ -228,7 +228,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
         AltFilter::Relative => row(ui, "", |ui| {
             ui.label("±");
             alt().range(0.0, 1e5).ui(ui, "relative", &mut d.alt_rel);
-            unit(ui, Quantity::Alt, "of the selected vehicle's altitude");
+            unit(ui, Quantity::Alt, tr!("of the selected vehicle's altitude"));
         }),
     }
     note(ui, tr!("Aircraft that don't report an altitude are always shown."));

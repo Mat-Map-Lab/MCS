@@ -64,21 +64,21 @@ fn kind(c: AdsbCategory) -> (&'static str, &'static str) {
     match c {
         C::Unknown => ("unknown", "Unknown"),
         C::Light => ("light", "Light"),
-        C::Small => ("light", "Small"),
-        C::Large => ("airliner", "Large"),
-        C::HighVortexLarge => ("airliner", "High vortex large"),
-        C::Heavy => ("airliner", "Heavy"),
-        C::HighlyManeuverable => ("light", "Highly maneuverable"),
-        C::Rotorcraft => ("rotorcraft", "Helicopter"),
-        C::Glider => ("glider", "Glider"),
-        C::LighterThanAir => ("balloon", "Balloon / airship"),
-        C::Parachute => ("glider", "Parachute"),
-        C::UltraLight => ("glider", "Ultralight"),
-        C::Uav => ("uav", "Drone (UAV)"),
-        C::Space => ("ground", "Space vehicle"),
-        C::EmergencySurface => ("ground", "Emergency vehicle (ground)"),
-        C::ServiceSurface => ("ground", "Service vehicle (ground)"),
-        C::PointObstacle => ("ground", "Obstacle"),
+        C::Small => ("light", tr!("ADS-B aircraft type" => "Small")),
+        C::Large => ("airliner", tr!("ADS-B aircraft type" => "Large")),
+        C::HighVortexLarge => ("airliner", tr!("ADS-B aircraft type" => "High vortex large")),
+        C::Heavy => ("airliner", tr!("ADS-B aircraft type" => "Heavy")),
+        C::HighlyManeuverable => ("light", tr!("ADS-B aircraft type" => "Highly maneuverable")),
+        C::Rotorcraft => ("rotorcraft", tr!("Helicopter")),
+        C::Glider => ("glider", tr!("Glider")),
+        C::LighterThanAir => ("balloon", tr!("ADS-B aircraft type" => "Balloon / airship")),
+        C::Parachute => ("glider", tr!("ADS-B aircraft type" => "Parachute")),
+        C::UltraLight => ("glider", tr!("ADS-B aircraft type" => "Ultralight")),
+        C::Uav => ("uav", tr!("ADS-B aircraft type" => "Drone (UAV)")),
+        C::Space => ("ground", tr!("ADS-B aircraft type" => "Space vehicle")),
+        C::EmergencySurface => ("ground", tr!("ADS-B aircraft type" => "Emergency vehicle (ground)")),
+        C::ServiceSurface => ("ground", tr!("ADS-B aircraft type" => "Service vehicle (ground)")),
+        C::PointObstacle => ("ground", tr!("ADS-B aircraft type" => "Obstacle")),
     }
 }
 
@@ -178,7 +178,7 @@ impl Display {
 fn emergency(squawk: Option<u16>) -> Option<&'static str> {
     match squawk? {
         7500 => Some("hijack"),
-        7600 => Some("radio failure"),
+        7600 => Some(tr!("ADS-B emergency squawk 7600" => "radio failure")),
         7700 => Some("emergency"),
         _ => None,
     }
@@ -288,7 +288,7 @@ fn details(s: &Shown<'_>, u: &Units) -> String {
         rows.push(format!("Last heard: {:.0} s ago", a.age));
     }
     if a.simulated {
-        rows.push("Simulated".into());
+        rows.push(tr!("ADS-B: a simulated aircraft" => "Simulated").into());
     }
     rows.join("\n")
 }

@@ -92,7 +92,7 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
         }
         ui.end_row();
         ui.weak(tr!("Color"));
-        ui.scope(|ui| color_cell(ui, &mut new.color, "Line color"));
+        ui.scope(|ui| color_cell(ui, &mut new.color, tr!("Line color")));
         ui.end_row();
         ui.weak(tr!("Contents"));
         ui.label(describe(&o.shapes));

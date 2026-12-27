@@ -49,11 +49,11 @@ struct Layout {
 
 fn level_name(l: Level) -> &'static str {
     match l {
-        Level::Error => "Error",
-        Level::Warn => "Warning",
-        Level::Info => "Info",
-        Level::Debug => "Debug",
-        Level::Trace => "Trace",
+        Level::Error => tr!("log level" => "Error"),
+        Level::Warn => tr!("log level" => "Warning"),
+        Level::Info => tr!("log level" => "Info"),
+        Level::Debug => tr!("log level" => "Debug"),
+        Level::Trace => tr!("log level" => "Trace"),
     }
 }
 
@@ -88,7 +88,7 @@ impl LogPanel {
         self.filter(kept.get());
         if self.shown.is_empty() {
             let none = self.lines.is_empty();
-            empty(ui, t, if none { "Nothing logged yet." } else { "No lines match." });
+            empty(ui, t, if none { tr!("Nothing logged yet.") } else { tr!("No lines match.") });
         } else {
             let mono = Mono::of(ui.ctx());
             let (shown, layout) = (&self.shown, &mut self.layout);
@@ -238,7 +238,7 @@ fn show_file(file: &Path, ctx: &egui::Context) -> Receiver<String> {
     let show = move || {
         if let Err(e) = crate::platform::reveal(&file) {
             log::warn!("the log's folder didn't open: {e}");
-            let _ = tx.send("Could not open the folder".into());
+            let _ = tx.send(tr!("Could not open the folder").into());
             ctx.request_repaint();
         }
     };

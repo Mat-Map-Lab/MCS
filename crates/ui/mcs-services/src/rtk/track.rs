@@ -2,6 +2,7 @@
 //! telemetry, the base's from its survey-in, as meters east / north of their own average, so the
 //! scatter shows how much the position wanders.
 
+use mcs_ui::tr;
 use std::sync::LazyLock;
 use std::time::Instant;
 
@@ -44,15 +45,15 @@ pub enum FixClass {
 
 pub fn fix_class(fix: u8) -> (FixClass, &'static str) {
     match fix {
-        6 => (FixClass::Rtk, "RTK Fixed"),
-        5 => (FixClass::Float, "RTK Float"),
+        6 => (FixClass::Rtk, tr!("GPS fix type" => "RTK Fixed")),
+        5 => (FixClass::Float, tr!("GPS fix type" => "RTK Float")),
         4 => (FixClass::Dgps, "DGPS"),
         8 => (FixClass::Dgps, "PPP"),
-        7 => (FixClass::ThreeD, "Static"),
+        7 => (FixClass::ThreeD, tr!("GPS fix type" => "Static")),
         3 => (FixClass::ThreeD, "3D"),
         2 => (FixClass::ThreeD, "2D"),
-        0 => (FixClass::None, "No GPS"),
-        _ => (FixClass::None, "No fix"),
+        0 => (FixClass::None, tr!("GPS fix type" => "No GPS")),
+        _ => (FixClass::None, tr!("GPS fix type" => "No fix")),
     }
 }
 

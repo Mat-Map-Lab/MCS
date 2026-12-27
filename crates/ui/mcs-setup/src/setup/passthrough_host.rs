@@ -9,6 +9,7 @@
 //! meanwhile. [`Host::start`], [`Host::finish`], [`Host::forget`] and [`ports`] block: call them on
 //! threads.
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -223,7 +224,7 @@ impl Host {
     pub fn start(&self, hub: &Hub, options: &PassthroughOptions) -> Result<(), String> {
         self.step(&[Phase::Idle], Phase::Starting)?;
         self.now().reboot = None;
-        let done = guarded("Starting", || self.hand_over(hub, options));
+        let done = guarded(tr!("plugin run status" => "Starting"), || self.hand_over(hub, options));
         self.now().ready_at = done.is_ok().then(Instant::now);
         self.settle(if done.is_ok() { Phase::Ready } else { Phase::Leftover }, None);
         done

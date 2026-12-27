@@ -6,6 +6,7 @@
 //! and, after Disconnect, opens it again once the autopilot is back on MAVLink
 //! (CAN_SLCAN_TIMOUT = 2 s).
 
+use mcs_ui::tr;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -42,11 +43,11 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Slcan => "SLCAN (serial)",
+            Self::Slcan => tr!("SLCAN (serial)"),
             Self::MavCan1 => "MAVLink CAN1",
             Self::MavCan2 => "MAVLink CAN2",
-            Self::Mcast1 => "Multicast CAN1 (SITL)",
-            Self::Mcast2 => "Multicast CAN2 (SITL)",
+            Self::Mcast1 => tr!("Multicast CAN1 (SITL)"),
+            Self::Mcast2 => tr!("Multicast CAN2 (SITL)"),
         }
     }
 
@@ -249,7 +250,7 @@ impl Host {
         if !p.eq_ignore_ascii_case(port) {
             return Err(format!("MCS is connected to the autopilot on {p}, not {port}"));
         }
-        let (baud, sysid) = (*baud, sysid.ok_or("no vehicle connected")?);
+        let (baud, sysid) = (*baud, sysid.ok_or(tr!("no vehicle connected"))?);
         // The port stops speaking MAVLink: the Hub first stops what sends on it, and nothing
         // starts until the link is closed.
         hub.take_over_link(|hub| iface::autopilot_to_slcan(hub, sysid, bus))?;

@@ -60,9 +60,9 @@ impl PidGraph {
         let loops = pid_loops::of(p);
         if loops.is_empty() {
             let text = if p.list.params.is_empty() {
-                "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+                tr!("Read the parameters (VEHICLE > Tuning) to graph a PID loop.")
             } else {
-                "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+                tr!("This vehicle lists no PID loops to stream (GCS_PID_MASK).")
             };
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
@@ -121,7 +121,7 @@ impl PidGraph {
         let (top, bottom) = rest.split_top_bottom_at_y(rest.center().y);
         let (unit, factor) = now.unit.unwrap_or_default();
         let factor = if now.unit.is_some() { factor } else { 1.0 };
-        let names = ["Desired", "Achieved", "P", "I", "D", "FF"];
+        let names = [tr!("PID graph line" => "Desired"), tr!("PID graph line" => "Achieved"), "P", "I", "D", "FF"];
         for (rect, lines, unit, factor) in [(top, 0..2, unit, factor), (bottom, 2..6, "", 1.0)] {
             ui.scope_builder(UiBuilder::new().max_rect(rect).id_salt(lines.start), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -164,7 +164,7 @@ impl PidGraph {
         }
         let none = l.sources().iter().take(2).all(|id| self.feed.get(id).is_none());
         if !hub.is_connected() {
-            "Not connected.".into()
+            tr!("Not connected.").into()
         } else if none && !pid_loops::is_streamed(p, l) {
             tr!("Tick {name} under Stream to have the vehicle send it.", name = l.label)
         } else if none {
@@ -172,7 +172,7 @@ impl PidGraph {
         } else if let Some((unit, _)) = l.unit {
             tr!("Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).", unit)
         } else {
-            "Values as the vehicle sends them (PID_TUNING).".into()
+            tr!("Values as the vehicle sends them (PID_TUNING).").into()
         }
     }
 }
@@ -187,12 +187,14 @@ fn toggles(ui: &mut Ui, sections: &[Section]) {
         }
     };
     if grids().any(|g| g.columns.iter().any(|c| c.more)) {
-        let hint = "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids";
-        toggle(ui, MORE_TERMS, "More PID terms", hint);
+        let hint = tr!("Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids");
+        toggle(ui, MORE_TERMS, tr!("More PID terms"), hint);
     }
     if grids().any(|g| g.linked) {
-        let hint = "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical.";
-        toggle(ui, TOGETHER, "Roll and pitch together", hint);
+        let hint = tr!(
+            "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+        );
+        toggle(ui, TOGETHER, tr!("Roll and pitch together"), hint);
     }
 }
 
@@ -353,7 +355,9 @@ impl TuningPage {
         );
         let at = rect.left_center() + vec2(12.0, 0.0);
         ui.painter().text(at, egui::Align2::LEFT_CENTER, text, theme::semibold(t.font_size), t.text);
-        if r.on_hover_text(if open { "Hide the live graph" } else { "Show the live graph" }).clicked() {
+        if r.on_hover_text(if open { tr!("Hide the live graph") } else { tr!("Show the live graph") })
+            .clicked()
+        {
             GRAPH_OPEN.set(&!open);
         }
         if open {
@@ -381,7 +385,11 @@ impl TuningPage {
                 let caret = if open { "▾" } else { "▸" };
                 let title = RichText::new(format!("{caret} {}", s.title)).font(theme::bold(13.0));
                 let r = ui.add(egui::Label::new(title).selectable(false).sense(Sense::click()));
-                let hint = if open { "Fold this section to its title" } else { "Open this section" };
+                let hint = if open {
+                    tr!("Fold this section to its title")
+                } else {
+                    tr!("Open this section")
+                };
                 fold = r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(hint).clicked();
                 on_graph(ui, graphed);
                 guide(ui, s);
@@ -440,7 +448,7 @@ impl Body for TuningPage {
             if all.is_empty() {
                 return;
             }
-            let hint = "Fold every section to its title: open the ones you are tuning";
+            let hint = tr!("Fold every section to its title: open the ones you are tuning");
             if ui.button(tr!("Collapse all")).on_hover_text(hint).clicked() {
                 folded = all.iter().map(|s| s.id.clone()).collect();
             }
@@ -457,9 +465,9 @@ impl Body for TuningPage {
             self.runner.banner(ui, cx);
             if all.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the tuning."
+                    tr!("Read the parameters to see the tuning.")
                 } else {
-                    "No tuning parameters in this vehicle's list."
+                    tr!("No tuning parameters in this vehicle's list.")
                 });
                 return;
             }
@@ -501,7 +509,7 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         ui.horizontal_wrapped(|ui| {
             let title = |s: &Section| if on(s) { format!("{} ●", s.title) } else { s.title.clone() };
             ui.add_enabled_ui(now.is_some(), |ui| {
-                let text = now.map_or("No tuning sections".into(), title);
+                let text = now.map_or(tr!("No tuning sections").into(), title);
                 let list = egui::ComboBox::from_id_salt("section").width(220.0).height(400.0).selected_text(text);
                 list.show_ui(ui, |ui| {
                     for s in &all {
@@ -523,9 +531,9 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         }
         let Some(s) = now else {
             ui.weak(if p.list.params.is_empty() {
-                "Read the parameters (VEHICLE > Tuning) to see the tuning."
+                tr!("Read the parameters (VEHICLE > Tuning) to see the tuning.")
             } else {
-                "No tuning parameters in this vehicle's list."
+                tr!("No tuning parameters in this vehicle's list.")
             });
             return;
         };

@@ -2,6 +2,7 @@
 //! it, one of the readouts, one of the extra sources (`mcs_vehicle::sources`: hundreds, so the hub
 //! sends only the ones in use) or a value the vehicle sends by name. Their place is in the layout.
 
+use mcs_ui::tr;
 use std::collections::HashSet;
 
 use egui::{Align, Color32, Context, Id};
@@ -151,7 +152,7 @@ impl UserItem {
         let s = picker::find(&self.source);
         let made_up = || {
             if s.is_some_and(|s| s.text) {
-                ReadoutValue::Text("Text".into())
+                ReadoutValue::Text(tr!("Text").into())
             } else {
                 ReadoutValue::Number(12.3)
             }
@@ -201,7 +202,7 @@ impl UserItem {
         if !text.is_empty() {
             text
         } else if self.source.is_empty() {
-            "New item".into()
+            tr!("New item").into()
         } else {
             picker::label(&self.source).into()
         }

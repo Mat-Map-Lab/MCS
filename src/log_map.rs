@@ -92,7 +92,9 @@ impl LogLayers {
     }
 
     pub fn tools(&mut self, ui: &mut Ui) {
-        let hint = "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down.";
+        let hint = tr!(
+            "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+        );
         if self.open && tool(ui, icons::BOOKMARK, "Bookmark", self.marking, hint) {
             self.marking = !self.marking;
         }
@@ -128,16 +130,16 @@ impl LogLayers {
         let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog)";
         let mission = own(ui, MISSION, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint);
         ui.add_enabled_ui(mission, |ui| {
-            own(ui, "waypoints", "Waypoints", None, "Numbered markers at the mission's waypoints");
+            own(ui, "waypoints", tr!("Waypoints"), None, tr!("Numbered markers at the mission's waypoints"));
             let (label, how) = if self.reached {
-                ("Waypoints reached", "reached")
+                (tr!("Waypoints reached"), "reached")
             } else {
-                ("Waypoints started", "started")
+                (tr!("Waypoints started"), "started")
             };
             let hint = format!("A numbered flag where the vehicle was as it {how} each mission item");
             own(ui, "events", label, Some(t.accent), &hint);
             let hint = "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why.";
-            own(ui, "groundCheck", "Terrain warnings", None, hint);
+            own(ui, "groundCheck", tr!("Terrain warnings"), None, hint);
         });
         let hint = "A dot where the vehicle was at each message; point at one to read it";
         let messages = own(ui, MESSAGES, "Messages", None, hint);
@@ -146,9 +148,15 @@ impl LogLayers {
                 own(ui, id, label, Some(level_color(&t, level)), "Whether the messages of this level have a dot");
             }
         });
-        let hint = "A numbered mark where the vehicle was at each of the log's bookmarks";
-        own(ui, "bookmarks", "Bookmarks", Some(t.warn), hint);
-        own(ui, "kml", "Overlays", None, "The overlay files loaded on the MISSION screen (Overlay)");
+        let hint = tr!("A numbered mark where the vehicle was at each of the log's bookmarks");
+        own(ui, "bookmarks", tr!("Bookmarks"), Some(t.warn), hint);
+        own(
+            ui,
+            "kml",
+            tr!("Overlays"),
+            None,
+            tr!("The overlay files loaded on the MISSION screen (Overlay)"),
+        );
     }
 }
 
@@ -483,8 +491,8 @@ impl LogMap {
         });
         self.which_pass(ui, r);
         let status = match r.summary() {
-            None => "No log open: LOG in the top bar opens one",
-            Some(s) if s.paths.is_empty() => "No positions in this log",
+            None => tr!("No log open: LOG in the top bar opens one"),
+            Some(s) if s.paths.is_empty() => tr!("No positions in this log"),
             _ => return,
         };
         let text = ui.painter().layout_no_wrap(status.into(), FontId::proportional(t.font_size), t.text);

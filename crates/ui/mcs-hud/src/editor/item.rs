@@ -51,7 +51,7 @@ impl ItemEditor {
         let label = if item.source.is_empty() { NONE } else { picker::label(&item.source) }.to_string();
         let wide = COLUMN - NAME - 36.0;
         row(ui, tr!("Text"), |ui| {
-            let hint = if item.source.is_empty() { "Your text" } else { &label };
+            let hint = if item.source.is_empty() { tr!("Your text") } else { &label };
             let edit = TextEdit::singleline(&mut item.text).char_limit(MAX_TEXT).hint_text(hint).desired_width(wide);
             ui.add(edit)
                 .on_hover_text(tr!("What the item says. The value goes after it, or where you write {mark}", mark = MARK));
@@ -88,7 +88,7 @@ impl ItemEditor {
         let words = picker::find(&item.source).is_some_and(|s| s.text);
         row(ui, tr!("Decimals"), |ui| {
             ui.add_enabled_ui(!item.source.is_empty() && !words, |ui| {
-                let name = |n: Option<usize>| n.map_or("Automatic".into(), |n| n.to_string());
+                let name = |n: Option<usize>| n.map_or(tr!("number of decimals" => "Automatic").into(), |n| n.to_string());
                 ComboBox::from_id_salt("decimals")
                     .selected_text(name(item.decimals))
                     .width(100.0)
@@ -100,7 +100,11 @@ impl ItemEditor {
             });
         });
         row(ui, tr!("Align"), |ui| {
-            let all = [(Side::Left, "Left"), (Side::Center, "Center"), (Side::Right, "Right")];
+            let all = [
+                (Side::Left, tr!("text alignment" => "Left")),
+                (Side::Center, "Center"),
+                (Side::Right, tr!("text alignment" => "Right")),
+            ];
             let now = all.iter().find(|a| a.0 == item.align).map_or("", |a| a.1);
             let r = ComboBox::from_id_salt("align").selected_text(now).width(100.0).show_ui(ui, |ui| {
                 for (side, name) in all {
@@ -115,7 +119,7 @@ impl ItemEditor {
                 item.color = theme::to_hex(c);
             }
         });
-        ui.add_enabled(!item.source.is_empty(), egui::Checkbox::new(&mut item.show_unit, "Show the unit"));
+        ui.add_enabled(!item.source.is_empty(), egui::Checkbox::new(&mut item.show_unit, tr!("Show the unit")));
         ui.separator();
         if *item != before {
             ITEMS.set(&all);

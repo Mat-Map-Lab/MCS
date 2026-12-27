@@ -318,7 +318,7 @@ impl Presets {
             None => usual.into(),
         };
         let mut out = Self {
-            main_name: name(&v["mainName"], "Main"),
+            main_name: name(&v["mainName"], tr!("the main Actions tab preset" => "Main")),
             presets: Vec::new(),
         };
         for raw in v["presets"].as_array().into_iter().flatten() {

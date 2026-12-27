@@ -1,5 +1,6 @@
 //! Where there is no Media Foundation: only streams of JPEG pictures play.
 
+use mcs_ui::tr;
 use std::convert::Infallible;
 
 use mcs_video::VideoEnd;
@@ -80,5 +81,5 @@ pub fn devices() -> Vec<(String, String)> {
 }
 
 pub fn device_end(_: &String) -> VideoEnd {
-    super::unsupported("Capture devices aren't available on this computer.")
+    super::unsupported(tr!("Capture devices aren't available on this computer."))
 }

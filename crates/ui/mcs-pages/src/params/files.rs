@@ -24,7 +24,7 @@ fn read(path: &Path) -> Result<Vec<(String, f64)>, String> {
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
+    mcs_platform::FileDialog::new().add_filter(tr!("Parameter file"), &["param", "parm"])
 }
 
 impl Params {

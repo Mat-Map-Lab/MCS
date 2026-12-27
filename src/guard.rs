@@ -87,8 +87,8 @@ impl Part {
             Self::ParamQuestions => ("Questions about parameters", true),
             Self::ServiceQuestions => ("Questions of logic functions", true),
             Self::Toasts => ("Short messages like this one", true),
-            Self::About => ("About MCS", false),
-            Self::Report => ("Report an issue", false),
+            Self::About => (tr!("About MCS"), false),
+            Self::Report => (tr!("Report an issue"), false),
             Self::EditMenu => ("The right-click menu of text fields", false),
             Self::NetQuestion => ("Questions about downloads", true),
             Self::Closing => ("Asking before MCS closes", false),
@@ -273,7 +273,7 @@ impl App {
             } else if v.armed {
                 "ARMED"
             } else {
-                "Disarmed"
+                tr!("spoken alert" => "Disarmed")
             };
             ui.label(RichText::new(format!("Vehicle {}: {state}, {}", v.sysid, v.mode_name)).font(theme::bold(15.0)));
             if ui.button("Actions (RTL…)").on_hover_text("Go to the Actions panel").clicked() {

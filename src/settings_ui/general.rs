@@ -169,7 +169,7 @@ fn units_section(ui: &mut Ui) {
             units::reset();
         }
     };
-    section_with(ui, "Units", reset, |ui| {
+    section_with(ui, tr!("Units"), reset, |ui| {
         note(
             ui,
             "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally \

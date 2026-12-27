@@ -64,7 +64,7 @@ impl Docs {
         match &self.set.docs_version {
             Some(v) => format!("ArduPilot {v}"),
             None if self.set.docs_match == DocsMatch::MissionPlanner => "Mission Planner".into(),
-            None => "latest ArduPilot".into(),
+            None => tr!("latest ArduPilot").into(),
         }
     }
 
@@ -98,7 +98,7 @@ impl Docs {
                         "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown.",
                         version = v
                     ),
-                    None => "The vehicle hasn't reported its firmware version, so the latest dictionary is shown.".into(),
+                    None => tr!("The vehicle hasn't reported its firmware version, so the latest dictionary is shown.").into(),
                 };
                 (
                     match vehicle {
@@ -114,8 +114,7 @@ impl Docs {
                     Some(v) => tr!("{source}'s copy, not the vehicle's {version}", source, version = v),
                     None => tr!("{source}'s copy", source),
                 },
-                "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another \
-                 version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+                tr!("ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use.")
                     .into(),
                 true,
             ),

@@ -118,7 +118,7 @@ pub fn layout(class: Option<f64>, kind: Option<f64>) -> Option<Layout> {
             motors: [(1, 0.866, 0.5, 1), (2, -0.866, 0.5, 4), (4, 0.0, -1.0, 2)]
                 .map(|(n, x, y, order)| Motor { n, x, y, spin: ANY, order })
                 .into(),
-            note: "Test C moves the tail servo, not a motor.",
+            note: tr!("Test C moves the tail servo, not a motor."),
         },
         _ => return None,
     })

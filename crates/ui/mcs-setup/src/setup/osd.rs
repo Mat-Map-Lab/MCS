@@ -121,20 +121,20 @@ impl Osd {
         self.drawn = true;
         let p = cx.p;
         let has = |n: &str| p.param(n).is_some();
-        kit::bar(ui, cx, "OSD settings", Writes::AtOnce, |_| {});
+        kit::bar(ui, cx, tr!("OSD settings"), Writes::AtOnce, |_| {});
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             let Some(kind) = p.param("OSD_TYPE").and_then(|_| p.value("OSD_TYPE")) else {
                 ui.weak(if p.list.params.is_empty() {
-                    "Read the parameters to see the OSD settings."
+                    tr!("Read the parameters to see the OSD settings.")
                 } else {
-                    "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+                    tr!("No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support.")
                 });
                 return;
             };
             let screens: Vec<u8> = SCREENS.filter(|n| has(&format!("OSD{n}_ENABLE"))).collect();
             kit::section(ui, tr!("OSD type"), |ui| {
-                let all = [("OSD_TYPE".into(), "Type"), ("OSD_TYPE2".into(), "Second OSD")];
+                let all = [("OSD_TYPE".into(), tr!("Type")), ("OSD_TYPE2".into(), tr!("Second OSD"))];
                 fields(ui, cx, &all);
                 let warn = theme::of(ui.ctx()).warn;
                 if kind == 0.0 {
@@ -208,15 +208,15 @@ impl Osd {
                 }
             }
         };
-        kit::framed(ui, "OSD screens", head, |ui| {
+        kit::framed(ui, tr!("OSD screens"), head, |ui| {
             ui.add_space(4.0);
             let own = [
-                ("ENABLE", "Use this screen"),
-                ("CHAN_MIN", "Shown from (switch PWM)"),
-                ("CHAN_MAX", "Shown up to (switch PWM)"),
-                ("TXT_RES", "Text resolution (DisplayPort)"),
-                ("FONT", "Font (DisplayPort)"),
-                ("ESC_IDX", "ESC shown"),
+                ("ENABLE", tr!("Use this screen")),
+                ("CHAN_MIN", tr!("Shown from (switch PWM)")),
+                ("CHAN_MAX", tr!("Shown up to (switch PWM)")),
+                ("TXT_RES", tr!("Text resolution (DisplayPort)")),
+                ("FONT", tr!("Font (DisplayPort)")),
+                ("ESC_IDX", tr!("ESC shown")),
             ];
             fields(ui, cx, &own.map(|(n, label)| (format!("OSD{screen}_{n}"), label)));
             if all.is_empty() {
@@ -281,7 +281,7 @@ impl Osd {
             }
             None => _ = ui.label(tr!("Drag an item, or click it and use the arrow keys (Shift: 5 at a time).")),
         }
-        let mut about = "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.".to_string();
+        let mut about = tr!("An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.").to_string();
         if grid.cols == 30 {
             about += " An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16.";
         }
@@ -494,7 +494,7 @@ impl Osd {
         };
         if cx.p.armed() && !said.is_empty() {
             let text = format!("Set {}?\n\nThe vehicle is ARMED.", said.join(" and "));
-            cx.params.ask("Write Params", text, move |p| p.away("osd", work));
+            cx.params.ask(tr!("Write Params"), text, move |p| p.away("osd", work));
         } else {
             cx.params.away("osd", work);
         }
@@ -513,7 +513,7 @@ impl Osd {
             } else if !drawable(&i.id, &get) {
                 Some("Not drawn: only an MSP OSD shows it (not DisplayPort)".to_string())
             } else if grid.is_off(i) {
-                Some("Outside the screen: not drawn".into())
+                Some(tr!("Outside the screen: not drawn").into())
             } else if let Some(note) = telemetry_note(&i.id, &get) {
                 Some(note.into())
             } else {
@@ -531,7 +531,10 @@ impl Osd {
             let width = ui.available_width() - ui.spacing().scroll.allocated_width();
             let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
             ui.painter().rect_filled(head, 0.0, t.bg_raised);
-            for (cell, name) in columns(head).into_iter().zip(["Show", "Item", "X", "Y"]) {
+            for (cell, name) in columns(head)
+                .into_iter()
+                .zip([tr!("Show"), tr!("OSD item column: the item's name" => "Item"), "X", "Y"])
+            {
                 let at = cell.left_center();
                 ui.painter().text(at, Align2::LEFT_CENTER, name, theme::bold(12.0), t.text);
             }
@@ -564,7 +567,7 @@ impl Osd {
         let targets: Vec<u8> = screens.iter().filter(there).copied().collect();
         let to = targets.iter().find(|n| **n == self.copy_to).or(targets.first()).copied();
         let base = if armed {
-            Some("Disarm first: this writes many parameters")
+            Some(tr!("Disarm first: this writes many parameters"))
         } else {
             (!p.editable() || busy).then_some("")
         };
@@ -586,7 +589,7 @@ impl Osd {
                 ui,
                 "osdCopy",
                 id,
-                "Copy",
+                tr!("Copy"),
                 "Overwrite?",
                 Look::Plain,
                 base.map(|b| if b.is_empty() { hint.as_str() } else { b }),
@@ -608,16 +611,16 @@ impl Osd {
             screen
         );
         let why = if !p.list.has_defaults {
-            Some("Defaults are only known when read over MAVFTP (ArduPilot)")
+            Some(tr!("Defaults are only known when read over MAVFTP (ArduPilot)"))
         } else if armed {
             base
         } else if writes.is_empty() {
-            Some("This screen already has its default layout")
+            Some(tr!("This screen already has its default layout"))
         } else {
             base.map(|_| hint.as_str())
         };
         let id = (p.list.generation, screen);
-        if ask_as(ui, "osdReset", id, "Reset to defaults", "Overwrite?", Look::Plain, why, &hint) {
+        if ask_as(ui, "osdReset", id, tr!("Reset to defaults"), "Overwrite?", Look::Plain, why, &hint) {
             self.write_layout(ui, cx, writes, move |done, of| {
                 if done == of {
                     Ok(tr!("Screen {screen} reset to its default layout", screen))

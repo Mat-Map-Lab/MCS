@@ -59,7 +59,7 @@ impl ParamGroups {
                     ui,
                     params,
                     p,
-                    "Write all highlighted changes to the vehicle (also changes made outside this group)",
+                    tr!("Write all highlighted changes to the vehicle (also changes made outside this group)"),
                 );
                 let names = || group.iter().flat_map(|g| &g.params).map(String::as_str);
                 let pending = names().any(|n| p.pending.contains_key(n)) && p.writing.is_none();
@@ -81,7 +81,7 @@ impl ParamGroups {
                     let name = group.map_or("", |g| g.name.as_str());
                     let ask = Confirm {
                         id: ui.scope_id().with(("delete", current, name)),
-                        label: "Delete group",
+                        label: tr!("Delete group"),
                         question: &tr!("Delete \"{name}\"?", name),
                         how: How::As("delete"),
                         fill: t.danger_dim,
@@ -111,8 +111,10 @@ impl ParamGroups {
         }
         let empty = match group {
             None => "No groups: press + New group.".to_string(),
-            Some(_) if p.list.params.is_empty() => "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle).".into(),
-            Some(g) if !g.params.is_empty() => "None of this group's parameters are on this vehicle.".into(),
+            Some(_) if p.list.params.is_empty() => {
+                tr!("No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle).").into()
+            }
+            Some(g) if !g.params.is_empty() => tr!("None of this group's parameters are on this vehicle.").into(),
             Some(g) => tr!(
                 "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\".",
                 name = g.name

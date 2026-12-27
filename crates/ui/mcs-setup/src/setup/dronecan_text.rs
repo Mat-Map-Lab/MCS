@@ -11,18 +11,18 @@ pub type Edits = BTreeMap<String, CanParamValue>;
 pub fn health(h: CanHealth) -> &'static str {
     match h {
         CanHealth::Ok => "OK",
-        CanHealth::Warning => "Warning",
+        CanHealth::Warning => tr!("Warning"),
         CanHealth::Error => "Error",
-        CanHealth::Critical => "Critical",
+        CanHealth::Critical => tr!("DroneCAN node health" => "Critical"),
     }
 }
 
 pub fn mode(m: CanMode) -> &'static str {
     match m {
-        CanMode::Operational => "Operational",
-        CanMode::Initialization => "Initializing",
-        CanMode::Maintenance => "Maintenance",
-        CanMode::SoftwareUpdate => "Updating",
+        CanMode::Operational => tr!("DroneCAN node mode" => "Operational"),
+        CanMode::Initialization => tr!("DroneCAN node mode" => "Initializing"),
+        CanMode::Maintenance => tr!("DroneCAN node mode" => "Maintenance"),
+        CanMode::SoftwareUpdate => tr!("DroneCAN node mode" => "Updating"),
         CanMode::Offline => "Offline",
         CanMode::Unknown => "Unknown",
     }
@@ -79,7 +79,7 @@ pub fn value(v: &CanParamValue) -> String {
         CanParamValue::Empty => String::new(),
         CanParamValue::Integer(i) => i.to_string(),
         CanParamValue::Real(f) => number(*f),
-        CanParamValue::Boolean(b) => if *b { "1 (true)" } else { "0 (false)" }.into(),
+        CanParamValue::Boolean(b) => if *b { tr!("1 (true)") } else { tr!("0 (false)") }.into(),
         CanParamValue::String(s) => s.clone(),
     }
 }

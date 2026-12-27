@@ -226,7 +226,7 @@ impl ParamsPanel {
         let mut shown: Vec<_> = params.iter().enumerate().filter(|(_, p)| passes(p)).collect();
         shown.sort_by(|a, b| natural(&a.1.name, &b.1.name));
         let b = Breaker::new(ui, FontId::proportional(t.font_size));
-        self.widths = ["Name", "Value", "Default", "Units"].map(|s| b.width(s));
+        self.widths = [tr!("Name"), tr!("Value"), "Default", tr!("Units")].map(|s| b.width(s));
         self.rows.clear();
         for (param, p) in shown {
             let meta = docs.and_then(|d| d.params.get(&p.name));
@@ -289,7 +289,7 @@ impl ParamsPanel {
         };
         let head = span(at, width, 4.0, self.head(t) - 4.0);
         rule(head);
-        for (x, name) in x.into_iter().zip(["Name", "Value", "Default", "Units", "Description"]) {
+        for (x, name) in x.into_iter().zip([tr!("Name"), tr!("Value"), "Default", tr!("Units"), tr!("Description")]) {
             cell(head, x, name, t.text_muted);
         }
         let from = self.rows.partition_point(|r| r.top + r.height < view.top());

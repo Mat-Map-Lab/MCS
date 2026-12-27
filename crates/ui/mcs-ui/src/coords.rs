@@ -5,6 +5,7 @@
 //! Mercator with an accuracy of a few nanometers", J. Geodesy 85 (2011)). UTM covers 80°S to
 //! 84°N; nearer the poles positions are shown in degrees.
 
+use crate::tr;
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::settings::Key;
@@ -24,10 +25,10 @@ impl Format {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Dd => "Decimal degrees (latitude, longitude)",
-            Self::Dms => "Degrees, minutes, seconds (latitude, longitude)",
-            Self::Utm => "UTM (zone and band, easting, northing)",
-            Self::Mgrs => "MGRS (grid zone, 100 km square, 1 m)",
+            Self::Dd => tr!("Decimal degrees (latitude, longitude)"),
+            Self::Dms => tr!("Degrees, minutes, seconds (latitude, longitude)"),
+            Self::Utm => tr!("UTM (zone and band, easting, northing)"),
+            Self::Mgrs => tr!("MGRS (grid zone, 100 km square, 1 m)"),
         }
     }
 

@@ -64,7 +64,7 @@ fn age_text(ms: u64) -> String {
 
 fn component_title(c: &InspectorComponent) -> String {
     if c.ours {
-        return "MCS (sent)".into();
+        return tr!("MCS (sent)").into();
     }
     let component = c.component.as_ref().map_or_else(
         || tr!("Comp {compid}", compid = c.compid),
@@ -127,7 +127,7 @@ impl Fields {
         let inside = (width - LEFT - PAD).max(40.0);
         let note = match m.fields.as_deref() {
             None => Some("…"),
-            Some([]) => Some("No fields"),
+            Some([]) => Some(tr!("No fields")),
             Some(_) => None,
         };
         if let Some(note) = note {
@@ -208,9 +208,9 @@ impl InspectorPanel {
         let groups = groups(&self.snapshot, &self.filter, kept.get());
         if groups.is_empty() {
             let text = if self.snapshot.messages.is_empty() {
-                "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+                tr!("No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values.")
             } else {
-                "No messages match."
+                tr!("No messages match.")
             };
             empty(ui, t, text);
             return;
@@ -354,8 +354,8 @@ fn column_names(ui: &Ui, t: Theme, r: Rect) {
     let (at, end) = edges(r);
     let low = r.translate(vec2(0.0, 0.5));
     let x = r.left() + NAME;
-    put(ui, low, x, line(ui, "Message", font.clone(), t.text_muted, end - x));
-    for ((edge, width), text) in at.into_iter().zip(WIDTHS).zip(["ID", "Hz", "Bandwidth"]) {
+    put(ui, low, x, line(ui, tr!("Message"), font.clone(), t.text_muted, end - x));
+    for ((edge, width), text) in at.into_iter().zip(WIDTHS).zip(["ID", "Hz", tr!("Bandwidth")]) {
         right(ui, low, edge, width, text, font.clone(), t.text_muted);
     }
 }

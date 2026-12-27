@@ -158,10 +158,10 @@ fn actions(ui: &mut Ui, now: Option<ActionKind>, of_control: bool) -> Option<Act
         group(
             ui,
             match g {
-                ActionGroup::Show => "Show",
-                ActionGroup::Sound => "Sound",
-                ActionGroup::Vehicle if of_control => "Vehicle",
-                ActionGroup::Vehicle => "Vehicle (sent once each time it becomes active)",
+                ActionGroup::Show => tr!("Show"),
+                ActionGroup::Sound => tr!("group of actions" => "Sound"),
+                ActionGroup::Vehicle if of_control => tr!("Vehicle"),
+                ActionGroup::Vehicle => tr!("Vehicle (sent once each time it becomes active)"),
                 ActionGroup::Mcs => "MCS",
             },
         );
@@ -229,12 +229,12 @@ fn ending(ui: &mut Ui, a: &mut Action, def: &ActionDef, rule: Option<bool>) -> b
     let asks = rule
         .filter(|_| def.vehicle && !def.never_ask)
         .map(|confirm| catalog::asks_first(confirm, a.kind));
-    let note = asks.map(|asks| if asks { "asks first" } else { "sent without asking" });
+    let note = asks.map(|asks| if asks { tr!("asks first") } else { tr!("sent without asking") });
     let mut width = REMOVE + note.map_or(0.0, |n| text_width(ui, n, font.clone()) + 6.0);
     const WHEN: f32 = 180.0;
     match rule {
         None => {}
-        Some(_) if def.while_active => width += text_width(ui, "while active", font) + 6.0,
+        Some(_) if def.while_active => width += text_width(ui, tr!("while active"), font) + 6.0,
         Some(_) => width += WHEN + 6.0,
     }
     push_right(ui, width);
@@ -242,15 +242,15 @@ fn ending(ui: &mut Ui, a: &mut Action, def: &ActionDef, rule: Option<bool>) -> b
         if def.while_active {
             small(ui, tr!("while active"));
         } else {
-            let options = [(When::Start, "when it becomes active"), (When::End, "when it stops")];
+            let options = [(When::Start, tr!("when it becomes active")), (When::End, tr!("when it stops"))];
             select(ui, "when", &mut a.when, &options);
         }
     }
     if let Some((asks, note)) = asks.zip(note) {
         let hint = match (asks, def.always_ask) {
-            (true, true) => "Arming and disarming always ask first",
-            (true, _) => "Asks Send / Don't send first (Prompt for confirmation is on)",
-            _ => "Sent straight away (Prompt for confirmation is off for this function)",
+            (true, true) => tr!("Arming and disarming always ask first"),
+            (true, _) => tr!("Asks Send / Don't send first (Prompt for confirmation is on)"),
+            _ => tr!("Sent straight away (Prompt for confirmation is off for this function)"),
         };
         let text = RichText::new(note).size(12.0).color(if asks { t.text_muted } else { t.warn });
         ui.add(egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend)).on_hover_text(hint);
@@ -265,8 +265,8 @@ fn ready_made(ui: &mut Ui, a: &mut Action) {
     let known = common::known(a.number("command"), P.map(|p| a.number(p)));
     let shown = match known {
         Some(k) => k.label,
-        None if a.number("command") == 0.0 => "Common command…",
-        None => "Custom command",
+        None if a.number("command") == 0.0 => tr!("Common command…"),
+        None => tr!("Custom command"),
     };
     let (r, picked) = menu(ui, "common", 260.0, shown, |ui| {
         let mut picked = None;
@@ -278,7 +278,7 @@ fn ready_made(ui: &mut Ui, a: &mut Action) {
         }
         picked
     });
-    r.on_hover_text(known.map_or("Pick a common command to fill in the number and parameters", |k| k.hint));
+    r.on_hover_text(known.map_or(tr!("Pick a common command to fill in the number and parameters"), |k| k.hint));
     if let Some(c) = picked {
         a.params.insert("command".into(), Scalar::Number(c.command.into()));
         for (key, v) in P.into_iter().zip(c.params) {
@@ -352,7 +352,7 @@ fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
                 small(ui, tr!("Add a switch first (SETTINGS › Buttons & Switches)"));
                 return;
             }
-            let shown = switches.iter().find(|c| c.id == text).map_or("Choose a switch…", |c| named(&c.name));
+            let shown = switches.iter().find(|c| c.id == text).map_or(tr!("Choose a switch…"), |c| named(&c.name));
             let (_, picked) = menu(ui, &p.key, 160.0, shown, |ui| {
                 let picked = switches.iter().filter(|c| ui.selectable_label(c.id == text, named(&c.name)).clicked());
                 picked.last().map(|c| c.id.clone())
@@ -458,8 +458,8 @@ pub fn delete(ui: &mut Ui, id: &str, hint: &str) -> bool {
     let t = theme::of(ui.ctx());
     let c = mcs_ui::confirm::Confirm {
         id: egui::Id::unique(("delete logic", id)),
-        label: "Delete",
-        question: "Delete it?",
+        label: tr!("Delete"),
+        question: tr!("Delete it?"),
         how: mcs_ui::confirm::How::As("delete"),
         fill: t.bg_raised,
         border: t.border,

@@ -46,9 +46,9 @@ pub fn describe_compass(id: u32) -> String {
         // A DroneCAN compass's device type is its sensor number on the node, not a chip.
         3 if device == 0 => return tr!("DroneCAN node {node}", node = address),
         3 => return format!("DroneCAN node {address}, sensor {device}"),
-        4 => return "SITL (simulated)".into(),
+        4 => return tr!("SITL (simulated)").into(),
         5 => "MSP",
-        6 => "Serial",
+        6 => tr!("sensor bus type" => "Serial"),
         _ => "QSPI",
     };
     tr!("{chip} on {bus} bus {busNumber}", chip = chip(), bus = name, busNumber = bus)

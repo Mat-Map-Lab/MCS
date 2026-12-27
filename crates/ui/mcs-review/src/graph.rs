@@ -104,7 +104,7 @@ impl GraphPanel {
                 if self.show_fields {
                     b = b.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
                 }
-                let hint = "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis";
+                let hint = tr!("Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis");
                 if ui.add(b).on_hover_text(hint).clicked() {
                     self.show_fields = !self.show_fields;
                 }
@@ -120,9 +120,9 @@ impl GraphPanel {
                         g.zoom_at(r, (v.from + v.to) / 2.0, 2.0);
                     }
                     let help = if r.playhead().is_some() {
-                        "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+                        tr!("Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all")
                     } else {
-                        "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+                        tr!("Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all")
                     };
                     let width = ui.painter().layout_no_wrap(help.into(), FontId::proportional(12.0), t.text).size().x;
                     if ui.available_width() > width + 480.0 {
@@ -175,7 +175,7 @@ impl GraphPanel {
             scene.cursor(g, &axes, at);
         }
         if g.plotted.is_empty() {
-            let hint = "Click a field on the left to plot it on the left axis, right-click for the right axis.";
+            let hint = tr!("Click a field on the left to plot it on the left axis, right-click for the right axis.");
             let galley = painter.layout(hint.into(), FontId::proportional(t.font_size), t.text_muted, plot.width());
             painter.galley(plot.center() - galley.size() / 2.0, galley, t.text_muted);
         }
@@ -349,7 +349,7 @@ impl GraphPanel {
                     {
                         g.show_span(r, s);
                     }
-                    let hint = "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope";
+                    let hint = tr!("Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope");
                     let fit = ui.add_enabled(!g.plotted.is_empty() && !g.fitted, Button::new(tr!("Fit line")));
                     if fit.on_hover_text(hint).clicked() {
                         g.fitted = true;
@@ -452,8 +452,8 @@ fn legend(ui: &mut Ui, r: &Review, g: &mut Graph, t: Theme) {
                 let swatch = Rect::from_center_size(swatch.center(), vec2(10.0, 10.0));
                 ui.painter().rect_filled(swatch, 2.0, line_color(&t, p.color));
                 let (tag, hint) = match p.axis {
-                    Axis::Left => ("L", "On the left axis: click for the right"),
-                    Axis::Right => ("R", "On the right axis: click for the left"),
+                    Axis::Left => ("L", tr!("On the left axis: click for the right")),
+                    Axis::Right => ("R", tr!("On the right axis: click for the left")),
                 };
                 if small_button(ui, tag).on_hover_text(hint).clicked() {
                     toggled = Some(i);
@@ -483,7 +483,15 @@ fn fit_table(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
     };
     let small = |s: String| RichText::new(s).size(12.0);
     egui::Grid::new("fit").spacing(vec2(10.0, 3.0)).show(ui, |ui| {
-        for h in ["Field", "Samples", "Min", "Max", "Mean", "Slope (/s)", "At start"] {
+        for h in [
+            tr!("table column: a log field" => "Field"),
+            tr!("table column" => "Samples"),
+            "Min",
+            "Max",
+            tr!("table column: average" => "Mean"),
+            tr!("table column: fitted line's slope per second" => "Slope (/s)"),
+            tr!("table column: fitted line's value at the selection's start" => "At start"),
+        ] {
             ui.label(small(h.into()).color(t.text_muted));
         }
         let r2 = ui.label(small("R²".into()).color(t.text_muted));
@@ -805,7 +813,7 @@ impl Scene<'_> {
                 Some(fits) => rows.extend(fits.iter().zip(&g.plotted).map(|(f, p)| {
                     let parts = [("min ", f.min), (" · max ", f.max), (" · mean ", f.mean)];
                     let parts = if f.count == 0 {
-                        vec![("no samples".to_string(), false, t.text_muted)]
+                        vec![(tr!("no samples").to_string(), false, t.text_muted)]
                     } else {
                         parts
                             .into_iter()
