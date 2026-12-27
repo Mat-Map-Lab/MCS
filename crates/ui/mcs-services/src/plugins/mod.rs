@@ -165,14 +165,14 @@ impl Plugins {
     }
 
     fn nav(&mut self, ui: &mut Ui, t: Theme, host: &Host, plugins: &[PluginInfo], current: Option<&PluginInfo>, loaded: bool) {
-        ui.label(RichText::new("PLUGINS").font(theme::bold(11.0)).color(t.text_muted));
+        ui.label(RichText::new(tr!("PLUGINS")).font(theme::bold(11.0)).color(t.text_muted));
         let wide = vec2(ui.available_width(), 26.0);
         let hint = tr!("A plugin you add is turned on: only add programs you trust");
         let add = ui.add_enabled(!self.picking.busy(), Button::new(tr!("Add plugin folder…")).min_size(wide));
         if add.on_hover_text(hint).clicked() {
             self.picking.start(ui.ctx(), "plugin folder", || {
                 Ok(mcs_platform::FileDialog::new()
-                    .set_title("The plugin's folder (with its mcs-plugin.json)")
+                    .set_title(mcs_ui::bidi::unmarked(tr!("The plugin's folder (with its mcs-plugin.json)")))
                     .pick_folder())
             });
         }
@@ -206,7 +206,7 @@ impl Plugins {
             }
             let mut on = p.enabled;
             let b = ui.checkbox(&mut on, tr!("Turned on"));
-            if b.on_hover_text("A plugin that is off can't run").clicked() {
+            if b.on_hover_text(tr!("A plugin that is off can't run")).clicked() {
                 let dir = p.dir.clone();
                 self.act(move |h| {
                     if !on {
@@ -264,7 +264,10 @@ impl Plugins {
     /// What it asks for, each granted by the user; it is refused the rest.
     fn permissions(&mut self, ui: &mut Ui, p: &PluginInfo, asked: &[PluginPermission]) {
         section(ui, tr!("Permissions"));
-        small_wrapped(ui, "What it asks for. Its service is refused what isn't ticked; a change stops its service.");
+        small_wrapped(
+            ui,
+            tr!("What it asks for. Its service is refused what isn't ticked; a change stops its service."),
+        );
         for &perm in asked {
             let (label, hint) = permission(perm);
             let has = p.granted.contains(&perm);
@@ -320,11 +323,11 @@ impl Plugins {
         let now = lock(&host.shown).get(id).cloned();
         let running = now.as_ref().is_some_and(|s| s.state == State::Running);
         let usable = p.enabled && p.error.is_none();
-        if ui.add_enabled(usable && !running, Button::new("Start")).clicked() {
+        if ui.add_enabled(usable && !running, Button::new(tr!("start the service" => "Start"))).clicked() {
             let id = id.to_string();
             self.act(move |h| service::start(h, &id));
         }
-        if ui.add_enabled(running, Button::new(tr!("Stop"))).clicked() {
+        if ui.add_enabled(running, Button::new(tr!("stop the service" => "Stop"))).clicked() {
             let id = id.to_string();
             self.act(move |h| {
                 service::stop(h, &id);
@@ -332,10 +335,10 @@ impl Plugins {
             });
         }
         let text = match &now {
-            None => tr!("Not started"),
+            None => tr!("service state" => "Not started"),
             Some(s) if !s.status.is_empty() => &s.status,
             Some(_) if running => tr!("service state" => "Running"),
-            Some(_) => "Stopped",
+            Some(_) => tr!("service state" => "Stopped"),
         };
         status(ui, t, text, now.as_ref().is_some_and(|s| s.state == State::Failed));
     }
@@ -377,7 +380,7 @@ impl Plugins {
     fn run(&mut self, ui: &mut Ui, t: Theme, host: &Host, p: &PluginInfo, id: &str) {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Run").font(theme::bold(14.0)));
+            ui.label(RichText::new(tr!("heading: running the plugin" => "Run")).font(theme::bold(14.0)));
             self.run_buttons(ui, t, host, p, id);
         });
         let run = lock(&host.runs).get(id).cloned().unwrap_or_default();
@@ -471,14 +474,14 @@ fn nav_item(ui: &mut Ui, t: Theme, p: &PluginInfo, on: bool, running: bool) -> b
     line(6.0, m.map_or(tr!("(no manifest)"), |m| &m.name), theme::bold(t.font_size), t.text);
     let state = match (&p.error, p.enabled) {
         (Some(_), _) => tr!("plugin state" => "Problem"),
-        (None, true) => "On",
-        (None, false) => "Off",
+        (None, true) => tr!("plugin state" => "On"),
+        (None, false) => tr!("plugin state" => "Off"),
     };
     let parts = [
         m.map_or("", |m| &m.version),
         state,
-        if running { "running" } else { "" },
-        if p.installed { "installed" } else { "" },
+        if running { tr!("plugin state" => "running") } else { "" },
+        if p.installed { tr!("plugin state" => "installed") } else { "" },
     ];
     let parts: Vec<_> = parts.into_iter().filter(|s| !s.is_empty()).collect();
     let color = if p.error.is_some() { t.danger_text } else { t.text_muted };
@@ -513,20 +516,19 @@ fn facts(ui: &mut Ui, t: Theme, p: &PluginInfo, m: &PluginManifest) {
         },
     );
     let shown = match &m.ui {
-        Some(PluginUi::Panel {}) => "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)",
-        Some(PluginUi::Window {}) => "a window of its own, outside MCS",
-        Some(PluginUi::Browser { .. }) => "your browser, from this PC only",
-        None => "here, and what it draws on the maps",
+        Some(PluginUi::Panel {}) => tr!("a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"),
+        Some(PluginUi::Window {}) => tr!("a window of its own, outside MCS"),
+        Some(PluginUi::Browser { .. }) => tr!("your browser, from this PC only"),
+        None => tr!("here, and what it draws on the maps"),
     };
-    row(ui, "Shown in", shown.into());
-    let limit = format!("{} s", m.timeout_s);
+    row(ui, tr!("where a plugin is seen" => "Shown in"), shown.into());
     row(
         ui,
         tr!("Time limit"),
         if m.service.is_some() {
-            format!("{limit} a run (its service has none)")
+            tr!("{timeout} s a run (its service has none)", timeout = m.timeout_s)
         } else {
-            limit
+            format!("{} s", m.timeout_s)
         }
         .into(),
     );
@@ -564,12 +566,9 @@ fn permission(p: PluginPermission) -> (&'static str, &'static str) {
 fn about(ui: &mut Ui, host: &Host) {
     small_wrapped(
         ui,
-        &format!(
-            "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no \
-             console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your \
-             browser, as its author chose. A \
-             plugin you add is turned on: only add programs you trust. Plugins in {} are listed too, turned off until you turn them on.",
-            host.plugins_dir.display()
+        &tr!(
+            "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on.",
+            folder = host.plugins_dir.display()
         ),
     );
 }

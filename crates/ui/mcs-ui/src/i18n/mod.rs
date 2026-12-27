@@ -14,12 +14,16 @@
 //! What can be done while MCS compiles is: the macros check the placeholders and find the text's
 //! place in the translations, which build.rs packed. Showing it reads that place, no search.
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::fmt::{Display, Write};
 use std::io::Read;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+mod choice;
 mod key;
+pub use choice::{LANGUAGE, NAMES, SYSTEM, apply_saved};
 pub use key::key;
 
 struct Language {
@@ -83,6 +87,11 @@ pub fn set(code: &str) {
     CURRENT.store(current, Ordering::Release);
 }
 
+/// The language shown: its folder's name in locales/, or "en".
+pub fn code() -> &'static str {
+    current().map_or("en", |l| l.code)
+}
+
 fn current() -> Option<&'static Loaded> {
     // Only this one read in English.
     let i = CURRENT.load(Ordering::Acquire).checked_sub(1)?;
@@ -142,18 +151,30 @@ fn form(code: &str, n: u64) -> usize {
 
 /// `tr!` of a text without values.
 pub fn plain(place: u16, english: &'static str) -> &'static str {
-    current().and_then(|l| l.find(place)).unwrap_or(english)
+    let Some(text) = current().and_then(|l| l.find(place)) else { return english };
+    remember(|| (text.into(), english.into()));
+    text
 }
 
 /// `tr!` of a text with values.
 pub fn fill(place: u16, english: &str, values: &[(&str, &dyn Display)]) -> String {
-    put_in(current().and_then(|l| l.find(place)).unwrap_or(english), values)
+    let Some(text) = current().and_then(|l| l.find(place)) else {
+        return put_in(english, values);
+    };
+    let text = put_in(text, values);
+    remember(|| (text.clone(), put_in(english, values)));
+    text
 }
 
 /// `tr!` of a text that depends on a count, `{n}`.
 pub fn count(place: u16, one: &str, many: &str, n: u64, values: &[(&str, &dyn Display)]) -> String {
     let english = if n == 1 { one } else { many };
-    put_in(current().and_then(|l| l.find_form(place, n)).unwrap_or(english), values)
+    let Some(text) = current().and_then(|l| l.find_form(place, n)) else {
+        return put_in(english, values);
+    };
+    let text = put_in(text, values);
+    remember(|| (text.clone(), put_in(english, values)));
+    text
 }
 
 fn put_in(text: &str, values: &[(&str, &dyn Display)]) -> String {
@@ -171,6 +192,39 @@ fn put_in(text: &str, values: &[(&str, &dyn Display)]) -> String {
     out
 }
 
+thread_local! {
+    /// The last texts this thread translated, with their English, once it asked for them.
+    static SAID: RefCell<Option<VecDeque<(String, String)>>> = const { RefCell::new(None) };
+}
+
+/// For a thread whose errors are both shown and logged: from here on [`english`] knows its texts.
+pub fn remember_english() {
+    SAID.with(|s| s.borrow_mut().get_or_insert_default().clear());
+}
+
+/// A text this thread made, in English, for the log: its readers are not only the user.
+pub fn english(text: &str) -> String {
+    let mut out = text.to_string();
+    // The newest first: it may hold earlier ones as values.
+    SAID.with(|s| {
+        for (shown, english) in s.borrow().iter().flatten().rev() {
+            out = out.replace(shown.as_str(), english);
+        }
+    });
+    out
+}
+
+fn remember(both: impl FnOnce() -> (String, String)) {
+    SAID.with(|s| {
+        if let Some(said) = s.borrow_mut().as_mut() {
+            if said.len() >= 32 {
+                said.pop_front();
+            }
+            said.push_back(both());
+        }
+    });
+}
+
 /// A text kept in a table, to be read in the user's language where it is shown.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Msg {
@@ -184,8 +238,18 @@ impl Msg {
         Self { place, english }
     }
 
+    /// For a name no language translates, among others that are.
+    pub const fn as_is(name: &'static str) -> Self {
+        Self::new(NONE, name)
+    }
+
     pub fn tr(self) -> &'static str {
         plain(self.place, self.english)
+    }
+
+    /// For what stays in English: the log, the lines in Messages.
+    pub const fn english(self) -> &'static str {
+        self.english
     }
 }
 

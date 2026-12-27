@@ -155,13 +155,17 @@ impl Homes {
     /// What the maps say of them; true: a warning.
     pub fn note(&self) -> Option<(String, bool)> {
         Some(match &self.differ {
-            _ if self.of_plan => ("No vehicle home yet: heights from the mission's home".into(), true),
+            _ if self.of_plan => (tr!("No vehicle home yet: heights from the mission's home").into(), true),
             HomeMatch::NoPlan => return None,
             HomeMatch::Same => (tr!("Home matches").into(), false),
             HomeMatch::NoVehicle => (tr!("No vehicle home yet").into(), true),
             HomeMatch::Off { distance, height, higher } => {
-                let how = if *higher { "higher" } else { "lower" };
-                (format!("Vehicle home {distance} away, {height} {how}"), true)
+                let text = if *higher {
+                    tr!("Vehicle home {distance} away, {height} higher", distance, height)
+                } else {
+                    tr!("Vehicle home {distance} away, {height} lower", distance, height)
+                };
+                (text, true)
             }
         })
     }

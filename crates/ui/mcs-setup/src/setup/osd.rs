@@ -3,7 +3,8 @@
 //! list of every item the vehicle has beside it, then the settings all screens share. The samples
 //! in the preview are MCS's own, not the OSD's font: right place, rough look.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -31,7 +32,7 @@ const CHAR_RATIO: f32 = 1.5;
 /// The list beside it, at least this wide.
 const LIST: f32 = 380.0;
 const LABEL: f32 = 170.0;
-const ANOTHER: &str = "Another vehicle or parameter list is shown now: not written";
+const ANOTHER: Msg = msg!("Another vehicle or parameter list is shown now: not written");
 
 const ARROWS: [(Key, i32, i32); 4] = [(Key::ArrowLeft, -1, 0), (Key::ArrowRight, 1, 0), (Key::ArrowUp, 0, -1), (Key::ArrowDown, 0, 1)];
 
@@ -138,7 +139,7 @@ impl Osd {
                 fields(ui, cx, &all);
                 let warn = theme::of(ui.ctx()).warn;
                 if kind == 0.0 {
-                    ui.colored_label(warn, "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42).");
+                    ui.colored_label(warn, tr!("The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."));
                 } else if screens.is_empty() {
                     ui.colored_label(
                         warn,
@@ -146,7 +147,7 @@ impl Osd {
                     );
                 }
                 if same_type_twice(&|n| p.value(n)) {
-                    ui.colored_label(warn, "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that.");
+                    ui.colored_label(warn, tr!("Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."));
                 }
             });
             if kind == 0.0 {
@@ -159,9 +160,9 @@ impl Osd {
                 self.editor(ui, cx, &screens);
             }
             for (title, all) in SHARED {
-                let there: Vec<_> = all.iter().filter(|f| has(f.0)).map(|f| (f.0.to_string(), f.1)).collect();
+                let there: Vec<_> = all.iter().filter(|f| has(f.0)).map(|f| (f.0.to_string(), f.1.tr())).collect();
                 if !there.is_empty() {
-                    kit::section(ui, title, |ui| fields(ui, cx, &there));
+                    kit::section(ui, title.tr(), |ui| fields(ui, cx, &there));
                 }
             }
         });
@@ -276,14 +277,15 @@ impl Osd {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
                     ui.label(RichText::new(&i.id).font(theme::bold(t.font_size)));
-                    ui.label(format!(": column {}, row {}", i.x, i.y));
+                    ui.label(format!(": {}", tr!("column {column}, row {row}", column = i.x, row = i.y)));
                 });
             }
             None => _ = ui.label(tr!("Drag an item, or click it and use the arrow keys (Shift: 5 at a time).")),
         }
         let mut about = tr!("An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.").to_string();
         if grid.cols == 30 {
-            about += " An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16.";
+            about.push(' ');
+            about += tr!("An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16.");
         }
         kit::help(ui, &about);
     }
@@ -467,7 +469,7 @@ impl Osd {
         let list = m.list;
         if !cx.p.editable() || cx.p.list.generation != list {
             self.moving = None;
-            cx.params.problem(ANOTHER);
+            cx.params.problem(ANOTHER.tr());
             return;
         }
         let writes = [("X", m.x), ("Y", m.y)].map(|(f, v)| (param(m.screen, &m.id, f), f64::from(v)));
@@ -480,7 +482,7 @@ impl Osd {
         }
         let running = Arc::new(());
         m.how = How::Written(Arc::downgrade(&running));
-        let said: Vec<_> = differs.iter().map(|(n, v)| tr!("{min} to {max}", min = n, max = v)).collect();
+        let said: Vec<_> = differs.iter().map(|(n, v)| tr!("{name} to {value}", name = n, value = v)).collect();
         let writer = self.writer.clone();
         let work = move |params: &Params| {
             let _running = running;
@@ -493,8 +495,7 @@ impl Osd {
             }
         };
         if cx.p.armed() && !said.is_empty() {
-            let text = format!("Set {}?\n\nThe vehicle is ARMED.", said.join(" and "));
-            cx.params.ask(tr!("Write Params"), text, move |p| p.away("osd", work));
+            cx.params.ask(tr!("Write Params"), super::armed_question(said), move |p| p.away("osd", work));
         } else {
             cx.params.away("osd", work);
         }
@@ -511,7 +512,7 @@ impl Osd {
             if !i.on {
                 None
             } else if !drawable(&i.id, &get) {
-                Some("Not drawn: only an MSP OSD shows it (not DisplayPort)".to_string())
+                Some(tr!("Not drawn: only an MSP OSD shows it (not DisplayPort)").to_string())
             } else if grid.is_off(i) {
                 Some(tr!("Outside the screen: not drawn").into())
             } else if let Some(note) = telemetry_note(&i.id, &get) {
@@ -590,7 +591,7 @@ impl Osd {
                 "osdCopy",
                 id,
                 tr!("Copy"),
-                "Overwrite?",
+                tr!("Overwrite?"),
                 Look::Plain,
                 base.map(|b| if b.is_empty() { hint.as_str() } else { b }),
                 &hint,
@@ -620,7 +621,7 @@ impl Osd {
             base.map(|_| hint.as_str())
         };
         let id = (p.list.generation, screen);
-        if ask_as(ui, "osdReset", id, tr!("Reset to defaults"), "Overwrite?", Look::Plain, why, &hint) {
+        if ask_as(ui, "osdReset", id, tr!("Reset to defaults"), tr!("Overwrite?"), Look::Plain, why, &hint) {
             self.write_layout(ui, cx, writes, move |done, of| {
                 if done == of {
                     Ok(tr!("Screen {screen} reset to its default layout", screen))
@@ -687,7 +688,11 @@ fn tab(ui: &mut Ui, n: u8, active: bool, on: bool) -> bool {
     let part = |font, color| egui::TextFormat::simple(font, color);
     text.append(&tr!("Screen {n}", n), 0.0, part(theme::bold(t.font_size), t.text));
     if !on {
-        text.append(" (off)", 0.0, part(FontId::proportional(t.font_size), t.text_muted));
+        text.append(
+            &format!(" ({})", tr!("OSD screen" => "off")),
+            0.0,
+            part(FontId::proportional(t.font_size), t.text_muted),
+        );
     }
     let (fill, line) = if active { (t.bg_raised, t.accent) } else { (Color32::TRANSPARENT, t.border) };
     let b = egui::Button::new(text).fill(fill).stroke(Stroke::new(1.0, line));
@@ -830,7 +835,7 @@ mod tests {
         b.until(|b| b.params.view().list.generation != old && b.params.view().editable());
         press(&mut b, to, false);
         b.wait(200);
-        assert!(b.said(ANOTHER) && writes(&b).is_empty());
+        assert!(b.said(ANOTHER.tr()) && writes(&b).is_empty());
     }
 
     #[test]

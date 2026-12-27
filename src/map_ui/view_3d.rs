@@ -44,7 +44,7 @@ impl Seat {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Orbit => "Orbit",
+            Self::Orbit => tr!("3D map camera" => "Orbit"),
             Self::Chase => tr!("3D map camera" => "Chase"),
             Self::Cockpit => tr!("3D map camera" => "Cockpit"),
         }
@@ -53,7 +53,9 @@ impl Seat {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Orbit => {
-                "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+                tr!(
+                    "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+                )
             }
             Self::Chase => tr!("Chase: behind and above the vehicle"),
             Self::Cockpit => tr!("Cockpit: from the vehicle, looking ahead"),

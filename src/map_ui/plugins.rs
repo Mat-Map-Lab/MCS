@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use eframe::egui::{Color32, CursorIcon, Mesh, Painter, PointerButton, Pos2, Rect, Response, Shape, Stroke, Ui, Vec2, pos2, vec2};
+use mcs_ui::tr;
 
 use super::{guided, seen, vehicles};
 use crate::camera::world;
@@ -132,7 +133,11 @@ impl Layer {
             }
             for (key, m) in d.markers {
                 let name = if m.label.is_empty() { &key } else { &m.label };
-                let hint = format!("{name} ({}){}", d.name, if m.draggable { ": drag to move" } else { "" });
+                let hint = if m.draggable {
+                    tr!("{name} ({pluginTitle}): drag to move", name, pluginTitle = d.name)
+                } else {
+                    format!("{name} ({})", d.name)
+                };
                 self.pins.push(Pin {
                     plugin: id.clone(),
                     at: (m.lat, m.lon),

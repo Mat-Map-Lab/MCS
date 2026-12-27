@@ -228,7 +228,7 @@ fn decode(bytes: &[u8]) -> Result<image::DynamicImage, String> {
     let mut limits = image::Limits::default();
     (limits.max_image_width, limits.max_image_height) = (Some(20_000), Some(20_000));
     reader.limits(limits);
-    reader.decode().map_err(|_| "That file isn't a readable image".into())
+    reader.decode().map_err(|_| tr!("That file isn't a readable image").into())
 }
 
 #[cfg(test)]

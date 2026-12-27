@@ -1,7 +1,8 @@
 //! Drawing the HUD (src/panels/hud/drawHud.ts, hudWidgets.ts): the horizon, the pitch ladder and
 //! the aircraft are fixed; every other element is in its box, where the layout has it.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::f32::consts::TAU;
 
 use egui::emath::Rot2;
@@ -180,8 +181,8 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
         None => {
             let how = match mcs_platform::edition() {
                 mcs_platform::Edition::Desktop => tr!("Connect using the controls at the top right"),
-                mcs_platform::Edition::Remote => "MCS on the PC has none connected",
-                _ => "Press Start on SIMULATE",
+                mcs_platform::Edition::Remote => tr!("MCS on the PC has none connected"),
+                _ => tr!("Press Start on SIMULATE"),
             };
             whole(tr!("NO VEHICLE"), how, hex(0xe0e0e0));
         }
@@ -355,9 +356,9 @@ impl Spot<'_> {
             Element::Armed => {
                 let Some(v) = v else { return false };
                 if !v.armed {
-                    self.center("DISARMED", bold(k, 27.0), hex(0xff2020));
+                    self.center(tr!("DISARMED"), bold(k, 27.0), hex(0xff2020));
                 } else if s.just_armed || s.editing {
-                    self.center("ARMED", bold(k, 60.0), hex(0x30ff60));
+                    self.center(tr!("ARMED"), bold(k, 60.0), hex(0x30ff60));
                 } else {
                     return false;
                 }
@@ -398,7 +399,11 @@ impl Spot<'_> {
                     None if s.editing => "",
                     None => return false,
                 };
-                let (name, color) = if name.is_empty() { ("Unknown", hex(0xff3030)) } else { (name, WHITE) };
+                let (name, color) = if name.is_empty() {
+                    (tr!("HUD: flight mode not known" => "Unknown"), hex(0xff3030))
+                } else {
+                    (name, WHITE)
+                };
                 self.right(name, bold(k, 17.0), color);
             }
             Element::Waypoint => {
@@ -411,11 +416,11 @@ impl Spot<'_> {
             Element::Battery => self.battery(v),
             Element::Ekf => {
                 let (bg, fg) = level(v.and_then(|v| v.ekf.as_ref()).map(|e| e.worst()), 0.5, 0.8);
-                self.pill("EKF", bg, fg);
+                self.pill(tr!("EKF"), bg, fg);
             }
             Element::Vibe => {
                 let (bg, fg) = level(v.and_then(|v| v.vibration).map(|s| s.x.max(s.y).max(s.z)), 30.0, 60.0);
-                self.pill("VIBE", bg, fg);
+                self.pill(tr!("VIBE"), bg, fg);
             }
             Element::Prearm => match v.filter(|v| !v.armed).and_then(|v| v.prearm_ok) {
                 Some(true) => self.pill(tr!("Ready to Arm"), GREEN, WHITE),
@@ -513,8 +518,8 @@ impl Spot<'_> {
             let major = n % 15 == 0;
             pen.line(&[(x, h), (x, h - if major { 8.0 } else { 4.0 } * k)], 1.5, WHITE);
             if major {
-                let name = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].get(n as usize / 45).filter(|_| n % 45 == 0);
-                let (text, color) = name.map_or_else(|| (n.to_string(), WHITE), |s| ((*s).into(), hex(0xffd000)));
+                let name = POINTS.get(n as usize / 45).filter(|_| n % 45 == 0);
+                let (text, color) = name.map_or_else(|| (n.to_string(), WHITE), |s| (s.tr().into(), hex(0xffd000)));
                 pen.text(&text, x, h / 2.0 - 2.0 * k, Align::Center, font(k, 11.0), color);
             }
         }
@@ -721,6 +726,18 @@ fn flight_path(p: &Painter, at: Pos2, k: f32) {
         }
     }
 }
+
+/// Every 45° from north.
+const POINTS: [Msg; 8] = [
+    msg!("compass point" => "N"),
+    msg!("compass point" => "NE"),
+    msg!("compass point" => "E"),
+    msg!("compass point" => "SE"),
+    msg!("compass point" => "S"),
+    msg!("compass point" => "SW"),
+    msg!("compass point" => "W"),
+    msg!("compass point" => "NW"),
+];
 
 fn fix_name(fix: u8) -> &'static str {
     match fix {

@@ -37,15 +37,20 @@ pub fn describe_compass(id: u32) -> String {
     let (kind, bus, address, device) = (id & 7, id >> 3 & 31, id >> 8 & 0xff, (id >> 16) as u8);
     let chip = || {
         let known = COMPASSES.iter().find(|c| c.0 == device);
-        known.map_or_else(|| format!("type 0x{device:02X}"), |c| c.1.to_string())
+        known.map_or_else(|| tr!("type {id}", id = format!("0x{device:02X}")), |c| c.1.to_string())
     };
     let name = match kind {
-        0 => "Unknown",
-        1 => return format!("{} on I2C bus {bus}, address 0x{address:02X}", chip()),
+        0 => tr!("sensor bus type" => "Unknown"),
+        1 => {
+            return {
+                let sensor = tr!("{chip} on {bus} bus {busNumber}", chip = chip(), bus = "I2C", busNumber = bus);
+                tr!("{sensor}, address {address}", sensor, address = format!("0x{address:02X}"))
+            };
+        }
         2 => "SPI",
         // A DroneCAN compass's device type is its sensor number on the node, not a chip.
         3 if device == 0 => return tr!("DroneCAN node {node}", node = address),
-        3 => return format!("DroneCAN node {address}, sensor {device}"),
+        3 => return tr!("DroneCAN node {node}, {chip}", node = address, chip = tr!("sensor {sensor}", sensor = device)),
         4 => return tr!("SITL (simulated)").into(),
         5 => "MSP",
         6 => tr!("sensor bus type" => "Serial"),

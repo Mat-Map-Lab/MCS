@@ -135,7 +135,7 @@ impl Relief {
             (false, ..) => tr!("Terrain: zoom in to level {level}", level = MIN_LEVEL),
             (_, false, true) => tr!("Terrain: downloading…").into(),
             (_, false, false) => tr!("Terrain: no data here").into(),
-            (_, true, true) => "downloading…".into(),
+            (_, true, true) => tr!("downloading…").into(),
             _ => String::new(),
         };
         let bar = self.near && self.known;
@@ -166,8 +166,9 @@ impl Relief {
         }
         let at = pos2(r.center().x - note.size().x / 2.0, y);
         p.galley(at, note, Color32::WHITE);
-        ui.interact(r, ui.scope_id().with("terrain legend"), Sense::hover())
-            .on_hover_text("Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving.");
+        ui.interact(r, ui.scope_id().with("terrain legend"), Sense::hover()).on_hover_text(tr!(
+            "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+        ));
         r
     }
 }

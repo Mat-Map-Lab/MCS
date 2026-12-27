@@ -86,11 +86,11 @@ pub fn elements(f: &PlanFile) -> usize {
 
 pub fn format_name(path: &Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
-        Some("mission") => "MCS mission",
+        Some("mission") => tr!("MCS mission"),
         Some("plan") => tr!("QGroundControl plan"),
         Some("kml" | "kmz") => "Google Earth",
-        Some("bin" | "log" | "tlog") => "flight log",
-        _ => "waypoint file (Mission Planner)",
+        Some("bin" | "log" | "tlog") => tr!("flight log"),
+        _ => tr!("waypoint file (Mission Planner)"),
     }
 }
 
@@ -100,8 +100,19 @@ pub fn shape_name(s: &Shape) -> &str {
     }
 }
 
-/// "2 zones, 1 hole made an exclusion zone, 3 shapes in an overlay".
+/// "2 fence zones, 1 hole made an exclusion zone, 3 shapes in an overlay".
 pub fn taken(t: &ShapesTaken) -> String {
+    let parts = [
+        (t.zones, tr!("{n} fence zone" | "{n} fence zones" % t.zones)),
+        (t.holes, tr!("{n} hole made an exclusion zone" | "{n} holes made exclusion zones" % t.holes)),
+        (t.overlay, tr!("{n} shape in an overlay" | "{n} shapes in an overlay" % t.overlay)),
+        (t.left, tr!("{n} shape left out" | "{n} shapes left out" % t.left)),
+    ];
+    parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect::<Vec<_>>().join(", ")
+}
+
+/// The same for the Messages panel.
+pub fn taken_in_english(t: &ShapesTaken) -> String {
     let parts = [
         (t.zones, plural(t.zones, "fence zone", "fence zones")),
         (t.holes, plural(t.holes, "hole made an exclusion zone", "holes made exclusion zones")),

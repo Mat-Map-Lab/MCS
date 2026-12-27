@@ -142,10 +142,10 @@ impl Choosing {
             ui.horizontal(|ui| {
                 let loads = matches!(self.what, What::Load(..));
                 ui.label(small(t, if loads { tr!("Apply these parts:") } else { tr!("Save these parts:") }));
-                if ui.small_button("All").clicked() {
+                if ui.small_button(tr!("select all parts" => "All")).clicked() {
                     self.chosen = self.parts.iter().map(|c| c.id.clone()).collect();
                 }
-                if ui.small_button("None").clicked() {
+                if ui.small_button(tr!("select no parts" => "None")).clicked() {
                     self.chosen.clear();
                 }
             });
@@ -206,8 +206,9 @@ impl Choosing {
         }
         if matches!(self.what, What::Load(..)) {
             ui.add_space(6.0);
-            let text = "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in \
-                        the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here.";
+            let text = tr!(
+                "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+            );
             ui.label(small(t, text));
         }
     }
@@ -253,9 +254,8 @@ fn framed(ui: &mut Ui, t: Theme, warn: bool, body: impl FnOnce(&mut Ui)) {
 }
 
 fn warnings(ui: &mut Ui, all: &[String]) {
-    let n = all.len();
-    let what = if n == 1 { "1 thing" } else { &format!("{n} things") };
-    ui.label(RichText::new(format!("{what} could not be imported:")).font(theme::bold(12.0)));
+    let text = tr!("{n} thing could not be imported:" | "{n} things could not be imported:" % all.len());
+    ui.label(RichText::new(text).font(theme::bold(12.0)));
     for w in all {
         ui.add(egui::Label::new(RichText::new(format!("•  {w}")).size(12.0)).wrap());
     }
@@ -267,16 +267,12 @@ fn made_by(version: &str, at: &str) -> String {
     }
     // ISO 8601, UTC.
     let when = at.get(..16).unwrap_or(at).replace('T', ", ");
-    format!("Made by MCS {version} on {when} UTC.")
+    tr!("Made by MCS {version} on {when}.", version, when = format!("{when} UTC"))
 }
 
 fn when(ms: u64) -> String {
     let t = from_unix_local(ms / 1000);
     format!("{}/{}/{}, {:02}:{:02}", t.month, t.day, t.year, t.hour, t.minute)
-}
-
-fn plural(n: usize, what: &str) -> String {
-    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
 }
 
 /// A file's name from the user's.
@@ -286,7 +282,7 @@ fn safe(name: &str) -> String {
 }
 
 fn dialog() -> FileDialog {
-    FileDialog::new().add_filter(tr!("MCS UI profile"), &[EXTENSION])
+    FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("MCS UI profile")), &[EXTENSION])
 }
 
 fn ask_where(name: &str) -> Ask {
@@ -359,7 +355,10 @@ impl Profiles {
                 p.parts.push(profile::docs_part(&param_meta::export(&docs_folder())));
             }
             match write(&p, &path) {
-                Ok(()) => Done::Said(format!("Exported {} to {}", plural(p.parts.len(), "part"), shown(&path))),
+                Ok(()) => Done::Said(tr!(
+                    "Exported {n} part to {path}" | "Exported {n} parts to {path}" % p.parts.len(),
+                    path = shown(&path)
+                )),
                 Err(e) => Done::Failed(e),
             }
         });
@@ -367,8 +366,8 @@ impl Profiles {
 
     fn preset(&mut self, ui: &mut Ui, t: Theme, p: &Preset) -> Option<What> {
         let mut what = None;
-        let parts: Vec<&str> = p.profile.parts.iter().map(|x| x.label.as_str()).collect();
-        let about = format!("{} · {}", when(p.saved_at), plural(parts.len(), "part"));
+        let parts: Vec<String> = p.profile.parts.iter().map(profile::shown_label).collect();
+        let about = format!("{} · {}", when(p.saved_at), tr!("{n} part" | "{n} parts" % parts.len()));
         let name = |ui: &mut Ui| {
             let Some((_, text)) = self.renaming.as_mut().filter(|r| r.0 == p.id) else {
                 let l = egui::Label::new(RichText::new(&p.name).font(theme::semibold(t.font_size))).truncate();
@@ -480,7 +479,11 @@ fn banner(ui: &mut Ui, t: Theme, n: &Note) {
                 }
             });
         });
-        let loaded = if n.applied.is_empty() { "nothing".into() } else { n.applied.join(", ") };
+        let loaded = if n.applied.is_empty() {
+            tr!("no profile parts loaded" => "nothing").into()
+        } else {
+            n.applied.join(", ")
+        };
         ui.add(egui::Label::new(RichText::new(tr!("Loaded: {loaded}.", loaded)).size(12.0)).wrap());
         if !n.warnings.is_empty() {
             warnings(ui, &n.warnings);

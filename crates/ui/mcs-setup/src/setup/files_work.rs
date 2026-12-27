@@ -157,7 +157,11 @@ impl Work {
         self.transfer(&path, Direction::Download, None, |ftp, progress| {
             match ftp.read_at_most(&path, VIEW_MAX, progress)? {
                 Some(data) => Ok(String::from_utf8_lossy(&data).into_owned()),
-                None => Err(format!("{path} is too big to view (over {} KiB): download it instead", VIEW_MAX / 1024)),
+                None => Err(tr!(
+                    "{path} is too big to view (over {size} KiB): download it instead",
+                    path,
+                    size = VIEW_MAX / 1024
+                )),
             }
         })
     }

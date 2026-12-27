@@ -9,7 +9,7 @@ use egui::{self, Align, Button, FontId, Frame, Label, Layout, Popup, PopupCloseB
 use mcs_util::local_time::from_unix_local;
 
 use super::Review;
-use super::state::{RECENT, count, fmt_time};
+use super::state::{RECENT, bold, count, fmt_time, parts};
 use super::summary::{LogFormat, Summary, file_name};
 use mcs_pages::tlog;
 use mcs_platform::reveal;
@@ -62,8 +62,8 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
     ));
     ui.with_layout(Layout::top_down(Align::Min), |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        let (plain, bold) = (FontId::proportional(t.font_size), theme::bold(t.font_size));
-        let kind = |ui: &mut Ui, parts: &[(&str, bool)]| {
+        let (plain, strong) = (FontId::proportional(t.font_size), theme::bold(t.font_size));
+        let kind = |ui: &mut Ui, text: &str| {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.allocate_ui(vec2(20.0, 0.0), |ui| {
@@ -71,33 +71,28 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
                     ui.label(RichText::new("  •").color(t.text_muted));
                 });
                 let mut job = LayoutJob::default();
-                for (s, b) in parts {
+                for (s, b) in parts(text) {
                     let format = TextFormat {
                         line_height: Some(t.font_size * 1.5),
-                        ..TextFormat::simple(if *b { bold.clone() } else { plain.clone() }, t.text_muted)
+                        ..TextFormat::simple(if b { strong.clone() } else { plain.clone() }, t.text_muted)
                     };
                     job.append(s, 0.0, format);
                 }
                 ui.add(Label::new(job).wrap());
             });
         };
-        kind(
-            ui,
-            &[
-                (".bin", true),
-                (" (ArduPilot) or ", false),
-                (".ulg", true),
-                (
-                    " (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.",
-                    false,
-                ),
-            ],
+        let onboard = tr!(
+            "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.",
+            bin = bold(".bin"),
+            ulg = bold(".ulg")
         );
-        let where_ = format!(
-            ": the telemetry log MCS records of every connection, in {}. What the ground station received, with each message's severity.",
-            tlog::folder().display()
+        kind(ui, &onboard);
+        let telemetry = tr!(
+            "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity.",
+            tlog = bold(".tlog"),
+            dir = tlog::folder().display()
         );
-        kind(ui, &[(".tlog", true), (&where_, false)]);
+        kind(ui, &telemetry);
     });
     ui.add(muted(
         tr!("Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."),
@@ -131,7 +126,7 @@ pub fn no_log(ui: &mut Ui, r: &mut Review) {
     Frame::new().inner_margin(16.0).show(ui, |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
-            let text = opening(r).unwrap_or_else(|| "No log open.".into());
+            let text = opening(r).unwrap_or_else(|| tr!("No log open.").into());
             ui.add(Label::new(RichText::new(text).color(t.text_muted)).truncate());
             if ui.add_enabled(r.opening.is_none(), Button::new(tr!("Open log…"))).clicked() {
                 r.pick(false);
@@ -255,7 +250,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
     let path = r.path().map(String::from);
     let name = opening(r)
         .or_else(|| Some(file_name(Path::new(path.as_ref()?))))
-        .unwrap_or_else(|| "No log".into());
+        .unwrap_or_else(|| tr!("No log").into());
     let (rect, b) = ui.allocate_exact_size(CHIP, Sense::click());
     b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Flight log")));
     let hot = b.hovered() || b.has_focus();
@@ -267,7 +262,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
         t.border
     };
     ui.painter().rect(rect, 3.0, t.bg_raised, Stroke::new(1.0, border), egui::StrokeKind::Inside);
-    let kind = line(ui, "LOG", theme::bold(9.0), t.text_muted, 30.0);
+    let kind = line(ui, tr!("top bar: the flight log open" => "LOG"), theme::bold(9.0), t.text_muted, 30.0);
     let arrow = line(ui, "▾", FontId::proportional(11.0), t.text, 14.0);
     let from = rect.left() + 6.0 + kind.size().x + 5.0;
     let to = rect.right() - 6.0 - arrow.size().x;
@@ -280,7 +275,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
         Frame::new().inner_margin(4.0).show(ui, |ui| menu(ui, t, r));
     });
     b.on_hover_text(match path {
-        Some(p) => format!("{p}\nThe log every log panel shows: open another, or close it"),
+        Some(p) => format!("{p}\n{}", tr!("The log every log panel shows: open another, or close it")),
         None => tr!("Open a flight log (.bin, .ulg or .tlog) for the log panels").into(),
     });
 }
@@ -309,7 +304,11 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
     }
     let all = RECENT.get();
     if !all.is_empty() {
-        ui.label(RichText::new("RECENT").font(theme::bold(11.0)).color(t.text_muted));
+        ui.label(
+            RichText::new(tr!("recently opened logs" => "Recent").to_uppercase())
+                .font(theme::bold(11.0))
+                .color(t.text_muted),
+        );
     }
     for path in &all {
         let b = ui.add_enabled(idle, Button::new(file_name(Path::new(path))).truncate());
@@ -356,7 +355,7 @@ fn info(ui: &mut Ui, t: Theme, s: &Summary) {
             add(ui, muted(b.clone()));
         }
         if s.skipped_bytes > SKIPPED_WARN {
-            let text = format!("⚠ {} bytes skipped", count(s.skipped_bytes));
+            let text = format!("⚠ {}", tr!("{skipped} bytes skipped", skipped = count(s.skipped_bytes)));
             add(ui, RichText::new(text).color(t.warn)).on_hover_text(tr!("Damaged or cut-off data in the file was skipped"));
         }
     });

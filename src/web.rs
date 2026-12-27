@@ -123,5 +123,6 @@ fn said(problem: Option<&JsValue>) {
     let Some(e) = problem else { return note.remove() };
     let e = e.as_string().unwrap_or_else(|| format!("{e:?}"));
     log::error!("MCS could not start in this browser: {e}");
-    note.set_text_content(Some(&format!("MCS could not start in this browser. It needs WebGL 2 or WebGPU. ({e})")));
+    let text = mcs_ui::tr!("MCS could not start in this browser. It needs WebGL 2 or WebGPU. ({error})", error = e);
+    note.set_text_content(Some(&mcs_ui::bidi::unmarked(&text)));
 }

@@ -7,7 +7,8 @@
 //! it, and with the battery already in, a restart runs every motor at full throttle. The reboot
 //! buttons refuse while it is set (params::write::reboot).
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::time::Instant;
 
 use egui::{self, RichText, Stroke, Ui, vec2};
@@ -133,7 +134,7 @@ impl EscCalibration {
         let get = |n: &str| p.value(n);
         kit::toolbar(ui, cx, tr!("ESC settings"), |_| {});
         colored(ui, t.danger, |ui| {
-            let title = "⚠ Remove all propellers before calibrating ESCs.";
+            let title = tr!("⚠ Remove all propellers before calibrating ESCs.");
             ui.label(RichText::new(title).font(theme::bold(t.font_size)).color(t.danger_text));
             ui.label(tr!(
                 "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
@@ -228,7 +229,7 @@ impl EscCalibration {
             ],
         );
         ui.horizontal_wrapped(|ui| {
-            let off = why.or(pending.map(|_| "Already set"));
+            let off = why.or(pending.map(|_| tr!("Already set")));
             let hint = tr!("Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on");
             let id = ("escCalibration", "copter", self.of);
             if ask_as(
@@ -382,21 +383,24 @@ fn at(pwm: &[u16], n: u8) -> Option<u16> {
     pwm.get(usize::from(n) - 1).copied().filter(|us| *us > 0)
 }
 
-const STEPS: [(Step, &str); 8] = [
+const STEPS: [(Step, Msg); 8] = [
     (
         Step::Prep,
-        "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected.",
+        msg!("Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."),
     ),
-    (Step::Manual, "Switch to MANUAL."),
-    (Step::Safety, "Turn the safety switch off: press it until its light is solid."),
-    (Step::Arm, "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."),
-    (Step::StickHigh, "Move the throttle stick to maximum."),
+    (Step::Manual, msg!("Switch to MANUAL.")),
+    (Step::Safety, msg!("Turn the safety switch off: press it until its light is solid.")),
+    (Step::Arm, msg!("Arm. If the vehicle refuses, its reason (PreArm: …) shows below.")),
+    (Step::StickHigh, msg!("Move the throttle stick to maximum.")),
     (
         Step::Battery,
-        "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn.",
+        msg!("Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."),
     ),
-    (Step::StickLow, "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."),
-    (Step::Check, "Raise the throttle slowly and check that the motor follows, then disarm."),
+    (
+        Step::StickLow,
+        msg!("Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."),
+    ),
+    (Step::Check, msg!("Raise the throttle slowly and check that the motor follows, then disarm.")),
 ];
 
 impl Hand {
@@ -438,9 +442,9 @@ impl Hand {
                 tr!("servo output table column: SERVOn_FUNCTION" => "Function"),
                 tr!("Now"),
                 tr!("radio table column: reversed" => "Rev"),
-                "Min",
-                "Trim",
-                "Max",
+                tr!("servo output table column: SERVOn_MIN" => "Min"),
+                tr!("servo output table column: SERVOn_TRIM" => "Trim"),
+                tr!("servo output table column: SERVOn_MAX" => "Max"),
             ] {
                 ui.label(RichText::new(head).font(theme::semibold(12.0)).color(t.text_muted));
             }
@@ -497,7 +501,7 @@ impl Hand {
                         };
                         ui.label(RichText::new(mark).font(theme::bold(t.font_size)).color(t.accent));
                     });
-                    let mut text = RichText::new(format!("{n}. {text}"));
+                    let mut text = RichText::new(format!("{n}. {}", text.tr()));
                     if done {
                         text = text.color(t.text_muted);
                     } else if !current {
@@ -574,7 +578,16 @@ impl Hand {
                 }
             }
             Step::Arm => {
-                if ask_as(ui, "arm", ("arm", sysid), "Arm", "Confirm Arm?", Look::Danger, None, "") {
+                if ask_as(
+                    ui,
+                    "arm",
+                    ("arm", sysid),
+                    tr!("button: arm the vehicle" => "Arm"),
+                    tr!("Confirm Arm?"),
+                    Look::Danger,
+                    None,
+                    "",
+                ) {
                     c.run("Arm", move |hub| hub.arm(sysid, true, false));
                 }
             }
@@ -583,7 +596,18 @@ impl Hand {
                     self.progress.battery = true;
                 }
             }
-            Step::Check if ask_as(ui, "disarm", ("disarm", sysid), "Disarm", "Confirm Disarm?", Look::Plain, None, "") => {
+            Step::Check
+                if ask_as(
+                    ui,
+                    "disarm",
+                    ("disarm", sysid),
+                    tr!("button: disarm the vehicle" => "Disarm"),
+                    tr!("Confirm Disarm?"),
+                    Look::Plain,
+                    None,
+                    "",
+                ) =>
+            {
                 c.run("Disarm", move |hub| hub.arm(sysid, false, false));
             }
             _ => {}
@@ -591,9 +615,10 @@ impl Hand {
         let us = |us: Option<u16>| us.map_or("–".into(), |us| format!("{us} µs"));
         if id >= Step::StickHigh {
             let ch = throttle_channel(cx);
-            let mut text = format!("Throttle stick (RC{ch}): {}", us(at(&v.rc_channels, ch)));
+            let mut text = tr!("Throttle stick (RC{ch}): {pwm}", ch, pwm = us(at(&v.rc_channels, ch)));
             for n in rows {
-                text += &format!(" · Output {n}: {}", us(at(&v.servo_outputs, *n)));
+                text += " · ";
+                text += &tr!("Output {n}: {pwm}", n, pwm = us(at(&v.servo_outputs, *n)));
             }
             ui.weak(text);
         }
@@ -606,7 +631,7 @@ impl Hand {
                 let max = cx.p.value(&format!("SERVO{n}_MAX")).unwrap_or_default();
                 ui.colored_label(
                     t.warn,
-                    format!("The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."),
+                    tr!("The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max.", n, max),
                 );
             }
         }

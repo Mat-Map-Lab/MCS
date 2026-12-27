@@ -49,10 +49,6 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     mcs::debug::syslog::install();
-    // A trial of the translations (mcs_ui::i18n): no setting yet. Before anything makes a text.
-    if let Ok(code) = std::env::var("MCS_LANGUAGE") {
-        mcs_ui::i18n::set(&code);
-    }
     let bench = if has("--bench-3d") {
         Some(Kind::ThreeD)
     } else {

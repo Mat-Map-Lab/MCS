@@ -18,12 +18,14 @@ const WIDTH: f32 = 440.0;
 /// How often a list of devices is looked up while it shows.
 const LOOK: Duration = Duration::from_secs(3);
 
-const WEB: [(WebStreamKind, &str); 4] = [
-    (WebStreamKind::Hls, "HLS (.m3u8)"),
-    (WebStreamKind::Mjpeg, "MJPEG"),
-    (WebStreamKind::Webrtc, "WebRTC (WHEP)"),
-    (WebStreamKind::File, "Video file (MP4, WebM)"),
-];
+fn web_streams() -> [(WebStreamKind, &'static str); 4] {
+    [
+        (WebStreamKind::Hls, "HLS (.m3u8)"),
+        (WebStreamKind::Mjpeg, "MJPEG"),
+        (WebStreamKind::Webrtc, "WebRTC (WHEP)"),
+        (WebStreamKind::File, tr!("Video file (MP4, WebM)")),
+    ]
+}
 
 pub enum Done {
     Saved(String),
@@ -63,7 +65,7 @@ impl Form {
             }
         };
         let hint = self.draft.source_name();
-        enter |= field(ui, tr!("Name"), &mut self.draft.name, &hint, false);
+        enter |= field(ui, tr!("a video stream's name" => "Name"), &mut self.draft.name, &hint, false);
         ui.add_space(10.0);
         let mut done = None;
         ui.horizontal(|ui| {
@@ -128,11 +130,11 @@ impl Form {
             let w = &mut d.web;
             enter = field(ui, tr!("Address"), &mut w.url, "http://192.168.1.10:8888/camera/index.m3u8", false);
             label(ui, tr!("Kind of stream"));
-            const FIND_OUT: &str = "Find out from the address";
-            let now = WEB.iter().find(|(k, _)| Some(*k) == w.stream).map_or(FIND_OUT, |(_, name)| name);
+            let (kinds, find_out) = (web_streams(), tr!("Find out from the address"));
+            let now = kinds.iter().find(|(k, _)| Some(*k) == w.stream).map_or(find_out, |(_, name)| name);
             wide_list(ui, "web", now, |ui| {
-                ui.selectable_value(&mut w.stream, None, FIND_OUT);
-                for (k, name) in WEB {
+                ui.selectable_value(&mut w.stream, None, find_out);
+                for (k, name) in kinds {
                     ui.selectable_value(&mut w.stream, Some(k), name);
                 }
             });
@@ -265,7 +267,12 @@ fn page(ui: &mut egui::Ui, kept: &mut Streams, form: &mut Option<Form>) {
     if !kept.0.is_empty() {
         let edited = form.as_ref().map(|f| f.draft.id.clone());
         egui::Grid::new("streams").num_columns(4).spacing([18.0, 6.0]).striped(true).show(ui, |ui| {
-            for h in [tr!("Name"), tr!("Kind of source"), "Source", ""] {
+            for h in [
+                tr!("a video stream's name" => "Name"),
+                tr!("Kind of source"),
+                tr!("where a video stream comes from" => "Source"),
+                "",
+            ] {
                 ui.label(RichText::new(h).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();

@@ -100,12 +100,18 @@ fn row(ui: &mut Ui, s: &Server) -> bool {
                 ui.label(RichText::new(&s.name).font(theme::bold(t.font_size)));
                 let mut about = format!("· {}", s.kind.label());
                 if s.overlay {
-                    about += " (over satellite)";
+                    about = format!("{about} {}", tr!("(over satellite)"));
                 }
                 if let Some(l) = &s.frame_loop {
-                    about += &format!(" ({} frames, {} min apart, {} min delay)", l.frames, l.step_minutes, l.delay_minutes);
+                    let loops = tr!(
+                        "({frames} frames, {step} min apart, {delay} min delay)",
+                        frames = l.frames,
+                        step = l.step_minutes,
+                        delay = l.delay_minutes
+                    );
+                    about = format!("{about} {loops}");
                 }
-                ui.label(small(format!("{about} · to level {}", s.max_zoom)));
+                ui.label(small(format!("{about} · {}", tr!("to level {level}", level = s.max_zoom))));
             });
             ui.label(small(s.url.clone()));
             if !s.attribution.is_empty() {
@@ -139,9 +145,16 @@ fn form(ui: &mut Ui, d: &mut Server) {
             CollapsingHeader::new(tr!("What the address may hold")).show(ui, |ui| {
                 note(
                     ui,
-                    "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An \
-                     Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in \
-                     memory only, never cached).",
+                    &tr!(
+                        "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached).",
+                        z = "{z}",
+                        x = "{x}",
+                        y = "{y}",
+                        quadkey = "{quadkey}",
+                        bbox = "{bbox}",
+                        s = "{s}",
+                        time = "{time}"
+                    ),
                 );
             });
         });
@@ -164,8 +177,8 @@ fn form(ui: &mut Ui, d: &mut Server) {
             return;
         }
         let l = d.frame_loop.get_or_insert(DEFAULT_LOOP);
-        let hint = "How the server writes a frame's time where {time} is in the address (UTC)";
-        ui.label("Time").on_hover_text(hint);
+        let hint = tr!("How the server writes a frame's time where {time} is in the address (UTC)", time = "{time}");
+        ui.label(tr!("tile server: how a frame's time is written" => "Time")).on_hover_text(&hint);
         let list = ComboBox::from_id_salt("time").width(260.0).selected_text(time_format(l.time_format));
         let list = list.show_ui(ui, |ui| {
             for f in [TimeFormat::Iso, TimeFormat::Compact, TimeFormat::UnixSeconds, TimeFormat::UnixMs] {
@@ -175,15 +188,15 @@ fn form(ui: &mut Ui, d: &mut Server) {
         list.response.on_hover_text(hint);
         ui.end_row();
         let hint = tr!("Minutes between frames (frames fall on this step from midnight UTC)");
-        ui.label("Every").on_hover_text(hint);
+        ui.label(tr!("tile server: minutes between frames" => "Every")).on_hover_text(hint);
         ui.add(DragValue::new(&mut l.step_minutes).range(1..=1440).suffix(" min")).on_hover_text(hint);
         ui.end_row();
         let hint = tr!("How many frames the loop shows (2 to 48)");
-        ui.label("Frames").on_hover_text(hint);
+        ui.label(tr!("tile server: how many frames" => "Frames")).on_hover_text(hint);
         ui.add(DragValue::new(&mut l.frames).range(2..=48)).on_hover_text(hint);
         ui.end_row();
         let hint = tr!("How long after a frame's time the server has it: the newest frame asked for is at least this old");
-        ui.label("Delay").on_hover_text(hint);
+        ui.label(tr!("tile server: minutes until a frame is there" => "Delay")).on_hover_text(hint);
         ui.add(DragValue::new(&mut l.delay_minutes).range(0..=1440).suffix(" min")).on_hover_text(hint);
         ui.end_row();
     });

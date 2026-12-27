@@ -89,7 +89,7 @@ impl Ids {
 }
 
 pub fn import(file: &str) -> Result<Imported, String> {
-    let not = || "this isn't an MCS logic functions file".to_string();
+    let not = || tr!("this isn't an MCS logic functions file").to_string();
     let v: Value = serde_json::from_str(file).map_err(|_| not())?;
     if v.get("format").and_then(Value::as_str) != Some(FORMAT) || !v.get("rules").is_some_and(Value::is_array) {
         return Err(not());
@@ -132,8 +132,11 @@ fn read(v: &Value, new: bool) -> Imported {
             to.revert_on_refusal = field(c, "revertOnRefusal").unwrap_or(false);
         }
         if !lost.is_empty() {
-            let kind = if kind == ControlType::Button { tr!("Button") } else { tr!("Switch") };
-            out.lost.push((format!("{kind} \"{}\"", to.name), lost));
+            let what = match kind {
+                ControlType::Button => tr!("Button \"{name}\"", name = to.name),
+                ControlType::Switch => tr!("Switch \"{name}\"", name = to.name),
+            };
+            out.lost.push((what, lost));
         }
         out.controls.push(to);
     }

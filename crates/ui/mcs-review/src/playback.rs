@@ -10,7 +10,7 @@ use mcs_vehicle::playback::PlaybackStatus;
 
 use super::Review;
 use super::start::{date_time, page, recording, tools};
-use super::state::count;
+use super::state::message_count;
 use super::summary::file_name;
 use mcs_pages::playback::PAUSE_IN_PLAYBACK;
 use mcs_pages::playback::PLAYBACK_SMOOTHING;
@@ -74,20 +74,20 @@ impl PlaybackPanel {
     /// src/panels/tlog/PlaybackControls.tsx
     fn bar(&mut self, ui: &mut Ui, t: Theme, r: &mut Review, s: &PlaybackStatus, position: f64) {
         ui.horizontal_wrapped(|ui| {
-            let button = |text: &'static str| Button::new(text).min_size(vec2(0.0, 24.0));
+            let button = |text: &str| Button::new(text).min_size(vec2(0.0, 24.0));
             if ui.add(button("⏮")).on_hover_text(tr!("Back to the start of the log")).clicked() {
                 self.seek(r, s, 0.0);
             }
-            if ui.add(button("⟲ 10 s")).on_hover_text("Back 10 seconds").clicked() {
+            if ui.add(button("⟲ 10 s")).on_hover_text(tr!("Back {n} second" | "Back {n} seconds" % SKIP_BACK)).clicked() {
                 self.seek(r, s, position - SKIP_BACK);
             }
             let (text, hint) = match (s.playing, s.ended) {
-                (true, _) => ("⏸ Pause", tr!("Pause")),
-                (false, true) => ("▶ Play", tr!("Play again from the start")),
-                (false, false) => ("▶ Play", tr!("Play")),
+                (true, _) => (format!("⏸ {}", tr!("Pause")), tr!("Pause")),
+                (false, true) => (format!("▶ {}", tr!("Play")), tr!("Play again from the start")),
+                (false, false) => (format!("▶ {}", tr!("Play")), tr!("Play")),
             };
             // One size for both.
-            let mut play = button(text).min_size(vec2(76.0, 24.0));
+            let mut play = button(&text).min_size(vec2(76.0, 24.0));
             if s.playing {
                 play = play.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
             }
@@ -122,10 +122,10 @@ impl PlaybackPanel {
                 ui.label(time).on_hover_text(tr!("Position / length of the log"));
             });
             let hint = tr!("Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)");
-            if ui.add(button("+ Bookmark")).on_hover_text(hint).clicked() {
+            if ui.add(button(&format!("+ {}", tr!("add a bookmark" => "Bookmark")))).on_hover_text(hint).clicked() {
                 r.add_bookmark(&s.path, s.position);
             }
-            if ui.add(button("■ Stop")).on_hover_text(tr!("Stop playing this log (as DISCONNECT does)")).clicked() {
+            if ui.add(button(&format!("■ {}", tr!("stop playing the log" => "Stop")))).on_hover_text(tr!("Stop playing this log (as DISCONNECT does)")).clicked() {
                 // It waits for the player's thread.
                 let hub = r.hub.clone();
                 r.away("stop-log", move || {
@@ -139,7 +139,7 @@ impl PlaybackPanel {
                 PAUSE_IN_PLAYBACK.set(&pause);
             }
             let mut smooth = PLAYBACK_SMOOTHING.get();
-            let hint = "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged.";
+            let hint = tr!("The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged.");
             if ui.checkbox(&mut smooth, tr!("Smooth playback")).on_hover_text(hint).changed() {
                 PLAYBACK_SMOOTHING.set(&smooth);
             }
@@ -231,14 +231,17 @@ impl PlaybackPanel {
 }
 
 fn file(ui: &mut Ui, t: Theme, s: &PlaybackStatus) {
-    let word = if s.messages == 1 { "message" } else { "messages" };
     let mut text = LayoutJob::default();
     text.append(&file_name(Path::new(&s.path)), 0.0, TextFormat::simple(theme::bold(t.font_size), t.text));
     let small = TextFormat {
         valign: Align::BOTTOM,
         ..TextFormat::simple(FontId::proportional(11.0), t.text_muted)
     };
-    let recorded = format!("recorded {} · {} {word}", date_time(s.start_time), count(s.messages.into()));
+    let recorded = format!(
+        "{} · {}",
+        tr!("recorded {when}", when = date_time(s.start_time)),
+        message_count(s.messages.into())
+    );
     text.append(&recorded, 4.0, small);
     ui.add(Label::new(text).truncate()).on_hover_text(&s.path);
 }

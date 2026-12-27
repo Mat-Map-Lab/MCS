@@ -69,7 +69,7 @@ impl ParamGroups {
                 }
                 separator(ui);
                 let room = all.len() < MOST_GROUPS;
-                let b = ui.add_enabled(room, Button::new("+ New group").min_size(vec2(0.0, 26.0)));
+                let b = ui.add_enabled(room, Button::new(tr!("+ New group")).min_size(vec2(0.0, 26.0)));
                 let most = tr!("At most {maxGroups} groups", maxGroups = MOST_GROUPS);
                 if b.on_hover_text(tr!("Add an empty group and name it")).on_disabled_hover_text(most).clicked()
                     && let Some(i) = groups::add()
@@ -110,7 +110,7 @@ impl ParamGroups {
             }
         }
         let empty = match group {
-            None => "No groups: press + New group.".to_string(),
+            None => tr!("No groups: press + New group.").to_string(),
             Some(_) if p.list.params.is_empty() => {
                 tr!("No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle).").into()
             }

@@ -12,7 +12,6 @@ use crate::plots::picker::{self, Picker};
 use mcs_ui::theme;
 
 const NAME: f32 = 64.0;
-const NONE: &str = "None (text only)";
 
 #[derive(Default)]
 pub struct ItemEditor {
@@ -48,7 +47,8 @@ impl ItemEditor {
         let mut all = ITEMS.get();
         let Some(item) = all.0.iter_mut().find(|i| i.id == id) else { return };
         let before = item.clone();
-        let label = if item.source.is_empty() { NONE } else { picker::label(&item.source) }.to_string();
+        let none = tr!("None (text only)");
+        let label = if item.source.is_empty() { none } else { picker::label(&item.source) }.to_string();
         let wide = COLUMN - NAME - 36.0;
         row(ui, tr!("Text"), |ui| {
             let hint = if item.source.is_empty() { tr!("Your text") } else { &label };
@@ -58,7 +58,7 @@ impl ItemEditor {
         });
         ui.label(muted(ui, &tr!("The value follows the text, or goes where you write {mark}.", mark = MARK)));
         let picking = self.picking.as_deref() == Some(id);
-        row(ui, "Source", |ui| {
+        row(ui, tr!("where a value comes from" => "Source"), |ui| {
             let b = egui::Button::new(format!("{label} ⏷")).selected(picking).truncate();
             let r = ui.add_sized([wide, 22.0], b);
             if r.on_hover_text(tr!("Choose the value this item shows")).clicked() {
@@ -66,7 +66,7 @@ impl ItemEditor {
             }
         });
         if self.picking.as_deref() == Some(id) {
-            let mut picked = ui.button(NONE).clicked().then(String::new);
+            let mut picked = ui.button(none).clicked().then(String::new);
             ui.scope(|ui| {
                 // The list takes the height it is given.
                 let r = ui.available_rect_before_wrap();
@@ -102,7 +102,7 @@ impl ItemEditor {
         row(ui, tr!("Align"), |ui| {
             let all = [
                 (Side::Left, tr!("text alignment" => "Left")),
-                (Side::Center, "Center"),
+                (Side::Center, tr!("text alignment" => "Center")),
                 (Side::Right, tr!("text alignment" => "Right")),
             ];
             let now = all.iter().find(|a| a.0 == item.align).map_or("", |a| a.1);

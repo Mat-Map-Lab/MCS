@@ -70,7 +70,9 @@ impl App {
                 l.set_controls(new.controls);
                 l.set_rules(new.rules);
             }
-            (Some(_), _) => note.warnings.push("Logic functions: not loaded, the ones here couldn't be read yet.".into()),
+            (Some(_), _) => note
+                .warnings
+                .push(tr!("Logic functions: not loaded, the ones here couldn't be read yet.").into()),
             _ => {}
         }
         self.failed.clear();
@@ -93,9 +95,8 @@ impl App {
         drop(away(ctx, move || {
             match param_meta::import(&params::docs_folder(), &files) {
                 Ok(n) => {
-                    let what = if n == 1 { "dictionary" } else { "dictionaries" };
-                    let part = note.applied.iter_mut().filter(|a| *a == DOCS.name);
-                    part.for_each(|a| *a = format!("{a}: {n} new or newer {what}"));
+                    let part = note.applied.iter_mut().filter(|a| *a == DOCS.name.tr());
+                    part.for_each(|a| *a = tr!("{a}: {n} new or newer dictionary" | "{a}: {n} new or newer dictionaries" % n, a = &*a));
                 }
                 Err(e) => note.warnings.push(tr!("Parameter dictionary: {error}", error = e)),
             }

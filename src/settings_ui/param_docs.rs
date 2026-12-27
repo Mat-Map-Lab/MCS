@@ -4,6 +4,7 @@
 //! connects; here the user fetches others ahead of time, removes some, and carries them to another
 //! PC in a file.
 
+use mcs_ui::bidi::unmarked;
 use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -29,17 +30,21 @@ const EXT: &str = "mcsdict";
 
 fn name(f: Firmware) -> String {
     match f {
-        Firmware::ArduPlane => "Plane".into(),
+        Firmware::ArduPlane => tr!("ArduPilot vehicle type" => "Plane").into(),
         Firmware::ArduCopter => tr!("ArduPilot vehicle types" => "Copter and Heli").into(),
         Firmware::ArduRover => tr!("ArduPilot vehicle types" => "Rover and Boat").into(),
-        Firmware::ArduSub => "Sub".into(),
+        Firmware::ArduSub => tr!("ArduPilot vehicle type" => "Sub").into(),
         other => format!("{other:?}"),
     }
 }
 
 /// "Plane 4.5.7", "Plane latest".
 fn full_name(f: Firmware, version: Option<&str>) -> String {
-    format!("{} {}", name(f), version.unwrap_or("latest"))
+    let vehicle = name(f);
+    version.map_or_else(
+        || tr!("a firmware's parameter dictionary" => "{vehicle} latest", vehicle),
+        |v| format!("{vehicle} {v}"),
+    )
 }
 
 /// As the app writes it: every dictionary in one JSON document.
@@ -50,7 +55,7 @@ fn to_text(files: &[&DocsFile], now: Duration) -> String {
 
 /// The dictionaries in such a file, or in a UI profile's "Parameter dictionary" part.
 fn parse(text: &str) -> Result<Vec<DocsFile>, String> {
-    let d: Value = serde_json::from_str(text).map_err(|_| "this isn't a parameter dictionary file (not JSON)")?;
+    let d: Value = serde_json::from_str(text).map_err(|_| tr!("this isn't a parameter dictionary file (not JSON)"))?;
     let list = match d.get("format").and_then(Value::as_str) {
         Some(FORMAT) => d.get("files"),
         Some("mcs-ui-profile") => {
@@ -128,7 +133,7 @@ fn blocked(o: &NetOverview) -> Option<String> {
     } else if o.status.state == NetworkState::MirrorsOnly && g.services.iter().all(|s| s.mirror.is_none()) {
         Some(tr!("Mirrors only, and {service} has no mirror (above).", service = g.label))
     } else {
-        o.status.no_connection.then(|| "No connection: the network seems down.".into())
+        o.status.no_connection.then(|| tr!("No connection: the network seems down.").into())
     }
 }
 
@@ -163,12 +168,8 @@ fn look(s: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
     s.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn plural(n: usize) -> String {
-    format!("{n} {}", if n == 1 { "dictionary" } else { "dictionaries" })
-}
-
 fn file_dialog() -> crate::platform::FileDialog {
-    crate::platform::FileDialog::new().add_filter(tr!("MCS parameter dictionary"), &[EXT])
+    crate::platform::FileDialog::new().add_filter(unmarked(tr!("MCS parameter dictionary")), &[EXT])
 }
 
 impl ParamDocs {
@@ -207,7 +208,7 @@ impl ParamDocs {
         let shared = self.shared.clone();
         cx.params.ask(
             tr!("Parameter dictionaries"),
-            format!("Remove the {what} parameter dictionary from this PC?"),
+            tr!("Remove the {what} parameter dictionary from this PC?", what),
             move |p| {
                 p.away("param-dictionaries", move |p| {
                     if let Err(e) = param_meta::remove(fw, version.as_deref(), &docs_folder()) {
@@ -234,9 +235,9 @@ impl ParamDocs {
 
     fn start_import(&self, ctx: &Context) {
         self.work(ctx, "file".into(), |ctx, shared| {
-            let ask = file_dialog().add_filter(tr!("MCS UI profile (with a parameter dictionary)"), &["mcsprofile"]);
+            let ask = file_dialog().add_filter(unmarked(tr!("MCS UI profile (with a parameter dictionary)")), &["mcsprofile"]);
             let Some(path) = ask.pick_file() else { return Ok(()) };
-            let text = std::fs::read_to_string(&path).map_err(|e| format!("Import failed: {}: {e}", path.display()))?;
+            let text = std::fs::read_to_string(&path).map_err(|e| tr!("Import failed: {why}", why = format!("{}: {e}", path.display())))?;
             let files = parse(&text).map_err(|e| tr!("Import failed: {why}", why = e))?;
             if files.is_empty() {
                 toast::say(ctx, Severity::Warn, tr!("That file has no dictionaries."));
@@ -259,7 +260,7 @@ impl ParamDocs {
             if d.from.is_some() {
                 let files: Vec<DocsFile> = chosen.into_iter().cloned().collect();
                 let added = param_meta::import(&docs_folder(), &files).map_err(|e| tr!("Import failed: {why}", why = e))?;
-                toast::say(ctx, Severity::Info, format!("Imported {}.", plural(added)));
+                toast::say(ctx, Severity::Info, tr!("Imported {n} dictionary." | "Imported {n} dictionaries." % added));
                 return Ok(());
             }
             let Some(path) = file_dialog().set_file_name(format!("parameter-dictionary.{EXT}")).save_file() else {
@@ -267,8 +268,15 @@ impl ParamDocs {
                 look(shared).dialog = Some(d);
                 return Ok(());
             };
-            save(&path, &chosen).map_err(|e| format!("Export failed: {}: {e}", path.display()))?;
-            toast::say(ctx, Severity::Info, format!("Exported {} to {}", plural(n), path.display()));
+            save(&path, &chosen).map_err(|e| tr!("Export failed: {why}", why = format!("{}: {e}", path.display())))?;
+            toast::say(
+                ctx,
+                Severity::Info,
+                tr!(
+                    "Exported {n} dictionary to {path}" | "Exported {n} dictionaries to {path}" % n,
+                    path = path.display()
+                ),
+            );
             Ok(())
         });
     }
@@ -362,7 +370,7 @@ impl ParamDocs {
                             }
                         }
                         if !any {
-                            ui.label(small("none"));
+                            ui.label(small(tr!("no releases" => "none")));
                         }
                     });
                 });
@@ -370,7 +378,7 @@ impl ParamDocs {
                 let saved = self.picked.get(&id).map(String::as_str);
                 let choice = saved.filter(|s| missing.contains(s)).or(missing.first().copied()).map(str::to_owned);
                 ui.horizontal(|ui| {
-                    let empty = if c.listed { tr!("all on this PC") } else { "offline" };
+                    let empty = if c.listed { tr!("all on this PC") } else { tr!("offline") };
                     ui.add_enabled_ui(free && choice.is_some(), |ui| {
                         let list = ComboBox::from_id_salt(&id).width(90.0).selected_text(choice.as_deref().unwrap_or(empty));
                         list.show_ui(ui, |ui| {
@@ -386,7 +394,7 @@ impl ParamDocs {
                         self.download(ui.ctx(), c.firmware, choice);
                     }
                     let doing = busy.is_some_and(|b| b.starts_with(&format!("{id}|")));
-                    ui.add_sized([84.0, 20.0], egui::Label::new(small(if doing { "downloading…" } else { "" })));
+                    ui.add_sized([84.0, 20.0], egui::Label::new(small(if doing { tr!("downloading…") } else { "" })));
                 });
                 ui.end_row();
             }
@@ -417,10 +425,10 @@ impl ParamDocs {
                 } else {
                     tr!("Put these in the file:")
                 });
-                if ui.button("All").clicked() {
+                if ui.button(tr!("select all" => "All")).clicked() {
                     d.chosen.extend(usable().map(|c| c.key.clone()));
                 }
-                if ui.button("None").clicked() {
+                if ui.button(tr!("select none" => "None")).clicked() {
                     d.chosen.clear();
                 }
             });

@@ -5,7 +5,8 @@
 //! message inspector, bus statistics, the nodes' debug log and, for MAVLink CAN, the forwarding
 //! filter. The session itself: dronecan_host.rs.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -21,7 +22,7 @@ use super::dronecan_inspect::{Inspector, due};
 use super::dronecan_lists::{DebugLog, Filter, Stats};
 use super::dronecan_look::{self as look, button, head, head_right};
 use super::dronecan_params::{Now, Params};
-use super::dronecan_text::{self as text, count, node_label};
+use super::dronecan_text::{self as text, node_label};
 use super::kit::{Cx, Look, ask_as, toolbar};
 use mcs_ui::job::Job;
 use mcs_ui::theme;
@@ -41,13 +42,17 @@ pub enum Tab {
 }
 
 impl Tab {
-    const ALL: [(Self, &'static str, &'static str); 6] = [
-        (Self::Nodes, "Nodes", "Every node on the bus"),
-        (Self::Params, "Parameters", "A node's parameters"),
-        (Self::Inspector, "Inspector", "Every message on the bus, decoded; graph a field"),
-        (Self::Stats, "Stats", "Bus counters the nodes report"),
-        (Self::Log, "Debug log", "Messages the nodes log (debug.LogMessage)"),
-        (Self::Filter, "Filter", "MAVLink CAN: which messages the autopilot forwards"),
+    const ALL: [(Self, Msg, Msg); 6] = [
+        (Self::Nodes, msg!("Nodes"), msg!("Every node on the bus")),
+        (Self::Params, msg!("Parameters"), msg!("A node's parameters")),
+        (Self::Inspector, msg!("Inspector"), msg!("Every message on the bus, decoded; graph a field")),
+        (Self::Stats, msg!("Stats"), msg!("Bus counters the nodes report")),
+        (Self::Log, msg!("Debug log"), msg!("Messages the nodes log (debug.LogMessage)")),
+        (
+            Self::Filter,
+            msg!("message filter tab" => "Filter"),
+            msg!("MAVLink CAN: which messages the autopilot forwards"),
+        ),
     ];
 }
 
@@ -210,7 +215,12 @@ impl DroneCan {
             Ok(Done::Quiet) => {}
             Ok(Done::Picked(p)) => self.pick = Some(p),
             Ok(Done::Offer { node, beta, offer: None, .. }) => {
-                toast::warn(ctx, format!("No published {}firmware for node {node}", if beta { "beta " } else { "" }));
+                let why = if beta {
+                    tr!("No published beta firmware for node {node}", node)
+                } else {
+                    tr!("No published firmware for node {node}", node)
+                };
+                toast::warn(ctx, why);
             }
             Ok(Done::Offer {
                 epoch,
@@ -218,7 +228,8 @@ impl DroneCan {
                 beta,
                 offer: Some(o),
             }) => {
-                let label = format!("{} {}{}", o.source, o.version, if beta { " (beta)" } else { "" });
+                let release = format!("{} {}", o.source, o.version);
+                let label = if beta { tr!("{release} (beta)", release) } else { release };
                 self.pick = Some(Pick {
                     epoch,
                     node,
@@ -254,7 +265,7 @@ impl DroneCan {
             iface: self.iface.clone(),
             sysid: cx.snapshot.and_then(|s| s.vehicles.first()).map(|v| v.sysid),
         };
-        self.run(ctx, "Connect DroneCAN", move |host| host.connect(&hub, &request).map(Done::Connected));
+        self.run(ctx, tr!("Connect DroneCAN"), move |host| host.connect(&hub, &request).map(Done::Connected));
     }
 
     fn act(&mut self, ctx: &Context, act: Act) {
@@ -269,8 +280,8 @@ impl DroneCan {
                 host.session_of(epoch)?.restart(node)?;
                 Ok(Done::Restarting(node))
             }),
-            Act::File(node) => self.run(ctx, "Firmware file", move |_| {
-                let dialog = mcs_platform::FileDialog::new().add_filter(tr!("Firmware"), &["bin", "apj"]);
+            Act::File(node) => self.run(ctx, tr!("Firmware file"), move |_| {
+                let dialog = mcs_platform::FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("Firmware")), &["bin", "apj"]);
                 let Some(path) = dialog.pick_file() else {
                     return Ok(Done::Quiet);
                 };
@@ -289,7 +300,7 @@ impl DroneCan {
                     Ok(Done::Offer { epoch, node, beta, offer })
                 });
             }
-            Act::Passthrough(kind, node) => self.run(ctx, "GPS passthrough", move |host| {
+            Act::Passthrough(kind, node) => self.run(ctx, tr!("GPS passthrough"), move |host| {
                 let (port, node) = match kind {
                     CanPassthroughKind::Rtcm => (5791, None),
                     CanPassthroughKind::GpsTunnel => (5792, Some(node)),
@@ -364,7 +375,7 @@ impl DroneCan {
         if connected {
             if look::sized(ui, tr!("Disconnect"), tr!("Disconnect"), Look::Danger, !busy, tr!("Leave the CAN bus")) {
                 let hub = cx.commands.hub.clone();
-                self.run(&ctx, "Disconnect DroneCAN", move |host| {
+                self.run(&ctx, tr!("Disconnect DroneCAN"), move |host| {
                     host.disconnect(&hub);
                     Ok(Done::Quiet)
                 });
@@ -490,7 +501,7 @@ impl DroneCan {
         );
         look::check(ui, &mut self.options.dna, tr!("DNA server"), hint);
         let hint = tr!("Record every CAN frame to a .can file in the logs folder (SLCAN text lines)");
-        look::check(ui, &mut self.options.log, "Log", hint);
+        look::check(ui, &mut self.options.log, tr!("record to a log file" => "Log"), hint);
     }
 
     fn status(&mut self, ui: &mut Ui) {
@@ -507,18 +518,18 @@ impl DroneCan {
             let (dot, color) = if s.connected { ("●", look::OK) } else { ("○", look::BAD) };
             ui.colored_label(look::tone(t, color), dot);
             ui.label(&s.description);
-            let mut more = format!("· MCS is node {}", s.local_node);
+            let mut more = format!("· {}", tr!("MCS is node {localNode}", localNode = s.local_node));
             if s.dna {
-                more += " · allocating node ids";
+                more += &format!(" · {}", tr!("allocating node ids"));
             }
-            more += &format!(" · {} · rx {} · tx {}", count(s.nodes.len(), "node"), s.rx_frames, s.tx_frames);
+            more += &format!(" · {} · rx {} · tx {}", tr!("{n} node" | "{n} nodes" % s.nodes.len()), s.rx_frames, s.tx_frames);
             if s.rx_errors > 0 {
-                more += &format!(" · {} bad", s.rx_errors);
+                more += &format!(" · {}", tr!("{rxErrors} bad", rxErrors = s.rx_errors));
             }
             ui.weak(more);
             if let Some(file) = &s.log_file {
                 let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
-                ui.weak(format!("· logging to {name}")).on_hover_text(file);
+                ui.weak(format!("· {}", tr!("logging to {logName}", logName = name))).on_hover_text(file);
             }
             if let Some(e) = &s.error {
                 ui.colored_label(look::tone(t, look::BAD), format!("· {e}"));
@@ -565,7 +576,8 @@ impl DroneCan {
         let client = if p.client { tr!("client connected") } else { tr!("waiting for a client") };
         let error = p.error.as_ref().map(|e| format!(" · {e}")).unwrap_or_default();
         let color = if p.error.is_some() { look::tone(t, look::BAD) } else { t.text };
-        ui.colored_label(color, format!("{what} · {client} · {} B in, {} B out{error}", p.to_bus, p.from_bus));
+        let bytes = tr!("{toBus} B in, {fromBus} B out", toBus = p.to_bus, fromBus = p.from_bus);
+        ui.colored_label(color, format!("{what} · {client} · {bytes}{error}"));
         if ui.button(tr!("Stop")).on_hover_text(tr!("Stop the passthrough")).clicked() {
             let host = self.host.clone();
             away("dronecan passthrough", move || host.stop_passthrough());
@@ -582,7 +594,7 @@ impl DroneCan {
         let (mut start, mut forget) = (false, false);
         look::status(ui, t.warn.gamma_multiply(0.1), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(format!("Update node {} ({name}) with", p.node));
+            ui.label(tr!("Update node {pickNode} ({pickName}) with", pickNode = p.node, pickName = name));
             ui.label(look::strong(&p.label));
             ui.label("?");
             let hint = tr!("Send the firmware to the node: it is out of action until it restarts");
@@ -592,7 +604,7 @@ impl DroneCan {
         });
         if start {
             let (epoch, node, label, image) = (p.epoch, p.node, p.label.clone(), p.image.clone());
-            self.run(&ui.ctx().clone(), "Firmware update", move |host| {
+            self.run(&ui.ctx().clone(), tr!("Firmware update"), move |host| {
                 host.start_update(epoch, node, image, label)?;
                 Ok(Done::UpdateStarted)
             });
@@ -609,6 +621,7 @@ impl DroneCan {
             ui.add_space(8.0);
             ui.spacing_mut().item_spacing.x = 2.0;
             for (tab, name, hint) in Tab::ALL {
+                let (name, hint) = (name.tr(), hint.tr());
                 if tab == Tab::Filter && !self.view.mavlink() {
                     continue;
                 }
@@ -710,13 +723,13 @@ impl DroneCan {
     fn table(&self, ui: &mut Ui, nodes: &[CanNode], busy: bool, acts: &mut Vec<Act>) {
         let t = theme::of(ui.ctx());
         let heads = vec![
-            head_right("ID", Column::exact(28.0)),
+            head_right(tr!("node id" => "ID"), Column::exact(28.0)),
             head(tr!("Name"), Column::auto().at_least(150.0)),
-            head("Mode", Column::auto().at_least(74.0)),
+            head(tr!("DroneCAN node mode" => "Mode"), Column::auto().at_least(74.0)),
             head(tr!("DroneCAN node health" => "Health"), Column::exact(56.0)),
             head_right(tr!("Uptime"), Column::exact(64.0)),
             head(tr!("hardware version" => "HW"), Column::exact(32.0)),
-            head("SW", Column::auto().at_least(90.0)),
+            head(tr!("software version" => "SW"), Column::auto().at_least(90.0)),
             head(tr!("software CRC" => "SW CRC"), Column::exact(120.0)),
             head_right(tr!("Vendor"), Column::exact(48.0)),
             head(tr!("Unique id"), Column::exact(180.0).clip(true)),
@@ -1044,7 +1057,7 @@ pub(super) mod tests {
                 let at = find(&mut b).unwrap().1.center();
                 b.click_at(at, PointerButton::Primary);
             } else {
-                b.click(name);
+                b.click(name.tr());
             }
             assert_eq!(b.page.tab, tab);
             b.wait("drawn", |b| match tab {

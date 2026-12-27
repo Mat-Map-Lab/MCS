@@ -923,21 +923,26 @@ impl PlanLayer {
                 title,
             });
         };
-        let name = |inclusion: bool| {
+        let corner = |inclusion: bool, polygon: usize, corner: usize| {
             if inclusion {
-                tr!("fence tool: inclusion polygon" => "Inclusion")
+                tr!("Inclusion polygon {polygon}, corner {corner}", polygon, corner)
             } else {
-                tr!("fence tool: exclusion polygon" => "Exclusion")
+                tr!("Exclusion polygon {polygon}, corner {corner}", polygon, corner)
             }
         };
         for (n, p) in shapes.polygons.iter().enumerate() {
             for (k, (row, c)) in p.corners.iter().enumerate() {
-                let title = format!("{} polygon {}, corner {}", name(p.inclusion), n + 1, k + 1);
+                let title = corner(p.inclusion, n + 1, k + 1);
                 pin(*row, *c, PinKind::Corner(p.inclusion), title);
             }
         }
         for (row, inclusion, c, radius) in &shapes.circles {
-            pin(*row, *c, PinKind::Center(*inclusion), format!("{} circle (drag to move)", name(*inclusion)));
+            let title = if *inclusion {
+                tr!("Inclusion circle (drag to move)")
+            } else {
+                tr!("Exclusion circle (drag to move)")
+            };
+            pin(*row, *c, PinKind::Center(*inclusion), title.into());
             if !now.on_vehicle && radius.is_finite() {
                 let edge = crate::mission::geo::destination(*c, 90.0, *radius);
                 pin(*row, edge, PinKind::Radius(*inclusion), tr!("Drag to change the radius").into());
@@ -965,13 +970,23 @@ impl PlanLayer {
         }
         if self.show.gcs && !now.on_vehicle {
             for p in now.plan.gcs().points.iter().filter(|p| !p.hidden && p.lat.is_finite() && p.lon.is_finite()) {
-                let off = if p.enabled { "" } else { ", not checked" };
+                let title = if p.enabled {
+                    tr!(
+                        "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu",
+                        name = p.name
+                    )
+                } else {
+                    tr!(
+                        "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu",
+                        name = p.name
+                    )
+                };
                 self.pins.push(Pin {
                     at: at((p.lat, p.lon), floor.at(p.lat, p.lon).map_or(0.0, |h| (h + p.height.max(0.0)) as f32)),
                     kind: PinKind::Station(css(&p.color), p.enabled),
                     selected: false,
                     text: p.name.clone(),
-                    title: format!("{}: a ground station (Antenna LOS{off}); drag to move it, right-click for the menu", p.name),
+                    title,
                 });
             }
         }
@@ -1039,11 +1054,12 @@ impl PlanLayer {
                 (true, 0) => (PinKind::SurveyCenter, tr!("Survey center: drag to move").into()),
                 (true, _) => (PinKind::SurveyRadius, tr!("Drag to change the radius").into()),
                 (false, _) => {
-                    let what = if v.line.is_some() { "line point" } else { "corner" };
-                    (
-                        PinKind::SurveyCorner,
-                        format!("Survey {what} {}: drag to move, right-click for the menu", i + 1),
-                    )
+                    let title = if v.line.is_some() {
+                        tr!("Survey line point {corner}: drag to move, right-click for the menu", corner = i + 1)
+                    } else {
+                        tr!("Survey corner {corner}: drag to move, right-click for the menu", corner = i + 1)
+                    };
+                    (PinKind::SurveyCorner, title)
                 }
             };
             self.survey_pins.push(Pin {
@@ -1077,13 +1093,17 @@ impl PlanLayer {
                     Some(g) => approach.piece(on_glide(runway::aim_point(r, end), start, g.alt, g.tan)),
                     None => approach.piece(line(&[at_end, start])),
                 }
-                let what = if end == 0 { "landing threshold" } else { "far end" };
+                let title = if end == 0 {
+                    tr!("{name}, landing threshold: drag to move, right-click for the menu", name = r.name)
+                } else {
+                    tr!("{name}, far end: drag to move, right-click for the menu", name = r.name)
+                };
                 self.runway_pins.push(Pin {
                     at: at(at_end, floor.over(at_end)),
                     kind: PinKind::RunwayEnd,
                     selected: false,
                     text: label,
-                    title: format!("{}, {what}: drag to move, right-click for the menu", r.name),
+                    title,
                 });
             }
             let on = line(&ends);

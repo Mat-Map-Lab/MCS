@@ -251,14 +251,19 @@ fn heading(ui: &mut Ui, text: &str) {
     ui.weak(text);
 }
 
-/// What a switch on this row is for: on a selected row every selected one, and how that is said.
-fn rows_for(plan: &Plan, uid: Uid) -> (BTreeSet<Uid>, String) {
+/// What a switch on this row is for: on a selected row every selected one, and how `label` says that.
+fn rows_for(plan: &Plan, uid: Uid) -> (BTreeSet<Uid>, impl Fn(&str) -> String + use<>) {
     let selected = plan.selected();
-    if selected.len() > 1 && selected.contains(&uid) {
-        (selected.clone(), format!(" ({} selected)", selected.len()))
+    let (rows, count) = if selected.len() > 1 && selected.contains(&uid) {
+        (selected.clone(), Some(selected.len()))
     } else {
-        (BTreeSet::from([uid]), String::new())
-    }
+        (BTreeSet::from([uid]), None)
+    };
+    let said = move |label: &str| match count {
+        Some(count) => tr!("{label} ({count} selected)", label, count),
+        None => label.to_string(),
+    };
+    (rows, said)
 }
 
 /// A lock's switch, as the table's padlock: on a selected row it is for every selected row. By uid:
@@ -276,7 +281,7 @@ fn lock(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid, attr: LockAttr, te
         _ => tr!("Can't compare these altitude frames"),
     };
     if ui
-        .add_enabled(can, egui::Button::new(format!("{mark} {text}{of}")))
+        .add_enabled(can, egui::Button::new(format!("{mark} {}", of(text))))
         .on_disabled_hover_text(why)
         .clicked()
     {
@@ -292,7 +297,10 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
     for w in plan.runways() {
         let on = r.runway == Some(w.id);
         let mark = if on { "✓" } else { "   " };
-        if ui.button(format!("{mark} Hold on {}'s approach{of}", w.name)).clicked() {
+        if ui
+            .button(format!("{mark} {}", of(&tr!("Hold on {runwayName}'s approach", runwayName = w.name))))
+            .clicked()
+        {
             picked = Some((!on).then_some(w.id));
         }
     }
@@ -302,7 +310,7 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
 }
 
 fn reverse(ui: &mut Ui, plan: &mut Plan, id: u32) {
-    if plan.runway_of(id).is_some() && ui.button(tr!("Reverse landing direction")).on_hover_text(REVERSE).clicked() {
+    if plan.runway_of(id).is_some() && ui.button(tr!("Reverse landing direction")).on_hover_text(REVERSE.tr()).clicked() {
         plan.reverse_runway(id);
     }
 }
@@ -315,10 +323,10 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
     }
     let hidden = plan.is_hidden(e);
     let hint = match e {
-        Element::Survey(_) => "Its area and corners on the maps; its track is always shown",
-        Element::Runway(_) => "The runway and its approaches on the maps; waypoints stay held on it",
-        Element::Station(_) => "Its marker on the maps; Antenna LOS still uses it",
-        Element::Home | Element::Overlay(_) => "Its lines on the maps",
+        Element::Survey(_) => tr!("Its area and corners on the maps; its track is always shown"),
+        Element::Runway(_) => tr!("The runway and its approaches on the maps; waypoints stay held on it"),
+        Element::Station(_) => tr!("Its marker on the maps; Antenna LOS still uses it"),
+        Element::Home | Element::Overlay(_) => tr!("Its lines on the maps"),
     };
     if ui.button(if hidden { tr!("Show") } else { tr!("Hide") }).on_hover_text(hint).clicked() {
         plan.set_hidden(e, !hidden);
@@ -327,7 +335,7 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
     if let Element::Survey(id) = e
         && ui
             .button(tr!("button: turn a survey into plain rows" => "Decompose"))
-            .on_hover_text("Turn it into plain waypoints; the survey is gone")
+            .on_hover_text(tr!("Turn it into plain waypoints; the survey is gone"))
             .clicked()
     {
         plan.decompose_survey(id);
@@ -348,7 +356,7 @@ fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid) {
     }
     ui.separator();
     let from = leg.from.map_or("H".into(), |r| (r + 1).to_string());
-    heading(ui, &format!("Leg {from} → {}", row + 1));
+    heading(ui, &tr!("Leg {legName}", legName = format!("{from} → {}", row + 1)));
     lock(ui, plan, a, uid, LockAttr::Dist, tr!("Lock distance"));
     lock(ui, plan, a, uid, LockAttr::Bearing, tr!("Lock bearing"));
     lock(ui, plan, a, uid, LockAttr::Aoc, tr!("Lock climb angle"));
@@ -365,14 +373,18 @@ fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
         return;
     }
     let last = survey_handles(v).len() <= survey_rows::min_corners(v);
-    let what = if line { "point" } else { "corner" };
-    heading(ui, &format!("{}, {what} {}", v.name, i + 1));
+    let title = if line {
+        tr!("{name}, point {n}", name = v.name, n = i + 1)
+    } else {
+        tr!("{name}, corner {n}", name = v.name, n = i + 1)
+    };
+    heading(ui, &title);
     let least = if line {
         tr!("A line needs at least 2 points")
     } else {
         tr!("An area needs at least 3 corners")
     };
-    let delete = egui::Button::new(format!("Delete this {what}"));
+    let delete = egui::Button::new(if line { tr!("Delete this point") } else { tr!("Delete this corner") });
     if ui.add_enabled(!last, delete).on_disabled_hover_text(least).clicked() {
         plan.edit_survey(id, None, |v| {
             survey_rows::remove_corner(v, i);

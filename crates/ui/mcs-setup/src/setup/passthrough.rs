@@ -294,7 +294,8 @@ impl Passthrough {
                         version = f.number()
                     );
                     if second_port.is_some() {
-                        text += " Or tick the board's second USB port: MCS stays connected on this one.";
+                        text += " ";
+                        text += tr!("Or tick the board's second USB port: MCS stays connected on this one.");
                     }
                     ui.label(text);
                 });
@@ -325,7 +326,7 @@ impl Passthrough {
                 timeout_s: self.choice.timeout,
                 second_usb: second.and_then(whole),
             };
-            self.run(ui, cx, "Passthrough", move |host, hub| host.start(hub, &options));
+            self.run(ui, cx, tr!("Passthrough"), move |host, hub| host.start(hub, &options));
         }
     }
 
@@ -349,8 +350,10 @@ impl Passthrough {
                         timeoutS = r.timeout_s
                     )
                 }
-                Phase::Ready => format!("Ready: open {com} in your program"),
-                Phase::Waiting if view.wait_s > 0 => format!("Waiting for the autopilot to end passthrough: {} s", view.wait_s),
+                Phase::Ready => tr!("Ready: open {com} in your program", com),
+                Phase::Waiting if view.wait_s > 0 => {
+                    tr!("Waiting for the autopilot to end passthrough: {n} s" | "Waiting for the autopilot to end passthrough: {n} s" % view.wait_s)
+                }
                 Phase::Waiting | Phase::Reconnecting => tr!("Connecting to the vehicle again…").into(),
                 Phase::Restoring => tr!("Putting the settings back…").into(),
                 _ => tr!("An earlier passthrough's settings are still on the vehicle").into(),
@@ -405,9 +408,9 @@ impl Passthrough {
             }
         });
         if finish {
-            self.run(ui, cx, "Finish passthrough", |host, hub| host.finish(hub));
+            self.run(ui, cx, tr!("Finish passthrough"), |host, hub| host.finish(hub));
         } else if forget {
-            self.run(ui, cx, "Passthrough", |host, _| host.forget());
+            self.run(ui, cx, tr!("Passthrough"), |host, _| host.forget());
         }
     }
 }
@@ -458,7 +461,7 @@ fn can(ui: &mut Ui, cx: &mut Cx<'_>) {
         let steps = [
             tr!("On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."),
             tr!("Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."),
-            "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791.",
+            tr!("In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."),
         ];
         for (n, text) in (1..).zip(steps) {
             marked(ui, &format!("{n}."), text);

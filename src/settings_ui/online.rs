@@ -2,7 +2,8 @@
 //! service MCS knows with its group's setting, its mirror and what was sent, the proxy and the
 //! administrator's policy.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -31,9 +32,9 @@ pub struct Online {
 
 fn setting_name(s: GroupSetting) -> &'static str {
     match s {
-        GroupSetting::On => "On",
+        GroupSetting::On => tr!("a service's downloads" => "On"),
         GroupSetting::Ask => tr!("Ask first"),
-        GroupSetting::Off => "Off",
+        GroupSetting::Off => tr!("a service's downloads" => "Off"),
     }
 }
 
@@ -50,7 +51,7 @@ fn proxy_from(s: ProxySource) -> &'static str {
     }
 }
 
-const LOCKED: &str = "Set by your organization's policy";
+const LOCKED: Msg = msg!("Set by your organization's policy");
 
 impl Body<Lent> for Online {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
@@ -79,7 +80,10 @@ impl Body<Lent> for Online {
             }
         }
         if let Some(o) = &overview {
-            let proxy = o.proxy.as_ref().map(|p| format!("Proxy: {p} from {}", proxy_from(o.proxy_source)));
+            let proxy = o
+                .proxy
+                .as_ref()
+                .map(|p| tr!("Proxy: {proxy} from {from}", proxy = p, from = proxy_from(o.proxy_source)));
             note(ui, proxy.as_deref().unwrap_or(tr!("Proxy: none")));
             if !o.mirror_hosts.is_empty() {
                 note(ui, &tr!("Mirror hosts allowed: {mirrorHosts}", mirrorHosts = o.mirror_hosts.join(", ")));
@@ -89,8 +93,9 @@ impl Body<Lent> for Online {
         section(ui, tr!("Services"), |ui| {
             note(
                 ui,
-                "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its \
-                 requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started.",
+                tr!(
+                    "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+                ),
             );
             ui.add_space(6.0);
             let Some(o) = &overview else {
@@ -145,7 +150,7 @@ impl Online {
         let t = theme::of(ui.ctx());
         let (now, locked) = (g.setting.value, g.setting.locked);
         if locked {
-            ui.label("🔒").on_hover_text(LOCKED);
+            ui.label("🔒").on_hover_text(LOCKED.tr());
         }
         ui.add_enabled_ui(!locked, |ui| {
             let mut text = RichText::new(setting_name(now));
@@ -157,7 +162,7 @@ impl Online {
                 all.into_iter().find(|s| ui.selectable_label(*s == now, setting_name(*s)).clicked())
             });
             list.response.on_hover_text(if locked {
-                LOCKED.into()
+                LOCKED.tr().into()
             } else {
                 tr!("Downloads from {service}", service = g.label)
             });
@@ -176,12 +181,11 @@ impl Online {
         let t = theme::of(ui.ctx());
         let card = Frame::new().stroke(Stroke::new(1.0, t.warn)).corner_radius(4.0).inner_margin(8.0);
         card.show(ui, |ui| {
-            ui.label(
-                "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the \
-                 tile servers their own maps use, as Mission Planner does; their terms of service do not allow that.",
-            );
-            ui.label(RichText::new("You are responsible for complying with Google's and Microsoft's terms.").strong());
-            ui.label("These downloads may also stop working at any time.");
+            ui.label(tr!(
+                "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+            ));
+            ui.label(RichText::new(tr!("You are responsible for complying with Google's and Microsoft's terms.")).strong());
+            ui.label(tr!("These downloads may also stop working at any time."));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 if ui.button(tr!("I understand, turn on")).clicked() {
@@ -204,10 +208,14 @@ impl Online {
         ui.horizontal(|ui| {
             ui.label(s.label);
             if s.reveals_location {
-                tag(ui, "location", tr!("Its requests show the provider where the map or vehicle is"));
+                tag(
+                    ui,
+                    tr!("tag: the service learns the location" => "location"),
+                    tr!("Its requests show the provider where the map or vehicle is"),
+                );
             }
             if s.large_download {
-                tag(ui, "large", tr!("Asks first on a metered connection"));
+                tag(ui, tr!("tag: large downloads" => "large"), tr!("Asks first on a metered connection"));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if can_mirror && !open {
@@ -216,12 +224,12 @@ impl Online {
                         self.mirrors.insert(s.service, String::new());
                     }
                 }
-                let mut counts = format!("{} sent", s.stats.requests);
+                let mut counts = tr!("requests to a service" => "{n} sent", n = s.stats.requests);
                 if s.stats.failed > 0 {
-                    counts += &format!(" · {} failed", s.stats.failed);
+                    counts += &format!(" · {}", tr!("requests to a service" => "{n} failed", n = s.stats.failed));
                 }
                 if s.stats.refused > 0 {
-                    counts += &format!(" · {} held back", s.stats.refused);
+                    counts += &format!(" · {}", tr!("requests to a service" => "{n} held back", n = s.stats.refused));
                 }
                 ui.label(small(&counts)).on_hover_text(tr!("Sent · failed · held back by MCS"));
             });
@@ -238,7 +246,7 @@ impl Online {
     fn mirror(&mut self, ui: &mut Ui, s: &ServiceRow) {
         let saved = s.mirror.as_ref().map_or("", |m| &m.value);
         if s.mirror.as_ref().is_some_and(|m| m.locked) {
-            ui.label(format!("🔒 {saved}")).on_hover_text(LOCKED);
+            ui.label(format!("🔒 {saved}")).on_hover_text(LOCKED.tr());
             return;
         }
         ui.horizontal(|ui| {

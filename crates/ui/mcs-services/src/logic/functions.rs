@@ -13,10 +13,11 @@ use mcs_logic::store::to_text;
 
 use super::link::Link;
 use super::model::{self, Choice, EXAMPLES, Input, named};
-use super::parts::{self, Around, menu, push_right, room, row, select, small};
+use super::parts::{self, Around, FIELD, around_field, menu, push_right, room, row, select, small};
 use super::{import, panel};
 use crate::{Page, open_page, widgets};
 use mcs_platform::settings::Key;
+use mcs_ui::bidi;
 use mcs_ui::job::Job;
 use mcs_ui::theme;
 use mcs_ui::toast::{self, Severity};
@@ -38,31 +39,33 @@ pub struct Functions {
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter(tr!("MCS logic functions"), &["mcslogic", "json"])
+    mcs_platform::FileDialog::new().add_filter(bidi::unmarked(tr!("MCS logic functions")), &["mcslogic", "json"])
 }
 
 fn file_name(p: &Path) -> String {
     p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
 }
 
-/// "1 function", "2 functions".
-fn count(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
-}
-
 /// What an import added, and what this version couldn't take.
 fn added(i: &import::Imported) -> (Severity, String) {
-    let mut text = tr!("Added {functions}", functions = count(i.rules.len(), "function", "functions"));
-    if !i.controls.is_empty() {
-        text += &format!(" and {}", count(i.controls.len(), "button / switch", "buttons / switches"));
-    }
+    let functions = tr!("{n} function" | "{n} functions" % i.rules.len());
+    let text = if i.controls.is_empty() {
+        tr!("Added {functions}", functions)
+    } else {
+        let buttons = tr!("{n} button / switch" | "{n} buttons / switches" % i.controls.len());
+        tr!("Added {functions} and {buttons}", functions, buttons)
+    };
     if i.lost.is_empty() {
         return (Severity::Info, text);
     }
     let lost: Vec<_> = i.lost.iter().map(|(name, what)| format!("{name} ({})", what.join(", "))).collect();
     (
         Severity::Warn,
-        format!("{text}. Made by a newer MCS, switched off or without a part: {}", lost.join("; ")),
+        tr!(
+            "{added}. Made by a newer MCS, switched off or without a part: {parts}",
+            added = text,
+            parts = lost.join("; ")
+        ),
     )
 }
 
@@ -94,7 +97,7 @@ impl Functions {
         }
         ui.add_space(7.0);
         ui.horizontal(|ui| {
-            if widgets::primary(ui, "+ New").clicked() {
+            if widgets::primary(ui, tr!("+ New")).clicked() {
                 add(link, model::new_rule(model::NEW), vec![]);
             }
             if ui.selectable_label(self.examples, tr!("Examples…")).clicked() {
@@ -107,7 +110,7 @@ impl Functions {
                 self.examples = false;
             }
         }
-        parts::part_title(ui, tr!("File"));
+        parts::part_title(ui, tr!("import / export" => "File"));
         ui.add_enabled_ui(!self.file.busy(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
@@ -198,7 +201,7 @@ fn add(link: &Link, r: LogicRule, controls: Vec<mcs_logic::model::LogicControl>)
 fn examples(ui: &mut Ui, link: &Link) -> bool {
     let mut used = false;
     for e in &EXAMPLES {
-        if parts::example(ui, e.title, e.description) {
+        if parts::example(ui, e.title.tr(), e.description.tr()) {
             let (r, controls) = (e.make)();
             add(link, r, controls);
             used = true;
@@ -220,7 +223,7 @@ fn intro(ui: &mut Ui, link: &Link) {
     ui.add_space(8.0);
     examples(ui, link);
     ui.add_space(8.0);
-    if widgets::primary(ui, "+ New logic function").clicked() {
+    if widgets::primary(ui, tr!("+ New logic function")).clicked() {
         add(link, model::new_rule(model::NEW), vec![]);
     }
 }
@@ -233,7 +236,7 @@ fn edit(ui: &mut Ui, link: &Link, rule: &LogicRule, around: &Around<'_>) {
         Some(Do::Duplicate) => {
             let copy = LogicRule {
                 id: model::new_id(),
-                name: tr!("{name} (copy)", name = r.name),
+                name: format!("{} (copy)", r.name),
                 ..r
             };
             add(link, copy, vec![]);
@@ -270,7 +273,8 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
         let words = model::summary(r, around.inputs, around.controls, around.modes, &around.units);
         text.append(&words, 0.0, format(t.text));
         if !r.confirm && r.actions.iter().any(|a| catalog::action(a.kind).vehicle) {
-            text.append(" Vehicle commands are sent without asking.", 0.0, format(t.warn));
+            let note = tr!("Vehicle commands are sent without asking.");
+            text.append(&format!(" {note}"), 0.0, format(t.warn));
         }
         let shown = egui::Frame::new()
             .fill(t.bg_panel)
@@ -286,9 +290,15 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
 
     ui.add_space(14.0);
     ui.horizontal(|ui| {
-        title(ui, "When");
-        select(ui, "match", &mut r.match_, &[(Match::All, "all"), (Match::Any, "any")]);
-        title(ui, "of these are true");
+        let text = tr!("When {matchSelect} of these are true", matchSelect = FIELD);
+        let (before, after) = around_field(&text);
+        title(ui, before);
+        let options = [
+            (Match::All, tr!("when all of these are true" => "all")),
+            (Match::Any, tr!("when any of these are true" => "any")),
+        ];
+        select(ui, "match", &mut r.match_, &options);
+        title(ui, after);
     });
     ui.add_space(4.0);
     ui.spacing_mut().item_spacing.y = 4.0;
@@ -319,15 +329,17 @@ fn editor(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>) -> Option<Do> {
     if r.conditions.is_empty() {
         small(ui, tr!("No conditions yet: add one below."));
     }
-    let (_, new) = inputs(ui, "add a condition", "+ Add a condition…", "", &own, around);
+    let (_, new) = inputs(ui, "add a condition", tr!("+ Add a condition…"), "", &own, around);
     r.conditions.extend(new.map(|i| i.condition(around.modes)));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        ui.label("Wait");
+        let text = tr!("Wait {field} seconds before it becomes active", field = FIELD);
+        let (before, after) = around_field(&text);
+        ui.label(before);
         if parts::number(ui, "hold", 52.0, &mut r.hold_sec) {
             r.hold_sec = r.hold_sec.max(0.0);
         }
-        ui.label("seconds before it becomes active");
+        ui.label(after);
         small(ui, tr!("(the conditions must stay true that long; 0 = at once)"));
     });
 
@@ -354,18 +366,19 @@ fn head(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option<u8
                 .hint_text(tr!("Name")),
         );
         status(ui, r, around, watching);
-        ui.checkbox(&mut r.enabled, "On").on_hover_text(tr!("Turn this logic function on or off"));
+        ui.checkbox(&mut r.enabled, tr!("logic function turned on" => "On")).on_hover_text(tr!("Turn this logic function on or off"));
         let ask = RichText::new(tr!("Prompt for confirmation")).color(if r.confirm { t.text } else { t.warn });
         room(ui, 180.0);
         ui.checkbox(&mut r.confirm, ask).on_hover_text(
-            "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\n\
-             Unticked: they are sent straight away. Arm and disarm always ask.",
+            tr!(
+                "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+            ),
         );
         push_right(ui, 186.0);
         if ui.add_sized([86.0, 24.0], egui::Button::new(tr!("Duplicate"))).clicked() {
             todo = Some(Do::Duplicate);
         }
-        if parts::delete(ui, &r.id, "Delete this logic function") {
+        if parts::delete(ui, &r.id, tr!("Delete this logic function")) {
             todo = Some(Do::Delete);
         }
     });
@@ -417,11 +430,14 @@ fn vehicle(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option
         let options: Vec<_> = std::iter::once((VehicleTarget::Selected, tr!("Selected vehicle"))).chain(named).collect();
         select(ui, "vehicle", &mut r.vehicle, &options);
         ui.add_space(8.0);
-        ui.label("For").on_hover_text(
-            "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n\
-             it stays off, as if turned off, so one set of functions serves a plane and a copter.",
+        let hint = tr!(
+            "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
         );
-        select(ui, "kind", &mut r.vehicle_kind, &model::KINDS);
+        let text = tr!("for which kind of vehicle" => "For {kindSelect}", kindSelect = FIELD);
+        let (before, after) = around_field(&text);
+        ui.label(before).on_hover_text(hint);
+        select(ui, "kind", &mut r.vehicle_kind, &model::kinds());
+        ui.label(after);
         ui.add_space(8.0);
         if let Some((note, idle)) = model::watching_note(r, watching, around.vehicles.len()) {
             let color = if idle { t.warn } else { t.text_muted };
@@ -439,7 +455,7 @@ fn inputs<'a>(ui: &mut Ui, tag: &str, shown: &str, now: &str, own: &str, around:
         for (g, label) in model::GROUPS {
             let of = || around.inputs.iter().filter(|i| i.group == g && i.id != own);
             if of().next().is_some() {
-                parts::group(ui, label);
+                parts::group(ui, label.tr());
             }
             for i in of() {
                 let r = ui.push_id(&i.id, |ui| ui.selectable_label(i.id == now, &i.label)).inner;
@@ -484,7 +500,7 @@ fn condition(ui: &mut Ui, c: &mut Condition, live: Option<&ConditionLive>, own: 
             }
         };
         let t = theme::of(ui.ctx());
-        let text = format!("now: {now} {}", if ok { "✓" } else { "✗" });
+        let text = format!("{} {}", tr!("the live value" => "now: {nowValue}", nowValue = now), if ok { "✓" } else { "✗" });
         let color = match (ok, t.light) {
             (true, false) => Color32::from_rgb(0x6b, 0xe0, 0x7f),
             (true, true) => t.accent,
@@ -493,7 +509,7 @@ fn condition(ui: &mut Ui, c: &mut Condition, live: Option<&ConditionLive>, own: 
         push_right(ui, parts::text_width(ui, &text, egui::FontId::proportional(12.0)) + 6.0 + parts::REMOVE);
         let text = egui::Label::new(RichText::new(text).size(12.0).color(color)).wrap_mode(egui::TextWrapMode::Extend);
         ui.add(text).on_hover_text(if ok { tr!("True now") } else { tr!("Not true now") });
-        gone = parts::remove(ui, "Remove this condition");
+        gone = parts::remove(ui, tr!("Remove this condition"));
     });
     gone
 }
@@ -501,7 +517,12 @@ fn condition(ui: &mut Ui, c: &mut Condition, live: Option<&ConditionLive>, own: 
 fn compared(ui: &mut Ui, c: &mut Condition, i: &Input) {
     let ops = i.ops();
     if ops.len() < 2 {
-        small(ui, if i.kind == InputType::Text { "contains" } else { "is" });
+        let word = if i.kind == InputType::Text {
+            tr!("logic condition operator" => "contains")
+        } else {
+            tr!("condition: input is value" => "is")
+        };
+        small(ui, word);
         return;
     }
     let options: Vec<_> = ops.iter().map(|o| (*o, model::op_option(*o))).collect();
@@ -556,7 +577,7 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
         c.values.resize(if two { 2 } else { 1 }, Scalar::Number(0.0));
         for (n, v) in c.values.iter_mut().enumerate() {
             if n > 0 {
-                small(ui, "and");
+                small(ui, tr!("between two values" => "and"));
             }
             let mut x = v.number();
             let field = i
@@ -580,7 +601,7 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
     let shown = if several { c.values.len() } else { 1 };
     for (n, v) in c.values.iter_mut().take(shown).enumerate() {
         if n > 0 {
-            small(ui, "or");
+            small(ui, tr!("either value" => "or"));
         }
         if text {
             let mut s = v.text();
@@ -610,7 +631,7 @@ fn values(ui: &mut Ui, c: &mut Condition, i: &Input, around: &Around<'_>) {
     };
     if several {
         room(ui, 44.0);
-        if ui.small_button("+ or").on_hover_text(hint).clicked() {
+        if ui.small_button(format!("+ {}", tr!("either value" => "or"))).on_hover_text(hint).clicked() {
             c.values.push(choices.first().map_or(Scalar::Text(String::new()), |c| c.value.clone()));
         }
     }

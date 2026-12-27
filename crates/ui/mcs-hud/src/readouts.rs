@@ -340,7 +340,7 @@ fn choose(ui: &mut egui::Ui, id: &mut String, width: f32) {
         .show_ui(ui, |ui| {
             ui.set_min_width(180.0);
             let mut text: String = ui.data(|d| d.get_temp(search)).unwrap_or_default();
-            let edit = ui.add(egui::TextEdit::singleline(&mut text).hint_text("Search").desired_width(f32::INFINITY));
+            let edit = ui.add(egui::TextEdit::singleline(&mut text).hint_text(tr!("Search")).desired_width(f32::INFINITY));
             if ui.memory(|m| m.focused().is_none()) {
                 edit.request_focus();
             }
@@ -393,10 +393,14 @@ fn pick_color(ui: &mut egui::Ui, now: u32, page: &mut Page) -> Option<Picked> {
     }
     ui.horizontal(|ui| {
         let any = *page == Page::AnyColor;
-        if ui.add(framed(ui, "Custom").selected(any)).on_hover_text(tr!("Any color")).clicked() {
+        if ui
+            .add(framed(ui, tr!("color" => "Custom")).selected(any))
+            .on_hover_text(tr!("Any color"))
+            .clicked()
+        {
             *page = if any { Page::Color } else { Page::AnyColor };
         }
-        if ui.add(framed(ui, "Default")).clicked() {
+        if ui.add(framed(ui, tr!("color" => "Default"))).clicked() {
             picked = Some(Picked::Default);
         }
     });

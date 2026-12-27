@@ -1,7 +1,6 @@
 //! What the user keeps about parameters: favorites, and groups of their own
 //! (src/vehicle/paramGroups.ts). By name only, so they work for any vehicle.
 
-use mcs_ui::tr;
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::settings::Key;
@@ -24,7 +23,7 @@ pub const GROUPS: Key<Vec<Group>> = Key::new("params.groups", starters);
 
 fn named(n: usize) -> Group {
     Group {
-        name: tr!("Group {n}", n),
+        name: format!("Group {n}"),
         params: Vec::new(),
     }
 }

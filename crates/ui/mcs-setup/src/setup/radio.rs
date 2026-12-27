@@ -69,8 +69,11 @@ impl Radio {
             let list: Vec<_> = rows.iter().map(|r| r.ch.to_string()).collect();
             self.result = Some(match answer {
                 Ok(0) => {
-                    let s = if rows.len() == 1 { "" } else { "s" };
-                    (true, format!("Calibrated {} channel{s} ({}).", rows.len(), list.join(", ")))
+                    let list = list.join(", ");
+                    (
+                        true,
+                        tr!("Calibrated {n} channel ({list})." | "Calibrated {n} channels ({list})." % rows.len(), list),
+                    )
                 }
                 Ok(failed) => (
                     false,
@@ -163,7 +166,11 @@ impl Radio {
             ui.weak(tr!("transmitter sticks" => "Sticks"));
             let chosen = STICK_MODE.get();
             for (m, hint) in [(1, tr!("Throttle and roll on the right stick")), (2, tr!("Throttle and yaw on the left stick"))] {
-                if ui.selectable_label(chosen == m, format!("Mode {m}")).on_hover_text(hint).clicked() {
+                if ui
+                    .selectable_label(chosen == m, tr!("transmitter stick mode (Mode 1 / Mode 2)" => "Mode {m}", m))
+                    .on_hover_text(hint)
+                    .clicked()
+                {
                     STICK_MODE.set(&m);
                 }
             }
@@ -347,19 +354,19 @@ impl Radio {
         let grid = egui::Grid::new("rc channels").spacing(vec2(14.0, 5.0)).min_col_width(20.0).striped(true);
         grid.show(ui, |ui| {
             let mut heads = vec![
-                ("Ch", ""),
+                (tr!("radio table column: channel number" => "Ch"), ""),
                 (
-                    "Option",
-                    "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)",
+                    tr!("radio table column: the channel's function" => "Option"),
+                    tr!("Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"),
                 ),
-                ("Input now", ""),
-                ("Rev", "Reverse this input (RCn_REVERSED)"),
-                ("Min", "RCn_MIN"),
-                ("Trim", "RCn_TRIM: center / rest position"),
-                ("Max", "RCn_MAX"),
+                (tr!("Input now"), ""),
+                (tr!("radio table column: reversed" => "Rev"), tr!("Reverse this input (RCn_REVERSED)")),
+                (tr!("radio table column: RCn_MIN" => "Min"), "RCn_MIN"),
+                (tr!("radio table column: RCn_TRIM" => "Trim"), tr!("RCn_TRIM: center / rest position")),
+                (tr!("radio table column: RCn_MAX" => "Max"), "RCn_MAX"),
             ];
             if plan.is_some() {
-                heads.push(("Calibrate", ""));
+                heads.push((tr!("radio table column: write the calibration" => "Calibrate"), ""));
             }
             for (text, hint) in heads {
                 let r = ui.label(RichText::new(text).font(theme::semibold(12.0)).color(t.text_muted));
@@ -379,7 +386,7 @@ impl Radio {
                 if let Some(axis) = map.iter().position(|c| *c == ch) {
                     axis_choice(ui, cx, map, ch, axis);
                 } else if mode == Some(ch.into()) {
-                    kit::chip(ui, "Mode switch", None).on_hover_text("The flight mode switch (set in Flight modes above)");
+                    kit::chip(ui, tr!("Mode switch"), None).on_hover_text(tr!("The flight mode switch (set in Flight modes above)"));
                 } else {
                     Field::new(&format!("RC{ch}_OPTION")).show_value().ui(ui, cx.params, cx.p);
                 }
@@ -396,11 +403,11 @@ impl Radio {
                         let text = format!("{} · {} · {}", r.min, r.trim, r.max);
                         let still = !matches!(self.phase, Phase::Writing { .. });
                         let c = ui.add_enabled(still, egui::Checkbox::new(&mut on, text));
-                        if c.on_hover_text("Write this channel's new range and trim").changed() {
+                        if c.on_hover_text(tr!("Write this channel's new range and trim")).changed() {
                             _ = if on { self.skip.remove(&ch) } else { self.skip.insert(ch) };
                         }
                     }
-                    Some(_) => _ = ui.weak("not moved: unchanged"),
+                    Some(_) => _ = ui.weak(tr!("not moved: unchanged")),
                     None => {}
                 }
                 ui.end_row();
@@ -426,10 +433,10 @@ fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
     };
     let on = cx.p.editable() && RCMAP.iter().all(|n| cx.p.param(n).is_some());
     let r = ui.add_enabled_ui(on, |ui| {
-        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(*axis_name).width(180.0);
+        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(axis_name.tr()).width(180.0);
         list.show_ui(ui, |ui| {
             for (a, name) in AXES.into_iter().enumerate() {
-                if ui.selectable_label(a == axis, name).clicked() && a != axis {
+                if ui.selectable_label(a == axis, name.tr()).clicked() && a != axis {
                     super::write_in_turn(cx, remap(map, ch, a));
                 }
             }
@@ -437,7 +444,7 @@ fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
     });
     r.response.on_hover_text(tr!(
         "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply).",
-        hint = direction
+        hint = direction.tr()
     ));
 }
 
@@ -461,7 +468,7 @@ fn bar(ui: &mut Ui, t: &Theme, now: Option<u16>, marks: [Option<f64>; 3], seen: 
     let text = now.map_or("–".into(), |v| v.to_string());
     let at = pos2(r.right() - 6.0, r.center().y);
     p.text(at, Align2::RIGHT_CENTER, text, theme::semibold(12.0), t.text);
-    response.on_hover_text(now.map_or("No signal".into(), |v| format!("{v} µs")));
+    response.on_hover_text(now.map_or(tr!("No signal").into(), |v| format!("{v} µs")));
 }
 
 /// Both sticks as the pilot holds them.
@@ -469,9 +476,9 @@ fn sticks(ui: &mut Ui, t: &Theme, map: [u8; 4], pwm: &[u16], get: status::Get) {
     let [roll, pitch, throttle, yaw] = map.map(|ch| stick(pwm, ch, get));
     // Up is stick forward / throttle up; pitch forward lowers its PWM.
     let both = if STICK_MODE.get() == 2 {
-        [(yaw, -throttle, "Throttle ↕ · Yaw ↔"), (roll, pitch, "Pitch ↕ · Roll ↔")]
+        [(yaw, -throttle, tr!("Throttle ↕ · Yaw ↔")), (roll, pitch, tr!("Pitch ↕ · Roll ↔"))]
     } else {
-        [(yaw, pitch, "Pitch ↕ · Yaw ↔"), (roll, -throttle, "Throttle ↕ · Roll ↔")]
+        [(yaw, pitch, tr!("Pitch ↕ · Yaw ↔")), (roll, -throttle, tr!("Throttle ↕ · Roll ↔"))]
     };
     let frame = egui::Frame::new().fill(t.bg_panel).stroke(Stroke::new(1.0, t.border)).corner_radius(4.0);
     frame.inner_margin(Margin::same(8)).show(ui, |ui| {

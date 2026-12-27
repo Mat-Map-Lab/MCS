@@ -75,7 +75,7 @@ pub fn state_name(s: NetworkState) -> &'static str {
     match s {
         NetworkState::Online => tr!("network state" => "Online"),
         NetworkState::MirrorsOnly => tr!("network state" => "Mirrors only"),
-        NetworkState::Off => "Offline",
+        NetworkState::Off => tr!("network state" => "Offline"),
     }
 }
 
@@ -123,7 +123,7 @@ pub fn state_choice(ui: &mut Ui) -> bool {
         }
     });
     if s.locked {
-        note(ui, "🔒 Set by your organization's policy.");
+        note(ui, &format!("🔒 {}", tr!("Set by your organization's policy.")));
     }
     note(ui, tr!("Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."));
     chosen
@@ -144,25 +144,29 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
         NetworkState::MirrorsOnly => t.warn,
         NetworkState::Off => t.text_muted,
     };
-    let mut hint = if down {
+    let mut hint = vec![if down {
         tr!("Requests are failing: the network seems down.").to_string()
     } else {
         tr!("Network: {label}.", label)
-    };
-    hint += if s.locked {
-        " Set by your organization's policy."
+    }];
+    hint.push(if s.locked {
+        tr!("Set by your organization's policy.").into()
     } else {
-        " Click to change."
-    };
+        tr!("Click to change.").into()
+    });
     if s.metered {
-        hint += " The connection is metered: large downloads ask first.";
+        hint.push(tr!("The connection is metered: large downloads ask first.").into());
     }
-    hint += " Vehicle links are never affected.";
+    hint.push(tr!("Vehicle links are never affected.").into());
     let mut open = false;
     let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
     let (r, _) = MenuButton::from_button(Button::new("").min_size(size)).config(stay).ui(ui, |ui| {
         ui.set_width(320.0);
-        ui.label(RichText::new("NETWORK").font(theme::bold(11.0)).color(t.text_muted));
+        ui.label(
+            RichText::new(tr!("the network menu's heading" => "NETWORK"))
+                .font(theme::bold(11.0))
+                .color(t.text_muted),
+        );
         if ui.with_layout(egui::Layout::top_down(egui::Align::Min), state_choice).inner {
             ui.close();
         }
@@ -179,13 +183,13 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
     let mark = if s.locked {
         "🔒"
     } else if s.metered {
-        "metered"
+        tr!("metered")
     } else {
         ""
     };
     let right = egui::Align2::RIGHT_CENTER;
     p.text(r.rect.right_center() - vec2(6.0, 0.0), right, mark, FontId::proportional(10.0), t.text_muted);
-    r.on_hover_text(hint);
+    r.on_hover_text(hint.join(" "));
     open
 }
 

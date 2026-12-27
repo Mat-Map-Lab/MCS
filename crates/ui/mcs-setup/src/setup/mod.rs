@@ -117,7 +117,7 @@ impl Setup {
 
     fn ui(&mut self, ui: &mut Ui, page: Page, cx: &mut Cx<'_>) {
         if self.broken {
-            ui.centered_and_justified(|ui| ui.label("This page stopped working. Restart MCS to use it again."));
+            ui.centered_and_justified(|ui| ui.label(tr!("This page stopped working. Restart MCS to use it again.")));
             return;
         }
         // These two lead to other pages.
@@ -175,7 +175,7 @@ fn write_all(params: &Params, writes: &[(String, f64)], of: u64, all: bool, each
         each(i);
         let view = params.view();
         let result = if view.list.generation != of {
-            Err("other parameters were read meanwhile".into())
+            Err(tr!("other parameters were read meanwhile").into())
         } else if view.get(name) == Some(*value) {
             continue;
         } else {
@@ -192,14 +192,19 @@ fn write_all(params: &Params, writes: &[(String, f64)], of: u64, all: bool, each
     failed
 }
 
+/// "Set A to 1 and B to 2? The vehicle is ARMED."
+fn armed_question(set: Vec<String>) -> String {
+    let list = set.into_iter().reduce(|list, last| tr!("{list} and {last}", list, last)).unwrap_or_default();
+    format!("{}\n\n{}", tr!("Set {list}?", list), tr!("The vehicle is ARMED."))
+}
+
 /// [`write_all`] up to the first that fails, asking first while armed.
 fn write_in_turn(cx: &Cx<'_>, writes: Vec<(String, f64)>) {
     let of = cx.p.list.generation;
-    let set: Vec<_> = writes.iter().map(|(n, v)| tr!("{min} to {max}", min = n, max = v)).collect();
+    let set: Vec<_> = writes.iter().map(|(n, v)| tr!("{name} to {value}", name = n, value = v)).collect();
     let write = move |params: &Params| _ = write_all(params, &writes, of, false, |_| {});
     if cx.p.armed() {
-        let text = format!("Set {}?\n\nThe vehicle is ARMED.", set.join(" and "));
-        return cx.params.ask(tr!("Write Params"), text, move |p| p.away("write params", write));
+        return cx.params.ask(tr!("Write Params"), armed_question(set), move |p| p.away("write params", write));
     }
     cx.params.away("write params", write);
 }

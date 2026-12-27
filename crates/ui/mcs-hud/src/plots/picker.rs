@@ -172,7 +172,7 @@ impl Picker {
             let r = ui.add(edit.desired_width(ui.available_width() - 60.0)).on_hover_text(hint);
             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let name = self.name.trim();
-            if (ui.add_enabled(!name.is_empty(), egui::Button::new("Use")).clicked() || enter) && !name.is_empty() {
+            if (ui.add_enabled(!name.is_empty(), egui::Button::new(tr!("button: use this named value" => "Use"))).clicked() || enter) && !name.is_empty() {
                 picked = Some(format!("{NAMED}{name}"));
             }
         });

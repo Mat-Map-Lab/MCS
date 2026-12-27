@@ -399,26 +399,40 @@ fn stretch(l: &RouteLeg, width: f32) -> Option<(String, String)> {
     };
     let to = l.to + 1;
     if l.lap {
-        let circle = "its circle flown once round, from where the leg in reaches it";
-        let on = if l.a.at == l.b.at {
-            "."
+        let hint = if l.a.at == l.b.at {
+            tr!(
+                "Loiter (item {item}): its circle flown once round, from where the leg in reaches it.",
+                item = to
+            )
         } else {
-            " on to where it leaves on the exit tangent."
+            tr!(
+                "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent.",
+                item = to
+            )
         };
-        return Some((
-            fit(tr!("Loiter {item}, once round", item = to), tr!("Loiter {item}", item = to), "⟳"),
-            format!("Loiter (item {to}): {circle}{on}"),
-        ));
+        return Some((fit(tr!("Loiter {item}, once round", item = to), tr!("Loiter {item}", item = to), "⟳"), hint));
     }
     let jump = l.jump? + 1;
-    let from = l.from.map_or("home".into(), |f| format!("item {}", f + 1));
+    let hint = match l.from {
+        None => tr!(
+            "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it.",
+            jumpItem = jump,
+            target = to
+        ),
+        Some(f) => tr!(
+            "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it.",
+            jumpItem = jump,
+            fromItem = f + 1,
+            target = to
+        ),
+    };
     Some((
         fit(
             tr!("Jump (item {jumpItem}) to {target}", jumpItem = jump, target = to),
             tr!("Jump {target}", target = to),
             "↩",
         ),
-        format!("DO_JUMP (item {jump}): from {from} back to item {to}. The loop is drawn once more after it."),
+        hint,
     ))
 }
 
@@ -977,8 +991,8 @@ impl GraphPanel {
             if let Some(l) = leg {
                 let from = l.from.map_or("H".into(), |f| (f + 1).to_string());
                 let note = match l.jump {
-                    Some(j) => format!(" (jump, item {})", j + 1),
-                    None if l.lap => " (loiter circle)".into(),
+                    Some(j) => format!(" {}", tr!("(jump, item {item})", item = j + 1)),
+                    None if l.lap => format!(" {}", tr!("(loiter circle)")),
                     None => String::new(),
                 };
                 let s_text = XUnit::of(s.profile.length, &u).format(q.s);
@@ -1042,7 +1056,7 @@ impl GraphPanel {
         let hover = pointer.map(|p| (axes.f(p.x) * n).max(0.0) as usize).filter(|k| *k < bars.len());
 
         let mut d = Drawn::default();
-        frame(&s.graph, &axes, &u, &t, "waypoint", &mut d);
+        frame(&s.graph, &axes, &u, &t, tr!("x axis label of the turn graph" => "waypoint"), &mut d);
         if let Some(k) = hover {
             let r = Rect::from_center_size(pos2(center(k), plot.center().y), vec2(slot.max(1.0), plot.height()));
             d.back.push(Shape::rect_filled(r, 0.0, t.hover()));
@@ -1111,13 +1125,13 @@ impl GraphPanel {
             lit.extend(into.iter().chain(&out).map(|l| l.to));
             self.hover = into.map(|l| l.b.at);
             let way = match value {
-                v if v > 0.0 => " right",
-                v if v < 0.0 => " left",
-                _ => " straight on",
+                v if v > 0.0 => tr!("a turn's direction, after its angle" => "right"),
+                v if v < 0.0 => tr!("a turn's direction, after its angle" => "left"),
+                _ => tr!("a turn's direction, after its angle" => "straight on"),
             };
             let mut lines = vec![
                 muted_line(tr!("Waypoint {n}", n = row + 1), &t),
-                (None, t.text, vec![(format_y(None, value.abs(), &u), true), (way.into(), false)]),
+                (None, t.text, vec![(format_y(None, value.abs(), &u), true), (format!(" {way}"), false)]),
             ];
             if let (Some(a), Some(b)) = (into, out) {
                 let dist = |l: &RouteLeg| u.format(Quantity::Dist, l.length(), 0);

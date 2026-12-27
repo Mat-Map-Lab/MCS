@@ -6,12 +6,13 @@
 use eframe::egui::{self, Color32, Sense, Ui, vec2};
 use mcs_map::antenna_los::LosStatus;
 use mcs_mission::missionfile::{GroundStations, LosCriterion};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::elements_ui::{shared, tool_toggle};
 use super::geo::LatLon;
 use super::los::{Live, LosReport, Site, Station};
-use super::overlay_ui::{color_cell, name_cell, plural};
+use super::overlay_ui::{color_cell, name_cell};
 use super::runway_ui::step;
 use crate::coords;
 use crate::plan::{Element, Plan, Tool};
@@ -48,18 +49,18 @@ pub fn status_color(ui: &Ui, s: LosStatus) -> Color32 {
 
 pub fn status_label(s: LosStatus) -> &'static str {
     match s {
-        LosStatus::Clear => "Clear",
-        LosStatus::Fresnel => "Fresnel zone obstructed",
-        LosStatus::Blocked => "Terrain blocked",
-        LosStatus::Unknown => "Terrain not known",
+        LosStatus::Clear => tr!("line of sight: nothing in the way" => "Clear"),
+        LosStatus::Fresnel => tr!("Fresnel zone obstructed"),
+        LosStatus::Blocked => tr!("Terrain blocked"),
+        LosStatus::Unknown => tr!("Terrain not known"),
     }
 }
 
-const CRITERIA: [(LosCriterion, &str); 4] = [
-    (LosCriterion::Geometric, "Geometric line of sight"),
-    (LosCriterion::F2400, "2.4 GHz, 60% of the first Fresnel zone"),
-    (LosCriterion::F900, "900 MHz, 30% of the first Fresnel zone"),
-    (LosCriterion::Custom, "Custom Fresnel zone"),
+const CRITERIA: [(LosCriterion, Msg); 4] = [
+    (LosCriterion::Geometric, msg!("Geometric line of sight")),
+    (LosCriterion::F2400, msg!("2.4 GHz, 60% of the first Fresnel zone")),
+    (LosCriterion::F900, msg!("900 MHz, 30% of the first Fresnel zone")),
+    (LosCriterion::Custom, msg!("Custom Fresnel zone")),
 ];
 
 /// A button that is on or off (the app's `button.active`).
@@ -163,9 +164,9 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>,
     let mut g = was.clone();
     let live = |s, on: bool| report.filter(|_| on).and_then(|r| r.live_of(s));
     let high = tr!("Height ({altUnit})", altUnit = units.label(Quantity::Alt));
-    const HIGH: &str = "The antenna's height above the ground";
-    const NOW: &str = "The line of sight to the vehicle now";
-    const USE: &str = "Checked for line of sight. Off: it stays in the mission, not checked";
+    const HIGH: Msg = msg!("The antenna's height above the ground");
+    const NOW: Msg = msg!("The line of sight to the vehicle now");
+    const USE: Msg = msg!("Checked for line of sight. Off: it stays in the mission, not checked");
     egui::Grid::new("station").num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| match e {
         Element::Station(id) => {
             let Some(p) = g.points.iter_mut().find(|p| p.id == id) else { return };
@@ -188,17 +189,17 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>,
                     plan,
                     Tool::Place(id),
                     tr!("button: pick a position on the map" => "Pick"),
-                    "Place it with a click on a map",
+                    tr!("Place it with a click on a map"),
                 );
             });
             ui.end_row();
-            ui.weak(&high).on_hover_text(HIGH);
+            ui.weak(&high).on_hover_text(HIGH.tr());
             height(ui, id, &mut p.height);
             ui.end_row();
             ui.label("");
-            ui.checkbox(&mut p.enabled, "Use for Antenna LOS").on_hover_text(USE);
+            ui.checkbox(&mut p.enabled, tr!("Use for Antenna LOS")).on_hover_text(USE.tr());
             ui.end_row();
-            ui.weak(tr!("Vehicle now")).on_hover_text(NOW);
+            ui.weak(tr!("Vehicle now")).on_hover_text(NOW.tr());
             ui.horizontal(|ui| live_cell(ui, live(Station::Point(id), p.enabled), &units));
             ui.end_row();
         }
@@ -206,18 +207,18 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>,
             ui.weak(tr!("Position")).on_hover_text(tr!("Home: the vehicle's, else the mission's"));
             ui.label(home.map_or(tr!("No home yet").into(), |h| units.position(h.0, h.1, 6)));
             ui.end_row();
-            ui.weak(&high).on_hover_text(HIGH);
+            ui.weak(&high).on_hover_text(HIGH.tr());
             height(ui, "home", &mut g.home_height);
             ui.end_row();
             ui.label("");
-            ui.checkbox(&mut g.home, "Use for Antenna LOS").on_hover_text(USE);
+            ui.checkbox(&mut g.home, tr!("Use for Antenna LOS")).on_hover_text(USE.tr());
             ui.end_row();
-            ui.weak(tr!("Vehicle now")).on_hover_text(NOW);
+            ui.weak(tr!("Vehicle now")).on_hover_text(NOW.tr());
             ui.horizontal(|ui| live_cell(ui, live(Station::Home, g.home), &units));
             ui.end_row();
         }
     });
-    shared(ui, "Antenna LOS · all ground stations");
+    shared(ui, tr!("Antenna LOS · all ground stations"));
     settings(ui, &mut g, report, &units, right);
     if g != was {
         let live = step(ui, plan, ui.scope_id().with("stations changed"));
@@ -231,10 +232,10 @@ fn settings(ui: &mut Ui, g: &mut GroundStations, report: Option<&LosReport>, uni
     {
         egui::Grid::new("radio").num_columns(2).spacing(vec2(8.0, 4.0)).show(ui, |ui| {
             ui.weak(tr!("Criterion"));
-            let now = CRITERIA.iter().find(|c| c.0 == g.criterion).map_or("", |c| c.1);
+            let now = CRITERIA.iter().find(|c| c.0 == g.criterion).map_or("", |c| c.1.tr());
             let r = egui::ComboBox::from_id_salt("criterion").width(wide).selected_text(now).show_ui(ui, |ui| {
                 for (c, name) in CRITERIA {
-                    ui.selectable_value(&mut g.criterion, c, name);
+                    ui.selectable_value(&mut g.criterion, c, name.tr());
                 }
             });
             r.response.on_hover_text(tr!(
@@ -293,7 +294,10 @@ fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units:
     let Some(r) = report else {
         ui.weak(tr!("the mission's flight path" => "Path"));
         let muted = theme::of(ui.ctx()).text_muted;
-        return text(ui, egui::RichText::new("Not checked: turn Antenna LOS on in the Layers of a map").color(muted));
+        return text(
+            ui,
+            egui::RichText::new(tr!("Not checked: turn Antenna LOS on in the Layers of a map")).color(muted),
+        );
     };
     if let Some(e) = &r.error {
         ui.weak(tr!("the mission's flight path" => "Path"));
@@ -322,16 +326,14 @@ fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units:
 fn with_unknown(text: Option<String>, unknown: Option<f64>, partial: bool) -> String {
     let Some(unknown) = unknown else { return tr!("Not checked yet").into() };
     if unknown <= 0.0 && !partial {
-        return text.unwrap_or_else(|| "Nowhere along the path".into());
+        return text.unwrap_or_else(|| tr!("Nowhere along the path").into());
     }
-    let what = if partial {
-        "altitude or terrain not known for part of the path".into()
-    } else {
-        format!("terrain not known for {}% of the path", (unknown * 100.0).round().clamp(1.0, 100.0))
-    };
+    let percent = (unknown * 100.0).round().clamp(1.0, 100.0);
     match text {
-        Some(t) => format!("{t}; {what}"),
-        None => format!("None found, {what}"),
+        Some(text) if partial => tr!("{text}; altitude or terrain not known for part of the path", text),
+        None if partial => tr!("None found, altitude or terrain not known for part of the path").into(),
+        Some(text) => tr!("{text}; terrain not known for {percent}% of the path", text, percent),
+        None => tr!("None found, terrain not known for {percent}% of the path", percent),
     }
 }
 
@@ -350,11 +352,17 @@ pub(super) fn short_time(seconds: f64) -> String {
 
 /// How much is obstructed: the time in all, or the length while no speed is known.
 fn obstructed_text(lengths: &[f64], cruise: Option<f64>, units: &Units) -> Option<String> {
-    let n = plural(lengths.len(), "stretch", "stretches");
+    let n = lengths.len();
     let length: f64 = lengths.iter().sum();
-    (!lengths.is_empty()).then(|| match cruise {
-        Some(v) => format!("{n}, ~{} in all", short_time(length / v)),
-        None => format!("{n}, {} (no cruise speed for a time)", units.format(Quantity::Dist, length, 0)),
+    (n > 0).then(|| match cruise {
+        Some(v) => tr!(
+            "{n} stretch, ~{time} in all" | "{n} stretches, ~{time} in all" % n,
+            time = short_time(length / v)
+        ),
+        None => tr!(
+            "{n} stretch, {distance} (no cruise speed for a time)" | "{n} stretches, {distance} (no cruise speed for a time)" % n,
+            distance = units.format(Quantity::Dist, length, 0)
+        ),
     })
 }
 
@@ -365,12 +373,7 @@ fn overlap_text(lengths: &[f64], cruise: Option<f64>, units: &Units) -> Option<S
         Some(v) => format!("~{}", short_time(least / v)),
         None => units.format(Quantity::Dist, least, 0),
     };
-    let n = plural(lengths.len(), "stretch", "stretches");
-    Some(if lengths.len() == 1 {
-        format!("{n}, {handover}")
-    } else {
-        format!("{n}, shortest {handover}")
-    })
+    Some(tr!("{n} stretch, {handover}" | "{n} stretches, shortest {handover}" % lengths.len(), handover))
 }
 
 #[cfg(test)]

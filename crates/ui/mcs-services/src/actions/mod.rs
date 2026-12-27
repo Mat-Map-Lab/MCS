@@ -49,7 +49,7 @@ impl Actions {
             return;
         };
         let area = if mcs_vehicle::page_link::only_watches() {
-            let r = ui.label(egui::RichText::new(WATCHES).weak());
+            let r = ui.label(egui::RichText::new(WATCHES.tr()).weak());
             ui.disable();
             ui.max_rect().with_min_y(r.rect.bottom() + 4.0)
         } else {

@@ -41,8 +41,8 @@ pub fn due(last: &mut Option<Instant>, every: Duration) -> bool {
 fn kind(k: CanTransferKind) -> &'static str {
     match k {
         CanTransferKind::Message => "",
-        CanTransferKind::Request => "request",
-        CanTransferKind::Response => "response",
+        CanTransferKind::Request => tr!("DroneCAN service message" => "request"),
+        CanTransferKind::Response => tr!("DroneCAN service message" => "response"),
     }
 }
 
@@ -293,7 +293,11 @@ fn plot(ui: &mut Ui, label: &str, samples: &VecDeque<(Instant, f64)>) {
     let t = theme::of(ui.ctx());
     let last = samples.back().copied();
     let now = last.map(|(_, v)| format!(" = {}", significant(v, 7))).unwrap_or_default();
-    ui.label(RichText::new(format!("{label}{now} · last {GRAPH_SECONDS} s")).size(SMALL).weak());
+    ui.label(
+        RichText::new(format!("{label}{now} · {}", tr!("last {seconds} s", seconds = GRAPH_SECONDS)))
+            .size(SMALL)
+            .weak(),
+    );
     let (r, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
     let Some((end, _)) = last else {
         return;

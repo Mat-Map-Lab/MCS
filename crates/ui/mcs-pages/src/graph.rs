@@ -315,8 +315,8 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
     });
     let t = theme::of(ui.ctx());
     let (text, hint) = match view.paused {
-        Some(_) => ("▶ Resume", tr!("Go on with the live values")),
-        None => ("⏸ Pause", tr!("Hold the graph still to look at it (recording goes on)")),
+        Some(_) => (format!("▶ {}", tr!("Resume")), tr!("Go on with the live values")),
+        None => (format!("⏸ {}", tr!("Pause")), tr!("Hold the graph still to look at it (recording goes on)")),
     };
     let mut b = egui::Button::new(text).min_size(vec2(84.0, 0.0));
     if view.paused.is_some() {
@@ -376,7 +376,7 @@ fn axis(min: f64, max: f64, least: f64, target: usize) -> Axis {
 /// "−30 s", "−2 min", "now".
 pub fn time_label(s: f64) -> String {
     if s == 0.0 {
-        "now".into()
+        tr!("graph's right edge: the present" => "now").into()
     } else if s >= 120.0 && s % 60.0 == 0.0 {
         format!("−{} min", s / 60.0)
     } else {
@@ -526,7 +526,11 @@ pub fn plot(ui: &mut Ui, view: &mut View, lines: &[Line], least: f64, times: boo
             } else {
                 Align2::CENTER_BOTTOM
             };
-            let text = if s == 0.0 && view.paused.is_some() { "paused".into() } else { time_label(s) };
+            let text = if s == 0.0 && view.paused.is_some() {
+                tr!("graph's right edge while paused" => "paused").into()
+            } else {
+                time_label(s)
+            };
             p.text(pos2(at, rect.bottom() - 1.0), anchor, text, font.clone(), t.text_muted);
         }
         s += every;

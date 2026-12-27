@@ -310,6 +310,8 @@ impl App {
         map_ui::edge_wrap::OFF.store(o.script.is_some(), std::sync::atomic::Ordering::Relaxed);
         let wake = cc.egui_ctx.clone();
         let first = settings::file().filter(|_| o.bench.is_none()).is_some_and(|f| settings::open(&f));
+        // Before anything makes a text.
+        mcs_ui::i18n::apply_saved();
         // Benchmarks and made-up missions keep nothing.
         let real = o.bench.is_none() && o.fake_mission.is_none();
         let old_app = real.then(|| old_app::look(first, &dock, &cc.egui_ctx)).flatten();
@@ -826,7 +828,7 @@ impl App {
             }
             let frame = ui.ctx().cumulative_frame_nr();
             if !failed.may_run(&pane, std::time::Instant::now(), frame) {
-                if in_its_place(ui, &format!("The {} panel", p.title()), failed.is_off(&pane)) {
+                if in_its_place(ui, &tr!("The {panel} panel", panel = p.shown()), failed.is_off(&pane)) {
                     failed.forget(&pane);
                     ui.ctx().request_repaint();
                 }
@@ -960,7 +962,7 @@ impl App {
                 }
                 egui::Popup::close_all(ui.ctx());
                 if let Some(wait) = failed.failed(pane, std::time::Instant::now(), frame) {
-                    toast::bad(ui.ctx(), restarted(&format!("The {} panel", p.title()), false, wait));
+                    toast::bad(ui.ctx(), restarted(&tr!("The {panel} panel", panel = p.shown()), false, wait));
                     ui.ctx().request_repaint_after(wait);
                 } else {
                     ui.ctx().request_repaint();
@@ -1012,7 +1014,7 @@ impl App {
         if matches!(screen, Screen::Vehicle | Screen::Settings) {
             let part = Part::Pages(screen);
             if self.part(&ctx, part, |s| s.pages(ui)).is_none() && self.guards.off().any(|p| p == part) {
-                ui.centered_and_justified(|ui| ui.label("This screen stopped working. The other screens still work."));
+                ui.centered_and_justified(|ui| ui.label(tr!("This screen stopped working. The other screens still work.")));
             }
         }
         let (now, frame) = (std::time::Instant::now(), ctx.cumulative_frame_nr());
@@ -1024,7 +1026,7 @@ impl App {
             self.guards.failed(Part::Layout(broke), &ctx);
         }
         if std::mem::take(&mut self.dock.window_broke) {
-            toast::bad(&ctx, "A window of its own stopped working: its panels are back in MCS.");
+            toast::bad(&ctx, tr!("A window of its own stopped working: its panels are back in MCS."));
         }
     }
 
@@ -1043,7 +1045,7 @@ impl App {
             open: None,
         };
         let open = if self.dock.screen == Screen::Vehicle {
-            self.vehicle.subject = vehicle::subject(vehicle);
+            self.vehicle.subject_now = vehicle::subject(vehicle);
             self.vehicle.ui(ui, &mut cx);
             cx.open
         } else {
@@ -1081,8 +1083,8 @@ impl App {
             return;
         }
         let answer = egui::Modal::new(egui::Id::unique("close")).show(ctx, |ui| {
-            ui.label("The mission has unsaved changes.");
-            ui.horizontal(|ui| (ui.button("Close without saving").clicked(), ui.button(tr!("Cancel")).clicked()))
+            ui.label(tr!("The mission has unsaved changes."));
+            ui.horizontal(|ui| (ui.button(tr!("Close without saving")).clicked(), ui.button(tr!("Cancel")).clicked()))
                 .inner
         });
         if answer.inner.0 {
@@ -1103,10 +1105,12 @@ impl App {
                 let (lat, lon) = lat_lon([c.x, c.y]);
                 let at = units::of(ui.ctx()).position(lat, lon, 5);
                 let loading = self.maps.tiles_pending();
-                format!("{at}  zoom {:.1}  |  tiles {} drawn, {loading} loading  |  ", c.zoom, m.tiles_drawn())
+                let zoom = tr!("zoom {zoom}", zoom = format!("{:.1}", c.zoom));
+                let tiles = tr!("tiles {drawn} drawn, {loading} loading", drawn = m.tiles_drawn(), loading);
+                format!("{at}  {zoom}  |  {tiles}  |  ")
             });
-            let points = self.maps.world.track_points();
-            ui.weak(format!("{}{points} track points  |  {}", place.unwrap_or_default(), self.adapter));
+            let points = tr!("{points} track points", points = self.maps.world.track_points());
+            ui.weak(format!("{}{points}  |  {}", place.unwrap_or_default(), self.adapter));
         });
     }
 
@@ -1115,13 +1119,16 @@ impl App {
     fn fps(&mut self, ui: &mut egui::Ui) {
         let t = theme::of(ui.ctx());
         let ms = self.frame_rate.ms();
-        let text = ms.map_or("Idle".into(), |ms| format!("{:.0} FPS", 1000.0 / ms));
+        let text = ms.map_or(tr!("Idle").into(), |ms| tr!("{fps} FPS", fps = format!("{:.0}", 1000.0 / ms)));
         // One width, so nothing beside it moves.
         let (r, response) = ui.allocate_exact_size(egui::vec2(60.0, ui.available_height()), egui::Sense::click());
         let color = if self.draw_always || response.hovered() { t.accent } else { t.text };
         ui.painter()
             .text(r.left_center(), egui::Align2::LEFT_CENTER, text, theme::bold(t.font_size - 1.0), color);
-        let hint = format!("{:.2} ms per frame. Click: draw all the time, to measure.", ms.unwrap_or_default());
+        let hint = tr!(
+            "{ms} ms per frame. Click: draw all the time, to measure.",
+            ms = format!("{:.2}", ms.unwrap_or_default())
+        );
         if response.on_hover_text(hint).clicked() {
             self.draw_always = !self.draw_always;
         }

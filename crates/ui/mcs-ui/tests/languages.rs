@@ -66,6 +66,13 @@ fn shown_in_the_language_chosen() {
     assert_eq!(clear(), "Clear");
     i18n::set("de");
     assert_eq!((clear(), tr!("Clear"), tr!("No messages.")), ("Leeren", "Clear", "Keine Meldungen."));
+    // For the log.
+    i18n::remember_english();
+    let shown = format!("firmware: {}", tr!("No messages."));
+    assert_eq!(
+        (shown.as_str(), i18n::english(&shown).as_str()),
+        ("firmware: Keine Meldungen.", "firmware: No messages.")
+    );
     i18n::set("he");
     assert_eq!(mcs_ui::bidi::unmarked(clear()), "ניקוי");
     i18n::set("no such language");

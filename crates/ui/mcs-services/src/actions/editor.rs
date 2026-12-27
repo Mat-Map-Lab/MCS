@@ -2,7 +2,8 @@
 //! grids are arranged. Tiles are dragged in from the button bank, moved, sized by their corner,
 //! and dragged back onto the bank to remove them.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 
 use egui::{self, Align, Align2, Color32, FontId, Id, Key, LayerId, Layout, Order, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, vec2};
@@ -25,7 +26,7 @@ use mcs_ui::toast;
 const STAGE_WIDTH: f32 = 620.0;
 const PAD: f32 = 6.0;
 const BANK_WIDTH: f32 = 210.0;
-const TAKEN: &str = "Those cells are taken: a tile can only go on free cells.";
+const TAKEN: Msg = msg!("Those cells are taken: a tile can only go on free cells.");
 
 /// A button of the bank: a tile type, one quick mode, or one button or switch of the user's.
 #[derive(Clone)]
@@ -35,7 +36,7 @@ struct Item {
     control: Option<String>,
     label: String,
     hint: String,
-    group: &'static str,
+    group: Msg,
     w: usize,
     h: usize,
 }
@@ -66,15 +67,18 @@ fn bank(controls: &[LogicControl]) -> Vec<Item> {
         Kind::Control => controls
             .iter()
             .map(|c| {
-                let kind = if c.kind == ControlType::Button { "button" } else { "switch" };
-                let name = if c.name.is_empty() { "(unnamed)" } else { &c.name };
+                let hint = match c.kind {
+                    ControlType::Button => tr!("Your button (SETTINGS > Buttons & Switches)"),
+                    ControlType::Switch => tr!("Your switch (SETTINGS > Buttons & Switches)"),
+                };
+                let name = if c.name.is_empty() { tr!("(unnamed)") } else { &c.name };
                 Item {
                     control: Some(c.id.clone()),
-                    ..of(d, name.into(), format!("Your {kind} (SETTINGS > Buttons & Switches)"))
+                    ..of(d, name.into(), hint.into())
                 }
             })
             .collect(),
-        _ => vec![of(d, d.label.into(), d.hint.into())],
+        _ => vec![of(d, d.label.tr().into(), d.hint.tr().into())],
     });
     items.collect()
 }
@@ -138,13 +142,17 @@ fn type_names(ids: &[VehicleClass]) -> String {
     if ids.is_empty() {
         return tr!("no vehicle type").into();
     }
-    let names = PRESET_VEHICLES.iter().filter(|v| ids.contains(&v.0)).map(|v| v.1);
+    let names = PRESET_VEHICLES.iter().filter(|v| ids.contains(&v.0)).map(|v| v.1.tr());
     names.collect::<Vec<_>>().join(", ")
 }
 
 fn cells_text(t: &GridTile) -> String {
-    let s = if t.w * t.h == 1 { "" } else { "s" };
-    format!("{} × {} cell{s}, column {}, row {}", t.w, t.h, t.x + 1, t.y + 1)
+    let (w, h, column, row) = (t.w, t.h, t.x + 1, t.y + 1);
+    if w * h == 1 {
+        tr!("{w} × {h} cell, column {column}, row {row}", w, h, column, row)
+    } else {
+        tr!("{w} × {h} cells, column {column}, row {row}", w, h, column, row)
+    }
 }
 
 impl Editor {
@@ -217,11 +225,9 @@ impl Editor {
         let main = kept.name(MAIN).replace('*', "");
         intro(
             ui,
-            &format!(
-                "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked \
-                 on it; {main} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add \
-                 it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to \
-                 remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+            &tr!(
+                "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar.",
+                mainName = main
             ),
         );
     }
@@ -269,7 +275,7 @@ impl Editor {
                 } else {
                     tr!("A new preset, starting as a copy of this one").into()
                 };
-                let new = ui.add_enabled(!locked && !full, egui::Button::new("+ New preset"));
+                let new = ui.add_enabled(!locked && !full, egui::Button::new(tr!("+ New preset")));
                 if new.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
                     choose = kept.add_preset(id);
                 }
@@ -291,7 +297,7 @@ impl Editor {
                     choose = Some(MAIN.into());
                 }
                 if live == Some(id) {
-                    ui.label(RichText::new("● On the Actions tab now").size(12.0).color(t.accent));
+                    ui.label(RichText::new(tr!("● On the Actions tab now")).size(12.0).color(t.accent));
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -303,6 +309,7 @@ impl Editor {
                     return;
                 }
                 for (class, label) in PRESET_VEHICLES {
+                    let label = label.tr();
                     let owner = kept.preset_for(class).to_string();
                     let owned_by = kept.name(&owner).to_string();
                     let (mut on, elsewhere) = (owner == id, owner != id && owner != MAIN);
@@ -355,7 +362,7 @@ impl Editor {
                 }
             }
             let text = if locked {
-                RichText::new("🔒 Grid locked").font(theme::bold(t.font_size)).color(t.warn)
+                RichText::new(tr!("🔒 Grid locked")).font(theme::bold(t.font_size)).color(t.warn)
             } else {
                 RichText::new(tr!("Lock grid"))
             };
@@ -426,14 +433,14 @@ impl Editor {
                 .min_scrolled_height(560.0)
                 .auto_shrink([false, true]);
             scroll.show(ui, |ui| {
-                let mut group = "";
+                let mut group = None;
                 for item in &items {
-                    if item.group != group {
-                        if !group.is_empty() {
+                    if group != Some(item.group) {
+                        if group.is_some() {
                             ui.add_space(5.0);
                         }
-                        group = item.group;
-                        ui.label(RichText::new(group.to_uppercase()).font(theme::semibold(11.0)).color(t.text_muted));
+                        group = Some(item.group);
+                        ui.label(RichText::new(item.group.tr().to_uppercase()).font(theme::semibold(11.0)).color(t.text_muted));
                     }
                     asked = bank_item(ui, t, item, g, fw, locked).or(asked.take());
                 }
@@ -597,7 +604,7 @@ impl Editor {
                 t.put_at(d.target);
             }
         } else {
-            say(ui, TAKEN);
+            say(ui, TAKEN.tr());
         }
     }
 
@@ -637,7 +644,7 @@ impl Editor {
             }
             Some(Asked::Dropped(item, p)) => match target(g, &item, p) {
                 Some((at, true)) => self.place(g, &item, at),
-                Some(_) => say(ui, TAKEN),
+                Some(_) => say(ui, TAKEN.tr()),
                 None => {}
             },
         }
@@ -670,13 +677,13 @@ impl Editor {
             ui.set_max_width(250.0);
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(RichText::new(tile_name(tile, &controls)).font(theme::bold(t.font_size)));
-            ui.label(small(def.hint).weak());
+            ui.label(small(def.hint.tr()).weak());
             ui.add_enabled_ui(!locked, |ui| {
                 match tile.kind {
                     Kind::Mode => mode_list(ui, tile),
                     Kind::Heading => {
                         ui.horizontal(|ui| {
-                            ui.label(tr!("Text"));
+                            ui.label(tr!("a heading's text" => "Text"));
                             let mut text = tile.text.clone().unwrap_or_default();
                             let edit = egui::TextEdit::singleline(&mut text).char_limit(MAX_TEXT).desired_width(200.0);
                             if ui.add(edit).changed() {
@@ -686,7 +693,7 @@ impl Editor {
                         ui.horizontal(|ui| {
                             ui.label(tr!("Also show"));
                             let choices = [
-                                (None, "Nothing"),
+                                (None, tr!("a heading shows nothing more" => "Nothing")),
                                 (Some(Info::Mode), tr!("The current flight mode")),
                                 (Some(Info::Mission), tr!("The current mission item")),
                             ];
@@ -761,13 +768,15 @@ fn bank_item(ui: &mut Ui, t: Theme, item: &Item, g: &Grid, fw: Firmware, locked:
     if used.is_some() {
         p.text(r.right_center() - vec2(12.0, 0.0), Align2::CENTER_CENTER, "✓", font, t.accent);
     }
-    let on = if used.is_some() { " (on the grid: click to select it)" } else { "" };
-    let how = if locked {
-        " (grid locked)"
+    let mut hint = item.hint.clone();
+    if used.is_some() {
+        hint += &format!(" {}", tr!("(on the grid: click to select it)"));
+    }
+    if locked {
+        hint += &format!(" {}", tr!("(grid locked)"));
     } else {
-        "\nDrag onto the grid, or double-click to add it"
-    };
-    let hint = format!("{}{on}{how}", item.hint);
+        hint += &format!("\n{}", tr!("Drag onto the grid, or double-click to add it"));
+    }
 
     let enter = response.has_focus() && ui.input(|i| i.key_pressed(Key::Enter));
     let at = ui.input(|i| i.pointer.latest_pos());
@@ -811,8 +820,8 @@ fn mode_list(ui: &mut Ui, tile: &mut GridTile) {
                 }
             }
             let firmwares = [
-                (Firmware::ArduPlane, "Plane"),
-                (Firmware::ArduCopter, "Copter"),
+                (Firmware::ArduPlane, tr!("kind of vehicle" => "Plane")),
+                (Firmware::ArduCopter, tr!("kind of vehicle" => "Copter")),
                 (Firmware::ArduRover, tr!("kind of vehicle" => "Rover")),
                 (Firmware::ArduSub, tr!("kind of vehicle: submarine" => "Sub")),
                 (Firmware::Px4, "PX4"),

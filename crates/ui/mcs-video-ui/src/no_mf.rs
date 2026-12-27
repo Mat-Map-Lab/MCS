@@ -10,7 +10,7 @@ use super::{Codec, Picture};
 type Result<T> = std::result::Result<T, String>;
 
 fn none<T>() -> Result<T> {
-    Err("no video decoder on this system".into())
+    Err(tr!("no video decoder on this system").into())
 }
 
 pub struct Media(Infallible);

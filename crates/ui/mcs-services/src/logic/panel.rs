@@ -69,7 +69,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
                 let all = controls.iter().map(|c| (&c.id, named(&c.name)));
                 let all = all.chain(rules.iter().filter(|r| r.enabled).map(|r| (&r.id, named(&r.name))));
                 let stay = PopupCloseBehavior::CloseOnClickOutside;
-                let button = MenuButton::new("Shown here ▾").config(MenuConfig::new().close_behavior(stay));
+                let button = MenuButton::new(tr!("Shown here ▾")).config(MenuConfig::new().close_behavior(stay));
                 let (r, _) = button.ui(ui, |ui| {
                     ScrollArea::vertical().show(ui, |ui| {
                         for (id, name) in all {
@@ -85,7 +85,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
                         }
                     });
                 });
-                r.on_hover_text("Which buttons, switches and lights this panel shows");
+                r.on_hover_text(tr!("Which buttons, switches and lights this panel shows"));
             }
             for (text, page) in [(tr!("Edit buttons and switches…"), Page::Controls), (tr!("Edit logic functions…"), Page::Logic)] {
                 if ui.button(text).clicked() {

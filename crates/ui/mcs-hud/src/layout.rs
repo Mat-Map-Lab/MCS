@@ -2,7 +2,8 @@
 //! its center as a share of the HUD's width and height, with a size factor, so a layout fits a HUD
 //! of any size.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -142,12 +143,12 @@ struct Def {
     element: Element,
     /// Saved in layouts: never changes.
     id: &'static str,
-    label: &'static str,
-    hint: &'static str,
+    label: Msg,
+    hint: Msg,
     at: (f64, f64),
 }
 
-const fn def(element: Element, id: &'static str, at: (f64, f64), label: &'static str, hint: &'static str) -> Def {
+const fn def(element: Element, id: &'static str, at: (f64, f64), label: Msg, hint: Msg) -> Def {
     Def { element, id, label, hint, at }
 }
 
@@ -157,118 +158,150 @@ const ELEMENTS: [Def; 21] = [
         Element::FlightPath,
         "flightPath",
         (0.5, 0.5),
-        "Flight path marker",
-        "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s",
+        msg!("Flight path marker"),
+        msg!(
+            "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s"
+        ),
     ),
-    def(Element::Roll, "roll", (0.5, 0.25), "Roll indicator", "Bank angle arc with a fixed pointer"),
-    def(Element::Heading, "heading", (0.5, 0.04), "Heading tape", "Compass heading along the top"),
+    def(
+        Element::Roll,
+        "roll",
+        (0.5, 0.25),
+        msg!("Roll indicator"),
+        msg!("Bank angle arc with a fixed pointer"),
+    ),
+    def(
+        Element::Heading,
+        "heading",
+        (0.5, 0.04),
+        msg!("Heading tape"),
+        msg!("Compass heading along the top"),
+    ),
     def(
         Element::Speed,
         "speed",
         (0.055, 0.5),
-        "Speed tape",
-        "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on",
+        msg!("Speed tape"),
+        msg!(
+            "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+        ),
     ),
     def(
         Element::Alt,
         "alt",
         (0.945, 0.5),
-        "Altitude tape",
-        "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
+        msg!("Altitude tape"),
+        msg!(
+            "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")"
+        ),
     ),
-    def(Element::Climb, "vsi", (0.876, 0.5), "Climb rate bar", "Vertical speed, ±5 m/s full scale"),
+    def(
+        Element::Climb,
+        "vsi",
+        (0.876, 0.5),
+        msg!("Climb rate bar"),
+        msg!("Vertical speed, ±5 m/s full scale"),
+    ),
     def(
         Element::Aoa,
         "aoa",
         (0.83, 0.66),
-        "Angle of attack",
-        "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA",
+        msg!("Angle of attack"),
+        msg!("AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA"),
     ),
     def(
         Element::Armed,
         "armed",
         (0.5, 0.355),
-        "Armed state",
-        "Big DISARMED text while disarmed; ARMED for 5 s after arming",
+        msg!("Armed state"),
+        msg!("Big DISARMED text while disarmed; ARMED for 5 s after arming"),
     ),
     def(
         Element::Message,
         "message",
         (0.5, 0.8),
-        "Status message",
-        "Latest message from the vehicle, for a few seconds",
+        msg!("Status message"),
+        msg!("Latest message from the vehicle, for a few seconds"),
     ),
     def(
         Element::LogicText,
         "logicText",
         (0.5, 0.64),
-        "Logic function text",
-        "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box",
+        msg!("Logic function text"),
+        msg!("Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box"),
     ),
-    def(Element::Speeds, "speeds", (0.105, 0.865), "Air / ground speed", "AS and GS readouts"),
-    def(Element::Mode, "mode", (0.885, 0.855), "Flight mode", "Current mode name"),
+    def(
+        Element::Speeds,
+        "speeds",
+        (0.105, 0.865),
+        msg!("Air / ground speed"),
+        msg!("AS and GS readouts"),
+    ),
+    def(Element::Mode, "mode", (0.885, 0.855), msg!("Flight mode"), msg!("Current mode name")),
     def(
         Element::Waypoint,
         "waypoint",
         (0.9, 0.9),
-        "Waypoint",
-        "Distance to the current waypoint > its number",
+        msg!("Waypoint"),
+        msg!("Distance to the current waypoint > its number"),
     ),
     def(
         Element::Link,
         "link",
         (0.9, 0.11),
-        "Telemetry link",
-        "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it",
+        msg!("Telemetry link"),
+        msg!("Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it"),
     ),
     def(
         Element::Clock,
         "clock",
         (0.925, 0.165),
-        "Clock",
-        "Local time; while a log plays, the time in the log",
+        msg!("Clock"),
+        msg!("Local time; while a log plays, the time in the log"),
     ),
     def(
         Element::Battery,
         "battery",
         (0.2, 0.955),
-        "Battery",
-        "Battery icon, voltage, current and remaining %",
+        msg!("Battery"),
+        msg!("Battery icon, voltage, current and remaining %"),
     ),
     def(
         Element::Ekf,
         "ekf",
         (0.44, 0.962),
-        "EKF",
-        "Estimator health (worst variance); click for details",
+        msg!("EKF"),
+        msg!("Estimator health (worst variance); click for details"),
     ),
     def(
         Element::Vibe,
         "vibe",
         (0.56, 0.962),
-        "VIBE",
-        "Vibration level (30 / 60 m/s² thresholds); click for details",
+        msg!("VIBE"),
+        msg!("Vibration level (30 / 60 m/s² thresholds); click for details"),
     ),
     def(
         Element::Prearm,
         "prearm",
         (0.5, 0.905),
-        "Ready / Not Ready to Arm",
-        "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons",
+        msg!("Ready / Not Ready to Arm"),
+        msg!("While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons"),
     ),
     def(
         Element::Gps,
         "gps",
         (0.93, 0.962),
-        "GPS status",
-        "Red box without a 3D fix, otherwise fix type and satellites",
+        msg!("GPS status"),
+        msg!("Red box without a 3D fix, otherwise fix type and satellites"),
     ),
     def(
         Element::AirspeedSource,
         "airspeedSource",
         (0.055, 0.155),
-        "Airspeed source",
-        "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
+        msg!("Airspeed source"),
+        msg!(
+            "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles"
+        ),
     ),
 ];
 
@@ -289,8 +322,8 @@ pub struct Widget {
 pub fn widgets() -> Vec<Widget> {
     let own = ELEMENTS.iter().map(|e| Widget {
         id: e.id.into(),
-        label: e.label.into(),
-        hint: e.hint,
+        label: e.label.tr().into(),
+        hint: e.hint.tr(),
         kind: Kind::Own(e.element),
     });
     let items = items::ITEMS.get().0.into_iter().map(|i| Widget {

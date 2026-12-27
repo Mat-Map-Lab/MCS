@@ -61,7 +61,9 @@ pub fn credit_fold(ui: &Ui, rect: Rect, credit: &[Part]) {
     let id = ui.scope_id().with("credit open");
     let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(false);
     let button = Rect::from_min_size(rect.left_bottom() - vec2(0.0, FOLD), egui::Vec2::splat(FOLD));
-    let r = ui.interact(button, id, egui::Sense::click()).on_hover_text("Whose maps and terrain these are");
+    let r = ui
+        .interact(button, id, egui::Sense::click())
+        .on_hover_text(tr!("Whose maps and terrain these are"));
     if r.clicked() {
         open = !open;
         ui.data_mut(|d| d.insert_temp(id, open));
@@ -200,7 +202,7 @@ impl Cursor {
                     });
                 }
                 Some(_) => {
-                    r.on_hover_text("Ground elevation under the mouse (above mean sea level).");
+                    r.on_hover_text(tr!("Ground elevation under the mouse (above mean sea level)."));
                 }
                 None => {}
             }

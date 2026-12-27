@@ -3,7 +3,8 @@
 //! bootloader itself. flash.rs does the work. Nothing looks at a port or a USB device before the
 //! user confirmed.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -30,24 +31,24 @@ pub enum Source {
     File,
 }
 
-const VEHICLES: [(FirmwareVehicle, &str); 7] = [
-    (FirmwareVehicle::Copter, "Copter"),
-    (FirmwareVehicle::Heli, "Helicopter"),
-    (FirmwareVehicle::Plane, "Plane (and QuadPlane)"),
-    (FirmwareVehicle::Rover, "Rover / Boat"),
-    (FirmwareVehicle::Sub, "Sub"),
-    (FirmwareVehicle::Blimp, "Blimp"),
-    (FirmwareVehicle::AntennaTracker, "Antenna Tracker"),
+const VEHICLES: [(FirmwareVehicle, Msg); 7] = [
+    (FirmwareVehicle::Copter, msg!("vehicle type" => "Copter")),
+    (FirmwareVehicle::Heli, msg!("vehicle type" => "Helicopter")),
+    (FirmwareVehicle::Plane, msg!("vehicle type" => "Plane (and QuadPlane)")),
+    (FirmwareVehicle::Rover, msg!("vehicle type" => "Rover / Boat")),
+    (FirmwareVehicle::Sub, msg!("vehicle type" => "Sub")),
+    (FirmwareVehicle::Blimp, msg!("vehicle type" => "Blimp")),
+    (FirmwareVehicle::AntennaTracker, msg!("vehicle type" => "Antenna Tracker")),
 ];
 
-const RELEASES: [(FirmwareRelease, &str); 3] = [
-    (FirmwareRelease::Stable, "Stable"),
-    (FirmwareRelease::Beta, "Beta"),
-    (FirmwareRelease::Dev, "Development (latest)"),
+const RELEASES: [(FirmwareRelease, Msg); 3] = [
+    (FirmwareRelease::Stable, msg!("firmware release" => "Stable")),
+    (FirmwareRelease::Beta, msg!("firmware release" => "Beta")),
+    (FirmwareRelease::Dev, msg!("firmware release" => "Development (latest)")),
 ];
 
 fn vehicle_label(v: FirmwareVehicle) -> &'static str {
-    VEHICLES.iter().find(|(id, _)| *id == v).map_or("", |(_, l)| l)
+    VEHICLES.iter().find(|(id, _)| *id == v).map_or("", |(_, l)| l.tr())
 }
 
 fn from_class(c: VehicleClass) -> Option<FirmwareVehicle> {
@@ -68,16 +69,26 @@ fn board_from_banner(banner: Option<&str>, builds: &[FirmwareBuild]) -> Option<S
 }
 
 fn no_builds_text(vehicle: FirmwareVehicle, release: &FirmwareRelease) -> String {
-    let which = match release {
-        FirmwareRelease::Version(v) => format!("version {v}"),
-        FirmwareRelease::Beta => "the beta release".into(),
-        FirmwareRelease::Dev => "the development release".into(),
-        FirmwareRelease::Stable => "the stable release".into(),
-    };
-    format!(
-        "ArduPilot publishes no {} firmware for {which}: choose another release.",
-        vehicle_label(vehicle)
-    )
+    let name = vehicle_label(vehicle);
+    match release {
+        FirmwareRelease::Version(v) => tr!(
+            "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release.",
+            vehicleLabel = name,
+            chosenVersion = v
+        ),
+        FirmwareRelease::Beta => tr!(
+            "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release.",
+            vehicleLabel = name
+        ),
+        FirmwareRelease::Dev => tr!(
+            "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release.",
+            vehicleLabel = name
+        ),
+        FirmwareRelease::Stable => tr!(
+            "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release.",
+            vehicleLabel = name
+        ),
+    }
 }
 
 /// Something read once for `of`, and again when that changes.
@@ -414,7 +425,7 @@ impl InstallFirmware {
             if now.connected {
                 section(ui, tr!("Parameters"), no_aside, |ui| self.params_section(ui, &now));
             }
-            section(ui, "Load", no_aside, |ui| self.load_section(ui, cx, &now));
+            section(ui, tr!("load firmware section" => "Load"), no_aside, |ui| self.load_section(ui, cx, &now));
             section(ui, tr!("Bootloader"), no_aside, |ui| {
                 self.update_section(ui, cx, &now);
                 self.dfu_section(ui, &now);
@@ -444,8 +455,17 @@ impl InstallFirmware {
             para(ui, &[(&no_builds_text(now.kind, &self.release), t.warn)]);
         }
         if let Some(b) = self.build() {
-            let version = if b.version.is_empty() { "unknown" } else { &b.version };
-            let line = format!("{}, version {version}, board id {}: ", b.platform, b.board_id);
+            let version = if b.version.is_empty() {
+                tr!("firmware version" => "unknown")
+            } else {
+                &b.version
+            };
+            let line = tr!(
+                "{platform}, version {version}, board id {boardId}:",
+                platform = b.platform,
+                version,
+                boardId = b.board_id
+            ) + " ";
             para(ui, &[(&line, t.text), (&b.url, t.text_muted)]);
         }
         kit::help(
@@ -461,7 +481,7 @@ impl InstallFirmware {
         ui.label(tr!("Vehicle"));
         combo("firmware vehicle", vehicle_label(now.kind), 168.0).show_ui(ui, |ui| {
             for (v, label) in VEHICLES {
-                if ui.selectable_label(now.kind == v, label).clicked() {
+                if ui.selectable_label(now.kind == v, label.tr()).clicked() {
                     self.vehicle = Some(v);
                 }
             }
@@ -469,12 +489,12 @@ impl InstallFirmware {
         ui.label(tr!("Release"));
         let shown = match &self.release {
             FirmwareRelease::Version(v) => v.as_str(),
-            r => RELEASES.iter().find(|(id, _)| id == r).map_or("", |(_, l)| l),
+            r => RELEASES.iter().find(|(id, _)| id == r).map_or("", |(_, l)| l.tr()),
         };
         let shown = shown.to_owned();
         combo("firmware release", &shown, 158.0).show_ui(ui, |ui| {
             for (r, label) in RELEASES {
-                ui.selectable_value(&mut self.release, r, label);
+                ui.selectable_value(&mut self.release, r, label.tr());
             }
             let versions = self.versions.got.as_ref().map(|r| r.as_deref().unwrap_or_default());
             let head = if versions.is_none() {
@@ -528,7 +548,9 @@ impl InstallFirmware {
         let t = now.t;
         kit::help(
             ui,
-            "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased.",
+            tr!(
+                "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+            ),
         );
         ui.horizontal_wrapped(|ui| {
             if button(ui, tr!("Choose file…"), Look::Plain, self.pick_file.busy().then_some(""), "") {
@@ -550,7 +572,7 @@ impl InstallFirmware {
             ui.label(RichText::new(file_name(path)).font(theme::bold(t.font_size)));
             ui.label(format!(": {}", info.describe()));
             if info.external_flash {
-                ui.colored_label(t.danger_text, " (has an external flash image: MCS cannot load those yet)");
+                ui.colored_label(t.danger_text, format!(" {}", tr!("(has an external flash image: MCS cannot load those yet)")));
             }
         });
     }
@@ -622,7 +644,7 @@ impl InstallFirmware {
                 "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
             ),
         );
-        heading(ui, "UPDATE THE AUTOPILOT'S BOOTLOADER");
+        heading(ui, &tr!("Update the autopilot's bootloader").to_uppercase());
         ui.horizontal(|ui| {
             let hint = tr!("The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers");
             let why_not = self.update_blocked(cx, now).or(now.busy.then_some(hint));
@@ -664,7 +686,7 @@ impl InstallFirmware {
     }
 
     fn dfu_section(&mut self, ui: &mut Ui, now: &Now) {
-        heading(ui, "INSTALL A BOOTLOADER THROUGH DFU MODE");
+        heading(ui, &tr!("Install a bootloader through DFU mode").to_uppercase());
         kit::help(
             ui,
             tr!(
@@ -701,7 +723,7 @@ impl InstallFirmware {
         });
         // The app also says here which boards are in DFU mode now: this page looks at USB devices
         // only once the install is confirmed.
-        kit::help(ui, "MCS looks for a board in DFU mode after you press Install bootloader.");
+        kit::help(ui, tr!("MCS looks for a board in DFU mode after you press Install bootloader."));
         ui.horizontal(|ui| {
             let hint = tr!("Erase the start of the chip's flash and write this bootloader, read back and compared");
             let why_not = self.install_blocked().or(now.busy.then_some(hint));
@@ -744,8 +766,12 @@ fn board_section(ui: &mut Ui, now: &Now) {
     let t = now.t;
     if now.connected {
         let what = tr!("MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable.");
-        let armed = if now.armed { " The vehicle is armed: disarm it first." } else { "" };
-        return para(ui, &[(what, t.text), (armed, t.danger_text)]);
+        let armed = if now.armed {
+            format!(" {}", tr!("The vehicle is armed: disarm it first."))
+        } else {
+            String::new()
+        };
+        return para(ui, &[(what, t.text), (&armed, t.danger_text)]);
     }
     para(
         ui,

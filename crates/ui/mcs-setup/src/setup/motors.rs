@@ -315,9 +315,9 @@ impl MotorTest {
         };
         let spinning = self.running.and_then(|r| r.spins(r.age()));
 
-        kit::toolbar_with(ui, cx, "frame", Writes::Never, |_| {});
+        kit::toolbar_with(ui, cx, tr!("frame"), Writes::Never, |_| {});
         super::kit::banner(ui, t.danger, |ui| {
-            let text = RichText::new("⚠ Remove all propellers before testing motors.");
+            let text = RichText::new(tr!("⚠ Remove all propellers before testing motors."));
             ui.label(text.font(theme::bold(t.font_size)).color(t.danger_text));
             ui.label(tr!(
                 "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
@@ -331,7 +331,7 @@ impl MotorTest {
             (Some(l), ..) => tr!("Frame: {frameName}", frameName = l.name),
             (None, Some(c), Some(k)) => tr!("Frame: {className}, type {type}", className = class_name(c), type = k),
             (None, Some(c), None) => tr!("Frame: {frameName}", frameName = class_name(c)),
-            _ => "Frame: unknown".into(),
+            _ => tr!("Frame: unknown").into(),
         };
         let frame = |ui: &mut Ui| {
             kit::section(ui, &title, |ui| {
@@ -352,7 +352,10 @@ impl MotorTest {
                 });
                 kit::help(
                     ui,
-                    &format!("{why} Motors are still tested by letter: A is the first motor clockwise from the front."),
+                    &format!(
+                        "{why} {}",
+                        tr!("Motors are still tested by letter: A is the first motor clockwise from the front.")
+                    ),
                 );
             });
         };
@@ -382,16 +385,16 @@ impl MotorTest {
             let throttle_ok = (0.0..=100.0).contains(&throttle);
             let each_ok = each > 0.0 && each <= max;
             ui.horizontal_wrapped(|ui| {
-                entry(ui, &t, "Throttle", &mut self.throttle, throttle_ok, "%");
+                entry(ui, &t, tr!("motor test throttle" => "Throttle"), &mut self.throttle, throttle_ok, "%");
                 ui.add_space(10.0);
                 entry(ui, &t, tr!("Duration"), &mut self.duration, each_ok, "s");
             });
             let bad = if !throttle_ok {
                 Some(tr!("Throttle is 0 to 100 %"))
             } else if !each_ok && now.plane {
-                Some("Duration is above 0 and at most 30 s on a QuadPlane")
+                Some(tr!("Duration is above 0 and at most 30 s on a QuadPlane"))
             } else {
-                (!each_ok).then_some("Duration is above 0 and at most 600 s")
+                (!each_ok).then_some(tr!("Duration is above 0 and at most 600 s"))
             };
             if let Some(bad) = bad {
                 ui.colored_label(t.danger_text, bad);
@@ -405,7 +408,7 @@ impl MotorTest {
             if now.plane {
                 ui.colored_label(
                     t.warn,
-                    "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short.",
+                    tr!("QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."),
                 );
             }
             // A new test only from disarmed, with no start or stop still waiting for its answer.
@@ -453,7 +456,7 @@ impl MotorTest {
                     go = Some((1, count));
                 }
                 let off = live(cx).is_none() || self.stopping.busy();
-                if button(ui, "■ Stop", Look::Primary, off.then_some(""), tr!("Stop the motor test now")) {
+                if button(ui, tr!("■ Stop"), Look::Primary, off.then_some(""), tr!("Stop the motor test now")) {
                     self.stop(ui.ctx(), cx, now.plane);
                 }
                 if self.watch.is_some() {
@@ -512,7 +515,7 @@ impl MotorTest {
                     });
                 });
                 if on {
-                    if button(ui, "■ Stop", Look::Primary, None, tr!("Stop the motor now")) {
+                    if button(ui, tr!("■ Stop"), Look::Primary, None, tr!("Stop the motor now")) {
                         self.stop(ui.ctx(), cx, now.plane);
                     }
                     return;
@@ -539,13 +542,21 @@ impl MotorTest {
             });
             ui.add_enabled_ui(self.drive.is_some(), |ui| {
                 ui.horizontal(|ui| {
-                    if ui.button("Min").on_hover_text(tr!("Minimum: {rangeMin} µs", rangeMin = min)).clicked() {
+                    if ui
+                        .button(tr!("manual throttle: lowest output" => "Min"))
+                        .on_hover_text(tr!("Minimum: {rangeMin} µs", rangeMin = min))
+                        .clicked()
+                    {
                         self.pwm = min;
                     }
                     ui.spacing_mut().slider_width = (ui.available_width() - 190.0).max(120.0);
                     let slider = Slider::new(&mut self.pwm, min..=max).step_by(10.0).show_value(false).trailing_fill(true);
                     ui.add(slider);
-                    if ui.button("Max").on_hover_text(tr!("Maximum: {rangeMax} µs", rangeMax = max)).clicked() {
+                    if ui
+                        .button(tr!("manual throttle: highest output" => "Max"))
+                        .on_hover_text(tr!("Maximum: {rangeMax} µs", rangeMax = max))
+                        .clicked()
+                    {
                         self.pwm = max;
                     }
                     let pct = 100.0 * f64::from(self.pwm - min) / f64::from(max - min);
@@ -583,11 +594,15 @@ fn legend(ui: &mut Ui, l: &Layout, t: &Theme) {
         job.append(text, 0.0, egui::TextFormat::simple(FontId::proportional(12.0), color));
     };
     add(
-        "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn: ",
+        tr!(
+            "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+        ),
         t.text_muted,
     );
-    add("↻ clockwise ", t.accent);
-    add("↺ counter-clockwise", t.loiter);
+    add(" ", t.text_muted);
+    add(tr!("↻ clockwise"), t.accent);
+    add(" ", t.accent);
+    add(tr!("↺ counter-clockwise"), t.loiter);
     add(". ", t.text_muted);
     add(l.note, t.text_muted);
     ui.label(job);

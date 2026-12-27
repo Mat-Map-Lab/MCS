@@ -204,7 +204,7 @@ impl App {
         let reset = Confirm {
             id: Id::unique("reset-screens"),
             label: tr!("RESET SCREENS"),
-            question: "CONFIRM",
+            question: tr!("CONFIRM"),
             how: How::As("resetScreens"),
             fill: Color32::TRANSPARENT,
             border: t.border,
@@ -213,7 +213,7 @@ impl App {
         ui.scope(|ui| {
             ui.style_mut().text_styles.insert(egui::TextStyle::Button, FontId::proportional(11.0));
             ui.visuals_mut().override_text_color = Some(t.text_muted);
-            let hint = "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)";
+            let hint = tr!("Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)");
             if reset.ui(ui, hint) {
                 self.dock.reset_screens();
                 self.failed.clear();
@@ -230,7 +230,7 @@ impl App {
         let sense = if locked { Sense::click() } else { Sense::click_and_drag() };
         let (_, rect) = ui.allocate_space(vec2(width, ui.available_height()));
         let r = ui.interact(rect, Id::unique(("screen", s)), sense);
-        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &e.label));
+        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, e.shown()));
         r.dnd_set_drag_payload(s);
         let p = ui.painter();
         // The accent of the pages about MCS itself.
@@ -247,7 +247,7 @@ impl App {
         }
         let center = Align2::CENTER_CENTER;
         p.text(rect.center() - vec2(0.0, 9.0), center, &e.icon, FontId::proportional(22.0), color);
-        let mut name = egui::text::LayoutJob::simple_singleline(e.label.clone(), theme::bold(11.0), color);
+        let mut name = egui::text::LayoutJob::simple_singleline(e.shown().into(), theme::bold(11.0), color);
         name.wrap = egui::text::TextWrapping::truncate_at_width(width - 12.0);
         let name = p.layout_job(name);
         p.galley(rect.center() + vec2(-name.size().x / 2.0, 15.0 - name.size().y / 2.0), name, color);
@@ -292,7 +292,7 @@ impl App {
         ui.set_width(236.0);
         let muted = |s: &str| RichText::new(s.to_string()).size(11.0).color(t.text_muted);
         let Some(mut e) = self.dock.entry(s).cloned() else { return };
-        let label = e.label.clone();
+        let label = e.shown().to_string();
         if s.is_tiled() {
             heading(ui, t, tr!("Name"));
             // Typed here: a name can be empty meanwhile.
@@ -308,7 +308,9 @@ impl App {
                 }
             }
             if edit.changed() && !text.trim().is_empty() {
-                e.label = text.trim().into();
+                // Back to the name it came with: kept in English, as it was.
+                let own = e.is_built_in() && text.trim() == s.shown();
+                e.label = if own { s.title().into() } else { text.trim().into() };
             }
             if edit.has_focus() || edit.changed() {
                 ui.data_mut(|d| d.insert_temp(id, text));
@@ -428,7 +430,7 @@ impl App {
             }
             let s = self.dock.screen;
             if self.dock.locked {
-                ui.label(muted("Screens are locked (🔒): unlock to reset layouts.".into()));
+                ui.label(muted(tr!("Screens are locked (🔒): unlock to reset layouts.").into()));
             } else {
                 if s.is_tiled() && !matches!(s, Screen::User(_)) && ui.button(tr!("Reset {screenName} layout", screenName = self.dock.label(s))).clicked() {
                     self.dock.reset_layout(s);
@@ -456,7 +458,7 @@ impl App {
             }
             ui.separator();
             let mut on = crate::DEBUG_BAR.get();
-            if ui.checkbox(&mut on, "Debug bar").on_hover_text("Frame rate and map numbers at the bottom").changed() {
+            if ui.checkbox(&mut on, tr!("Debug bar")).on_hover_text(tr!("Frame rate and map numbers at the bottom")).changed() {
                 crate::DEBUG_BAR.set(&on);
             }
             let hint = tr!("A bug report with MCS's version and recent log, for GitHub");
@@ -480,6 +482,7 @@ impl App {
         let v = selected(self.snapshot.as_ref(), self.selected);
         let app = format!("MCS - Mission Control System V{}{}", about::VERSION, about::commit());
         let title = vehicle_ident(v).map_or(app.clone(), |i| format!("{app} - {i}"));
+        let title = mcs_ui::bidi::unmarked(&title);
         if title != self.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.window_title = title;
@@ -505,7 +508,7 @@ fn vehicle_ident(v: Option<&VehicleState>) -> Option<String> {
     parts.retain(|p| !p.is_empty());
     let firmware = parts.join(" ");
     match &v.board {
-        Some(b) if firmware.is_empty() => Some(format!("Firmware on {b}")),
+        Some(b) if firmware.is_empty() => Some(tr!("Firmware on {board}", board = b)),
         Some(b) => Some(tr!("{shown} on {board}", shown = firmware, board = b)),
         None => Some(firmware).filter(|f| !f.is_empty()),
     }
@@ -516,14 +519,14 @@ fn remote_link(ui: &mut Ui, t: Theme) {
     use mcs_vehicle::page_link::RelayAccess;
     use mcs_vehicle::page_link::{State, state};
     let (name, color, what) = match state() {
-        State::Off | State::Connecting => (tr!("Connecting…"), t.text_muted, "To MCS on the PC"),
-        State::Open(RelayAccess::Monitor) => (tr!("Monitor only"), t.text, "This browser watches the vehicle of MCS on the PC"),
-        State::Open(RelayAccess::Control) => (tr!("Full control"), t.warn, "This browser may command the vehicle of MCS on the PC"),
-        State::Lost => ("Connection lost", t.danger_text, "MCS on the PC doesn't answer. Trying again…"),
-        State::Unpaired => ("Not paired", t.danger_text, "MCS on the PC ended this browser's session"),
-        State::Full => (tr!("Not connected"), t.danger_text, "Too many browsers are connected to MCS on the PC"),
+        State::Off | State::Connecting => (tr!("Connecting…"), t.text_muted, tr!("To MCS on the PC")),
+        State::Open(RelayAccess::Monitor) => (tr!("Monitor only"), t.text, tr!("This browser watches the vehicle of MCS on the PC")),
+        State::Open(RelayAccess::Control) => (tr!("Full control"), t.warn, tr!("This browser may command the vehicle of MCS on the PC")),
+        State::Lost => (tr!("Connection lost"), t.danger_text, tr!("MCS on the PC doesn't answer. Trying again…")),
+        State::Unpaired => (tr!("Not paired"), t.danger_text, tr!("MCS on the PC ended this browser's session")),
+        State::Full => (tr!("Not connected"), t.danger_text, tr!("Too many browsers are connected to MCS on the PC")),
     };
-    if matches!(state(), State::Unpaired | State::Full) && ui.button("Connect again").clicked() {
+    if matches!(state(), State::Unpaired | State::Full) && ui.button(tr!("Connect again")).clicked() {
         ui.ctx().open_url(egui::OpenUrl::same_tab("/"));
     }
     let size = vec2(300.0, TOOL.y * 2.0);
@@ -549,19 +552,21 @@ fn about_page(ui: &mut Ui, t: Theme, e: Edition) {
     let (get, hint, name, what, more) = if planner {
         (
             tr!("Get MCS to fly it"),
-            "Download MCS for Windows to fly the mission",
+            tr!("Download MCS for Windows to fly the mission"),
             tr!("Web planner"),
-            "Plan, open and save missions in your browser",
-            "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app.",
+            tr!("Plan, open and save missions in your browser"),
+            tr!("The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."),
         )
     } else {
         (
             tr!("Get MCS"),
             tr!("Download MCS for Windows to fly a real vehicle"),
             tr!("Web demo"),
-            "Simulated plane, made-up data, not every feature",
-            "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, \
-             calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app.",
+            tr!("Simulated plane, made-up data, not every feature"),
+            tr!(
+                "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, \
+             calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+            ),
         )
     };
     link(ui, get, DOWNLOAD, hint);
@@ -601,7 +606,7 @@ fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
         add(ui, dock, Start::CopyOf(now));
     }
     for s in Screen::all().filter(|s| s.is_tiled()) {
-        if ui.button(format!("From the {} layout", s.title())).clicked() {
+        if ui.button(tr!("From the {screen} layout", screen = s.shown())).clicked() {
             add(ui, dock, Start::From(s));
         }
     }
@@ -612,7 +617,7 @@ fn add_menu(ui: &mut Ui, t: Theme, dock: &mut Dock) {
         .screens
         .iter()
         .filter(|e| e.hidden)
-        .map(|e| (e.screen, format!("{} Show {}", e.icon, e.label)))
+        .map(|e| (e.screen, format!("{} {}", e.icon, tr!("Show {name}", name = e.shown()))))
         .collect();
     if hidden.is_empty() {
         return;

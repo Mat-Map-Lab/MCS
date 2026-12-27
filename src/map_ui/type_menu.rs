@@ -15,7 +15,7 @@ impl MapView {
     pub(crate) fn type_menu(&mut self, ui: &mut Ui, offer: &Offer, mut row: impl FnMut(&mut Ui, &str, &mut dyn FnMut(&mut Ui))) {
         let Some(now) = self.look.map_type.clone() else { return };
         let mut chosen: Option<String> = None;
-        row(ui, "Map", &mut |ui| {
+        row(ui, tr!("layers panel: base map kind" => "Map"), &mut |ui| {
             let list = ComboBox::from_id_salt("map kind").width(ui.available_width()).selected_text(now.kind.label());
             let list = list.show_ui(ui, |ui| {
                 let clicked = |k: &Kind| ui.selectable_label(*k == now.kind, k.label()).clicked();
@@ -27,7 +27,7 @@ impl MapView {
             }
         });
         let of_kind: Vec<_> = offer.types.iter().filter(|t| t.kind == now.kind).collect();
-        row(ui, "Source", &mut |ui| {
+        row(ui, tr!("layers panel: map tile source" => "Source"), &mut |ui| {
             // Always there, so the rows after it never move.
             ui.add_enabled_ui(of_kind.len() > 1, |ui| {
                 let list = ComboBox::from_id_salt("map source").width(ui.available_width()).truncate();
@@ -41,7 +41,7 @@ impl MapView {
                 let hint = tr!("Map source: {source}", source = now.source);
                 list.response
                     .on_hover_text(&hint)
-                    .on_disabled_hover_text(format!("{hint} (the only one for this base map)"));
+                    .on_disabled_hover_text(tr!("Map source: {source} (the only one for this base map)", source = now.source));
             });
         });
         if let Some(id) = chosen {
@@ -58,7 +58,7 @@ impl MapView {
         let mut choice = self.overlay_key().get();
         let was = choice.clone();
         let over = self.look.overlay.clone();
-        row(ui, "Overlay", &mut |ui| {
+        row(ui, tr!("layers panel: map overlay" => "Overlay"), &mut |ui| {
             let shown = over.as_ref().map_or(tr!("No overlay"), |o| &o.label);
             let list = ComboBox::from_id_salt("map overlay").width(ui.available_width()).truncate();
             let list = list.selected_text(shown).show_ui(ui, |ui| {
@@ -102,7 +102,7 @@ impl MapView {
         });
         if self.three_d.is_none() {
             let mut on = self.keys.globe.get();
-            if layers::switch(ui, &mut on, "Globe", Swatch::None, "Zoomed out, show the Earth as a globe").changed() {
+            if layers::switch(ui, &mut on, tr!("Globe"), Swatch::None, tr!("Zoomed out, show the Earth as a globe")).changed() {
                 self.keys.globe.set(&on);
                 ui.ctx().request_repaint();
             }

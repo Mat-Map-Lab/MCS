@@ -10,9 +10,9 @@ pub type Edits = BTreeMap<String, CanParamValue>;
 
 pub fn health(h: CanHealth) -> &'static str {
     match h {
-        CanHealth::Ok => "OK",
+        CanHealth::Ok => tr!("DroneCAN node health" => "OK"),
         CanHealth::Warning => tr!("Warning"),
-        CanHealth::Error => "Error",
+        CanHealth::Error => tr!("DroneCAN node health" => "Error"),
         CanHealth::Critical => tr!("DroneCAN node health" => "Critical"),
     }
 }
@@ -23,8 +23,8 @@ pub fn mode(m: CanMode) -> &'static str {
         CanMode::Initialization => tr!("DroneCAN node mode" => "Initializing"),
         CanMode::Maintenance => tr!("DroneCAN node mode" => "Maintenance"),
         CanMode::SoftwareUpdate => tr!("DroneCAN node mode" => "Updating"),
-        CanMode::Offline => "Offline",
-        CanMode::Unknown => "Unknown",
+        CanMode::Offline => tr!("DroneCAN node mode" => "Offline"),
+        CanMode::Unknown => tr!("DroneCAN node mode" => "Unknown"),
     }
 }
 
@@ -45,11 +45,6 @@ pub fn node_label(nodes: &[CanNode], id: u8) -> String {
         Some(name) if !name.is_empty() => format!("{id} · {name}"),
         _ => tr!("Node {id}", id),
     }
-}
-
-/// "1 node", "2 nodes"
-pub fn count(n: usize, one: &str) -> String {
-    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
 }
 
 /// A number to `digits` significant digits, without zeros at the end.
@@ -183,23 +178,26 @@ pub fn compare(params: &[CanParam], edits: &Edits, entries: &[(String, f64)]) ->
 pub fn update(u: &CanUpdateState) -> String {
     let kb = |b: u64| format!("{:.0} KB", b as f64 / 1024.0);
     let (node, file) = (u.node, &u.file);
-    let what = match u.phase {
-        CanUpdatePhase::Downloading => format!("downloading {file}…"),
-        CanUpdatePhase::Starting => format!("asking it to update from {file}…"),
-        CanUpdatePhase::Sending => {
-            let percent = 100.0 * u.sent as f64 / u.total.max(1) as f64;
-            format!("updating from {file}, {percent:.0}% ({} of {})", kb(u.sent), kb(u.total))
-        }
-        CanUpdatePhase::Restarting => "image sent, waiting for it to restart…".into(),
-        CanUpdatePhase::Done => format!("updated from {file}"),
-        CanUpdatePhase::AlreadyCurrent => format!("already runs {file}"),
+    match u.phase {
+        CanUpdatePhase::Downloading => tr!("Node {node}: downloading {file}…", node, file),
+        CanUpdatePhase::Starting => tr!("Node {node}: asking it to update from {file}…", node, file),
+        CanUpdatePhase::Sending => tr!(
+            "Node {node}: updating from {file}, {pct}% ({sent} of {total})",
+            node,
+            file,
+            pct = format!("{:.0}", 100.0 * u.sent as f64 / u.total.max(1) as f64),
+            sent = kb(u.sent),
+            total = kb(u.total)
+        ),
+        CanUpdatePhase::Restarting => tr!("Node {node}: image sent, waiting for it to restart…", node),
+        CanUpdatePhase::Done => tr!("Node {node}: updated from {file}", node, file),
+        CanUpdatePhase::AlreadyCurrent => tr!("Node {node}: already runs {file}", node, file),
         CanUpdatePhase::Failed => match &u.message {
-            Some(m) => format!("update failed: {m}"),
-            None => "update failed".into(),
+            Some(message) => tr!("Node {node}: update failed: {message}", node, message),
+            None => tr!("Node {node}: update failed", node),
         },
-        CanUpdatePhase::Cancelled => "update cancelled".into(),
-    };
-    format!("Node {node}: {what}")
+        CanUpdatePhase::Cancelled => tr!("Node {node}: update cancelled", node),
+    }
 }
 
 pub fn update_running(u: &CanUpdateState) -> bool {

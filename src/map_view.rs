@@ -955,9 +955,9 @@ impl MapView {
             ui.painter().rect_stroke(rect, 0.0, Stroke::new(3.0, color), egui::StrokeKind::Inside);
         }
         let text = if armed {
-            "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
+            tr!("⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle.")
         } else {
-            "Editing the mission"
+            tr!("Editing the mission")
         };
         let mut done = false;
         let at = rect.center_top() + egui::vec2(0.0, 10.0);
@@ -996,7 +996,7 @@ impl MapView {
             over.map_items(ui, at);
             sim.menu_item(ui, at.0, at.1);
             // The track is drawn there while the plan is edited too.
-            if in_3d && map_ui::controls::has_vehicles() && ui.button(tr!("Clear track")).on_hover_text(map_ui::CLEAR_TRACK).clicked() {
+            if in_3d && map_ui::controls::has_vehicles() && ui.button(tr!("Clear track")).on_hover_text(map_ui::CLEAR_TRACK.tr()).clicked() {
                 w.clear_tracks();
                 ui.close();
             }

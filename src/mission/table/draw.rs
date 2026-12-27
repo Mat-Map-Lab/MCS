@@ -3,7 +3,8 @@
 //! rows in view cost.
 
 use eframe::egui::{Align2, Painter, Response};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::*;
 use crate::map_edit::select_leg;
@@ -12,12 +13,12 @@ use crate::toast;
 /// The leg boxes' and connectors' colors.
 const PICKED: Color32 = Color32::from_rgb(0x8c, 0xc6, 0x3f);
 const BUTTON: f32 = 22.0;
-const SURVEY_BUTTONS: [(&str, f32, &str); 1] = [(
-    "Decompose",
+const SURVEY_BUTTONS: [(Msg, f32, Msg); 1] = [(
+    msg!("button: turn a survey into plain rows" => "Decompose"),
     78.0,
-    "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)",
+    msg!("Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"),
 )];
-const ACTION_HINTS: [&str; 3] = ["Move up", "Move down", "Delete"];
+const ACTION_HINTS: [Msg; 3] = [msg!("Move up"), msg!("Move down"), msg!("button: delete this row" => "Delete")];
 
 /// What is under the pointer.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -154,22 +155,23 @@ impl Cx<'_> {
                     return why;
                 }
                 let on = self.facts.lines.get(l).and_then(|x| self.lock(plan, x, col)) == Some(true);
-                let what = lock_name(attr);
-                if on { tr!("Locked: {locked}", locked = what) } else { format!("Lock {what}") }
+                match (attr, on) {
+                    (LockAttr::Pos, true) => tr!("Locked: the position"),
+                    (LockAttr::Pos, false) => tr!("Lock the position"),
+                    (LockAttr::Alt, true) => tr!("Locked: the altitude"),
+                    (LockAttr::Alt, false) => tr!("Lock the altitude"),
+                    (LockAttr::Dist, true) => tr!("Locked: the distance from the previous waypoint"),
+                    (LockAttr::Dist, false) => tr!("Lock the distance from the previous waypoint"),
+                    (LockAttr::Bearing, true) => tr!("Locked: the bearing from the previous waypoint"),
+                    (LockAttr::Bearing, false) => tr!("Lock the bearing from the previous waypoint"),
+                    (LockAttr::Aoc, true) => tr!("Locked: the climb angle from the previous waypoint"),
+                    (LockAttr::Aoc, false) => tr!("Lock the climb angle from the previous waypoint"),
+                }
+                .into()
             }
-            Spot::Action(_, i) => ACTION_HINTS.get(i).copied().unwrap_or_default().into(),
-            Spot::Survey(_, i) => SURVEY_BUTTONS.get(i).map_or("", |b| b.2).into(),
+            Spot::Action(_, i) => ACTION_HINTS.get(i).map_or("", |h| h.tr()).into(),
+            Spot::Survey(_, i) => SURVEY_BUTTONS.get(i).map_or("", |b| b.2.tr()).into(),
         }
-    }
-}
-
-fn lock_name(l: LockAttr) -> &'static str {
-    match l {
-        LockAttr::Pos => "the position",
-        LockAttr::Alt => "the altitude",
-        LockAttr::Dist => "the distance from the previous waypoint",
-        LockAttr::Bearing => "the bearing from the previous waypoint",
-        LockAttr::Aoc => "the climb angle from the previous waypoint",
     }
 }
 
@@ -425,7 +427,11 @@ impl Table {
         let buttons = survey_buttons(r);
         let mut x = r.left() + 6.0;
         let room = p.with_clip_rect(p.clip_rect().intersect(r.with_max_x(buttons[0].left() - 4.0)));
-        let tag = room.layout_no_wrap("SURVEY".into(), theme::bold(9.0), Color32::BLACK);
+        let tag = room.layout_no_wrap(
+            tr!("tag on a survey's row in the mission table" => "SURVEY").into(),
+            theme::bold(9.0),
+            Color32::BLACK,
+        );
         let back = Rect::from_min_size(pos2(x, r.center().y - 7.0), vec2(tag.size().x + 8.0, 14.0));
         room.rect_filled(back, 3.0, t.survey);
         room.galley(back.center() - tag.size() / 2.0, tag, Color32::BLACK);
@@ -435,13 +441,12 @@ impl Table {
             .text(pos2(x, r.center().y), Align2::LEFT_CENTER, name, theme::semibold(FONT), t.text)
             .right()
             + 6.0;
-        let s = |n: usize| if n == 1 { "" } else { "s" };
-        let mut text = format!("{points} waypoint{}", s(points));
+        let mut text = tr!("{n} waypoint" | "{n} waypoints" % points);
         if let Some(v) = v {
             text = format!("{}, {text}", pattern_name(v.settings.pattern));
         }
         if cameras > 0 {
-            text += &format!(" + {cameras} camera command{}", s(cameras));
+            text = format!("{text} + {}", tr!("{n} camera command" | "{n} camera commands" % cameras));
         }
         room.text(pos2(x, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(FONT), t.text_muted);
         for (i, (b, (name, ..))) in buttons.into_iter().zip(SURVEY_BUTTONS).enumerate().filter(|_| v.is_some()) {
@@ -453,7 +458,7 @@ impl Table {
                 Stroke::new(1.0, t.border),
                 StrokeKind::Inside,
             );
-            p.text(b.center(), Align2::CENTER_CENTER, name, FontId::proportional(FONT), t.text);
+            p.text(b.center(), Align2::CENTER_CENTER, name.tr(), FontId::proportional(FONT), t.text);
         }
     }
 
@@ -650,11 +655,15 @@ impl Table {
         ui.weak(if key == Key::Home {
             tr!("ground station at the home position" => "Home")
         } else {
-            "Position"
+            tr!("a waypoint's position" => "Position")
         });
         for f in Format::ALL {
             let text = coords::format(lat, lon, 7, f);
-            if ui.button(format!("Copy {}: {text}", f.short())).on_hover_text(f.name()).clicked() {
+            if ui
+                .button(tr!("copy a position" => "Copy {format}: {text}", format = f.short(), text))
+                .on_hover_text(f.name())
+                .clicked()
+            {
                 ui.ctx().copy_text(text);
                 ui.close();
             }
@@ -827,11 +836,42 @@ impl Table {
         let Some((l, n, of)) = cx.facts.locks.iter().find(|l| Some(l.0) == col.lock()) else {
             return String::new();
         };
-        let what = lock_name(*l);
         match *n {
-            0 => format!("Lock {what} on every row"),
-            n if n == *of => format!("Unlock {what} on every row"),
-            n => format!("{n} of {of} rows are locked. Click: lock {what} on the rest"),
+            0 => match l {
+                LockAttr::Pos => tr!("Lock the position on every row"),
+                LockAttr::Alt => tr!("Lock the altitude on every row"),
+                LockAttr::Dist => tr!("Lock the distance from the previous waypoint on every row"),
+                LockAttr::Bearing => tr!("Lock the bearing from the previous waypoint on every row"),
+                LockAttr::Aoc => tr!("Lock the climb angle from the previous waypoint on every row"),
+            }
+            .into(),
+            n if n == *of => match l {
+                LockAttr::Pos => tr!("Unlock the position on every row"),
+                LockAttr::Alt => tr!("Unlock the altitude on every row"),
+                LockAttr::Dist => tr!("Unlock the distance from the previous waypoint on every row"),
+                LockAttr::Bearing => tr!("Unlock the bearing from the previous waypoint on every row"),
+                LockAttr::Aoc => tr!("Unlock the climb angle from the previous waypoint on every row"),
+            }
+            .into(),
+            n => match l {
+                LockAttr::Pos => tr!("{n} of {of} rows are locked. Click: lock the position on the rest", n, of),
+                LockAttr::Alt => tr!("{n} of {of} rows are locked. Click: lock the altitude on the rest", n, of),
+                LockAttr::Dist => tr!(
+                    "{n} of {of} rows are locked. Click: lock the distance from the previous waypoint on the rest",
+                    n,
+                    of
+                ),
+                LockAttr::Bearing => tr!(
+                    "{n} of {of} rows are locked. Click: lock the bearing from the previous waypoint on the rest",
+                    n,
+                    of
+                ),
+                LockAttr::Aoc => tr!(
+                    "{n} of {of} rows are locked. Click: lock the climb angle from the previous waypoint on the rest",
+                    n,
+                    of
+                ),
+            },
         }
     }
 
@@ -839,7 +879,11 @@ impl Table {
         ui.set_min_width(210.0);
         ui.weak(cx.label(col));
         if let Some((_, n, of)) = cx.facts.locks.iter().find(|l| Some(l.0) == col.lock() && l.2 > 0) {
-            let text = if n == of { "Unlock all" } else { "Lock all" };
+            let text = if n == of {
+                tr!("lock a column's cells" => "Unlock all")
+            } else {
+                tr!("lock a column's cells" => "Lock all")
+            };
             if ui.button(text).on_hover_text(self.lock_hint(cx, col)).clicked() {
                 self.lock_column(plan, cx, col);
                 ui.close();
@@ -848,11 +892,11 @@ impl Table {
         }
         let widths = WIDTHS.at(&self.copy);
         let own = col.key().filter(|k| widths.get().contains_key(*k));
-        if ui.add_enabled(own.is_some(), egui::Button::new("Fit this column")).clicked() {
+        if ui.add_enabled(own.is_some(), egui::Button::new(tr!("Fit this column"))).clicked() {
             self.set_width(own.unwrap_or_default(), None);
             ui.close();
         }
-        if ui.add_enabled(!widths.get().is_empty(), egui::Button::new("Fit all columns")).clicked() {
+        if ui.add_enabled(!widths.get().is_empty(), egui::Button::new(tr!("Fit all columns"))).clicked() {
             widths.set(&BTreeMap::new());
             ui.close();
         }
@@ -862,7 +906,12 @@ impl Table {
 
     /// What a drop-down offers: a value, its name and what it does.
     fn options(&self, plan: &Plan, cx: &Cx<'_>, target: Target) -> (Option<f64>, Vec<(f64, String, String)>) {
-        let frames = || FRAMES.iter().map(|f| (f64::from(f.0), format!("{} – {}", f.1, f.2), String::new())).collect();
+        let frames = || {
+            FRAMES
+                .iter()
+                .map(|f| (f64::from(f.0), format!("{} – {}", f.1.tr(), f.2.tr()), String::new()))
+                .collect()
+        };
         let Target::Cell(Key::Row(uid), col) = target else {
             return (cx.facts.frame.1.map(f64::from), frames());
         };
@@ -916,7 +965,7 @@ impl Table {
                 ui.set_min_width(rect.width().max(130.0));
                 let mut list: Vec<&(f64, String, String)> = all.iter().collect();
                 if find {
-                    let field = ui.add(egui::TextEdit::singleline(&mut pick.typed).hint_text("Find").desired_width(230.0));
+                    let field = ui.add(egui::TextEdit::singleline(&mut pick.typed).hint_text(tr!("Find")).desired_width(230.0));
                     if pick.at.is_none() {
                         field.request_focus();
                         pick.at = Some(0);

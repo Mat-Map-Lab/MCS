@@ -2,7 +2,8 @@
 //! points get, and the line under the table. The table is `mission::table`; the File menu's work and
 //! its windows are in `windows`. Also what each vehicle holds, read when it appears.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -32,6 +33,7 @@ use crate::platform::{self, Ask, Edition, FileDialog, edition};
 use crate::services::Passed;
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
+use mcs_ui::bidi::unmarked;
 
 mod windows;
 pub use windows::FileAct;
@@ -46,11 +48,11 @@ pub struct Target {
 }
 
 /// The families, as the drop-down lists them.
-const FAMILIES: [(u8, &str); 4] = [
-    (catalog::PLANE, "Plane / QuadPlane"),
-    (catalog::COPTER, "Copter"),
-    (catalog::ROVER, "Rover"),
-    (catalog::SUB, "Sub"),
+const FAMILIES: [(u8, Msg); 4] = [
+    (catalog::PLANE, msg!("Plane / QuadPlane")),
+    (catalog::COPTER, msg!("vehicle type" => "Copter")),
+    (catalog::ROVER, msg!("vehicle type" => "Rover")),
+    (catalog::SUB, msg!("vehicle type" => "Sub")),
 ];
 
 impl Target {
@@ -100,18 +102,34 @@ fn index(k: MissionKind) -> usize {
     }
 }
 
-fn noun(k: MissionKind) -> &'static str {
-    by_kind(k, ["commands", "fence", tr!("plan list, in a sentence" => "rally points")])
+/// The lists' names in the Messages panel, which is in English.
+mod english {
+    use super::*;
+
+    pub fn noun(k: MissionKind) -> &'static str {
+        by_kind(k, ["commands", "fence", "rally points"])
+    }
+
+    pub fn capital(k: MissionKind) -> &'static str {
+        by_kind(k, ["Commands", "Fence", "Rally points"])
+    }
+
+    pub fn count(k: MissionKind, n: usize) -> String {
+        match k {
+            MissionKind::Mission => plural(n, "item", "items"),
+            _ => plural(n, "point", "points"),
+        }
+    }
 }
 
 fn capital(k: MissionKind) -> &'static str {
-    by_kind(k, ["Commands", "Fence", tr!("Rally points")])
+    by_kind(k, [tr!("Commands"), tr!("plan list: the geofence" => "Fence"), tr!("Rally points")])
 }
 
 fn count(k: MissionKind, n: usize) -> String {
     match k {
-        MissionKind::Mission => plural(n, "item", "items"),
-        _ => plural(n, "point", "points"),
+        MissionKind::Mission => tr!("{n} item" | "{n} items" % n),
+        _ => tr!("{n} point" | "{n} points" % n),
     }
 }
 
@@ -153,6 +171,7 @@ struct Appeared {
 
 /// Work running, with how far it is.
 struct Job {
+    /// "Read", "Write", "Write Fast", "Open", "Save" or "Import".
     name: &'static str,
     done: Receiver<Done>,
     progress: Arc<[AtomicUsize; 2]>,
@@ -270,29 +289,29 @@ const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
     crate::platform::FileDialog::new()
-        .set_title("Import into mission")
+        .set_title(unmarked(tr!("Import into mission")))
         .add_filter(
-            "Missions, waypoint files, KML and flight logs",
+            unmarked(tr!("Missions, waypoint files, KML and flight logs")),
             &[&PLAN_FILES[..], &["kml", "kmz"], &LOG_FILES].concat(),
         )
-        .add_filter(tr!("Google Earth (KML / KMZ)"), &["kml", "kmz"])
-        .add_filter("MCS mission", &["mission"])
-        .add_filter(tr!("QGroundControl plan"), &["plan"])
-        .add_filter(tr!("Waypoint files (Mission Planner)"), &PLAN_FILES[2..])
-        .add_filter(tr!("Flight logs (the mission in them)"), &LOG_FILES)
+        .add_filter(unmarked(tr!("Google Earth (KML / KMZ)")), &["kml", "kmz"])
+        .add_filter(unmarked(tr!("MCS mission")), &["mission"])
+        .add_filter(unmarked(tr!("QGroundControl plan")), &["plan"])
+        .add_filter(unmarked(tr!("Waypoint files (Mission Planner)")), &PLAN_FILES[2..])
+        .add_filter(unmarked(tr!("Flight logs (the mission in them)")), &LOG_FILES)
         .open()
 }
 
 fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
     let filter = match what {
-        Save::Plan => "MCS mission",
+        Save::Plan => tr!("MCS mission"),
         Save::Qgc => tr!("QGroundControl plan"),
         Save::Kml => "Google Earth",
         Save::List(_) | Save::Set => tr!("Waypoint files"),
     };
     FileDialog::new()
-        .set_title("Save")
-        .add_filter(filter, &[what.extension()])
+        .set_title(unmarked(tr!("Save")))
+        .add_filter(unmarked(filter), &[what.extension()])
         .set_file_name(what.name(plan))
         .save()
 }
@@ -300,8 +319,14 @@ fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
 /// The dialog asked about the file picked; a set's other files are written too.
 fn may_replace(what: Save, path: &Path) -> bool {
     let there: Vec<String> = what.paths(path).into_iter().filter(|p| p != path && p.exists()).map(|p| name_of(&p)).collect();
-    let (exist, them) = if there.len() == 1 { ("exists", "it") } else { ("exist", "them") };
-    there.is_empty() || platform::confirm("Export", format!("{} already {exist}. Replace {them}?", there.join(" and ")))
+    let names = there.join(tr!("between two file names" => " and "));
+    let question = if there.len() == 1 {
+        tr!("{names} already exists. Replace it?", names)
+    } else {
+        tr!("{names} already exist. Replace them?", names)
+    };
+    let title = tr!("dialog title: export the plan" => "Export");
+    there.is_empty() || platform::confirm(&unmarked(title), unmarked(&question))
 }
 
 fn name_of(p: &Path) -> String {
@@ -346,7 +371,11 @@ impl MissionPanel {
                 Ok(d) => d,
                 Err(TryRecvError::Empty) => continue,
                 Err(TryRecvError::Disconnected) => {
-                    self.messages.push(Message::Problem(format!("{} failed: see the log", j.name)));
+                    self.messages.push(Message::Problem(match j.name {
+                        "Read" => tr!("Reading failed: see the log").into(),
+                        "Write" | "Write Fast" => tr!("Writing failed: see the log").into(),
+                        _ => tr!("Work with a file failed: see the log").into(),
+                    }));
                     *job = None;
                     continue;
                 }
@@ -361,8 +390,9 @@ impl MissionPanel {
         );
     }
 
-    fn fail(&mut self, c: &Commands, text: String) {
-        c.inbox.say(3, text.clone());
+    /// `english`: for the Messages panel.
+    fn fail(&mut self, c: &Commands, english: String, text: String) {
+        c.inbox.say(3, english);
         self.messages.push(Message::Problem(text));
         // Not on with the next list after one that failed.
         self.queue.clear();
@@ -375,44 +405,61 @@ impl MissionPanel {
             Done::Read(from, _) | Done::Written(from, ..) if from.link != self.link => {}
             Done::Read(from, r) => self.take_read(from, r, plan, c, s),
             Done::Written(from, revision, Ok(m)) => {
-                let what = count(from.kind, m.items.len());
-                c.inbox.say(6, format!("{} written to vehicle: {what}", capital(from.kind)));
-                self.messages.push(Message::Fine(format!("{} written: {what}", capital(from.kind))));
+                let (k, n) = (from.kind, m.items.len());
+                c.inbox.say(6, format!("{} written to vehicle: {}", english::capital(k), english::count(k, n)));
+                let what = count(k, n);
+                self.messages.push(Message::Fine(match k {
+                    MissionKind::Mission => tr!("Commands written: {what}", what),
+                    MissionKind::Fence => tr!("Fence written: {what}", what),
+                    MissionKind::Rally => tr!("Rally points written: {what}", what),
+                }));
                 self.keep(from.sysid, from.kind, m);
                 plan.mark_saved(from.kind, revision);
             }
-            Done::Written(from, _, Err(e)) => self.fail(c, format!("Write {} failed: {e}", noun(from.kind))),
+            Done::Written(from, _, Err(error)) => {
+                let english = format!("Write {} failed: {error}", english::noun(from.kind));
+                let text = match from.kind {
+                    MissionKind::Mission => tr!("Write commands failed: {error}", error),
+                    MissionKind::Fence => tr!("Write fence failed: {error}", error),
+                    MissionKind::Rally => tr!("Write rally points failed: {error}", error),
+                };
+                self.fail(c, english, text);
+            }
             Done::Opened(path, Ok(file)) => {
                 let name = name_of(&path);
-                let what = KINDS.into_iter().zip(files::counts(&file)).filter(|l| l.1 > 0);
-                let what: Vec<String> = what
-                    .map(|(k, n)| {
-                        by_kind(
-                            k,
-                            [
-                                plural(n, "command", "commands"),
-                                plural(n, "fence item", "fence items"),
-                                plural(n, "rally point", tr!("plan list, in a sentence" => "rally points")),
-                            ],
-                        )
-                    })
-                    .collect();
-                let what = if what.is_empty() {
-                    "no commands, fence or rally points".into()
+                let has = || KINDS.into_iter().zip(files::counts(&file)).filter(|l| l.1 > 0);
+                let english = has().map(|(k, n)| match k {
+                    MissionKind::Mission => plural(n, "command", "commands"),
+                    MissionKind::Fence => plural(n, "fence item", "fence items"),
+                    MissionKind::Rally => plural(n, "rally point", "rally points"),
+                });
+                let shown = has().map(|(k, n)| match k {
+                    MissionKind::Mission => tr!("{n} command" | "{n} commands" % n),
+                    MissionKind::Fence => tr!("{n} fence item" | "{n} fence items" % n),
+                    MissionKind::Rally => tr!("{n} rally point" | "{n} rally points" % n),
+                });
+                let (english, what) = if has().next().is_none() {
+                    ("no commands, fence or rally points".into(), tr!("no commands, fence or rally points").into())
                 } else {
-                    what.join(", ")
+                    (english.collect::<Vec<_>>().join(", "), shown.collect::<Vec<_>>().join(", "))
                 };
                 plan.open(*file, Some(path));
-                c.inbox.say(6, tr!("Opened {path}: {what}", path = name, what));
-                self.messages.push(Message::Fine(tr!("Opened {path}: {what}", path = name, what)));
+                c.inbox.say(6, format!("Opened {name}: {english}"));
+                self.messages.push(Message::Fine(format!("Opened {name}: {what}")));
             }
             Done::Parts(path, Ok(contents)) => self.question = Some(Question::Import(Box::new(Importing::new(path, contents)))),
             Done::Given(path, Ok(contents)) => {
                 let all = windows::all_of(&path, contents);
                 self.import(all, plan, c);
             }
-            Done::Opened(path, Err(e)) => self.fail(c, format!("{} not opened: {e}", name_of(&path))),
-            Done::Parts(path, Err(e)) | Done::Given(path, Err(e)) => self.fail(c, format!("{} not imported: {e}", name_of(&path))),
+            Done::Opened(path, Err(error)) => {
+                let name = name_of(&path);
+                self.fail(c, format!("{name} not opened: {error}"), tr!("{name} not opened: {error}", name, error));
+            }
+            Done::Parts(path, Err(error)) | Done::Given(path, Err(error)) => {
+                let name = name_of(&path);
+                self.fail(c, format!("{name} not imported: {error}"), tr!("{name} not imported: {error}", name, error));
+            }
             Done::Saved(what, path, (revisions, edits), Ok(losses)) => {
                 // The lists stay changed in the other formats: those can't be opened as the same mission.
                 for (k, r) in KINDS.into_iter().zip(revisions) {
@@ -423,11 +470,14 @@ impl MissionPanel {
                 if what == Save::Plan {
                     plan.saved(edits, path.clone());
                 }
-                let names: Vec<String> = what.paths(&path).iter().map(|p| name_of(p)).collect();
-                c.inbox.say(6, format!("Saved {}", names.join(", ")));
-                self.with_losses(c, format!("Saved {}", names.join(", ")), &losses);
+                let names = what.paths(&path).iter().map(|p| name_of(p)).collect::<Vec<_>>().join(", ");
+                c.inbox.say(6, format!("Saved {names}"));
+                self.with_losses(c, tr!("Saved {names}", names), &losses);
             }
-            Done::Saved(_, path, _, Err(e)) => self.fail(c, format!("{} not saved: {e}", name_of(&path))),
+            Done::Saved(_, path, _, Err(error)) => {
+                let name = name_of(&path);
+                self.fail(c, format!("{name} not saved: {error}"), tr!("{name} not saved: {error}", name, error));
+            }
         }
     }
 
@@ -449,17 +499,25 @@ impl MissionPanel {
                 if k != MissionKind::Mission {
                     // Old firmware may have no fence or rally points in this protocol: no error.
                     a.next += 1;
-                    c.inbox.say(6, format!("Could not read {} from vehicle {}: {e}", noun(k), from.sysid));
+                    c.inbox.say(6, format!("Could not read {} from vehicle {}: {e}", english::noun(k), from.sysid));
                 } else if a.tries >= TRIES {
                     a.next = KINDS.len();
-                    c.inbox
-                        .say(4, tr!("Could not read mission from vehicle {sysid}: {error}", sysid = from.sysid, error = e));
+                    c.inbox.say(4, format!("Could not read mission from vehicle {}: {e}", from.sysid));
                 }
                 return;
             }
-            Err(e) => return self.fail(c, format!("Read {} failed: {e}", noun(k))),
+            Err(error) => {
+                let english = format!("Read {} failed: {error}", english::noun(k));
+                let text = match k {
+                    MissionKind::Mission => tr!("Read commands failed: {error}", error),
+                    MissionKind::Fence => tr!("Read fence failed: {error}", error),
+                    MissionKind::Rally => tr!("Read rally points failed: {error}", error),
+                };
+                return self.fail(c, english, text);
+            }
         };
-        c.inbox.say(6, format!("{} read from vehicle: {}", capital(k), count(k, m.items.len())));
+        c.inbox
+            .say(6, format!("{} read from vehicle: {}", english::capital(k), english::count(k, m.items.len())));
         self.keep(from.sysid, k, m.clone());
         if let Some(a) = self.appeared.get_mut(&from.sysid).filter(|a| from.unasked && a.next == index(k)) {
             a.next += 1;
@@ -493,9 +551,13 @@ impl MissionPanel {
             return;
         }
         self.messages.push(if kept {
-            Message::Warn("The vehicle has no home yet: the mission keeps its own.".into())
+            Message::Warn(tr!("The vehicle has no home yet: the mission keeps its own.").into())
         } else {
-            Message::Fine(format!("{} read: {what}", capital(k)))
+            Message::Fine(match k {
+                MissionKind::Mission => tr!("Commands read: {what}", what),
+                MissionKind::Fence => tr!("Fence read: {what}", what),
+                MissionKind::Rally => tr!("Rally points read: {what}", what),
+            })
         });
     }
 
@@ -516,7 +578,7 @@ impl MissionPanel {
             return self.take_read(from, Ok(p.mission), plan, c, s);
         }
         c.inbox
-            .say(6, tr!("Mission written to vehicle: {what}", what = count(kind, p.mission.items.len())));
+            .say(6, format!("Mission written to vehicle: {}", english::count(kind, p.mission.items.len())));
         // Changed since it was sent: still to be written.
         if plan.to_mission(kind).items == p.mission.items {
             plan.mark_saved(kind, plan.doc(kind).revision);
@@ -581,7 +643,7 @@ impl MissionPanel {
     }
 
     pub fn open_path(&mut self, path: PathBuf, ctx: &egui::Context) {
-        let job = start(tr!("Open"), ctx, move |_| {
+        let job = start("Open", ctx, move |_| {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("mission")) {
                 let r = files::read_mission(&path);
                 return Done::Opened(path, r.map(Box::new));
@@ -597,7 +659,7 @@ impl MissionPanel {
         let (file, at, path) = (plan.file(), (plan.revisions(), plan.edits()), plan.path.clone());
         let own = path.clone().filter(|_| !ask);
         let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, path.as_deref()) };
-        let job = start_asking(dialog, tr!("Save"), ctx, move |picked, _| {
+        let job = start_asking(dialog, "Save", ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
             let r = what.write(&to, &file, target.qgc());
@@ -624,20 +686,12 @@ impl MissionPanel {
     pub fn write(&mut self, plan: &Plan, c: &Commands, sysid: u8, kind: MissionKind, fast: bool, ctx: &egui::Context) {
         let (c, m, link) = (c.clone(), plan.to_mission(kind), self.link);
         let revision = plan.doc(kind).revision;
-        let job = start_transfer(
-            if fast {
-                tr!("button: write to the vehicle" => "Write Fast")
-            } else {
-                tr!("button: write to the vehicle" => "Write")
-            },
-            ctx,
-            move |report| async move {
-                let _one = c.transfer.held().await;
-                let r = mcs_vehicle::mission::upload_async(&c.hub, sysid, kind, &m, fast, &|n, of| report.tell(n, of)).await;
-                let unasked = false;
-                Done::Written(Whose { link, sysid, kind, unasked }, revision, r.map(|()| m))
-            },
-        );
+        let job = start_transfer(if fast { "Write Fast" } else { "Write" }, ctx, move |report| async move {
+            let _one = c.transfer.held().await;
+            let r = mcs_vehicle::mission::upload_async(&c.hub, sysid, kind, &m, fast, &|n, of| report.tell(n, of)).await;
+            let unasked = false;
+            Done::Written(Whose { link, sysid, kind, unasked }, revision, r.map(|()| m))
+        });
         self.begin(job, true);
     }
 
@@ -663,7 +717,7 @@ impl MissionPanel {
             switch(ui, plan);
             ui.separator();
             if let Some(id) = target.sysid {
-                ui.weak("For");
+                ui.weak(tr!("the vehicle the mission is for" => "For"));
                 ui.strong(format!("SYS {id} · {:?}", target.firmware));
             }
             if target.own_family().is_none() {
@@ -723,19 +777,22 @@ impl MissionPanel {
                 ui.painter().rect_filled(full, 3.0, Color32::from_rgba_unmultiplied(140, 198, 63, 110));
             }
         };
-        let said = |at: Option<(usize, usize)>, doing: &str, hint: String| match at {
-            Some((n, of)) => format!("{doing} {} {n}/{of}", noun(k)),
-            None => hint,
-        };
-        let them = by_kind(k, ["its mission", "its fence", "its rally points"]);
         let at = progress("Read");
-        let hint = match target.sysid {
-            Some(_) => format!("Download the {} from the vehicle", noun(k)),
-            None => format!("Connect a vehicle to read {them}"),
+        let hint = match (at, target.sysid, k) {
+            (Some((done, total)), _, MissionKind::Mission) => tr!("Reading commands {done}/{total}", done, total),
+            (Some((done, total)), _, MissionKind::Fence) => tr!("Reading fence {done}/{total}", done, total),
+            (Some((done, total)), _, MissionKind::Rally) => tr!("Reading rally points {done}/{total}", done, total),
+            (_, Some(_), MissionKind::Mission) => tr!("Download the commands from the vehicle").into(),
+            (_, Some(_), MissionKind::Fence) => tr!("Download the fence from the vehicle").into(),
+            (_, Some(_), MissionKind::Rally) => tr!("Download the rally points from the vehicle").into(),
+            (_, None, MissionKind::Mission) => tr!("Connect a vehicle to read its mission").into(),
+            (_, None, MissionKind::Fence) => tr!("Connect a vehicle to read its fence").into(),
+            (_, None, MissionKind::Rally) => tr!("Connect a vehicle to read its rally points").into(),
         };
-        let r = ui.add_enabled(on, theme::colored("⇩ Read", t.accent_dim, t.accent));
+        let read = format!("⇩ {}", tr!("button: read from the vehicle" => "Read"));
+        let r = ui.add_enabled(on, theme::colored(&read, t.accent_dim, t.accent));
         fill(ui, r.rect, at);
-        let hint = said(at, "Reading", hint);
+
         let read = r.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked();
 
         let mut write = None;
@@ -745,22 +802,35 @@ impl MissionPanel {
             } else {
                 tr!("button: write to the vehicle" => "Write")
             };
-            let at = progress(name);
-            let empty = if plan.doc(k).rows().is_empty() { "; empty = clears it" } else { "" };
-            let hint = match target.sysid {
-                None => format!("Connect a vehicle to write the {}", noun(k)),
-                Some(_) if fast => {
+            let at = progress(if fast { "Write Fast" } else { "Write" });
+            let empty = plan.doc(k).rows().is_empty();
+            let hint = match (at, target.sysid, k) {
+                (Some((done, total)), _, MissionKind::Mission) => tr!("Writing commands {done}/{total}", done, total),
+                (Some((done, total)), _, MissionKind::Fence) => tr!("Writing fence {done}/{total}", done, total),
+                (Some((done, total)), _, MissionKind::Rally) => tr!("Writing rally points {done}/{total}", done, total),
+                (_, None, MissionKind::Mission) => tr!("Connect a vehicle to write the commands").into(),
+                (_, None, MissionKind::Fence) => tr!("Connect a vehicle to write the fence").into(),
+                (_, None, MissionKind::Rally) => tr!("Connect a vehicle to write the rally points").into(),
+                _ if fast => {
                     tr!("Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms.").into()
                 }
-                Some(_) => format!("Upload the {} to the vehicle (replaces {them}{empty})", noun(k)),
+                (.., MissionKind::Mission) if empty => {
+                    tr!("Upload the commands to the vehicle (replaces its mission; empty = clears it)").into()
+                }
+                (.., MissionKind::Mission) => tr!("Upload the commands to the vehicle (replaces its mission)").into(),
+                (.., MissionKind::Fence) if empty => tr!("Upload the fence to the vehicle (replaces its fence; empty = clears it)").into(),
+                (.., MissionKind::Fence) => tr!("Upload the fence to the vehicle (replaces its fence)").into(),
+                (.., MissionKind::Rally) if empty => {
+                    tr!("Upload the rally points to the vehicle (replaces its rally points; empty = clears it)").into()
+                }
+                (.., MissionKind::Rally) => tr!("Upload the rally points to the vehicle (replaces its rally points)").into(),
             };
-            let hint = said(at, "Writing", hint);
             let label = format!("⇧ {name}");
             let (back, edge) = if fast { (t.bg_raised, t.border) } else { (t.accent_dim, t.accent) };
             let size = vec2(if fast { 104.0 } else { 118.0 }, ui.spacing().interact_size.y);
             room_for(ui, size.x);
             let watches = mcs_vehicle::page_link::only_watches();
-            let hint = if watches { crate::actions::WATCHES.into() } else { hint };
+            let hint = if watches { crate::actions::WATCHES.tr().into() } else { hint };
             let clicked = ui.add_enabled_ui(on && !watches, |ui| {
                 let id = ui.scope_id().with(("write", fast, index(k), target.sysid));
                 if target.armed {
@@ -804,23 +874,38 @@ fn identical(k: MissionKind, plan: Option<Place>, vehicle: Option<Place>) -> Mes
         HomeMatch::Same => Message::Fine(tr!("The mission on the vehicle is identical: no changes. Home matches.").into()),
         HomeMatch::NoVehicle => Message::Warn(tr!("The mission on the vehicle is identical. The vehicle has no home yet.").into()),
         HomeMatch::NoPlan => Message::Fine(tr!("The mission on the vehicle is identical: no changes").into()),
-        HomeMatch::Off { distance, height, higher } => {
-            let how = if higher { "higher" } else { "lower" };
-            Message::Warn(format!(
-                "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} {how}."
-            ))
-        }
+        HomeMatch::Off { distance, height, higher } => Message::Warn(if higher {
+            tr!(
+                "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} higher.",
+                distance,
+                height
+            )
+        } else {
+            tr!(
+                "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} lower.",
+                distance,
+                height
+            )
+        }),
     }
 }
 
-const TABS: [(MissionKind, &str, &str); 3] = [
-    (MissionKind::Mission, "Command", "The commands: waypoints and what is done along the way"),
+const TABS: [(MissionKind, Msg, Msg); 3] = [
+    (
+        MissionKind::Mission,
+        msg!("plan list: the mission (its commands)" => "Command"),
+        msg!("The commands: waypoints and what is done along the way"),
+    ),
     (
         MissionKind::Fence,
-        "Fence",
-        "The geofence: inclusion / exclusion polygons and circles, return point",
+        msg!("plan list: the geofence" => "Fence"),
+        msg!("The geofence: inclusion / exclusion polygons and circles, return point"),
     ),
-    (MissionKind::Rally, "Rally", "Rally points: alternative places to return to instead of home"),
+    (
+        MissionKind::Rally,
+        msg!("plan list: the rally points" => "Rally"),
+        msg!("Rally points: alternative places to return to instead of home"),
+    ),
 ];
 
 /// The list being edited, on every map and in every Mission panel. A dot marks changes not written or saved.
@@ -832,10 +917,11 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
         ui.spacing_mut().item_spacing.x = 0.0;
         // One piece: it doesn't break over two lines.
         let size = |ui: &Ui, text: &str| ui.painter().layout_no_wrap(text.into(), theme::bold(13.0), t.text).size().x + 20.0;
-        let widths: Vec<f32> = TABS.iter().map(|tab| size(ui, tab.1)).collect();
+        let widths: Vec<f32> = TABS.iter().map(|tab| size(ui, tab.1.tr())).collect();
         let (all, _) = ui.allocate_exact_size(vec2(widths.iter().sum(), height), Sense::hover());
         let mut x = all.left();
         for (i, ((kind, text, hint), w)) in TABS.into_iter().zip(widths).enumerate() {
+            let (text, hint) = (text.tr(), hint.tr());
             let r = egui::Rect::from_min_size(egui::pos2(x, all.top()), vec2(w, height));
             x += w;
             let active = plan.active() == kind;
@@ -874,7 +960,7 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
                 p.circle_filled(r.right_top() + vec2(-5.0, 5.0), 2.5, Color32::from_rgb(0xff, 0x9f, 0x43));
             }
             let hint = if dirty {
-                format!("{hint} (changed since it was last written or saved)")
+                format!("{hint} {}", tr!("(changed since it was last written or saved)"))
             } else {
                 hint.into()
             };
@@ -892,10 +978,10 @@ fn switch(ui: &mut Ui, plan: &mut Plan) {
 /// The family planned for, while no vehicle says it.
 fn families(ui: &mut Ui, plan: &mut Plan) {
     let now = plan::FAMILY.get();
-    let name = FAMILIES.iter().find(|f| f.0 == now).map_or("", |f| f.1);
+    let name = FAMILIES.iter().find(|f| f.0 == now).map_or("", |f| f.1.tr());
     let r = egui::ComboBox::from_id_salt("family").selected_text(name).width(130.0).show_ui(ui, |ui| {
         for (id, name) in FAMILIES {
-            if ui.selectable_label(id == now, name).clicked() {
+            if ui.selectable_label(id == now, name.tr()).clicked() {
                 plan.set_manual_family(id);
             }
         }
@@ -911,20 +997,24 @@ fn tool(ui: &mut Ui, on: bool, text: &str, hint: &str) -> bool {
 
 fn clear_button(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     let t = theme::of(ui.ctx());
-    let hint = format!("Remove every item from the {} (Undo brings it back)", noun(k));
+    let hint = match k {
+        MissionKind::Mission => tr!("Remove every item from the commands (Undo brings it back)"),
+        MissionKind::Fence => tr!("Remove every item from the fence (Undo brings it back)"),
+        MissionKind::Rally => tr!("Remove every item from the rally points (Undo brings it back)"),
+    };
     let size = vec2(62.0, ui.spacing().interact_size.y);
     room_for(ui, size.x);
     ui.add_enabled_ui(!plan.doc(k).rows().is_empty(), |ui| {
         let ask = Confirm {
             id: ui.scope_id().with(("clear", index(k))),
-            label: "Clear",
-            question: "Clear?",
+            label: tr!("button: remove every item from the list" => "Clear"),
+            question: tr!("button: remove every item from the list" => "Clear?"),
             how: How::As("missionClear"),
             fill: t.danger_dim,
             border: t.danger,
             size,
         };
-        if ask.ui(ui, &hint) {
+        if ask.ui(ui, hint) {
             plan.clear(k);
         }
     });
@@ -988,13 +1078,13 @@ fn defaults(ui: &mut Ui, k: MissionKind) {
     together(ui, "default alt", |ui| {
         number(ui, tr!("Default Alt"), &plan::DEFAULT_ALT, Quantity::Alt, -1000.0, hint);
         let now = plan::DEFAULT_FRAME.get();
-        let name = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.2);
+        let name = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.2.tr());
         let r = egui::ComboBox::from_id_salt("default frame")
             .selected_text(name)
             .width(110.0)
             .show_ui(ui, |ui| {
                 for (id, _, name) in FRAMES {
-                    if ui.selectable_label(id == now, name).clicked() {
+                    if ui.selectable_label(id == now, name.tr()).clicked() {
                         plan::DEFAULT_FRAME.set(&id);
                     }
                 }
@@ -1018,18 +1108,26 @@ fn fence_summary(plan: &Plan) -> (String, usize) {
         }
     }
     let of = |inclusion: bool| polygons.values().filter(|p| p.0 == inclusion).count();
+    let (inside, outside, [stay_in, stay_out]) = (of(true), of(false), circles);
     let parts = [
-        (of(true), "inclusion polygon"),
-        (of(false), "exclusion polygon"),
-        (circles[0], "inclusion circle"),
-        (circles[1], "exclusion circle"),
+        (inside, tr!("{n} inclusion polygon" | "{n} inclusion polygons" % inside)),
+        (outside, tr!("{n} exclusion polygon" | "{n} exclusion polygons" % outside)),
+        (stay_in, tr!("{n} inclusion circle" | "{n} inclusion circles" % stay_in)),
+        (stay_out, tr!("{n} exclusion circle" | "{n} exclusion circles" % stay_out)),
     ];
-    let mut text: Vec<String> = parts.iter().filter(|p| p.0 > 0).map(|(n, one)| plural(*n, one, &format!("{one}s"))).collect();
+    let mut text: Vec<String> = parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect();
     if home {
         text.push(tr!("return point").into());
     }
     let bad = polygons.values().filter(|p| p.1 < 3).count();
-    (if text.is_empty() { "empty".into() } else { text.join(", ") }, bad)
+    (
+        if text.is_empty() {
+            tr!("a fence with nothing in it" => "empty").into()
+        } else {
+            text.join(", ")
+        },
+        bad,
+    )
 }
 
 /// The line under the table.
@@ -1043,7 +1141,7 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
         let n = plan.doc(k).rows().len();
         match k {
             MissionKind::Mission => {
-                ui.weak(plural(n, "item", "items"));
+                ui.weak(count(k, n));
                 ui.add_space(8.0);
                 let own;
                 let legs = if a.is_of(plan) {
@@ -1059,21 +1157,21 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
             MissionKind::Fence => {
                 let (text, bad) = fence_summary(plan);
                 let hint = tr!("The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach).");
-                ui.weak("Fence").on_hover_text(hint);
+                ui.weak(tr!("plan list: the geofence" => "Fence")).on_hover_text(hint);
                 bold(ui, text).on_hover_text(hint);
                 if bad > 0 {
                     ui.add_space(8.0);
-                    let text = plural(bad, "polygon has fewer than 3 corners", "polygons have fewer than 3 corners");
+                    let text = tr!("{n} polygon has fewer than 3 corners" | "{n} polygons have fewer than 3 corners" % bad);
                     ui.colored_label(t.warn, text);
                 }
             }
             MissionKind::Rally => {
-                ui.weak(plural(n, "rally point", tr!("plan list, in a sentence" => "rally points")));
+                ui.weak(tr!("{n} rally point" | "{n} rally points" % n));
             }
         }
         ui.add_space(8.0);
-        ui.weak("Planned for");
-        bold(ui, FAMILIES.iter().find(|f| f.0 == plan.family).map_or(tr!("Plane / QuadPlane"), |f| f.1).into());
+        ui.weak(tr!("Planned for"));
+        bold(ui, FAMILIES.iter().find(|f| f.0 == plan.family).map_or(tr!("Plane / QuadPlane"), |f| f.1.tr()).into());
         if let Some(p) = &plan.path {
             ui.add_space(8.0);
             ui.weak(name_of(p)).on_hover_text(crate::platform::shown(p));

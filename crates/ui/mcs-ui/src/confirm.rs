@@ -21,6 +21,7 @@ const ASK_HOLD: Duration = Duration::from_secs(5);
 /// Before the window's Confirm works: not by the second click of a double click.
 const SETTLE: Duration = Duration::from_millis(400);
 
+/// For Messages, which are in English.
 pub const DISARMED_ONLY: &str = "Works only while the vehicle is disarmed (SETTINGS › Confirmations)";
 
 /// A risky button that asks as chosen on SETTINGS > Confirmations.
@@ -264,7 +265,11 @@ impl Ask<'_> {
                 let r = ui.add_sized(size, button);
                 look.draw_ring(ui, r.rect);
                 let r = if hint.is_empty() { r } else { r.on_hover_text(hint) };
-                r.on_disabled_hover_text(if self.off { DISARMED_ONLY } else { hint })
+                r.on_disabled_hover_text(if self.off {
+                    tr!("Works only while the vehicle is disarmed (SETTINGS › Confirmations)")
+                } else {
+                    hint
+                })
             })
             .inner;
         // A key held down is one press, not many.

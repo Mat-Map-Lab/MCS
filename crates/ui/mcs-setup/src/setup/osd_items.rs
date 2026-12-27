@@ -6,6 +6,8 @@
 //! https://ardupilot.org/plane/docs/common-msp-osd-overview-4.2.html, and "parameters"
 //! https://ardupilot.org/plane/docs/parameters.html. They don't say how wide an item is.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 
 pub use crate::vehicle::status::Get;
@@ -239,9 +241,9 @@ pub fn telemetry_note(id: &str, get: Get<'_>) -> Option<&'static str> {
         return None;
     }
     match id {
-        "ASPEED" => Some("MSP OSD: airspeed is shown at GSPEED's position, in its place"),
-        "WIND" => Some("MSP OSD: wind is shown within MESSAGE"),
-        _ => (!MSP_TELEMETRY.contains(&id)).then_some("Not shown by an OSD on a port set to MSP (32)"),
+        "ASPEED" => Some(tr!("MSP OSD: airspeed is shown at GSPEED's position, in its place")),
+        "WIND" => Some(tr!("MSP OSD: wind is shown within MESSAGE")),
+        _ => (!MSP_TELEMETRY.contains(&id)).then_some(tr!("Not shown by an OSD on a port set to MSP (32)")),
     }
 }
 
@@ -320,43 +322,43 @@ pub fn reset_writes(screen: u8, names: &[&str], get: Get<'_>, default: Get<'_>) 
 }
 
 /// The settings every screen shares, by section: the parameter and its label (parameters).
-pub const SHARED: [(&str, &[(&str, &str)]); 3] = [
+pub const SHARED: [(Msg, &[(&str, Msg)]); 3] = [
     (
-        "Display",
+        msg!("OSD settings section" => "Display"),
         &[
-            ("OSD_UNITS", "Units"),
-            ("OSD_FONT", "Font"),
-            ("OSD_H_OFFSET", "Horizontal offset"),
-            ("OSD_V_OFFSET", "Vertical offset"),
-            ("OSD_MSG_TIME", "Message time"),
-            ("OSD_CELL_COUNT", "Battery cells"),
-            ("OSD_SB_H_OFS", "Sidebar spacing"),
-            ("OSD_SB_V_EXT", "Sidebar height"),
-            ("OSD_OPTIONS", "Options"),
+            ("OSD_UNITS", msg!("Units")),
+            ("OSD_FONT", msg!("OSD font number" => "Font")),
+            ("OSD_H_OFFSET", msg!("Horizontal offset")),
+            ("OSD_V_OFFSET", msg!("Vertical offset")),
+            ("OSD_MSG_TIME", msg!("Message time")),
+            ("OSD_CELL_COUNT", msg!("Battery cells")),
+            ("OSD_SB_H_OFS", msg!("Sidebar spacing")),
+            ("OSD_SB_V_EXT", msg!("Sidebar height")),
+            ("OSD_OPTIONS", msg!("OSD option bits" => "Options")),
         ],
     ),
     (
-        "Switching screens",
+        msg!("Switching screens"),
         &[
-            ("OSD_CHAN", "Switch channel"),
-            ("OSD_SW_METHOD", "Switch method"),
-            ("OSD_ARM_SCR", "Screen on arming"),
-            ("OSD_DSARM_SCR", "Screen on disarming"),
-            ("OSD_FS_SCR", "Screen on failsafe"),
+            ("OSD_CHAN", msg!("Switch channel")),
+            ("OSD_SW_METHOD", msg!("Switch method")),
+            ("OSD_ARM_SCR", msg!("Screen on arming")),
+            ("OSD_DSARM_SCR", msg!("Screen on disarming")),
+            ("OSD_FS_SCR", msg!("Screen on failsafe")),
         ],
     ),
     (
-        "Warning levels (the item blinks)",
+        msg!("Warning levels (the item blinks)"),
         &[
-            ("OSD_W_BATVOLT", "Battery voltage"),
-            ("OSD_W_RESTVOLT", "Resting voltage"),
-            ("OSD_W_AVGCELLV", "Cell voltage"),
-            ("OSD_W_ACRVOLT", "Resting cell voltage"),
-            ("OSD_W_RSSI", "RSSI"),
-            ("OSD_W_LQ", "Link quality (RC_LQ)"),
-            ("OSD_W_SNR", "Link SNR (RC_SNR)"),
-            ("OSD_W_NSAT", "Satellites"),
-            ("OSD_W_TERR", "Height above terrain"),
+            ("OSD_W_BATVOLT", msg!("Battery voltage")),
+            ("OSD_W_RESTVOLT", msg!("Resting voltage")),
+            ("OSD_W_AVGCELLV", msg!("Cell voltage")),
+            ("OSD_W_ACRVOLT", msg!("Resting cell voltage")),
+            ("OSD_W_RSSI", msg!("RSSI")),
+            ("OSD_W_LQ", msg!("Link quality (RC_LQ)")),
+            ("OSD_W_SNR", msg!("Link SNR (RC_SNR)")),
+            ("OSD_W_NSAT", msg!("Satellites")),
+            ("OSD_W_TERR", msg!("Height above terrain")),
         ],
     ),
 ];

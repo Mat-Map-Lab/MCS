@@ -165,6 +165,10 @@ pub struct Host {
 
 /// Work nobody waits for.
 pub fn away(name: &str, work: impl FnOnce() + Send + 'static) {
+    let work = || {
+        mcs_ui::i18n::remember_english();
+        work();
+    };
     if let Err(e) = mcs_platform::spawn(name, work) {
         log::error!("{name}: {e}");
     }
@@ -177,13 +181,13 @@ fn logs_dir(hub: &Hub) -> PathBuf {
 impl Host {
     pub fn session(&self) -> Result<Arc<Session>, String> {
         let s = lock(&self.slot).session.clone();
-        s.filter(|s| s.is_running()).ok_or_else(|| "DroneCAN is not connected".into())
+        s.filter(|s| s.is_running()).ok_or_else(|| tr!("DroneCAN is not connected").into())
     }
 
     /// The session of that connection: another one's nodes are not the ones that were shown.
     pub fn session_of(&self, epoch: u64) -> Result<Arc<Session>, String> {
         if lock(&self.slot).epoch != epoch {
-            return Err("DroneCAN was connected again since".into());
+            return Err(tr!("DroneCAN was connected again since").into());
         }
         self.session()
     }
@@ -191,18 +195,18 @@ impl Host {
     /// The session's description.
     pub fn connect(&self, hub: &Arc<Hub>, r: &Request) -> Result<String, String> {
         if self.session().is_ok() {
-            return Err("DroneCAN is already connected: disconnect first".into());
+            return Err(tr!("DroneCAN is already connected: disconnect first").into());
         }
         let o = &r.options;
         if !(1..=127).contains(&o.local_node) {
-            return Err("MCS's node id must be 1-127".into());
+            return Err(tr!("MCS's node id must be 1-127").into());
         }
         let sysid = || r.sysid.or_else(|| hub.vehicle_ids().first().copied());
         let mut mavcan = None;
         let (port, description): (Box<dyn CanPort>, String) = match o.kind {
             Kind::Slcan => {
                 if r.port.is_empty() {
-                    return Err("pick the SLCAN serial port".into());
+                    return Err(tr!("pick the SLCAN serial port").into());
                 }
                 let mut baud = o.baud;
                 if o.slcan_bus > 0 {
@@ -212,9 +216,9 @@ impl Host {
             }
             Kind::MavCan1 | Kind::MavCan2 => {
                 let bus = if o.kind == Kind::MavCan1 { 1 } else { 2 };
-                let sysid = sysid().ok_or("connect a vehicle first (MAVLink CAN goes through the autopilot)")?;
+                let sysid = sysid().ok_or(tr!("connect a vehicle first (MAVLink CAN goes through the autopilot)"))?;
                 if hub.playback().is_some() {
-                    return Err("a telemetry log is playing: MAVLink CAN needs a live vehicle".into());
+                    return Err(tr!("a telemetry log is playing: MAVLink CAN needs a live vehicle").into());
                 }
                 let p = Arc::new(MavCan::start(hub.clone(), sysid, bus)?);
                 mavcan = Some(p.clone());
@@ -224,7 +228,7 @@ impl Host {
                 let bus = u8::from(o.kind == Kind::Mcast2);
                 let ip = match r.iface.trim() {
                     "" => Ipv4Addr::UNSPECIFIED,
-                    s => s.parse().map_err(|_| format!("{s} is not an IPv4 address"))?,
+                    s => s.parse().map_err(|_| tr!("{text} is not an IPv4 address", text = s))?,
                 };
                 (Box::new(Mcast::open(bus, ip)?), format!("Multicast CAN{} (239.65.82.{bus})", bus + 1))
             }
@@ -245,10 +249,10 @@ impl Host {
     fn take_port(&self, hub: &Arc<Hub>, port: &str, sysid: Option<u8>, bus: u8) -> Result<u32, String> {
         let config = hub.link_config();
         let Some(LinkConfig::Serial { port: p, baud }) = &config else {
-            return Err("SLCAN through the autopilot needs MCS connected to it on a serial (USB) port".into());
+            return Err(tr!("SLCAN through the autopilot needs MCS connected to it on a serial (USB) port").into());
         };
         if !p.eq_ignore_ascii_case(port) {
-            return Err(format!("MCS is connected to the autopilot on {p}, not {port}"));
+            return Err(tr!("MCS is connected to the autopilot on {current}, not {port}", current = p, port));
         }
         let (baud, sysid) = (*baud, sysid.ok_or(tr!("no vehicle connected"))?);
         // The port stops speaking MAVLink: the Hub first stops what sends on it, and nothing
@@ -331,7 +335,7 @@ impl Host {
 
     /// MAVLink CAN: forward only these type ids (None: everything).
     pub fn set_filter(&self, ids: Option<Vec<u16>>) -> Result<(), String> {
-        let m = lock(&self.slot).mavcan.clone().ok_or("the filter is for MAVLink CAN only")?;
+        let m = lock(&self.slot).mavcan.clone().ok_or(tr!("the filter is for MAVLink CAN only"))?;
         m.set_filter(ids.as_deref())?;
         lock(&self.slot).filter = ids;
         Ok(())
@@ -352,7 +356,7 @@ impl Host {
     pub fn start_update(self: &Arc<Self>, epoch: u64, node: u8, image: Image, label: String) -> Result<(), String> {
         let s = self.session_of(epoch)?;
         if self.updating.swap(true, Ordering::SeqCst) {
-            return Err("a firmware update is running".into());
+            return Err(tr!("a firmware update is running").into());
         }
         self.update_cancel.store(false, Ordering::Relaxed);
         let me = self.clone();
@@ -383,7 +387,7 @@ impl Host {
                 }
             };
             if let Err(e) = image.and_then(|i| update::run(&s, node, Arc::new(i), &label, &done.0.update_cancel)) {
-                log::warn!("DroneCAN update of node {node}: {e}");
+                log::warn!("DroneCAN update of node {node}: {}", mcs_ui::i18n::english(&e));
                 let said = |u: &CanUpdateState| matches!(u.phase, CanUpdatePhase::Failed | CanUpdatePhase::Cancelled);
                 if !s.state().update.as_ref().is_some_and(said) {
                     s.set_update(state(CanUpdatePhase::Failed, Some(e)));
@@ -403,8 +407,8 @@ impl Host {
 
     /// Published firmware for `node` (the beta when `beta`): None when there is none.
     pub fn find_update(&self, epoch: u64, node: u8, beta: bool) -> Result<Option<CanFirmwareOffer>, String> {
-        let (n, _) = self.session_of(epoch)?.node(node).ok_or_else(|| format!("node {node} is not on the bus"))?;
-        let name = n.name.ok_or_else(|| format!("node {node} has not told its name yet"))?;
+        let (n, _) = self.session_of(epoch)?.node(node).ok_or_else(|| tr!("node {node} is not on the bus", node))?;
+        let name = n.name.ok_or_else(|| tr!("node {node} has not told its name yet", node))?;
         update::find_update(&name, n.hw_version.as_deref().unwrap_or(""), beta)
     }
 
@@ -429,7 +433,7 @@ impl Host {
         let mut slot = lock(&self.slot);
         if slot.epoch != epoch || slot.session.is_none() {
             drop(slot);
-            return Err("DroneCAN is not connected".into());
+            return Err(tr!("DroneCAN is not connected").into());
         }
         slot.passthrough = Some(p);
         Ok(())

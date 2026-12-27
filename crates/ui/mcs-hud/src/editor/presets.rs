@@ -66,7 +66,7 @@ fn name(id: &str) -> String {
     if id == DEFAULT {
         tr!("Default (system)").into()
     } else {
-        format!("Preset {id}")
+        tr!("a HUD layout preset" => "Preset {id}", id)
     }
 }
 
@@ -84,11 +84,15 @@ pub fn menu(ui: &mut Ui, copy: &str) {
     let there = |id: &str| presets.layout(id).is_some();
     let current = if there(&id) { id.as_str() } else { "" };
     ui.menu_button(tr!("Layout"), |ui| {
-        let hint = "The one SETTINGS > HUD layout edits";
-        let r = ui.radio(current.is_empty(), "Layout in use").on_hover_text(hint);
+        let hint = tr!("The one SETTINGS > HUD layout edits");
+        let r = ui.radio(current.is_empty(), tr!("Layout in use")).on_hover_text(hint);
         let mut picked = r.clicked().then_some("");
         for id in [DEFAULT].into_iter().chain(SLOTS) {
-            let text = if there(id) { name(id) } else { format!("{} (empty)", name(id)) };
+            let text = if there(id) {
+                name(id)
+            } else {
+                tr!("a preset slot" => "{name} (empty)", name = name(id))
+            };
             if ui.add_enabled(there(id), egui::RadioButton::new(current == id, text)).clicked() {
                 picked = Some(id);
             }
@@ -143,7 +147,7 @@ impl Loading {
                 let text = match saved {
                     _ if id == DEFAULT => name(id),
                     Some(p) => format!("{} · {}", name(id), when(p)),
-                    None => format!("{} (empty)", name(id)),
+                    None => tr!("a preset slot" => "{name} (empty)", name = name(id)),
                 };
                 let choice = egui::Button::selectable(shown == Some(id), text);
                 if ui.add_enabled(id == DEFAULT || saved.is_some(), choice).clicked() {
@@ -168,7 +172,7 @@ impl Loading {
                 );
                 // Only a slot that holds another layout is asked about.
                 let save = if saved.is_some() && !like.contains(&id) {
-                    let b = Risky::new("overwritePreset", id, &name).question("Overwrite?");
+                    let b = Risky::new("overwritePreset", id, &name).question(tr!("Overwrite?"));
                     b.font(font.clone()).size(size).ui(ui, &hint)
                 } else {
                     let text = egui::RichText::new(&name).font(font.clone());
@@ -199,10 +203,10 @@ impl Loading {
         let (mut yes, mut no) = (false, false);
         let r = egui::Modal::new(Id::unique("load hud preset")).show(ui.ctx(), |ui| {
             ui.set_max_width(380.0);
-            ui.label("The current layout isn't saved in a preset and will be replaced.");
+            ui.label(tr!("The current layout isn't saved in a preset and will be replaced."));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                yes = ui.button(format!("Load {}", name(id))).clicked();
+                yes = ui.button(tr!("button: load a preset" => "Load {name}", name = name(id))).clicked();
                 no = ui.button(tr!("Cancel")).clicked();
             });
         });

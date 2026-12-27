@@ -24,7 +24,7 @@ fn read(path: &Path) -> Result<Vec<(String, f64)>, String> {
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter(tr!("Parameter file"), &["param", "parm"])
+    mcs_platform::FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("Parameter file")), &["param", "parm"])
 }
 
 impl Params {
@@ -106,14 +106,13 @@ impl Params {
                 }
             }
         }
-        let mut text = match changed {
-            1 => "1 value differs and is ready to write (highlighted).".to_string(),
-            n => format!("{n} values differ and are ready to write (highlighted)."),
-        };
+        let mut text = tr!("{n} value differs and is ready to write (highlighted)." | "{n} values differ and are ready to write (highlighted)." % changed);
         if !unknown.is_empty() {
             let more = if unknown.len() > 20 { " …" } else { "" };
             let first: Vec<_> = unknown.iter().take(20).cloned().collect();
-            text += &format!("\n\nNot on this vehicle ({}): {}{more}", unknown.len(), first.join(", "));
+            let names = first.join(", ") + more;
+            text += "\n\n";
+            text += &tr!("Not on this vehicle ({count}): {names}", count = unknown.len(), names);
         }
         Ok(Some(text))
     }

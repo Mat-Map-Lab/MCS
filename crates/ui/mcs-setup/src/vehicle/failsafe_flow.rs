@@ -2,7 +2,8 @@
 //! vehicle has (each firmware names them its own way, so it goes by the parameters, not the
 //! vehicle type), what trips each failsafe and what the vehicle then does, and how close it is.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use mcs_vehicle::calibration::Battery;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -23,95 +24,95 @@ pub enum Part {
 
 pub struct Group {
     pub part: Part,
-    pub title: &'static str,
-    pub about: &'static str,
+    pub title: Msg,
+    pub about: Msg,
     /// Name, label; every one MCS knows, a vehicle has only some.
-    pub fields: &'static [(&'static str, &'static str)],
+    pub fields: &'static [(&'static str, Msg)],
 }
 
 /// In the page's order; the battery's are per monitor, and come after the EKF.
 pub const GROUPS: [Group; 5] = [
     Group {
         part: Part::Radio,
-        title: "Radio (RC)",
-        about: "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send.",
+        title: msg!("Radio (RC)"),
+        about: msg!("The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."),
         fields: &[
-            ("THR_FAILSAFE", "Throttle failsafe"),
-            ("FS_THR_ENABLE", "Throttle failsafe"),
-            ("THR_FS_VALUE", "Throttle below"),
-            ("FS_THR_VALUE", "Throttle below"),
-            ("RC_FS_TIMEOUT", "No RC for"),
-            ("FS_SHORT_ACTN", "Short action"),
-            ("FS_SHORT_TIMEOUT", "Short after"),
-            ("FS_LONG_ACTN", "Long action"),
-            ("FS_LONG_TIMEOUT", "Long after"),
-            ("FS_ACTION", "Action"),
-            ("FS_TIMEOUT", "After"),
-            ("FS_PILOT_INPUT", "Pilot input lost"),
-            ("FS_PILOT_TIMEOUT", "After"),
+            ("THR_FAILSAFE", msg!("Throttle failsafe")),
+            ("FS_THR_ENABLE", msg!("Throttle failsafe")),
+            ("THR_FS_VALUE", msg!("Throttle below")),
+            ("FS_THR_VALUE", msg!("Throttle below")),
+            ("RC_FS_TIMEOUT", msg!("No RC for")),
+            ("FS_SHORT_ACTN", msg!("Short action")),
+            ("FS_SHORT_TIMEOUT", msg!("Short after")),
+            ("FS_LONG_ACTN", msg!("Long action")),
+            ("FS_LONG_TIMEOUT", msg!("Long after")),
+            ("FS_ACTION", msg!("failsafe field: the action taken" => "Action")),
+            ("FS_TIMEOUT", msg!("failsafe field: delay before acting" => "After")),
+            ("FS_PILOT_INPUT", msg!("Pilot input lost")),
+            ("FS_PILOT_TIMEOUT", msg!("failsafe field: delay before acting" => "After")),
         ],
     },
     Group {
         part: Part::Gcs,
-        title: "Ground station (GCS)",
-        about: "The autopilot stops hearing a ground station's heartbeat (only once it has heard one).",
+        title: msg!("Ground station (GCS)"),
+        about: msg!("The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."),
         fields: &[
-            ("FS_GCS_ENABLE", "GCS failsafe"),
-            ("FS_GCS_ENABL", "GCS failsafe"),
-            ("FS_GCS_TIMEOUT", "No GCS for"),
+            ("FS_GCS_ENABLE", msg!("GCS failsafe")),
+            ("FS_GCS_ENABL", msg!("GCS failsafe")),
+            ("FS_GCS_TIMEOUT", msg!("No GCS for")),
             // Which GCS the vehicle counts: with another id the failsafe can be tried on the bench.
-            ("MAV_GCS_SYSID", "Vehicle's GCS id"),
-            ("SYSID_MYGCS", "Vehicle's GCS id"),
-            ("SYSID_ENFORCE", "Only this GCS"),
-            ("MAV_OPTIONS", "MAVLink options"),
+            ("MAV_GCS_SYSID", msg!("Vehicle's GCS id")),
+            ("SYSID_MYGCS", msg!("Vehicle's GCS id")),
+            ("SYSID_ENFORCE", msg!("Only this GCS")),
+            ("MAV_OPTIONS", msg!("MAVLink options")),
         ],
     },
     Group {
         part: Part::Ekf,
-        title: "EKF (position estimate)",
-        about: "The position estimate becomes untrustworthy: its variances stay above the threshold.",
+        title: msg!("EKF (position estimate)"),
+        about: msg!("The position estimate becomes untrustworthy: its variances stay above the threshold."),
         fields: &[
-            ("FS_EKF_ACTION", "Action"),
-            ("FS_EKF_THRESH", "Variance above"),
-            ("FS_DR_ENABLE", "Dead reckoning action"),
-            ("FS_DR_TIMEOUT", "Dead reckon for"),
+            ("FS_EKF_ACTION", msg!("failsafe field: the action taken" => "Action")),
+            ("FS_EKF_THRESH", msg!("Variance above")),
+            ("FS_DR_ENABLE", msg!("Dead reckoning action")),
+            ("FS_DR_TIMEOUT", msg!("Dead reckon for")),
         ],
     },
     Group {
         part: Part::Fence,
-        title: "Geofence",
-        about: "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence.",
+        title: msg!("Geofence"),
+        about: msg!("The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."),
         fields: &[
-            ("FENCE_ENABLE", "Fence"),
-            ("FENCE_AUTOENABLE", "Auto enable"),
-            ("FENCE_TYPE", "Fences"),
-            ("FENCE_ACTION", "Action on breach"),
-            ("FENCE_ALT_MAX", "Max altitude"),
-            ("FENCE_MAXALT", "Max altitude"),
-            ("FENCE_ALT_MIN", "Min altitude"),
-            ("FENCE_MINALT", "Min altitude"),
-            ("FENCE_RADIUS", "Circle radius"),
-            ("FENCE_MARGIN", "Margin"),
-            ("FENCE_RET_ALT", "Return altitude"),
-            ("FENCE_RETALT", "Return altitude"),
-            ("FENCE_RET_RALLY", "Return to"),
-            ("FENCE_OPTIONS", "Options"),
+            ("FENCE_ENABLE", msg!("failsafe field: fence on/off" => "Fence")),
+            ("FENCE_AUTOENABLE", msg!("geofence field" => "Auto enable")),
+            ("FENCE_TYPE", msg!("geofence field: which fence types" => "Fences")),
+            ("FENCE_ACTION", msg!("Action on breach")),
+            ("FENCE_ALT_MAX", msg!("Max altitude")),
+            ("FENCE_MAXALT", msg!("Max altitude")),
+            ("FENCE_ALT_MIN", msg!("Min altitude")),
+            ("FENCE_MINALT", msg!("Min altitude")),
+            ("FENCE_RADIUS", msg!("Circle radius")),
+            ("FENCE_MARGIN", msg!("geofence margin" => "Margin")),
+            ("FENCE_RET_ALT", msg!("Return altitude")),
+            ("FENCE_RETALT", msg!("Return altitude")),
+            ("FENCE_RET_RALLY", msg!("Return to")),
+            ("FENCE_OPTIONS", msg!("failsafe field: option bits" => "Options")),
         ],
     },
     Group {
         part: Part::Other,
-        title: "Other failsafes",
-        about: "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature.",
+        title: msg!("Other failsafes"),
+        about: msg!("Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."),
         fields: &[
-            ("FS_OPTIONS", "Options"),
-            ("FS_CRASH_CHECK", "Crash check"),
-            ("FS_VIBE_ENABLE", "Vibration failsafe"),
-            ("FS_LEAK_ENABLE", "Leak"),
-            ("FS_PRESS_ENABLE", "Internal pressure"),
-            ("FS_PRESS_MAX", "Pressure above"),
-            ("FS_TEMP_ENABLE", "Internal temperature"),
-            ("FS_TEMP_MAX", "Temperature above"),
-            ("FS_TERRAIN_ENAB", "Terrain data lost"),
+            ("FS_OPTIONS", msg!("failsafe field: option bits" => "Options")),
+            ("FS_CRASH_CHECK", msg!("Crash check")),
+            ("FS_VIBE_ENABLE", msg!("Vibration failsafe")),
+            ("FS_LEAK_ENABLE", msg!("failsafe field: Sub leak detector" => "Leak")),
+            ("FS_PRESS_ENABLE", msg!("Internal pressure")),
+            ("FS_PRESS_MAX", msg!("Pressure above")),
+            ("FS_TEMP_ENABLE", msg!("Internal temperature")),
+            ("FS_TEMP_MAX", msg!("Temperature above")),
+            ("FS_TERRAIN_ENAB", msg!("Terrain data lost")),
         ],
     },
 ];
@@ -155,7 +156,7 @@ fn num(v: f64) -> String {
 
 fn after(s: f64, action: String) -> Stage {
     Stage {
-        when: format!("after {} s", num((s * 10.0).round() / 10.0)),
+        when: tr!("after {seconds} s", seconds = num((s * 10.0).round() / 10.0)),
         action,
         at: s,
     }
@@ -287,9 +288,9 @@ fn batteries(get: Get, label: Label) -> Vec<Lane> {
         let stage = |level: &str, word: &str| {
             let of = |what: &str| get(&format!("{p}_{level}_{what}")).filter(|v| *v > 0.0);
             let limit = match (of("VOLT"), of("MAH")) {
-                (Some(v), Some(m)) => format!("below {} V or {} mAh left", num(v), num(m)),
-                (Some(v), None) => format!("below {} V", num(v)),
-                (None, Some(m)) => format!("{} mAh left", num(m)),
+                (Some(v), Some(m)) => tr!("below {volts} V or {charge} mAh left", volts = num(v), charge = num(m)),
+                (Some(v), None) => tr!("below {volts} V", volts = num(v)),
+                (None, Some(m)) => tr!("{charge} mAh left", charge = num(m)),
                 (None, None) => return None,
             };
             let name = format!("{p}_FS_{level}_ACT");
@@ -300,10 +301,13 @@ fn batteries(get: Get, label: Label) -> Vec<Lane> {
                 at: 0.0,
             })
         };
-        let stages: Vec<_> = [stage("LOW", "Low"), stage("CRT", tr!("DroneCAN node health" => "Critical"))]
-            .into_iter()
-            .flatten()
-            .collect();
+        let stages: Vec<_> = [
+            stage("LOW", tr!("battery failsafe level" => "Low")),
+            stage("CRT", tr!("battery failsafe level" => "Critical")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         let title = tr!("Battery {n}", n = m.index + 1);
         let mut l = lane(Part::Battery, title, tr!("Pack voltage or capacity runs low"), !stages.is_empty(), stages);
         l.key = m.prefix;
@@ -371,7 +375,7 @@ pub fn check(lane: &Lane, get: Get, v: Option<&VehicleState>, gcs: (u8, Option<&
         return live(tr!("Not connected"), None);
     };
     match lane.part {
-        Part::Radio if lane.pilot => live("Sticks come from the GCS's joystick", None),
+        Part::Radio if lane.pilot => live(tr!("Sticks come from the GCS's joystick"), None),
         Part::Radio => {
             let ch = rc_map(get)[2];
             let Some(pwm) = v.rc_channels.get(usize::from(ch) - 1).filter(|p| **p != 0) else {
@@ -420,8 +424,21 @@ fn heard(get: Get, v: &VehicleState, ours: u8, said: Option<&(bool, String)>) ->
     let theirs = ["MAV_GCS_SYSID", "SYSID_MYGCS"].iter().find_map(|n| Some((*n, get(n)?)));
     // Newer firmware may take a range of ids: no verdict from the id then.
     if let Some((name, id)) = theirs.filter(|t| t.1 != f64::from(ours) && get("MAV_GCS_SYSID_HI").is_none()) {
-        let more = if on { ". It reports its GCS failsafe on" } else { "" };
-        let text = format!("The vehicle only counts GCS {}'s heartbeats ({name}); MCS sends as {ours}{more}", num(id));
+        let text = if on {
+            tr!(
+                "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on",
+                id = num(id),
+                name,
+                ours
+            )
+        } else {
+            tr!(
+                "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}",
+                id = num(id),
+                name,
+                ours
+            )
+        };
         return live(text, Some(true));
     }
     match said {

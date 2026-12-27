@@ -79,7 +79,7 @@ pub fn titles(t: &Tree<Pane>) -> BTreeMap<Pane, String> {
                 out.insert(p.clone(), name);
                 continue;
             }
-            let title = p.panel.title();
+            let title = p.panel.shown();
             let n = i + first + 1;
             out.insert(p.clone(), if n == 1 { title.into() } else { format!("{title} {n}") });
         }
@@ -181,7 +181,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     }
 
     pub fn title(&self, p: &Pane) -> String {
-        self.titles.get(p).cloned().unwrap_or_else(|| p.panel.title().into())
+        self.titles.get(p).cloned().unwrap_or_else(|| p.panel.shown().into())
     }
 
     /// The menu of a group of tabs (▾, or a right-click on its bar), or of an empty screen.
@@ -245,12 +245,12 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     fn panel_row(&mut self, ui: &mut Ui, p: Panel, group: Option<TileId>, here: bool) {
         let t = self.theme;
         let open = self.titles.keys().filter(|k| k.panel == p).count();
-        let title = p.title();
+        let title = p.shown();
         let badge = match (open, p.is_multi()) {
             (0, _) => String::new(),
             (n, true) => tr!("panels open on this screen" => "{count} open", count = n),
-            _ if here => "here".into(),
-            _ => "open".into(),
+            _ if here => tr!("panel is in this group" => "here").into(),
+            _ => tr!("panel is open on this screen" => "open").into(),
         };
         let hint = match (open, p.is_multi()) {
             (0, _) => tr!("Add {title} here", title),
@@ -296,7 +296,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
 
     /// All a tab's menu has. `alone`: no other tabs are with it.
     fn whole_tab_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane, alone: bool) {
-        self.tab_menu(ui, tile, pane.panel.title(), pane.panel.is_multi(), alone);
+        self.tab_menu(ui, tile, pane.panel.shown(), pane.panel.is_multi(), alone);
         if pane.panel == Panel::Hud {
             ui.separator();
             crate::hud::background::menu(ui, &pane.copy);
@@ -310,7 +310,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             ui.separator();
             ui.menu_button(tr!("Map type"), |ui| {
                 for p in kinds {
-                    if ui.radio(p == pane.panel, p.title()).clicked() {
+                    if ui.radio(p == pane.panel, p.shown()).clicked() {
                         if p != pane.panel {
                             self.acts.push(Act::Become(tile, p));
                         }
@@ -339,7 +339,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             self.carried = Some(tile);
             ui.set_cursor_icon(egui::CursorIcon::Grabbing);
         }
-        let hint = "Return to MCS (closing this window does the same), or drag it to a place in another MCS window";
+        let hint = tr!("Return to MCS (closing this window does the same), or drag it to a place in another MCS window");
         r.clone().on_hover_text(hint);
     }
 
@@ -359,7 +359,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             }
             return;
         }
-        let hint = "Window: pop out, add panels here";
+        let hint = tr!("Window: pop out, add panels here");
         let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
         r.on_hover_text(hint);
         if !platform::DESKTOP {
@@ -411,7 +411,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
     fn pane_ui(&mut self, ui: &mut Ui, _id: TileId, p: &mut Pane) -> UiResponse {
         if self.elsewhere.contains(&p.panel) {
             ui.painter().rect_filled(ui.max_rect(), 0.0, self.theme.bg_panel);
-            ui.centered_and_justified(|ui| ui.weak(format!("{} is shown in its own window.", p.panel.title())));
+            ui.centered_and_justified(|ui| ui.weak(tr!("{panel} is shown in its own window.", panel = p.panel.shown())));
             return UiResponse::None;
         }
         let at = Place {
@@ -663,7 +663,7 @@ impl Dock {
     pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place)) {
         let screen = self.screen;
         if self.rests == Some(screen) {
-            let text = format!("{}'s layout stopped working. The other screens still work.", self.label(screen));
+            let text = tr!("{screen}'s layout stopped working. The other screens still work.", screen = self.label(screen));
             ui.centered_and_justified(|ui| ui.label(text));
         } else if screen.is_tiled() && crate::guard::catch(Part::Layout(screen), || self.screen_ui(ui, &mut draw)).is_none() {
             self.broke = Some(screen);
@@ -874,7 +874,7 @@ fn empty<F: FnMut(&mut Ui, &Place)>(ui: &mut Ui, b: &mut Behavior<'_, F>, label:
         ui.add_space(ui.available_height() * 0.4);
         ui.label(RichText::new(label).font(theme::bold(20.0)));
         if away {
-            ui.label("This screen's panels are in their own windows.");
+            ui.label(tr!("This screen's panels are in their own windows."));
             return;
         }
         ui.label(tr!("This screen has no panels yet."));

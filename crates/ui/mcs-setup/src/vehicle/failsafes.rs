@@ -43,7 +43,7 @@ impl Body for Failsafes {
         if kit::px4_note(ui, cx, tr!("Failsafe setup")) {
             return;
         }
-        kit::bar(ui, cx, "failsafes", Writes::AtOnce, |_| {});
+        kit::bar(ui, cx, tr!("failsafes"), Writes::AtOnce, |_| {});
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             let p = cx.p;
@@ -103,16 +103,16 @@ impl Failsafes {
         let hub = &cx.commands.hub;
         let live = hub.is_connected() && hub.playback().is_none();
         self.part(ui, g.part, |ui| {
-            kit::section(ui, g.title, |ui| {
-                kit::help(ui, g.about);
+            kit::section(ui, g.title.tr(), |ui| {
+                kit::help(ui, g.about.tr());
                 let has = g.fields.iter().filter(|f| p.param(f.0).is_some());
                 let (bits, plain): (Vec<_>, Vec<_>) = has.partition(|f| flow::is_bits(f.0) && kit::is_bitmask(p, f.0));
                 kit::columns(ui, 320.0, plain.len(), |ui, i| {
                     let Some((name, label)) = plain.get(i) else { return };
-                    Field::new(name).label(label).label_width(battery::LABEL).ui(ui, cx.params, p);
+                    Field::new(name).label(label.tr()).label_width(battery::LABEL).ui(ui, cx.params, p);
                 });
                 for (name, label) in bits {
-                    Field::new(name).label(label).bits().ui(ui, cx.params, p);
+                    Field::new(name).label(label.tr()).bits().ui(ui, cx.params, p);
                 }
                 // It changes the open link: only beside the connected vehicle's list. Not in the page of a
                 // PC's MCS, which gives the page its id: the vehicle counts the PC's heartbeats.
@@ -138,7 +138,7 @@ impl Failsafes {
                 let hint = tr!("Monitor type, sensor scaling and calibration");
                 open = more && ui.button(tr!("Battery Monitor ›")).on_hover_text(hint).clicked();
             };
-            kit::section_with(ui, "Battery", link, |ui| {
+            kit::section_with(ui, tr!("failsafe section: battery" => "Battery"), link, |ui| {
                 kit::help(
                     ui,
                     tr!("Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."),
@@ -233,7 +233,7 @@ fn controls(ui: &mut Ui, now: &mut (Option<f64>, bool), span: f64, timed: bool) 
     ui.add_enabled_ui(timed, |ui| {
         let text = if now.1 { tr!("■ Pause") } else { tr!("▶ Rehearse lost link") };
         let hint = if timed {
-            "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+            tr!("Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when")
         } else {
             tr!("No radio or GCS failsafe is on")
         };
@@ -321,7 +321,7 @@ fn lane(ui: &mut Ui, t: &Theme, l: &Lane, live: &Live, time: Option<f64>, span: 
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 4.0);
             if !l.on {
-                arrow(ui, t, "off", t.warn, true);
+                arrow(ui, t, tr!("failsafe lane: this failsafe is off" => "off"), t.warn, true);
                 pill(ui, tr!("Nothing happens"), Color32::TRANSPARENT, t.warn, t.warn, false);
             }
             for (i, s) in l.stages.iter().enumerate() {

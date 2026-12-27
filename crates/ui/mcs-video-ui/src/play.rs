@@ -364,7 +364,7 @@ fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
             mcs_video::VideoSource::Web { address, .. } => url::Url::parse(&address.url).ok(),
             _ => None,
         })
-        .ok_or_else(|| unsupported("The address is not valid."))?;
+        .ok_or_else(|| unsupported(tr!("The address is not valid.")))?;
     // mcs-video adds the login itself, only for the server it is for.
     let _ = (url.set_username(""), url.set_password(None));
     let pieces = hls::pieces(open.shared.videos.clone(), open.id, url);
@@ -387,7 +387,7 @@ fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
         let kind = if piece.first() == Some(&0x47) { "video/MP2T" } else { "video/mp4" };
         let cannot = |e: &dyn std::fmt::Display| {
             log::warn!("video: a piece of an HLS stream can't be decoded: {e}");
-            unsupported("This HLS stream can't be decoded on this computer.")
+            unsupported(tr!("This HLS stream can't be decoded on this computer."))
         };
         let mut reader = Reader::open(Data::memory(piece), kind).map_err(|e| cannot(&e))?;
         let (begin, mut first, mut last, mut frame) = (end, None, end, 0.0);
@@ -416,7 +416,7 @@ fn file(open: &mut Open<'_>) -> Result<(), Stop> {
     let head = part(0).map_err(|e| open.failed(e))?;
     let size = head.content_range.rsplit_once('/').and_then(|(_, s)| s.trim().parse::<u64>().ok());
     let Some(size) = size else {
-        return Err(unsupported("The server can't send this video in parts, which MCS needs to play it.").into());
+        return Err(unsupported(tr!("The server can't send this video in parts, which MCS needs to play it.")).into());
     };
     let mut blocks = vec![(0, head.bytes)];
     let videos = Arc::clone(&open.shared.videos);

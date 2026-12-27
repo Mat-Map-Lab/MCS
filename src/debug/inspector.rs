@@ -71,7 +71,7 @@ fn component_title(c: &InspectorComponent) -> String {
         |name| tr!("{component} (comp {compid})", component = name, compid = c.compid),
     );
     let kind = c.mav_type.as_ref().map(|t| format!(" · {t}")).unwrap_or_default();
-    format!("System {} · {component}{kind}", c.sysid)
+    format!("{} · {component}{kind}", tr!("System {sysid}", sysid = c.sysid))
 }
 
 /// A component with those of its messages that match the filter.
@@ -255,12 +255,11 @@ impl InspectorPanel {
             let shown = groups(&self.snapshot, &self.filter, kept.get());
             let types: usize = shown.iter().map(|g| g.messages.len()).sum();
             let bytes = shown.iter().map(|g| g.bytes_per_sec).sum();
-            let s = if types == 1 { "" } else { "s" };
-            let r = at_end(ui, t, format!("{types} type{s} · {}", bytes_text(bytes)));
+            let types = tr!("{n} type" | "{n} types" % types);
+            let r = at_end(ui, t, format!("{types} · {}", bytes_text(bytes)));
             let hidden = self.snapshot.components.iter().filter(|c| c.gcs && !kept.get()).count();
             if hidden > 0 {
-                let s = if hidden == 1 { "" } else { "s" };
-                r.on_hover_text(format!("{hidden} ground station component{s} hidden"));
+                r.on_hover_text(tr!("{n} ground station component hidden" | "{n} ground station components hidden" % hidden));
             }
         });
     }
@@ -355,7 +354,7 @@ fn column_names(ui: &Ui, t: Theme, r: Rect) {
     let low = r.translate(vec2(0.0, 0.5));
     let x = r.left() + NAME;
     put(ui, low, x, line(ui, tr!("Message"), font.clone(), t.text_muted, end - x));
-    for ((edge, width), text) in at.into_iter().zip(WIDTHS).zip(["ID", "Hz", tr!("Bandwidth")]) {
+    for ((edge, width), text) in at.into_iter().zip(WIDTHS).zip([tr!("message id column" => "ID"), "Hz", tr!("Bandwidth")]) {
         right(ui, low, edge, width, text, font.clone(), t.text_muted);
     }
 }

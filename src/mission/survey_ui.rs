@@ -2,7 +2,8 @@
 //! one block of rows, made again by `Plan` with every change here. Its area is drawn and edited on
 //! the map.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use eframe::egui::{self, Align2, Color32, ComboBox, FontId, Grid, Sense, Stroke, StrokeKind, TextEdit, Ui, vec2};
@@ -13,7 +14,7 @@ use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, Survey
 use super::elements_ui::tool_toggle;
 use super::gcs_ui::position_input;
 use super::geo::{distance_m, wrap_lon};
-use super::overlay_ui::{FONT, plural, rich};
+use super::overlay_ui::{FONT, bold, rich};
 use super::survey::{
     MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, ends_only,
     flies_pattern, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, start_corner_names,
@@ -28,54 +29,70 @@ const MISSION: MissionKind = MissionKind::Mission;
 const WHEEL_BURST: f64 = 1.0;
 
 /// In the order offered, with their tooltips.
-const PATTERNS: [(SurveyPattern, &str, &str); 10] = [
+const PATTERNS: [(SurveyPattern, Msg, Msg); 10] = [
     (
         SurveyPattern::Lines,
-        "Lines",
-        "Parallel lines across the area, flown back and forth (lawnmower)",
+        msg!("survey pattern" => "Lines"),
+        msg!("Parallel lines across the area, flown back and forth (lawnmower)"),
     ),
-    (SurveyPattern::Crosshatch, "Crosshatch", "The lines, then a second set at 90° to them"),
-    (SurveyPattern::Zigzag, "Zigzag", "Diagonal legs from side to side, with one waypoint per turn"),
+    (
+        SurveyPattern::Crosshatch,
+        msg!("survey pattern" => "Crosshatch"),
+        msg!("The lines, then a second set at 90° to them"),
+    ),
+    (
+        SurveyPattern::Zigzag,
+        msg!("survey pattern" => "Zigzag"),
+        msg!("Diagonal legs from side to side, with one waypoint per turn"),
+    ),
     (
         SurveyPattern::Concentric,
-        "Concentric",
-        "Rings inside the boundary, each `spacing` inside the last",
+        msg!("survey pattern" => "Concentric"),
+        msg!("Rings inside the boundary, each `spacing` inside the last"),
     ),
     (
         SurveyPattern::Spiral,
-        "Spiral",
-        "One continuous path winding in from the boundary (or out to it), without closing each ring",
+        msg!("survey pattern" => "Spiral"),
+        msg!("One continuous path winding in from the boundary (or out to it), without closing each ring"),
     ),
     (
         SurveyPattern::Sector,
-        "Sector",
-        "Sector search: passes through the area's center at even angles, starting and ending there",
+        msg!("survey pattern" => "Sector"),
+        msg!("Sector search: passes through the area's center at even angles, starting and ending there"),
     ),
     (
         SurveyPattern::Square,
-        "Expanding square",
-        "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area",
+        msg!("survey pattern" => "Expanding square"),
+        msg!("Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"),
     ),
     (
         SurveyPattern::Loops,
-        "Loops",
-        "Circles across the strip, one after the other along the line, to look at each stretch from all sides",
+        msg!("survey pattern" => "Loops"),
+        msg!("Circles across the strip, one after the other along the line, to look at each stretch from all sides"),
     ),
     (
         SurveyPattern::Racetrack,
-        "Racetrack",
-        "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each \
-         loiter entered on its circle and left on its tangent, lapped with DO_JUMP",
+        msg!("survey pattern" => "Racetrack"),
+        msg!(
+            "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each \
+         loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+        ),
     ),
     (
         SurveyPattern::Figure8,
-        "Figure 8",
-        "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends \
-         are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP",
+        msg!("survey pattern" => "Figure 8"),
+        msg!(
+            "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends \
+         are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+        ),
     ),
 ];
 
-const FRAMES: [(u8, &str); 3] = [(RELATIVE, "Relative"), (ABSOLUTE, "Absolute (AMSL)"), (TERRAIN, "Terrain")];
+const FRAMES: [(u8, Msg); 3] = [
+    (RELATIVE, msg!("altitude frame: above home" => "Relative")),
+    (ABSOLUTE, msg!("altitude frame: above mean sea level" => "Absolute (AMSL)")),
+    (TERRAIN, msg!("altitude frame: above the ground" => "Terrain")),
+];
 
 /// The fence's polygons and the overlays' shapes a survey can start from.
 pub(super) fn sources(plan: &Plan) -> Vec<AreaSource> {
@@ -316,6 +333,7 @@ fn patterns(ui: &mut Ui, v: &Survey, right: f32) -> Option<SurveyPattern> {
     let (mut at, mut size) = (egui::Vec2::ZERO, vec2(0.0, HEIGHT));
     let mut buttons = Vec::new();
     for (p, name, hint) in PATTERNS.into_iter().filter(|p| flies_pattern(v, p.0)) {
+        let (name, hint) = (name.tr(), hint.tr());
         // Room for the bold name always: it never changes size.
         let bold = ui.painter().layout_no_wrap(name.into(), theme::bold(FONT), Color32::BLACK);
         let width = bold.size().x + 20.0;
@@ -426,13 +444,13 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     ui.weak(tr!("survey area" => "Area"));
     ui.horizontal(|ui| {
         ui.label(match &v.line {
-            _ if v.circle.is_some() => "Circle".into(),
-            Some(l) => plural(l.points.len(), "point", "points"),
-            None => plural(v.area.len(), "corner", "corners"),
+            _ if v.circle.is_some() => tr!("survey area shape" => "Circle").into(),
+            Some(l) => tr!("{n} point" | "{n} points" % l.points.len()),
+            None => tr!("{n} corner" | "{n} corners" % v.area.len()),
         });
         if v.area.len() >= 3 {
             ui.weak(if short == "ft" {
-                format!("· {:.2} acres", facts.area / 4046.8564224)
+                format!("· {}", tr!("{acres} acres", acres = format!("{:.2}", facts.area / 4046.8564224)))
             } else {
                 format!("· {:.2} ha", facts.area / 10000.0)
             });
@@ -455,7 +473,7 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     ui.end_row();
 
     if let Some(c) = &v.circle {
-        ui.weak("Center");
+        ui.weak(tr!("survey area" => "Center"));
         ui.horizontal(|ui| {
             let hint = tr!("The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it");
             if let Some((lat, lon)) = position_input(ui, v.id, (c.lat, c.lon), 190.0, hint) {
@@ -466,7 +484,7 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 plan,
                 Tool::Center(v.id),
                 tr!("button: pick a position on the map" => "Pick"),
-                "Place the center with a click on a map",
+                tr!("Place the center with a click on a map"),
             );
         });
         ui.end_row();
@@ -559,13 +577,16 @@ fn loiter_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
     if loiters && s.pattern != SurveyPattern::Loops {
         ui.weak(tr!("Min turn radius ({shortUnit})", shortUnit = units.label(Quantity::Short)));
         ui.horizontal(|ui| {
-            let what = if lines {
-                "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight"
+            let hint = if lines {
+                tr!(
+                    "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+                )
             } else {
-                "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints"
+                tr!(
+                    "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+                )
             };
-            let hint = format!("{what}. Don't go under what the plane can turn: it may circle for good");
-            Num::length(0.0, MAX_TURN_RADIUS).ui(ui, plan, v.id, ("min turn", s.turn_radius), &hint, |s, m| s.settings.turn_radius = m);
+            Num::length(0.0, MAX_TURN_RADIUS).ui(ui, plan, v.id, ("min turn", s.turn_radius), hint, |s, m| s.settings.turn_radius = m);
             if s.turn_radius == 0.0 {
                 ui.weak(format!("WP_LOITER_RAD ({})", units.format(Quantity::Short, plan.loiter_radius(), 0)));
             }
@@ -590,7 +611,7 @@ fn loiter_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
 
 fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     use SurveyPattern as P;
-    const WHEEL: &str = "Mouse wheel while focused: steps it";
+
     let units = units::of(ui.ctx());
     let (short, speed) = (units.label(Quantity::Short), units.label(Quantity::Speed));
     let s = &v.settings;
@@ -603,14 +624,28 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
 
     if p != P::Sector && !track {
         ui.weak(tr!("Spacing ({shortUnit})", shortUnit = short));
-        let what = match p {
-            P::Zigzag => "Distance between turns on the same side",
-            P::Lines | P::Crosshatch => "Distance between lines",
-            P::Loops => "Distance along the line from one loop to the next",
-            P::Square => "Length of the first leg and distance between legs side by side",
-            _ => "Distance between rings",
+        let hint = match p {
+            P::Zigzag => tr!(
+                "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)",
+                MIN_SPACING
+            ),
+            P::Lines | P::Crosshatch => tr!(
+                "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)",
+                MIN_SPACING
+            ),
+            P::Loops => tr!(
+                "Distance along the line from one loop to the next (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)",
+                MIN_SPACING
+            ),
+            P::Square => tr!(
+                "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)",
+                MIN_SPACING
+            ),
+            _ => tr!(
+                "Distance between rings (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)",
+                MIN_SPACING
+            ),
         };
-        let hint = format!("{what} (at least {MIN_SPACING} m). {WHEEL} (Shift ×10, Ctrl ×0.1)");
         Num::length(MIN_SPACING, f64::INFINITY).ui(ui, plan, v.id, ("spacing", s.spacing), &hint, |s, m| s.settings.spacing = m);
         ui.end_row();
     }
@@ -635,18 +670,19 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     }
 
     if !is_rings(p) && !ends_only(p) && !along {
-        ui.weak("Angle (°)");
+        ui.weak(tr!("direction of the survey lines" => "Angle (°)"));
         ui.horizontal(|ui| {
-            let what = match p {
-                P::Sector => "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°",
-                P::Square => "Direction of the first leg out from the center, degrees true",
-                P::Zigzag => {
-                    "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn"
-                }
-                _ => "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west)",
+            let hint = match p {
+                P::Sector => tr!(
+                    "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+                ),
+                P::Square => tr!("Direction of the first leg out from the center, degrees true. Mouse wheel while focused: steps it"),
+                P::Zigzag => tr!(
+                    "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+                ),
+                _ => tr!("Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"),
             };
-            let hint = format!("{what}. {WHEEL}");
-            Num::degrees(1, 1.0).ui(ui, plan, v.id, ("angle", s.angle), &hint, |s, a| s.settings.angle = a);
+            Num::degrees(1, 1.0).ui(ui, plan, v.id, ("angle", s.angle), hint, |s, a| s.settings.angle = a);
             if lines && v.circle.is_none() {
                 let hint = tr!("Lines along the area's longest edge: usually the fewest turns");
                 let r = ui.add_enabled(facts.longest.is_some(), egui::Button::new(tr!("Along longest edge")));
@@ -680,8 +716,8 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 ui.weak(tr!("along the line"));
             } else {
                 ui.label(tr!("drift: toward this direction" => "toward"));
-                let hint = format!("Direction it drifts toward, degrees true (90 = to the east). {WHEEL}");
-                Num::degrees(0, 5.0).ui(ui, plan, v.id, ("toward", s.drift_dir), &hint, |s, a| s.settings.drift_dir = a);
+                let hint = tr!("Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it");
+                Num::degrees(0, 5.0).ui(ui, plan, v.id, ("toward", s.drift_dir), hint, |s, a| s.settings.drift_dir = a);
                 ui.label("°");
             }
         });
@@ -718,7 +754,7 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     let nearest = || (Auto, tr!("Nearest the waypoint before it (or home)").to_string());
 
     if v.line.is_some() && !is_search(s.pattern) {
-        ui.weak("Start");
+        ui.weak(tr!("where a survey starts" => "Start"));
         let ends: &[(u8, &str)] = if one_side {
             &[(0, tr!("First point")), (2, tr!("Last point"))]
         } else {
@@ -745,10 +781,14 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     }
     if lines {
         if v.line.is_none() {
-            ui.weak("Start");
+            ui.weak(tr!("where a survey starts" => "Start"));
             let corner = |(i, name): (usize, &&str)| {
-                let way = if i % 2 == 1 { ", along the other way" } else { "" };
-                (Corner(i as u8), format!("{name} corner{way}"))
+                let text = if i % 2 == 1 {
+                    tr!("{name} corner, along the other way", name)
+                } else {
+                    tr!("{name} corner", name)
+                };
+                (Corner(i as u8), text)
             };
             let all: Vec<_> = std::iter::once(nearest()).chain(facts.corners.iter().enumerate().map(corner)).collect();
             if let Some(start) = choice(ui, "start", s.start, &all, tr!("Where the first line starts")) {
@@ -795,7 +835,7 @@ fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
     ui.horizontal(|ui| {
         let hint = tr!("Altitude of every survey waypoint, in the frame next to it");
         Num::altitude().ui(ui, plan, v.id, ("alt", s.alt), hint, |s, m| s.settings.alt = m);
-        let all = FRAMES.map(|(f, name)| (f, name.to_string()));
+        let all = FRAMES.map(|(f, name)| (f, name.tr().to_string()));
         if let Some(frame) = choice(ui, "frame", s.frame, &all, tr!("Altitude frame of the survey's waypoints")) {
             set(plan, v.id, |s| s.frame = frame);
         }
@@ -804,7 +844,7 @@ fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
 
     ui.weak(tr!("Camera every ({shortUnit})", shortUnit = units.label(Quantity::Short)));
     let hint =
-        "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands";
+        tr!("DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands");
     Num::length(0.0, f64::INFINITY).ui(ui, plan, v.id, ("camera", s.cam_dist), hint, |s, m| s.settings.cam_dist = m);
     ui.end_row();
 }
@@ -839,46 +879,58 @@ fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
         ui.set_max_width((right - ui.cursor().left()).max(80.0));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(16.0, 2.0);
-            let part = |ui: &mut Ui, before: &str, bold: &str, after: &str| {
-                let job = rich(ui, &[(before, false), (bold, true), (after, false)]);
+            let part = |ui: &mut Ui, text: String| {
+                let job = rich(ui, &text);
                 ui.label(job);
             };
-            let count = |ui: &mut Ui, n: usize, one: &str, other: &str, more: &str| {
-                part(ui, "", &n.to_string(), &format!(" {}{more}", if n == 1 { one } else { other }));
+            // Its number is bold.
+            let count = |ui: &mut Ui, n: usize, text: String| {
+                let n = n.to_string();
+                part(ui, text.replacen(&n, &bold(&n), 1));
             };
+            let total = |m: f64| bold(&format_total(m, &units));
             if let Some(problem) = &facts.problem {
                 ui.label(egui::RichText::new(problem).color(t.warn));
             } else if is_loiter_track(s.pattern) {
                 match s.laps {
-                    ..0 => part(ui, "Laps ", "forever", ""),
+                    ..0 => part(ui, tr!("Laps {forever}", forever = bold(tr!("laps of a racetrack: without end" => "forever")))),
                     // 0 (no DO_JUMP) is once round, as 1.
-                    n => count(ui, n.max(1) as usize, "lap", "laps", ""),
+                    n => {
+                        let n = n.max(1) as usize;
+                        count(ui, n, tr!("{n} lap" | "{n} laps" % n));
+                    }
                 }
-                part(ui, "Lap length ", &format_total(facts.length, &units), "");
+                part(ui, tr!("Lap length {lengthText}", lengthText = total(facts.length)));
             } else {
-                let camera = if s.cam_dist > 0.0 { " + 2 camera commands" } else { "" };
-                count(ui, facts.waypoints, "waypoint", "waypoints", camera);
-                let (one, other) = match s.pattern {
-                    SurveyPattern::Sector => ("pass", "passes"),
-                    SurveyPattern::Loops => ("loop", "loops"),
-                    SurveyPattern::Square => ("leg", "legs"),
-                    SurveyPattern::Concentric | SurveyPattern::Spiral => ("ring", "rings"),
-                    _ => ("line", "lines"),
+                let n = facts.waypoints;
+                let text = if s.cam_dist > 0.0 {
+                    tr!("{n} waypoint + {cam} camera commands" | "{n} waypoints + {cam} camera commands" % n, cam = 2)
+                } else {
+                    tr!("{n} waypoint" | "{n} waypoints" % n)
                 };
-                count(ui, facts.passes, one, other, "");
-                part(ui, "Length ", &format_total(facts.length, &units), "");
+                count(ui, n, text);
+                let n = facts.passes;
+                let text = match s.pattern {
+                    SurveyPattern::Sector => tr!("{n} pass" | "{n} passes" % n),
+                    SurveyPattern::Loops => tr!("{n} loop" | "{n} loops" % n),
+                    SurveyPattern::Square => tr!("{n} leg" | "{n} legs" % n),
+                    SurveyPattern::Concentric | SurveyPattern::Spiral => tr!("{n} ring" | "{n} rings" % n),
+                    _ => tr!("{n} line" | "{n} lines" % n),
+                };
+                count(ui, n, text);
+                part(ui, tr!("Length {lengthText}", lengthText = total(facts.length)));
                 // A search at a set speed: how long it takes, and how far its center drifts meanwhile.
                 if is_search(s.pattern) && s.speed > 0.0 && facts.length > 0.0 {
                     let seconds = facts.length / s.speed;
-                    part(ui, "Time ", &duration(seconds), "");
+                    part(ui, tr!("how long a search takes" => "Time {time}", time = bold(&duration(seconds))));
                     if s.drift_speed > 0.0 {
                         let far = (s.drift_speed * seconds).min(facts.line_length.unwrap_or(f64::INFINITY));
-                        part(ui, "Drifts ", &format_total(far, &units), "");
+                        part(ui, tr!("Drifts {driftText}", driftText = total(far)));
                     }
                 }
             }
             if let Some((first, last)) = facts.rows {
-                part(ui, "In the mission: one row, items ", &format!("{first}–{last}"), "");
+                part(ui, tr!("In the mission: one row, items {items}", items = bold(&format!("{first}–{last}"))));
             }
         });
     });

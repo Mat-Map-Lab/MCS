@@ -113,7 +113,11 @@ impl GraphPanel {
                 ui.label(small(shown).color(t.text_muted));
                 // The ends first: what is pointed at gets the room left.
                 ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("All").on_hover_text(tr!("Show the whole log")).clicked() {
+                    if ui
+                        .button(tr!("button: show the whole log" => "All"))
+                        .on_hover_text(tr!("Show the whole log"))
+                        .clicked()
+                    {
                         g.show_all(r);
                     }
                     if ui.button(tr!("Zoom out")).on_hover_text(tr!("Show twice as much")).clicked() {
@@ -394,11 +398,16 @@ fn about_cursor(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
         }
     };
     if events > 0 {
-        let hint = "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph";
+        let hint = tr!("The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph");
         check(ui, g.mission(), tr!("Waypoints ({eventCount})", eventCount = events), hint);
     }
     if texts > 0 {
-        check(ui, g.messages(), "Messages".into(), "The vehicle's messages on this graph");
+        check(
+            ui,
+            g.messages(),
+            tr!("log graph: show the vehicle's messages" => "Messages").into(),
+            tr!("The vehicle's messages on this graph"),
+        );
         let menu = ui.menu_button(small("▾".into()), |ui| {
             let mut levels = g.levels().get();
             for l in Level::ALL {
@@ -406,7 +415,7 @@ fn about_cursor(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
             }
             g.levels().set(&levels);
         });
-        menu.response.on_hover_text("Which messages this graph shows");
+        menu.response.on_hover_text(tr!("Which messages this graph shows"));
     }
 }
 
@@ -486,8 +495,8 @@ fn fit_table(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
         for h in [
             tr!("table column: a log field" => "Field"),
             tr!("table column" => "Samples"),
-            "Min",
-            "Max",
+            tr!("table column: minimum" => "Min"),
+            tr!("table column: maximum" => "Max"),
             tr!("table column: average" => "Mean"),
             tr!("table column: fitted line's slope per second" => "Slope (/s)"),
             tr!("table column: fitted line's value at the selection's start" => "At start"),
@@ -811,13 +820,17 @@ impl Scene<'_> {
             match g.stats() {
                 None => rows.push(plain("…".into())),
                 Some(fits) => rows.extend(fits.iter().zip(&g.plotted).map(|(f, p)| {
-                    let parts = [("min ", f.min), (" · max ", f.max), (" · mean ", f.mean)];
+                    let parts = [
+                        (format!("{} ", tr!("lowest value" => "min")), f.min),
+                        (format!(" · {} ", tr!("highest value" => "max")), f.max),
+                        (format!(" · {} ", tr!("average" => "mean")), f.mean),
+                    ];
                     let parts = if f.count == 0 {
                         vec![(tr!("no samples").to_string(), false, t.text_muted)]
                     } else {
                         parts
                             .into_iter()
-                            .flat_map(|(n, v)| [(n.into(), false, t.text), (fmt_value(v), true, t.text)])
+                            .flat_map(|(n, v)| [(n, false, t.text), (fmt_value(v), true, t.text)])
                             .collect()
                     };
                     (Some(line_color(&t, p.color)), parts)

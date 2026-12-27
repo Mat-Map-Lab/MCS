@@ -6,6 +6,8 @@
 //!
 //! - The id (first) is saved in layouts: never rename it.
 //! - The group is the screen it belongs to: its column in the menu. It can be opened on any screen.
+//! - The title is what `--panel` finds and profiles name it by; `msg!` has it once more, to be read
+//!   in the user's language.
 //! - `Many`: any number, each with settings of its own: read and saved with
 //!   `settings::Key::at(&at.copy)`, and what it keeps while open in `copies::Copies`.
 //!   `One`: only for what there is one of (the simulator, the joystick), whose settings are that
@@ -13,14 +15,15 @@
 //! - `Rest`; `First` for what is better larger (maps, graphs), `Last` for what keeps its size (HUD).
 
 use egui::Color32;
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::{Edition, edition};
 use mcs_ui::theme::Theme;
 
 macro_rules! panels {
-    ($($id:ident, $title:literal, $group:ident, $copies:ident, $room:ident;)*) => {
+    ($($id:ident, $title:literal, $shown:expr, $group:ident, $copies:ident, $room:ident;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         pub enum Panel { $($id,)* }
 
@@ -29,7 +32,7 @@ macro_rules! panels {
         impl Panel {
             const fn entry(self) -> Entry {
                 match self {
-                    $(Self::$id => Entry { panel: self, title: $title, group: Group::$group, copies: Copies::$copies, room: Room::$room },)*
+                    $(Self::$id => Entry { panel: self, title: $title, shown: $shown, group: Group::$group, copies: Copies::$copies, room: Room::$room },)*
                 }
             }
         }
@@ -37,46 +40,47 @@ macro_rules! panels {
 }
 
 panels! {
-    // id, title, group, copies, room
-    Hud, "HUD", Flight, Many, Last;
-    Map, "Flight Map", Flight, Many, First;
-    Quick, "Quick", Flight, Many, Rest;
-    Actions, "Actions", Flight, Many, Rest;
-    Messages, "Messages", Flight, Many, Rest;
-    Status, "Status", Flight, Many, Rest;
-    DataGraph, "Data Graph", Flight, Many, Rest;
-    LinkStats, "Link Stats", Flight, Many, Rest;
-    Video, "Video", Flight, Many, Rest;
-    Imu, "Gyro / Accel", Flight, Many, Rest;
-    Prearm, "Pre-arm checks", Flight, Many, Rest;
-    Ekf, "EKF status", Flight, Many, Rest;
-    Vibe, "Vibration (m/s²)", Flight, Many, Rest;
-    PlanMap, "Mission Map", Mission, Many, First;
-    Waypoints, "Mission", Mission, Many, Rest;
-    MissionGraph, "Mission Graph", Mission, Many, First;
-    Elements, "Elements", Mission, Many, Rest;
-    UndoHistory, "Undo History", Mission, Many, Rest;
-    Plugin, "Plugin", Mission, Many, Rest;
-    LogMap, "Log Map", Review, Many, First;
-    LogGraph, "Log Graph", Review, Many, First;
-    LogParams, "Log Parameters", Review, Many, Rest;
-    LogMessages, "Log Messages", Review, Many, Rest;
-    LogPlayback, "Log Playback", Review, Many, Rest;
-    Parameters, "Parameters", Vehicle, Many, Rest;
-    ParamGroups, "Param Groups", Vehicle, Many, Rest;
-    PidTuning, "PID Tuning", Vehicle, Many, Rest;
-    PidGraph, "PID Graph", Vehicle, Many, Rest;
-    LogicControls, "Logic Controls", Settings, Many, Rest;
-    Joystick, "Joystick", Settings, One, Rest;
-    SimSetup, "Simulator", Simulate, One, Rest;
-    SimLog, "Simulator Log", Simulate, Many, Rest;
-    Inspector, "MAVLink Inspector", Debug, Many, Rest;
-    SystemLog, "System Log", Debug, Many, Rest;
+    // id, title, title as shown, group, copies, room
+    Hud, "HUD", msg!("panel name: head-up display" => "HUD"), Flight, Many, Last;
+    Map, "Flight Map", msg!("Flight Map"), Flight, Many, First;
+    Quick, "Quick", msg!("panel name: big readouts" => "Quick"), Flight, Many, Rest;
+    Actions, "Actions", msg!("panel name" => "Actions"), Flight, Many, Rest;
+    Messages, "Messages", msg!("panel name" => "Messages"), Flight, Many, Rest;
+    Status, "Status", msg!("panel name: every telemetry value" => "Status"), Flight, Many, Rest;
+    DataGraph, "Data Graph", msg!("Data Graph"), Flight, Many, Rest;
+    LinkStats, "Link Stats", msg!("Link Stats"), Flight, Many, Rest;
+    Video, "Video", msg!("panel name" => "Video"), Flight, Many, Rest;
+    Imu, "Gyro / Accel", msg!("Gyro / Accel"), Flight, Many, Rest;
+    Prearm, "Pre-arm checks", msg!("Pre-arm checks"), Flight, Many, Rest;
+    Ekf, "EKF status", msg!("EKF status"), Flight, Many, Rest;
+    Vibe, "Vibration (m/s²)", msg!("Vibration (m/s²)"), Flight, Many, Rest;
+    PlanMap, "Mission Map", msg!("Mission Map"), Mission, Many, First;
+    Waypoints, "Mission", msg!("panel name: the waypoint table" => "Mission"), Mission, Many, Rest;
+    MissionGraph, "Mission Graph", msg!("Mission Graph"), Mission, Many, First;
+    Elements, "Elements", msg!("Elements"), Mission, Many, Rest;
+    UndoHistory, "Undo History", msg!("Undo History"), Mission, Many, Rest;
+    Plugin, "Plugin", msg!("panel name" => "Plugin"), Mission, Many, Rest;
+    LogMap, "Log Map", msg!("Log Map"), Review, Many, First;
+    LogGraph, "Log Graph", msg!("Log Graph"), Review, Many, First;
+    LogParams, "Log Parameters", msg!("Log Parameters"), Review, Many, Rest;
+    LogMessages, "Log Messages", msg!("Log Messages"), Review, Many, Rest;
+    LogPlayback, "Log Playback", msg!("Log Playback"), Review, Many, Rest;
+    Parameters, "Parameters", msg!("Parameters"), Vehicle, Many, Rest;
+    ParamGroups, "Param Groups", msg!("Param Groups"), Vehicle, Many, Rest;
+    PidTuning, "PID Tuning", msg!("PID Tuning"), Vehicle, Many, Rest;
+    PidGraph, "PID Graph", msg!("PID Graph"), Vehicle, Many, Rest;
+    LogicControls, "Logic Controls", msg!("Logic Controls"), Settings, Many, Rest;
+    Joystick, "Joystick", msg!("Joystick"), Settings, One, Rest;
+    SimSetup, "Simulator", msg!("panel name" => "Simulator"), Simulate, One, Rest;
+    SimLog, "Simulator Log", msg!("Simulator Log"), Simulate, Many, Rest;
+    Inspector, "MAVLink Inspector", msg!("MAVLink Inspector"), Debug, Many, Rest;
+    SystemLog, "System Log", msg!("System Log"), Debug, Many, Rest;
 }
 
 struct Entry {
     panel: Panel,
     title: &'static str,
+    shown: Msg,
     group: Group,
     copies: Copies,
     room: Room,
@@ -129,12 +133,12 @@ impl Group {
     pub fn title(self) -> &'static str {
         match self {
             Self::Flight => tr!("screen name: column of the add-panel menu" => "Flight"),
-            Self::Mission => "Mission",
+            Self::Mission => tr!("screen name: column of the add-panel menu" => "Mission"),
             Self::Review => tr!("Review"),
             Self::Vehicle => tr!("Vehicle"),
             Self::Settings => tr!("Settings"),
             Self::Simulate => tr!("screen name: column of the add-panel menu" => "Simulate"),
-            Self::Debug => "Debug",
+            Self::Debug => tr!("screen name: column of the add-panel menu" => "Debug"),
         }
     }
 
@@ -183,8 +187,14 @@ impl Panel {
         TABLE.iter().find(|e| e.is_made() && plain(e.title) == plain(name)).map(|e| e.panel)
     }
 
+    /// In English in any language: to find it by. On screen: `shown`.
     pub fn title(self) -> &'static str {
         self.entry().title
+    }
+
+    /// The title in the user's language.
+    pub fn shown(self) -> &'static str {
+        self.entry().shown.tr()
     }
 
     /// Whether that MCS has it: not what needs a real vehicle's link, or this PC's devices and files.
@@ -246,6 +256,10 @@ mod tests {
     fn every_panel_is_in_the_menu_once() {
         let menu: Vec<Panel> = Group::columns().into_iter().flatten().flat_map(Group::panels).collect();
         assert_eq!(menu.len(), TABLE.iter().filter(|e| e.is_made()).count());
-        assert!(TABLE.iter().all(|e| e.panel.entry().title == e.title && menu.contains(&e.panel) == e.is_made()));
+        assert!(
+            TABLE
+                .iter()
+                .all(|e| e.shown.tr() == e.title && e.panel.entry().title == e.title && menu.contains(&e.panel) == e.is_made())
+        );
     }
 }

@@ -1,20 +1,22 @@
 //! The File menu's work, and the windows it asks in: opening and importing, unsaved changes, and
 //! which lists to read or write.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::path::{Path, PathBuf};
 
 use eframe::egui::{self, ComboBox, Grid, RichText, Ui, vec2};
 use mcs_mission::MissionKind;
 use mcs_mission::kml::Shape;
 
-use super::{Done, Message, MissionPanel, Target, by_kind, capital, count, name_of, open_dialog, start_asking};
+use super::{Done, Message, MissionPanel, Target, capital, count, english, name_of, open_dialog, start_asking};
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
 use crate::mission::files::{self, Contents, Save};
 use crate::plan::{KINDS, Parts, Plan, ShapeAs, Take};
 use crate::platform::{Ask, FileDialog};
 use crate::theme;
+use mcs_ui::bidi::unmarked;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum FileAct {
@@ -72,12 +74,16 @@ pub(super) enum Question {
     Move(Moving),
 }
 
-const TAKES: [(Take, &str); 3] = [(Take::Add, "Add"), (Take::Replace, "Replace"), (Take::Leave, "Leave out")];
-const SHAPES: [(ShapeAs, &str); 4] = [
-    (ShapeAs::Inclusion, "Inclusion zones"),
-    (ShapeAs::Exclusion, "Exclusion zones"),
-    (ShapeAs::Overlay, "Overlay"),
-    (ShapeAs::Leave, "Leave out"),
+const TAKES: [(Take, Msg); 3] = [
+    (Take::Add, msg!("import: put with what the mission has" => "Add")),
+    (Take::Replace, msg!("Replace")),
+    (Take::Leave, msg!("Leave out")),
+];
+const SHAPES: [(ShapeAs, Msg); 4] = [
+    (ShapeAs::Inclusion, msg!("Inclusion zones")),
+    (ShapeAs::Exclusion, msg!("Exclusion zones")),
+    (ShapeAs::Overlay, msg!("plan mode tab: map overlays" => "Overlay")),
+    (ShapeAs::Leave, msg!("Leave out")),
 ];
 
 impl MissionPanel {
@@ -97,8 +103,11 @@ impl MissionPanel {
         match what {
             FileAct::New => plan.start_new(),
             FileAct::Open => {
-                let dialog = FileDialog::new().set_title("Open mission").add_filter("MCS mission", &["mission"]).open();
-                self.pick(dialog, tr!("Open"), ctx, |p| {
+                let dialog = FileDialog::new()
+                    .set_title(unmarked(tr!("Open mission")))
+                    .add_filter(unmarked(tr!("MCS mission")), &["mission"])
+                    .open();
+                self.pick(dialog, "Open", ctx, |p| {
                     let r = files::read_mission(&p);
                     Done::Opened(p, r.map(Box::new))
                 });
@@ -107,10 +116,10 @@ impl MissionPanel {
                 let dialog = if what == FileAct::Import {
                     open_dialog()
                 } else {
-                    let d = FileDialog::new().set_title("Overlay from a file");
-                    d.add_filter(tr!("Google Earth (KML / KMZ)"), &["kml", "kmz"]).open()
+                    let d = FileDialog::new().set_title(unmarked(tr!("Overlay from a file")));
+                    d.add_filter(unmarked(tr!("Google Earth (KML / KMZ)")), &["kml", "kmz"]).open()
                 };
-                self.pick(dialog, tr!("Import"), ctx, |p| {
+                self.pick(dialog, "Import", ctx, |p| {
                     let r = files::read_parts(&p);
                     Done::Parts(p, r)
                 });
@@ -164,24 +173,34 @@ impl MissionPanel {
 
     pub(super) fn import(&mut self, i: Importing, plan: &mut Plan, c: &Commands) {
         let name = name_of(&i.path);
-        let (what, warnings) = match i.contents {
+        let (english, what, warnings) = match i.contents {
             Contents::Parts { file, warnings } => {
                 let n = files::counts(&file);
                 let parts = KINDS.into_iter().zip(n).zip(i.parts.lists).filter(|(_, t)| *t != Take::Leave);
-                let mut what: Vec<String> = parts.map(|((k, n), _)| format!("{} ({})", capital(k).to_lowercase(), count(k, n))).collect();
+                let one = |((k, n), _)| {
+                    let count = count(k, n);
+                    let shown = match k {
+                        MissionKind::Mission => tr!("commands ({count})", count),
+                        MissionKind::Fence => tr!("fence ({count})", count),
+                        MissionKind::Rally => tr!("rally points ({count})", count),
+                    };
+                    (format!("{} ({})", english::noun(k), english::count(k, n)), shown)
+                };
+                let (mut english, mut what): (Vec<String>, Vec<String>) = parts.map(one).unzip();
                 if i.parts.elements != Take::Leave {
-                    what.push("elements".into());
+                    english.push("elements".into());
+                    what.push(tr!("runways, ground stations and overlays, in a sentence" => "elements").into());
                 }
                 plan.import(*file, i.parts, &name);
-                (what.join(", "), warnings)
+                (english.join(", "), what.join(", "), warnings)
             }
             Contents::Shapes(shapes) => {
                 let stem = i.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let made = plan.import_shapes(shapes, i.shapes, &stem, &i.path.to_string_lossy());
-                (files::taken(&made), Vec::new())
+                (files::taken_in_english(&made), files::taken(&made), Vec::new())
             }
         };
-        c.inbox.say(6, tr!("Imported {path}: {what}", path = name, what));
+        c.inbox.say(6, format!("Imported {name}: {english}"));
         self.with_losses(c, tr!("Imported {path}: {what}", path = name, what), &warnings);
     }
 
@@ -194,7 +213,7 @@ impl MissionPanel {
         if target.sysid != Some(id) {
             self.queue.clear();
             self.messages
-                .push(Message::Problem("The vehicle changed: the rest was not read or written".into()));
+                .push(Message::Problem(tr!("The vehicle changed: the rest was not read or written").into()));
         } else if write {
             self.write(plan, c, id, k, false, ctx);
         } else {
@@ -229,25 +248,27 @@ fn green(ui: &mut Ui, text: &str, on: bool) -> bool {
 
 fn leave(ui: &mut Ui, plan: &Plan) -> Option<bool> {
     title(ui, tr!("Unsaved changes"));
-    let name = plan.path.as_deref().map_or("This mission".into(), name_of);
-    ui.label(format!("{name} has unsaved changes."));
+    ui.label(match plan.path.as_deref().map(name_of) {
+        Some(name) => tr!("{name} has unsaved changes.", name),
+        None => tr!("This mission has unsaved changes.").into(),
+    });
     buttons(ui, |ui| {
         let t = theme::of(ui.ctx());
-        ui.add(theme::colored("Discard changes", t.danger_dim, t.danger)).clicked()
+        ui.add(theme::colored(tr!("Discard changes"), t.danger_dim, t.danger)).clicked()
     })
 }
 
-fn choose<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, &str)]) {
-    let text = all.iter().find(|a| a.0 == *now).map_or("", |a| a.1);
+fn choose<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, Msg)]) {
+    let text = all.iter().find(|a| a.0 == *now).map_or("", |a| a.1.tr());
     ComboBox::from_id_salt(id).width(130.0).selected_text(text).show_ui(ui, |ui| {
         for (v, name) in all {
-            ui.selectable_value(now, *v, *name);
+            ui.selectable_value(now, *v, name.tr());
         }
     });
 }
 
 fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
-    title(ui, "Import into the mission");
+    title(ui, tr!("Import into the mission"));
     ui.weak(format!("{} · {}", name_of(&i.path), files::format_name(&i.path)));
     ui.add_space(4.0);
     let mut some = false;
@@ -258,21 +279,21 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
                 if n == 0 {
                     continue;
                 }
-                ui.label(by_kind(k, ["Commands", "Fence", tr!("Rally points")]));
-                ui.weak(format!("{} in the file · {have} in the mission", count(k, n)));
+                ui.label(capital(k));
+                ui.weak(tr!("{count} in the file · {have} in the mission", count = count(k, n), have));
                 let mut takes = TAKES;
                 if k == MissionKind::Mission {
-                    takes[0].1 = "Add at the end";
+                    takes[0].1 = msg!("Add at the end");
                 }
-                choose(ui, capital(k), take, &takes);
+                choose(ui, english::capital(k), take, &takes);
                 some |= *take != Take::Leave;
                 ui.end_row();
             }
             let n = files::elements(file);
             if n > 0 {
                 let have = plan.runways().len() + plan.gcs().points.len() + plan.overlays().len();
-                ui.label("Runways, ground\nstations, overlays");
-                ui.weak(format!("{n} in the file · {have} in the mission"));
+                ui.label(tr!("Runways, ground\nstations, overlays"));
+                ui.weak(tr!("{count} in the file · {have} in the mission", count = n, have));
                 choose(ui, "elements", &mut i.parts.elements, &TAKES);
                 some |= i.parts.elements != Take::Leave;
                 ui.end_row();
@@ -280,22 +301,27 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
         }
         Contents::Shapes(shapes) => {
             let kind = |s: &Shape| match s {
-                Shape::Polygon { .. } => "Polygons",
-                Shape::Line { .. } => tr!("survey pattern" => "Lines"),
-                Shape::Point { .. } => "Points",
+                Shape::Polygon { .. } => 0,
+                Shape::Line { .. } => 1,
+                Shape::Point { .. } => 2,
             };
-            for (name, how) in ["Polygons", tr!("survey pattern" => "Lines"), "Points"].into_iter().zip(&mut i.shapes) {
-                let names: Vec<&str> = shapes.iter().filter(|s| kind(s) == name).map(files::shape_name).collect();
-                if names.is_empty() {
+            for (of, how) in i.shapes.iter_mut().enumerate() {
+                let names: Vec<&str> = shapes.iter().filter(|s| kind(s) == of).map(files::shape_name).collect();
+                let n = names.len();
+                if n == 0 {
                     continue;
                 }
-                ui.label(format!("{} {}", names.len(), name.to_lowercase()));
+                ui.label(match of {
+                    0 => tr!("{n} polygon" | "{n} polygons" % n),
+                    1 => tr!("{n} line" | "{n} lines" % n),
+                    _ => tr!("{n} point" | "{n} points" % n),
+                });
                 let mut text = names.iter().filter(|n| !n.is_empty()).take(4).copied().collect::<Vec<_>>().join(", ");
                 if names.len() > 4 {
                     text += "…";
                 }
                 ui.add_sized(vec2(170.0, 18.0), egui::Label::new(RichText::new(text).weak()).truncate());
-                choose(ui, name, how, if name == "Polygons" { &SHAPES } else { &SHAPES[2..] });
+                choose(ui, &format!("shapes {of}"), how, if of == 0 { &SHAPES } else { &SHAPES[2..] });
                 some |= *how != ShapeAs::Leave;
                 ui.end_row();
             }
@@ -305,23 +331,23 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
 }
 
 fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) -> Option<bool> {
-    title(ui, if m.write { "Write to vehicle" } else { "Read from vehicle" });
+    title(ui, if m.write { tr!("Write to vehicle") } else { tr!("Read from vehicle") });
     ui.weak(if m.write {
-        "Replaces what is on the vehicle."
+        tr!("Replaces what is on the vehicle.")
     } else {
-        "Replaces these lists of the mission (Undo brings them back)."
+        tr!("Replaces these lists of the mission (Undo brings them back).")
     });
     ui.add_space(4.0);
     Grid::new("lists").num_columns(2).spacing(vec2(14.0, 8.0)).show(ui, |ui| {
         for (k, on) in KINDS.into_iter().zip(&mut m.lists) {
-            ui.checkbox(on, by_kind(k, ["Commands", "Fence", tr!("Rally points")]));
+            ui.checkbox(on, capital(k));
             let n = plan.doc(k).rows().len();
             ui.weak(match (n, m.write) {
-                (0, true) => "None in the mission: writing clears the vehicle's".into(),
-                (0, false) => "None in the mission".into(),
-                (_, true) if plan.doc(k).dirty => format!("{}, changed", count(k, n)),
+                (0, true) => tr!("None in the mission: writing clears the vehicle's").into(),
+                (0, false) => tr!("None in the mission").into(),
+                (_, true) if plan.doc(k).dirty => tr!("{count}, changed", count = count(k, n)),
                 (_, true) => count(k, n),
-                (_, false) => format!("Replaces the {} in the mission", count(k, n)),
+                (_, false) => tr!("Replaces the {count} in the mission", count = count(k, n)),
             });
             ui.end_row();
         }
@@ -333,7 +359,15 @@ fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) 
     }
     buttons(ui, |ui| {
         if !(m.write && target.armed) {
-            return green(ui, if m.write { tr!("button: write to the vehicle" => "Write") } else { "Read" }, can);
+            return green(
+                ui,
+                if m.write {
+                    tr!("button: write to the vehicle" => "Write")
+                } else {
+                    tr!("button: read from the vehicle" => "Read")
+                },
+                can,
+            );
         }
         let t = theme::of(ui.ctx());
         ui.add_enabled_ui(can, |ui| {
@@ -346,7 +380,7 @@ fn moving(ui: &mut Ui, plan: &Plan, target: Target, m: &mut Moving, busy: bool) 
                 border: t.accent,
                 size: vec2(118.0, ui.spacing().interact_size.y),
             };
-            ask.ui(ui, "Write the ticked lists to the vehicle")
+            ask.ui(ui, tr!("Write the ticked lists to the vehicle"))
         })
         .inner
     })

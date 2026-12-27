@@ -10,7 +10,8 @@ mod draw;
 #[cfg(test)]
 mod tests;
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
@@ -26,8 +27,10 @@ use super::constraints::LegAttr;
 use super::fallbacks::{field_fallback, loiter_time_radius_misleads, radius_ignored};
 use super::geo;
 use super::ground_check::{GroundCheckResult, GroundMark, Level};
+use super::overlay_ui::{bold, rich};
 use super::selection;
 use super::tangent::takes_tangent_entry;
+
 use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
 use crate::coords::{self, Format};
 use crate::plan::{self, ABSOLUTE, Element, Item, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_made, is_vertex, list_rows};
@@ -58,7 +61,23 @@ pub const RAW: Setting<bool> = Setting::new("plan.rawParams", || false);
 /// Columns dragged to a width, by name; the rest fit what is in them.
 const WIDTHS: Setting<BTreeMap<String, f32>> = Setting::new("plan.colWidths", BTreeMap::new);
 
-pub const FRAMES: [(u8, &str, &str); 3] = [(RELATIVE, "Rel", "Relative"), (ABSOLUTE, "Abs", "Absolute (AMSL)"), (TERRAIN, "Ter", "Terrain")];
+pub const FRAMES: [(u8, Msg, Msg); 3] = [
+    (
+        RELATIVE,
+        msg!("altitude frame: above home, abbreviated" => "Rel"),
+        msg!("altitude frame: above home" => "Relative"),
+    ),
+    (
+        ABSOLUTE,
+        msg!("altitude frame: above mean sea level, abbreviated" => "Abs"),
+        msg!("altitude frame: above mean sea level" => "Absolute (AMSL)"),
+    ),
+    (
+        TERRAIN,
+        msg!("altitude frame: above the ground, abbreviated" => "Ter"),
+        msg!("altitude frame: above the ground" => "Terrain"),
+    ),
+];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Col {
@@ -178,7 +197,7 @@ fn frame_name(f: u8) -> String {
     FRAMES
         .iter()
         .find(|x| x.0 == f)
-        .map_or_else(|| tr!("Frame {frameId}", frameId = f), |x| x.1.into())
+        .map_or_else(|| tr!("Frame {frameId}", frameId = f), |x| x.1.tr().into())
 }
 
 /// The wheel's step on altitudes (shown units): about 1 % of their range, as 1, 2 or 5 × a power
@@ -606,7 +625,7 @@ impl Cx<'_> {
             faint = false;
             say = off.text.to_string();
             if angle.is_none() {
-                say += " Set home to work out its slope.";
+                say = format!("{say} {}", tr!("Set home to work out its slope."));
             }
             steep = steep_leg(angle, limits);
         } else {
@@ -625,12 +644,28 @@ impl Cx<'_> {
                 _ if status == GroundStatus::Missing => tr!("{how}: no terrain data here, so its slope is unknown.", how),
                 None => tr!("{how}: looking up the terrain…", how),
                 Some(f) => {
-                    let goes = if f.angle >= 0.0 { "climbs" } else { "descends" };
-                    let mut say = format!("{how}: {goes} {:.1}° from the previous waypoint", f.angle.abs());
-                    if !straight {
-                        say += &format!("; steepest over {window}: {:.1}° up, {:.1}° down", f.climb, f.descent);
+                    let angle = format!("{:.1}", f.angle.abs());
+                    let (up, down) = (format!("{:.1}", f.climb), format!("{:.1}", f.descent));
+                    match (f.angle >= 0.0, straight) {
+                        (true, true) => tr!("{how}: climbs {angle}° from the previous waypoint. Can't be set or locked.", how, angle),
+                        (false, true) => tr!("{how}: descends {angle}° from the previous waypoint. Can't be set or locked.", how, angle),
+                        (true, false) => tr!(
+                            "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked.",
+                            how,
+                            angle,
+                            stretch = window,
+                            up,
+                            down
+                        ),
+                        (false, false) => tr!(
+                            "{how}: descends {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked.",
+                            how,
+                            angle,
+                            stretch = window,
+                            up,
+                            down
+                        ),
                     }
-                    say + ". Can't be set or locked."
                 }
             };
             steep = f.filter(|_| !faint).and_then(|f| steep_terrain_leg(&f, &window, limits));
@@ -686,7 +721,7 @@ impl Cx<'_> {
                 let (lat, lon, alt) = plan.home().map_or((0.0, 0.0, 0.0), |h| (h.x, h.y, h.z));
                 return match col {
                     Col::Idx => Body::Text("H".into()),
-                    Col::Command => Body::Text("HOME".into()),
+                    Col::Command => Body::Text(tr!("tag on home's row in the mission table" => "HOME").into()),
                     Col::Lat | Col::Lon | Col::Pos => self.position(col, lat, lon),
                     Col::Alt => Body::Number(self.alt(alt, ABSOLUTE)),
                     Col::Frame => Body::Text(tr!("altitude frame: above mean sea level, abbreviated" => "Abs").into()),
@@ -749,7 +784,7 @@ impl Cx<'_> {
                 }
                 if !map.choices.is_empty() {
                     let c = map.choices.iter().find(|c| c.value == v);
-                    return Body::Pick(c.map_or_else(|| format!("{} (unknown)", trimmed(v, 3)), |c| c.label.into()), false);
+                    return Body::Pick(c.map_or_else(|| tr!("{value} (unknown)", value = trimmed(v, 3)), |c| c.label.into()), false);
                 }
                 let mut n = Number::new(v, 3).wheel(1.0, is_scaled(f));
                 if let Some(b) = self.fallback(plan, i, f) {
@@ -874,7 +909,10 @@ impl Cx<'_> {
         }
         let name = &set_by(plan, i, l, &self.facts.legs)?.name;
         Some(if l == LockAttr::Aoc {
-            format!("Set by {name}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach.")
+            tr!(
+                "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach.",
+                runwayName = name
+            )
         } else {
             tr!(
                 "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.",
@@ -891,7 +929,13 @@ impl Cx<'_> {
             Col::Bearing => tr!("Bearing from the previous waypoint (° true)"),
             _ => tr!("Climb angle from the previous waypoint (negative = descending)"),
         };
-        let as_text = |lat, lon| format!("{}\nRight-click to enter or copy it in another format.", coords::in_all_formats(lat, lon, 7));
+        let as_text = |lat, lon| {
+            format!(
+                "{}\n{}",
+                coords::in_all_formats(lat, lon, 7),
+                tr!("Right-click to enter or copy it in another format.")
+            )
+        };
         let r = match line {
             Line::Home => {
                 return match col {
@@ -940,25 +984,25 @@ impl Cx<'_> {
                     ));
                 }
                 if !hidden.is_empty() {
-                    say.push(format!("Values not shown in the current columns:\n{}", hidden.join("\n")));
+                    say.push(format!("{}\n{}", tr!("Values not shown in the current columns:"), hidden.join("\n")));
                 }
                 say.join("\n")
             }
-            Col::EntryTangent if takes_tangent_entry(it.item.command, self.family) => ENTRY_TANGENT.into(),
+            Col::EntryTangent if takes_tangent_entry(it.item.command, self.family) => ENTRY_TANGENT.tr().into(),
             Col::Command if !survey => {
                 catalog::command(it.item.command).map_or(tr!("Command not in MCS's list; parameters shown raw").into(), |c| c.description.into())
             }
             Col::Lat | Col::Lon if !survey && has_location(it) => position.into(),
             Col::Pos if !survey && has_location(it) => as_text(it.item.x, it.item.y),
-            Col::Alt if survey => ground.unwrap_or_else(|| "Altitude of every survey waypoint".into()),
-            Col::Alt if has_alt(it) => ground.unwrap_or_else(|| "Altitude".into()),
+            Col::Alt if survey => ground.unwrap_or_else(|| tr!("Altitude of every survey waypoint").into()),
+            Col::Alt if has_alt(it) => ground.unwrap_or_else(|| tr!("Altitude").into()),
             Col::Alt => ground.unwrap_or_default(),
             Col::Frame if survey => [off.unwrap_or_default(), tr!("Altitude frame of every survey waypoint")]
                 .join(" ")
                 .trim()
                 .into(),
             Col::Frame if has_alt(it) => {
-                let stop = if self.stops(i) { SPLINE_STOP } else { "" };
+                let stop = if self.stops(i) { SPLINE_STOP.tr() } else { "" };
                 [off.unwrap_or_default(), stop].join(" ").trim().into()
             }
             Col::Field(f) if !survey => {
@@ -971,6 +1015,7 @@ impl Cx<'_> {
                 if let Some(g) = ground {
                     return format!("{g} ({})", def.hint);
                 }
+
                 match self.fallback(plan, i, f) {
                     Some(b) => tr!("{hint} (P{slot}). 0: shows {source}", hint = def.hint, slot = map.slot, source = b.source),
                     None if is_auto(f) || !map.choices.is_empty() => def.hint.into(),
@@ -1015,7 +1060,7 @@ impl Cx<'_> {
             Col::Idx => "#".into(),
             Col::Command if self.is_mission() => tr!("plan list: the mission (its commands)" => "Command").into(),
             Col::Command => tr!("Type").into(),
-            Col::Polygon => "Polygon".into(),
+            Col::Polygon => tr!("mission table column: fence polygon number" => "Polygon").into(),
             // "Radius (m)" → "Radius (ft)".
             Col::Field(f) => {
                 let label = FIELDS.iter().find(|d| d.id == f).map_or(f, |d| d.label);
@@ -1031,7 +1076,7 @@ impl Cx<'_> {
             Col::Leg => tr!("mission table column: a leg between two waypoints" => "Leg").into(),
             Col::Dist => tr!("mission table column: leg distance" => "Dist ({distUnit})", distUnit = u.label(Quantity::Dist)),
             Col::Bearing => tr!("mission table column: leg bearing" => "Bearing (°)").into(),
-            Col::Angle => "Angle (°)".into(),
+            Col::Angle => tr!("mission table column: leg climb angle" => "Angle (°)").into(),
             Col::Raw(_) => col.key().unwrap_or_default().into(),
             Col::Actions | Col::Gap => String::new(),
         }
@@ -1049,7 +1094,7 @@ impl Cx<'_> {
                 posLabel = self.units.format.short()
             ),
             Col::Runway => tr!("Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway").into(),
-            Col::EntryTangent => ENTRY_TANGENT.into(),
+            Col::EntryTangent => ENTRY_TANGENT.tr().into(),
             Col::Leg => tr!("The leg's two waypoints").into(),
             Col::Dist => tr!("Distance from the previous waypoint").into(),
             Col::Bearing => tr!("Bearing from the previous waypoint (° true)").into(),
@@ -1143,22 +1188,28 @@ impl Cx<'_> {
     }
 }
 
-const ENTRY_TANGENT: &str = "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it \
-                             going the loiter's way round, and moves it with the loiter, its radius and direction";
+const ENTRY_TANGENT: Msg = msg!(
+    "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the \
+     loiter's way round, and moves it with the loiter, its radius and direction"
+);
 
-const SPLINE_STOP: &str = "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that \
-                           change. To fly through, use Terrain on both sides, or Absolute / Relative on both.";
+const SPLINE_STOP: Msg = msg!(
+    "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly \
+     through, use Terrain on both sides, or Absolute / Relative on both."
+);
 
 fn ignored_radius(param: Option<f64>) -> String {
-    let (named, turn) = match param {
-        None => (String::new(), ""),
-        Some(r) if r < 0.0 => (format!(" ({r})"), " (counter-clockwise: it is negative)"),
-        Some(r) => (format!(" ({r})"), ""),
-    };
-    format!(
-        "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD{named}. Only the sign is used: negative = counter-clockwise, 0 or \
-         positive = WP_LOITER_RAD's direction{turn}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
-    )
+    match param {
+        None => tr!("ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.").into(),
+        Some(r) if r < 0.0 => tr!(
+            "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.",
+            loiterRad = r
+        ),
+        Some(r) => tr!(
+            "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.",
+            loiterRad = r
+        ),
+    }
 }
 
 fn raw(it: &Item, n: u8) -> f64 {
@@ -1663,41 +1714,31 @@ fn head_lines(name: &str) -> (String, String) {
 }
 
 fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
-    let parts: &[(&str, bool)] = match kind {
-        MissionKind::Mission => &[
-            ("Pick Waypoint in the map's tools and click the map, or use ", false),
-            ("Read", true),
-            (" / ", false),
-            ("File > Open mission", true),
-            (".", false),
-        ],
-        MissionKind::Fence => &[
-            (
-                "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use ",
-                false,
-            ),
-            ("Read", true),
-            (" / ", false),
-            ("File > Open mission", true),
-            (" / ", false),
-            ("File > Import", true),
-            (".", false),
-        ],
-        MissionKind::Rally => &[
-            ("No rally points. Pick Rally point in the map's tools and click the map, or use ", false),
-            ("Read", true),
-            (" / ", false),
-            ("File > Open mission", true),
-            (".", false),
-        ],
+    let read = bold(tr!("button: read from the vehicle" => "Read"));
+    let open = bold(tr!("File > Open mission"));
+    let import = bold(tr!("File > Import"));
+    let text = match (kind, edition() == Edition::Planner) {
+        (MissionKind::Mission, false) => tr!("Pick Waypoint in the map's tools and click the map, or use {read} / {open}.", read, open),
+        (MissionKind::Mission, true) => tr!("Pick Waypoint in the map's tools and click the map, or use {open}.", open),
+        (MissionKind::Fence, false) => tr!(
+            "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {read} / {open} / {import}.",
+            read,
+            open,
+            import
+        ),
+        (MissionKind::Fence, true) => tr!(
+            "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {open} / {import}.",
+            open,
+            import
+        ),
+        (MissionKind::Rally, false) => tr!(
+            "No rally points. Pick Rally point in the map's tools and click the map, or use {read} / {open}.",
+            read,
+            open
+        ),
+        (MissionKind::Rally, true) => tr!("No rally points. Pick Rally point in the map's tools and click the map, or use {open}.", open),
     };
-    let mut parts = parts.to_vec();
-    if edition() == Edition::Planner
-        && let Some(i) = parts.iter().position(|p| p.0 == "Read")
-    {
-        parts.drain(i..i + 2);
-    }
-    let mut job = super::overlay_ui::rich(ui, &parts);
+    let mut job = rich(ui, &text);
     job.wrap.max_width = width.max(80.0);
     let galley = ui.painter().layout_job(job);
     ui.painter().galley(at, galley, theme::of(ui.ctx()).text_muted);

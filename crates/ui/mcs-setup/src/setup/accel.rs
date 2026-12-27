@@ -2,7 +2,8 @@
 //! calibration the autopilot drives, with a picture of each position and a live check that the
 //! vehicle is in it; board level, the one-position calibration, gyros and barometer.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -30,7 +31,7 @@ const SILENT: Duration = Duration::from_millis(2500);
 
 fn label(p: AccelPosition) -> &'static str {
     match p {
-        AccelPosition::Level => "Level",
+        AccelPosition::Level => tr!("accelerometer calibration position" => "Level"),
         AccelPosition::Left => tr!("Left side"),
         AccelPosition::Right => tr!("Right side"),
         AccelPosition::NoseDown => tr!("Nose down"),
@@ -155,12 +156,12 @@ impl Accel {
         let step = live(cx).and_then(|v| v.accel_cal);
         let running = step.is_some_and(|s| !matches!(s, AccelCalStep::Success | AccelCalStep::Failed));
         let blocked = kit::blocked(cx);
-        kit::toolbar(ui, cx, "accelerometers", |ui| self.run.ui(ui));
+        kit::toolbar(ui, cx, tr!("accelerometers"), |ui| self.run.ui(ui));
         self.run.banner(ui, cx);
 
         let mut auto = AUTO.get();
         let beside = |ui: &mut Ui| {
-            let hint = "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s";
+            let hint = tr!("Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s");
             if ui
                 .checkbox(&mut auto, tr!("Continue by itself when in position and still"))
                 .on_hover_text(hint)
@@ -198,12 +199,13 @@ impl Accel {
                 let t = theme::of(ui.ctx());
                 for i in status::imus(&|n| cx.p.get(n)) {
                     let (text, color) = if i.calibrated {
-                        ("calibrated", t.accent)
+                        (tr!("calibrated"), t.accent)
                     } else {
                         (tr!("not calibrated"), t.warn)
                     };
                     let [x, y, z] = i.offsets;
-                    kit::chip(ui, &tr!("IMU {n}: {value}", n = i.n, value = text), Some(color)).on_hover_text(format!("Offsets {x:.3}, {y:.3}, {z:.3}"));
+                    kit::chip(ui, &tr!("IMU {n}: {value}", n = i.n, value = text), Some(color))
+                        .on_hover_text(tr!("Offsets {offsets}", offsets = format!("{x:.3}, {y:.3}, {z:.3}")));
                 }
             });
         });
@@ -234,10 +236,10 @@ impl Accel {
 
         kit::section(ui, tr!("Other sensors"), |ui| {
             for (text, command, label, hint, help) in OTHERS {
-                if button(ui, text, Look::Plain, why, hint) {
-                    self.start(cx, command, label);
+                if button(ui, text.tr(), Look::Plain, why, hint.tr()) {
+                    self.start(cx, command, label.tr());
                 }
-                kit::help(ui, help);
+                kit::help(ui, help.tr());
             }
         });
         if let Some(since) = self.since {
@@ -293,9 +295,9 @@ impl Accel {
             ui.set_width(ui.available_width());
             let Some(p) = current else {
                 let (text, color) = match step {
-                    AccelCalStep::Success => ("✓ Accelerometer calibration successful.", t.accent),
+                    AccelCalStep::Success => (tr!("✓ Accelerometer calibration successful."), t.accent),
                     AccelCalStep::Failed => (
-                        "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position).",
+                        tr!("✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."),
                         t.danger_text,
                     ),
                     _ => (tr!("Starting… waiting for the autopilot to ask for the first position."), t.text_muted),
@@ -334,7 +336,7 @@ impl Accel {
                         send = Some(p);
                     }
                     if AUTO.get() {
-                        ui.weak("Continues by itself once in position and still for 2 s.");
+                        ui.weak(tr!("Continues by itself once in position and still for 2 s."));
                     }
                 });
             });
@@ -359,27 +361,27 @@ impl Accel {
 }
 
 /// Button, command, what it is called, hint, explanation.
-const OTHERS: [(&str, SetupCommand, &str, &str, &str); 3] = [
+const OTHERS: [(Msg, SetupCommand, Msg, Msg, Msg); 3] = [
     (
-        "Simple Accel Cal",
+        msg!("Simple Accel Cal"),
         SetupCommand::AccelSimple,
-        "Simple accel calibration",
-        "One position only: for vehicles too large to turn over",
-        "For vehicles too large to turn over: the vehicle level, one position only (less accurate).",
+        msg!("Simple accel calibration"),
+        msg!("One position only: for vehicles too large to turn over"),
+        msg!("For vehicles too large to turn over: the vehicle level, one position only (less accurate)."),
     ),
     (
-        "Calibrate Gyros",
+        msg!("Calibrate Gyros"),
         SetupCommand::Gyro,
-        "Calibrate gyros",
-        "Measure the gyro offsets: keep the vehicle still",
-        "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL).",
+        msg!("Calibrate gyros"),
+        msg!("Measure the gyro offsets: keep the vehicle still"),
+        msg!("Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."),
     ),
     (
-        "Calibrate Baro",
+        msg!("Calibrate Baro"),
         SetupCommand::Baro,
-        "Calibrate barometer",
-        "Take the air pressure now as the ground's",
-        "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun.",
+        msg!("Calibrate barometer"),
+        msg!("Take the air pressure now as the ground's"),
+        msg!("Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."),
     ),
 ];
 

@@ -1,6 +1,7 @@
 //! Parameter names as a tree of prefixes (src/vehicle/paramTree.ts): a branch where at least two
 //! share a prefix ending in "_". Only the groups; the list beside it has the parameters.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 
 use mcs_pages::params::natural;
@@ -15,7 +16,11 @@ pub struct Node {
 
 impl Node {
     pub fn label(&self) -> &str {
-        if self.prefix.is_empty() { "All" } else { self.prefix.trim_end_matches('_') }
+        if self.prefix.is_empty() {
+            tr!("all parameters" => "All")
+        } else {
+            self.prefix.trim_end_matches('_')
+        }
     }
 }
 

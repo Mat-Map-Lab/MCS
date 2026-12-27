@@ -104,8 +104,8 @@ pub fn parse(po: &str) -> Vec<Entry> {
     let mut e = Entry::default();
     let mut field = "";
     for line in po.lines().map(str::trim).chain([""]) {
-        let (word, text) = match line.find('"') {
-            Some(at) if !line.starts_with('#') => (line[..at].trim(), unquote(&line[at..])),
+        let (word, text) = match line.split_once('"') {
+            Some((word, text)) if !line.starts_with('#') => (word.trim(), unquote(text)),
             _ => {
                 // Between two entries; a comment belongs to the next one.
                 if !e.texts.is_empty() {
@@ -134,9 +134,9 @@ pub fn parse(po: &str) -> Vec<Entry> {
     all
 }
 
+/// What is after the first quote of a line.
 fn unquote(quoted: &str) -> String {
-    let inner = quoted.trim_start_matches('"');
-    let inner = inner.strip_suffix('"').unwrap_or(inner);
+    let inner = quoted.strip_suffix('"').unwrap_or(quoted);
     let mut out = String::new();
     let mut chars = inner.chars();
     while let Some(c) = chars.next() {

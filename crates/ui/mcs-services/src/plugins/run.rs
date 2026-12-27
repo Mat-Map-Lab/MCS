@@ -180,7 +180,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     let m = info.manifest.as_ref().ok_or("no manifest")?;
     let exe = PathBuf::from(info.exe.as_ref().ok_or("its program is missing")?);
     let mcs = |line: &str| say(host, id, By::Mcs, line);
-    mcs("Preparing");
+    mcs(tr!("plugin run status" => "Preparing"));
 
     // Fresh: nothing left from the last run can be mistaken for this one's.
     let dir = host.runs_dir.join(id);
@@ -222,7 +222,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
 
     let args = m.expand_args(&builtin, &info.values);
     log::info!("plugin {id}: {} {}", exe.display(), args.join(" "));
-    mcs(&format!("Starting {}", m.name));
+    mcs(&tr!("Starting {name}", name = m.name));
     let spec = RunSpec {
         exe,
         args,
@@ -266,7 +266,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
                     Vec::from(errors).join("\n")
                 }
             });
-            Err(tr!("{what} failed: {error}", what = name, error = why))
+            Err(format!("{name} failed: {why}"))
         }
         Ended::TimedOut => Err(format!("{name} took over {} s and was stopped", m.timeout_s)),
         Ended::Canceled => Err("Canceled".into()),
@@ -306,7 +306,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
                 match srtm.lookup(f64::from(la) + 0.5, f64::from(lo) + 0.5, true) {
                     Terrain::Downloading if waited.elapsed() < TERRAIN_WAIT => {
                         if !said {
-                            say(&format!("Downloading terrain {name}"));
+                            say(&tr!("Downloading terrain {name}", name));
                             said = true;
                         }
                         std::thread::sleep(Duration::from_millis(500));

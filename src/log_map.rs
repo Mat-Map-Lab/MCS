@@ -5,7 +5,8 @@
 
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewPath};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use mcs_vehicle::modes::Firmware;
 
 use crate::camera::{Camera, lat_lon, world};
@@ -42,10 +43,10 @@ const MAX_TIP: usize = 6;
 const HIDDEN: Key<Vec<String>> = Key::new("omniMap.reviewHidden", Vec::new);
 const MISSION: &str = "mission";
 const MESSAGES: &str = "messages";
-const LEVELS: [(Level, &str, &str); 3] = [
-    (Level::Error, "errors", "Errors"),
-    (Level::Warn, "warnings", "Warnings"),
-    (Level::Info, "info", "Info"),
+const LEVELS: [(Level, &str, Msg); 3] = [
+    (Level::Error, "errors", msg!("Errors")),
+    (Level::Warn, "warnings", msg!("Warnings")),
+    (Level::Info, "info", msg!("message level" => "Info")),
 ];
 
 /// Whether a Log Map shows this layer. `hidden`: its own setting.
@@ -95,7 +96,7 @@ impl LogLayers {
         let hint = tr!(
             "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
         );
-        if self.open && tool(ui, icons::BOOKMARK, "Bookmark", self.marking, hint) {
+        if self.open && tool(ui, icons::BOOKMARK, tr!("map tool" => "Bookmark"), self.marking, hint) {
             self.marking = !self.marking;
         }
     }
@@ -122,30 +123,47 @@ impl LogLayers {
                     &l.id,
                     &l.label,
                     Some(l.color),
-                    &format!("{} points", crate::review::state::count(l.points as u64)),
+                    &tr!("{points} points", points = crate::review::state::count(l.points as u64)),
                 );
             }
         }
         section(ui, tr!("On this map"));
-        let hint = "The log's mission (as the vehicle stored it, or as last sent in a .tlog)";
-        let mission = own(ui, MISSION, "Mission", Some(Color32::from_rgb(0xff, 0xe1, 0x4d)), hint);
+        let hint = tr!("The log's mission (as the vehicle stored it, or as last sent in a .tlog)");
+        let mission = own(
+            ui,
+            MISSION,
+            tr!("map layer: mission path" => "Mission"),
+            Some(Color32::from_rgb(0xff, 0xe1, 0x4d)),
+            hint,
+        );
         ui.add_enabled_ui(mission, |ui| {
             own(ui, "waypoints", tr!("Waypoints"), None, tr!("Numbered markers at the mission's waypoints"));
-            let (label, how) = if self.reached {
-                (tr!("Waypoints reached"), "reached")
+            let (label, hint) = if self.reached {
+                (
+                    tr!("Waypoints reached"),
+                    tr!("A numbered flag where the vehicle was as it reached each mission item"),
+                )
             } else {
-                (tr!("Waypoints started"), "started")
+                (
+                    tr!("Waypoints started"),
+                    tr!("A numbered flag where the vehicle was as it started each mission item"),
+                )
             };
-            let hint = format!("A numbered flag where the vehicle was as it {how} each mission item");
-            own(ui, "events", label, Some(t.accent), &hint);
-            let hint = "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why.";
+            own(ui, "events", label, Some(t.accent), hint);
+            let hint = tr!("The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why.");
             own(ui, "groundCheck", tr!("Terrain warnings"), None, hint);
         });
-        let hint = "A dot where the vehicle was at each message; point at one to read it";
-        let messages = own(ui, MESSAGES, "Messages", None, hint);
+        let hint = tr!("A dot where the vehicle was at each message; point at one to read it");
+        let messages = own(ui, MESSAGES, tr!("map layer: log messages" => "Messages"), None, hint);
         ui.add_enabled_ui(messages, |ui| {
             for (level, id, label) in LEVELS {
-                own(ui, id, label, Some(level_color(&t, level)), "Whether the messages of this level have a dot");
+                own(
+                    ui,
+                    id,
+                    label.tr(),
+                    Some(level_color(&t, level)),
+                    tr!("Whether the messages of this level have a dot"),
+                );
             }
         });
         let hint = tr!("A numbered mark where the vehicle was at each of the log's bookmarks");
@@ -749,14 +767,18 @@ impl Layer<'_> {
         let name = item.map_or_else(|| tr!("WP {seq}", seq), |i| item_label(seq, &i.name));
         let events: Vec<_> = s.mission_events.iter().filter(|e| e.seq == seq).collect();
         let first = events.first()?;
-        let how = if first.reached { "reached" } else { "started" };
+
         let mut times = events.iter().take(8).map(|e| fmt_time(e.time, 1)).collect::<Vec<_>>().join(", ");
         if events.len() > 8 {
             times += ", …";
         }
-        let mut tip = format!("{name} (the mission as stored), {how} at {times}");
+        let mut tip = if first.reached {
+            tr!("{name} (the mission as stored), reached at {timeList}", name, timeList = times)
+        } else {
+            tr!("{name} (the mission as stored), started at {timeList}", name, timeList = times)
+        };
         if events.len() > 1 {
-            tip += "\nClick: each time in turn";
+            tip = format!("{tip}\n{}", tr!("Click: each time in turn"));
         }
         let kept = self.r.kept_moment().unwrap_or(f64::MIN);
         let next = events.iter().find(|e| e.time > kept).unwrap_or(first);

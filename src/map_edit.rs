@@ -952,7 +952,7 @@ impl MissionLayer {
             Hit::Station(_) => tr!("Antenna {height} above the ground", height = alt),
             _ => {
                 let frame = hit.row().and_then(|(k, r)| plan.doc(k).rows().get(r)).map_or(0, |r| r.item.frame);
-                let name = table::FRAMES.iter().find(|f| f.0 == frame).map(|f| f.2);
+                let name = table::FRAMES.iter().find(|f| f.0 == frame).map(|f| f.2.tr());
                 format!("{alt} ({})", name.map_or_else(|| tr!("Frame {frameId}", frameId = frame), Into::into))
             }
         }

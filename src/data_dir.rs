@@ -233,26 +233,29 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     }
     let dir = info.dir.display();
     if !info.exists {
-        let later = if custom { "." } else { " yet: it is created when map tiles are downloaded." };
-        out.push((false, format!("{dir} doesn't exist{later}")));
+        let text = if custom {
+            tr!("{dir} doesn't exist.", dir)
+        } else {
+            tr!("{dir} doesn't exist yet: it is created when map tiles are downloaded.", dir)
+        };
+        out.push((false, text));
         return out;
     }
     out.push(match &info.layers {
-        None => (false, r"No map tiles here (no gmapcache\TileDBv3\en folder).".into()),
+        None => (false, tr!("No map tiles here (no gmapcache\\TileDBv3\\en folder).").into()),
         Some(l) if l.is_empty() => (false, tr!("The map cache is empty.").into()),
         Some(l) => (
             true,
             tr!("Map tiles: {names}", names = l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", ")),
         ),
     });
-    let count = |n: usize| if n == 1 { "1 tile".into() } else { format!("{n} tiles") };
     out.push(match info.squares {
         None => (false, tr!("No terrain here (no srtm folder).").into()),
         Some(0) => (false, tr!("No terrain tiles (.hgt) in the srtm folder.").into()),
-        Some(n) => (true, format!("Terrain: {} (.hgt)", count(n))),
+        Some(n) => (true, tr!("Terrain: {n} tile (.hgt)" | "Terrain: {n} tiles (.hgt)" % n)),
     });
     if let Some(n) = info.terrarium.filter(|n| *n > 0) {
-        out.push((true, format!("Terrain Tiles (AWS): {}", count(n))));
+        out.push((true, tr!("Terrain Tiles (AWS): {n} tile" | "Terrain Tiles (AWS): {n} tiles" % n)));
     }
     // A common slip.
     let name = info.dir.file_name().unwrap_or_default().to_string_lossy().to_lowercase();

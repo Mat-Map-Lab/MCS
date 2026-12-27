@@ -75,6 +75,15 @@ pub fn remove(ui: &mut Ui, hint: &str) -> bool {
 }
 pub const REMOVE: f32 = 22.0;
 
+/// Stands for a control inside a sentence: `tr!("Wait {field} seconds", field = FIELD)`.
+pub const FIELD: &str = "\u{0}";
+
+/// What is before and after the control in such a sentence.
+pub fn around_field(text: &str) -> (&str, &str) {
+    let (before, after) = text.split_once(FIELD).unwrap_or((text, ""));
+    (before.trim(), after.trim())
+}
+
 /// A drop-down of one width, whatever is chosen.
 pub fn menu<R>(ui: &mut Ui, tag: impl egui::AsIdSalt, width: f32, shown: &str, add: impl FnOnce(&mut Ui) -> Option<R>) -> (Response, Option<R>) {
     room(ui, width);
@@ -158,15 +167,15 @@ fn actions(ui: &mut Ui, now: Option<ActionKind>, of_control: bool) -> Option<Act
         group(
             ui,
             match g {
-                ActionGroup::Show => tr!("Show"),
+                ActionGroup::Show => tr!("group of actions: show text" => "Show"),
                 ActionGroup::Sound => tr!("group of actions" => "Sound"),
-                ActionGroup::Vehicle if of_control => tr!("Vehicle"),
+                ActionGroup::Vehicle if of_control => tr!("group of actions" => "Vehicle"),
                 ActionGroup::Vehicle => tr!("Vehicle (sent once each time it becomes active)"),
                 ActionGroup::Mcs => "MCS",
             },
         );
         for a in catalog::actions().iter().filter(|a| a.group == g && !(of_control && a.while_active)) {
-            if ui.selectable_label(now == Some(a.kind), &a.label).clicked() {
+            if ui.selectable_label(now == Some(a.kind), a.label.as_str()).clicked() {
                 picked = Some(a.kind);
             }
         }
@@ -193,7 +202,7 @@ pub fn action_list(ui: &mut Ui, list: &mut Vec<Action>, around: &Around<'_>, rul
     if list.is_empty() {
         small(ui, empty);
     }
-    let (_, new) = menu(ui, "add an action", KIND, "+ Add an action…", |ui| actions(ui, None, rule.is_none()));
+    let (_, new) = menu(ui, "add an action", KIND, tr!("+ Add an action…"), |ui| actions(ui, None, rule.is_none()));
     list.extend(new.map(model::new_action));
 }
 
@@ -203,7 +212,7 @@ fn action(ui: &mut Ui, a: &mut Action, around: &Around<'_>, rule: Option<bool>) 
     let def = catalog::action(a.kind);
     let mut gone = false;
     row(ui, None, def.vehicle.then_some(t.warn), |ui| {
-        let (_, kind) = menu(ui, "kind", KIND, &def.label, |ui| actions(ui, Some(a.kind), rule.is_none()));
+        let (_, kind) = menu(ui, "kind", KIND, def.label.as_str(), |ui| actions(ui, Some(a.kind), rule.is_none()));
         if let Some(k) = kind.filter(|k| *k != a.kind) {
             *a = Action {
                 id: a.id.clone(),
@@ -255,7 +264,7 @@ fn ending(ui: &mut Ui, a: &mut Action, def: &ActionDef, rule: Option<bool>) -> b
         let text = RichText::new(note).size(12.0).color(if asks { t.text_muted } else { t.warn });
         ui.add(egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend)).on_hover_text(hint);
     }
-    remove(ui, "Remove this action")
+    remove(ui, tr!("Remove this action"))
 }
 
 const P: [&str; 7] = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
@@ -264,7 +273,7 @@ const P: [&str; 7] = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
 fn ready_made(ui: &mut Ui, a: &mut Action) {
     let known = common::known(a.number("command"), P.map(|p| a.number(p)));
     let shown = match known {
-        Some(k) => k.label,
+        Some(k) => k.label.tr(),
         None if a.number("command") == 0.0 => tr!("Common command…"),
         None => tr!("Custom command"),
     };
@@ -272,13 +281,13 @@ fn ready_made(ui: &mut Ui, a: &mut Action) {
         let mut picked = None;
         for c in &common::COMMON {
             let on = known.is_some_and(|k| std::ptr::eq(k, c));
-            if ui.selectable_label(on, c.label).on_hover_text(c.hint).clicked() {
+            if ui.selectable_label(on, c.label.tr()).on_hover_text(c.hint.tr()).clicked() {
                 picked = Some(c);
             }
         }
         picked
     });
-    r.on_hover_text(known.map_or(tr!("Pick a common command to fill in the number and parameters"), |k| k.hint));
+    r.on_hover_text(known.map_or(tr!("Pick a common command to fill in the number and parameters"), |k| k.hint.tr()));
     if let Some(c) = picked {
         a.params.insert("command".into(), Scalar::Number(c.command.into()));
         for (key, v) in P.into_iter().zip(c.params) {
@@ -287,8 +296,9 @@ fn ready_made(ui: &mut Ui, a: &mut Action) {
     }
 }
 
-fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
+fn param(ui: &mut Ui, a: &mut Action, p: &'static ParamDef, around: &Around<'_>) {
     let width = f32::from(p.width.unwrap_or(60));
+    let name = p.label.as_str();
     let now = a.params.get(&p.key).cloned();
     let mut set = |v: Scalar| drop(a.params.insert(p.key.clone(), v));
     let text = now.as_ref().map(Scalar::text).unwrap_or_default();
@@ -299,16 +309,16 @@ fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
             let edit = TextEdit::singleline(&mut text).desired_width(width);
             if ui
                 .add(edit.hint_text(p.placeholder.as_deref().unwrap_or_default()))
-                .on_hover_text(&p.label)
+                .on_hover_text(name)
                 .changed()
             {
                 set(Scalar::Text(text));
             }
         }
         ParamType::Number => {
-            let label = text_width(ui, &p.label, FontId::proportional(12.0));
+            let label = text_width(ui, name, FontId::proportional(12.0));
             room(ui, label + width + 14.0);
-            small(ui, &p.label);
+            small(ui, name);
             let mut n = now.map_or(0.0, |v| v.number());
             if number(ui, &p.key, width, &mut n) {
                 set(Scalar::Number(n));
@@ -317,7 +327,7 @@ fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
         ParamType::Bool => {
             let mut on = now == Some(Scalar::Bool(true));
             room(ui, 80.0);
-            if ui.checkbox(&mut on, &p.label).changed() {
+            if ui.checkbox(&mut on, name).changed() {
                 set(Scalar::Bool(on));
             }
         }
@@ -336,9 +346,9 @@ fn param(ui: &mut Ui, a: &mut Action, p: &ParamDef, around: &Around<'_>) {
             }
         }
         ParamType::Screen => {
-            let options = model::SCREENS.map(|(id, s)| (Some(s), id, s.title()));
+            let options = model::SCREENS.map(|(id, s)| (Some(s), id, s.shown()));
             let shown = model::screen_of(&text);
-            let (_, picked) = menu(ui, &p.key, 130.0, shown.map_or(text.as_str(), |s| s.title()), |ui| {
+            let (_, picked) = menu(ui, &p.key, 130.0, shown.map_or(text.as_str(), |s| s.shown()), |ui| {
                 let picked = options.iter().filter(|o| ui.selectable_label(o.0 == shown, o.2).clicked());
                 picked.last().map(|o| o.1)
             });
@@ -411,7 +421,7 @@ pub fn item(ui: &mut Ui, on: bool, name: &str, off: bool, mark: impl FnOnce(&mut
         mark(ui);
         if off {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                small(ui, tr!("a logic switch's state" => "off"));
+                small(ui, tr!("logic function turned off" => "off"));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     let name = RichText::new(named(name)).color(t.text_muted).strikethrough();
                     ui.add(egui::Label::new(name).truncate().selectable(false));

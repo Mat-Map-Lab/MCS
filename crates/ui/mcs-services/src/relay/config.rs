@@ -33,7 +33,7 @@ impl Kind {
             Self::UdpClient => tr!("UDP to an address"),
             Self::TcpServer => tr!("TCP server"),
             Self::Serial => tr!("Serial port"),
-            Self::Web => "Web browser",
+            Self::Web => tr!("Web browser"),
         }
     }
 }
@@ -116,7 +116,13 @@ pub fn parse_port(text: &str) -> Option<u16> {
 
 /// What the endpoint is, in a few words: "UDP server, port 14552".
 pub fn describe(tr: &RelayTransport) -> String {
-    let server = |kind: Kind, port: u16, local: bool| format!("{}, port {port}{}", kind.label(), if local { " (this PC only)" } else { "" });
+    let server = |kind: Kind, port: u16, local: bool| {
+        if local {
+            tr!("{kind}, port {port} (this PC only)", kind = kind.label(), port)
+        } else {
+            tr!("{kind}, port {port}", kind = kind.label(), port)
+        }
+    };
     match tr {
         RelayTransport::UdpServer { port, local_only } => server(Kind::UdpServer, *port, *local_only),
         RelayTransport::TcpServer { port, local_only } => server(Kind::TcpServer, *port, *local_only),
@@ -152,10 +158,10 @@ pub fn how_to_connect(tr: &RelayTransport) -> String {
                 port
             )
         }
-        RelayTransport::Web { port, local_only: true } => format!("In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."),
-        RelayTransport::Web { port, .. } => format!(
-            "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that \
-             it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+        RelayTransport::Web { port, local_only: true } => tr!("In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code.", port),
+        RelayTransport::Web { port, .. } => tr!(
+            "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code.",
+            port
         ),
         RelayTransport::Serial { .. } => tr!("Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.").into(),
     }

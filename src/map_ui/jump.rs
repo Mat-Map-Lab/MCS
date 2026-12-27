@@ -36,7 +36,7 @@ impl Jump {
             if *wrong {
                 ui.colored_label(theme::of(ui.ctx()).danger, tr!("Not a position MCS reads."));
             } else {
-                ui.weak("Decimal degrees, degrees-minutes-seconds, UTM or MGRS.");
+                ui.weak(tr!("Decimal degrees, degrees-minutes-seconds, UTM or MGRS."));
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {

@@ -79,7 +79,7 @@ impl Joystick {
             ui.label(&ask.action.question);
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                let yes = ui.add(theme::colored(&ask.action.label, t.danger_dim, t.danger)).clicked();
+                let yes = ui.add(theme::colored(&ask.action.label.shown, t.danger_dim, t.danger)).clicked();
                 (yes, ui.button(tr!("Cancel")).clicked())
             })
             .inner

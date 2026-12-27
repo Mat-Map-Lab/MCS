@@ -141,11 +141,11 @@ impl MapView {
                 return ui.min_rect().bottom();
             }
             if flight {
-                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
-                if tool(ui, icons::WAYPOINT, "Edit mission", false, hint) {
+                let hint = tr!("Edit mission: change the commands, geofence and rally points on this map (Done switches back)");
+                if tool(ui, icons::WAYPOINT, tr!("Edit mission"), false, hint) {
                     self.over.edit_plan = true;
                 }
-                if tool(ui, icons::CLEAR, tr!("Clear track"), false, super::CLEAR_TRACK) {
+                if tool(ui, icons::CLEAR, tr!("Clear track"), false, super::CLEAR_TRACK.tr()) {
                     w.clear_tracks();
                 }
             }
@@ -182,7 +182,7 @@ impl MapView {
         let seat = if flat { Seat::Orbit } else { self.seat(w) };
         // The other cameras are where the vehicle is.
         let free = seat == Seat::Orbit;
-        for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, tr!("Zoom out"), -1.0)] {
+        for (icon, name, by) in [(icons::PLUS, tr!("Zoom in"), 1.0), (icons::MINUS, tr!("Zoom out"), -1.0)] {
             if ui.add_enabled_ui(free, |ui| view(ui, icon, name, false, name)).inner {
                 match &self.three_d {
                     Some(t) => self.mover.zoom(&t.orbit, by),
@@ -197,7 +197,7 @@ impl MapView {
         }
         if let Some(t) = &self.three_d {
             ui.add_enabled_ui(free, |ui| {
-                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, "North up");
+                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, tr!("North up"));
                 icons::compass(ui.painter(), r.shrink(r.width() * 0.1), t.bearing() as f32, color);
                 if response.clicked() {
                     self.mover.nudge(&t.orbit, -t.orbit.bearing, 0.0);
@@ -211,32 +211,38 @@ impl MapView {
         ui.painter().rect_filled(r, 4.0, t.bg_panel.gamma_multiply(0.92));
         let center = egui::Align2::CENTER_CENTER;
         ui.painter().text(r.center(), center, format!("{zoom:.1}"), theme::bold(11.0), t.text);
-        response.on_hover_text("Zoom level");
+        response.on_hover_text(tr!("Zoom level"));
         ui.add_space(4.0);
 
-        if view(ui, icons::THREE_D, "3D", !flat, "3D terrain") {
+        if view(ui, icons::THREE_D, "3D", !flat, tr!("3D terrain")) {
             self.switch_three_d(flat, w, ui.ctx());
         }
         if !flat {
             self.cameras(w, ui, seat, plan);
         } else if flight {
             let hint = tr!("Follow: keep the selected vehicle centered (dragging the map stops it)");
-            if view(ui, icons::FOLLOW, "Follow", self.follow, hint) {
+            if view(ui, icons::FOLLOW, tr!("map button: follow the vehicle" => "Follow"), self.follow, hint) {
                 self.set_follow(!self.follow);
             }
-            if view(ui, icons::CENTER, "Center", false, tr!("Center on the selected vehicle")) {
+            if view(
+                ui,
+                icons::CENTER,
+                tr!("map button: center on the vehicle" => "Center"),
+                false,
+                tr!("Center on the selected vehicle"),
+            ) {
                 self.center_on_vehicle(w);
             }
         }
         // The Log Map's are the log's, whatever the plan has.
         let (none, hint) = match &self.log {
-            Some(l) => (l.extent.is_empty(), "Zoom to the log's tracks"),
+            Some(l) => (l.extent.is_empty(), tr!("Zoom to the log's tracks")),
             None => {
-                let hint = "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)";
+                let hint = tr!("Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)");
                 (
                     self.to_fit(plan, cx).is_empty(),
                     if flight {
-                        "Fit: zoom to the mission, geofence and rally points"
+                        tr!("Fit: zoom to the mission, geofence and rally points")
                     } else {
                         hint
                     },
@@ -265,7 +271,7 @@ impl MapView {
             }
         }
         let open = self.over.layers_open;
-        if view(ui, icons::LAYERS, tr!("Layers"), open, "Map type and what the map shows") {
+        if view(ui, icons::LAYERS, tr!("Layers"), open, tr!("Map type and what the map shows")) {
             self.over.layers_open = !open;
         }
         if self.over.layers_open {
@@ -287,7 +293,7 @@ impl MapView {
             let usual = ui.spacing().interact_size;
             ui.spacing_mut().interact_size = Vec2::splat(VIEW);
             let open = self.over.layers_open;
-            if view(ui, icons::LAYERS, tr!("Layers"), open, "Map type and what the map shows") {
+            if view(ui, icons::LAYERS, tr!("Layers"), open, tr!("Map type and what the map shows")) {
                 self.over.layers_open = !open;
             }
             if self.over.layers_open {
@@ -415,9 +421,16 @@ impl MapView {
         let Some(t) = &self.three_d else { return };
         let keys = &self.keys.three_d;
         section(ui, tr!("Terrain"));
-        layers::field(ui, "Ground", |ui| {
+        layers::field(ui, tr!("3D map: what covers the terrain" => "Ground"), |ui| {
             let mut map = !keys.elevation();
-            let name = |map: bool| if map { "Map" } else { tr!("Elevation colors") }.to_owned();
+            let name = |map: bool| {
+                if map {
+                    tr!("3D map: terrain covered by the base map" => "Map")
+                } else {
+                    tr!("Elevation colors")
+                }
+                .to_owned()
+            };
             let hint = tr!("What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)");
             if layers::choose(ui, "ground", &mut map, &[false, true], name, hint) {
                 keys.ground.set(&if map { "map" } else { "elevation" }.into());

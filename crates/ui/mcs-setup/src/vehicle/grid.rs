@@ -248,15 +248,18 @@ fn options(ui: &mut Ui, t: &Theme, params: &Params, name: &str, m: &ParamMeta, v
         });
     } else if !m.bitmask.is_empty() {
         let on: Vec<&str> = m.bitmask.iter().filter(|(b, _)| has_bit(value, *b)).map(|(_, l)| l.as_str()).collect();
-        let all = if on.is_empty() { "none".into() } else { on.join(", ") };
+        let all = if on.is_empty() { tr!("no bits set" => "none").into() } else { on.join(", ") };
         let mut job = LayoutJob::default();
         let format = |c| egui::TextFormat::simple(FontId::proportional(11.0), c);
         job.append(&all, 0.0, format(t.text));
-        job.append(" (edit below)", 0.0, format(t.text_muted));
+        job.append(&format!(" {}", tr!("(edit below)")), 0.0, format(t.text_muted));
         ui.add(egui::Label::new(job).truncate().selectable(false)).on_hover_text(all);
     } else if let Some((lo, hi)) = m.range {
-        let step = m.increment.map(|i| format!(", step {}", number(i, false))).unwrap_or_default();
-        let text = format!("{} … {}{step}", number(lo, false), number(hi, false));
+        let (min, max) = (number(lo, false), number(hi, false));
+        let text = match m.increment {
+            Some(i) => tr!("{min} … {max}, step {step}", min, max, step = number(i, false)),
+            None => format!("{min} … {max}"),
+        };
         ui.add(egui::Label::new(RichText::new(text).color(t.text_muted)).truncate().selectable(false));
     }
 }
@@ -317,7 +320,7 @@ fn menu(ui: &mut Ui, name: &str, favorite: bool) {
     ui.separator();
     let all = GROUPS.get();
     if all.is_empty() {
-        ui.weak("No groups (Param Groups → + New group)");
+        ui.weak(tr!("No groups (Param Groups → + New group)"));
     }
     for (i, g) in all.iter().enumerate() {
         let r = if g.params.iter().any(|n| n == name) {
@@ -430,7 +433,7 @@ fn about(ui: &mut Ui, params: &Params, p: &View, param: &Param) {
             facts.push(tr!("Reboot required").into());
         }
         if m.read_only {
-            facts.push("Read-only".into());
+            facts.push(tr!("Read-only").into());
         }
     }
     if !facts.is_empty() {

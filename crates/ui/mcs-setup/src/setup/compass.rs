@@ -116,7 +116,7 @@ impl Compass {
         let blocked = kit::blocked(cx);
         let busy = self.run.is_busy();
 
-        kit::toolbar(ui, cx, "compasses", |ui| self.run.ui(ui));
+        kit::toolbar(ui, cx, tr!("compasses"), |ui| self.run.ui(ui));
         self.run.banner(ui, cx);
 
         let enable = |ui: &mut Ui| {
@@ -162,7 +162,13 @@ impl Compass {
             ui.horizontal_wrapped(|ui| {
                 let mut autosave = AUTOSAVE.get();
                 let hint = tr!("Start calibrating every compass");
-                if button(ui, "Start", Look::Primary, blocked.or((running || busy).then_some(hint)), hint) {
+                if button(
+                    ui,
+                    tr!("button: start compass calibration" => "Start"),
+                    Look::Primary,
+                    blocked.or((running || busy).then_some(hint)),
+                    hint,
+                ) {
                     let command = SetupCommand::CompassStart {
                         autosave,
                         retry: true,
@@ -177,8 +183,14 @@ impl Compass {
                 } else {
                     Some(tr!("After a successful calibration that wasn't saved by itself"))
                 };
-                if button(ui, "Accept", Look::Primary, why, tr!("Save the result")) {
-                    self.start(cx, SetupCommand::CompassAccept, "Accept");
+                if button(
+                    ui,
+                    tr!("button: accept compass calibration result" => "Accept"),
+                    Look::Primary,
+                    why,
+                    tr!("Save the result"),
+                ) {
+                    self.start(cx, SetupCommand::CompassAccept, tr!("accept compass calibration result" => "Accept"));
                 }
                 if button(ui, tr!("Cancel"), Look::Plain, (!running || busy).then_some(""), "") {
                     self.start(cx, SetupCommand::CompassCancel, tr!("Cancel calibration"));
@@ -233,8 +245,11 @@ impl Compass {
                     self.start(cx, SetupCommand::CompassFromHeading { heading }, tr!("Large vehicle calibration"));
                 }
                 if let Some(v) = v {
-                    let fix = if fix { "" } else { " · no 3D fix" };
-                    ui.weak(format!("Compass heading now: {:.0}°{fix}", v.heading));
+                    let mut text = tr!("Compass heading now: {heading}°", heading = format!("{:.0}", v.heading));
+                    if !fix {
+                        text = format!("{text} · {}", tr!("no 3D fix"));
+                    }
+                    ui.weak(text);
                 }
             });
         });
@@ -260,7 +275,11 @@ fn table(ui: &mut Ui, cx: &Cx<'_>, slots: &[Slot], t: &Theme) {
         head(ui, "#", "");
         head(ui, tr!("compass table column: priority order" => "Order"), "");
         head(ui, tr!("Compass"), "");
-        head(ui, "Use", tr!("Use this compass for navigation"));
+        head(
+            ui,
+            tr!("compass table column: use for navigation" => "Use"),
+            tr!("Use this compass for navigation"),
+        );
         head(
             ui,
             tr!("compass table column: external compass" => "External"),
@@ -301,7 +320,7 @@ fn row(ui: &mut Ui, cx: &Cx<'_>, slots: &[Slot], i: usize, c: &Slot, t: &Theme) 
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr!("id {id}", id = c.dev_id)).size(11.0).color(t.text_muted));
             if c.detected == Some(false) {
-                ui.label(RichText::new("· not found at the last boot").size(11.0).color(t.warn));
+                ui.label(RichText::new(format!("· {}", tr!("not found at the last boot"))).size(11.0).color(t.warn));
             }
         });
     });
@@ -326,7 +345,7 @@ fn row(ui: &mut Ui, cx: &Cx<'_>, slots: &[Slot], i: usize, c: &Slot, t: &Theme) 
     if [x, y, z] == [0.0; 3] {
         ui.weak(tr!("not calibrated")).on_hover_text(tr!("Not calibrated"));
     } else if [x, y, z].iter().any(|v| v.abs() > LARGE_OFFSET) {
-        let hint = "Above 600 mG: metal, magnets or current-carrying wires near this compass?";
+        let hint = tr!("Above 600 mG: metal, magnets or current-carrying wires near this compass?");
         ui.colored_label(t.warn, text).on_hover_text(hint);
     } else {
         ui.label(text);
@@ -390,8 +409,11 @@ fn calibration(ui: &mut Ui, cx: &Cx<'_>, c: &MagCal, slot: Option<&Slot>, t: &Th
             ));
             let [x, y, z] = r.offsets;
             let large = r.offsets.iter().any(|o| f64::from(o.abs()) > LARGE_OFFSET);
-            ui.colored_label(if large { t.warn } else { t.text }, format!("Offsets {x:.0}, {y:.0}, {z:.0}"))
-                .on_hover_text(tr!("New offsets (milligauss)"));
+            ui.colored_label(
+                if large { t.warn } else { t.text },
+                tr!("Offsets {offsets}", offsets = format!("{x:.0}, {y:.0}, {z:.0}")),
+            )
+            .on_hover_text(tr!("New offsets (milligauss)"));
             if r.scale_factor > 0.0 {
                 ui.weak(tr!("Scale {scale}", scale = format!("{:.2}", r.scale_factor)));
             }

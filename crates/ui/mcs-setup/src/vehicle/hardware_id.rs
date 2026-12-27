@@ -159,7 +159,7 @@ fn bus_name(kind: u8) -> &'static str {
         5 => "MSP",
         6 => tr!("sensor bus type" => "Serial"),
         7 => "QSPI",
-        _ => "Unknown",
+        _ => tr!("sensor bus type" => "Unknown"),
     }
 }
 
@@ -188,14 +188,14 @@ fn chip(kind: Sensor, d: &Device) -> String {
         Sensor::Airspeed => AIRSPEED,
     };
     let known = table.iter().find(|c| c.0 == d.kind);
-    known.map_or_else(|| format!("type 0x{:02X}", d.kind), |c| c.1.into())
+    known.map_or_else(|| tr!("type {id}", id = format!("0x{:02X}", d.kind)), |c| c.1.into())
 }
 
 /// "IST8310 on I2C bus 1, address 0x0E", "DroneCAN node 125".
 #[allow(dead_code, reason = "for the Compass page")]
 pub fn describe(kind: Sensor, id: u32) -> String {
     if id == 0 {
-        return "none".into();
+        return tr!("no sensor" => "none").into();
     }
     let d = decode(id);
     let chip = chip(kind, &d);
@@ -204,7 +204,7 @@ pub fn describe(kind: Sensor, id: u32) -> String {
         SITL => tr!("SITL (simulated)").into(),
         DRONECAN if chip.is_empty() || chip == "DroneCAN" => tr!("DroneCAN node {node}", node = d.address),
         DRONECAN => tr!("DroneCAN node {node}, {chip}", node = d.address, chip),
-        I2C => format!("{bus}, address 0x{:02X}", d.address),
+        I2C => tr!("{sensor}, address {address}", sensor = bus, address = format!("0x{:02X}", d.address)),
         _ => bus,
     }
 }
@@ -230,7 +230,7 @@ fn row(kind: Sensor, n: usize, param: &str, id: u32) -> Row {
         Sensor::Compass => tr!("Compass"),
         Sensor::Accelerometer => tr!("Accelerometer"),
         Sensor::Gyro => tr!("Gyro"),
-        Sensor::Barometer => "Barometer",
+        Sensor::Barometer => tr!("Barometer"),
         Sensor::Airspeed => tr!("Airspeed"),
     };
     Row {
@@ -323,7 +323,7 @@ impl Body for HardwareId {
             return;
         }
         let rows = rows(&|n| cx.p.param(n).map(|p| p.value));
-        kit::bar(ui, cx, "sensors", Writes::Never, |ui| {
+        kit::bar(ui, cx, tr!("sensors"), Writes::Never, |ui| {
             let r = ui.add_enabled(!rows.is_empty(), egui::Button::new(tr!("Copy table")));
             let hint = tr!("Copy the table as tab-separated text, for a forum post or a spreadsheet");
             if r.on_hover_text(hint).clicked() {

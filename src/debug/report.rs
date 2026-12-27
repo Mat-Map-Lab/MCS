@@ -90,9 +90,9 @@ impl Report {
         let mut out = String::new();
         let mut section = |head: &str, body: &str| out.push_str(&format!("### {head}\n{body}\n\n"));
         let happened = self.happened.trim();
-        section(tr!("What happened"), if happened.is_empty() { "_(not described)_" } else { happened });
+        section("What happened", if happened.is_empty() { "_(not described)_" } else { happened });
         if !self.steps.trim().is_empty() {
-            section(tr!("Steps to reproduce"), self.steps.trim());
+            section("Steps to reproduce", self.steps.trim());
         }
         let vehicle = match (&now.vehicle, &now.link) {
             (_, None) => "not connected".into(),
@@ -108,7 +108,7 @@ impl Report {
             now.adapter,
         );
         section("System", &system);
-        section(tr!("Network"), &fenced(mcs_net::report().trim()));
+        section("Network", &fenced(mcs_net::report().trim()));
         if logs && self.with_log && !self.log.is_empty() {
             section(&format!("System log (last {} lines)", self.log.len()), &fenced(&self.log.join("\n")));
         }
@@ -205,9 +205,9 @@ impl Report {
         }
         ctx.open_url(OpenUrl::new_tab(url));
         if full {
-            "GitHub opens in your browser: check the report there and submit it."
+            tr!("GitHub opens in your browser: check the report there and submit it.")
         } else {
-            "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+            tr!("GitHub opens in your browser; the full report is on the clipboard: paste it in the description.")
         }
     }
 
@@ -229,14 +229,14 @@ impl Report {
             &mut self.happened,
             4,
         );
-        field(ui, tr!("Steps to reproduce"), "1. Connect to …\n2. Click …", &mut self.steps, 4);
+        field(ui, tr!("Steps to reproduce"), tr!("1. Connect to …\n2. Click …"), &mut self.steps, 4);
         ui.checkbox(&mut self.with_log, tr!("Last {REPORT_LINES} system log lines", REPORT_LINES = LINES));
         let none = self.crash.is_none();
         ui.add_enabled_ui(!none, |ui| {
             let text = if none {
-                "End of the last run's log, if it crashed (none)"
+                tr!("End of the last run's log, if it crashed (none)")
             } else {
-                "End of the last run's log, which crashed"
+                tr!("End of the last run's log, which crashed")
             };
             let mut on = self.with_crash && !none;
             if ui.checkbox(&mut on, text).changed() {
@@ -244,7 +244,9 @@ impl Report {
             }
         });
         ui.add_space(6.0);
-        let about = "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub.";
+        let about = tr!(
+            "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+        );
         ui.add(Label::new(muted(about)).wrap());
     }
 }

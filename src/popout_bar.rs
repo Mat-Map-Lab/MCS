@@ -58,7 +58,7 @@ impl Bar<'_> {
                 tr!("Kept on top of MCS: click to let it go behind"),
             )
         } else {
-            (flat("📌"), "Keep this window on top of MCS (the newest window kept on top is the top one)")
+            (flat("📌"), tr!("Keep this window on top of MCS (the newest window kept on top is the top one)"))
         };
         if ui.put(place(28.0).shrink2(vec2(2.0, 5.0)), pin).on_hover_text(hint).clicked() {
             acts.push(Act::Pin);

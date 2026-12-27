@@ -247,8 +247,11 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
             big(ui, b.current.map_or("– A".into(), |a| format!("{a:.1} A")));
             if let Some(used) = b.consumed {
                 let of = p.value(&format!("{pre}_CAPACITY")).filter(|c| *c > 0.0);
-                let of = of.map_or(String::new(), |c| format!(" of {}", number(c, false)));
-                ui.label(format!("{:.0} mAh used{of}", mah(used)));
+                let mah = format!("{:.0}", mah(used));
+                ui.label(match of {
+                    Some(c) => tr!("{mah} mAh used of {capacity}", mah, capacity = number(c, false)),
+                    None => tr!("{mah} mAh used", mah),
+                });
             }
             if let Some(left) = b.remaining {
                 ui.label(tr!("{remaining} % left", remaining = left));
@@ -269,7 +272,7 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
                 let list = ComboBox::from_id_salt("cells").selected_text(shown).width(96.0);
                 let r = list.show_ui(ui, |ui| {
                     let measured = b.cells.len();
-                    let none = if measured > 0 { format!("{measured}S (measured)") } else { guess };
+                    let none = if measured > 0 { tr!("{cells}S (measured)", cells = measured) } else { guess };
                     if ui.selectable_label(typed.is_none(), none).clicked() {
                         let mut all = CELLS.get();
                         all.remove(pre);

@@ -105,7 +105,7 @@ impl Docs {
                         Some(v) => tr!("{source}, not the vehicle's {version}", source, version = v),
                         None => tr!("{source} (vehicle version unknown)", source),
                     },
-                    format!("{why} Options and ranges may differ from the vehicle's."),
+                    format!("{why} {}", tr!("Options and ranges may differ from the vehicle's.")),
                     vehicle.is_some(),
                 )
             }
@@ -122,7 +122,7 @@ impl Docs {
         let date = if m.file_date.is_empty() {
             String::new()
         } else {
-            format!(" Downloaded {}.", m.file_date)
+            format!(" {}", tr!("Downloaded {fileDate}.", fileDate = m.file_date))
         };
         Fit {
             text,
@@ -191,7 +191,7 @@ impl Params {
                     s.docs_wanted = None;
                     s.view.docs = Some(Arc::new(Docs { firmware: fw, key, set }));
                 }
-                Err(e) => me.0.inbox.say(4, tr!("Parameter dictionary: {error}", error = e)),
+                Err(e) => me.0.inbox.say(4, format!("Parameter dictionary: {e}")),
             }
         });
     }

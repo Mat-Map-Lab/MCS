@@ -1,5 +1,6 @@
 //! Fly To Here (src/panels/map/FlyTo.tsx): send the vehicle to a point in Guided.
 
+use mcs_ui::i18n::Msg;
 use mcs_ui::tr;
 use std::time::Instant;
 
@@ -21,14 +22,14 @@ use crate::units;
 /// The altitude frame the window starts with, as the Waypoints panel's.
 const DEFAULT_FRAME: Key<u8> = Key::new("plan.defaultFrame", || RELATIVE);
 
-fn frame_name(frame: u8) -> &'static str {
-    FRAMES.iter().find(|f| f.0 == frame).map_or("?", |f| f.1)
+fn frame_name(frame: u8) -> Msg {
+    FRAMES.iter().find(|f| f.0 == frame).map_or(Msg::as_is("?"), |f| f.1)
 }
 
 /// Why the vehicle can't be sent somewhere now.
 pub fn blocked(v: Option<&VehicleState>) -> Option<&'static str> {
     match v {
-        _ if mcs_vehicle::page_link::only_watches() => Some(WATCHES),
+        _ if mcs_vehicle::page_link::only_watches() => Some(WATCHES.tr()),
         None => Some(tr!("No vehicle selected")),
         Some(v) if !v.connected => Some(tr!("The vehicle isn't connected")),
         Some(v) if matches!(v.firmware, Firmware::Px4 | Firmware::Unknown) => Some(tr!("Fly To Here works with ArduPilot vehicles only for now")),
@@ -43,7 +44,7 @@ pub fn fly_to(ctx: &egui::Context, c: &Commands, targets: &Targets, sysid: u8, (
         "Fly to {} at {} ({}), Guided",
         u.position(lat, lon, 6),
         u.format(Quantity::Alt, alt, 0),
-        frame_name(frame)
+        frame_name(frame).english()
     );
     let (transfer, targets, ctx) = (c.transfer.clone(), targets.clone(), ctx.clone());
     c.run_async(what, move |hub| async move {
@@ -160,19 +161,25 @@ impl AskAlt {
                     self.focused = r.has_focus();
                 }
                 egui::ComboBox::from_id_salt("fly frame")
-                    .selected_text(frame_name(self.frame))
+                    .selected_text(frame_name(self.frame).tr())
                     .show_ui(ui, |ui| {
                         for (id, name, _) in FRAMES {
-                            if ui.selectable_value(&mut self.frame, id, name).changed() && !self.typed {
+                            if ui.selectable_value(&mut self.frame, id, name.tr()).changed() && !self.typed {
                                 self.alt = whole(altitude(cx.vehicle, id));
                             }
                         }
                     });
             });
             let now = altitude(cx.vehicle, self.frame)
-                .map(|a| format!("Now: {} ({}). ", u.format(Quantity::Alt, a, 0), frame_name(self.frame)))
+                .map(|a| {
+                    tr!(
+                        "Now: {alt} ({frame}).",
+                        alt = u.format(Quantity::Alt, a, 0),
+                        frame = frame_name(self.frame).tr()
+                    ) + " "
+                })
                 .unwrap_or_default();
-            ui.weak(format!("{now}The vehicle switches to Guided, flies here and holds here."));
+            ui.weak(format!("{now}{}", tr!("The vehicle switches to Guided, flies here and holds here.")));
             if let Some(why) = why {
                 ui.colored_label(theme::of(ui.ctx()).warn, why);
             }

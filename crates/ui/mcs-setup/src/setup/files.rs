@@ -3,7 +3,8 @@
 //! CRC32, from the toolbar or a right-click menu. While the vehicle is armed a transfer asks
 //! first: it shares the radio link.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::cmp::Ordering as Order;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -26,16 +27,16 @@ use mcs_ui::theme;
 use mcs_ui::toast::{self, Severity};
 
 /// Shortcuts to the folders that matter on an ArduPilot vehicle.
-const PLACES: [(&str, &str); 7] = [
-    ("/", "/ (root)"),
-    ("/APM/LOGS", "/APM/LOGS: flight logs"),
-    ("/APM/scripts", "/APM/scripts: Lua scripts"),
-    ("/APM/terrain", "/APM/terrain: terrain data"),
-    ("@SYS", "@SYS: system reports"),
-    ("@PARAM", "@PARAM: packed parameters"),
-    ("@ROMFS", "@ROMFS: firmware files"),
+const PLACES: [(&str, Msg); 7] = [
+    ("/", msg!("/ (root)")),
+    ("/APM/LOGS", msg!("/APM/LOGS: flight logs")),
+    ("/APM/scripts", msg!("/APM/scripts: Lua scripts")),
+    ("/APM/terrain", msg!("/APM/terrain: terrain data")),
+    ("@SYS", msg!("@SYS: system reports")),
+    ("@PARAM", msg!("@PARAM: packed parameters")),
+    ("@ROMFS", msg!("@ROMFS: firmware files")),
 ];
-const CHANGED: &str = "The folder or vehicle shown changed: nothing was done";
+const CHANGED: Msg = msg!("The folder or vehicle shown changed: nothing was done");
 const ROW: f32 = 26.0;
 const TABLE: f32 = 900.0;
 const SIZE_COLUMN: f32 = 110.0;
@@ -132,17 +133,13 @@ fn is_dir(e: &FtpEntry) -> bool {
     e.kind == FtpEntryKind::Dir
 }
 
-fn plural(n: usize, one: &str, other: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { other })
-}
-
 /// "3 files, 2 folders"
 fn count_text(entries: &[FtpEntry]) -> String {
     let dirs = entries.iter().filter(|e| is_dir(e)).count();
     let files = entries.len() - dirs;
-    let (file_text, dir_text) = (plural(files, "file", "files"), plural(dirs, "folder", "folders"));
+    let (file_text, dir_text) = (tr!("{n} file" | "{n} files" % files), tr!("{n} folder" | "{n} folders" % dirs));
     match (files, dirs) {
-        (0, 0) => "nothing".into(),
+        (0, 0) => tr!("no files or folders" => "nothing").into(),
         (_, 0) => file_text,
         (0, _) => dir_text,
         _ => format!("{file_text}, {dir_text}"),
@@ -159,31 +156,46 @@ fn selected_text(sel: &[FtpEntry]) -> String {
 
 /// "Uploading params.parm (2 of 3)… 12 KB of 40 KB"
 fn transfer_text(t: &Transfer) -> String {
-    let what = match t.batch {
-        Some((_, 0)) => return tr!("Listing {path}…", path = t.path),
-        Some((i, n)) => format!("{} ({i} of {n})", base_name(&t.path)),
-        None => t.path.clone(),
-    };
-    let verb = if t.direction == Direction::Upload { "Uploading" } else { "Reading" };
-    let of = if t.total > 0 {
-        format!(" of {}", size(t.total as f64))
+    if let Some((_, 0)) = t.batch {
+        return tr!("Listing {path}…", path = t.path);
+    }
+    let name = if t.batch.is_some() { base_name(&t.path) } else { &t.path };
+    let done = size(t.done as f64);
+    let total = (t.total > 0).then(|| size(t.total as f64));
+    if t.direction == Direction::Upload {
+        match (t.batch, total) {
+            (Some((index, count)), Some(total)) => tr!("Uploading {name} ({index} of {count})… {done} of {total}", name, index, count, done, total),
+            (None, Some(total)) => tr!("Uploading {name}… {done} of {total}", name, done, total),
+            (Some((index, count)), None) => tr!("Uploading {name} ({index} of {count})… {done}", name, index, count, done),
+            (None, None) => tr!("Uploading {name}… {done}", name, done),
+        }
     } else {
-        String::new()
-    };
-    format!("{verb} {what}… {}{of}", size(t.done as f64))
+        match (t.batch, total) {
+            (Some((index, count)), Some(total)) => tr!("Reading {name} ({index} of {count})… {done} of {total}", name, index, count, done, total),
+            (None, Some(total)) => tr!("Reading {name}… {done} of {total}", name, done, total),
+            (Some((index, count)), None) => tr!("Reading {name} ({index} of {count})… {done}", name, index, count, done),
+            (None, None) => tr!("Reading {name}… {done}", name, done),
+        }
+    }
 }
 
 /// What a batch did.
 fn report(upload: bool, r: &Batch) -> (Severity, String) {
-    let verb = if upload { "Uploaded" } else { "Downloaded" };
-    let mut text = format!("{verb} {} ({})", plural(r.files, "file", "files"), size(r.bytes as f64));
+    let size = size(r.bytes as f64);
+    let mut text = if upload {
+        tr!("Uploaded {n} file ({size})" | "Uploaded {n} files ({size})" % r.files, size)
+    } else {
+        tr!("Downloaded {n} file ({size})" | "Downloaded {n} files ({size})" % r.files, size)
+    };
     if r.skipped > 0 {
-        text += &format!("; {} already there, kept", r.skipped);
+        text += "; ";
+        text += &tr!("{n} already there, kept" | "{n} already there, kept" % r.skipped);
     }
     if r.failed.is_empty() {
         return (Severity::Info, text);
     }
-    (Severity::Warn, format!("{text}; {} failed:\n{}", r.failed.len(), r.failed.join("\n")))
+    let failed = tr!("{n} failed:" | "{n} failed:" % r.failed.len());
+    (Severity::Warn, format!("{text}; {failed}\n{}", r.failed.join("\n")))
 }
 
 /// A transfer picked, on its way through the questions before it.
@@ -403,7 +415,7 @@ impl Files {
         }
         match self.picker.take() {
             Some(Ok(Some(step))) => self.proceed(ctx, cx, step),
-            Some(Err(e)) => toast::bad(ctx, format!("The file dialog didn't open: {e}")),
+            Some(Err(e)) => toast::bad(ctx, tr!("The file dialog didn't open: {error}", error = e)),
             Some(Ok(None)) | None => {}
         }
         self.ask(ctx, cx);
@@ -446,7 +458,7 @@ impl Files {
     fn proceed(&mut self, ctx: &Context, cx: &Cx, mut step: Step) {
         let uploads = matches!(step.want, Want::Upload(_));
         if self.changed(cx, &step.place) || (uploads && !self.still_here(cx, &step.place)) {
-            return toast::bad(ctx, format!("{}: {CHANGED}", step.what));
+            return toast::bad(ctx, format!("{}: {}", step.what, CHANGED.tr()));
         }
         let mut ask = |text: String, step: Step| {
             let since = Instant::now();
@@ -538,7 +550,7 @@ impl Files {
                     self.selected.clear();
                 }
                 if !failed.is_empty() {
-                    toast::bad(ctx, format!("Not deleted:\n{}", failed.join("\n")));
+                    toast::bad(ctx, format!("{}\n{}", tr!("Not deleted:"), failed.join("\n")));
                 }
             }
             Err(e) if e == "cancelled" => toast::info(ctx, tr!("{what}: cancelled", what = task.what)),
@@ -557,7 +569,7 @@ impl Files {
                 let what = match &want {
                     Want::Upload(s) => match s.as_slice() {
                         [one] => tr!("Upload {name}", name = file_name(one)),
-                        all => tr!("Upload {name}", name = plural(all.len(), "file", "files")),
+                        all => tr!("Upload {n} file" | "Upload {n} files" % all.len()),
                     },
                     _ => what,
                 };
@@ -586,7 +598,7 @@ impl Files {
             }
             _ => {
                 let what = tr!("Download {first}", first = count_text(&entries));
-                let title = format!("{what} into…");
+                let title = mcs_ui::bidi::unmarked(&tr!("{what} into…", what));
                 self.pick(ctx, what, move || {
                     let dest = mcs_platform::FileDialog::new().set_title(title).pick_folder()?;
                     Some(Want::Many { entries, dest })
@@ -612,9 +624,14 @@ impl Files {
         let listed = |e: &FtpEntry| self.entries.iter().any(|x| x.name == e.name && x.kind == e.kind);
         let place = self.here().filter(|p| self.still_here(cx, p) && entries.iter().all(listed));
         let Some(place) = place else {
-            return toast::bad(ctx, "Delete: The folder shown changed: nothing was deleted");
+            return toast::bad(
+                ctx,
+                format!("{}: {}", tr!("verb" => "Delete"), tr!("The folder shown changed: nothing was deleted")),
+            );
         };
-        self.run(ctx, cx, place, "Delete".into(), true, move |w| w.remove_many(&entries).map(Done::Deleted));
+        self.run(ctx, cx, place, tr!("verb" => "Delete").into(), true, move |w| {
+            w.remove_many(&entries).map(Done::Deleted)
+        });
     }
 
     fn crc(&mut self, ctx: &Context, cx: &Cx, name: String) {
@@ -648,7 +665,7 @@ impl Files {
             Editing::Rename { from, .. } => tr!("Rename {from}", from),
         };
         if !self.still_here(cx, &place) {
-            return toast::bad(ctx, format!("{what}: {CHANGED}"));
+            return toast::bad(ctx, format!("{what}: {}", CHANGED.tr()));
         }
         self.run(ctx, cx, place, what, true, move |w| {
             let to = w.place.file(&name);
@@ -670,7 +687,7 @@ impl Files {
             ctx,
             match entries.len() {
                 0 | 1 => tr!("Copied {text}", text),
-                n => format!("Copied {n} paths"),
+                n => tr!("Copied {n} path" | "Copied {n} paths" % n),
             },
         );
         ctx.copy_text(text);
@@ -681,7 +698,7 @@ impl Files {
             Act::Go(path) => self.open_folder(ctx, cx, path),
             Act::Refresh => self.refresh(ctx, cx),
             Act::Upload => {
-                let title = tr!("Upload into {folder}", folder = self.path);
+                let title = mcs_ui::bidi::unmarked(&tr!("Upload into {folder}", folder = self.path));
                 self.pick(ctx, tr!("Upload").into(), move || {
                     mcs_platform::FileDialog::new().set_title(title).pick_files().map(Want::Upload)
                 });
@@ -811,7 +828,7 @@ impl Files {
                 let places = egui::ComboBox::from_id_salt("ftp places").selected_text(tr!("Go to…")).width(80.0);
                 let places = places.show_ui(ui, |ui| {
                     for (path, label) in PLACES {
-                        if ui.selectable_label(false, label).clicked() {
+                        if ui.selectable_label(false, label.tr()).clicked() {
                             go = Some(path.into());
                         }
                     }
@@ -938,13 +955,13 @@ impl Files {
             }
         }
         if self.listing.busy() {
-            ui.weak("· reading…");
+            ui.weak(format!("· {}", tr!("reading…")));
         } else if let Some(e) = &self.error {
             ui.add(egui::Label::new(RichText::new(format!("· {e}")).color(t.danger_text)).truncate());
         } else {
             let mut text = format!("· {}", count_text(&self.entries));
             if !self.filter.is_empty() {
-                text += &format!(" · {} shown", self.rows.len());
+                text += &format!(" · {}", tr!("{shownCount} shown", shownCount = self.rows.len()));
             }
             if s.sel.len() > 1 {
                 text += &format!(" · {}", selected_text(&s.sel));
@@ -952,7 +969,7 @@ impl Files {
             ui.weak(text);
         }
         if let Some(task) = self.task.as_ref().filter(|_| self.work.busy()) {
-            ui.weak(format!("· {}: waiting for the vehicle…", task.what));
+            ui.weak(format!("· {}", tr!("{busy}: waiting for the vehicle…", busy = task.what)));
         }
         act
     }
@@ -1279,7 +1296,7 @@ impl Files {
         let download = match n {
             _ if s.sel.iter().any(is_dir) => tr!("Download with folder contents…").into(),
             1 => tr!("Download…").into(),
-            _ => format!("Download {n} files…"),
+            _ => tr!("Download {n} file…" | "Download {n} files…" % n),
         };
         item(ui, &download, !s.busy, "", Act::Download(s.sel.clone()));
         ui.separator();
@@ -1292,7 +1309,10 @@ impl Files {
         ui.separator();
         let (label, question) = match n {
             1 => (tr!("Delete").into(), tr!("Delete it? Click again").into()),
-            _ => (format!("Delete {n} items"), format!("Delete {n} items? Click again")),
+            _ => (
+                tr!("Delete {n} item" | "Delete {n} items" % n),
+                tr!("Delete {n} item? Click again" | "Delete {n} items? Click again" % n),
+            ),
         };
         ui.scope(|ui| {
             let w = &mut ui.visuals_mut().widgets;
@@ -1728,7 +1748,7 @@ mod tests {
             assert!(!p.files.busy());
             p.settle();
         }
-        assert!(p.said("nothing was deleted") && p.said(CHANGED));
+        assert!(p.said("nothing was deleted") && p.said(CHANGED.tr()));
         assert_eq!(std::fs::read(&dest).unwrap(), b"mine");
         assert_eq!(p.rig.fs.lock().unwrap().files.len(), 5);
 

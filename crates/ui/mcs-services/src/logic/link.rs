@@ -52,7 +52,7 @@ impl Outcome {
         let short = match (bad, answers) {
             (Some(b), _) => format!("✗ {}", b.detail),
             (None, [one]) => format!("✓ {}", one.detail),
-            _ => "✓ done".into(),
+            _ => format!("✓ {}", tr!("a logic button's actions all succeeded" => "done")),
         };
         Self {
             short,

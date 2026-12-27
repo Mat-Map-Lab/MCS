@@ -6,7 +6,8 @@
 //!
 //! Plain logic: the thread that runs it is in engine.rs.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -56,7 +57,7 @@ pub fn fixed_mode(item: &str) -> Option<&str> {
 }
 
 fn name_of(c: &LogicControl) -> &str {
-    if c.name.is_empty() { "(unnamed)" } else { &c.name }
+    if c.name.is_empty() { tr!("(unnamed)") } else { &c.name }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,16 +83,42 @@ pub enum Run {
     Toggle(String),
 }
 
+/// For Messages, which are in English, and the same on screen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Said {
+    pub english: String,
+    pub shown: String,
+}
+
+impl Said {
+    pub fn new(english: impl Into<String>, shown: impl Into<String>) -> Self {
+        Self {
+            english: english.into(),
+            shown: shown.into(),
+        }
+    }
+
+    fn name(name: &str) -> Self {
+        Self::new(name, name)
+    }
+}
+
+impl From<Msg> for Said {
+    fn from(m: Msg) -> Self {
+        Self::new(m.english(), m.tr())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {
-    pub label: String,
+    pub label: Said,
     pub question: String,
     pub how: How,
     pub allow_armed: bool,
     pub run: Run,
 }
 
-fn action(label: impl Into<String>, question: impl Into<String>, how: How, run: Run) -> Action {
+fn action(label: impl Into<Said>, question: impl Into<String>, how: How, run: Run) -> Action {
     Action {
         label: label.into(),
         question: question.into(),
@@ -112,7 +139,7 @@ pub struct Known<'a> {
 }
 
 /// What `item` does for this vehicle now, or why it can't.
-pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Action, String> {
+pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Action, Said> {
     // Asks as chosen for the button `id`.
     let styled = |id: &str, a: Action| {
         let s = (known.style)(id);
@@ -135,18 +162,19 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
             None => Some(mode),
         };
         let fw = v.firmware;
-        let name = name.ok_or_else(|| tr!("{firmware} has no such mode", firmware = format!("{:?}", fw)))?;
+        let firmware = format!("{fw:?}");
+        let name = name.ok_or_else(|| Said::new(format!("{firmware} has no such mode"), tr!("{firmware} has no such mode", firmware)))?;
         let m = modes::modes(fw).iter().find(|m| m.name.eq_ignore_ascii_case(name));
-        let m = m.ok_or_else(|| tr!("{firmware} has no {name} mode", firmware = format!("{:?}", fw), name))?;
+        let m = m.ok_or_else(|| Said::new(format!("{firmware} has no {name} mode"), tr!("{firmware} has no {name} mode", firmware, name)))?;
         return Ok(if m.name == "RTL" {
-            styled("rtl", action("RTL", "RTL?", How::Now, Run::Rtl))
+            styled("rtl", action(Said::name("RTL"), tr!("{name}?", name = "RTL"), How::Now, Run::Rtl))
         } else {
-            action(m.name, format!("{}?", m.name), How::Now, Run::Mode(m.number))
+            action(Said::name(m.name), tr!("{name}?", name = m.name), How::Now, Run::Mode(m.number))
         });
     }
     if let Some(id) = item.strip_prefix("control:") {
         let c = known.controls.iter().find(|c| c.id == id);
-        let c = c.ok_or(tr!("its button / switch was deleted (SETTINGS > Buttons & Switches)"))?;
+        let c = c.ok_or(msg!("its button / switch was deleted (SETTINGS > Buttons & Switches)"))?;
         // It asks only when what it is about to do sends something to the vehicle.
         let button = c.kind == ControlType::Button;
         let next = if button || !(known.switch_on)(id) { &c.actions } else { &c.off_actions };
@@ -160,54 +188,65 @@ pub fn action_for(item: &str, v: &VehicleState, known: &Known<'_>) -> Result<Act
         let run = if button { Run::Press(id.into()) } else { Run::Toggle(id.into()) };
         return Ok(Action {
             allow_armed: c.allow_armed,
-            ..action(name_of(c), format!("{}?", c.name), how, run)
+            ..action(Said::name(name_of(c)), tr!("{name}?", name = c.name), how, run)
         });
     }
     match item {
-        "arm" if v.armed => Ok(styled("disarm", action("Disarm", "Disarm?", How::Now, Run::Arm(false)))),
-        "arm" => Ok(styled("arm", action("Arm", "Arm?", How::Now, Run::Arm(true)))),
+        "arm" if v.armed => Ok(styled(
+            "disarm",
+            action(msg!("button: disarm the vehicle" => "Disarm"), tr!("Disarm?"), How::Now, Run::Arm(false)),
+        )),
+        "arm" => Ok(styled(
+            "arm",
+            action(msg!("button: arm the vehicle" => "Arm"), tr!("Arm?"), How::Now, Run::Arm(true)),
+        )),
         "safety" => match v.outputs_active {
-            None => Err(tr!("the vehicle doesn't report a safety switch").into()),
+            None => Err(msg!("the vehicle doesn't report a safety switch").into()),
             Some(true) => Ok(styled(
                 "servosSafe",
-                action(tr!("Safe the servos"), tr!("Safe the servos?"), How::Now, Run::Servos(false)),
+                action(msg!("Safe the servos"), tr!("Safe the servos?"), How::Now, Run::Servos(false)),
             )),
             Some(false) => Ok(styled(
                 "servosLive",
-                action(tr!("Make servos live"), tr!("Make servos live?"), How::Now, Run::Servos(true)),
+                action(msg!("Make servos live"), tr!("Make servos live?"), How::Now, Run::Servos(true)),
             )),
         },
         "reboot" => Ok(styled(
             "rebootVehicle",
-            action(tr!("Reboot Vehicle"), tr!("Reboot now?"), How::Now, Run::Reboot),
+            action(msg!("Reboot Vehicle"), tr!("Reboot now?"), How::Now, Run::Reboot),
         )),
         "wpPrev" | "wpNext" | "restartMission" => {
             let a = waypoint(item, v, known.mission_command)?;
             Ok(if item == "restartMission" { styled(item, a) } else { a })
         }
-        _ => Err(tr!("a joystick button can't press that button").into()),
+        _ => Err(msg!("a joystick button can't press that button").into()),
     }
 }
 
-fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) -> Result<Action, String> {
+fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) -> Result<Action, Said> {
     // ArduPilot's item 0 is home.
     let first = u16::from(v.firmware != Firmware::Px4);
     if command(first).is_none() {
-        return Err(tr!("no mission read from the vehicle").into());
+        return Err(msg!("no mission read from the vehicle").into());
     }
     let current = Some(v.current_wp).filter(|w| *w >= first && command(*w).is_some());
     let (to, end) = match item {
-        "restartMission" => (Some(first), ""),
-        "wpNext" => (current.map_or(Some(first), |w| w.checked_add(1)), tr!("already at the last item")),
-        _ => (current.and_then(|w| w.checked_sub(1)).filter(|w| *w >= first), tr!("already at the first item")),
+        "restartMission" => (Some(first), msg!("no mission read from the vehicle")),
+        "wpNext" => (current.map_or(Some(first), |w| w.checked_add(1)), msg!("already at the last item")),
+        _ => (
+            current.and_then(|w| w.checked_sub(1)).filter(|w| *w >= first),
+            msg!("already at the first item"),
+        ),
     };
     let (to, id) = to.and_then(|w| Some((w, command(w)?))).ok_or(end)?;
     let name = mission_commands::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into());
-    let what = tr!("Set current to {n} - {command}", n = to - first + 1, command = name);
+    let n = to - first + 1;
     Ok(if item == "restartMission" {
-        action(tr!("Restart Mission"), tr!("Restart from 1?"), How::Now, Run::SetCurrent(to))
+        action(msg!("Restart Mission"), tr!("Restart from 1?"), How::Now, Run::SetCurrent(to))
     } else {
-        action(what.clone(), what + "?", How::Now, Run::SetCurrent(to))
+        let what = Said::new(format!("Set current to {n} - {name}"), tr!("Set current to {n} - {command}", n, command = name));
+        let question = tr!("Set current to {n} - {command}?", n, command = name);
+        action(what, question, How::Now, Run::SetCurrent(to))
     })
 }
 
@@ -220,7 +259,7 @@ pub enum Step {
     Nothing,
     Run(Action),
     Tell(String),
-    Refuse(String),
+    Refuse(Said),
     Ask(Action),
 }
 
@@ -236,10 +275,16 @@ pub struct Presses {
     holding: HashMap<Key, Hold>,
 }
 
-pub fn disarmed_only(label: &str) -> String {
-    tr!(
-        "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)",
-        label
+pub fn disarmed_only(label: &Said) -> Said {
+    Said::new(
+        format!(
+            "{}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)",
+            label.english
+        ),
+        tr!(
+            "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)",
+            label = label.shown
+        ),
     )
 }
 
@@ -412,8 +457,8 @@ mod tests {
         let act = on(&c).unwrap();
         assert_eq!((act.how, act.run.clone()), (How::Hold(HOLD), Run::Toggle("x".into())));
         let refused = Presses::default().press(a(), "A", "control:x", act, true, Instant::now());
-        assert!(matches!(refused, Step::Refuse(t) if t.contains("only while the vehicle is disarmed")));
-        assert!(action_for("control:y", &plane(), &NOTHING).unwrap_err().contains("deleted"));
+        assert!(matches!(refused, Step::Refuse(t) if t.english.contains("only while the vehicle is disarmed")));
+        assert!(action_for("control:y", &plane(), &NOTHING).unwrap_err().english.contains("deleted"));
     }
 
     #[test]
@@ -426,7 +471,7 @@ mod tests {
             };
             let mut v = plane();
             v.current_wp = wp;
-            action_for(item, &v, &known).map(|a| a.run)
+            action_for(item, &v, &known).map(|a| a.run).map_err(|e| e.english)
         };
         assert_eq!(at("wpNext", 0), Ok(Run::SetCurrent(1)));
         assert_eq!(at("wpNext", 1), Ok(Run::SetCurrent(2)));
@@ -434,6 +479,6 @@ mod tests {
         assert_eq!(at("wpPrev", 1), Err("already at the first item".into()));
         assert_eq!(at("wpNext", 3), Err("already at the last item".into()));
         assert_eq!(at("restartMission", 3), Ok(Run::SetCurrent(1)));
-        assert!(action_for("wpNext", &plane(), &NOTHING).unwrap_err().contains("no mission"));
+        assert!(action_for("wpNext", &plane(), &NOTHING).unwrap_err().english.contains("no mission"));
     }
 }

@@ -54,7 +54,7 @@ impl PidGraph {
     pub fn panel(&mut self, ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
         if p.firmware() == Some(Firmware::Px4) {
-            ui.weak("The PID graph is for ArduPilot vehicles.");
+            ui.weak(tr!("The PID graph is for ArduPilot vehicles."));
             return;
         }
         let loops = pid_loops::of(p);
@@ -160,7 +160,7 @@ impl PidGraph {
     /// The moment pointed at, else why there are no lines.
     fn note(&self, hub: &Arc<Hub>, p: &View, l: &Loop) -> String {
         if let Some(at) = self.view.cursor {
-            return format!("Values at −{:.1} s", (1.0 - at) * self.view.seconds);
+            return tr!("Values at −{seconds} s", seconds = format!("{:.1}", (1.0 - at) * self.view.seconds));
         }
         let none = l.sources().iter().take(2).all(|id| self.feed.get(id).is_none());
         if !hub.is_connected() {
@@ -243,8 +243,8 @@ fn contents(ui: &mut Ui, params: &Params, p: &View, s: &Section, all: &[Section]
             grid.show(ui, |ui| {
                 ui.label("");
                 for c in g.columns.iter().filter(|c| shown(c)) {
-                    let title = RichText::new(c.name).font(theme::semibold(12.0)).color(t.text_muted);
-                    ui.vertical_centered(|ui| ui.label(title).on_hover_text(c.about));
+                    let title = RichText::new(c.title()).font(theme::semibold(12.0)).color(t.text_muted);
+                    ui.vertical_centered(|ui| ui.label(title).on_hover_text(c.about.tr()));
                 }
                 ui.end_row();
                 for (i, (title, cells)) in g.rows.iter().enumerate() {
@@ -348,11 +348,8 @@ impl TuningPage {
         let open = GRAPH_OPEN.get();
         let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         ui.painter().rect_filled(rect, 0.0, if r.hovered() { t.hover() } else { t.bg_panel });
-        let text = format!(
-            "{} Live response{}",
-            if open { "▾" } else { "▸" },
-            graphed(loops, "").map_or(String::new(), |l| format!(": {}", l.label))
-        );
+        let text = graphed(loops, "").map_or_else(|| tr!("Live response").to_string(), |l| tr!("Live response: {loop_name}", loop_name = l.label));
+        let text = format!("{} {text}", if open { "▾" } else { "▸" });
         let at = rect.left_center() + vec2(12.0, 0.0);
         ui.painter().text(at, egui::Align2::LEFT_CENTER, text, theme::semibold(t.font_size), t.text);
         if r.on_hover_text(if open { tr!("Hide the live graph") } else { tr!("Show the live graph") })
@@ -427,7 +424,7 @@ impl TuningPage {
 fn on_graph(ui: &mut Ui, yes: bool) {
     if yes {
         let color = theme::of(ui.ctx()).accent;
-        ui.label(RichText::new("● on the graph").size(11.0).color(color));
+        ui.label(RichText::new(tr!("● on the graph")).size(11.0).color(color));
     }
 }
 
@@ -443,7 +440,7 @@ impl Body for TuningPage {
         let all = sections(cx.p);
         let saved = COLLAPSED.get();
         let mut folded = saved.clone();
-        kit::bar(ui, cx, "tuning", kit::Writes::AtOnce, |ui| {
+        kit::bar(ui, cx, tr!("tuning"), kit::Writes::AtOnce, |ui| {
             toggles(ui, &all);
             if all.is_empty() {
                 return;
@@ -497,7 +494,7 @@ impl Body for TuningPage {
 pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
     ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
     if p.firmware() == Some(Firmware::Px4) {
-        ui.weak("Tuning is for ArduPilot vehicles.");
+        ui.weak(tr!("Tuning is for ArduPilot vehicles."));
         return;
     }
     let (all, loops, key) = (sections(p), pid_loops::of(p), SECTION.at(copy));
@@ -526,7 +523,7 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         let waits = p.reboot_needed();
         if !waits.is_empty() {
             kit::banner(ui, |ui| {
-                ui.label(format!("Reboot needed: {} (VEHICLE > Tuning).", waits.join(", ")));
+                ui.label(tr!("Reboot needed: {names} (VEHICLE > Tuning).", names = waits.join(", ")));
             });
         }
         let Some(s) = now else {

@@ -4,7 +4,8 @@
 
 use egui::{self, RichText, Stroke, TextEdit, Ui, vec2};
 use mcs_logic::model::{Action, ControlType, LogicControl, PressConfirm};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::button;
 use super::functions::sign;
@@ -18,19 +19,19 @@ use mcs_ui::theme;
 const SELECTED: Key<Option<String>> = Key::new("controls.selected", || None);
 
 /// The colors MCS's own buttons have (src/shell/buttonColor.ts).
-const COLORS: [(&str, &str); 12] = [
-    ("#5d8a26", "Green (Execute, Disarm)"),
-    ("#1d6b30", "Dark green (Servos Active)"),
-    ("#6a2020", "Dark red (Arm)"),
-    ("#b42318", "Red (Servos Safed)"),
-    ("#e04040", "Bright red (asking to confirm)"),
-    ("#6b3a0c", "Brown (fence tools)"),
-    ("#ffe14d", "Yellow (Mission)"),
-    ("#3ddc84", "Light green (Fence)"),
-    ("#c084fc", "Purple (Reboot Vehicle, Rally)"),
-    ("#00e5ff", "Cyan (Overlay)"),
-    ("#30343a", "Gray (ordinary buttons)"),
-    ("#1a1c1e", "Black (input boxes)"),
+const COLORS: [(&str, Msg); 12] = [
+    ("#5d8a26", msg!("Green (Execute, Disarm)")),
+    ("#1d6b30", msg!("Dark green (Servos Active)")),
+    ("#6a2020", msg!("Dark red (Arm)")),
+    ("#b42318", msg!("Red (Servos Safed)")),
+    ("#e04040", msg!("Bright red (asking to confirm)")),
+    ("#6b3a0c", msg!("Brown (fence tools)")),
+    ("#ffe14d", msg!("Yellow (Mission)")),
+    ("#3ddc84", msg!("Light green (Fence)")),
+    ("#c084fc", msg!("Purple (Reboot Vehicle, Rally)")),
+    ("#00e5ff", msg!("Cyan (Overlay)")),
+    ("#30343a", msg!("Gray (ordinary buttons)")),
+    ("#1a1c1e", msg!("Black (input boxes)")),
 ];
 
 const HOLDS: [u32; 10] = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10_000];
@@ -98,15 +99,15 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
             let n = around.controls.iter().filter(|c| c.kind == kind).count() + 1;
             add(link, LogicControl::new(new_id(), format!("{name} {n}"), kind));
         };
-        if widgets::primary(ui, "+ Button")
+        if widgets::primary(ui, tr!("+ Button"))
             .on_hover_text(tr!("Runs its actions each time it is pressed"))
             .clicked()
         {
-            new(ControlType::Button, tr!("Button"));
+            new(ControlType::Button, "Button");
         }
         let hint = tr!("Stays on or off: actions for turning on, and for turning off");
-        if ui.button("+ Switch").on_hover_text(hint).clicked() {
-            new(ControlType::Switch, tr!("Switch"));
+        if ui.button(tr!("+ Switch")).on_hover_text(hint).clicked() {
+            new(ControlType::Switch, "Switch");
         }
         if ui.selectable_label(*examples, tr!("Examples…")).clicked() {
             *examples = !*examples;
@@ -115,7 +116,7 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
     if *examples {
         ui.add_space(6.0);
         for (title, make) in TEMPLATES {
-            if parts::example(ui, title, "") {
+            if parts::example(ui, title.tr(), "") {
                 add(link, make());
                 *examples = false;
             }
@@ -161,7 +162,6 @@ fn edit(ui: &mut Ui, link: &Link, control: &LogicControl, around: &Around<'_>) {
 fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -> bool {
     let t = theme::of(ui.ctx());
     let is_switch = c.kind == ControlType::Switch;
-    let kind = if is_switch { "switch" } else { "button" };
     let mut delete = false;
     ui.horizontal(|ui| {
         ui.label(RichText::new(sign(c.kind, true)).size(16.0).color(t.text_muted));
@@ -169,7 +169,7 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         ui.add(name.hint_text(tr!("Name")).char_limit(40));
         ui.label(RichText::new(if is_switch { tr!("Switch") } else { tr!("Button") }).color(t.text_muted));
         push_right(ui, 90.0);
-        delete = parts::delete(ui, &c.id, &format!("Delete this {kind}"));
+        delete = parts::delete(ui, &c.id, if is_switch { tr!("Delete this switch") } else { tr!("Delete this button") });
     });
     ui.add_space(8.0);
     asks(ui, c);
@@ -200,28 +200,39 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
     ui.add_space(8.0);
     widgets::muted(
         ui,
-        &format!(
-            "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the {kind} and in the Messages tab), sent to the vehicle \
-             selected in the connection bar."
-        ),
+        if is_switch {
+            tr!(
+                "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+            )
+        } else {
+            tr!(
+                "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+            )
+        },
     );
 
     heading(ui, tr!("Use it"));
     ui.horizontal(|ui| {
         button::ui(ui, link, c, vec2(180.0, 46.0), around.v);
         ui.add_space(6.0);
-        small(ui, &format!("This is the real {kind}: it sends to the vehicle."));
+        let real = if is_switch {
+            tr!("This is the real switch: it sends to the vehicle.")
+        } else {
+            tr!("This is the real button: it sends to the vehicle.")
+        };
+        small(ui, real);
     });
 
     heading(ui, tr!("Where it is"));
-    small(ui, "•  The Logic Controls tab (right-click a tab bar, Settings column).");
+    let item = |text: &str| format!("•  {text}");
+    small(ui, &item(tr!("The Logic Controls tab (right-click a tab bar, Settings column).")));
     let presets = crate::actions::grid::presets_with(&c.id);
     small(
         ui,
         &if presets.is_empty() {
-            "•  Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab.".into()
+            item(tr!("Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."))
         } else {
-            format!("•  The Actions tab: {}.", presets.join(", "))
+            item(&tr!("The Actions tab: {presetList}.", presetList = presets.join(", ")))
         },
     );
     let watched = format!("ctrl:{}", c.id);
@@ -231,9 +242,12 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         small(
             ui,
             &if watchers.is_empty() {
-                format!("•  No logic function watches it (a function can: \"{}\" is one of its conditions).", c.name)
+                item(&tr!(
+                    "No logic function watches it (a function can: \"{name}\" is one of its conditions).",
+                    name = c.name
+                ))
             } else {
-                format!("•  Watched by {}.", watchers.join(", "))
+                item(&tr!("Watched by {watcherList}.", watcherList = watchers.join(", ")))
             },
         );
         if ui.link(RichText::new(tr!("Logic Functions…")).size(12.0)).clicked() {
@@ -295,7 +309,7 @@ fn asks(ui: &mut Ui, c: &mut LogicControl) {
         });
         ui.checkbox(&mut c.allow_armed, tr!("Allow while armed"))
             .on_hover_text(tr!("Allow while armed: unchecked, the button works only while the vehicle is disarmed"));
-        small(ui, "Asks only when it sends something to the vehicle.");
+        small(ui, tr!("Asks only when it sends something to the vehicle."));
     });
 }
 
@@ -305,7 +319,7 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
     ui.horizontal(|ui| {
         ui.label(tr!("Button color"));
         if now.is_none() {
-            ui.label(RichText::new(tr!("(default)")).color(t.text_muted));
+            ui.label(RichText::new(tr!("color" => "(default)")).color(t.text_muted));
         }
     });
     ui.horizontal(|ui| {
@@ -319,18 +333,18 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
                 _ => Stroke::new(1.0, t.border),
             };
             ui.painter().rect(rect, 3.0, color, line, egui::StrokeKind::Inside);
-            if r.on_hover_text(name).clicked() {
+            if r.on_hover_text(name.tr()).clicked() {
                 c.color = Some(hex.into());
             }
         }
         ui.add_space(8.0);
-        ui.label("Custom");
+        ui.label(tr!("color" => "Custom"));
         let picked = now.unwrap_or(t.bg_raised);
         let mut rgb = [picked.r(), picked.g(), picked.b()];
         if ui.color_edit_button_srgb(&mut rgb).on_hover_text(tr!("Any color")).changed() {
             c.color = Some(theme::to_hex(egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2])));
         }
-        if ui.add_enabled(now.is_some(), egui::Button::new("Default")).clicked() {
+        if ui.add_enabled(now.is_some(), egui::Button::new(tr!("color" => "Default"))).clicked() {
             c.color = None;
         }
     });

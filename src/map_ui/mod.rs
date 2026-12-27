@@ -9,8 +9,9 @@ pub mod fly_to;
 pub mod geo;
 pub mod globe;
 pub mod guided;
+use mcs_ui::i18n::Msg;
 pub use mcs_ui::icons;
-use mcs_ui::tr;
+use mcs_ui::{msg, tr};
 pub mod jump;
 pub mod layers;
 pub mod loops;
@@ -97,12 +98,12 @@ impl MapUi {
                 self.map_items(ui, at);
                 more(ui, at);
                 ui.separator();
-                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
-                if ui.button("Edit mission").on_hover_text(hint).clicked() {
+                let hint = tr!("Edit mission: change the commands, geofence and rally points on this map (Done switches back)");
+                if ui.button(tr!("Edit mission")).on_hover_text(hint).clicked() {
                     self.edit_plan = true;
                     ui.close();
                 }
-                if ui.button(tr!("Clear track")).on_hover_text(CLEAR_TRACK).clicked() {
+                if ui.button(tr!("Clear track")).on_hover_text(CLEAR_TRACK.tr()).clicked() {
                     clear = true;
                     ui.close();
                 }
@@ -125,7 +126,7 @@ impl MapUi {
     }
 }
 
-pub const CLEAR_TRACK: &str = "Clear the line behind the vehicle";
+pub const CLEAR_TRACK: Msg = msg!("Clear the line behind the vehicle");
 
 /// A menu's first line: the point it is for.
 pub fn position(ui: &mut Ui, (lat, lon): (f64, f64)) {

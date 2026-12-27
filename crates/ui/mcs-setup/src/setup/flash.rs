@@ -8,7 +8,8 @@
 //! Without one, a port that appears or names itself a bootloader is probed; an autopilot on a port
 //! that was already there is found by listening for its heartbeat, then restarted the same way.
 
-use mcs_ui::tr;
+use mcs_ui::bidi::unmarked;
+use mcs_ui::{i18n, tr};
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -80,11 +81,11 @@ impl Outside for Real {
     fn choose(&self, what: Choose) -> Option<PathBuf> {
         let d = mcs_platform::FileDialog::new();
         match what {
-            Choose::Firmware => d.add_filter(tr!("Firmware"), &["apj", "px4"]).pick_file(),
-            Choose::Bootloader => d.add_filter(tr!("Bootloader"), &["bin"]).pick_file(),
+            Choose::Firmware => d.add_filter(unmarked(tr!("Firmware")), &["apj", "px4"]).pick_file(),
+            Choose::Bootloader => d.add_filter(unmarked(tr!("Bootloader")), &["bin"]).pick_file(),
             Choose::Params => d
-                .add_filter(tr!("Parameter file"), &["param", "parm"])
-                .set_title("Save the parameters before loading firmware")
+                .add_filter(unmarked(tr!("Parameter file")), &["param", "parm"])
+                .set_title(unmarked(tr!("Save the parameters before loading firmware")))
                 .set_file_name("before-firmware.param")
                 .save_file(),
         }
@@ -216,7 +217,7 @@ impl FlashState {
             Idle => String::new(),
             Downloading => tr!("Downloading {file}…", file),
             Program => tr!("Writing… {pct}%", pct),
-            Cancelled => ended("Cancelled."),
+            Cancelled => ended(tr!("Cancelled.")),
             Failed if bootloader => ended(tr!("The install failed.")),
             Failed => ended(tr!("The update failed.")),
             Restarting | Waiting if bootloader => tr!("Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…").into(),
@@ -233,7 +234,7 @@ impl FlashState {
             Restarting => tr!("Restarting the autopilot into its bootloader…").into(),
             Waiting => {
                 let why = self.message.iter().map(|m| format!(" {m}")).collect::<String>();
-                format!("Looking for the board: plug in its USB cable…{why}")
+                format!("{}{why}", tr!("Looking for the board: plug in its USB cable…"))
             }
             Identify => match &self.port {
                 Some(p) => tr!("Checking the board on {port}…", port = p),
@@ -242,10 +243,14 @@ impl FlashState {
             Erase => tr!("Erasing the old firmware (up to 30 s)…").into(),
             Verify => tr!("Verifying: comparing the board's flash with the file…").into(),
             Boot => tr!("Starting the new firmware…").into(),
-            Done => {
-                let port = self.port.iter().map(|p| format!(" ({p})")).collect::<String>();
-                format!("Done: {file} was written, verified and started{port}. Connect to the vehicle again.")
-            }
+            Done => match &self.port {
+                Some(p) => tr!(
+                    "Done: {name} was written, verified and started ({port}). Connect to the vehicle again.",
+                    name = file,
+                    port = p
+                ),
+                None => tr!("Done: {name} was written, verified and started. Connect to the vehicle again.", name = file),
+            },
         }
     }
 }
@@ -385,7 +390,7 @@ impl Flasher {
             FlashJob::Firmware,
             phase,
             label,
-            "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again.",
+            tr!("MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."),
             move |set| me.run(&hub, source, ignore, restart, set),
         )
     }
@@ -412,7 +417,7 @@ impl Flasher {
             FlashJob::Bootloader,
             phase,
             label,
-            "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again.",
+            tr!("MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."),
             move |set| me.run_dfu(source, set),
         )
     }
@@ -428,7 +433,7 @@ impl Flasher {
         {
             let mut s = lock(&self.state);
             if s.phase.running() {
-                return Err("A firmware update is already running.".into());
+                return Err(tr!("A firmware update is already running.").into());
             }
             *s = FlashState {
                 job,
@@ -440,13 +445,14 @@ impl Flasher {
         self.cancel.store(false, Ordering::Relaxed);
         let (cancel, shared) = (self.cancel.clone(), self.state.clone());
         let spawned = std::thread::Builder::new().name("firmware".into()).spawn(move || {
+            i18n::remember_english();
             let set = |f: &dyn Fn(&mut FlashState)| f(&mut lock(&shared));
             let failed = match catch_unwind(AssertUnwindSafe(|| work(&set))) {
                 Ok(Ok(())) => return,
                 Ok(Err(e)) => e,
                 Err(_) => broke.into(),
             };
-            log::warn!("firmware: {failed}");
+            log::warn!("firmware: {}", i18n::english(&failed));
             let cancelled = cancel.load(Ordering::Relaxed);
             set(&|s| {
                 s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
@@ -455,7 +461,7 @@ impl Flasher {
         });
         // Else it would stay "running" with nothing to end it, and refuse every new start.
         spawned.map(drop).map_err(|e| {
-            let why = format!("MCS could not start the update ({e}). Nothing was written.");
+            let why = tr!("MCS could not start the update ({error}). Nothing was written.", error = e);
             let mut s = lock(&self.state);
             s.phase = FlashPhase::Failed;
             s.message = Some(why.clone());
@@ -470,7 +476,7 @@ impl Flasher {
 
     fn cancelled(&self) -> Result<(), String> {
         if self.cancel.load(Ordering::Relaxed) {
-            return Err("Cancelled. Nothing was written.".into());
+            return Err(tr!("Cancelled. Nothing was written.").into());
         }
         Ok(())
     }
@@ -484,7 +490,7 @@ impl Flasher {
                 let apj = self
                     .outside
                     .download(&build)
-                    .map_err(|e| format!("Download failed: {e}. Nothing was written."))?;
+                    .map_err(|e| tr!("Download failed: {error}. Nothing was written.", error = e))?;
                 self.cancelled()?;
                 if restart.is_some() {
                     set(&|s| s.phase = FlashPhase::Restarting);
@@ -508,9 +514,12 @@ impl Flasher {
             .bootloader(&Where::NewPort { ignore }, &self.cancel, &mut restart_found)
             .map_err(|e| {
                 if e == "Cancelled" {
-                    return "Cancelled. Nothing was written.".to_string();
+                    return tr!("Cancelled. Nothing was written.").to_string();
                 }
-                format!("{e}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written.")
+                tr!(
+                    "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written.",
+                    error = e
+                )
             })?;
         log::info!("firmware: bootloader on {name}");
         set(&|s| s.port = Some(name.clone()));
@@ -529,10 +538,10 @@ impl Flasher {
                 self.cancelled()?;
                 if hub.link_id() != r.link {
                     return Err(
-                        "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into(),
+                        tr!("The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.").into(),
                     );
                 }
-                vehicle_ready(hub, r.sysid).map_err(|e| format!("{e} Nothing was written."))
+                vehicle_ready(hub, r.sysid).map_err(|e| format!("{e} {}", tr!("Nothing was written.")))
             },
             |hub| {
                 // param1 = 3: "reboot autopilot and keep it in the bootloader until upgraded"
@@ -542,7 +551,10 @@ impl Flasher {
                     Ok(_) => Ok(()),
                     // The Hub's words: the autopilot may restart before it answers.
                     Err(e) if e == "no answer" => Ok(()),
-                    Err(e) => Err(format!("The autopilot did not restart into its bootloader ({e}). Nothing was written.")),
+                    Err(e) => Err(tr!(
+                        "The autopilot did not restart into its bootloader ({error}). Nothing was written.",
+                        error = e
+                    )),
                 }
             },
         )
@@ -555,7 +567,7 @@ impl Flasher {
             return false;
         }
         let say = |why: String| {
-            log::warn!("firmware: {why}");
+            log::warn!("firmware: {}", i18n::english(&why));
             set(&|s| s.message = Some(why.clone()));
         };
         match self.outside.restart(&p.name, &self.cancel) {
@@ -567,8 +579,12 @@ impl Flasher {
                 });
                 return true;
             }
-            Ok(Found::Armed { .. }) => say(format!("The autopilot on {} is armed: disarm it to load firmware.", p.name)),
-            Ok(Found::Refused { answer, .. }) => say(format!("The autopilot on {} refused to restart into its bootloader ({answer:?}).", p.name)),
+            Ok(Found::Armed { .. }) => say(tr!("The autopilot on {port} is armed: disarm it to load firmware.", port = p.name)),
+            Ok(Found::Refused { answer, .. }) => say(tr!(
+                "The autopilot on {port} refused to restart into its bootloader ({answer}).",
+                port = p.name,
+                answer = format!("{answer:?}")
+            )),
             Ok(Found::NoAutopilot) => {}
             // Busy (another program has it) or gone: not one MCS can use.
             Err(e) => log::info!("firmware: not listened to: {e}"),
@@ -584,12 +600,12 @@ impl Flasher {
                 let image = self
                     .outside
                     .download_bootloader(&platform)
-                    .map_err(|e| format!("Download failed: {e}. Nothing was written."))?;
+                    .map_err(|e| tr!("Download failed: {error}. Nothing was written.", error = e))?;
                 set(&|s| s.phase = FlashPhase::Waiting);
                 image
             }
         };
-        let nothing = |e: String| format!("{}. Nothing was written.", e.trim_end_matches('.'));
+        let nothing = |e: String| tr!("{error}. Nothing was written.", error = e.trim_end_matches('.'));
         // It shows only while plugged in with BOOT held.
         let start = Instant::now();
         loop {
@@ -602,9 +618,10 @@ impl Flasher {
                 break;
             }
             if start.elapsed() > self.outside.patience() {
-                return Err(
-                    "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written.".into(),
-                );
+                return Err(tr!(
+                    "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+                )
+                .into());
             }
             std::thread::sleep(Duration::from_millis(500));
         }
@@ -620,7 +637,7 @@ impl Flasher {
 }
 
 fn nothing_written(e: String) -> String {
-    format!("MCS {e}. Nothing was written.")
+    tr!("MCS {error}. Nothing was written.", error = e)
 }
 
 fn progress(set: Set, stage: FlashStage, done: u64, total: u64) {
@@ -641,13 +658,13 @@ fn progress(set: Set, stage: FlashStage, done: u64, total: u64) {
 fn restart_of(hub: &Hub, sysid: u8, link: u64) -> Result<Restart, String> {
     hub.with_steady_link(|now| {
         if now != link {
-            return Err("The connection changed after the vehicle was chosen: nothing was loaded. Start again.".into());
+            return Err(tr!("The connection changed after the vehicle was chosen: nothing was loaded. Start again.").into());
         }
         vehicle_ready(hub, sysid)?;
         match hub.link_config() {
             Some(LinkConfig::Serial { port, .. }) => Ok(Restart { sysid, port, link }),
-            Some(_) => Err("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.".into()),
-            None => Err("The vehicle is no longer connected.".into()),
+            Some(_) => Err(tr!("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.").into()),
+            None => Err(tr!("The vehicle is no longer connected.").into()),
         }
     })
 }
@@ -656,23 +673,24 @@ fn restart_of(hub: &Hub, sysid: u8, link: u64) -> Result<Restart, String> {
 fn vehicle_ready(hub: &Hub, sysid: u8) -> Result<(), String> {
     match hub.vehicle_snapshot(sysid) {
         Some(v) if v.connected && !v.armed => Ok(()),
-        Some(v) if v.armed => Err("The vehicle is armed: disarm it before loading firmware.".into()),
-        _ => Err("The vehicle is no longer heard: connect to it again.".into()),
+        Some(v) if v.armed => Err(tr!("The vehicle is armed: disarm it before loading firmware.").into()),
+        _ => Err(tr!("The vehicle is no longer heard: connect to it again.").into()),
     }
 }
 
 /// The vehicle's serial port `name` (`port` as listed now) must be a board's own USB port.
 fn usb_port_check(name: &str, port: Option<&find::Port>) -> Result<(), String> {
-    const CONNECT: &str =
-        "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in. Nothing was written.";
-    match port {
-        Some(p) if p.behind_usb_serial_bridge() => Err(format!(
-            "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port. {CONNECT}"
-        )),
-        Some(p) if p.vid.is_some() => Ok(()),
-        Some(_) => Err(format!("{name} is not a USB port. {CONNECT}")),
-        None => Err(format!("{name} is no longer there. {CONNECT}")),
-    }
+    let what = match port {
+        Some(p) if p.behind_usb_serial_bridge() => tr!(
+            "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port.",
+            name
+        ),
+        Some(p) if p.vid.is_some() => return Ok(()),
+        Some(_) => tr!("{name} is not a USB port.", name),
+        None => tr!("{name} is no longer there.", name),
+    };
+    let connect = tr!("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.");
+    Err(format!("{what} {connect} {}", tr!("Nothing was written.")))
 }
 
 #[cfg(test)]

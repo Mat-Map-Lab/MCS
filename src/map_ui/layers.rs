@@ -3,7 +3,8 @@
 //! that starts hidden is listed as "+id" once switched on.
 
 use eframe::egui::{self, Color32, Response, Sense, Stroke, Ui, pos2, vec2};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::{guided, vehicles};
 use crate::settings::Key;
@@ -28,14 +29,14 @@ pub const WAYPOINTS: Key<bool> = Key::new("map3d.waypoints", || true);
 
 pub struct Layer {
     pub id: &'static str,
-    pub label: &'static str,
+    pub label: Msg,
     pub color: Option<Color32>,
-    pub hint: &'static str,
+    pub hint: Msg,
     /// Hidden until switched on.
     pub off: bool,
 }
 
-const fn layer(id: &'static str, label: &'static str, color: Option<Color32>, hint: &'static str) -> Layer {
+const fn layer(id: &'static str, label: Msg, color: Option<Color32>, hint: Msg) -> Layer {
     Layer {
         id,
         label,
@@ -45,33 +46,43 @@ const fn layer(id: &'static str, label: &'static str, color: Option<Color32>, hi
     }
 }
 
-pub const TRACK: Layer = layer("track", "Track", Some(vehicles::TRACK), "Where the vehicle has flown");
-pub const HEADING: Layer = layer("heading", "Heading", Some(vehicles::HEADING), "A line ahead of the vehicle's nose");
+pub const TRACK: Layer = layer(
+    "track",
+    msg!("map layer: the flight track" => "Track"),
+    Some(vehicles::TRACK),
+    msg!("Where the vehicle has flown"),
+);
+pub const HEADING: Layer = layer(
+    "heading",
+    msg!("map layer: heading line" => "Heading"),
+    Some(vehicles::HEADING),
+    msg!("A line ahead of the vehicle's nose"),
+);
 pub const BEARING: Layer = layer(
     "bearing",
-    "Target bearing",
+    msg!("Target bearing"),
     Some(vehicles::BEARING),
-    "A line toward the waypoint or point the vehicle is flying to (while armed)",
+    msg!("A line toward the waypoint or point the vehicle is flying to (while armed)"),
 );
 pub const GUIDED: Layer = layer(
     "guided",
-    "Fly To Here point",
+    msg!("Fly To Here point"),
     Some(guided::GREEN),
-    "Where the vehicle was sent with Fly To Here, while it is in Guided",
+    msg!("Where the vehicle was sent with Fly To Here, while it is in Guided"),
 );
 
 pub const GRID: Layer = layer(
     "grid",
-    "Grid",
+    msg!("map layer: lines on the ground" => "Grid"),
     Some(Color32::WHITE),
-    "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless",
+    msg!("Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"),
 );
 /// Its label has the interval.
 pub const CONTOURS: Layer = layer(
     "contours",
-    "Contours",
+    msg!("Contours"),
     Some(Color32::from_rgb(48, 32, 18)),
-    "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle",
+    msg!("Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"),
 );
 /// The 3D view's track, as it saves it.
 pub const TRAIL: Layer = Layer { id: "trail", ..TRACK };
@@ -97,12 +108,12 @@ impl Layer {
 
     /// Its switch, with the color it is drawn in.
     pub fn ui(&self, ui: &mut Ui, list: &mut Vec<String>) {
-        self.ui_as(ui, list, self.label);
+        self.ui_as(ui, list, self.label.tr());
     }
 
     pub fn ui_as(&self, ui: &mut Ui, list: &mut Vec<String>, label: &str) {
         let mut on = self.shown(list);
-        if switch(ui, &mut on, label, Swatch::of(self.color), self.hint).changed() {
+        if switch(ui, &mut on, label, Swatch::of(self.color), self.hint.tr()).changed() {
             self.show(list, on);
         }
     }
@@ -272,9 +283,9 @@ mod tests {
     fn shown_and_hidden_as_the_app_saves_it() {
         let off = Layer {
             off: true,
-            ..layer("x", "X", None, "")
+            ..layer("x", Msg::as_is("X"), None, Msg::as_is(""))
         };
-        let on = layer("y", "Y", None, "");
+        let on = layer("y", Msg::as_is("Y"), None, Msg::as_is(""));
         let mut list = Vec::new();
         assert!(on.shown(&list) && !off.shown(&list));
         off.show(&mut list, true);

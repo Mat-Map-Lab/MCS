@@ -1,7 +1,8 @@
 //! SETTINGS > ADS-B traffic (src/layout/AdsbEditor.tsx): whether the Flight Maps show the aircraft
 //! the vehicle's ADS-B receiver hears, how they look and which ones.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, ComboBox, RichText, Slider, Ui, vec2};
@@ -16,16 +17,16 @@ use crate::units::{self, Input};
 
 const KEY: f32 = 92.0;
 const HIDE_AFTER: [f32; 6] = [5.0, 10.0, 20.0, 30.0, 45.0, 60.0];
-const ICONS: [(Icon, &str); 4] = [
-    (Icon::Type, "By aircraft type"),
-    (Icon::Plane, "Airplane"),
-    (Icon::Arrow, "Arrow"),
-    (Icon::Dot, "Dot"),
+const ICONS: [(Icon, Msg); 4] = [
+    (Icon::Type, msg!("By aircraft type")),
+    (Icon::Plane, msg!("ADS-B icon style" => "Airplane")),
+    (Icon::Arrow, msg!("ADS-B icon style" => "Arrow")),
+    (Icon::Dot, msg!("ADS-B icon style" => "Dot")),
 ];
-const LABELS: [(Label, &str); 3] = [
-    (Label::None, "None"),
-    (Label::Callsign, "Callsign"),
-    (Label::CallsignAlt, "Callsign and altitude"),
+const LABELS: [(Label, Msg); 3] = [
+    (Label::None, msg!("ADS-B label: no label" => "None")),
+    (Label::Callsign, msg!("Callsign")),
+    (Label::CallsignAlt, msg!("Callsign and altitude")),
 ];
 
 pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
@@ -35,7 +36,7 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     ui.ctx().request_repaint_after(Duration::from_secs(1));
 
     ui.horizontal(|ui| {
-        check(ui, &mut d.show, tr!("Display on Flight Map"), "Show ADS-B aircraft on every Flight Map");
+        check(ui, &mut d.show, tr!("Display on Flight Map"), tr!("Show ADS-B aircraft on every Flight Map"));
         let changed = d != Display::default();
         let hint = tr!("Every choice on this page back to its default");
         if ui.add_enabled(changed, egui::Button::new(tr!("All to defaults"))).on_hover_text(hint).clicked() {
@@ -52,7 +53,10 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
     let shown = if d.show { adsb::filter(&heard, cx.vehicle, &d).len() } else { 0 };
     let now = match heard.len() {
         0 => tr!("No aircraft heard now.").into(),
-        n => format!("{n} aircraft heard now, {shown} shown with these choices."),
+        n => tr!(
+            "{n} aircraft heard now, {shownNow} shown with these choices." | "{n} aircraft heard now, {shownNow} shown with these choices." % n,
+            shownNow = shown
+        ),
     };
     ui.label(RichText::new(now).font(theme::bold(12.0)));
     ui.add_space(12.0);
@@ -73,10 +77,10 @@ pub fn page(ui: &mut Ui, cx: &mut Cx<'_>) {
                     for (i, g) in GROUPS.iter().enumerate() {
                         let mut on = d.shows(g.id);
                         let text = match heard.iter().filter(|a| adsb::group_of(a.category) == g.id).count() {
-                            0 => g.label.to_string(),
-                            n => format!("{} ({n} now)", g.label),
+                            0 => g.label.tr().to_string(),
+                            n => format!("{} {}", g.label.tr(), tr!("({n} now)", n)),
                         };
-                        if ui.checkbox(&mut on, text).on_hover_text(g.hint).changed() {
+                        if ui.checkbox(&mut on, text).on_hover_text(g.hint.tr()).changed() {
                             d.groups.insert(g.id.into(), on);
                         }
                         if i % 2 == 1 {
@@ -125,11 +129,11 @@ fn color(ui: &mut Ui, saved: &mut String, shown: Color32) {
     }
 }
 
-fn of<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, &str)]) {
-    let name = all.iter().find(|a| a.0 == *now).map_or("", |a| a.1);
+fn of<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, Msg)]) {
+    let name = all.iter().find(|a| a.0 == *now).map_or("", |a| a.1.tr());
     ComboBox::from_id_salt(id).width(190.0).selected_text(name).show_ui(ui, |ui| {
         for (v, name) in all {
-            ui.selectable_value(now, *v, *name);
+            ui.selectable_value(now, *v, name.tr());
         }
     });
 }
@@ -148,7 +152,7 @@ fn icons(ui: &mut Ui, d: &mut Display) {
     ui.horizontal(|ui| {
         let all = [
             (C::Large, tr!("Airliner"), colors[0]),
-            (C::Light, "Light", colors[0]),
+            (C::Light, tr!("ADS-B aircraft type" => "Light"), colors[0]),
             (C::Rotorcraft, tr!("Helicopter"), colors[0]),
             (C::Glider, tr!("Glider"), colors[0]),
             (C::LighterThanAir, tr!("Balloon"), colors[0]),
@@ -177,7 +181,7 @@ fn alerts(ui: &mut Ui, d: &mut Display) {
     row(ui, tr!("Closer than"), |ui| {
         let r = Input::new(Quantity::Dist).decimals(2).range(0.0, 1e6);
         r.ui(ui, "alert distance", &mut d.alert_dist);
-        unit(ui, Quantity::Dist, "horizontally");
+        unit(ui, Quantity::Dist, tr!("horizontally"));
     });
     row(ui, tr!("and within ±"), |ui| {
         let r = Input::new(Quantity::Alt).decimals(0).range(0.0, 1e5);
@@ -202,7 +206,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
             d.max_range = on.then_some(18_520.0);
         }
         ui.add_enabled_ui(d.max_range.is_some(), |ui| {
-            let field = Input::new(Quantity::Dist).decimals(2).range(0.0, 1e7).hint("off");
+            let field = Input::new(Quantity::Dist).decimals(2).range(0.0, 1e7).hint(tr!("no distance limit" => "off"));
             field.ui_or_empty(ui, "range", &mut d.max_range);
             d.max_range = d.max_range.filter(|m| *m > 0.0);
         });
@@ -218,7 +222,7 @@ fn which(ui: &mut Ui, d: &mut Display) {
         AltFilter::Any => {}
         AltFilter::Band => row(ui, "", |ui| {
             alt().range(-1000.0, 1e5).ui(ui, "from", &mut d.alt_min);
-            ui.label("and");
+            ui.label(tr!("between one altitude and another" => "and"));
             alt().range(-1000.0, 1e5).ui(ui, "to", &mut d.alt_max);
             unit(ui, Quantity::Alt, tr!("above sea level"));
             if d.alt_min > d.alt_max {

@@ -106,7 +106,8 @@ fn plane(quadplane: bool) -> Vec<Loop> {
         // Its rate loops are the fixed-wing or the quadplane's PIDs, by mode: no one unit.
         for l in all.iter_mut().take(3) {
             l.unit = None;
-            l.when += " In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.";
+            l.when.push(' ');
+            l.when += tr!("In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.");
         }
         all.push(new("accz", tr!("VTOL vertical acceleration"), (5, 4), "Q_P_pos", None).when(tr!("Sent only in VTOL modes.")));
     }
@@ -204,7 +205,11 @@ pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
     let before = ui.data(|d| d.get_temp::<Before>(shared)).and_then(|b| b.get(&key).copied());
     let Some(old) = before.filter(|old| !same_value(*old, value)) else { return };
     let text = number(old, true);
-    let hint = format!("Put {MASK} back to {text}, the value it had before you changed it here");
+    let hint = tr!(
+        "Put {param} back to {value}, the value it had before you changed it here",
+        param = MASK,
+        value = text
+    );
     if ui.add(Button::new(tr!("Restore ({old})", old = text))).on_hover_text(hint).clicked() {
         params.write(MASK, old);
     }

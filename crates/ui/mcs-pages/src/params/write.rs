@@ -1,7 +1,8 @@
 //! Writing: one parameter straight away (the vehicle's setup pages), or the edits held in the
 //! parameter tree. Written means the vehicle reported the new value back.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 
 use mcs_vehicle::calibration::SetupCommand;
@@ -11,8 +12,8 @@ use mcs_vehicle::wait::finish;
 
 use super::{Component, Params, Target, View, Writing, close, natural, number};
 
-const ANOTHER: &str = "Another vehicle or parameter list is shown now: not written";
-const TITLE: &str = "Write Params";
+const ANOTHER: Msg = msg!("Another vehicle or parameter list is shown now: not written");
+const TITLE: Msg = msg!("Write Params");
 
 impl Params {
     /// Write one parameter now, on the list shown. Asks first while the vehicle is armed or when
@@ -62,9 +63,12 @@ impl Params {
             self.send_together(changes);
             return;
         }
-        let list: Vec<_> = changes.iter().map(|(n, x)| tr!("{min} to {max}", min = n, max = number(*x, false))).collect();
-        let text = format!("Set {}?\n\n{}", list.join(", "), warnings.join("\n"));
-        self.ask(TITLE, text, move |me| me.send_together(changes));
+        let list: Vec<_> = changes
+            .iter()
+            .map(|(n, x)| tr!("{name} to {value}", name = n, value = number(*x, false)))
+            .collect();
+        let text = format!("{}\n\n{}", tr!("Set {list}?", list = list.join(", ")), warnings.join("\n"));
+        self.ask(TITLE.tr(), text, move |me| me.send_together(changes));
     }
 
     fn send_together(&self, changes: Vec<(String, f64)>) {
@@ -113,8 +117,12 @@ impl Params {
             self.send(target, name, value);
             return;
         }
-        let text = format!("Set {name} to {}?\n\n{}", number(value, false), warnings.join("\n"));
-        self.ask_either(TITLE, text, move |me, yes| {
+        let text = format!(
+            "{}\n\n{}",
+            tr!("Set {name} to {value}?", name, value = number(value, false)),
+            warnings.join("\n")
+        );
+        self.ask_either(TITLE.tr(), text, move |me, yes| {
             if yes {
                 me.send(target, name, value);
             } else {
@@ -176,7 +184,7 @@ impl Params {
     async fn write_to(&self, target: Target, name: &str, value: f64) -> Result<f64, String> {
         let v = self.view();
         if !v.editable() || v.target() != Some(target) {
-            return Err(ANOTHER.into());
+            return Err(ANOTHER.tr().into());
         }
         let p = v
             .list
@@ -245,21 +253,19 @@ impl Params {
         if v.pending.is_empty() || v.writing.is_some() || !self.may_write() {
             return;
         }
-        let mut text = match v.pending.len() {
-            1 => "Write 1 parameter?".to_string(),
-            n => format!("Write {n} parameters?"),
-        };
+        let mut text = tr!("Write {n} parameter?" | "Write {n} parameters?" % v.pending.len());
         let warnings = pending_warnings(&v);
         if !warnings.is_empty() {
             text += &format!("\n\n{}", warnings.join("\n"));
         }
         if v.armed() {
-            text += "\n\nThe vehicle is ARMED.";
+            text += "\n\n";
+            text += tr!("The vehicle is ARMED.");
         }
         if warnings.is_empty() && !v.armed() {
             self.write_pending();
         } else {
-            self.ask(TITLE, text, Params::write_pending);
+            self.ask(TITLE.tr(), text, Params::write_pending);
         }
     }
 
@@ -278,7 +284,7 @@ impl Params {
         }
         if !v.from_link() {
             let gone = v.list.component.as_ref().map(|c| tr!("{component} is no longer on the link", component = c));
-            self.tell(tr!("Parameters"), gone.unwrap_or_else(|| "Vehicle not connected".into()));
+            self.tell(tr!("Parameters"), gone.unwrap_or_else(|| tr!("Vehicle not connected").into()));
             return;
         }
         // An …_ENABLE last: the feature is set up before it is switched on.
@@ -311,13 +317,13 @@ impl Params {
             me.state().view.writing = None;
             let mut lines = Vec::new();
             if !failed.is_empty() {
-                lines.push(format!("Not written:\n{}", failed.join("\n")));
+                lines.push(format!("{}\n{}", tr!("Not written:"), failed.join("\n")));
             }
             if !reboot.is_empty() {
-                lines.push(format!("Reboot the autopilot for these to take effect:\n{}", reboot.join(", ")));
+                lines.push(tr!("Reboot the autopilot for these to take effect:\n").to_string() + &reboot.join(", "));
             }
             if !lines.is_empty() {
-                me.tell(TITLE, lines.join("\n\n"));
+                me.tell(TITLE.tr(), lines.join("\n\n"));
             }
             // Its parameters appear once a feature is on.
             if enabled {
@@ -337,17 +343,17 @@ impl Params {
         let list = &v.list;
         let here = |me: &Self| me.state().view.list.generation == list.generation;
         if !here(self) {
-            return Err("another parameter list was loaded meanwhile".into());
+            return Err(tr!("another parameter list was loaded meanwhile").into());
         }
-        let p = list.param(name).ok_or("not in the list")?;
+        let p = list.param(name).ok_or(tr!("not in the list"))?;
         let got = params::set_async(&self.0.hub, list.link, of.sysid, Some(of.compid), name, value, p.ptype).await?;
         let mut s = self.state();
         if s.view.list.generation != list.generation {
-            return Err("written, but another parameter list was loaded meanwhile".into());
+            return Err(tr!("written, but another parameter list was loaded meanwhile").into());
         }
         Arc::make_mut(&mut s.view.list).set(name, got);
         if !close(got, value, 1e-4) {
-            return Err(format!("the vehicle kept {}", number(got, false)));
+            return Err(tr!("the vehicle kept {value}", value = number(got, false)));
         }
         // Unless it was edited again meanwhile.
         if s.view.pending.get(name) == Some(&value) {
@@ -402,7 +408,7 @@ fn pending_warnings(v: &View) -> Vec<String> {
 /// What to ask about before these are written together.
 fn together_warnings(v: &View, changes: &[(String, f64)]) -> Vec<String> {
     let outside = |(n, x): &(String, f64)| out_of_range(v, n, *x).map(|w| format!("{n}: {w}"));
-    let armed = v.armed().then(|| "The vehicle is ARMED.".to_string());
+    let armed = v.armed().then(|| tr!("The vehicle is ARMED.").to_string());
     changes.iter().filter_map(outside).chain(armed).collect()
 }
 

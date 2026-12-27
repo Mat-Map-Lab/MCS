@@ -1,6 +1,7 @@
 // The UI's texts and their translations (crates/ui/mcs-ui/src/i18n/mod.rs, locales/):
 //   node scripts/i18n.mjs                 how many of each language are missing or no longer used
 //   node scripts/i18n.mjs --missing de    list them
+//   node scripts/i18n.mjs --check         the counts, and fail if any is missing (a release)
 //   node scripts/i18n.mjs --update de     add the missing ones to its .po files, empty, to be translated
 //                                         (a new language: any new name); drop those no longer used
 // For translators, or before a release: a change that adds a text to the code never edits locales/,
@@ -12,8 +13,8 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const LOCALES = path.join(ROOT, "locales");
 const [mode, language] = process.argv.slice(2);
-if (mode && !(["--missing", "--update"].includes(mode) && /^[A-Za-z-]+$/.test(language ?? ""))) {
-  console.error("usage: i18n.mjs [--missing <language> | --update <language>]");
+if (mode && mode !== "--check" && !(["--missing", "--update"].includes(mode) && /^[A-Za-z-]+$/.test(language ?? ""))) {
+  console.error("usage: i18n.mjs [--check | --missing <language> | --update <language>]");
   process.exit(2);
 }
 
@@ -112,5 +113,9 @@ for (const l of language ? [language] : fs.readdirSync(LOCALES).sort()) {
   const missing = [...code.values()].filter((e) => !done(have.get(keyOf(e))));
   const unused = [...have.values()].filter((e) => !code.has(keyOf(e)));
   console.log(`${l}: ${code.size - missing.length} of ${code.size} translated, ${unused.length} no longer used`);
+  if (mode === "--check" && missing.length) {
+    console.error(`::error::${l}: ${missing.length} texts are not translated: node scripts/i18n.mjs --missing ${l}`);
+    process.exitCode = 1;
+  }
   if (mode === "--missing") for (const e of missing) console.log(`  ${e.file}: ${e.context ? `[${e.context}] ` : ""}${e.id}`);
 }

@@ -1,7 +1,8 @@
 //! SETTINGS > General > Map and terrain data (src/system/SystemSettings.tsx DataFolderSection,
 //! TerrainSourceSetting.tsx, TerrainMemorySetting.tsx, TerrainRadiusSetting.tsx).
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
@@ -18,21 +19,21 @@ use crate::setup_screen::{Level, check, choice, note, section, status};
 use crate::{theme, units};
 
 /// The app's names for the cache's folders.
-const LAYERS: [(&str, &str); 10] = [
-    ("EoxS2Cloudless", "Sentinel-2 satellite"),
-    ("UsgsImagery", "USGS imagery"),
-    ("UsgsTopo", "USGS Topo"),
-    ("OpenStreetMap", "OpenStreetMap"),
-    ("GoogleSatelliteMap", "Google Satellite"),
-    ("GoogleHybridMap", "Google Hybrid labels"),
-    ("GoogleMap", "Google Map"),
-    ("BingSatelliteMap", "Bing Satellite"),
-    ("BingHybridMap", "Bing Hybrid"),
-    ("FaaVfrSectional", "FAA VFR Sectional"),
+const LAYERS: [(&str, Msg); 10] = [
+    ("EoxS2Cloudless", msg!("Sentinel-2 satellite")),
+    ("UsgsImagery", msg!("USGS imagery")),
+    ("UsgsTopo", msg!("USGS Topo")),
+    ("OpenStreetMap", msg!("OpenStreetMap")),
+    ("GoogleSatelliteMap", msg!("Google Satellite")),
+    ("GoogleHybridMap", msg!("Google Hybrid labels")),
+    ("GoogleMap", msg!("Google Map")),
+    ("BingSatelliteMap", msg!("Bing Satellite")),
+    ("BingHybridMap", msg!("Bing Hybrid")),
+    ("FaaVfrSectional", msg!("FAA VFR Sectional")),
 ];
 
 fn layer_name(folder: &str) -> String {
-    LAYERS.iter().find(|l| l.0 == folder).map_or(folder, |l| l.1).into()
+    LAYERS.iter().find(|l| l.0 == folder).map_or(folder, |l| l.1.tr()).into()
 }
 
 #[derive(Default)]
@@ -58,9 +59,9 @@ impl MapData {
             }
             note(
                 ui,
-                "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out \
-                 like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS \
-                 Terrain Tiles in terrarium\\ beside them).",
+                tr!(
+                    "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+                ),
             );
             ui.add_space(6.0);
             self.folder(ui);
@@ -83,7 +84,10 @@ impl MapData {
         let mut f = FOLDER.get();
         let info = data_dir::info();
         let default = info.as_ref().map_or_else(String::new, |i| format!("{}\n", i.default_dir.display()));
-        let about = format!("{default}Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS.");
+        let about = format!(
+            "{default}{}",
+            tr!("Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS.")
+        );
         if choice(ui, f.source == Source::MissionPlanner, tr!("Default folder"), &about) {
             f.source = Source::MissionPlanner;
             self.choose(ui, &f);
@@ -144,18 +148,23 @@ fn terrain(ui: &mut Ui) {
     sub(ui, tr!("Terrain heights"));
     note(
         ui,
-        "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home.",
+        tr!("Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."),
     );
     ui.add_space(6.0);
     let name = |d| match d {
         TerrainDataset::Srtm => "SRTM (ArduPilot)",
         TerrainDataset::TerrainTiles => "Terrain Tiles (AWS)",
     };
-    let srtm = "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in srtm\\). A radar surface: buildings and trees are in it.";
-    let tiles = "Mapzen's Terrain Tiles on AWS Open Data (kept in terrarium\\): SRTM mixed with national elevation models, bare ground in places such as the \
-                 US (~10 m there).";
+    let srtm = tr!(
+        "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it.",
+        folder = "srtm\\"
+    );
+    let tiles = tr!(
+        "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there).",
+        folder = "terrarium\\"
+    );
     for (d, about) in [(TerrainDataset::Srtm, srtm), (TerrainDataset::TerrainTiles, tiles)] {
-        if choice(ui, s.dataset == d, name(d), about) {
+        if choice(ui, s.dataset == d, name(d), &about) {
             s.dataset = d;
         }
     }
@@ -169,8 +178,8 @@ fn terrain(ui: &mut Ui) {
     );
     ui.add_space(4.0);
     let f = &mut s.fill_gaps;
-    check(ui, &mut f.maps, tr!("Maps"), "The Ground readout under the mouse and the 3D view");
-    check(ui, &mut f.mission, tr!("Mission checks"), "Ground heights for the mission, home altitude");
+    check(ui, &mut f.maps, tr!("Maps"), tr!("The Ground readout under the mouse and the 3D view"));
+    check(ui, &mut f.mission, tr!("Mission checks"), tr!("Ground heights for the mission, home altitude"));
     let vehicle = tr!("Heights sent to the autopilot's terrain database (terrain following)");
     check(ui, &mut f.vehicle, tr!("Vehicle terrain data"), vehicle);
     check(ui, &mut f.sitl, tr!("Simulator home"), tr!("The ground height the simulator starts at"));

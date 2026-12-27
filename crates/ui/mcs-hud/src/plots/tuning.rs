@@ -1,7 +1,8 @@
 //! The Data Graph panel (src/panels/tuning/TuningPanel.tsx): any of the vehicle's numbers as live
 //! graphs. Values of one unit share a graph, the others get their own on the same time.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -41,36 +42,40 @@ struct Kept {
     rate: u16,
 }
 
-const SETS: [(&str, &[&str]); 8] = [
-    ("Pitch and demanded pitch", &["pitch", "navPitch"]),
-    ("Roll and demanded roll", &["roll", "navRoll"]),
-    ("Roll, pitch and yaw rates", &["rollRate", "pitchRate", "yawRate"]),
-    ("Altitude and target", &["altRel", "targetAlt"]),
-    ("Airspeed, target and throttle", &["airspeed", "targetAirspeed", "throttle"]),
-    ("Servo / motor outputs 1-4", &["servo1", "servo2", "servo3", "servo4"]),
-    ("Battery sag: voltage, current, throttle", &["batteryVoltage", "batteryCurrent", "throttle"]),
-    ("Vibration", &["vibeX", "vibeY", "vibeZ"]),
+const SETS: [(Msg, &[&str]); 8] = [
+    (msg!("Pitch and demanded pitch"), &["pitch", "navPitch"]),
+    (msg!("Roll and demanded roll"), &["roll", "navRoll"]),
+    (msg!("Roll, pitch and yaw rates"), &["rollRate", "pitchRate", "yawRate"]),
+    (msg!("Altitude and target"), &["altRel", "targetAlt"]),
+    (msg!("Airspeed, target and throttle"), &["airspeed", "targetAirspeed", "throttle"]),
+    (msg!("Servo / motor outputs 1-4"), &["servo1", "servo2", "servo3", "servo4"]),
+    (
+        msg!("Battery sag: voltage, current, throttle"),
+        &["batteryVoltage", "batteryCurrent", "throttle"],
+    ),
+    (msg!("Vibration"), &["vibeX", "vibeY", "vibeZ"]),
 ];
 /// Axis 4 is Copter's / Sub's vertical acceleration and Rover's throttle (speed) loop.
-const PIDS: [(u8, &str); 7] = [
-    (1, "Roll"),
-    (2, "Pitch"),
-    (3, "Yaw"),
-    (4, "Vertical accel / speed"),
-    (5, "Steering"),
-    (10, "Velocity north"),
-    (11, "Velocity east"),
+const PIDS: [(u8, Msg, Msg); 7] = [
+    (1, msg!("Roll PID: desired and achieved"), msg!("Roll PID: terms")),
+    (2, msg!("Pitch PID: desired and achieved"), msg!("Pitch PID: terms")),
+    (3, msg!("Yaw PID: desired and achieved"), msg!("Yaw PID: terms")),
+    (
+        4,
+        msg!("Vertical accel / speed PID: desired and achieved"),
+        msg!("Vertical accel / speed PID: terms"),
+    ),
+    (5, msg!("Steering PID: desired and achieved"), msg!("Steering PID: terms")),
+    (10, msg!("Velocity north PID: desired and achieved"), msg!("Velocity north PID: terms")),
+    (11, msg!("Velocity east PID: desired and achieved"), msg!("Velocity east PID: terms")),
 ];
 
 /// Every set to start from: its name and its values.
-fn sets() -> impl Iterator<Item = (String, Vec<String>)> {
-    let fixed = SETS.iter().map(|(name, ids)| (name.to_string(), ids.iter().map(|s| s.to_string()).collect()));
-    let pids = PIDS.iter().flat_map(|(axis, name)| {
+fn sets() -> impl Iterator<Item = (&'static str, Vec<String>)> {
+    let fixed = SETS.iter().map(|(name, ids)| (name.tr(), ids.iter().map(|s| s.to_string()).collect()));
+    let pids = PIDS.iter().flat_map(|(axis, desired, terms)| {
         let ids = |what: &[&str]| what.iter().map(|w| format!("pid{axis}{w}")).collect();
-        [
-            (format!("{name} PID: desired and achieved"), ids(&["desired", "achieved"])),
-            (format!("{name} PID: terms"), ids(&["P", "I", "D", "FF"])),
-        ]
+        [(desired.tr(), ids(&["desired", "achieved"])), (terms.tr(), ids(&["P", "I", "D", "FF"]))]
     });
     fixed.chain(pids)
 }
@@ -200,7 +205,7 @@ impl Tuning {
         let mut remove = None;
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             if kept.lines.is_empty() {
-                let text = RichText::new("Pick the values to graph with + Values, or a set.").weak();
+                let text = RichText::new(tr!("Pick the values to graph with + Values, or a set.")).weak();
                 ui.centered_and_justified(|ui| ui.label(text));
             } else {
                 remove = self.graphs(ui, &kept.lines);
@@ -218,7 +223,7 @@ impl Tuning {
 
     fn toolbar(&mut self, ui: &mut Ui, kept: &mut Kept, playback: bool) {
         let t = theme::of(ui.ctx());
-        let mut b = egui::Button::new("+ Values");
+        let mut b = egui::Button::new(format!("+ {}", tr!("add values to the graph" => "Values")));
         if self.picking {
             b = b.fill(t.accent_dim).stroke(egui::Stroke::new(1.0, t.accent));
         }
@@ -309,7 +314,7 @@ impl Tuning {
             .rect(rect, 4.0, t.bg_raised, egui::Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
         ui.scope_builder(egui::UiBuilder::new().max_rect(rect.shrink(8.0)), |ui| {
             let text = if ids.len() >= MOST {
-                format!("{MOST} values at most: remove one first.")
+                tr!("{n} values at most: remove one first.", n = MOST)
             } else {
                 tr!("Click a value to add it, again to remove it.").into()
             };

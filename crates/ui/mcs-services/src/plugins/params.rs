@@ -76,7 +76,12 @@ fn value(p: &PluginParam, f: &Field) -> Result<PluginParamValue, String> {
     if p.min.is_some_and(|m| si < m) || p.max.is_some_and(|m| si > m) {
         let limit = |m: Option<f64>| m.map_or("…".into(), |m| number_text(p, m));
         let unit = p.quantity.map(|q| format!(" {}", symbol(q))).unwrap_or_default();
-        return Err(format!("{}: {} to {}{unit}", p.label, limit(p.min), limit(p.max)));
+        return Err(tr!(
+            "{setting}: {min} to {max}",
+            setting = p.label,
+            min = limit(p.min),
+            max = limit(p.max) + &unit
+        ));
     }
     Ok(PluginParamValue::Number(si))
 }

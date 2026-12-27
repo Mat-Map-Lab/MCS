@@ -1,7 +1,8 @@
 //! What the editors add to `mcs_logic` (src/logic/model.ts): the choices they fill in, the
 //! comparisons' words, what something new starts with, the examples.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -27,7 +28,7 @@ pub fn new_id() -> String {
 
 /// A function's or a button's name as shown.
 pub fn named(name: &str) -> &str {
-    if name.is_empty() { "(unnamed)" } else { name }
+    if name.is_empty() { tr!("(unnamed)") } else { name }
 }
 
 // ---- Choices ----
@@ -40,19 +41,25 @@ pub struct Choice {
     pub group: &'static str,
 }
 
-const FIRMWARES: [(Firmware, &str); 5] = [
-    (Firmware::ArduPlane, "Plane"),
-    (Firmware::ArduCopter, "Copter"),
-    (Firmware::ArduRover, "Rover"),
-    (Firmware::ArduSub, "Sub"),
-    (Firmware::Px4, "PX4"),
-];
+const FIRMWARES: [Firmware; 5] = [Firmware::ArduPlane, Firmware::ArduCopter, Firmware::ArduRover, Firmware::ArduSub, Firmware::Px4];
+
+pub fn firmware_name(fw: Firmware) -> &'static str {
+    match fw {
+        Firmware::ArduPlane => tr!("ArduPilot vehicle type" => "Plane"),
+        Firmware::ArduCopter => tr!("ArduPilot vehicle type" => "Copter"),
+        Firmware::ArduRover => tr!("ArduPilot vehicle type" => "Rover"),
+        Firmware::ArduSub => tr!("ArduPilot vehicle type" => "Sub"),
+        Firmware::Px4 => "PX4",
+        Firmware::Unknown => "",
+    }
+}
 
 /// The modes of every firmware, the vehicle's first.
 pub fn mode_choices(fw: Option<Firmware>) -> Vec<Choice> {
     let mut all = FIRMWARES.to_vec();
-    all.sort_by_key(|f| Some(f.0) != fw);
-    let of = |(fw, group): (Firmware, &'static str)| {
+    all.sort_by_key(|f| Some(*f) != fw);
+    let of = |fw: Firmware| {
+        let group = firmware_name(fw);
         modes::modes(fw).iter().map(move |m| Choice {
             value: Scalar::Text(m.name.to_string()),
             label: m.name.to_string(),
@@ -106,19 +113,19 @@ pub struct Input {
     choices_from: Option<ChoiceSource>,
 }
 
-pub const GROUPS: [(InputGroup, &str); 6] = [
-    (InputGroup::Vehicle, "Vehicle"),
-    (InputGroup::Mission, "Mission"),
-    (InputGroup::Readouts, "Readouts"),
-    (InputGroup::RcServos, "RC & servos"),
-    (InputGroup::Controls, "Buttons & switches"),
-    (InputGroup::Functions, "Another logic function is active"),
+pub const GROUPS: [(InputGroup, Msg); 6] = [
+    (InputGroup::Vehicle, msg!("group of inputs" => "Vehicle")),
+    (InputGroup::Mission, msg!("group of inputs" => "Mission")),
+    (InputGroup::Readouts, msg!("group of inputs" => "Readouts")),
+    (InputGroup::RcServos, msg!("RC & servos")),
+    (InputGroup::Controls, msg!("Buttons & switches")),
+    (InputGroup::Functions, msg!("Another logic function is active")),
 ];
 
 fn catalog_inputs() -> &'static [Input] {
     static ALL: OnceLock<Vec<Input>> = OnceLock::new();
     ALL.get_or_init(|| {
-        let of = |d: &catalog::InputDef| Input {
+        let of = |d: &'static catalog::InputDef| Input {
             id: d.id.clone(),
             label: d.label.clone(),
             group: d.group,
@@ -185,10 +192,16 @@ fn control_input(c: &LogicControl) -> Input {
             id,
             tr!("Button \"{name}\"", name),
             InputGroup::Controls,
-            ["pressed", tr!("a logic button's state" => "not pressed")],
+            [tr!("a logic button's state" => "pressed"), tr!("a logic button's state" => "not pressed")],
             Some(hint),
         ),
-        ControlType::Switch => yes_no(id, tr!("Switch \"{name}\"", name), InputGroup::Controls, ["on", "off"], None),
+        ControlType::Switch => yes_no(
+            id,
+            tr!("Switch \"{name}\"", name),
+            InputGroup::Controls,
+            [tr!("a logic switch's state" => "on"), tr!("a logic switch's state" => "off")],
+            None,
+        ),
     }
 }
 
@@ -268,7 +281,7 @@ impl Input {
             return if self.kind == InputType::Text {
                 tr!("no message just now")
             } else {
-                "unknown"
+                tr!("live value" => "unknown")
             }
             .into();
         };
@@ -291,28 +304,28 @@ impl Input {
 
 pub fn op_words(op: Op) -> &'static str {
     match op {
-        Op::Is => "is",
+        Op::Is => tr!("logic condition operator" => "is"),
         Op::IsNot => tr!("logic condition operator" => "is not"),
         Op::AtLeast | Op::Ge => tr!("logic condition operator" => "is at least"),
         Op::Below | Op::Lt => tr!("logic condition operator" => "is below"),
         Op::Gt => tr!("logic condition operator" => "is above"),
         Op::Le => tr!("logic condition operator" => "is at most"),
         Op::Between => tr!("logic condition operator" => "is between"),
-        Op::Contains => "contains",
+        Op::Contains => tr!("logic condition operator" => "contains"),
     }
 }
 
 /// With its sign, in the drop-down.
 pub fn op_option(op: Op) -> &'static str {
     match op {
-        Op::Is => "is (=)",
-        Op::IsNot => "is not (≠)",
-        Op::AtLeast | Op::Ge => "is at least (≥)",
-        Op::Below | Op::Lt => "is below (<)",
-        Op::Gt => "is above (>)",
-        Op::Le => "is at most (≤)",
-        Op::Between => "is between (≤ x ≤)",
-        Op::Contains => "contains",
+        Op::Is => tr!("logic condition operator" => "is (=)"),
+        Op::IsNot => tr!("logic condition operator" => "is not (≠)"),
+        Op::AtLeast | Op::Ge => tr!("logic condition operator" => "is at least (≥)"),
+        Op::Below | Op::Lt => tr!("logic condition operator" => "is below (<)"),
+        Op::Gt => tr!("logic condition operator" => "is above (>)"),
+        Op::Le => tr!("logic condition operator" => "is at most (≤)"),
+        Op::Between => tr!("logic condition operator" => "is between (≤ x ≤)"),
+        Op::Contains => tr!("logic condition operator" => "contains"),
     }
 }
 
@@ -324,11 +337,13 @@ pub fn is_met(r: &LogicRule, live: impl Fn(&str) -> Option<ConditionLive>) -> bo
 
 // ---- Vehicles ----
 
-pub const KINDS: [(VehicleKind, &str); 3] = [
-    (VehicleKind::Any, "Any vehicle"),
-    (VehicleKind::FixedWing, "Fixed wing (incl. VTOL)"),
-    (VehicleKind::Multirotor, "Multirotor / heli"),
-];
+pub fn kinds() -> [(VehicleKind, &'static str); 3] {
+    [
+        (VehicleKind::Any, tr!("Any vehicle")),
+        (VehicleKind::FixedWing, tr!("Fixed wing (incl. VTOL)")),
+        (VehicleKind::Multirotor, tr!("Multirotor / heli")),
+    ]
+}
 
 pub fn is_default_vehicle(r: &LogicRule) -> bool {
     r.vehicle == VehicleTarget::Selected && r.vehicle_kind == VehicleKind::Any
@@ -350,18 +365,15 @@ pub fn watching_note(r: &LogicRule, watching: Option<u8>, vehicles: usize) -> Op
     if let Some(id) = watching {
         return (vehicles > 1 || !is_default_vehicle(r)).then(|| (tr!("Watching vehicle {watching}", watching = id), false));
     }
-    let kind = match r.vehicle_kind {
-        VehicleKind::Any => None,
-        VehicleKind::FixedWing => Some("fixed-wing"),
-        VehicleKind::Multirotor => Some("multirotor"),
+    let note = match (r.vehicle, r.vehicle_kind) {
+        (VehicleTarget::Sysid { sysid }, VehicleKind::Any) => tr!("Doesn't apply: vehicle {id} is not connected", id = sysid),
+        (VehicleTarget::Sysid { sysid }, VehicleKind::FixedWing) => tr!("Doesn't apply: vehicle {id} is not a fixed-wing vehicle", id = sysid),
+        (VehicleTarget::Sysid { sysid }, VehicleKind::Multirotor) => tr!("Doesn't apply: vehicle {id} is not a multirotor vehicle", id = sysid),
+        (VehicleTarget::Selected, VehicleKind::Any) => tr!("Doesn't apply: no vehicle connected").into(),
+        (VehicleTarget::Selected, VehicleKind::FixedWing) => tr!("Doesn't apply: no fixed-wing vehicle connected").into(),
+        (VehicleTarget::Selected, VehicleKind::Multirotor) => tr!("Doesn't apply: no multirotor vehicle connected").into(),
     };
-    let why = match (r.vehicle, kind) {
-        (VehicleTarget::Sysid { sysid }, Some(k)) => format!("vehicle {sysid} is not a {k} vehicle"),
-        (VehicleTarget::Sysid { sysid }, None) => format!("vehicle {sysid} is not connected"),
-        (VehicleTarget::Selected, Some(k)) => format!("no {k} vehicle connected"),
-        (VehicleTarget::Selected, None) => tr!("no vehicle connected").into(),
-    };
-    Some((format!("Doesn't apply: {why}"), true))
+    Some((note, true))
 }
 
 // ---- Screens ----
@@ -383,12 +395,44 @@ pub fn screen_of(id: &str) -> Option<Screen> {
 // ---- The whole function as a sentence ----
 
 pub fn describe(a: &Action, controls: &[LogicControl]) -> String {
+    let p = |k: &str| a.text(k);
+    let or_q = |s: String| if s.is_empty() { "?".to_string() } else { s };
     match a.kind {
+        ActionKind::HudText => tr!("show \"{text}\" on the HUD", text = p("text")),
+        ActionKind::Message => tr!("show the message \"{text}\"", text = p("text")),
+        ActionKind::Say => tr!("say \"{text}\"", text = p("text")),
+        ActionKind::Sound => tr!("play the {sound} sound", sound = p("sound")),
+        ActionKind::SetMode => tr!("change mode to {mode}", mode = or_q(p("mode"))),
+        ActionKind::Rtl => tr!("return to launch (RTL)").into(),
+        ActionKind::GotoWp => tr!("go to waypoint {seq}", seq = p("seq")),
+        ActionKind::Command => {
+            let params = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map(|k| a.param(k).map_or_else(|| "0".into(), Scalar::text));
+            tr!("send MAV_CMD {command} ({params})", command = p("command"), params = params.join(", "))
+        }
+        ActionKind::SetServo => tr!("set servo {servo} to {pwm} µs", servo = p("servo"), pwm = p("pwm")),
+        ActionKind::SetRelay => match p("state").as_str() {
+            "on" => tr!("turn relay {relay} on", relay = p("relay")),
+            "off" => tr!("turn relay {relay} off", relay = p("relay")),
+            state => tr!("turn relay {relay} {state}", relay = p("relay"), state),
+        },
+        ActionKind::SetParam => tr!("set parameter {name} to {value}", name = or_q(p("name")), value = p("value")),
+        ActionKind::Arm => tr!("ARM the vehicle").into(),
+        ActionKind::Disarm => tr!("DISARM the vehicle").into(),
+        ActionKind::ReadMission => tr!("read the mission from the vehicle").into(),
+        ActionKind::WriteMission => tr!("write the mission to the vehicle").into(),
+        ActionKind::SetSwitch => {
+            let name = controls.iter().find(|c| c.id == p("control")).map_or("?", |c| c.name.as_str());
+            match p("state").as_str() {
+                "on" => tr!("turn on the switch \"{name}\"", name),
+                "off" => tr!("turn off the switch \"{name}\"", name),
+                "toggle" => tr!("toggle the switch \"{name}\"", name),
+                state => tr!("turn {state} the switch \"{name}\"", state, name),
+            }
+        }
         ActionKind::Screen => tr!(
             "switch to {screen}",
-            screen = screen_of(&a.text("screen")).map_or_else(|| a.text("screen"), |s| s.title().into())
+            screen = screen_of(&a.text("screen")).map_or_else(|| a.text("screen"), |s| s.shown().into())
         ),
-        _ => catalog::describe(a, controls),
     }
 }
 
@@ -401,7 +445,7 @@ fn condition_words(c: &Condition, inputs: &[Input], modes: &[Choice], u: &Units)
         let at = c.arg.as_deref().map(str::trim).filter(|s| !s.is_empty());
         subject = format!("{subject} {}", at.unwrap_or(tr!("(no position set)")));
     }
-    let any = |f: &dyn Fn(&Scalar) -> String| c.values.iter().map(f).collect::<Vec<_>>().join(" or ");
+    let any = |f: &dyn Fn(&Scalar) -> String| c.values.iter().map(f).collect::<Vec<_>>().join(&format!(" {} ", tr!("either value" => "or")));
     let number = |n: usize| i.number(c.values.get(n).map_or(0.0, Scalar::number), u);
     let values = match i.kind {
         InputType::Bool => i.word(c.values.first() != Some(&Scalar::Bool(false))).into(),
@@ -410,11 +454,15 @@ fn condition_words(c: &Condition, inputs: &[Input], modes: &[Choice], u: &Units)
         InputType::Number if c.op == Op::Between => tr!("between two values" => "{low} and {high}", low = number(0), high = number(1)),
         InputType::Number => number(0),
     };
-    format!("{subject} {} {values}", op_words(c.op))
+    tr!("{subject} {op} {values}", subject, op = op_words(c.op), values)
 }
 
 pub fn joiner(r: &LogicRule) -> &'static str {
-    if r.match_ == Match::All { "and" } else { "or" }
+    if r.match_ == Match::All {
+        tr!("joins conditions" => "and")
+    } else {
+        tr!("joins conditions" => "or")
+    }
 }
 
 pub fn summary(r: &LogicRule, inputs: &[Input], controls: &[LogicControl], modes: &[Choice], u: &Units) -> String {
@@ -430,23 +478,25 @@ pub fn summary(r: &LogicRule, inputs: &[Input], controls: &[LogicControl], modes
         of.collect::<Vec<_>>().join(", ")
     };
     let (starts, stops) = (list(false), list(true));
-    let starts = if starts.is_empty() { "nothing" } else { &starts };
-    let hold = if r.hold_sec > 0.0 {
-        format!(" for {} s", trimmed(r.hold_sec, 3))
-    } else {
-        String::new()
+    let starts = if starts.is_empty() { tr!("no actions" => "nothing") } else { &starts };
+    let hold = trimmed(r.hold_sec, 3);
+    let main = match (is_default_vehicle(r), r.hold_sec > 0.0) {
+        (true, false) => tr!("When {when}: {actions}", when, actions = starts),
+        (true, true) => tr!("When {when} for {hold} s: {actions}", when, hold, actions = starts),
+        (false, false) => tr!("On {vehicle}, when {when}: {actions}", vehicle = vehicle_words(r), when, actions = starts),
+        (false, true) => tr!(
+            "On {vehicle}, when {when} for {hold} s: {actions}",
+            vehicle = vehicle_words(r),
+            when,
+            hold,
+            actions = starts
+        ),
     };
-    let on = if is_default_vehicle(r) {
-        "When".into()
+    if stops.is_empty() {
+        tr!("{main}.", main)
     } else {
-        format!("On {}, when", vehicle_words(r))
-    };
-    let stops = if stops.is_empty() {
-        String::new()
-    } else {
-        format!("; when it stops: {stops}")
-    };
-    format!("{on} {when}{hold}: {starts}{stops}.")
+        tr!("{main}; when it stops: {stops}.", main, stops)
+    }
 }
 
 // ---- Something new ----
@@ -518,8 +568,8 @@ fn sound(name: &str) -> Action {
 }
 
 pub struct Example {
-    pub title: &'static str,
-    pub description: &'static str,
+    pub title: Msg,
+    pub description: Msg,
     /// The function, and the buttons / switches it uses.
     pub make: fn() -> (LogicRule, Vec<LogicControl>),
 }
@@ -534,8 +584,8 @@ fn rule(name: &str, conditions: Vec<Condition>, actions: Vec<Action>) -> LogicRu
 
 pub const EXAMPLES: [Example; 13] = [
     Example {
-        title: "Auto Takeoff on the HUD",
-        description: "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done",
+        title: msg!("Auto Takeoff on the HUD"),
+        description: msg!("Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"),
         make: || {
             let c = vec![
                 cond("armed", Op::Is, &[b(true)]),
@@ -547,8 +597,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Auto Landing on the HUD and spoken",
-        description: "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once",
+        title: msg!("Auto Landing on the HUD and spoken"),
+        description: msg!("Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"),
         make: || {
             // LAND, VTOL_LAND, DO_LAND_START
             let c = vec![
@@ -559,8 +609,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Low battery warning",
-        description: "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once",
+        title: msg!("Low battery warning"),
+        description: msg!("Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"),
         make: || {
             let c = vec![cond("field:batteryRemaining", Op::Lt, &[n(25.0)])];
             let mut r = rule("Low battery", c, vec![hud("BATTERY LOW", "red", "large"), say("Battery low")]);
@@ -569,16 +619,16 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Altitude limit (400 ft)",
-        description: "Above 400 ft: red text on the HUD and an alert sound",
+        title: msg!("Altitude limit (400 ft)"),
+        description: msg!("Above 400 ft: red text on the HUD and an alert sound"),
         make: || {
             let c = vec![cond("armed", Op::Is, &[b(true)]), cond("field:altRel", Op::Gt, &[n(400.0 * 0.3048)])];
             (rule("Above 400 ft", c, vec![hud("ABOVE 400 FT", "red", "normal"), sound("alert")]), vec![])
         },
     },
     Example {
-        title: "Weak link",
-        description: "Link quality below 60 % for 3 seconds: yellow text on the HUD",
+        title: msg!("Weak link"),
+        description: msg!("Link quality below 60 % for 3 seconds: yellow text on the HUD"),
         make: || {
             let c = vec![cond("connected", Op::Is, &[b(true)]), cond("field:linkQuality", Op::Lt, &[n(60.0)])];
             let mut r = rule("Weak link", c, vec![hud("WEAK LINK", "yellow", "normal")]);
@@ -587,8 +637,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "High angle of attack",
-        description: "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts",
+        title: msg!("High angle of attack"),
+        description: msg!("Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"),
         make: || {
             let mut r = rule(
                 "High AOA",
@@ -600,8 +650,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Critical battery: offer RTL",
-        description: "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL",
+        title: msg!("Critical battery: offer RTL"),
+        description: msg!("Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"),
         make: || {
             let c = vec![cond("armed", Op::Is, &[b(true)]), cond("field:batteryRemaining", Op::Lt, &[n(15.0)])];
             let a = vec![hud("BATTERY CRITICAL", "red", "large"), say("Battery critical"), new_action(ActionKind::Rtl)];
@@ -611,24 +661,24 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Failsafe alarm",
-        description: "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken",
+        title: msg!("Failsafe alarm"),
+        description: msg!("The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"),
         make: || {
             let a = vec![hud("FAILSAFE", "red", "large"), sound("alarm"), say("Failsafe")];
             (rule("Failsafe", vec![cond("failsafe", Op::Is, &[b(true)])], a), vec![])
         },
     },
     Example {
-        title: "Fence breach",
-        description: "Outside the geofence: red FENCE BREACH on the HUD and an alarm",
+        title: msg!("Fence breach"),
+        description: msg!("Outside the geofence: red FENCE BREACH on the HUD and an alarm"),
         make: || {
             let a = vec![hud("FENCE BREACH", "red", "large"), sound("alarm")];
             (rule("Fence breach", vec![cond("fenceBreached", Op::Is, &[b(true)])], a), vec![])
         },
     },
     Example {
-        title: "Stay within 2 km of a point",
-        description: "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken",
+        title: msg!("Stay within 2 km of a point"),
+        description: msg!("Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"),
         make: || {
             let mut c = cond("distFromPoint", Op::Gt, &[n(2000.0)]);
             c.arg = Some("41.8593747, -87.6084718".into());
@@ -637,8 +687,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Airspeed sensor failure: turn on airspeed auto-calibration",
-        description: "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so",
+        title: msg!("Airspeed sensor failure: turn on airspeed auto-calibration"),
+        description: msg!("The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"),
         make: || {
             // ArduPilot's words: AP_Airspeed_Health, and AP_Airspeed after a failed calibration.
             let c = vec![cond("message", Op::Contains, &[s("Airspeed sensor 1 failure"), s("Airspeed 1 unhealthy")])];
@@ -654,8 +704,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Payload release button",
-        description: "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking",
+        title: msg!("Payload release button"),
+        description: msg!("Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"),
         make: || {
             let button = LogicControl::new(new_id(), "Release", ControlType::Button);
             let c = vec![cond(&format!("ctrl:{}", button.id), Op::Is, &[b(true)])];
@@ -664,8 +714,8 @@ pub const EXAMPLES: [Example; 13] = [
         },
     },
     Example {
-        title: "Loiter hold switch",
-        description: "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)",
+        title: msg!("Loiter hold switch"),
+        description: msg!("Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"),
         make: || {
             let hold = LogicControl::new(new_id(), "Hold", ControlType::Switch);
             let c = vec![cond(&format!("ctrl:{}", hold.id), Op::Is, &[b(true)])];
@@ -678,28 +728,28 @@ pub const EXAMPLES: [Example; 13] = [
 ];
 
 /// Buttons and switches to start from (src/system/ButtonsSwitches.tsx).
-type Template = (&'static str, fn() -> LogicControl);
+type Template = (Msg, fn() -> LogicControl);
 
 pub const TEMPLATES: [Template; 5] = [
-    ("Reboot autopilot", || LogicControl {
+    (msg!("Reboot autopilot"), || LogicControl {
         confirm: PressConfirm::Hold,
         actions: vec![act(ActionKind::Command, [("command", n(246.0)), ("p1", n(1.0))])],
         ..LogicControl::new(new_id(), "Reboot autopilot", ControlType::Button)
     }),
-    ("Flight mode button", || LogicControl {
+    (msg!("Flight mode button"), || LogicControl {
         actions: vec![act(ActionKind::SetMode, [("mode", s("Loiter"))])],
         ..LogicControl::new(new_id(), "Loiter", ControlType::Button)
     }),
-    ("Go to a waypoint", || LogicControl {
+    (msg!("Go to a waypoint"), || LogicControl {
         actions: vec![act(ActionKind::GotoWp, [("seq", n(1.0))])],
         ..LogicControl::new(new_id(), "Go to WP 1", ControlType::Button)
     }),
-    ("Take a picture", || LogicControl {
+    (msg!("Take a picture"), || LogicControl {
         confirm: PressConfirm::None,
         actions: vec![act(ActionKind::Command, [("command", n(203.0)), ("p5", n(1.0))])],
         ..LogicControl::new(new_id(), "Camera", ControlType::Button)
     }),
-    ("Relay switch", || LogicControl {
+    (msg!("Relay switch"), || LogicControl {
         confirm: PressConfirm::None,
         actions: vec![act(ActionKind::SetRelay, [("relay", n(0.0)), ("state", s("on"))])],
         off_actions: vec![act(ActionKind::SetRelay, [("relay", n(0.0)), ("state", s("off"))])],
@@ -717,11 +767,11 @@ mod tests {
         for e in &EXAMPLES {
             let (r, controls) = (e.make)();
             for c in &r.conditions {
-                assert!(is_known(&c.input, &[], &controls), "{}: {}", e.title, c.input);
+                assert!(is_known(&c.input, &[], &controls), "{:?}: {}", e.title, c.input);
             }
             for a in &r.actions {
                 let def = catalog::action(a.kind);
-                assert!(a.params.keys().all(|k| def.params.iter().any(|p| p.key == *k)), "{}", e.title);
+                assert!(a.params.keys().all(|k| def.params.iter().any(|p| p.key == *k)), "{:?}", e.title);
             }
         }
     }

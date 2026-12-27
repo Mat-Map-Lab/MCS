@@ -85,7 +85,7 @@ impl Params {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let size = egui::vec2(72.0, 26.0);
                     if q.answer.is_none() {
-                        let ok = ui.add(egui::Button::new(tr!("DroneCAN node health" => "OK")).min_size(size));
+                        let ok = ui.add(egui::Button::new(tr!("OK")).min_size(size));
                         if new {
                             ok.request_focus();
                         }

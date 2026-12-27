@@ -2,7 +2,8 @@
 //! arming and what to look at before a flight. It only shows: nothing is set here.
 
 use egui::{Align, Layout, RichText, Ui};
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::status::{self, Get, Status};
 use super::{battery, failsafe_flow, kit};
@@ -13,13 +14,13 @@ use mcs_ui::theme;
 type Check = fn(Get) -> Status;
 
 /// The pages with something to check, by id.
-const CHECKED: [(&str, &str, Check); 6] = [
-    ("accel", "Accelerometer", status::accel),
-    ("compass", "Compass", status::compass),
-    ("radio", "Radio Calibration", status::radio),
-    ("esc", "ESC Calibration", status::esc),
-    ("failsafes", "Failsafes", failsafe_flow::summary),
-    ("battery", "Battery Monitor", status::battery),
+const CHECKED: [(&str, Msg, Check); 6] = [
+    ("accel", msg!("Accelerometer"), status::accel),
+    ("compass", msg!("Compass"), status::compass),
+    ("radio", msg!("Radio Calibration"), status::radio),
+    ("esc", msg!("ESC Calibration"), status::esc),
+    ("failsafes", msg!("Failsafes"), failsafe_flow::summary),
+    ("battery", msg!("Battery Monitor"), status::battery),
 ];
 
 #[derive(Default)]
@@ -58,7 +59,7 @@ impl Body for Preflight {
             kit::section(ui, tr!("preflight section: the setup pages' statuses" => "Setup"), |ui| setup(ui, cx));
             let v = cx.vehicle;
             kit::columns_of(ui, 300.0, 10.0, 3, |ui, i| match i {
-                0 => kit::section(ui, "Battery", |ui| batteries(ui, cx)),
+                0 => kit::section(ui, tr!("preflight section: batteries" => "Battery"), |ui| batteries(ui, cx)),
                 1 => kit::section(ui, tr!("Vibration (m/s²)"), |ui| self.vibe.ui(ui, v)),
                 _ => kit::section(ui, tr!("EKF status"), |ui| health::ekf(ui, v)),
             });
@@ -84,7 +85,7 @@ fn setup(ui: &mut Ui, cx: &mut Cx<'_>) {
     for (id, label, of) in CHECKED {
         let Some((level, text)) = kit::mark(cx, of) else { continue };
         any = true;
-        row(ui, label, |ui| {
+        row(ui, label.tr(), |ui| {
             setup_screen::status(ui, level, &text);
             if !cx.pages.contains(&id) {
                 return;
@@ -92,7 +93,7 @@ fn setup(ui: &mut Ui, cx: &mut Cx<'_>) {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
                     .button(tr!("button: open a setup page" => "Open ›"))
-                    .on_hover_text(tr!("Open {label}", label))
+                    .on_hover_text(tr!("Open {label}", label = label.tr()))
                     .clicked()
                 {
                     cx.open = Some(id);

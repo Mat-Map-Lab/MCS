@@ -188,7 +188,7 @@ impl Runner {
                 Err(e) => {
                     s.say(&tr!("Failed: {error}", error = e));
                     (s.running, s.progress) = (false, None);
-                    me.inbox.say(3, tr!("SITL failed: {error}", error = e));
+                    me.inbox.say(3, format!("SITL failed: {e}"));
                 }
             }
         });
@@ -241,7 +241,7 @@ impl Shared {
 
     pub fn take(&self, e: SitlEvent) {
         if let SitlEvent::Exited { message } = &e {
-            self.inbox.say(4, tr!("SITL: {message}", message));
+            self.inbox.say(4, format!("SITL: {message}"));
         }
         lock(&self.state).take(e);
         self.ctx.request_repaint();

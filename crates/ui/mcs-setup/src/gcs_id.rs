@@ -37,7 +37,7 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
     let new = ui
         .horizontal_wrapped(|ui| {
             let field = egui::TextEdit::singleline(&mut text).margin(vec2(5.0, 2.0));
-            ui.add_sized([60.0, 22.0], field).on_hover_text("A whole number from 1 to 255");
+            ui.add_sized([60.0, 22.0], field).on_hover_text(tr!("A whole number from 1 to 255"));
             let typed: Option<u8> = text.trim().parse().ok().filter(|n| *n != 0);
             let hint = if live {
                 tr!("Send with this id from now on: the open link switches at once")
@@ -45,7 +45,10 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
                 tr!("Send with this id from now on")
             };
             let mut new = None;
-            for (label, to, hint) in [(tr!("Apply"), typed, hint), ("Default", Some(DEFAULT), "Back to 255")] {
+            for (label, to, hint) in [
+                (tr!("Apply"), typed, hint),
+                (tr!("button: back to the default value" => "Default"), Some(DEFAULT), tr!("Back to 255")),
+            ] {
                 let ask = Confirm {
                     id: at.with((label, to)),
                     label,
@@ -67,9 +70,11 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
             new
         })
         .inner;
-    let about = "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC \
+    let about = tr!(
+        "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC \
                  overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change \
-                 that to match. A change applies to an open link straight away.";
+                 that to match. A change applies to an open link straight away."
+    );
     ui.label(RichText::new(about).size(12.0).color(t.text_muted));
     if let Some(n) = new
         && set_gcs_sysid(n).is_ok()
@@ -102,7 +107,11 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
         id
     );
     if p.param("SYSID_ENFORCE").is_some_and(|e| e.value != 0.0) {
-        text += &format!(" With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.");
+        text.push(' ');
+        text += &tr!(
+            "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.",
+            value
+        );
     }
     ui.colored_label(t.warn, text);
 }

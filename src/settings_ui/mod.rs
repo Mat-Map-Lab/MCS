@@ -14,7 +14,7 @@ mod theme_page;
 mod tile_servers;
 
 use eframe::egui::Ui;
-use mcs_ui::tr;
+use mcs_ui::msg;
 
 use crate::actions::editor::Editor;
 use crate::dock::Dock;
@@ -40,106 +40,106 @@ const PAGE: Key<String> = Key::new("system.page", || "settings".into());
 /// The pages, in the app's order (SystemView.tsx). A page is added here once it does something.
 fn groups() -> Vec<Group<Lent>> {
     let general = if DESKTOP {
-        "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+        msg!("Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme")
     } else {
-        "Units, mission planning, 3D terrain, theme"
+        msg!("Units, mission planning, 3D terrain, theme")
     };
     vec![
         Group {
-            label: tr!("Controls"),
+            label: msg!("Controls"),
             pages: vec![
                 page(
                     "controls",
-                    tr!("Buttons & Switches"),
-                    tr!("Your own buttons and switches: modes, commands, reboot…"),
+                    msg!("Buttons & Switches"),
+                    msg!("Your own buttons and switches: modes, commands, reboot…"),
                     Page::Controls,
                 ),
-                page("logic", tr!("Logic Functions"), tr!("When … then …: HUD text, speech, sounds, commands"), Page::Logic).find("automation rules conditions"),
+                page("logic", msg!("Logic Functions"), msg!("When … then …: HUD text, speech, sounds, commands"), Page::Logic).find("automation rules conditions"),
                 page(
                     "actions",
-                    tr!("Actions tab"),
-                    tr!("The tab's button grid (lockable); how its buttons confirm"),
+                    msg!("Actions tab"),
+                    msg!("The tab's button grid (lockable); how its buttons confirm"),
                     Editor::default(),
                 )
                 .find("layout tiles presets"),
                 page(
                     "confirm",
-                    tr!("Confirmations"),
-                    tr!("How every risky button asks: click twice, hold, window…"),
+                    msg!("Confirmations"),
+                    msg!("How every risky button asks: click twice, hold, window…"),
                     Confirmations,
                 ),
             ],
         },
         Group {
-            label: tr!("Display"),
+            label: msg!("Display"),
             pages: vec![
                 page(
                     "hud",
-                    tr!("AHRS / HUD"),
-                    tr!("Move, resize, show or hide the HUD's elements"),
+                    msg!("AHRS / HUD"),
+                    msg!("Move, resize, show or hide the HUD's elements"),
                     crate::hud::editor::Editor::new(crate::services::logic::hud_texts),
                 )
                 .find("layout horizon tapes airspeed altitude user items"),
                 page(
                     "adsb",
-                    tr!("ADS-B traffic"),
-                    tr!("Aircraft on the Flight Map: on / off, icons, range, altitude, types"),
+                    msg!("ADS-B traffic"),
+                    msg!("Aircraft on the Flight Map: on / off, icons, range, altitude, types"),
                     adsb::page as fn(&mut Ui, &mut Cx<'_>),
                 )
                 .find("aircraft receiver transponder squawk airplane"),
             ],
         },
         Group {
-            label: tr!("Connections"),
+            label: msg!("Connections"),
             pages: vec![
                 page(
                     "relay",
-                    tr!("GCS Relay"),
-                    tr!("Share the vehicle link with other ground stations, with or without control"),
+                    msg!("GCS Relay"),
+                    msg!("Share the vehicle link with other ground stations, with or without control"),
                     Page::Relay,
                 )
                 .find("forward udp tcp serial"),
                 page(
                     "rtk",
-                    tr!("RTK / GPS Inject"),
-                    tr!("Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"),
+                    msg!("RTK / GPS Inject"),
+                    msg!("Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"),
                     Page::Rtk,
                 )
                 .find("rtcm ntrip base station survey in gps inject dgps caster mountpoint u-blox f9p m8p"),
                 page(
                     "video",
-                    tr!("Video streams"),
-                    tr!("Cameras, web and UDP streams and capture devices for the Video panel and the HUD"),
+                    msg!("Video streams"),
+                    msg!("Cameras, web and UDP streams and capture devices for the Video panel and the HUD"),
                     crate::video::Page::default(),
                 )
                 .find("rtsp camera webcam hdmi capture hls mjpeg udp rtp gstreamer fpv gimbal"),
                 page(
                     "net",
-                    tr!("Online services"),
-                    "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service",
+                    msg!("Online services"),
+                    msg!("What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"),
                     online::Online::default(),
                 )
                 .find("network offline proxy mirror policy google bing tiles downloads metered"),
             ],
         },
         Group {
-            label: tr!("Program"),
+            label: msg!("Program"),
             pages: vec![
-                page("settings", tr!("General"), general, general::General::default()).find(
+                page("settings", msg!("General"), general, general::General::default()).find(
                     "settings colors position format coordinates utm mgrs caution distance clearance gcs id data folder terrain radius memory spoken alerts voice speech \
                  sleep reconnect telemetry logs tlog record recording frame rate fps vsync refresh limit",
                 ),
                 page(
                     "profiles",
-                    tr!("Profiles"),
-                    "Save the whole setup or parts of it, load one, MCS defaults",
+                    msg!("Profiles"),
+                    msg!("Save the whole setup or parts of it, load one, MCS defaults"),
                     profiles::Profiles::default(),
                 )
                 .find("export import backup preset share another computer reset"),
                 page(
                     "plugins",
-                    tr!("Plugins"),
-                    tr!("Programs that add to MCS: add their folder, set them up, run them"),
+                    msg!("Plugins"),
+                    msg!("Programs that add to MCS: add their folder, set them up, run them"),
                     Page::Plugins,
                 )
                 .find("extensions python"),
@@ -162,11 +162,11 @@ pub fn screen() -> SetupScreen<Lent> {
     let mut groups = groups();
     groups.iter_mut().for_each(|g| g.pages.retain(|p| is_in(p.id, edition())));
     let subject = if DESKTOP {
-        tr!("This program on this PC, not the vehicle")
+        msg!("This program on this PC, not the vehicle")
     } else {
-        "Kept in this browser"
+        msg!("Kept in this browser")
     };
-    SetupScreen::new(tr!("Settings"), subject, |t| t.mcs_accent, PAGE, groups)
+    SetupScreen::new(msg!("Settings"), subject, |t| t.mcs_accent, PAGE, groups)
 }
 
 impl crate::setup_screen::Body<Lent> for crate::video::Page {

@@ -37,16 +37,34 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     }
     if p == JoystickPreset::Sub {
         let timeout = get("FS_PILOT_TIMEOUT").map_or("?".into(), |t| t.to_string());
-        let stop = format!("If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle");
         match get("FS_PILOT_INPUT") {
             None => {}
             Some(0.0) => add(
                 Level::Warn,
                 tr!("Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.").into(),
             ),
-            Some(1.0) => add(Level::Ok, format!("{stop} warns only (FS_PILOT_INPUT).")),
-            Some(2.0) => add(Level::Ok, format!("{stop} disarms (FS_PILOT_INPUT).")),
-            Some(n) => add(Level::Ok, format!("{stop} does action {n} (FS_PILOT_INPUT).")),
+            Some(1.0) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT).",
+                    timeout
+                ),
+            ),
+            Some(2.0) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT).",
+                    timeout
+                ),
+            ),
+            Some(n) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT).",
+                    timeout,
+                    fs = n
+                ),
+            ),
         }
         return out;
     }

@@ -82,7 +82,7 @@ impl Profile {
     }
 
     pub fn parse(text: &str) -> Result<Self, String> {
-        let v = serde_json::from_str(text).map_err(|_| "this isn't an MCS UI profile (not JSON)")?;
+        let v = serde_json::from_str(text).map_err(|_| tr!("this isn't an MCS UI profile (not JSON)"))?;
         Self::read(&v)
     }
 
@@ -110,7 +110,7 @@ impl Profile {
         Ok(Self {
             format: FORMAT,
             version: VERSION,
-            name: text("name").unwrap_or(tr!("Profile")).into(),
+            name: text("name").unwrap_or("Profile").into(),
             created_at: text("createdAt").unwrap_or_default().into(),
             app: v.get("app").cloned().unwrap_or_default(),
             parts: parts.iter().filter_map(part).collect(),
@@ -182,6 +182,28 @@ pub fn screen_of(id: &str) -> Option<Screen> {
     };
     let own = made.filter(|n| screen_id(Screen::User(*n)) == id);
     Some(Screen::User(own.unwrap_or_else(any)))
+}
+
+/// A screen's name as the user sees it, from its place in the list: a built-in one's is ours, unless
+/// it was renamed.
+fn shown_name(e: &Value, id: &str) -> String {
+    let name = text(e, "label").unwrap_or_else(|| id.into());
+    match screen_of(id) {
+        Some(s) if is_built_in(id) && s.title() == name => s.shown().into(),
+        _ => name,
+    }
+}
+
+fn shown_screen(e: &Value, id: &str) -> String {
+    tr!("{screen} screen", screen = shown_name(e, id))
+}
+
+/// What a part is called on screen; in a file it has its English name.
+pub fn shown_label(p: &Part) -> String {
+    match (p.id.strip_prefix("screen:"), &p.screen) {
+        (Some(id), Some(e)) => shown_screen(e, id),
+        _ => parts::find(&p.id).map_or_else(|| p.label.clone(), |c| c.name.tr().into()),
+    }
 }
 
 /// What a screen's layout is saved under in the app.
@@ -282,8 +304,8 @@ pub struct Choice {
 fn choice(c: &Category) -> Choice {
     Choice {
         id: c.id.into(),
-        label: c.name.into(),
-        hint: c.hint.into(),
+        label: c.name.tr().into(),
+        hint: c.hint.tr().into(),
         group: c.group,
         on: c.group != Group::Computer,
     }
@@ -297,10 +319,15 @@ pub fn is_tiled(e: &Value) -> bool {
 pub fn choices(here: &Here, file: bool) -> Vec<Choice> {
     let screen = |e: Value| {
         let own = e.get("builtIn") != Some(&true.into());
+        let id = text(&e, "id").unwrap_or_default();
         Choice {
-            id: format!("screen:{}", text(&e, "id").unwrap_or_default()),
-            label: tr!("{screen} screen", screen = text(&e, "label").unwrap_or_default()),
-            hint: format!("{}panels, layout, Quick fields, table columns…", if own { "Your own screen: " } else { "" }),
+            label: shown_screen(&e, &id),
+            id: format!("screen:{id}"),
+            hint: if own {
+                tr!("Your own screen: panels, layout, Quick fields, table columns…").into()
+            } else {
+                tr!("panels, layout, Quick fields, table columns…").into()
+            },
             group: Group::Screens,
             on: true,
         }
@@ -327,7 +354,7 @@ fn screen_part(here: &Here, e: &Value, id: &str) -> Part {
     let knows: Vec<String> = std::iter::once(key).chain(panels).collect();
     Part {
         id: format!("screen:{id}"),
-        label: tr!("{screen} screen", screen = text(e, "label").unwrap_or_default()),
+        label: format!("{} screen", text(e, "label").unwrap_or_default()),
         screen: Some(e.clone()),
         settings: Some(here.pick(knows.iter().map(String::as_str))),
         knows,
@@ -338,7 +365,7 @@ fn screen_part(here: &Here, e: &Value, id: &str) -> Part {
 fn category_part(c: &Category, settings: Settings, knows: Vec<String>) -> Part {
     Part {
         id: c.id.into(),
-        label: c.name.into(),
+        label: c.name.english().into(),
         settings: Some(settings),
         knows,
         knows_items: knows_items(c),
@@ -361,7 +388,7 @@ pub fn build(here: &Here, name: &str, chosen: &BTreeSet<String>, created: String
     if chosen.contains(LOGIC.id) {
         parts.push(Part {
             id: LOGIC.id.into(),
-            label: LOGIC.name.into(),
+            label: LOGIC.name.english().into(),
             logic: Some(here.logic.clone()),
             ..Part::default()
         });
@@ -390,7 +417,7 @@ pub fn defaults() -> Profile {
         let id = text(e, "id").unwrap_or_default();
         parts.push(Part {
             id: format!("screen:{id}"),
-            label: tr!("{screen} screen", screen = text(e, "label").unwrap_or_default()),
+            label: format!("{} screen", text(e, "label").unwrap_or_default()),
             screen: Some(e.clone()),
             settings: Some(Settings::new()),
             knows: std::iter::once(layout_key(&id)).chain(parts::all_panel_keys().map(String::from)).collect(),
@@ -415,7 +442,7 @@ pub fn defaults() -> Profile {
 pub fn docs_part(files: &[DocsFile]) -> Part {
     Part {
         id: DOCS.id.into(),
-        label: DOCS.name.into(),
+        label: DOCS.name.english().into(),
         param_docs: Some(files.iter().filter_map(|f| serde_json::to_value(f).ok()).collect()),
         ..Part::default()
     }
@@ -441,18 +468,18 @@ pub fn offered(p: &Profile, here: &Here) -> Vec<Result<Choice, String>> {
         if !is_known(part) {
             return Err(part.label.clone());
         }
-        let count = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+
         if let Some(id) = part.id.strip_prefix("screen:") {
             let is = |e: &&Value| text(e, "id").and_then(|e| screen_of(&e)) == screen_of(id);
             let note = here
                 .screens()
                 .iter()
                 .find(is)
-                .map(|e| tr!("replaces your {screen} screen", screen = text(e, "label").unwrap_or_default()));
+                .map(|e| tr!("replaces your {screen} screen", screen = shown_name(e, id)));
             return Ok(Choice {
                 id: part.id.clone(),
-                label: part.label.clone(),
-                hint: note.unwrap_or_else(|| "added as a new screen".into()),
+                label: shown_label(part),
+                hint: note.unwrap_or_else(|| tr!("added as a new screen").into()),
                 group: Group::Screens,
                 on: true,
             });
@@ -461,10 +488,10 @@ pub fn offered(p: &Profile, here: &Here) -> Vec<Result<Choice, String>> {
         if part.id == DOCS.id {
             let n = part.param_docs.as_ref().map_or(0, Vec::len);
             c.on = true;
-            c.hint = count(n, "dictionary; adds the ones this PC lacks", "dictionaries; adds the ones this PC lacks");
+            c.hint = tr!("{n} dictionary; adds the ones this PC lacks" | "{n} dictionaries; adds the ones this PC lacks" % n);
         } else if part.id == LOGIC.id {
             let n = part.logic.as_ref().and_then(|l| l.get("rules")?.as_array()).map_or(0, Vec::len);
-            c.hint = count(n, "function; replaces yours", "functions; replaces yours");
+            c.hint = tr!("{n} function; replaces yours" | "{n} functions; replaces yours" % n);
         }
         Ok(c)
     };
@@ -486,11 +513,6 @@ fn quoted<S: AsRef<str>>(all: impl IntoIterator<Item = S>) -> String {
     all.into_iter().map(|s| format!("\"{}\"", s.as_ref())).collect::<Vec<_>>().join(", ")
 }
 
-/// "1 panel", "2 panels".
-fn counted(n: usize, what: &str) -> String {
-    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
-}
-
 pub fn plan(p: &Profile, chosen: &BTreeSet<String>, here: &Here) -> Plan {
     let mut plan = Plan::default();
     let mut screens = here.screens();
@@ -498,9 +520,15 @@ pub fn plan(p: &Profile, chosen: &BTreeSet<String>, here: &Here) -> Plan {
     let mut changed = false;
     for part in p.parts.iter().filter(|p| chosen.contains(&p.id)) {
         if !is_known(part) {
-            let by = p.made_by().map_or_else(String::new, |v| format!(" (it was made by MCS {v})"));
-            plan.warnings
-                .push(format!("\"{}\" isn't in this version of MCS{by}, so it was left out.", part.label));
+            let label = &part.label;
+            plan.warnings.push(match p.made_by() {
+                Some(v) => tr!(
+                    "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out.",
+                    label,
+                    madeBy = v
+                ),
+                None => tr!("\"{label}\" isn't in this version of MCS, so it was left out.", label),
+            });
         } else if let Some(id) = part.id.strip_prefix("screen:") {
             plan.screen(part, id, here, &mut screens);
             changed = true;
@@ -509,7 +537,7 @@ pub fn plan(p: &Profile, chosen: &BTreeSet<String>, here: &Here) -> Plan {
         } else if part.id == DOCS.id {
             let files = part.param_docs.iter().flatten();
             plan.docs = files.filter_map(|f| serde_json::from_value(f.clone()).ok()).collect();
-            plan.applied.push(DOCS.name.into());
+            plan.applied.push(DOCS.name.tr().into());
         } else if let Some(c) = parts::find(&part.id) {
             order = plan.category(c, part, here).or(order);
         }
@@ -550,7 +578,7 @@ impl Plan {
     fn screen(&mut self, part: &Part, id: &str, here: &Here, screens: &mut Vec<Value>) {
         let entry = part.screen.clone().unwrap_or_default();
         let at = screens.iter().position(|e| same_screen(e, id));
-        let name = tr!("{screen} screen", screen = text(&entry, "label").unwrap_or_else(|| id.into()));
+        let name = shown_screen(&entry, id);
         let none = Settings::new();
         let settings = part.settings.as_ref().unwrap_or(&none);
         let (ours, theirs) = (layout_key(id), app_layout(id));
@@ -582,14 +610,32 @@ impl Plan {
         let unreadable = layout.is_none() && (other.is_some() || settings.contains_key(&theirs) || settings.contains_key(&ours));
         if unreadable {
             let newer = other.is_some_and(|v| Some(v) > layout_version(&theirs, id));
-            let which = match other {
-                _ if newer => "in a newer format this version can't read",
-                Some(_) => "in an older format this version can't read",
-                None => "in a way this version can't read",
-            };
-            let keeps = if at.is_some() { "current" } else { "starting" };
-            self.warnings
-                .push(format!("{name}: its layout was saved {which}; the screen keeps its {keeps} layout."));
+            self.warnings.push(match (other, at.is_some()) {
+                (_, true) if newer => tr!(
+                    "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout.",
+                    name
+                ),
+                (_, false) if newer => tr!(
+                    "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout.",
+                    name
+                ),
+                (Some(_), true) => tr!(
+                    "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout.",
+                    name
+                ),
+                (Some(_), false) => tr!(
+                    "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout.",
+                    name
+                ),
+                (None, true) => tr!(
+                    "{name}: its layout was saved in a way this version can't read; the screen keeps its current layout.",
+                    name
+                ),
+                (None, false) => tr!(
+                    "{name}: its layout was saved in a way this version can't read; the screen keeps its starting layout.",
+                    name
+                ),
+            });
         }
 
         // The panels' settings.
@@ -614,15 +660,20 @@ impl Plan {
             self.writes.insert(key, Some(v.clone()));
         }
         if !missing.is_empty() {
-            let is = if missing.len() == 1 { "is" } else { "are" };
-            let what = counted(missing.len(), "panel");
-            self.warnings
-                .push(format!("{name}: {what} not in this version ({}) {is} left out of it.", quoted(&missing)));
+            self.warnings.push(tr!(
+                "{name}: {n} panel not in this version ({panels}) is left out of it."
+                    | "{name}: {n} panels not in this version ({panels}) are left out of it." % missing.len(),
+                name,
+                panels = quoted(&missing)
+            ));
         }
         if !unknown.is_empty() {
-            let what = counted(unknown.len(), "setting");
-            self.warnings
-                .push(format!("{name}: {what} this version doesn't have ({}) left out.", quoted(&unknown)));
+            self.warnings.push(tr!(
+                "{name}: {n} setting this version doesn't have ({keys}) left out."
+                    | "{name}: {n} settings this version doesn't have ({keys}) left out." % unknown.len(),
+                name,
+                keys = quoted(&unknown)
+            ));
         }
 
         // What the profile doesn't carry: its writer had it at the default, or didn't know it. What
@@ -665,15 +716,24 @@ impl Plan {
     fn logic(&mut self, part: &Part) {
         let made = import::restore(part.logic.as_ref().unwrap_or(&Value::Null));
         for (name, lost) in &made.lost {
-            let (what, them) = (lost.join(", "), if lost.len() == 1 { "it" } else { "them" });
-            self.warnings.push(if name.starts_with('"') {
-                format!("Logic function {name} uses {what}, not in this version: it comes in switched off, without {them}.")
-            } else {
-                format!("{name} has {what}, not in this version: it comes in without {them}.")
+            let what = lost.join(", ");
+            self.warnings.push(match (name.starts_with('"'), lost.len() == 1) {
+                (true, true) => tr!(
+                    "Logic function {name} uses {what}, not in this version: it comes in switched off, without it.",
+                    name,
+                    what
+                ),
+                (true, false) => tr!(
+                    "Logic function {name} uses {what}, not in this version: it comes in switched off, without them.",
+                    name,
+                    what
+                ),
+                (false, true) => tr!("{name} has {what}, not in this version: it comes in without it.", name, what),
+                (false, false) => tr!("{name} has {what}, not in this version: it comes in without them.", name, what),
             });
         }
         self.logic = Some(made);
-        self.applied.push(LOGIC.name.into());
+        self.applied.push(LOGIC.name.tr().into());
     }
 
     /// A category's settings; returns the screen list, which waits for the screens.
@@ -687,20 +747,29 @@ impl Plan {
                 order = v.as_array().cloned();
             } else if c.keys.contains(&k.as_str()) {
                 self.writes.insert(k.clone(), Some(merged(k, v, part, here)));
-                self.check(c.name, k, v);
+                self.check(c.name.tr(), k, v);
             } else if let Some((current, older)) = other_version(k, c.keys) {
                 // An old one beside the current one says nothing.
                 if !settings.contains_key(current) {
-                    let which = if older { "an older" } else { "a newer" };
-                    self.warnings.push(format!(
-                        "{}: \"{k}\" was saved in {which} format this version can't read; yours is kept.",
-                        c.name
-                    ));
+                    let label = c.name.tr();
+                    self.warnings.push(if older {
+                        tr!(
+                            "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept.",
+                            label,
+                            key = k
+                        )
+                    } else {
+                        tr!(
+                            "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept.",
+                            label,
+                            key = k
+                        )
+                    });
                     kept.insert(current.to_string());
                 }
             } else {
                 self.warnings
-                    .push(tr!("{label}: setting \"{k}\" isn't in this version; left out.", label = c.name, k));
+                    .push(tr!("{label}: setting \"{k}\" isn't in this version; left out.", label = c.name.tr(), k));
             }
         }
         for k in &part.knows {
@@ -709,7 +778,7 @@ impl Plan {
                 self.writes.insert(k.clone(), not_known(k, part, here));
             }
         }
-        self.applied.push(c.name.into());
+        self.applied.push(c.name.tr().into());
         order
     }
 
@@ -721,28 +790,49 @@ impl Plan {
                 .cloned()
                 .collect()
         };
-        let (what, unknown) = match key {
-            parts::HUD_LAYOUT => ("HUD element", keys(&parts::HUD_ELEMENTS, parts::HUD_OWN)),
-            parts::CONFIRMATIONS => ("button", keys(&CONFIRMABLE.map(|c| c.id), "")),
+        let unknown = match key {
+            parts::HUD_LAYOUT => keys(&parts::HUD_ELEMENTS, parts::HUD_OWN),
+            parts::CONFIRMATIONS => keys(&CONFIRMABLE.map(|c| c.id), ""),
             parts::ACTIONS | parts::ACTION_PRESETS => {
                 let types = grids(key, v).flat_map(tiles).filter_map(|t| text(t, "type"));
-                ("Actions tile", types.filter(|t| Kind::deserialize(Value::from(t.as_str())).is_err()).collect())
+                types.filter(|t| Kind::deserialize(Value::from(t.as_str())).is_err()).collect()
             }
             parts::UNITS => {
                 let bad = v.as_object().into_iter().flatten().filter(|(q, u)| !known_unit(q, u));
                 let bad: Vec<String> = bad.map(|(q, u)| tr!("{q} in \"{id}\"", q, id = u.as_str().unwrap_or("?"))).collect();
                 if !bad.is_empty() {
-                    let (s, is) = if bad.len() == 1 { ("", "isn't") } else { ("s", "aren't") };
-                    self.warnings
-                        .push(format!("{label}: unit{s} {} {is} in this version; yours stay.", bad.join(", ")));
+                    let units = bad.join(", ");
+                    self.warnings.push(if bad.len() == 1 {
+                        tr!("{label}: unit {units} isn't in this version; yours stay.", label, units)
+                    } else {
+                        tr!("{label}: units {units} aren't in this version; yours stay.", label, units)
+                    });
                 }
                 return;
             }
             _ => return,
         };
         if !unknown.is_empty() {
-            let n = counted(unknown.len(), what);
-            self.warnings.push(format!("{label}: {n} not in this version ({}) left out.", quoted(&unknown)));
+            let (n, items) = (unknown.len(), quoted(&unknown));
+            self.warnings.push(match key {
+                parts::HUD_LAYOUT => tr!(
+                    "{label}: {n} HUD element not in this version ({items}) left out."
+                        | "{label}: {n} HUD elements not in this version ({items}) left out." % n,
+                    label,
+                    items
+                ),
+                parts::CONFIRMATIONS => tr!(
+                    "{label}: {n} button not in this version ({items}) left out." | "{label}: {n} buttons not in this version ({items}) left out." % n,
+                    label,
+                    items
+                ),
+                _ => tr!(
+                    "{label}: {n} Actions tile not in this version ({items}) left out."
+                        | "{label}: {n} Actions tiles not in this version ({items}) left out." % n,
+                    label,
+                    items
+                ),
+            });
         }
     }
 
@@ -772,11 +862,18 @@ impl Plan {
             .filter_map(|o| text(o, "label").or_else(|| text(o, "id")))
             .collect();
         if !missing.is_empty() {
-            let (is, was) = if missing.len() == 1 { ("isn't", "it was") } else { ("aren't", "they were") };
-            self.warnings.push(format!(
-                "Screen list: {} {is} here (not chosen, or not in this version), so {was} skipped.",
-                quoted(&missing)
-            ));
+            let names = quoted(&missing);
+            self.warnings.push(if missing.len() == 1 {
+                tr!(
+                    "Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped.",
+                    names
+                )
+            } else {
+                tr!(
+                    "Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped.",
+                    names
+                )
+            });
         }
     }
 
@@ -794,7 +891,7 @@ impl Plan {
         let used: BTreeSet<String> = used.filter_map(|t| text(t, "control")).collect();
         let named = |logic: &Value| -> BTreeMap<String, String> {
             let all = logic.get("controls").and_then(Value::as_array).cloned().unwrap_or_default();
-            let name = |c: &Value| text(c, "name").unwrap_or_else(|| "(unnamed)".into());
+            let name = |c: &Value| text(c, "name").unwrap_or_else(|| tr!("(unnamed)").into());
             all.iter().filter_map(|c| Some((text(c, "id")?, name(c)))).collect()
         };
         let ids: BTreeSet<String> = match &self.logic {
@@ -808,29 +905,28 @@ impl Plan {
         let there = part(LOGIC.id);
         let theirs = there.and_then(|l| l.logic.as_ref()).map(named).unwrap_or_default();
         let known: Vec<&String> = missing.iter().filter_map(|id| theirs.get(*id)).collect();
-        let one = missing.len() == 1;
-        let n = if one {
-            "1 button / switch".into()
-        } else {
-            format!("{} buttons / switches", missing.len())
-        };
-        let shows = if one {
-            "it shows as \"Deleted button\""
-        } else {
-            "they show as \"Deleted button\""
-        };
-        let logic = LOGIC.name;
+        let (n, tab, logic) = (missing.len(), tr!("Actions tab"), LOGIC.name.tr());
         self.warnings.push(if !known.is_empty() && !chosen.contains(LOGIC.id) {
-            let comes = if one { "comes" } else { "come" };
-            format!("Actions tab: {n} ({}) {comes} with \"{logic}\": tick it too, or {shows}.", quoted(known))
+            tr!(
+                "{tab}: {n} button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\"."
+                    | "{tab}: {n} buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\"." % n,
+                tab,
+                names = quoted(known),
+                logic
+            )
+        } else if there.is_some() {
+            tr!(
+                "{tab}: {n} button / switch on it isn't in this profile: it shows as \"Deleted button\"."
+                    | "{tab}: {n} buttons / switches on it aren't in this profile: they show as \"Deleted button\"." % n,
+                tab
+            )
         } else {
-            let without = if there.is_some() {
-                String::new()
-            } else {
-                format!(" (made without \"{logic}\")")
-            };
-            let arent = if one { "isn't" } else { "aren't" };
-            format!("Actions tab: {n} on it {arent} in this profile{without}: {shows}.")
+            tr!(
+                "{tab}: {n} button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\"."
+                    | "{tab}: {n} buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\"." % n,
+                tab,
+                logic
+            )
         });
     }
 }

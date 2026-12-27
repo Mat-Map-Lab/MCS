@@ -345,14 +345,21 @@ fn on_exit(host: &Host, id: &str, number: u64, exe: &Path, code: Option<i32>) {
     let asked = running.remove(id).is_some_and(|r| r.stopping.load(Ordering::SeqCst));
     let failed = !asked && code.is_some_and(|c| c != 0);
     let status = match code {
-        Some(c) if failed => manifest::explain_exit(exe, code).map_or_else(|| format!("Stopped with exit code {c}"), |why| format!("Stopped: {why}")),
-        _ => "Stopped".into(),
+        Some(c) if failed => match manifest::explain_exit(exe, code) {
+            Some(why) => {
+                log::warn!("plugin {id}: its service stopped: {why}");
+                tr!("Stopped: {error}", error = why)
+            }
+            None => {
+                log::warn!("plugin {id}: its service stopped with exit code {c}");
+                tr!("Stopped with exit code {code}", code = c)
+            }
+        },
+        _ => {
+            log::info!("plugin {id}: its service stopped");
+            tr!("service state" => "Stopped").into()
+        }
     };
-    if failed {
-        log::warn!("plugin {id}: its service {}", status.to_lowercase());
-    } else {
-        log::info!("plugin {id}: its service stopped");
-    }
     host.drawings.clear(id);
     lock(&host.views).remove(id);
     show(host, id, if failed { State::Failed } else { State::Stopped }, status);

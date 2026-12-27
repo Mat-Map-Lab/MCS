@@ -145,7 +145,7 @@ impl Connection {
                 self.job = None;
                 match r {
                     Ok(r) => r.err(),
-                    Err(_) => Some("Connect failed: the link thread stopped".into()),
+                    Err(_) => Some(tr!("Connect failed: the link thread stopped").into()),
                 }
             }
         }
@@ -176,7 +176,7 @@ impl Connection {
         ui.add_enabled_ui(self.job.is_none(), |ui| {
             let busy = self.job.is_some();
             if waiting {
-                let label = if busy { "…" } else { "RECONNECTING" };
+                let label = if busy { "…" } else { tr!("RECONNECTING") };
                 fit(ui, label, size.x);
                 let b = theme::colored(label, t.connect_bg, t.warn);
                 let hint = tr!(
@@ -192,15 +192,15 @@ impl Connection {
                 }
             } else if on && status.playback {
                 // A log's vehicle isn't real: ending it never asks.
-                fit(ui, "DISCONNECT", size.x);
+                fit(ui, tr!("DISCONNECT"), size.x);
                 if ui.add_sized(size, theme::colored(tr!("DISCONNECT"), t.disconnect_bg, t.accent_dim)).clicked() {
                     self.disconnect(hub, ui.ctx());
                 }
             } else if on {
                 let b = Confirm {
                     id: Id::unique("disconnect"),
-                    label: "DISCONNECT",
-                    question: "DISCONNECT?",
+                    label: tr!("DISCONNECT"),
+                    question: tr!("DISCONNECT?"),
                     how: How::As("disconnect"),
                     fill: t.disconnect_bg,
                     border: t.accent_dim,
@@ -210,7 +210,7 @@ impl Connection {
                     self.disconnect(hub, ui.ctx());
                 }
             } else {
-                let label = if busy { tr!("Connecting…") } else { "CONNECT" };
+                let label = if busy { tr!("Connecting…") } else { tr!("CONNECT") };
                 fit(ui, label, size.x);
                 if ui.add_sized(size, theme::colored(label, t.connect_bg, t.danger)).clicked() {
                     self.connect(hub, link.config(self.lan), ui.ctx());
@@ -242,7 +242,7 @@ impl Connection {
         let busy = self.job.is_some();
         let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
         if status.reconnecting {
-            if button("STOP RECONNECTING") {
+            if button(tr!("STOP RECONNECTING")) {
                 let hub = hub.clone();
                 self.job = Some(away(ui.ctx(), move || {
                     hub.stop_reconnecting();
@@ -253,7 +253,7 @@ impl Connection {
             // Always asks: click again within 3 s.
             let asked = ui.data(|d| d.get_temp::<Instant>(asking)).filter(|a| a.elapsed() < Duration::from_secs(3));
             let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
-            if button(if asked.is_some() { "DISCONNECT?" } else { "DISCONNECT" }) {
+            if button(if asked.is_some() { tr!("DISCONNECT?") } else { tr!("DISCONNECT") }) {
                 if asked.is_some() {
                     ui.data_mut(|d| d.remove::<Instant>(asking));
                     self.disconnect(hub, ui.ctx());
@@ -264,7 +264,7 @@ impl Connection {
             if asked.is_some() {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
-        } else if button(&format!("CONNECT ({})", link.name())) {
+        } else if button(&tr!("CONNECT ({link})", link = link.name())) {
             self.connect(hub, link.config(self.lan), ui.ctx());
         }
     }

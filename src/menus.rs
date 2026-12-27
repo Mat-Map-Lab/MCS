@@ -77,28 +77,29 @@ impl App {
             ui.set_min_width(230.0);
             let plan = &self.plan;
             let name = plan.path.as_deref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
-            let name = name.unwrap_or_else(|| "Not saved in a file yet".into());
-            let changed = if plan.is_unsaved() && !plan.is_empty() { " · unsaved changes" } else { "" };
-            ui.label(RichText::new(format!("{name}{changed}")).weak().small());
+            let name = name.unwrap_or_else(|| tr!("Not saved in a file yet").into());
+            let changed = plan.is_unsaved() && !plan.is_empty();
+            let name = if changed { format!("{name} · {}", tr!("unsaved changes")) } else { name };
+            ui.label(RichText::new(name).weak().small());
             let idle = !self.mission.is_filing();
             let mut item = |ui: &mut Ui, on: bool, name: &str, keys: &str, what: FileAct| {
                 if entry(ui, on, name, keys) {
                     act = Some(what);
                 }
             };
-            item(ui, true, "New mission", "", FileAct::New);
-            item(ui, idle, "Open mission…", "Ctrl+O", FileAct::Open);
-            item(ui, idle, "Save mission", "Ctrl+S", FileAct::Save);
+            item(ui, true, tr!("New mission"), "", FileAct::New);
+            item(ui, idle, tr!("Open mission…"), "Ctrl+O", FileAct::Open);
+            item(ui, idle, tr!("Save mission"), "Ctrl+S", FileAct::Save);
             // A page can only download: it would do the same as Save.
             if DESKTOP {
-                item(ui, idle, "Save mission as…", "Ctrl+Shift+S", FileAct::SaveAs);
+                item(ui, idle, tr!("Save mission as…"), "Ctrl+Shift+S", FileAct::SaveAs);
             }
             ui.separator();
-            item(ui, idle, "Import into mission…", "Ctrl+I", FileAct::Import);
-            ui.menu_button("Export", |ui| {
+            item(ui, idle, tr!("Import into mission…"), "Ctrl+I", FileAct::Import);
+            ui.menu_button(tr!("button: export the plan" => "Export"), |ui| {
                 let lists = [
-                    (MissionKind::Mission, "Commands"),
-                    (MissionKind::Fence, "Fence"),
+                    (MissionKind::Mission, tr!("Commands")),
+                    (MissionKind::Fence, tr!("plan list: the geofence" => "Fence")),
                     (MissionKind::Rally, tr!("Rally points")),
                 ];
                 for (k, name) in lists {
@@ -107,20 +108,20 @@ impl App {
                         ui,
                         idle && some,
                         &format!("{name} (.waypoints)…"),
-                        if some { "" } else { "empty" },
+                        if some { "" } else { tr!("a fence with nothing in it" => "empty") },
                         FileAct::Export(Save::List(k)),
                     );
                 }
-                item(ui, idle, "Mission Planner set (3 files)…", "", FileAct::Export(Save::Set));
+                item(ui, idle, tr!("Mission Planner set (3 files)…"), "", FileAct::Export(Save::Set));
                 ui.separator();
                 item(ui, idle, tr!("QGroundControl plan (.plan)…"), "", FileAct::Export(Save::Qgc));
-                item(ui, idle, "Google Earth (.kml)…", "", FileAct::Export(Save::Kml));
+                item(ui, idle, tr!("Google Earth (.kml)…"), "", FileAct::Export(Save::Kml));
             });
             if edition() != Edition::Planner {
                 ui.separator();
                 let on = self.target().sysid.is_some() && !self.mission.is_moving();
-                item(ui, on, "Read from vehicle…", "", FileAct::Read);
-                item(ui, on, "Write to vehicle…", "", FileAct::Write);
+                item(ui, on, tr!("Read from vehicle…"), "", FileAct::Read);
+                item(ui, on, tr!("Write to vehicle…"), "", FileAct::Write);
             }
         });
         if let Some(what) = act {
@@ -137,11 +138,14 @@ impl App {
                 ui.set_min_width(230.0);
                 let k = plan.active();
                 let [undo, redo] = plan.next_steps().map(|s| s.map(str::to_owned));
-                let named = |what: &str, step: &Option<String>| step.as_ref().map_or(what.into(), |s| format!("{what} {s}"));
-                if entry(ui, undo.is_some(), &named("↶ Undo", &undo), "Ctrl+Z") {
+                let named = |sign: &str, what: &str, step: &Option<String>| match step {
+                    Some(s) => format!("{sign} {what} {s}"),
+                    None => format!("{sign} {what}"),
+                };
+                if entry(ui, undo.is_some(), &named("↶", tr!("Undo"), &undo), "Ctrl+Z") {
                     plan.undo();
                 }
-                if entry(ui, redo.is_some(), &named("↷ Redo", &redo), "Ctrl+Y") {
+                if entry(ui, redo.is_some(), &named("↷", tr!("Redo"), &redo), "Ctrl+Y") {
                     plan.redo();
                 }
                 ui.separator();
@@ -159,7 +163,7 @@ impl App {
                 }
             })
             .response
-            .on_disabled_hover_text("For the mission: on MISSION, or where one of its panels is");
+            .on_disabled_hover_text(tr!("For the mission: on MISSION, or where one of its panels is"));
         });
     }
 
@@ -184,7 +188,9 @@ pub fn undo_history(ui: &mut Ui, plan: &mut crate::plan::Plan) {
     const ROW: f32 = 24.0;
     let t = theme::of(ui.ctx());
     let (steps, done) = plan.steps();
-    let names: Vec<String> = std::iter::once("Start".to_owned()).chain(steps.into_iter().map(str::to_owned)).collect();
+    let names: Vec<String> = std::iter::once(tr!("undo history: before the first step" => "Start").to_owned())
+        .chain(steps.into_iter().map(str::to_owned))
+        .collect();
     let mut to = None;
     // The current one stays in view as steps are added.
     let id = ui.scope_id().with("last step");

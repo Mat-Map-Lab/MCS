@@ -37,7 +37,7 @@ pub fn reload(hub: &Hub) -> Option<&'static str> {
         gcs_id::apply_saved();
         return None;
     }
-    gcs_id::is_pending().then_some("This GCS ID: it changes when MCS is started again, not while a vehicle is connected.")
+    gcs_id::is_pending().then(|| tr!("This GCS ID: it changes when MCS is started again, not while a vehicle is connected."))
 }
 
 pub fn connection(ui: &mut Ui, hub: &Hub) {
@@ -70,8 +70,12 @@ pub fn sleep(ui: &mut Ui, cx: &Cx<'_>) {
         if on {
             match cx.snapshot.map_or(0, keep_awake::connected) {
                 0 => note(ui, tr!("Takes effect when a vehicle connects.")),
-                1 => status(ui, Level::Ok, "On now: a vehicle is connected"),
-                n => status(ui, Level::Ok, &format!("On now: {n} vehicles are connected")),
+                1 => status(ui, Level::Ok, tr!("On now: a vehicle is connected")),
+                n => status(
+                    ui,
+                    Level::Ok,
+                    &tr!("On now: {n} vehicle is connected" | "On now: {n} vehicles are connected" % n),
+                ),
             }
         }
     });

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use egui::{self, CursorIcon, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::search::{self, MessageHit};
-use super::state::{Axis, Graph, count};
+use super::state::{Axis, Graph, message_count};
 use super::{Review, line_color};
 use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
 use mcs_ui::theme::{self, Theme};
@@ -168,7 +168,7 @@ impl Fields {
                     if let Some(d) = doc.filter(|d| !d.description.is_empty()) {
                         ui.label(&d.description);
                     }
-                    ui.label(format!("{} message{}", count(m.count), if m.count == 1 { "" } else { "s" }));
+                    ui.label(message_count(m.count));
                 });
                 continue;
             };

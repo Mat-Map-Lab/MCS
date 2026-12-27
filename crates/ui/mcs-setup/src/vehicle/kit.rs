@@ -57,7 +57,7 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
         ui.spacing_mut().interact_size.y = 26.0;
         if p.loading.is_some() {
             let b = egui::Button::new(tr!("Cancel")).min_size(vec2(126.0, 26.0));
-            if ui.add(b).on_hover_text("Stop reading; the parameters shown stay as they are").clicked() {
+            if ui.add(b).on_hover_text(tr!("Stop reading; the parameters shown stay as they are")).clicked() {
                 cx.params.cancel_reading();
             }
         } else {
@@ -88,8 +88,11 @@ pub fn toolbar_with(ui: &mut Ui, cx: &Cx<'_>, what: &str, writes: Writes, tools:
             match writes {
                 Writes::Never => (tr!("Read-only, from the parameters ({source}).", source), t.text_muted),
                 _ if !p.editable() => {
-                    let text = "These parameters weren't read from the connected vehicle on this connection";
-                    (format!("{text} ({source}): shown only, not written. Refresh Params reads them."), t.warn)
+                    let text = tr!(
+                        "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them.",
+                        source
+                    );
+                    (text, t.warn)
                 }
                 Writes::Else(note) => (note.into(), t.text_muted),
                 Writes::AtOnce => (tr!("Changes are written to the vehicle straight away.").into(), t.text_muted),
@@ -524,7 +527,7 @@ impl Runner {
         let armed = v.is_some_and(|v| v.armed);
         let watches = mcs_vehicle::page_link::only_watches();
         let hint = if watches {
-            mcs_pages::WATCHES
+            mcs_pages::WATCHES.tr()
         } else if armed {
             tr!("Disarm first: the autopilot refuses to reboot while armed")
         } else {
@@ -543,7 +546,13 @@ impl Runner {
             if ask.ui(ui, hint)
                 && let Some(v) = v
             {
-                self.run(cx.params, v.sysid, SetupCommand::Reboot, "Reboot", |_| {});
+                self.run(
+                    cx.params,
+                    v.sysid,
+                    SetupCommand::Reboot,
+                    tr!("command being sent: reboot the autopilot" => "Reboot"),
+                    |_| {},
+                );
             }
         });
     }
@@ -556,9 +565,12 @@ impl Runner {
         }
         banner(ui, |ui| {
             let t = theme::of(ui.ctx());
-            ui.label(RichText::new("Reboot needed:").font(theme::bold(t.font_size)));
-            let take = if waits.len() == 1 { "takes" } else { "take" };
-            ui.label(format!("{} {take} effect after the autopilot restarts.", waits.join(", ")));
+            ui.label(RichText::new(tr!("Reboot needed:")).font(theme::bold(t.font_size)));
+            ui.label(if let [name] = waits {
+                tr!("{name} takes effect after the autopilot restarts.", name)
+            } else {
+                tr!("{names} take effect after the autopilot restarts.", names = waits.join(", "))
+            });
             self.reboot_button(ui, cx);
             self.ui(ui);
         });

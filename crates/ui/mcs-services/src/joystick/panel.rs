@@ -249,7 +249,7 @@ impl Rows<'_> {
                 Some(m) => tr!("a button that sets this flight mode" => "Mode {savedModeName}", savedModeName = m),
                 None => {
                     let label = self.items.iter().find(|i| i.0 == *item).map(|i| i.1.clone());
-                    label.unwrap_or_else(|| "Deleted button".into())
+                    label.unwrap_or_else(|| tr!("Deleted button").into())
                 }
             },
         }
@@ -374,7 +374,11 @@ impl Panel {
         });
         self.status(ui, t, v.is_some(), view, blocked);
         let plugged: Vec<&str> = view.devices.iter().map(|d| d.name.as_str()).collect();
-        let plugged = if plugged.is_empty() { "none".into() } else { plugged.join(", ") };
+        let plugged = if plugged.is_empty() {
+            tr!("no devices" => "none").into()
+        } else {
+            plugged.join(", ")
+        };
         muted(
             ui,
             &tr!("Devices plugged in: {plugged}. Each axis and button below can use any of them.", plugged),
@@ -402,7 +406,7 @@ impl Panel {
                 active = id
             ),
             _ if !vehicle => tr!("Off. Connect a vehicle of this kind to drive it.").into(),
-            _ if view.starting => "Off. Reading the vehicle's parameters to turn it on…".into(),
+            _ if view.starting => tr!("Off. Reading the vehicle's parameters to turn it on…").into(),
             (_, Some(why)) => tr!("Off: {blocked}.", blocked = why),
             _ => tr!("Off. Ready.").into(),
         };
@@ -423,7 +427,8 @@ impl Panel {
             let mut job = egui::text::LayoutJob::default();
             job.append(&text, 0.0, egui::TextFormat::simple(font.clone(), t.text));
             if let Some((why, _)) = view.stopped.as_ref().filter(|s| !on && s.0 != StopReason::User) {
-                job.append(&format!(" Last stop: {}.", stop_text(*why)), 0.0, egui::TextFormat::simple(font, t.warn));
+                let last = tr!("Last stop: {lastStop}.", lastStop = stop_text(*why).tr());
+                job.append(&format!(" {last}"), 0.0, egui::TextFormat::simple(font, t.warn));
             }
             ui.add(egui::Label::new(job).wrap());
         });
@@ -695,7 +700,11 @@ impl Panel {
             self.adding = Some(Adding::default());
         }
         let held: Vec<String> = rows.held.iter().map(|k| rows.button(k)).collect();
-        let held = if held.is_empty() { "none".into() } else { held.join(", ") };
+        let held = if held.is_empty() {
+            tr!("no buttons held" => "none").into()
+        } else {
+            held.join(", ")
+        };
         muted(ui, &tr!("Held now: {heldNow}", heldNow = held));
     }
 

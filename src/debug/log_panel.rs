@@ -74,7 +74,7 @@ fn passes(l: &Line, cleared: u64, least: Level, filter: &str) -> bool {
 }
 
 fn copied(n: usize) -> String {
-    format!("Copied {n} line{}", if n == 1 { "" } else { "s" })
+    tr!("Copied {n} line" | "Copied {n} lines" % n)
 }
 
 impl LogPanel {

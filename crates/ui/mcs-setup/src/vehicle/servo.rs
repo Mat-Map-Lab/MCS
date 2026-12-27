@@ -68,13 +68,13 @@ impl Body for ServoPage {
             );
             return;
         }
-        kit::bar(ui, cx, "servo outputs", Writes::AtOnce, |ui| self.tools.ui(ui));
+        kit::bar(ui, cx, tr!("servo outputs"), Writes::AtOnce, |ui| self.tools.ui(ui));
         let rows = outputs(p);
         if !rows.is_empty() {
             self.table.ui(ui, cx.params, p, cx.vehicle, &rows);
         } else if !p.list.params.is_empty() {
             ui.add_space(12.0);
-            ui.weak("  This parameter list has no servo outputs (SERVO1_FUNCTION …).");
+            ui.weak(format!("  {}", tr!("This parameter list has no servo outputs (SERVO1_FUNCTION …).")));
         }
     }
 }
@@ -134,7 +134,7 @@ impl StepTools {
         let good: Vec<u32> = typing.iter().filter_map(parse).collect();
         let all_good = good.len() == 4;
         save |= ui.add_enabled(all_good, small("✓")).on_hover_text(tr!("Save these amounts (Enter)")).clicked();
-        if ui.button(tr!("Defaults")).on_hover_text("Back to 1 / 5 / 10 / 100").clicked() {
+        if ui.button(tr!("Defaults")).on_hover_text(tr!("Back to 1 / 5 / 10 / 100")).clicked() {
             self.typing = Some(DEFAULT_STEPS.map(|n| n.to_string()));
         }
         let cancel = ui.button(tr!("Cancel")).on_hover_text(tr!("Keep the amounts as they were (Esc)")).clicked();
@@ -157,27 +157,34 @@ fn toggle(ui: &mut Ui, t: &Theme, text: &str, on: bool, width: f32) -> egui::Res
 }
 
 /// #, Position, Drag trim, Reverse, Function, Min, Trim, Max.
-const COLUMNS: [(&str, f32, &str); 8] = [
-    ("#", 36.0, ""),
-    ("Position", 256.0, ""),
-    (
-        "Drag trim",
-        256.0,
-        "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go",
-    ),
-    ("Reverse", 66.0, ""),
-    ("Function", 236.0, ""),
-    ("Min", 102.0, "Lowest PWM the output sends (µs)"),
-    ("Trim", 102.0, "PWM at the center / neutral position (µs)"),
-    ("Max", 102.0, "Highest PWM the output sends (µs)"),
-];
+const WIDTHS: [f32; 8] = [36.0, 256.0, 256.0, 66.0, 236.0, 102.0, 102.0, 102.0];
+
+/// The columns' names and hints.
+fn heads() -> [(&'static str, &'static str); 8] {
+    [
+        ("#", ""),
+        (tr!("servo output table column: live position" => "Position"), ""),
+        (
+            tr!("Drag trim"),
+            tr!("Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"),
+        ),
+        (tr!("servo output table column: reversed" => "Reverse"), ""),
+        (tr!("servo output table column: SERVOn_FUNCTION" => "Function"), ""),
+        (tr!("servo output table column: SERVOn_MIN" => "Min"), tr!("Lowest PWM the output sends (µs)")),
+        (
+            tr!("servo output table column: SERVOn_TRIM" => "Trim"),
+            tr!("PWM at the center / neutral position (µs)"),
+        ),
+        (tr!("servo output table column: SERVOn_MAX" => "Max"), tr!("Highest PWM the output sends (µs)")),
+    ]
+}
 const ROW: f32 = 28.0;
 
 fn columns(row: Rect) -> [Rect; 8] {
     let mut x = row.left();
-    COLUMNS.map(|c| {
-        let cell = Rect::from_min_size(pos2(x, row.top()), vec2(c.1, row.height()));
-        x += c.1;
+    WIDTHS.map(|w| {
+        let cell = Rect::from_min_size(pos2(x, row.top()), vec2(w, row.height()));
+        x += w;
         cell.shrink2(vec2(8.0, 0.0))
     })
 }
@@ -191,13 +198,13 @@ pub struct ServoTable {
 impl ServoTable {
     pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View, v: Option<&VehicleState>, rows: &[u8]) {
         let t = theme::of(ui.ctx());
-        let width: f32 = COLUMNS.iter().map(|c| c.1).sum();
+        let width: f32 = WIDTHS.iter().sum();
         ScrollArea::horizontal().id_salt("servos").auto_shrink([false, true]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let (head, _) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
             ui.painter().rect_filled(head, 0.0, t.bg_panel);
             ui.painter().hline(head.x_range(), head.bottom() - 0.5, Stroke::new(1.0, t.border));
-            for (cell, (name, _, hint)) in columns(head).into_iter().zip(COLUMNS) {
+            for (cell, (name, hint)) in columns(head).into_iter().zip(heads()) {
                 let (align, at) = match name {
                     "#" => (Align2::RIGHT_CENTER, cell.right_center()),
                     _ => (Align2::LEFT_CENTER, cell.left_center()),
@@ -378,7 +385,7 @@ impl Row<'_> {
         paint.rect_stroke(r, 3.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
         let text = pwm.map_or("–".into(), |x| x.to_string());
         paint.text(r.center(), Align2::CENTER_CENTER, text, theme::semibold(12.0), t.text);
-        let hint = pwm.map_or("No output reported".into(), |x| format!("{x} µs"));
+        let hint = pwm.map_or(tr!("No output reported").into(), |x| format!("{x} µs"));
         ui.interact(r, ui.scope_id().with("position"), Sense::hover()).on_hover_text(hint);
     }
 
@@ -410,8 +417,12 @@ impl Row<'_> {
             t.warn
         };
         ui.painter().circle_filled(pos2(along(cell, shown), y), 7.0, color);
-        let more = if EQUIDISTANT.get() { ": Min and Max move with it (Equidistant)" } else { "" };
-        r.on_hover_text(format!("{} µs{more}", number(shown, true)));
+        let trim = number(shown, true);
+        r.on_hover_text(if EQUIDISTANT.get() {
+            tr!("{trim} µs: Min and Max move with it (Equidistant)", trim)
+        } else {
+            format!("{trim} µs")
+        });
     }
 }
 

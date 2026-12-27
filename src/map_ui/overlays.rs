@@ -124,36 +124,40 @@ fn built_in() -> [Overlay; 4] {
     [
         Overlay {
             id: Cow::Borrowed(SECTIONAL),
-            label: Cow::Borrowed("Sectional"),
-            about: Cow::Borrowed("The FAA VFR sectional chart (US only; zoom level 8 and closer)"),
+            label: Cow::Borrowed(tr!("map overlay: FAA VFR sectional chart" => "Sectional")),
+            about: Cow::Borrowed(tr!("The FAA VFR sectional chart (US only; zoom level 8 and closer)")),
             what: What::Tiles(CHART),
             opacity: 0.6,
         },
         radar(
             "iem",
-            "IEM Radar",
-            "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not \
-             a weather briefing.",
+            tr!("IEM Radar"),
+            tr!(
+                "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not \
+             a weather briefing."
+            ),
             LoopSource::Iem,
             radar::IEM_BASE,
             IEM,
         ),
         radar(
             "noaa",
-            "NOAA Radar",
-            "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every \
-             6-8 minutes. For situational awareness only, not a weather briefing.",
+            tr!("NOAA Radar"),
+            tr!(
+                "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every \
+             6-8 minutes. For situational awareness only, not a weather briefing."
+            ),
             LoopSource::Noaa,
             radar::NOAA_BASE,
             NOAA,
         ),
         Overlay {
             id: Cow::Borrowed("terrain"),
-            label: Cow::Borrowed("Terrain"),
-            about: Cow::Borrowed(
+            label: Cow::Borrowed(tr!("map overlay: ground colored by elevation" => "Terrain")),
+            about: Cow::Borrowed(tr!(
                 "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level \
-                 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
-            ),
+                 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+            )),
             what: What::Terrain,
             opacity: 0.6,
         },

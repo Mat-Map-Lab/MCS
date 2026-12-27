@@ -92,13 +92,13 @@ impl Inbox {
             HubEvent::Link(l) => {
                 let link = l.description;
                 match l.error {
-                    Some(e) if l.reconnecting => self.say(2, tr!("Link lost ({link}): {error}. Reconnecting when the port is back…", link, error = e)),
-                    Some(e) => self.say(2, tr!("Link lost ({link}): {error}", link, error = e)),
-                    None if l.connected => self.say(6, tr!("Connected: {link}", link)),
-                    None => self.say(6, tr!("Disconnected: {link}", link)),
+                    Some(e) if l.reconnecting => self.say(2, format!("Link lost ({link}): {e}. Reconnecting when the port is back…")),
+                    Some(e) => self.say(2, format!("Link lost ({link}): {e}")),
+                    None if l.connected => self.say(6, format!("Connected: {link}")),
+                    None => self.say(6, format!("Disconnected: {link}")),
                 }
             }
-            HubEvent::VehicleFound { sysid } => self.say(6, tr!("Vehicle found: system id {sysid}", sysid)),
+            HubEvent::VehicleFound { sysid } => self.say(6, format!("Vehicle found: system id {sysid}")),
         }
     }
 }

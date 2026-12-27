@@ -98,7 +98,7 @@ const SHOWS: Key<Shows> = Key::new("video.panel.v1", Shows::default);
 pub fn status_text(s: &State) -> &'static str {
     match s {
         State::Connecting => tr!("Connecting…"),
-        State::Playing => "Live",
+        State::Playing => tr!("video" => "Live"),
         State::Ended { again: true, .. } => tr!("No video: trying again"),
         State::Ended { .. } => tr!("No video"),
     }
@@ -220,7 +220,7 @@ impl VideoPanel {
                         ui.label(RichText::new(tr!("Choose a stream above.")).color(TEXT));
                         return;
                     };
-                    let status = shown.as_ref().map_or("Stopped", |s| status_text(&s.state));
+                    let status = shown.as_ref().map_or(tr!("video" => "Stopped"), |s| status_text(&s.state));
                     let bold = theme::bold(theme::of(ui.ctx()).font_size);
                     ui.label(RichText::new(status).font(bold).color(TEXT));
                     if let Some(State::Ended { end, .. }) = shown.as_ref().map(|s| &s.state) {

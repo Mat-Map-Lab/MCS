@@ -164,9 +164,9 @@ impl Lists {
             both: lists.iter().any(|(d, ..)| d.both),
             note: lists.iter().any(compared).then(|| {
                 if lists.iter().filter(|l| compared(l)).all(|(d, ..)| d.same) {
-                    "Mission matches vehicle"
+                    tr!("Mission matches vehicle")
                 } else {
-                    "Mission differs from vehicle"
+                    tr!("Mission differs from vehicle")
                 }
             }),
         };
@@ -222,7 +222,7 @@ impl Legend {
                 row(ui, VEHICLE, false, tr!("On vehicle"), hint);
             }
             if self.plan {
-                let hint = "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle";
+                let hint = tr!("The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle");
                 row(ui, PLAN, self.both, tr!("Mission"), hint);
             }
             if let Some(note) = self.note {

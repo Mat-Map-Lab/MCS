@@ -2,7 +2,8 @@
 //! window, the vehicle's onboard logs, the latest first. The button is on every log page and MAVFTP;
 //! they share one list and one window. A download goes on with the window closed.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::BufWriter;
@@ -32,7 +33,7 @@ use mcs_ui::toast;
 /// The folder of the last log opened or saved, REVIEW's too.
 pub const LAST_DIR: Key<String> = Key::new("logReview.lastDir", String::new);
 
-const LABEL: &str = "Download via MAVLink…";
+const LABEL: Msg = msg!("Download via MAVLink…");
 const WIDTH: f32 = 620.0;
 const ROW: f32 = 28.0;
 
@@ -80,7 +81,7 @@ fn asked_id() -> Id {
 /// How wide the button is.
 pub fn button_width(ui: &Ui) -> f32 {
     let font = egui::TextStyle::Button.resolve(ui.style());
-    let text = ui.painter().layout_no_wrap(LABEL.into(), font, Color32::WHITE).size().x;
+    let text = ui.painter().layout_no_wrap(LABEL.tr().into(), font, Color32::WHITE).size().x;
     text.ceil() + 2.0 * ui.spacing().button_padding.x
 }
 
@@ -95,7 +96,7 @@ pub fn button(ui: &mut Ui) -> bool {
     };
     // Painted under the text, once the button's place is known.
     let under = [ui.painter().add(Shape::Noop), ui.painter().add(Shape::Noop)];
-    let mut button = egui::Button::new(LABEL);
+    let mut button = egui::Button::new(LABEL.tr());
     if transfer.is_some() {
         button = button.fill(Color32::TRANSPARENT);
     }
@@ -154,12 +155,19 @@ fn percent(t: &Transfer) -> u64 {
 
 /// "Log 12 (2 of 3): 45% of 1.2 MB"
 fn progress_text(t: &Transfer) -> String {
-    let batch = if t.count > 1 {
-        format!(" ({} of {})", t.index, t.count)
+    let (log, pct, size) = (t.id, percent(t), size(t.total as f64));
+    if t.count > 1 {
+        tr!(
+            "Log {log} ({index} of {count}): {pct}% of {size}",
+            log,
+            index = t.index,
+            count = t.count,
+            pct,
+            size
+        )
     } else {
-        String::new()
-    };
-    format!("Log {}{batch}: {}% of {}", t.id, percent(t), size(t.total as f64))
+        tr!("Log {log}: {pct}% of {size}", log, pct, size)
+    }
 }
 
 /// "12/8/2026, 2:03:22 PM", in this PC's time zone.
@@ -330,12 +338,12 @@ impl Logs {
             LAST_DIR.set(&dir.display().to_string());
         }
         match r {
-            Err(e) => toast::bad(ctx, format!("Not downloaded:\n{e}")),
-            Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("Not downloaded:\n{}", r.failed.join("\n"))),
+            Err(e) => toast::bad(ctx, format!("{}\n{e}", tr!("Not downloaded:"))),
+            Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("{}\n{}", tr!("Not downloaded:"), r.failed.join("\n"))),
             Ok(r) => match r.saved.as_slice() {
                 [] => {}
                 [one] => toast::info(ctx, tr!("Downloaded {name}", name = file_name(one))),
-                many => toast::info(ctx, format!("Downloaded {} logs", many.len())),
+                many => toast::info(ctx, tr!("Downloaded {n} log" | "Downloaded {n} logs" % many.len())),
             },
         }
     }
@@ -463,7 +471,7 @@ impl Logs {
         let (head, _) = ui.allocate_exact_size(vec2(width, 25.0), Sense::hover());
         let bold = theme::bold(12.0);
         for (at, align, text) in [
-            (x[1], Align2::LEFT_CENTER, "Log"),
+            (x[1], Align2::LEFT_CENTER, tr!("onboard log" => "Log")),
             (x[2], Align2::LEFT_CENTER, tr!("Date")),
             (x[3], Align2::RIGHT_CENTER, tr!("Size")),
         ] {
@@ -504,12 +512,16 @@ impl Logs {
                     match l.time_utc {
                         Some(s) => _ = text(x[2], Align2::LEFT_CENTER, date(s), color),
                         None => {
-                            text(x[2], Align2::LEFT_CENTER, "unknown".into(), t.text_muted);
+                            text(x[2], Align2::LEFT_CENTER, tr!("log date" => "unknown").into(), t.text_muted);
                             label = label.on_hover_text(tr!("The vehicle had no GPS time when it wrote this log"));
                         }
                     }
                     _ = label;
-                    let bytes = if empty { "empty".into() } else { size(l.size.into()) };
+                    let bytes = if empty {
+                        tr!("log with no data" => "empty").into()
+                    } else {
+                        size(l.size.into())
+                    };
                     text(x[3], Align2::RIGHT_CENTER, bytes, color);
                     if let Some(path) = saved.get(&l.id) {
                         let place = Rect::from_min_max(pos2(r.left() + x[3] + 10.0, r.top() + 3.0), pos2(r.left() + x[4], r.bottom() - 3.0));

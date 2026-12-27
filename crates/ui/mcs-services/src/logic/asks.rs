@@ -38,11 +38,10 @@ fn one(ui: &mut egui::Ui, a: &Ask) -> Option<(u64, bool)> {
         .show(ui, |ui| {
             ui.set_width(WIDTH - 28.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            let who = match a.from {
-                AskFrom::Function => "Logic function",
-                AskFrom::Plugin => tr!("panel name" => "Plugin"),
+            let title = match a.from {
+                AskFrom::Function => tr!("Logic function \"{rule}\" wants to:", rule = a.rule),
+                AskFrom::Plugin => tr!("Plugin \"{rule}\" wants to:", rule = a.rule),
             };
-            let title = format!("{who} \"{}\" wants to:", a.rule);
             ui.label(RichText::new(title).size(12.0).color(Color32::from_gray(0xb8)));
             let what = capitalized(&a.what);
             ui.label(RichText::new(what).font(theme::semibold(15.0)).color(Color32::from_gray(0xf0)));

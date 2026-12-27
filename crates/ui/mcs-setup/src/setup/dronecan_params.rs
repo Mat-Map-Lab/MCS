@@ -16,7 +16,7 @@ use mcs_vehicle::params::{parse_param_file, write_param_file};
 
 use super::dronecan_host::{Host, View};
 use super::dronecan_look::{self as look, button, head, head_right};
-use super::dronecan_text::{self as text, Difference, Edits, count, node_label};
+use super::dronecan_text::{self as text, Difference, Edits, node_label};
 use super::kit::{Look, ask_as, toolbar};
 use mcs_ui::job::Job;
 use mcs_ui::theme;
@@ -153,7 +153,7 @@ fn write(host: &Host, epoch: u64, node: u8, edits: &Edits, wrote: &AtomicUsize) 
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter(tr!("Parameter file"), &["param", "parm"])
+    mcs_platform::FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("Parameter file")), &["param", "parm"])
 }
 
 fn load() -> Result<Option<Vec<(String, f64)>>, String> {
@@ -241,8 +241,13 @@ impl Params {
                 k.edits.retain(|name, v| w.taken.get(name) != Some(v));
                 let wrote = w.taken.len();
                 if w.failed.is_empty() {
-                    let saved = if wrote == 1 { "it" } else { "them" };
-                    toast::info(ctx, format!("{label}: wrote {} and saved {saved}", count(wrote, "parameter")));
+                    toast::info(
+                        ctx,
+                        tr!(
+                            "{label}: wrote {n} parameter and saved it" | "{label}: wrote {n} parameters and saved them" % wrote,
+                            label
+                        ),
+                    );
                 } else {
                     toast::bad(
                         ctx,
@@ -280,15 +285,13 @@ impl Params {
                 let n = r.edits.len();
                 k.edits.extend(r.edits);
                 self.typing = None;
-                let mut note = match n {
-                    1 => "1 value differs and is ready to write (highlighted)".into(),
-                    _ => format!("{n} values differ and are ready to write (highlighted)"),
-                };
+                let mut note = tr!("{n} value differs and is ready to write (highlighted)" | "{n} values differ and are ready to write (highlighted)" % n);
                 if r.unknown.is_empty() {
                     return toast::info(ctx, note);
                 }
                 let first = r.unknown.iter().take(12).cloned().collect::<Vec<_>>().join(", ");
-                note += &format!("; not on this node: {first}{}", if r.unknown.len() > 12 { " …" } else { "" });
+                let more = if r.unknown.len() > 12 { " …" } else { "" };
+                note += &format!("; {}", tr!("not on this node: {unknown}", unknown = format!("{first}{more}")));
                 toast::warn(ctx, note);
             }
             Ok(FileDone::Compare(entries)) => {
@@ -522,16 +525,16 @@ impl Params {
             if self.reading && self.node == Some(self.of.0) {
                 let read = now.view.session.as_ref().and_then(|s| s.param_read.as_ref());
                 ui.label(match read.filter(|r| Some(r.node) == self.node) {
-                    Some(r) => tr!("Reading {name}… {done}", name = label, done = count(r.done.into(), "parameter")),
+                    Some(r) => tr!("Reading {label}… {n} parameter" | "Reading {label}… {n} parameters" % r.done, label),
                     None => tr!("Reading {label}…", label),
                 });
                 if ui.button(tr!("Cancel")).clicked() {
                     now.host.cancel_params();
                 }
             } else if all > 0 {
-                let mut s = tr!("{shownCount} of {totalCount}", shownCount = count(all, "parameter"), totalCount = label);
+                let mut s = tr!("{n} parameter of {label}" | "{n} parameters of {label}" % all, label);
                 if !self.search.is_empty() || self.only_modified || self.only_non_default {
-                    s += &format!(" · {} shown", self.shown().len());
+                    s += &format!(" · {}", tr!("{shownCount} shown", shownCount = self.shown().len()));
                 }
                 ui.label(s);
             } else {
@@ -560,9 +563,9 @@ impl Params {
         let heads = vec![
             head(tr!("Name"), Column::exact(290.0)),
             head(tr!("Value"), Column::exact(164.0)),
-            head_right("Default", Column::exact(115.0)),
-            head_right("Min", Column::exact(115.0)),
-            head_right("Max", Column::exact(115.0)),
+            head_right(tr!("default value" => "Default"), Column::exact(115.0)),
+            head_right(tr!("minimum value" => "Min"), Column::exact(115.0)),
+            head_right(tr!("maximum value" => "Max"), Column::exact(115.0)),
         ];
         let mut drawn = false;
         look::table(ui, "dronecan params", heads, rows.len(), true, |mut row| {
@@ -694,7 +697,7 @@ impl Params {
         let n = self.kept.get(&node).map_or(0, |k| k.edits.len());
         let doing = match what {
             Ask::Read => tr!("Read every parameter of {label}", label),
-            Ask::Write => format!("Write {} to {label}", count(n, "parameter")),
+            Ask::Write => tr!("Write {n} parameter to {label}" | "Write {n} parameters to {label}" % n, label),
         };
         let r = egui::Modal::new(Id::unique("dronecan armed")).show(ui.ctx(), |ui| {
             ui.set_max_width(420.0);
@@ -727,7 +730,7 @@ impl Params {
         let r = egui::Modal::new(Id::unique("dronecan compare")).show(ui.ctx(), |ui| {
             ui.set_width(560.0);
             let n = c.rows.len();
-            ui.label(RichText::new(format!("Compare Params: {}", count(n, "difference"))).font(theme::bold(14.0)));
+            ui.label(RichText::new(tr!("Compare Params: {n} difference" | "Compare Params: {n} differences" % n)).font(theme::bold(14.0)));
             if n == 0 {
                 look::nothing(ui, tr!("The file matches the shown values."));
             } else {
@@ -759,15 +762,15 @@ impl Params {
             }
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if ui.button("All").clicked() {
+                if ui.button(tr!("select all" => "All")).clicked() {
                     c.take = can_take(c);
                 }
-                if ui.button("None").clicked() {
+                if ui.button(tr!("select none" => "None")).clicked() {
                     c.take.clear();
                 }
-                let take = format!("Take {} from file", count(c.take.len(), "value"));
+                let take = tr!("Take {n} value from file" | "Take {n} values from file" % c.take.len());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let widest = format!("Take {} values from file", c.rows.len());
+                    let widest = tr!("Take {n} value from file" | "Take {n} values from file" % c.rows.len());
                     let taken = look::sized(ui, &take, &widest, Look::Primary, !c.take.is_empty(), "");
                     (taken, ui.button(tr!("Cancel")).clicked())
                 })

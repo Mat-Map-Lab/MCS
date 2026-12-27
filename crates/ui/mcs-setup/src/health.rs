@@ -1,7 +1,8 @@
 //! Is it ready to fly: the pre-arm checks that fail, the EKF and the vibration (HudPopups.tsx,
 //! prearmFixes.ts, clipping.ts, terrainNote.ts). For the HUD's panels and VEHICLE > Preflight.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -122,11 +123,18 @@ fn terrain_note(v: &VehicleState) -> Vec<String> {
     }
     let Some(report) = &v.terrain else { return out };
     let (n, loaded) = (report.pending, report.loaded);
-    let blocks = if n == 1 { "block" } else { "blocks" };
-    let sent = supply
-        .filter(|s| s.requested)
-        .map_or(String::new(), |s| format!("; MCS has sent {}", s.blocks_sent));
-    out.push(format!("The vehicle lacks {n} terrain {blocks} and holds {loaded}{sent}."));
+    out.push(match supply.filter(|s| s.requested) {
+        Some(s) => tr!(
+            "The vehicle lacks {n} terrain block and holds {loaded}; MCS has sent {sent}."
+                | "The vehicle lacks {n} terrain blocks and holds {loaded}; MCS has sent {sent}." % n,
+            loaded,
+            sent = s.blocks_sent
+        ),
+        None => tr!(
+            "The vehicle lacks {n} terrain block and holds {loaded}." | "The vehicle lacks {n} terrain blocks and holds {loaded}." % n,
+            loaded
+        ),
+    });
     // The check also wants the ground's height under the vehicle and under home.
     if n == 0 && (!v.has_position || v.home.is_none()) {
         out.push(tr!("It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes.").into());
@@ -246,17 +254,17 @@ fn level(ui: &mut Ui, label: &str, value: f32, [caution, bad, max]: [f32; 3], di
 }
 
 /// ArduPilot's EKF_STATUS_FLAGS: what the estimator provides now, by bit.
-const PROVIDES: [&str; 10] = [
-    "Attitude",
-    "Horizontal velocity",
-    "Vertical velocity",
-    "Horizontal position (relative)",
-    "Horizontal position (absolute)",
-    "Vertical position (absolute)",
-    "Vertical position (above ground)",
-    "Constant position mode",
-    "Predicted horizontal position (relative)",
-    "Predicted horizontal position (absolute)",
+const PROVIDES: [Msg; 10] = [
+    msg!("Attitude"),
+    msg!("Horizontal velocity"),
+    msg!("Vertical velocity"),
+    msg!("Horizontal position (relative)"),
+    msg!("Horizontal position (absolute)"),
+    msg!("Vertical position (absolute)"),
+    msg!("Vertical position (above ground)"),
+    msg!("Constant position mode"),
+    msg!("Predicted horizontal position (relative)"),
+    msg!("Predicted horizontal position (absolute)"),
 ];
 const UNINITIALIZED: u16 = 1024;
 const GPS_GLITCHING: u16 = 32768;
@@ -293,7 +301,7 @@ pub fn ekf(ui: &mut Ui, v: Option<&VehicleState>) {
         } else {
             ("✖", t.text_muted)
         };
-        ui.label(RichText::new(format!("{mark} {name}")).size(12.0).color(color));
+        ui.label(RichText::new(format!("{mark} {}", name.tr())).size(12.0).color(color));
     }
 }
 
@@ -354,14 +362,21 @@ impl Vibe {
             ui.label(tr!("Clipping"));
             for (imu, (n, was)) in (1..).zip(counts.into_iter().zip(from)) {
                 let rise = n - was;
-                let more = if rise > 0 { format!("  +{rise} in {seconds} s") } else { String::new() };
-                let mut text = RichText::new(format!("IMU{imu} {n}{more}"));
+                let more = if rise > 0 {
+                    tr!("+{rise} in {seconds} s", rise, seconds)
+                } else {
+                    String::new()
+                };
+                let mut text = RichText::new(format!("IMU{imu} {n}  {more}").trim_end());
                 if n > 0 {
                     text = text.color(on(&t, [0xff, 0x6b, 0x6b]));
                 }
-                let times = if n == 1 { "time" } else { "times" };
-                ui.label(text).on_hover_text(format!(
-                    "IMU{imu}: clipped {n} {times} since the vehicle started, {rise} in the last {seconds} s"
+                ui.label(text).on_hover_text(tr!(
+                    "IMU{imu}: clipped {n} time since the vehicle started, {rise} in the last {seconds} s"
+                        | "IMU{imu}: clipped {n} times since the vehicle started, {rise} in the last {seconds} s" % n,
+                    imu,
+                    rise,
+                    seconds
                 ));
             }
         });

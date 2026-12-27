@@ -72,7 +72,7 @@ impl About {
                     ui.label(VERSION);
                     match option_env!("MCS_COMMIT") {
                         Some(c) => {
-                            link(ui, &format!("commit {}", c.get(..7).unwrap_or(c)), &format!("{REPO}/commit/{c}"));
+                            link(ui, &tr!("commit {commit}", commit = c.get(..7).unwrap_or(c)), &format!("{REPO}/commit/{c}"));
                             if let Some(date) = option_env!("MCS_COMMIT_DATE") {
                                 ui.label(head(&format!("({date})")));
                             }
@@ -82,7 +82,7 @@ impl About {
                             }
                         }
                         None => {
-                            ui.label(head("· commit unknown"));
+                            ui.label(head(tr!("· commit unknown")));
                         }
                     }
                 });
@@ -98,7 +98,7 @@ impl About {
                             ui.label(tr!("ArduPilot source:"));
                             for c in simulators {
                                 let url = format!("https://github.com/ArduPilot/ardupilot/tree/{c}");
-                                link(ui, &format!("commit {}", c.get(..8).unwrap_or(c)), &url);
+                                link(ui, &tr!("commit {commit}", commit = c.get(..8).unwrap_or(c)), &url);
                             }
                         });
                         ui.horizontal_wrapped(|ui| {
@@ -113,7 +113,7 @@ impl About {
                 ui.label(head(tr!("Created by")));
                 ui.horizontal(|ui| AUTHORS.iter().for_each(|a| link(ui, a, &format!("https://github.com/{a}"))));
                 ui.end_row();
-                ui.label(head("License"));
+                ui.label(head(tr!("License")));
                 link(ui, "GPL-3.0-or-later", &format!("{REPO}/blob/main/LICENSE"));
                 ui.end_row();
             });
