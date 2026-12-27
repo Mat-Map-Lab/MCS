@@ -111,7 +111,10 @@ const unused = Object.entries(extra).flatMap(([folder, f]) =>
 
 // Data files compiled into MCS from other projects: each folder's SOURCE.txt names the source
 // (a commit URL) and the license; its license file is copied verbatim like a package's.
-const VENDORED = [{ name: "dronecan/DSDL", dir: path.join(cargoDir, "crates", "mcs-dronecan", "dsdl") }];
+const VENDORED = [
+  { name: "dronecan/DSDL", dir: path.join(cargoDir, "crates", "mcs-dronecan", "dsdl") },
+  { name: "HYG star database", dir: path.join(cargoDir, "crates", "ui", "mcs-render", "stars") },
+];
 const vendored = VENDORED.map(({ name, dir }) => {
   const source = fs.readFileSync(path.join(dir, "SOURCE.txt"), "utf8");
   const url = source.match(/^Source: (\S+)/m)?.[1] ?? "";

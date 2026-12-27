@@ -26,6 +26,9 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
   flat again from zoom 14 on. It has pipelines of its own, made when first drawn. Places go through
   `View::screen` and `View::ground`, which are None on its far side and beside it; never add up px from
   `Camera::scale`. North is up only in its middle: `View::screen_north`.
+- **The stars behind it are real** (`stars.rs`, `stars.wgsl`): turned by the computer's clock
+  and the place in the middle, tested against Skyfield's numbers. `stars/stars.bin` is made by `scripts/stars.mjs` from the HYG database
+  (CC BY-SA 4.0); the Yale catalog's own files may not be passed on changed.
 - Tiles are 256 px in the atlas; a larger source is scaled down.
 - Zoom is the tile level: MapLibre's zoom (the earlier app, saved views) + 1.
 - Loading is behind `TileSource` and `HeightSource`, off the UI thread; the wanted list is replaced each

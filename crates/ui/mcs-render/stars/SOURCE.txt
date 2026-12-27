@@ -1,0 +1,8 @@
+stars.bin: the stars seen with the naked eye (to magnitude 6.0), from the HYG star database v4.4 by
+David Nash (astronexus), which combines the Hipparcos, Yale Bright Star and Gliese catalogs.
+Source: https://codeberg.org/astronexus/hyg/src/commit/53e3df311869e813ace5f1ad2ec4ce909f13256c
+License: CC-BY-SA-4.0 (LICENSE.txt in this folder, from creativecommons.org). stars.bin stays under it.
+Changes: only position, magnitude and color are kept; the positions are moved on to 2027 by each
+star's own motion; the color index is turned into one of 32 colors; packed by scripts/stars.mjs.
+Update: change the commit and checksum there and the commit above, then run it
+(scripts/third-party-notices.mjs reads this file).

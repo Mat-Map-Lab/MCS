@@ -14,6 +14,7 @@ use bytemuck::{Pod, Zeroable};
 use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, wgpu};
 
 use crate::line::{GpuLine, UNITS, split};
+use crate::stars::StarsGpu;
 use crate::tiles::TILE;
 
 /// Tiles kept on the GPU, 256 KB each. A 4K map of two layers shows up to ~600.
@@ -87,7 +88,7 @@ pub fn once(core: bool) -> wgpu::StencilState {
 }
 
 /// [`once`], or None for all pixels, for a line drawn in egui's pass.
-fn in_eguis_pass(core: Option<bool>) -> Option<wgpu::DepthStencilState> {
+pub(crate) fn in_eguis_pass(core: Option<bool>) -> Option<wgpu::DepthStencilState> {
     let mut d = no_stencil()?;
     match core {
         // The line's number is its depth.
@@ -252,6 +253,8 @@ pub struct MapGpu {
     flat: Pipelines,
     /// Made when the first globe is drawn.
     globe: OnceLock<Pipelines>,
+    /// Likewise, when space is first seen beside one.
+    stars: OnceLock<StarsGpu>,
     tile_layout: wgpu::BindGroupLayout,
     line_layout: wgpu::BindGroupLayout,
     tiles: wgpu::TextureView,
@@ -391,12 +394,17 @@ impl MapGpu {
             format,
             flat,
             globe: OnceLock::new(),
+            stars: OnceLock::new(),
             tile_layout,
             line_layout,
             tiles: texture_view,
             slots: atlas.slots,
             sampler,
         }
+    }
+
+    pub(crate) fn stars(&self) -> &StarsGpu {
+        self.stars.get_or_init(|| StarsGpu::new(&self.device, self.format))
     }
 
     fn pipelines(&self, globe: bool) -> &Pipelines {

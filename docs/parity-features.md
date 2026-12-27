@@ -575,6 +575,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
   - Per map; a map opened beside another starts with that one's; carried in profiles (`omniMap.globe`, `omniMap.planGlobe`); not in 3D or Synthetic Vision (#375)
   - Missions, overlays, markers, measuring and tools work on it; the map ends at 85° latitude, with streaks from there to the pole (#375)
   - A drag or zoom keeps the ground under the mouse but never spins or jumps near a pole or the edge: close to a pole the ground slips a little; zooming in and back out returns to the same view, except very close to a pole (#380)
+  - Behind it the real stars to magnitude 6.0, in their colors: those behind the Earth now, by the computer's clock, seen from above the middle of the map; the Log Map shows today's too; no Sun, Moon, planets or Milky Way
 
 ## Maps 3D
 
