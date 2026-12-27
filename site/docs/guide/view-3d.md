@@ -18,7 +18,7 @@ remembers your choice.
 | ---------------------- | ------------------------- |
 | Move                   | Drag                      |
 | Turn and tilt          | Right-drag, or Shift-drag |
-| Zoom                   | Mouse wheel               |
+| Zoom in on a place     | Mouse wheel, over it      |
 | Turn around a point    | Double-click it           |
 | Go back to the vehicle | Press the Home key        |
 | See the whole plan     | Press **Fit**             |

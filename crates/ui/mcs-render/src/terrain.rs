@@ -113,7 +113,7 @@ impl Orbit {
     }
 
     /// The camera's place from the pivot, m (east, north, up).
-    fn eye(&self) -> [f64; 3] {
+    pub fn eye(&self) -> [f64; 3] {
         let ((sb, cb), (st, ct)) = (self.bearing.to_radians().sin_cos(), self.tilt.to_radians().sin_cos());
         [-self.dist * ct * sb, -self.dist * ct * cb, self.dist * st]
     }
@@ -192,13 +192,25 @@ impl Frame {
     /// The world point where the ground is seen at `px` (physical, from the view's center, y
     /// down). `height`: the terrain there, m AMSL. None: the sky.
     pub fn ground_at(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<[f64; 2]> {
-        let dir = self.ray(px);
-        let at = |s: f64| {
-            let p = each(self.eye, dir, |eye, dir| eye + dir * s);
-            ([self.origin[0] + p[0] / self.meters, self.origin[1] - p[1] / self.meters], p[2])
-        };
+        self.ground_away(px, height).map(|s| self.along(px, s).0)
+    }
+
+    /// The point seen at `px`, `away` from the eye: world, m AMSL.
+    pub fn point_at(&self, px: [f64; 2], away: f64) -> ([f64; 2], f64) {
+        let (w, z) = self.along(px, away);
+        (w, (z + self.z0) / self.exaggeration)
+    }
+
+    /// The same with its drawn height.
+    fn along(&self, px: [f64; 2], away: f64) -> ([f64; 2], f64) {
+        let p = each(self.eye, self.ray(px), |eye, dir| eye + dir * away);
+        ([self.origin[0] + p[0] / self.meters, self.origin[1] - p[1] / self.meters], p[2])
+    }
+
+    /// How far from the eye that ground is, in drawing coordinates.
+    pub fn ground_away(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<f64> {
         let above = |s: f64| {
-            let (w, z) = at(s);
+            let (w, z) = self.along(px, s);
             z - (height(w) * self.exaggeration - self.z0)
         };
         let (mut a, mut step) = (1.0, 5.0);
@@ -213,7 +225,7 @@ impl Frame {
                     let m = (a + b) / 2.0;
                     if above(m) > 0.0 { a = m } else { b = m }
                 }
-                return Some(at(b).0);
+                return Some(b);
             }
             // As far as it is above the ground here, a slope under 45° isn't reached yet.
             step = (above(b) * 0.5).max(b * 0.01).max(2.0);
@@ -784,6 +796,22 @@ mod tests {
             assert!((seen[0] - px[0]).hypot(seen[1] - px[1]) < 0.01, "{px:?} {seen:?}");
         }
         assert!(f.level_at([0.0, -100_000.0], 0.0).is_none(), "the sky");
+    }
+
+    #[test]
+    fn the_ground_is_as_far_away_as_it_is_said_to_be() {
+        let f = Frame {
+            exaggeration: 3.0,
+            z0: 600.0,
+            ..frame(&orbit(40.0, 30.0))
+        };
+        let px = [120.0, 80.0];
+        let away = f.ground_away(px, |_| 50.0).unwrap();
+        let (at, alt) = f.point_at(px, away);
+        assert!((alt - 50.0).abs() < 0.01, "{alt}");
+        assert_eq!(f.ground_at(px, |_| 50.0), Some(at));
+        let (seen, _) = f.project(f.local(at, alt)).unwrap();
+        assert!((seen[0] - px[0]).hypot(seen[1] - px[1]) < 0.01, "{seen:?}");
     }
 
     fn frame(o: &Orbit) -> Frame {

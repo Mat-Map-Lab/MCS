@@ -250,11 +250,11 @@ mission at their altitudes. Press it again to go back; you stay at the same plac
 
 ![3D view of the mission: the vehicle, its track and numbered waypoints on lines down to the ground](./images/maps/3d.webp)
 
-| Button      | View                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Orbit**   | Around the vehicle. Drag to move, right-drag or Shift-drag to turn, wheel to zoom, double-click to orbit that point. |
-| **Chase**   | From behind and above the vehicle.                                                                                   |
-| **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                   |
+| Button      | View                                                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Orbit**   | Around the vehicle. Drag to move, right-drag or Shift-drag to turn, wheel to zoom on the mouse, double-click to orbit there. |
+| **Chase**   | From behind and above the vehicle.                                                                                           |
+| **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                           |
 
 In 3D, **Layers** also has a **Terrain** section. **Ground** switches between colors by elevation and the base
 map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, see
