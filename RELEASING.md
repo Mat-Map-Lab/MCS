@@ -22,8 +22,8 @@ fails.
      runs it; one still running is waited for);
    - builds the packages with `build.yml` as that version (`node scripts/set-version.mjs`), from
      main's head when you pressed the button. `scripts/package.mjs` makes them all: MCS built with
-     Cargo's `dist` profile, the license texts, and the command-line tools `mcs-convert` and
-     `mcs-flash` in `bin/` (`scripts/build-tools.mjs`);
+     Cargo's `dist` profile, the license texts, and the command-line tools `mcs-convert`,
+     `mcs-flash` and `mcs-mcp` in `bin/` (`scripts/build-tools.mjs`);
    - **Windows:** `node scripts/fetch-sitl.mjs` fetches ArduPilot's current stable SITL builds
      and the Cygwin DLLs they load; `node scripts/fetch-cygwin-sources.mjs` finds, on a Cygwin
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,

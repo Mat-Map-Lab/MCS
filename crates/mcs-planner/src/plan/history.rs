@@ -200,8 +200,8 @@ impl Plan {
         self.changed_file();
     }
 
-    /// The steps `f` makes, as one. Whether it made any.
-    pub(super) fn as_one(&mut self, f: impl FnOnce(&mut Self)) -> bool {
+    /// The steps `f` makes (fewer than the history keeps), as one. Whether it made any.
+    pub fn as_one(&mut self, f: impl FnOnce(&mut Self)) -> bool {
         let before = self.history.pushed;
         f(self);
         let n = self.history.pushed - before;

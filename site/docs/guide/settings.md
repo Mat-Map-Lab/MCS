@@ -19,6 +19,7 @@ Type in **Find a page…** to search. Changes are saved as you make them.
 | **Online services**                                                             | [Online, offline and map data](/guide/online-offline) |
 | **General**, **Profiles**                                                       | This page                                             |
 | **Plugins**                                                                     | [Plugins](/guide/plugins)                             |
+| **AI assistants**                                                               | [AI assistants](/guide/ai-assistants)                 |
 
 ## General
 

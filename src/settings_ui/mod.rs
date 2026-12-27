@@ -142,6 +142,13 @@ fn groups() -> Vec<Group<Lent>> {
                     Page::Plugins,
                 )
                 .find("extensions python"),
+                page(
+                    "mcp",
+                    "AI assistants",
+                    "Let an AI assistant on this PC plan with you: mission files, or the mission open here (MCP)",
+                    Page::Mcp,
+                )
+                .find("mcp model context protocol claude chatgpt llm agent"),
             ],
         },
     ]

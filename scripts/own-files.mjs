@@ -23,5 +23,6 @@ export function ownFiles(folder, online = false) {
     MCS_PARAM_DOCS_DIR: at("docs"),
     MCS_PLUGIN_HOME: at("plugins"),
     MCS_SITL_DIR: at("sitl"),
+    MCS_MCP_FILE: at("mcp.json"),
   };
 }

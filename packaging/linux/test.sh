@@ -4,7 +4,7 @@
 # software GPU. For build.yml: sh packaging/linux/test.sh <folder for the pictures>
 set -eu
 pictures="$1"
-for f in LICENSE.txt THIRD-PARTY-NOTICES.txt mcs bin/mcs-convert bin/mcs-flash; do test -s "/usr/lib/MCS/$f"; done
+for f in LICENSE.txt THIRD-PARTY-NOTICES.txt mcs bin/mcs-convert bin/mcs-flash bin/mcs-mcp; do test -s "/usr/lib/MCS/$f"; done
 test -s /usr/share/icons/hicolor/128x128/apps/mcs.png
 grep -q '^Exec=mcs-gcs ' /usr/share/applications/MCS.desktop
 # Mission Planner runs on Mono, whose C# compiler is /usr/bin/mcs: both must fit on one PC.
@@ -14,6 +14,7 @@ mcs --version | grep -i 'mono c# compiler'
 mcs-gcs --help | grep '^mcs '
 /usr/lib/MCS/bin/mcs-convert --help > /dev/null
 /usr/lib/MCS/bin/mcs-flash --help > /dev/null
+/usr/lib/MCS/bin/mcs-mcp --help > /dev/null
 if ldd /usr/lib/MCS/mcs | grep 'not found'; then exit 1; fi
 
 # Room for MCS's whole window (1600 x 900): in a smaller one some tabs are only in a menu.

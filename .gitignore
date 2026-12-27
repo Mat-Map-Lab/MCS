@@ -29,7 +29,7 @@ Thumbs.db
 /packaging/sitl-bundle/*
 !/packaging/sitl-bundle/README.md
 
-# mcs-convert and mcs-flash, built for the installer (scripts/build-tools.mjs)
+# mcs-convert, mcs-flash and mcs-mcp, built for the installer (scripts/build-tools.mjs)
 /packaging/bin-bundle/*
 !/packaging/bin-bundle/README.md
 

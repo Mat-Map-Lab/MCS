@@ -37,7 +37,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
 | `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-param-docs`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
 | `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
-| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-relay`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, AI assistants, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mcp`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-relay`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-dronecan`, `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-param-docs`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text; no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
@@ -51,6 +51,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
 | `mcs` (`src/`) | the app: window, panels, pages, map drawing (egui, wgpu), and wiring the crates together | all but the command-line tools, `mcs-serve` and `crates/dev/` |
 | `mcs-convert`           | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog                                                                                | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle`                                                                                                                                  |
+| `mcs-mcp` | mission planning for AI assistants (Model Context Protocol): the tools, on `.mission` files or on the plan open in the app, the app's endpoint for that (127.0.0.1), and the `mcs-mcp` command-line tool assistants start; nothing reaches a vehicle | `mcs-mission`, `mcs-planner`, `mcs-util` |
 | `mcs-web-std` | what Rust's `std` lacks in a browser: a clock, files (kept in the browser's storage), waits that never block; every other crate takes it for `std` there, and only there | nothing |
 | `mcs-serve` | a small web server of static files, std only, for a browser build | nothing |
 | `mcs-size` (`crates/dev/`) | the `mcs-size` developer tool: what the program and its browser version are made of, by crate, module and function | nothing of ours |
@@ -164,6 +165,11 @@ crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
 crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
 crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
+crates/mcs-mcp/  mcs-mcp.exe, which an AI assistant starts and talks to on stdin / stdout; tests/program.rs
+  src/rpc.rs, tools.rs  the protocol (with and without a handshake); the tools as the assistant reads them
+  src/ops.rs, view.rs   what each does to a `Plan`, all of it or nothing, one undo step; a plan as it is read, and checked
+  src/files.rs, live.rs   the plan is a file's, or the app's: its endpoint, open while SETTINGS > AI assistants
+                        allows it (`crates/ui/mcs-services/src/mcp.rs` does the calls between two frames)
 crates/mcs-serve/  a web server for one folder: GET / HEAD, never outside it; std only
 crates/dev/mcs-size/  `cargo run -p mcs-size`: what mcs.exe (its linker's map) and the browser version (its WebAssembly) are
                         made of; builds both in target/size/, writes report.html there, a tree and a treemap

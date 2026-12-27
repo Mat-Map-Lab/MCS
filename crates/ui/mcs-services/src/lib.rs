@@ -1,5 +1,5 @@
 //! What runs beside flying, each with its page or panel: logic functions, the joystick, RTK
-//! corrections, the relay to other ground stations, plugins. They work on threads of their own;
+//! corrections, the relay to other ground stations, plugins, AI assistants. They work on threads of their own;
 //! the window only shows and sets them.
 
 #[cfg(target_arch = "wasm32")]
@@ -9,6 +9,7 @@ pub mod actions;
 pub mod confirm_editor;
 pub mod joystick;
 pub mod logic;
+pub mod mcp;
 pub mod plugins;
 pub mod relay;
 pub mod rtk;
@@ -29,6 +30,7 @@ use mcs_vehicle::vehicle::VehicleState;
 use mcs_pages::Commands;
 use mcs_pages::params::Params;
 use mcs_pages::screen::Screen;
+use mcs_planner::analysis::Analysis;
 use mcs_planner::plan::Plan;
 
 /// What the services see of the app in one frame.
@@ -48,6 +50,7 @@ pub enum Page {
     Relay,
     Rtk,
     Plugins,
+    Mcp,
 }
 
 impl Page {
@@ -58,6 +61,7 @@ impl Page {
             Self::Relay => "relay",
             Self::Rtk => "rtk",
             Self::Plugins => "plugins",
+            Self::Mcp => "mcp",
         }
     }
 }
@@ -105,6 +109,7 @@ pub struct Services {
     pub rtk: rtk::RtkInject,
     pub relay: relay::GcsRelay,
     pub plugins: plugins::Plugins,
+    pub mcp: mcp::Mcp,
     planned: Planned,
     planned_revision: Option<u64>,
 }
@@ -118,14 +123,15 @@ impl Services {
             rtk: rtk::RtkInject::start(c, ctx),
             relay: relay::GcsRelay::start(c, relay, ctx),
             plugins: plugins::Plugins::start(c, logic.handle(), planned.clone(), ctx),
+            mcp: mcp::Mcp::default(),
             logic,
             planned,
             planned_revision: None,
         }
     }
 
-    /// Every frame, whichever screen shows.
-    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, pass: Pass<'_>, screen: &mut Screen, ctx: &egui::Context) {
+    /// Every frame, whichever screen shows. `of_plan`: what follows from the plan.
+    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, of_plan: &Analysis, pass: Pass<'_>, screen: &mut Screen, ctx: &egui::Context) {
         if self.planned_revision != Some(plan.revision) {
             self.planned_revision = Some(plan.revision);
             self.planned.set(plan.to_mission(MissionKind::Mission));
@@ -135,6 +141,7 @@ impl Services {
         self.rtk.poll(env, ctx);
         self.relay.poll(env, ctx);
         self.plugins.poll(env, ctx);
+        self.mcp.poll(env, plan, of_plan, ctx);
     }
 
     /// Over everything: questions waiting for an answer, and what was just said.
@@ -149,6 +156,7 @@ impl Services {
             Page::Relay => self.relay.ui(ui),
             Page::Rtk => self.rtk.ui(ui, env),
             Page::Plugins => self.plugins.ui(ui, env),
+            Page::Mcp => self.mcp.ui(ui),
         }
     }
 
@@ -173,5 +181,6 @@ impl Services {
         self.logic.stop();
         self.rtk.stop();
         self.plugins.stop();
+        self.mcp.stop();
     }
 }

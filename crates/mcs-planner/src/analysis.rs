@@ -137,6 +137,16 @@ impl Analysis {
         self.ground.latest()
     }
 
+    /// The finished check of this plan as it is now; None while it runs, or ground is still loading.
+    pub fn ground_of(&self, plan: &Plan) -> Option<Arc<GroundCheckResult>> {
+        if !self.is_of(plan) || self.ground.busy() {
+            return None;
+        }
+        let rows = plan.rows();
+        let r = self.ground.latest();
+        (!r.loading && r.of.len() == rows.len() && r.of.iter().zip(rows).all(|(u, row)| *u == row.uid)).then_some(r)
+    }
+
     /// Terrain heights, for others who need them.
     pub fn heights(&self) -> &Arc<Ground> {
         self.ground.ground()
