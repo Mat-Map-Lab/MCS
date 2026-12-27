@@ -15,6 +15,7 @@ use crate::maps::is_map;
 use crate::platform;
 use crate::registry::{Group, Room};
 use crate::theme::{self, Theme};
+use crate::window_drag;
 
 pub fn panes(t: &Tree<Pane>) -> Vec<(TileId, Pane)> {
     // Only what is reachable: a removed group's panels wait for the next frame's cleaning.
@@ -134,14 +135,18 @@ pub struct Behavior<'a, F> {
     titles: &'a BTreeMap<Pane, String>,
     pub groups: HashMap<TileId, Vec<(TileId, Panel)>>,
     locked: bool,
-    /// In a window of its own; whether that stays on top.
-    pub window: Option<bool>,
+    /// In a window of its own, whose title bar has its buttons (`crate::popout_bar`).
+    pub window: bool,
     /// Shown in a window of another screen now.
     pub elsewhere: Vec<Panel>,
     pub tabs: bool,
     /// The screen's name when its layout can be reset.
     pub reset: Option<String>,
     pub acts: Vec<Act>,
+    /// The tab or group being dragged, also by the ⇲ of a window.
+    pub carried: Option<TileId>,
+    /// The pointer is over another window of MCS.
+    pub away: bool,
     /// A divider or a tab was moved.
     pub moved: bool,
     /// Where the bar being drawn keeps its [`Scrolled`].
@@ -157,18 +162,20 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             titles,
             groups: HashMap::new(),
             locked,
-            window: None,
+            window: false,
             elsewhere: Vec::new(),
             tabs: true,
             reset: None,
             acts: Vec::new(),
+            carried: None,
+            away: false,
             moved: false,
             bar: None,
             theme: theme::of(ctx),
         }
     }
 
-    fn title(&self, p: &Pane) -> String {
+    pub fn title(&self, p: &Pane) -> String {
         self.titles.get(p).cloned().unwrap_or_else(|| p.panel.title().into())
     }
 
@@ -178,7 +185,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let heading = |ui: &mut Ui, s: &str| ui.label(RichText::new(s.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
         if let Some(g) = group.filter(|_| platform::DESKTOP) {
             heading(ui, "Window");
-            let (text, hint, act) = if self.window.is_some() {
+            let (text, hint, act) = if self.window {
                 ("Return to MCS", "Closing the window does the same", Act::Return)
             } else {
                 ("Pop out", "Its own OS window: any monitor, Windows Snap", Act::PopOut(g))
@@ -191,6 +198,24 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         }
         heading(ui, if group.is_some() { "Add panel here" } else { "Add panel" });
         let here: Vec<Panel> = group.and_then(|g| self.groups.get(&g)).into_iter().flatten().map(|p| p.1).collect();
+        // A panel's window can be smaller than the menu.
+        let most = ui.ctx().content_rect().size() - vec2(40.0, 60.0);
+        egui::ScrollArea::both()
+            .max_width(most.x)
+            .max_height(most.y)
+            .show(ui, |ui| self.panel_columns(ui, group, &here));
+        if let Some(name) = &self.reset {
+            ui.separator();
+            let hint = "Put this screen's panels back in their default places";
+            if ui.button(format!("Reset {name} layout")).on_hover_text(hint).clicked() {
+                self.acts.push(Act::Reset);
+                ui.close();
+            }
+        }
+    }
+
+    fn panel_columns(&mut self, ui: &mut Ui, group: Option<TileId>, here: &[Panel]) {
+        let t = self.theme;
         ui.spacing_mut().item_spacing.x = 14.0;
         ui.horizontal_top(|ui| {
             for column in Group::columns() {
@@ -210,14 +235,6 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
                 });
             }
         });
-        if let Some(name) = &self.reset {
-            ui.separator();
-            let hint = "Put this screen's panels back in their default places";
-            if ui.button(format!("Reset {name} layout")).on_hover_text(hint).clicked() {
-                self.acts.push(Act::Reset);
-                ui.close();
-            }
-        }
     }
 
     fn panel_row(&mut self, ui: &mut Ui, p: Panel, group: Option<TileId>, here: bool) {
@@ -262,7 +279,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         item(ui, true, "Close", "", Act::Close(tile));
         item(ui, !alone, "Close other tabs", "", Act::CloseOthers(tile));
         ui.separator();
-        if self.window.is_some() {
+        if self.window {
             item(ui, true, "Return window to MCS", "Closing the window does the same", Act::Return);
         } else if platform::DESKTOP {
             item(ui, true, "Pop out this tab", "This tab in its own OS window", Act::PopOut(tile));
@@ -272,7 +289,39 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         }
     }
 
-    /// ▾, and the pop-out's buttons, right of the tabs.
+    /// All a tab's menu has. `alone`: no other tabs are with it.
+    fn whole_tab_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane, alone: bool) {
+        self.tab_menu(ui, tile, pane.panel.title(), pane.panel.is_multi(), alone);
+        if pane.panel == Panel::Hud {
+            ui.separator();
+            crate::hud::background::menu(ui, &pane.copy);
+        }
+    }
+
+    /// The menu of a window's title bar, which stands in for the tab of its only panel.
+    pub fn title_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane) {
+        self.whole_tab_menu(ui, tile, pane, true);
+        ui.separator();
+        ui.menu_button("Add panel", |ui| self.window_menu(ui, None));
+    }
+
+    /// ⇲: click to return the window, drag to put the tile somewhere in another one.
+    pub fn return_button(&mut self, ui: &Ui, r: &egui::Response, tile: TileId) {
+        if r.clicked() {
+            self.acts.push(Act::Return);
+        }
+        if r.dragged() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            ui.stop_dragging();
+        } else if r.dragged() || r.drag_stopped() {
+            self.carried = Some(tile);
+            ui.set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
+        let hint = "Return to MCS (closing this window does the same), or drag it to a place in another MCS window";
+        r.clone().on_hover_text(hint);
+    }
+
+    /// ▾ and ⇱ right of the tabs. A window has them in its title bar; one split into several groups
+    /// has ⇲ on each.
     fn window_buttons(&mut self, ui: &mut Ui, id: TileId) {
         if self.locked {
             return;
@@ -280,32 +329,16 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         ui.spacing_mut().item_spacing.x = 2.0;
         ui.add_space(4.0);
         let flat = |s: &str| Button::new(s.to_string()).frame_when_inactive(false).min_size(vec2(24.0, 22.0));
-        let hint = "Window: pop out / return, add panels here";
-        let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
-        r.on_hover_text(hint);
-        if let Some(on_top) = self.window {
-            if ui
-                .add(flat("⇲"))
-                .on_hover_text("Return to the MCS window (closing this window does the same)")
-                .clicked()
-            {
-                self.acts.push(Act::Return);
-            }
-            let pin = if on_top {
-                flat("📌").fill(self.theme.accent_dim).frame_when_inactive(true)
-            } else {
-                flat("📌")
-            };
-            let hint = if on_top {
-                "Stays on top. Click to let it go behind."
-            } else {
-                "Keep this window on top"
-            };
-            if ui.add(pin).on_hover_text(hint).clicked() {
-                self.acts.push(Act::Pin);
+        if self.window {
+            if self.groups.len() > 1 {
+                let r = ui.add(flat("⇲").sense(egui::Sense::click_and_drag()));
+                self.return_button(ui, &r, id);
             }
             return;
         }
+        let hint = "Window: pop out, add panels here";
+        let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
+        r.on_hover_text(hint);
         if !platform::DESKTOP {
             return;
         }
@@ -318,7 +351,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
 
 /// egui_tiles' own, in points per second.
 const SCROLL_SPEED: f32 = 500.0;
-const TAB_BAR: f32 = 34.0;
+pub const TAB_BAR: f32 = 34.0;
 
 /// How far a tab bar was scrolled when last drawn.
 #[derive(Clone, Copy, Default)]
@@ -387,11 +420,8 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         let pane = tiles.get_pane(&id).cloned();
         let siblings = self.groups.values().find(|g| g.iter().any(|t| t.0 == id)).map_or(1, Vec::len);
         r.context_menu(|ui| {
-            let (title, multi) = pane.as_ref().map_or(("", false), |p| (p.panel.title(), p.panel.is_multi()));
-            self.tab_menu(ui, id, title, multi, siblings < 2);
-            if let Some(p) = pane.as_ref().filter(|p| p.panel == Panel::Hud) {
-                ui.separator();
-                crate::hud::background::menu(ui, &p.copy);
+            if let Some(p) = &pane {
+                self.whole_tab_menu(ui, id, p, siblings < 2);
             }
         });
         r
@@ -615,7 +645,12 @@ impl Dock {
         } else if screen.is_tiled() && crate::guard::catch(Part::Layout(screen), || self.screen_ui(ui, &mut draw)).is_none() {
             self.broke = Some(screen);
         }
+        self.inside = window_drag::inside(ui, true);
+        if ui.input(|i| i.viewport().focused == Some(true)) {
+            self.note_focus(None);
+        }
         self.windows(ui.ctx(), draw);
+        self.settle_drag();
     }
 
     fn screen_ui(&mut self, ui: &mut Ui, draw: &mut impl FnMut(&mut Ui, &Place)) {
@@ -623,6 +658,10 @@ impl Dock {
         let resettable = !matches!(screen, Screen::User(_));
         let label = self.label(screen).to_string();
         let elsewhere = self.elsewhere();
+        let (inside, windows) = (window_drag::inside(ui, true), self.seen());
+        let at = inside.and_then(|r| window_drag::pointer(ui, r));
+        let over = at.and_then(|at| window_drag::over(&windows, at));
+        let guest = self.carried.as_ref().and_then(|c| c.carried.local(None, ui, inside));
         let size = ui.available_size();
         let old = self.sizes.insert(screen, size);
         if old.is_none() {
@@ -650,6 +689,7 @@ impl Dock {
         b.elsewhere = elsewhere;
         b.groups = groups(&tree);
         b.tabs = self.tabs;
+        b.away = over.is_some_and(|o| o.is_some());
         b.reset = resettable.then(|| label.clone());
         let shown = tree.root().is_some_and(|r| tree.tiles.is_visible_in_layout(r));
         let drawn = catch_unwind(AssertUnwindSafe(|| {
@@ -658,12 +698,15 @@ impl Dock {
             } else {
                 empty(ui, &mut b, &label, tree.root().is_some());
             }
+            guest.map(|at| window_drag::guest(&tree, ui, TAB_BAR, at, self.carried.as_ref().map_or("", |c| &c.carried.title)))
         }));
+        let told = window_drag::Carried::told(ui, &b, &tree, None, over, at);
         let (acts, moved) = (b.acts, b.moved);
         // Also when it panicked: the user's layout is never lost with it.
         self.trees.insert(screen, tree);
-        if let Err(e) = drawn {
-            resume_unwind(e);
+        match drawn {
+            Ok(to) => window_drag::note(&mut self.carried, told, to),
+            Err(e) => resume_unwind(e),
         }
         if moved || !acts.is_empty() {
             self.hud_shape.remove(&screen);
@@ -761,6 +804,10 @@ pub(crate) fn map_beside(tree: &Tree<Pane>, group: Option<TileId>) -> Option<Pan
 
 /// As a tab of `group`, else of the first group there.
 pub fn insert(tree: &mut Tree<Pane>, pane: Pane, group: Option<TileId>) {
+    // A window's only panel has no tab until it gets company.
+    if let Some(only) = tree.root().filter(|r| tree.tiles.get_pane(r).is_some()) {
+        tree.root = Some(tree.tiles.insert_tab_tile(vec![only]));
+    }
     let new = tree.tiles.insert_pane(pane);
     let is_tabs = |id: &TileId| matches!(tree.tiles.get(*id), Some(Tile::Container(Container::Tabs(_)))) && tree.tiles.is_visible(*id);
     let first = || panes(tree).iter().filter_map(|p| tree.tiles.parent_of(p.0)).find(is_tabs);

@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 100 open, 19 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 94 open, 25 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -16,18 +16,12 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | SHELL-27 | partial | Only one Log Map per screen. In React it was a mode of the Map panel, which could be open several times. All the others named can have several copies. | `crates/ui/mcs-pages/src/registry.rs:57`; `crates/ui/mcs-pages/src/registry.rs:227` |
 | SHELL-31 | partial | No "Map type" in a map tab's menu: a Flight Map can't be turned into a Mission Map or Log Map; the user closes it and adds the other. Background on the HUD tab is there. | `src/tiling.rs:389`; `src/tiling.rs:392` |
 | SHELL-35 | different | A panel that leaves gives its room to all the tiles in its row or column in proportion (egui_tiles' shares), not just to its neighbor. React added code of its own to keep the other sizes (#5). | `src/tiling.rs:698`; `src/tiling.rs:100` |
-| SHELL-43 | different | Windows' own title bar, with 📌 and ⇲ on the tab bar in the window. Moving, snapping, double-click and resizing are Windows'. When the layout is locked 📌 is gone (React kept it), so a window can't be let behind or pinned while locked. Not recorded as decided. | `src/popout.rs:231`; `src/tiling.rs:276` |
-| SHELL-45 | missing | Each pinned window is only "always on top"; a click brings any of them above the newest one, and nothing puts the order back. | `src/popout.rs:229` |
-| SHELL-46 | partial | A pop-out with a single tab still has its tab bar (📌 ⇲ ▾ sit there). ⇲ on each group is there. | `src/tiling.rs:477`; `src/tiling.rs:276` |
-| SHELL-47 | different | Pop-outs have the ▾ window menu, with "Return to MCS" and the panels to add. React had taken it out (#217). | `src/tiling.rs:276`; `src/tiling.rs:176` |
-| SHELL-49 | missing | Link Stats and Simulator open at 75 % like the rest, not fitted to their content, and Link Stats isn't refitted on Full / Compact. Nothing keeps the window on its monitor either. | `src/popout.rs:115` |
 | SHELL-56 | different | The menu opens right under ⚙, over the lock button. | `src/top_bar.rs:67`; `src/top_bar.rs:416` |
 | SHELL-61 | partial | The menus don't close when the window loses focus (Alt+Tab); only the text fields' Cut / Copy / Paste menu does. egui's popups close on Escape, a press outside or when not drawn. | `src/edit_menu.rs:137`; `src/map_ui/mod.rs:87` |
 | SHELL-62 | partial | ↓ / ↑ and Enter work (egui's own), Home / End don't. With the focus on some other control than the menu's owner, ↓ / ↑ don't enter the menu. | `src/tiling.rs:389` |
 | SHELL-63 | partial | Escape isn't kept to the menu (egui only looks at the key), so the page's own Escape action can run too, and nothing puts the focus back where it was. | `src/tiling.rs:389` |
 | SHELL-64 | partial | Hover, →, Enter and ← work and the flyout stays on screen, but Escape closes the whole menu, not only the submenu. | `src/map_ui/mod.rs:87` |
 | SHELL-67 | partial | Every text field has the menu. The table's Lat / Lon / position cells' menu lacks Cut / Copy / Paste / Select all (it has Copy as… first, then Enter as…); a cell being typed in has the text menu. In a password field Copy isn't grayed out. | `src/edit_menu.rs:95`; `src/mission/table/draw.rs:630` |
-| SHELL-71 | different | One list, drawn in every MCS window at the same time, not only in the one the user works in. | `crates/ui/mcs-ui/src/toast.rs:47`; `src/popout.rs:255` |
 | SHELL-77 | partial | Every word must stand literally in the name, group, description or keywords: a typo ("airsped") or a synonym that isn't in a page's keywords finds nothing. React used REVIEW's fuzzy search with its synonyms. | `crates/ui/mcs-pages/src/setup_screen.rs:173` |
 
 ## Connection and links
@@ -227,6 +221,12 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - SURV-8: Fixed: past 150 waypoints the outline, corners, path and the editor's figures follow the drag; the mission is made again when it is let go.
 - FENCE-5: Fixed: the + of an exclusion polygon's edges is red, and every + (legs and survey edges too) is filled when pointed at.
 - MIS-8: Fixed: every + shows after a touch or a pen, and from the start on a device with a touch screen, until a mouse moves over the map.
+- SHELL-43: Fixed: pop-outs have MCS's own title bar; 📌 stays there while the layout is locked. New: a panel or a group can be dragged from any MCS window into another, by its tab or by ⇲.
+- SHELL-45: Fixed: a pinned window that is clicked or pinned goes back under the newer ones.
+- SHELL-46: Fixed: a single panel in a window has no tab bar; its tab's menu is on a right-click of the title bar.
+- SHELL-47: Fixed: no ▾ in pop-outs. Adding a panel is still there, on a right-click of the tab bar or the title bar.
+- SHELL-49: Fixed: Link Stats and Simulator open in a window that fits them, on their monitor (Windows); Full / Compact fits it again.
+- SHELL-71: Fixed: only in the window the user works in, or worked in last.
 
 ## Decided
 

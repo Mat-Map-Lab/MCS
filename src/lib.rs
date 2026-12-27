@@ -42,6 +42,7 @@ pub mod net_ui;
 pub mod old_app;
 pub mod on_screen;
 pub mod popout;
+mod popout_bar;
 pub mod profile;
 pub mod screens;
 pub mod script;
@@ -58,6 +59,7 @@ mod web;
 #[cfg(not(target_arch = "wasm32"))]
 mod web_page;
 mod window;
+mod window_drag;
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};

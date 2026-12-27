@@ -2,15 +2,27 @@
 //!
 //! The panels stay in their screen's layout, hidden, so the screen keeps their place and a saved
 //! layout has them there; the window arranges them its own way until it is closed.
+//!
+//! The window has MCS's own title bar (`popout_bar`), and a tab bar only for more than one panel. Windows
+//! kept on top stay in the order they were popped out, the newest above the others.
 
-use eframe::egui::{self, Vec2, ViewportBuilder, ViewportCommand, ViewportId, WindowLevel, vec2};
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, Pos2, Rect, UiBuilder, Vec2, ViewportBuilder, ViewportCommand, ViewportId, WindowLevel, vec2};
 use egui_tiles::{Container, Tabs, Tile, TileId, Tree};
 
 use crate::dock::{Dock, Pane, Panel, Place, Screen};
+use crate::popout_bar::{self, Bar};
 use crate::tiling::{self, Act, Behavior};
+use crate::window_drag::{self, Carried};
+use mcs_ui::fit::{self, Fit};
+
+/// A panel is still settling for this long after it, or another layout of it, first shows.
+const FITTING: Duration = Duration::from_secs(1);
+const LEAST: Vec2 = vec2(260.0, 112.0);
 
 pub struct Popout {
-    id: u64,
+    pub(crate) id: u64,
     pub(crate) screen: Screen,
     /// Its tabs in the screen's layout, hidden there.
     slot: TileId,
@@ -23,9 +35,66 @@ pub struct Popout {
     /// Its first place on the desktop, once it has one.
     at: Option<egui::Pos2>,
     /// Stays above the main window.
-    on_top: bool,
+    pub(crate) on_top: bool,
+    focused: bool,
+    /// Its inside on the desktop, in pixels.
+    pub(crate) inside: Option<Rect>,
+    fitting: Fitting,
     /// Bring it forward once.
     pub(crate) focus: bool,
+}
+
+/// The window is made to fit a panel that has a size of its own, for a moment: from then on it is the
+/// user's to resize.
+#[derive(Default)]
+struct Fitting {
+    layout: Option<u8>,
+    until: Option<Instant>,
+}
+
+impl Fitting {
+    /// Whether to fit it now.
+    fn is_due(&mut self, layout: u8, now: Instant) -> bool {
+        if self.layout != Some(layout) {
+            *self = Self {
+                layout: Some(layout),
+                until: Some(now + FITTING),
+            };
+        }
+        self.until.is_some_and(|u| now < u)
+    }
+
+    fn fit(&mut self, ui: &egui::Ui, told: Fit) {
+        let (now, frame, maximized, ppp) = ui.input(|i| {
+            let v = i.viewport();
+            (v.inner_rect, v.outer_rect, v.maximized.unwrap_or(false), i.pixels_per_point())
+        });
+        let (Some(now), Some(frame)) = (now, frame) else { return };
+        if maximized || !self.is_due(told.layout, Instant::now()) {
+            return;
+        }
+        ui.ctx().request_repaint_after(Duration::from_millis(100));
+        let around = frame.size() - now.size();
+        let mut want = (now.size() + told.short).max(LEAST);
+        let mut at = frame.min;
+        if let Some(desk) = crate::window::work_area(frame * ppp) {
+            let r = kept_on(desk / ppp, Rect::from_min_size(at, want + around));
+            (at, want) = (r.min, r.size() - around);
+        }
+        if (want - now.size()).abs().max_elem() > 1.0 {
+            ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(want));
+        }
+        if (at - frame.min).abs().max_elem() > 1.0 {
+            ui.ctx().send_viewport_cmd(ViewportCommand::OuterPosition(at));
+        }
+    }
+}
+
+/// No larger than the desk, and moved left or up where it would hang over.
+fn kept_on(desk: Rect, r: Rect) -> Rect {
+    let size = r.size().min(desk.size());
+    let at: Pos2 = r.min.min(desk.max - size).max(desk.min);
+    Rect::from_min_size(at, size)
 }
 
 impl Popout {
@@ -34,7 +103,7 @@ impl Popout {
     }
 
     /// Give the screen's layout the panels this window has now.
-    fn sync(&self, screen: &mut Tree<Pane>) {
+    pub(crate) fn sync(&self, screen: &mut Tree<Pane>) {
         let now: Vec<Pane> = tiling::panes(&self.tree).into_iter().map(|p| p.1).collect();
         let Some(Tile::Container(Container::Tabs(t))) = screen.tiles.get(self.slot) else {
             return;
@@ -112,15 +181,18 @@ impl Dock {
             home,
             tree,
             // Three quarters of what it had.
-            size: (size * 0.75).max(vec2(240.0, 160.0)),
+            size: (size * 0.75).max(vec2(360.0, 260.0)) + vec2(0.0, popout_bar::HEIGHT),
             from,
             at: None,
             on_top: true,
+            focused: false,
+            inside: None,
+            fitting: Fitting::default(),
             focus: false,
         });
     }
 
-    fn close_window(&mut self, id: u64) {
+    pub(crate) fn close_window(&mut self, id: u64) {
         let Some(i) = self.popouts.iter().position(|p| p.id == id) else { return };
         let p = self.popouts.remove(i);
         p.back(self.tree_of(p.screen));
@@ -170,7 +242,12 @@ impl Dock {
         let p = self.popouts.get_mut(i)?;
         match a {
             Act::Return => return Some(p.id),
-            Act::Pin => p.on_top = !p.on_top,
+            Act::Pin => {
+                p.on_top = !p.on_top;
+                let id = p.id;
+                self.pinned = p.on_top.then_some(id);
+                return None;
+            }
             Act::Close(t) => {
                 let gone = p.tree.remove_recursively(t);
                 crate::screens::forget(&gone);
@@ -215,6 +292,9 @@ impl Dock {
         let mut closed = Vec::new();
         // Where the main window's inside is; not known everywhere (Wayland).
         let main = ctx.input(|i| i.viewport().inner_rect).map(|r| r.min);
+        // Windows raises the one that is clicked or pinned above all others.
+        let mut raised = self.pinned.take();
+        let windows = self.seen();
         for i in 0..self.popouts.len() {
             let Some(screen) = self.popouts.get(i).map(|p| p.screen) else { break };
             let (kind, label) = (self.kind_of(screen), self.label(screen).to_string());
@@ -228,10 +308,12 @@ impl Dock {
                 .collect();
             let level = if p.on_top { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
             p.at = p.at.or_else(|| Some(main? + p.from.to_vec2() + vec2(30.0, 30.0)));
+            let title = format!("{} ({label}) - MCS", shown.join(", "));
             let mut builder = ViewportBuilder::default()
-                .with_title(format!("{} ({label}) - MCS", shown.join(", ")))
+                .with_title(&title)
+                .with_decorations(false)
                 .with_inner_size(p.size)
-                .with_min_inner_size([160.0, 80.0])
+                .with_min_inner_size(LEAST)
                 .with_window_level(level);
             if let Some(at) = p.at {
                 builder = builder.with_position(at);
@@ -242,23 +324,76 @@ impl Dock {
                 ctx.send_viewport_cmd_to(id, ViewportCommand::Focus);
             }
             let locked = self.locked;
+            let drag = &mut self.carried;
             let acts = ctx.show_viewport_immediate(id, builder, |ui, _| {
                 // Caught in here: past this, a panic would leave egui in the middle of two windows.
                 let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     let mut b = Behavior::new(ui.ctx(), &mut draw, (kind, screen), &titles, locked);
-                    b.window = Some(p.on_top);
+                    let own = ui.ctx().viewport_id() != ViewportId::ROOT;
+                    if own {
+                        let focused = ui.input(|i| i.viewport().focused == Some(true));
+                        if focused && !p.focused && p.on_top {
+                            raised = Some(p.id);
+                        } else if p.on_top && raised.is_some_and(|r| r < p.id) {
+                            // On top of the others kept on top, without taking the focus.
+                            for level in [WindowLevel::Normal, WindowLevel::AlwaysOnTop] {
+                                ui.ctx().send_viewport_cmd(ViewportCommand::WindowLevel(level));
+                            }
+                        }
+                        p.focused = focused;
+                    }
+                    let me = Some(p.id);
+                    p.inside = window_drag::inside(ui, false);
+                    let at = p.inside.and_then(|r| window_drag::pointer(ui, r));
+                    let over = at.and_then(|at| window_drag::over(&windows, at));
+                    let guest = drag.as_ref().and_then(|c| c.carried.local(me, ui, p.inside));
+                    b.away = over.is_some_and(|o| o != me);
+                    b.window = true;
                     b.groups = tiling::groups(&p.tree);
-                    crate::tile_drop::show(&mut p.tree, &mut b, ui);
+                    let panes = tiling::panes(&p.tree);
+                    let only = panes.first().filter(|_| panes.len() == 1);
+                    // What is dragged here can land beside the only panel, or its tab.
+                    b.tabs = only.is_none() || guest.is_some();
+                    let whole = ui.max_rect();
+                    let (top, below) = whole.split_top_bottom_at_y(whole.top() + popout_bar::HEIGHT);
+                    let bar = Bar {
+                        title: &title,
+                        on_top: p.on_top,
+                        returns: !locked && b.groups.len() < 2,
+                    };
+                    let (bar, back) = bar.ui(ui, top, &mut b.acts);
+                    if let Some((back, all)) = back.zip(p.tree.root()) {
+                        b.return_button(ui, &back, all);
+                    }
+                    if let Some((tile, pane)) = only.filter(|_| !locked) {
+                        bar.context_menu(|ui| b.title_menu(ui, *tile, pane));
+                    }
+                    ui.scope_builder(UiBuilder::new().max_rect(below), |ui| {
+                        crate::tile_drop::show(&mut p.tree, &mut b, ui);
+                    });
+                    let told = Carried::told(ui, &b, &p.tree, me, over, at);
+                    let title = drag.as_ref().map_or(String::new(), |c| c.carried.title.clone());
+                    let to = guest.map(|at| window_drag::guest(&p.tree, ui, tiling::TAB_BAR, at, &title));
+                    window_drag::note(drag, told, to);
+                    popout_bar::edges(ui, whole);
+                    if let Some(told) = fit::take(ui).filter(|_| own && only.is_some()) {
+                        p.fitting.fit(ui, told);
+                    }
                     if ui.input(|i| i.viewport().close_requested()) {
                         b.acts.push(Act::Return);
                     }
-                    crate::toast::ui(ui.ctx());
+                    if own {
+                        crate::toast::ui(ui.ctx());
+                    }
                     crate::edit_menu::ui(ui.ctx());
                     crate::guard::break_window();
                     b.acts
                 }));
                 drawn.ok()
             });
+            if self.popouts.get(i).is_some_and(|p| p.focused) {
+                self.note_focus(self.popouts.get(i).map(|p| p.id));
+            }
             if acts.is_none() {
                 self.window_broke = true;
             }
@@ -279,6 +414,40 @@ impl Dock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fitted_window_stays_on_its_monitor() {
+        let r = |x: f32, y: f32, w: f32, h: f32| Rect::from_min_size(egui::pos2(x, y), vec2(w, h));
+        let desk = r(1920.0, 0.0, 1000.0, 700.0);
+        assert_eq!(kept_on(desk, r(2000.0, 50.0, 300.0, 200.0)), r(2000.0, 50.0, 300.0, 200.0));
+        assert_eq!(kept_on(desk, r(2800.0, 600.0, 300.0, 200.0)), r(2620.0, 500.0, 300.0, 200.0));
+        assert_eq!(kept_on(desk, r(1900.0, -5.0, 300.0, 900.0)), r(1920.0, 0.0, 300.0, 700.0));
+    }
+
+    /// Afterwards its size is the user's, until the panel shows another layout.
+    #[test]
+    fn a_window_is_fitted_at_first_and_for_another_layout() {
+        let (mut f, start) = (Fitting::default(), Instant::now());
+        let later = |ms| start + Duration::from_millis(ms);
+        assert!(f.is_due(0, start) && f.is_due(0, later(900)));
+        assert!(!f.is_due(0, later(1100)) && !f.is_due(0, later(9000)));
+        assert!(f.is_due(1, later(9000)) && !f.is_due(1, later(10_100)));
+    }
+
+    /// Alone in its window a panel has no tab; the next one makes tabs of both.
+    #[test]
+    fn the_tab_bar_comes_with_the_second_panel() {
+        let mut d = Dock::new(None);
+        let quick = d.find(Panel::Quick).unwrap();
+        d.pop_out(Screen::Flight, quick);
+        d.popouts[0].tree.simplify(&egui_tiles::SimplificationOptions::default());
+        let root = d.popouts[0].tree.root().unwrap();
+        assert!(d.popouts[0].tree.tiles.get_pane(&root).is_some(), "only the panel");
+        d.in_window(0, Act::Add(Panel::Status, None));
+        let t = &d.popouts[0].tree;
+        let tabs = t.tiles.get_container(t.root().unwrap()).unwrap();
+        assert!(matches!(tabs, Container::Tabs(_)) && tabs.num_children() == 2);
+    }
 
     #[test]
     fn a_popped_out_tab_goes_back_to_its_tabs() {

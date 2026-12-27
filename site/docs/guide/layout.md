@@ -67,13 +67,20 @@ another**. A **HUD** tab also has its [**Background**](/guide/hud#choose-what-is
 ## Put a panel in its own window
 
 Press **⇱** on a tab bar to open that group in its own window. You can put the window on another
-monitor, resize it, minimize it or maximize it. To pop out a single tab, right-click it and choose
-**Pop out this tab**.
+monitor, resize it, minimize it or maximize it (double-click its title bar). To pop out a single tab,
+right-click it and choose **Pop out this tab**.
 
 ![The Quick group in its own window, with the pin and return buttons in its title bar](./images/layout/pop-out.webp)
 
 - **📌** keeps the window on top of MCS. It is on when the window opens.
 - **⇲** puts the panels back into MCS. Closing the window does the same.
+
+With several windows on top, the one you popped out last is in front.
+
+You can also drag panels between windows: drag a tab from one MCS window into another and let go where
+the shaded area shows it will land. A window with a single panel has no tabs: drag its **⇲** instead.
+
+To add a panel to a window, right-click its title bar, or its tab bar if it has one.
 
 Windows are not opened again the next time MCS starts. Their panels are then back in the screen.
 

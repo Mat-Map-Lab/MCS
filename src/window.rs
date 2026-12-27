@@ -127,6 +127,33 @@ fn on_desktop([x, y]: [i32; 2]) -> Option<egui::Pos2> {
     Some(egui::pos2(x as f32, y as f32) * (96.0 / dpi.max(1) as f32))
 }
 
+/// The part of the desktop windows may cover (not the taskbar), on the monitor `near` is on. In
+/// pixels; not known elsewhere than on Windows.
+#[cfg(windows)]
+pub fn work_area(near: egui::Rect) -> Option<egui::Rect> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect};
+    let near = RECT {
+        left: near.left() as i32,
+        top: near.top() as i32,
+        right: near.right() as i32,
+        bottom: near.bottom() as i32,
+    };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: a plain value in, and a struct of the size it says out.
+    let known = unsafe { GetMonitorInfoW(MonitorFromRect(&near, MONITOR_DEFAULTTONEAREST), &mut info) }.as_bool();
+    let r = info.rcWork;
+    known.then(|| egui::Rect::from_min_max(egui::pos2(r.left as f32, r.top as f32), egui::pos2(r.right as f32, r.bottom as f32)))
+}
+
+#[cfg(not(windows))]
+pub fn work_area(_near: egui::Rect) -> Option<egui::Rect> {
+    None
+}
+
 /// Before the first window, and before anything asks where monitors are.
 pub fn prepare() {
     #[cfg(windows)]
