@@ -9,6 +9,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mcs_vehicle::ftp::{self, Packet};
 use mcs_vehicle::ftp_fake::FakeFtp;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag, MavParamType, MavSeverity};
 use mcs_vehicle::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
@@ -248,6 +249,20 @@ fn slow_messages(s: &State, copter: bool, t: f32) -> Vec<MavMessage> {
     ]
 }
 
+/// "Not supported", to any MAVFTP request.
+fn refusal(request: &[u8; 251]) -> [u8; 251] {
+    let r = Packet::decode(request);
+    Packet {
+        seq: r.seq.wrapping_add(1),
+        session: r.session,
+        opcode: ftp::NAK,
+        req_opcode: r.opcode,
+        data: vec![ftp::ERR_UNKNOWN_COMMAND],
+        ..Default::default()
+    }
+    .encode()
+}
+
 fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, state: &Mutex<State>, slow: bool) {
     let mut ftp = FakeFtp::default();
     let send = |m| drop(conn.send(&h, &m));
@@ -286,9 +301,11 @@ fn answer(conn: &dyn MavConnection<MavMessage>, h: MavHeader, state: &Mutex<Stat
                     send(s.message(i));
                 }
             }
-            MavMessage::FILE_TRANSFER_PROTOCOL(f) if f.target_component == 1 && !slow => {
+            MavMessage::FILE_TRANSFER_PROTOCOL(f) if f.target_component == 1 => {
                 ftp.put("@PARAM/param.pck?withdefaults=1", pck(&state.lock().unwrap().params));
-                for payload in ftp.handle(&f.payload) {
+                // Slow, it refuses: with no answer MCS asks for 10 s before it reads the list.
+                let answers = if slow { vec![refusal(&f.payload)] } else { ftp.handle(&f.payload) };
+                for payload in answers {
                     send(MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
                         target_network: 0,
                         target_system: 255,
