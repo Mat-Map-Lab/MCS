@@ -1,15 +1,18 @@
 //! `--do STEPS`: clicks and typing given on the command line, to try the window and take pictures
 //! of it without touching this PC's mouse. Steps, a third of a second apart, separated by spaces:
-//! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
+//! `click:X,Y`, `touch:X,Y` (a finger), `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
 //! `drag:X,Y,X2,Y2`, `pan:X,Y,X2,Y2` (with the right button), `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
-//! `key:Enter`, `wait:MS`; `grab:X,Y,X2,Y2` is a drag that never lets go. X and Y in points.
+//! `key:Enter`, `wait:MS`; `grab:X,Y,X2,Y2` is a drag that never lets go; `shift-drag` and `shift-grab` hold
+//! Shift too. X and Y in points.
 //! `see:text_with_underscores` waits until exactly that text is on screen, `press:text` clicks on it
 //! then; one that doesn't come within a minute is an error in the log, and the steps go on.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{Context, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchPhase, pos2, vec2};
+use eframe::egui::{
+    Context, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchDeviceId, TouchId, TouchPhase, pos2, vec2,
+};
 
 use crate::on_screen::OnScreen;
 
@@ -48,7 +51,20 @@ fn button(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
 }
 
 fn is_pointer(e: &Event) -> bool {
-    matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. })
+    matches!(
+        e,
+        Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. } | Event::Touch { .. }
+    )
+}
+
+fn finger(pos: Pos2, phase: TouchPhase) -> Event {
+    Event::Touch {
+        device_id: TouchDeviceId(0),
+        id: TouchId(0),
+        phase,
+        pos,
+        force: None,
+    }
 }
 
 pub struct Script {
@@ -57,6 +73,8 @@ pub struct Script {
     last: Instant,
     /// Given, but not read by the UI yet.
     unread: Option<Event>,
+    /// Held (Shift): given again in every frame, as losing the focus lets go of it.
+    held: Modifiers,
 }
 
 impl Script {
@@ -75,6 +93,17 @@ impl Script {
                     let p = at(0)?;
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (60, button(p, b, false))]);
                 }
+                "touch" => {
+                    let (p, b) = (at(0)?, PointerButton::Primary);
+                    steps.extend([
+                        (first, finger(p, TouchPhase::Start)),
+                        (0, Event::PointerMoved(p)),
+                        (0, button(p, b, true)),
+                        (60, finger(p, TouchPhase::End)),
+                        (0, button(p, b, false)),
+                        (0, Event::PointerGone),
+                    ]);
+                }
                 "double" => {
                     let (p, b) = (at(0)?, PointerButton::Primary);
                     steps.push_back((first, Event::PointerMoved(p)));
@@ -84,13 +113,20 @@ impl Script {
                     let (p, b, ms) = (at(0)?, PointerButton::Primary, *n.get(2)? as u64);
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (ms, button(p, b, false))]);
                 }
-                "drag" | "pan" | "grab" => {
+                "drag" | "pan" | "grab" | "shift-drag" | "shift-grab" => {
+                    let shift = what.starts_with("shift");
+                    if shift {
+                        steps.push_back((0, Event::ModifiersChanged(Modifiers::SHIFT)));
+                    }
                     let which = if what == "pan" { PointerButton::Secondary } else { PointerButton::Primary };
                     let (a, b) = (at(0)?, at(2)?);
                     steps.extend([(first, Event::PointerMoved(a)), (60, button(a, which, true))]);
                     steps.extend((1..=8).map(|i| (40, Event::PointerMoved(a.lerp(b, i as f32 / 8.0)))));
-                    if what != "grab" {
+                    if !what.ends_with("grab") {
                         steps.push_back((60, button(b, which, false)));
+                        if shift {
+                            steps.push_back((60, Event::ModifiersChanged(Modifiers::NONE)));
+                        }
                     }
                 }
                 "move" => steps.push_back((first, Event::PointerMoved(at(0)?))),
@@ -126,6 +162,7 @@ impl Script {
             steps: steps.0,
             last: Instant::now(),
             unread: None,
+            held: Modifiers::NONE,
         })
     }
 
@@ -144,6 +181,9 @@ impl Script {
         // Keys count too while the user works in another window.
         input.focused = true;
         input.events.retain(|e| !is_pointer(e));
+        if self.held.any() {
+            input.events.push(Event::ModifiersChanged(self.held));
+        }
         // When a redraw comes late eframe draws nothing and gives the input again, and the script's own
         // was just taken out of it with the real pointer's.
         if let Some(e) = &self.unread {
@@ -178,6 +218,9 @@ impl Script {
                 // for the one frame between them.
                 let longest = if wait <= CLICK { f64::INFINITY } else { CLICK.as_secs_f64() };
                 ctx.options_mut(|o| o.input_options.max_click_duration = longest);
+            }
+            if let Event::ModifiersChanged(m) = e {
+                self.held = m;
             }
             self.unread = Some(e.clone()).filter(is_pointer);
             input.events.push(e);

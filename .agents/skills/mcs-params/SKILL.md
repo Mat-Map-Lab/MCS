@@ -23,7 +23,7 @@ description: "Use when changing how parameters are read, written, compared or sa
 - **Written means the vehicle echoed the new value.** `*_ENABLE` ones go last.
 - Setup pages write each change at once (`Params::write`: asks while armed or out of range; bound to the
   list it was made on); the tree and Param Groups hold edits until Write Params.
-- `Params::reboot` refuses while Copter's ESC_CALIBRATION is set.
+- `Params::reboot` refuses while Copter's ESC_CALIBRATION is set: every reboot button uses it, or checks the same.
 - VEHICLE pages, Actions, maps and logic functions use only the autopilot's list; other
   components (list protocol, no docs) only the tree and groups.
 

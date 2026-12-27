@@ -98,7 +98,9 @@ impl Hud {
     pub fn update(&mut self, v: Option<&VehicleState>, at: Instant) {
         let sysid = v.map(|v| v.sysid);
         if sysid != self.of {
+            // Of the vehicle, all but the user's own texts.
             *self = Self {
+                texts: self.texts,
                 of: sysid,
                 ..Default::default()
             };
@@ -271,4 +273,24 @@ pub fn open(ctx: &egui::Context, p: Panel) {
 
 pub fn take_open(ctx: &egui::Context) -> Option<Panel> {
     ctx.data_mut(|d| d.remove_temp::<Option<Panel>>(opened())).flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_users_texts_stay_when_a_vehicle_comes() {
+        fn texts(_: &egui::Context) -> Vec<(String, egui::Color32, bool)> {
+            vec![("LOW FUEL".into(), egui::Color32::RED, true)]
+        }
+        let mut hud = Hud::new(texts);
+        for sysid in [1, 2] {
+            let v = VehicleState::new(sysid, 1);
+            hud.update(Some(&v), Instant::now());
+            assert!(hud.of == Some(sysid) && hud.texts.is_some());
+        }
+        hud.update(None, Instant::now());
+        assert!(hud.texts.is_some());
+    }
 }

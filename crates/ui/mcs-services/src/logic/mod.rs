@@ -113,24 +113,22 @@ impl LogicFunctions {
         self.logic.clone()
     }
 
-    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, read: crate::Read<'_>, screen: &mut Screen) {
+    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, pass: crate::Pass<'_>, screen: &mut Screen) {
         self.logic.select_vehicle(env.v.map(|v| v.sysid));
         self.logic.set_hold_in_playback(PAUSE_IN_PLAYBACK.get());
         if let Some(s) = self.link.take_screen().and_then(|s| screen_of(&s)) {
             *screen = s;
         }
-        for (sysid, m, was_read, for_plan) in self.link.take_missions() {
-            let n = m.items.len();
-            if for_plan {
-                if was_read {
-                    plan.replace_mission(m.clone());
-                }
-                let how = if was_read { "read from" } else { "written to" };
-                env.commands
-                    .inbox
-                    .say(6, format!("Mission {how} vehicle: {n} item{}", if n == 1 { "" } else { "s" }));
-            }
-            read(sysid, mcs_mission::MissionKind::Mission, m);
+        for (sysid, mission, read, for_plan) in self.link.take_missions() {
+            pass(
+                plan,
+                crate::Passed {
+                    sysid,
+                    mission,
+                    read,
+                    for_plan,
+                },
+            );
         }
     }
 

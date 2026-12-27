@@ -25,6 +25,7 @@ use mcs_ui::coords::{self, Format};
 use mcs_ui::theme::{self, Theme};
 use mcs_ui::units::{self, Quantity};
 use options::{CHANNELS, SITES, SPEEDS, SimOptions, VEHICLES, realflight_host, valid_port, with_realflight};
+pub use runner::bundled_commits;
 use runner::{GroundAt, Runner};
 
 const LAT_LON_STEP: f64 = 1e-5;

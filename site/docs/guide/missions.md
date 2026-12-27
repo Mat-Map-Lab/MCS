@@ -81,7 +81,7 @@ amount.
 | To do this                   | Do this                                                                                |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
 | Add at the end               | With the **Waypoint** tool on, click the map                                           |
-| Insert between two waypoints | Click **⊕** in the middle of the leg. The new altitude is the average of its neighbors |
+| Insert between two waypoints | Click **⊕** in the middle of the leg. It shows when the mouse comes near; with a finger or a pen, all of them show. The new altitude is the average of its neighbors |
 | Insert after a certain item  | Select it, right-click the map, **Insert waypoint after selected**                     |
 | Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
 | Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |
@@ -338,8 +338,12 @@ mission; on **Fence** and **Rally** it's that list. Write each list you changed.
 - When MCS connects, it reads the vehicle's lists. They go into the plan only where the plan is empty, so
   your work isn't replaced.
 
-If the vehicle is armed, **⇧ Write** turns into **ARMED: write?**. Press it again to send, or leave it
-alone to cancel.
+On a slow or poor radio link, press **⇧ Write Fast** instead. It sends several items at a time and doesn't
+wait for the vehicle to ask for each one. Like Write, it replaces the whole list, and it is done only when
+the vehicle confirms.
+
+If the vehicle is armed, the button you press turns into **ARMED: write?**. Press it again to
+send, or leave it alone to cancel.
 
 ::: warning
 Writing while the vehicle flies in Auto changes the route under it. Know which item it's flying, and be
@@ -360,7 +364,7 @@ Do this at the takeoff spot, once the vehicle has a GPS fix.
 | **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of the plan's, and 5 m in height                          |
 | **…but the vehicle's home is 220 m from the plan's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
 | **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
-| No message                                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it    |
+| **Mission read: 12 items**                                             | The vehicle's mission was different, and has replaced your plan. **↶ Undo** brings yours back, so you can write it    |
 | **The vehicle has no home yet: the plan keeps its own.**               | The vehicle's mission was different, and has replaced your plan, except its home. Wait for a GPS fix, then read again |
 
 3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the

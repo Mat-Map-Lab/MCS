@@ -274,3 +274,54 @@ impl Analysis {
         self.terrain_off.as_ref().map(|t| t.text).filter(|t| was != Some(*t))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::terrain_legs::steep_leg;
+    use mcs_map::srtm::Terrain;
+
+    struct Flat;
+    impl GroundSource for Flat {
+        fn lookup(&self, _: f64, _: f64) -> Terrain {
+            Terrain::Height(0.0)
+        }
+    }
+
+    struct Has(&'static [(&'static str, f64)]);
+    impl VehicleParams for Has {
+        fn connected(&self) -> bool {
+            true
+        }
+        fn loaded(&self) -> bool {
+            true
+        }
+        fn listed(&self, name: &str) -> Option<f64> {
+            self.get(name)
+        }
+        fn get(&self, name: &str) -> Option<f64> {
+            self.0.iter().find(|p| p.0 == name).map(|p| p.1)
+        }
+    }
+
+    /// The limits come from the vehicle's parameters, under the names of either firmware.
+    #[test]
+    fn a_planes_pitch_limits_mark_a_steep_leg() {
+        let wake = Wake::default();
+        let lengths = Lengths {
+            distance: Arc::new(|m| format!("{m} m")),
+            altitude: Arc::new(|m| format!("{m} m")),
+        };
+        let mut plan = Plan::default();
+        plan.family = PLANE;
+        let mut a = Analysis::new(Arc::new(Flat), &wake);
+        let mut why = |v: Has, angle| {
+            a.update(&plan, Some(&v), Rally::Plan, &lengths, &wake);
+            steep_leg(Some(angle), a.limits.as_ref()).unwrap_or_default()
+        };
+        assert!(why(Has(&[("PTCH_LIM_MAX_DEG", 20.0)]), 25.0).contains("PTCH_LIM_MAX_DEG"));
+        assert!(why(Has(&[("LIM_PITCH_MIN", -2500.0)]), -30.0).contains("LIM_PITCH_MIN"));
+        assert!(why(Has(&[("TECS_PITCH_MAX", 10.0)]), 12.0).contains("TECS_PITCH_MAX"));
+        assert_eq!(why(Has(&[("PTCH_LIM_MAX_DEG", 20.0)]), 15.0), "");
+    }
+}

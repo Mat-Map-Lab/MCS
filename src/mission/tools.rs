@@ -473,9 +473,10 @@ impl MissionLayer {
                     }
                 });
             }
-            // Only the plan drawn: nothing to tell apart.
-            if self.lists.legend.vehicle {
-                self.lists.legend.ui(ui);
+            // Only the plan drawn, and nothing to compare it with: nothing to tell apart.
+            let l = &self.lists;
+            if l.legend.vehicle || l.legend.note.is_some() {
+                l.legend.ui(ui, l.home.as_ref());
             }
         });
         let used = r.response.rect.height();

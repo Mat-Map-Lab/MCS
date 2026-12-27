@@ -71,7 +71,7 @@ The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download
 published release or nightly by itself: nothing to update there.
 
 A release carries the web planner and the web demo (`build.yml`, `scripts/build-web.mjs`). Publishing
-one (not a nightly) also builds the website again (`pages.yml`), but the planner and demo on it stay
+one (not a nightly) also publishes the website as it is in that release (`pages.yml`), but the planner and demo on it stay
 those of 0.10.0 until the repository variable `WEB_RELEASE` names another release, or `latest`.
 `planner-image.yml` builds and tests the web planner's container image; it publishes it only when the
 repository variable `PUBLISH_PLANNER_IMAGE` is `true`.

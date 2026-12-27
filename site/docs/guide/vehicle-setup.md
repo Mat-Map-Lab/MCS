@@ -72,6 +72,8 @@ The rehearsal reads the settings; it doesn't test the vehicle. Test the real thi
 - **Plane** acts in two steps after losing the radio: the **Short action**, by default a circle, then the **Long action**, by default RTL. A lost ground station uses only the long one.
 - **Rover** uses one **Action** for both the radio and the ground station.
 
+With the ground station's settings on this page is **This GCS ID**. Check that it says MCS's ID is the same as the vehicle's. If they differ, the page warns you that the GCS failsafe doesn't count MCS's heartbeats.
+
 ::: warning
 On a multicopter or a rover, and on a plane after its long action, getting the link back does **not** give you back control by itself. The vehicle stays in the mode the failsafe chose. Move the flight mode switch to another position, and back, to take over.
 :::
@@ -160,7 +162,7 @@ The OSD writes flight data over the video in your goggles. This page sets it up 
 - Tick **Show** beside an item to put it on the screen.
 - Drag it into place, or click it and use the arrow keys. Shift moves it 5 at a time.
 - Text in the list warns when an item is outside the screen, overlaps another, or isn't drawn with this type of OSD.
-- **Copy layout to** gives another screen the same layout. **Reset to defaults** puts this one back. Both work only while disarmed.
+- To give another screen the same layout, pick it beside **Copy layout to** and click **Copy**. **Reset to defaults** puts this screen back. Both work only while disarmed.
 
 The preview shows the right places, but the text is a sample. Check the result in your goggles.
 
@@ -182,7 +184,7 @@ A motor test spins the motors for real, and **skips the arming checks**. Take ev
 2. Check that **Frame** names your frame. If it doesn't, stop, and correct the frame in the parameters first.
 3. Leave **Throttle** at 5 % and **Duration** at 2 s.
 4. Connect the flight battery.
-5. Click **Spin A**, then click again when it asks **Props off?**
+5. Click **Spin A**, then click again when it asks **Spin A? Props off?** The button also names the motor's output, such as **Motor 1**.
 6. Check that the motor marked A in the diagram turned, and in the direction of its arrow.
 7. Repeat for every letter. A is the first motor clockwise from the front, and the letters go on clockwise.
 8. Disconnect the battery.
@@ -199,6 +201,22 @@ A motor test spins the motors for real, and **skips the arming checks**. Take ev
 ::: warning
 On a QuadPlane with ArduPlane 4.5 or older, **Stop** can't end a running test. Keep the duration short. A QuadPlane allows at most 30 s for each motor.
 :::
+
+### Drive the motors by hand
+
+**Manual throttle**, lower on the page, runs the motors for as long as you need. Use it to see that they all start together, or for an ESC that has its own calibration.
+
+::: danger REMOVE ALL PROPELLERS
+**All motors (together)** runs every motor at once, and they keep turning until you stop them.
+:::
+
+1. Take the propellers off and hold the vehicle down.
+2. In **Motor**, pick **All motors (together)** or one motor.
+3. Click **Start manual throttle**, then click again to confirm. It starts at the minimum.
+4. Move the slider slowly. **Min** and **Max** jump straight to the ends, so take care with **Max**.
+5. Click **■ Stop**.
+
+The motors also stop when you leave the page, and 2 seconds after the vehicle stops hearing from MCS.
 
 Fit the propellers only when the whole setup is done. Then check each one against the diagram.
 

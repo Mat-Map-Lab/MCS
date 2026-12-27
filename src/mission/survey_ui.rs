@@ -230,7 +230,7 @@ fn new_from_shape(ui: &mut Ui, plan: &mut Plan) {
 
 /// What of a survey takes working out, kept until the plan changes.
 struct Facts {
-    of: (u64, u32),
+    of: (u64, Option<u64>, u32),
     /// m².
     area: f64,
     longest: Option<f64>,
@@ -266,7 +266,7 @@ impl Facts {
         let path = survey_rows::path_of(v, plan.home(), rows, plan.doc(MISSION).anchor);
         let count = rows.iter().filter(|r| r.survey == Some(v.id)).count();
         Self {
-            of: (plan.revision, v.id),
+            of: (plan.revision, plan.draft_revision(), v.id),
             area: area_m2(&v.area),
             longest: longest_edge_angle(&v.area),
             corners: start_corner_names(&v.area, &v.settings),
@@ -314,12 +314,12 @@ impl SurveyPanel {
             ui.ctx().request_repaint();
         }
         ui.scope_builder(UiBuilder::new().max_rect(main), |ui| {
-            let Some(v) = id.and_then(|id| plan.survey_of(id)).cloned() else {
+            let Some(v) = id.and_then(|id| plan.shown_survey(id)).cloned() else {
                 let rest = " and click the map for each corner of the area, or start from a fence or KML polygon. \
                             Once it has 3 corners it is in the mission; pick a pattern, spacing and altitude.";
                 return empty(ui, &[("No surveys. ", false), ("+ Survey polygon", true), (rest, false)]);
             };
-            if self.facts.as_ref().is_none_or(|f| f.of != (plan.revision, v.id)) {
+            if self.facts.as_ref().is_none_or(|f| f.of != (plan.revision, plan.draft_revision(), v.id)) {
                 self.facts = Some(Facts::new(&v, plan));
             }
             let Some(facts) = &self.facts else { return };

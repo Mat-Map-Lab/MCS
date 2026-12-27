@@ -158,6 +158,13 @@ pub fn fallback_params(family: u8) -> &'static [&'static str] {
             "TECS_SINK_MAX",
             "AIRSPEED_CRUISE",
             "TRIM_ARSPD_CM",
+            // The steepest leg it can fly (`climb_limits`), under the newer and the older names.
+            "PTCH_LIM_MAX_DEG",
+            "PTCH_LIM_MIN_DEG",
+            "LIM_PITCH_MAX",
+            "LIM_PITCH_MIN",
+            "TECS_PITCH_MAX",
+            "TECS_PITCH_MIN",
         ],
         COPTER => &[
             "TERRAIN_ENABLE",

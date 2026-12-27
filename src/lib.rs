@@ -96,6 +96,7 @@ use mission::fallbacks::fallback_params;
 use mission::files::GENERATOR;
 use mission::geo::LatLon;
 use mission::graph_ui::GraphPanel;
+use mission::holds::{self, Homes};
 use mission::kept::{self, Kept};
 use mission::los::Aircraft;
 use mission::table::selected_legs;
@@ -230,6 +231,7 @@ struct App {
     hud: Hud,
     actions: Actions,
     services: Services,
+    about: about::About,
     debug: debug::Debug,
     review: review::LogPanels,
     log_map: log_map::LogMap,
@@ -239,6 +241,7 @@ struct App {
     /// The mission on it, for the map; as of this vehicle and revision.
     on_vehicle: Plan,
     on_vehicle_of: (Option<u8>, u64),
+    homes: Homes,
     /// What follows from the plan, and from the vehicle's lists.
     of_plan: Analysis,
     of_vehicle: Analysis,
@@ -416,6 +419,7 @@ impl App {
             vibe: health::Vibe::default(),
             hud: Hud::new(services::logic::hud_texts),
             actions: Actions::default(),
+            about: about::About::default(),
             debug: debug::Debug::default(),
             review,
             log_map: log_map::LogMap::default(),
@@ -423,6 +427,7 @@ impl App {
             selected: None,
             on_vehicle: Plan::default(),
             on_vehicle_of: (None, 0),
+            homes: Homes::default(),
             of_plan,
             of_vehicle,
             snapshot: None,
@@ -516,6 +521,17 @@ impl App {
                 self.on_vehicle.replace(k, list.cloned().unwrap_or_default());
             }
         }
+        let read = self.selected.and_then(|id| self.mission.on_vehicle(id, MissionKind::Mission));
+        let reported = self.selected.and_then(|id| mission_ui::reported_home(self.snapshot.as_ref(), id));
+        let plans = self.plan.home().map(mission_ui::place);
+        let (home, of_plan) = mission_ui::shown_home(read, reported, plans);
+        self.on_vehicle.show_home(home);
+        // As it is now: the vehicle sets it again as it arms.
+        let now = reported.or(read.and_then(|m| m.home.as_ref()).map(mission_ui::place));
+        self.homes = Homes {
+            differ: holds::match_home(plans, now, &units::saved()),
+            of_plan,
+        };
         let v = selected(self.snapshot.as_ref(), self.selected);
         let row = v.and_then(|v| actions::current_row(v, self.on_vehicle.rows().len()));
         let uid = row.map(|r| self.on_vehicle.uid(r));
@@ -670,8 +686,8 @@ impl App {
                 s.dock.screen = Screen::Settings;
                 s.settings.open("video");
             }
-            let read = &mut |vehicle, kind, m| s.mission.keep(vehicle, kind, m);
-            s.services.poll(env, &mut s.plan, read, &mut s.dock.screen, ctx);
+            let pass = &mut |plan: &mut Plan, p| s.mission.take_passed(p, plan, &s.commands, s.snapshot.as_ref());
+            s.services.poll(env, &mut s.plan, pass, &mut s.dock.screen, ctx);
         });
         self.part(ctx, Part::Keys, |s| {
             // Only where the plan is seen: Delete must not reach it from another screen.
@@ -729,6 +745,7 @@ impl App {
             log_map,
             sim,
             on_vehicle,
+            homes,
             of_plan,
             of_vehicle,
             services,
@@ -752,6 +769,8 @@ impl App {
                 read,
                 of_vehicle,
                 of_plan,
+                firmware: target.firmware,
+                homes,
                 graph: *graph_at,
             },
             hud: (hud, message.as_ref()),
@@ -1169,7 +1188,7 @@ impl eframe::App for App {
             s.mission.toast(&ctx);
             toast::ui(&ctx);
         });
-        self.part(&ctx, Part::About, |_| about::ui(&ctx));
+        self.part(&ctx, Part::About, |s| s.about.ui(&ctx));
         self.part(&ctx, Part::Report, |s| s.report(&ctx));
         self.part(&ctx, Part::EditMenu, |_| edit_menu::ui(&ctx));
         self.part(&ctx, Part::NetQuestion, |_| net_ui::ask(&ctx));

@@ -98,6 +98,26 @@ fn bundle() -> Option<PathBuf> {
     std::iter::once(beside).chain(built).find(|d| d.is_dir())
 }
 
+/// The ArduPilot commits the simulators that come with MCS were built from; none without them. Reads a
+/// file.
+pub fn bundled_commits() -> Vec<String> {
+    let text = bundle().and_then(|d| std::fs::read_to_string(d.join("VERSION.txt")).ok());
+    commits(&text.unwrap_or_default())
+}
+
+/// Of VERSION.txt (scripts/fetch-sitl.mjs): a line for each program, "ArduPlane V4.7.3 (7881f752)".
+fn commits(text: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    for line in text.lines() {
+        let commit = line.trim().strip_suffix(')').and_then(|l| l.rsplit_once('(')).map(|l| l.1);
+        let commit = commit.filter(|c| c.len() >= 7 && c.bytes().all(|b| b.is_ascii_hexdigit())).map(String::from);
+        if let Some(c) = commit.filter(|c| !all.contains(c)) {
+            all.push(c);
+        }
+    }
+    all
+}
+
 impl Runner {
     /// `MCS_SITL_DIR`, `MCS_SITL_BUNDLE` and `MCS_SITL_PORT` name other places (tests).
     pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, ctx: egui::Context) -> Self {
@@ -290,5 +310,12 @@ mod tests {
         assert!(last.contains("Failed: custom simulator not found"), "{last}");
         drop(s);
         std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn the_commits_of_the_simulators_that_come_with_mcs() {
+        let same = "ArduPlane V4.7.3 (7881f752)\r\nArduCopter V4.7.3 (7881f752)\r\nArduRover V4.6.0 (0a1b2c3d)\r\n";
+        assert_eq!(commits(same), ["7881f752", "0a1b2c3d"]);
+        assert!(commits("ArduPlane.exe: version unknown\r\nArduCopter V4.7.3 (beta)\r\n").is_empty());
     }
 }

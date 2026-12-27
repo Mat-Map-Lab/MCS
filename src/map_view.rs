@@ -14,7 +14,7 @@ use crate::dock::{Pane, Panel, Screen};
 use crate::globe::{self, CAP};
 use crate::gpu::{TileInstance, Tiles, ViewGpu};
 use crate::log_map::LogLayers;
-use crate::map_edit::{MissionLayer, Space, View};
+use crate::map_edit::{Above, MissionLayer, Space, View};
 use crate::map_ui::loops::Feed;
 use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
 use crate::map_ui::relief::{self, Relief};
@@ -857,7 +857,9 @@ impl MapView {
     /// `plan` is the user's; the vehicle's lists are in `cx`. A Flight Map shows both, edits none.
     pub fn ui(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) {
         let flight = self.flight;
-        self.mission.show(!flight);
+        if self.mission.show(!flight) {
+            plan.end_live();
+        }
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let pin = self.shows_plugins() && {
@@ -1024,6 +1026,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
+            raised: None,
         };
         self.menus(w, response, plan, &space, cx);
         // The measuring tool first, then the vehicles, then the mission.
@@ -1102,6 +1105,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &ground,
+            raised: None,
         };
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -1252,10 +1256,20 @@ impl MapView {
                 let at = frame.ground_at([f64::from(d.x), f64::from(d.y)], |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
                 Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
             };
+            let raised = |p: Pos2, above: Above| {
+                let d = (p - rect.center()) * ppp as f32;
+                let px = [f64::from(d.x), f64::from(d.y)];
+                let at = match above {
+                    Above::Sea(alt) => frame.level_at(px, alt),
+                    Above::Ground(h) => frame.ground_at(px, |w| f64::from(heights.ground(w).unwrap_or(0.0)) + h),
+                }?;
+                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+            };
             let space = Space {
                 rect,
                 screen: &screen,
                 ground: &ground,
+                raised: Some(&raised),
             };
             self.menus(w, response, plan, &space, cx);
             measuring = self.over.measure.input(ui, response, ground);
@@ -1323,6 +1337,7 @@ impl MapView {
             rect,
             screen: &screen,
             ground: &|_| None,
+            raised: None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
         let mut hidden = self.keys.three_d.hidden.get();
@@ -1332,6 +1347,10 @@ impl MapView {
         }
         let waypoints = self.keys.three_d.waypoints.get();
         let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
+        if self.synthetic {
+            // What the aircraft flies: never the plan on this PC.
+            shown = shown.of_vehicle();
+        }
         let offered = self.log.is_none() && !self.synthetic;
         shown.expected = offered && self.keys.three_d.expected.get();
         shown.los = offered && self.keys.three_d.los.get();

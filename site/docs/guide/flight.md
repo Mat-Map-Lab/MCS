@@ -8,7 +8,7 @@ FLIGHT is the screen to have open while the vehicle flies. It answers three ques
 
 ![A plane circling in Loiter: the HUD banked, Quick readouts below it, and the aircraft and its track on the map](./images/flight/overview.webp)
 
-The HUD is at the top left. Under it are tabs, the first four being **Quick**, **Actions**, **Messages** and **Status**. Tabs that don't fit are behind the small arrow with a number at the end of the row. The map fills the right side, with a **Parameters** tab behind it. To send commands, see [Actions and modes](/guide/actions). For the map, see [Maps and layers](/guide/maps).
+The HUD is at the top left. Under it are tabs, the first four being **Quick**, **Actions**, **Messages** and **Status**. When they don't all fit, use the arrows on the tab bar to reach the rest. The map fills the right side, with a **Parameters** tab behind it. To send commands, see [Actions and modes](/guide/actions). For the map, see [Maps and layers](/guide/maps).
 
 ## Read the HUD
 
@@ -100,12 +100,13 @@ Click **EKF** or **VIBE** on the HUD to see the numbers behind the color.
 - **Sent: …** means the command left MCS, not that the vehicle obeyed. Look for its answer, such as `DO_SET_MODE: ACCEPTED` or `FAILED`.
 - **Show** hides the less important ones, down to **Errors only**.
 - **Clear** empties the list on the screen.
+- Right-click a message for **Copy message** or **Copy all messages**.
 
 MCS can also read alerts out loud, such as a mode change or a low battery. This is off to begin with: turn it on under **Spoken alerts** in **SETTINGS > General**.
 
 ## Status
 
-**Status** lists every value MCS has from the vehicle, with its unit. Scroll sideways for the rest. `--` means that the vehicle hasn't sent it.
+**Status** lists every value MCS has from the vehicle, with its unit. Scroll down for the rest. `--` means that the vehicle hasn't sent it.
 
 ![The Status tab: two columns of telemetry values with their units](./images/flight/status.webp)
 

@@ -24,10 +24,6 @@ The Linux and macOS versions, also on the Download page, are less tested and don
 
 With the portable version, click **Offline** in the top bar and choose **Online** to let MCS download maps and terrain. See [Online, offline and map data](/guide/online-offline).
 
-::: tip The portable version doesn't open?
-MCS needs Microsoft's [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The installer adds it when it is missing; the portable version can't.
-:::
-
 ## Connect to a vehicle
 
 ::: warning Before the first connection
@@ -50,6 +46,8 @@ The connection controls are at the top right.
 | ArduPilot's simulator (SITL), or a network bridge with a server | **TCP**            | Its address and port. For SITL on this PC: 127.0.0.1 and 5760              |
 
 Plugged something in and don't see its port? Open the list again: MCS looks for ports each time.
+
+With **UDP**, Windows Firewall may ask about MCS the first time. Allow it if the vehicle is on your network, such as one on Wi-Fi.
 
 **Pull params on connect** reads every parameter from the vehicle once it is connected. It is on to begin with. If the vehicle is armed, MCS waits until it disarms. On a slow radio you can turn it off and read them later with **Refresh Params** on the [VEHICLE screen](/guide/parameters).
 
@@ -97,4 +95,4 @@ Windows Firewall may ask about the simulator the first time. **Cancel** is fine:
 - [Preflight and calibration](/guide/calibration): set up a new vehicle.
 - [Missions](/guide/missions): plan a flight and send it to the vehicle.
 - [Actions and modes](/guide/actions): fly from the ground station.
-- [Settings and profiles](/guide/settings): units, language and colors.
+- [Settings and profiles](/guide/settings): units and colors.

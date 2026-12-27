@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use mcs_vehicle::calibration::SetupCommand;
+use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::params;
 use mcs_vehicle::wait::finish;
 
@@ -39,8 +40,9 @@ impl Params {
         self.check_then_send(target, name.into(), value);
     }
 
-    /// Write parameters that belong together (a servo's trim and ends), in this order, asking once
-    /// while the vehicle is armed. The values must be within their documented ranges.
+    /// Write parameters that belong together (a servo's trim and ends, a roll gain and its pitch
+    /// twin), in this order, asking once: while the vehicle is armed, or when a value is outside its
+    /// documented range.
     pub fn write_together(&self, changes: Vec<(String, f64)>) {
         if !self.may_write() {
             return;
@@ -54,12 +56,13 @@ impl Params {
         if changes.is_empty() {
             return;
         }
-        if !v.armed() {
+        let warnings = together_warnings(&v, &changes);
+        if warnings.is_empty() {
             self.send_together(changes);
             return;
         }
         let list: Vec<_> = changes.iter().map(|(n, x)| format!("{n} to {}", number(*x, false))).collect();
-        let text = format!("Set {}?\n\nThe vehicle is ARMED.", list.join(", "));
+        let text = format!("Set {}?\n\n{}", list.join(", "), warnings.join("\n"));
         self.ask(TITLE, text, move |me| me.send_together(changes));
     }
 
@@ -101,12 +104,7 @@ impl Params {
 
     fn check_then_send(&self, target: Target, name: String, value: f64) {
         let v = self.view();
-        let mut warnings = Vec::new();
-        if let Some((lo, hi)) = v.meta(&name).and_then(|m| m.range)
-            && !(lo..=hi).contains(&value)
-        {
-            warnings.push(format!("{} is outside {lo} … {hi}.", number(value, false)));
-        }
+        let mut warnings: Vec<_> = out_of_range(&v, &name, value).into_iter().collect();
         if v.armed() {
             warnings.push("The vehicle is ARMED.".into());
         }
@@ -220,11 +218,19 @@ impl Params {
     /// [`Params::reboot`], awaited (`mcs_vehicle::wait`).
     pub async fn reboot_async(&self, sysid: u8) -> Result<String, String> {
         let v = self.view();
-        let ours = v.editable() && v.list.of.is_some_and(|c| c.sysid == sysid);
-        if ours && v.get("ESC_CALIBRATION").is_some_and(|c| c != 0.0 && c != 9.0) {
+        let hub = &self.0.hub;
+        let calibration = if v.editable() && v.list.of.is_some_and(|c| c.sysid == sysid) {
+            v.get("ESC_CALIBRATION")
+        } else if hub.firmware_of(sysid) == Firmware::ArduCopter {
+            // Its parameters weren't read: ask the vehicle.
+            params::read_one_async(hub, sysid, "ESC_CALIBRATION").await.ok().map(|r| r.0)
+        } else {
+            None
+        };
+        if calibration.is_some_and(|c| c != 0.0 && c != 9.0) {
             return Err("ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first".into());
         }
-        let answer = self.0.hub.setup_command_async(sysid, SetupCommand::Reboot).await?;
+        let answer = hub.setup_command_async(sysid, SetupCommand::Reboot).await?;
         self.state().view.reboot = Arc::default();
         Ok(answer)
     }
@@ -381,6 +387,19 @@ fn pending_warnings(v: &View) -> Vec<String> {
     v.pending.iter().filter_map(warn).collect()
 }
 
+/// What to ask about before these are written together.
+fn together_warnings(v: &View, changes: &[(String, f64)]) -> Vec<String> {
+    let outside = |(n, x): &(String, f64)| out_of_range(v, n, *x).map(|w| format!("{n}: {w}"));
+    let armed = v.armed().then(|| "The vehicle is ARMED.".to_string());
+    changes.iter().filter_map(outside).chain(armed).collect()
+}
+
+/// "5 is outside 0.01 … 0.5.", if the documentation gives this parameter a range and it is.
+fn out_of_range(v: &View, name: &str, value: f64) -> Option<String> {
+    let (lo, hi) = v.meta(name)?.range?;
+    (!(lo..=hi).contains(&value)).then(|| format!("{} is outside {lo} … {hi}.", number(value, false)))
+}
+
 /// These take effect only after a restart, though their docs may not say so.
 fn needs_reboot(name: &str) -> bool {
     let battery = name.strip_prefix("BATT").and_then(|r| r.split_once('_'));
@@ -398,6 +417,7 @@ fn needs_reboot(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::docs::Docs;
     use super::*;
 
     #[test]
@@ -408,6 +428,22 @@ mod tests {
         for n in ["BATT_CAPACITY", "BATTH_MONITOR", "COMPASS_USER", "RCMAP_LATERAL", "BATT1_MONITOR"] {
             assert!(!needs_reboot(n), "{n}");
         }
+    }
+
+    /// "Roll and pitch together": both gains are checked, as one alone is.
+    #[test]
+    fn linked_gains_out_of_range_are_asked_about() {
+        let mut v = View {
+            docs: Some(Docs::with_ranges(&[("ATC_RAT_RLL_P", (0.01, 0.5)), ("ATC_RAT_PIT_P", (0.01, 0.5))])),
+            ..View::default()
+        };
+        let both = |x: f64| ["ATC_RAT_RLL_P", "ATC_RAT_PIT_P"].map(|n| (n.to_string(), x));
+        assert!(together_warnings(&v, &both(0.2)).is_empty());
+        assert!(together_warnings(&v, &both(0.5)).is_empty(), "the limit itself is in range");
+        let asked = ["ATC_RAT_RLL_P: 5 is outside 0.01 … 0.5.", "ATC_RAT_PIT_P: 5 is outside 0.01 … 0.5."];
+        assert_eq!(together_warnings(&v, &both(5.0)), asked);
+        v.docs = None;
+        assert!(together_warnings(&v, &both(5.0)).is_empty(), "no documented range");
     }
 
     #[test]

@@ -5,6 +5,7 @@
 
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::{ReviewMissionEvent, ReviewPath};
+use mcs_vehicle::modes::Firmware;
 
 use crate::camera::{Camera, lat_lon, world};
 use crate::map_edit::Shown;
@@ -15,6 +16,7 @@ use crate::map_view::MapView;
 use crate::map_world::MapWorld;
 use crate::maps::Maps;
 use crate::mission::analysis::{Analysis, Rally};
+use crate::mission::holds::Homes;
 use crate::motion::Pose;
 use crate::plan::Plan;
 use crate::review::menu::{MenuAt, passes};
@@ -386,6 +388,8 @@ impl LogMap {
                 read: [true, false, false],
                 of_vehicle: &analyses[0],
                 of_plan: &analyses[1],
+                firmware: Firmware::Unknown,
+                homes: &Homes::default(),
                 graph: None,
             },
             ..*cx

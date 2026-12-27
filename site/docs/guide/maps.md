@@ -19,6 +19,7 @@ controls work the same on both.
 | Orange line             | The direction to the waypoint it is flying to, while armed.                                               |
 | Purple line             | The track it has flown.                                                                                   |
 | Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is green.                                        |
+| Green pin               | Where you sent the vehicle with **Fly To Here**, while it is in Guided.                                   |
 | **H**                   | Home.                                                                                                     |
 | Dial at the top right   | The wind (see [Wind](#wind)).                                                                             |
 
@@ -34,7 +35,8 @@ closer to download it. The zoom level is the number under the **+** and **−** 
 
 - **Follow** (the arrow button) keeps the selected vehicle centered. Dragging the map turns it off.
 - **Center** (the target button) moves to the vehicle once.
-- **Fit**, on the Mission Map, zooms to the whole plan.
+- **Fit** zooms out or in to show the mission, geofence and rally points. On the Mission Map it shows the
+  whole plan, with survey areas, runways and ground stations.
 - Right-click the map and choose **Jump to…** to go to typed coordinates: decimal degrees,
   degrees-minutes-seconds, UTM or MGRS.
 
@@ -46,18 +48,19 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 
 | Section         | What you set                                                                                                                |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Base map**    | The kind of map, its source, and one overlay with its opacity.                                                              |
+| **Base map**    | The kind of map, its source, and one overlay with its opacity. **Globe** shows [the Earth as a globe](#show-the-earth-as-a-globe). |
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
-| **Plan**        | The same three lists as you are editing them in MCS.                                                                        |
-| **On this map** | Track, heading, target bearing, overlay files, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
+| **Plan**        | The same three lists as you are editing them in MCS. On the Mission Map also survey areas, runways and ground stations. |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, overlay files, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
 
 When the plan and the vehicle hold the same mission, it is drawn once and the map says **Plan matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and the plan's dashed.
 
 ### Compare the plan with the vehicle
 
-The box in the corner of the map compares the two when both are shown. On FLIGHT, turn on the lists under
-**Plan**; on MISSION, the ones under **On vehicle**. It works the same in the 3D view.
+The box in the corner of the map compares the two when both are shown. On FLIGHT they are
+from the start; on MISSION, turn on the lists under **On vehicle** in **Layers**. It works the same in the
+3D view.
 
 ![The box on the Mission Map: Plan matches vehicle, and in amber that the vehicle's home is 220 m away and 15 m higher](./images/maps/plan-status.webp)
 
@@ -68,7 +71,7 @@ The box in the corner of the map compares the two when both are shown. On FLIGHT
 | **Home matches**                                      | The vehicle's home is within 10 m of the plan's, and 5 m in height                                        |
 | **Vehicle home 220 m away, 15 m higher**              | Altitudes in the **Rel** frame are measured from the vehicle's home, so the route is that much higher too |
 | **No vehicle home yet**                               | The vehicle hasn't set its home. It needs a GPS fix                                                       |
-| **No vehicle home yet: heights from the plan's home** | The same, in the 3D view: the vehicle's waypoints are drawn above the plan's home until it has its own    |
+| **No vehicle home yet: heights from the plan's home** | The same: the vehicle's waypoints are drawn above the plan's home until it has its own                    |
 
 The home line follows the vehicle. ArduPilot sets home again when it arms, so look at it once more after you
 arm. To move the plan's home there, press **Use vehicle home** on MISSION.
@@ -113,6 +116,16 @@ way to get sharper imagery than Sentinel-2.
 
 The line at the bottom of the map credits whoever made the data on screen. The providers ask for that
 credit, so leave it in when you share a screenshot.
+
+### Show the Earth as a globe
+
+A flat map stretches the land toward the poles. Turn on **Globe** in Layers, under **Base map**, to see the
+Earth from far away when you zoom out, with north up. Closer in, from about zoom level 14, the map is
+flat as before.
+
+Missions, overlays, measuring and the other tools work the same on the globe. The map data ends near the
+poles, at 85° of latitude, so you see only streaks of color there. Each map has its own **Globe** switch,
+and it is off to begin with. The 3D view doesn't have it.
 
 ### Google and Bing maps
 

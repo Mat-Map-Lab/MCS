@@ -32,6 +32,7 @@ use crate::mission::table::{FRAMES, RAW, Table};
 use crate::mission::{gcs_ui, runway_ui};
 use crate::plan::{self, KINDS, Mode, Plan};
 use crate::platform::{self, Ask, Edition, FileDialog, edition};
+use crate::services::Passed;
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
 
@@ -306,12 +307,21 @@ fn name_of(p: &Path) -> String {
 
 type Place = holds::Home;
 
-fn reported_home(s: Option<&Snapshot>, sysid: u8) -> Option<Place> {
+/// The home a vehicle's mission is shown with: its own, else the one the vehicle reports (PX4's
+/// mission has none), else the plan's, so that heights above home can be drawn. True: the plan's.
+pub fn shown_home(read: Option<&Mission>, reported: Option<Place>, plan: Option<Place>) -> (Option<Place>, bool) {
+    let set = |h: &Place| !holds::no_home(Some(*h));
+    let own = read.and_then(|m| m.home.as_ref()).map(place).filter(set).or(reported.filter(set));
+    let plans = plan.filter(set).filter(|_| own.is_none() && read.is_some_and(|m| !m.items.is_empty()));
+    (own.or(plans), plans.is_some())
+}
+
+pub fn reported_home(s: Option<&Snapshot>, sysid: u8) -> Option<Place> {
     let home = s?.vehicles.iter().find(|v| v.sysid == sysid)?.home.as_ref()?;
     Some((home.lat, home.lon, home.alt))
 }
 
-fn place(m: &mcs_mission::MissionItem) -> Place {
+pub fn place(m: &mcs_mission::MissionItem) -> Place {
     (m.x, m.y, m.z)
 }
 
@@ -459,6 +469,30 @@ impl MissionPanel {
         } else {
             Message::Fine(format!("{} read: {what}", capital(k)))
         });
+    }
+
+    /// A logic function or a plugin read or wrote a mission. For the plan it is as with this
+    /// panel's own Read and Write.
+    pub fn take_passed(&mut self, p: Passed, plan: &mut Plan, c: &Commands, s: Option<&Snapshot>) {
+        let kind = MissionKind::Mission;
+        if !p.for_plan {
+            return self.keep(p.sysid, kind, p.mission);
+        }
+        if p.read {
+            let from = Whose {
+                link: self.link,
+                sysid: p.sysid,
+                kind,
+                unasked: false,
+            };
+            return self.take_read(from, Ok(p.mission), plan, c, s);
+        }
+        c.inbox.say(6, format!("Mission written to vehicle: {}", count(kind, p.mission.items.len())));
+        // Changed since it was sent: still to be written.
+        if plan.to_mission(kind).items == p.mission.items {
+            plan.mark_saved(kind, plan.doc(kind).revision);
+        }
+        self.keep(p.sysid, kind, p.mission);
     }
 
     pub fn keep(&mut self, sysid: u8, k: MissionKind, m: Mission) {
@@ -1429,6 +1463,75 @@ mod tests {
         assert_eq!(done(Save::Plan, false), [false; 3]);
         assert_eq!(done(Save::Qgc, false), [true, true, false]);
         assert_eq!(done(Save::Kml, false), [true, true, false]);
+    }
+
+    /// PX4's mission has no home, and ArduPilot's is 0, 0 before it has a position.
+    #[test]
+    fn a_vehicles_mission_is_shown_with_a_home() {
+        let (own, reported, plans) = ((41.0, -87.0, 180.0), (42.0, -88.0, 200.0), (43.0, -89.0, 300.0));
+        let mission = |home: Option<Place>, items| {
+            let mut p = Plan::default();
+            (0..items).for_each(|_| _ = p.add_waypoint(41.01, -87.0, true));
+            Mission {
+                home: home.map(|(lat, lon, alt)| mcs_mission::MissionItem::home(lat, lon, alt)),
+                ..p.to_mission(MissionKind::Mission)
+            }
+        };
+        let of = |m: &Mission, r| shown_home(Some(m), r, Some(plans));
+        assert_eq!(of(&mission(Some(own), 1), Some(reported)), (Some(own), false));
+        assert_eq!(of(&mission(None, 1), Some(reported)), (Some(reported), false));
+        assert_eq!(of(&mission(Some((0.0, 0.0, 0.0)), 1), Some(reported)), (Some(reported), false));
+        assert_eq!(of(&mission(None, 1), None), (Some(plans), true));
+        assert_eq!(of(&mission(None, 0), None), (None, false));
+        // Not the vehicle's that was shown before.
+        let mut shown = Plan::default();
+        shown.replace(MissionKind::Mission, mission(Some(own), 1));
+        shown.replace(MissionKind::Mission, mission(None, 1));
+        shown.show_home(Some(reported));
+        assert_eq!(shown.alt_msl(&shown.rows()[0].item, |_, _| None), Some(200.0 + shown.rows()[0].item.z));
+        shown.show_home(None);
+        assert!(shown.home().is_none());
+    }
+
+    /// "Read the mission" of a logic function: a plan the vehicle holds stays as it is.
+    #[test]
+    fn a_logic_functions_read_and_write_are_as_the_panels() {
+        let c = Commands {
+            hub: Arc::new(mcs_vehicle::hub::Hub::new(|_| {})),
+            inbox: Default::default(),
+            transfer: Default::default(),
+        };
+        let k = MissionKind::Mission;
+        let passed = |mission: &Mission, read, for_plan| Passed {
+            sysid: 1,
+            mission: mission.clone(),
+            read,
+            for_plan,
+        };
+        let mut panel = MissionPanel::default();
+        let mut plan = Plan::default();
+        plan.set_home(41.0, -87.0, Some(180.0), None);
+        plan.add_waypoint(41.01, -87.0, true);
+        plan.set_lock(&[plan.uid(0)].into(), mcs_mission::missionfile::LockAttr::Pos, true);
+        let list = plan.to_mission(k);
+        panel.take_passed(passed(&list, true, true), &mut plan, &c, None);
+        assert!(!plan.rows()[0].locks.is_empty() && !plan.doc(k).dirty, "the same: kept, and saved");
+
+        let mut other = list.clone();
+        other.items[0].z += 10.0;
+        other.home = Some(mcs_mission::MissionItem::home(0.0, 0.0, 0.0));
+        panel.take_passed(passed(&other, true, false), &mut plan, &c, None);
+        assert!(!plan.rows()[0].locks.is_empty() && panel.on_vehicle(1, k) == Some(&other), "a plugin's");
+        panel.take_passed(passed(&other, true, true), &mut plan, &c, None);
+        assert_eq!((plan.rows()[0].item.z, plan.home().map(|h| h.z)), (other.items[0].z, Some(180.0)));
+
+        plan.add_waypoint(41.02, -87.0, true);
+        let sent = plan.to_mission(k);
+        plan.add_waypoint(41.03, -87.0, true);
+        panel.take_passed(passed(&sent, false, true), &mut plan, &c, None);
+        assert!(plan.doc(k).dirty, "changed since it was sent");
+        panel.take_passed(passed(&plan.to_mission(k), false, true), &mut plan, &c, None);
+        assert!(!plan.doc(k).dirty);
     }
 
     #[test]

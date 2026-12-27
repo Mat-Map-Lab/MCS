@@ -24,10 +24,11 @@ Drag a panel by its tab. The shaded area shows where it will land.
 | Toward a panel's left or right side     | It gets its own space on that side         |
 | Toward the top or bottom, in the middle | It gets its own space above or below       |
 | On a tab bar                            | It goes between the tabs, where you let go |
+| On the line between two panels          | It gets its own space between them         |
 
 - To move a whole group of tabs, drag the empty part of its tab bar.
 - To resize, drag the line between two panels.
-- When the MCS window changes size, the map takes the change and the HUD keeps its size.
+- When the MCS window changes size, the map takes the change and the HUD keeps its shape.
 
 Panels never float over each other. A panel is either in the screen or in a window of its own.
 
@@ -39,13 +40,16 @@ Panels never float over each other. A panel is either in the screen or in a wind
 ![The window menu, with panels listed in columns: Flight, Mission, Review, Vehicle, Settings, Simulate and Debug](./images/layout/add-panel.webp)
 
 The menu marks what is already open. Any panel can go on any of these screens, so you can keep
-**Parameters** beside the map, for example. **Log Graph** is gray until a log is open.
+**Parameters** beside the map, for example.
+
+When a group has more tabs than fit, use the arrows on its tab bar to reach the rest.
 
 ### More than one copy
 
-Some panels can be open several times, each copy with its own settings: the maps, the **HUD**,
-**Quick**, **Messages**, **Status**, **Data Graph**, **Link Stats**, **Video**, **Mission**,
-**Mission Graph** and **PID Tuning**. A second copy is titled **Quick 2**, and so on.
+Some panels can be open several times, each copy with its own settings: **Flight Map**,
+**Mission Map**, **HUD**, **Quick**, **Messages**, **Status**, **Data Graph**, **Link Stats**,
+**Video**, **Mission**, **Mission Graph**, **PID Tuning** and **Plugin**. A
+second copy is titled **Quick 2**, and so on.
 
 A screen holds only one of any other panel. If you pick one that is already on the screen, it moves
 to the group you picked it from.
@@ -58,7 +62,7 @@ the panel again at any time from the **▾** menu.
 ![A tab's right-click menu: Close, Close other tabs, Pop out this tab, Add another Flight Map, and Tab settings](./images/layout/tab-menu.webp)
 
 The same menu has **Close other tabs**, **Pop out this tab** and, for panels that allow it, **Add
-another**. A map tab also has **Map type** there.
+another**. A **HUD** tab also has its [**Background**](/guide/hud#choose-what-is-behind-it) there.
 
 ## Put a panel in its own window
 
@@ -104,7 +108,7 @@ of all screens.
 ## Lock the layout
 
 Press the lock button below **⚙**, at the top right, so that nothing moves by accident in flight.
-It turns orange. Press it again to unlock.
+It turns green. Press it again to unlock.
 
 ![The top bar with the layout lock on](./images/layout/locked.webp)
 

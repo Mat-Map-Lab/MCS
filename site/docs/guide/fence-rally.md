@@ -145,8 +145,9 @@ zoom to it, or remove it. To survey an imported shape, see [Surveys](/guide/surv
 
 **⇩ Read** and **⇧ Write** act on the list whose tab is open, so write the fence from **Fence** and the
 rally points from **Rally**. Writing replaces that list on the vehicle, and writing an empty list clears
-it. If the vehicle is armed, the button asks you to confirm. When the vehicle already holds the same list,
-Read says it is identical and changes nothing.
+it. If the vehicle is armed, the button asks you to confirm. **⇧ Write Fast** is for a
+[slow or poor radio link](/guide/missions#read-from-and-write-to-the-vehicle). When the vehicle already
+holds the same list, Read says it is identical and changes nothing.
 
 **Save** keeps the fence, rally points and overlays in the same `.mission` file as the mission. See
 [Missions](/guide/missions#save-and-load-files).

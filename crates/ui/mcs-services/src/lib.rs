@@ -86,8 +86,18 @@ impl Planned {
     }
 }
 
-/// Told of a mission just read from this vehicle, or written to it.
-pub type Read<'a> = &'a mut dyn FnMut(u8, MissionKind, Mission);
+/// A mission just read from a vehicle, or written to it.
+pub struct Passed {
+    pub sysid: u8,
+    pub mission: Mission,
+    /// Read, not written.
+    pub read: bool,
+    /// The user's logic function did it, with the plan; false: a plugin, which leaves the plan alone.
+    pub for_plan: bool,
+}
+
+/// Told of each, with the plan.
+pub type Pass<'a> = &'a mut dyn FnMut(&mut Plan, Passed);
 
 pub struct Services {
     pub logic: logic::LogicFunctions,
@@ -115,12 +125,12 @@ impl Services {
     }
 
     /// Every frame, whichever screen shows.
-    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, read: Read<'_>, screen: &mut Screen, ctx: &egui::Context) {
+    pub fn poll(&mut self, env: Env<'_>, plan: &mut Plan, pass: Pass<'_>, screen: &mut Screen, ctx: &egui::Context) {
         if self.planned_revision != Some(plan.revision) {
             self.planned_revision = Some(plan.revision);
             self.planned.set(plan.to_mission(MissionKind::Mission));
         }
-        self.logic.poll(env, plan, read, screen);
+        self.logic.poll(env, plan, pass, screen);
         self.joystick.poll(env, ctx);
         self.rtk.poll(env, ctx);
         self.relay.poll(env, ctx);

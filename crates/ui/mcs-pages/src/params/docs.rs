@@ -18,6 +18,29 @@ pub struct Docs {
     pub set: MetaSet,
 }
 
+#[cfg(test)]
+impl Docs {
+    /// Documentation that says only these ranges.
+    pub(super) fn with_ranges(ranges: &[(&str, (f64, f64))]) -> std::sync::Arc<Self> {
+        let meta = |range| param_meta::ParamMeta {
+            range: Some(range),
+            ..Default::default()
+        };
+        std::sync::Arc::new(Self {
+            firmware: Firmware::ArduCopter,
+            key: String::new(),
+            set: MetaSet {
+                source: String::new(),
+                docs_match: param_meta::DocsMatch::Exact,
+                docs_version: None,
+                vehicle_version: None,
+                file_date: String::new(),
+                params: ranges.iter().map(|(n, r)| (n.to_string(), meta(*r))).collect(),
+            },
+        })
+    }
+}
+
 fn key(fw: Firmware, version: Option<&FirmwareVersion>) -> String {
     format!("{fw:?}|{}", version.map(FirmwareVersion::label).unwrap_or_default())
 }

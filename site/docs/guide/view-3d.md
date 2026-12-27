@@ -43,8 +43,8 @@ Press **Layers**.
 | **Expected path**               | An estimate of how a plane will fly the route, with its turns and climbs. It needs the vehicle's parameters |
 | **Antenna LOS**                 | Where the ground station can see the vehicle                                                                |
 
-**Mission**, **Fence**, **Track**, **Heading**, **Target bearing** and **Overlays** work as on the
-[flat map](/guide/maps).
+**Mission**, **Fence**, **Rally points**, **Track**, **Heading**, **Target bearing**, **Fly To Here point** and
+**Overlays** work as on the [flat map](/guide/maps).
 
 ::: warning
 **Expected path** assumes still air and a plane that does everything its parameters ask for. Don't use it to

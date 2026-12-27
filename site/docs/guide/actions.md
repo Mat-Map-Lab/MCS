@@ -28,7 +28,7 @@ A risky button doesn't act on the first click. It turns red and asks, and it goe
 Mode buttons other than **RTL**, **Set Mode**, **Execute**, **Execute Previous WP**, **Execute Next WP**, **Change Speed**, **Change Altitude** and **Set Loiter Radius** don't ask.
 :::
 
-To change this, open **SETTINGS > Confirmations**. Each button can use **Click twice**, **Click, then hold**, **Confirm window** or **No confirmation**. Untick **Allow while armed** to make a button work only on the ground. **Try it** lets you test the choice without sending anything.
+To change this, open **SETTINGS > Confirmations**. Each button can use **Click twice**, **Click, then hold**, **Confirm window** or **No confirmation**. Untick **Allow while armed** to make a button work only on the ground; **Arm**, **Disarm** and **DISCONNECT** don't have that box. **Try it** lets you test the choice without sending anything.
 
 ![The Confirmations page in SETTINGS: one row for each risky button, with its way of asking](./images/actions/confirmations.webp)
 
@@ -94,7 +94,7 @@ Sends the vehicle to a point on the map. It works with ArduPilot vehicles, not w
 1. Right-click the point on the map.
 2. Choose one:
    - **Fly To Here** keeps the present altitude. Click it again to confirm.
-   - **Fly To Here Alt…** asks for the altitude. Type it, check whether it is **Relative** (above home), **Absolute (AMSL)** (above sea level) or **Terrain** (above the ground), and press **Fly**. This button acts on the first click.
+   - **Fly To Here Alt…** asks for the altitude. Type it, check whether it is **Relative** (above home), **MSL** (above sea level) or **Terrain** (above the ground), and press **Fly**. This button acts on the first click.
 
 ![The Fly To Here window: the position, an altitude of 80 m, Relative, and the Fly button](./images/actions/fly-to-alt.webp)
 
