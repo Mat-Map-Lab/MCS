@@ -239,7 +239,7 @@ pub struct PlanLayer {
     /// Goes up when the path is made again.
     geometry: u64,
     curved: bool,
-    /// A survey not in the mission is shown by its path, in dashes.
+    /// A survey not in the mission, or being dragged, is shown by its path, in dashes.
     preview: bool,
     labels: Vec<Label>,
     loiters: Vec<Loiter>,
@@ -382,7 +382,7 @@ impl PlanLayer {
 
         let anchor = plan.doc(MissionKind::Mission).anchor;
         let z = of(self.preview, zoomed);
-        let survey = key((all, mission, plan.survey, anchor, theme.survey, z, self.preview));
+        let survey = key((all, mission, plan.survey, plan.draft_revision(), anchor, theme.survey, z, self.preview));
         self.part(P::Survey, survey, &now, Self::surveys);
 
         let g = (all, self.geometry);
@@ -959,7 +959,7 @@ impl PlanLayer {
         let [mut others, mut chosen] = [Pen::default(), Pen::default()];
         let mut paths = Pen::default();
         let points = |p: &[[f64; 2]]| -> Vec<LatLon> { p.iter().map(|p| (p[0], p[1])).collect() };
-        for v in plan.surveys() {
+        for v in plan.surveys().iter().filter_map(|v| plan.shown_survey(v.id)) {
             let selected = plan.survey == Some(v.id);
             let pen = if selected { &mut chosen } else { &mut others };
             let area = match &v.circle {
@@ -975,8 +975,10 @@ impl PlanLayer {
             if let Some(l) = v.line.as_ref().filter(|l| l.points.len() >= 2) {
                 pen.piece(floor.drape(&crate::mission::spline::continuous(&points(&l.points))));
             }
-            // Not in the mission: its path is shown here. In it, its waypoints are the mission's.
-            if block_start(plan.rows(), v.id).is_none() {
+            // Not in the mission, or dragged ahead of it: its path is shown here. Else its waypoints are
+            // the mission's.
+            let dragged = plan.draft().is_some_and(|d| d.id == v.id);
+            if dragged || block_start(plan.rows(), v.id).is_none() {
                 let anchor = plan.doc(MissionKind::Mission).anchor;
                 let path = path_of(v, plan.home(), plan.rows(), anchor);
                 if path.points.len() >= 2 {

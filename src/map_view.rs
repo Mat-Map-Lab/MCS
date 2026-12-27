@@ -857,7 +857,9 @@ impl MapView {
     /// `plan` is the user's; the vehicle's lists are in `cx`. A Flight Map shows both, edits none.
     pub fn ui(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) {
         let flight = self.flight;
-        self.mission.show(!flight);
+        if self.mission.show(!flight) {
+            plan.end_live();
+        }
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let pin = self.shows_plugins() && {

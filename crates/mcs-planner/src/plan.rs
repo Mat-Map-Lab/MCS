@@ -300,6 +300,10 @@ pub struct Plan {
     /// The survey being edited, and the one clicks add corners to.
     pub survey: Option<u32>,
     pub survey_drawing: Option<u32>,
+    /// A long survey being dragged, as it will be when let go, and the mission's revision it is of.
+    survey_draft: Option<(u64, Survey)>,
+    /// Counts what was put there.
+    drafts: u64,
     /// The next click on the map places this survey's center, or (0) a new circle's.
     pub survey_pick: Option<u32>,
     /// The same for a ground station (0: a new one).
@@ -340,6 +344,8 @@ impl Default for Plan {
             said: Vec::new(),
             survey: None,
             survey_drawing: None,
+            survey_draft: None,
+            drafts: 0,
             survey_pick: None,
             gcs_pick: None,
             runway: None,
@@ -903,6 +909,7 @@ impl Plan {
 
     /// The drag or typing is over: the next change is a new undo step.
     pub fn end_live(&mut self) {
+        self.drop_survey();
         for k in KINDS {
             self.doc_mut(k).live = None;
         }
@@ -1595,6 +1602,48 @@ impl Plan {
         self.surveys().iter().find(|v| v.id == id)
     }
 
+    /// A corner of a survey (`survey_handles`) dragged to a point. The mission follows as it moves; past
+    /// `LIVE_POINTS` waypoints only a draft of the survey does, which `end_live` puts into the plan.
+    pub fn drag_survey(&mut self, id: u32, corner: usize, at: [f64; 2], live: u64) {
+        let Some(mut v) = self.shown_survey(id).cloned() else { return };
+        if !survey_rows::move_handle(&mut v, corner, at) {
+            return;
+        }
+        let rows = self.rows().iter().filter(|r| r.survey == Some(id)).count();
+        let path = survey_rows::path_of(&v, self.home(), self.rows(), self.mission.anchor).points.len();
+        if self.draft().is_none() && rows.max(path) <= survey_rows::LIVE_POINTS {
+            self.edit_survey(id, Some(live), |s| *s = v);
+        } else {
+            self.survey_draft = Some((self.mission.revision, v));
+            self.drafts += 1;
+        }
+    }
+
+    /// The survey dragged ahead of its waypoints. The mission changed meanwhile (undone): none.
+    pub fn draft(&self) -> Option<&Survey> {
+        self.survey_draft.as_ref().filter(|d| d.0 == self.mission.revision).map(|d| &d.1)
+    }
+
+    /// Changes with `draft`, which `revision` doesn't.
+    pub fn draft_revision(&self) -> Option<u64> {
+        self.draft().map(|_| self.drafts)
+    }
+
+    /// The survey as it is to be shown: while it is dragged, where it is now.
+    pub fn shown_survey(&self, id: u32) -> Option<&Survey> {
+        self.draft().filter(|d| d.id == id).or_else(|| self.survey_of(id))
+    }
+
+    /// What was dragged goes into the plan, in the drag's undo step.
+    fn drop_survey(&mut self) {
+        let v = self.draft().cloned();
+        self.survey_draft = None;
+        if let Some(v) = v {
+            let live = self.mission.live;
+            self.edit_survey(v.id, live, |s| *s = v);
+        }
+    }
+
     /// Its waypoints become plain rows, and it is gone.
     pub fn decompose_survey(&mut self, id: u32) {
         self.edit(MissionKind::Mission, None, |s| {
@@ -1957,6 +2006,8 @@ pub fn shape_points(shapes: &[mcs_mission::kml::Shape]) -> Vec<LatLon> {
 
 #[cfg(test)]
 mod tests {
+    use mcs_mission::missionfile::SurveyPattern;
+
     use super::*;
     use catalog::{COPTER, PLANE};
     use mcs_mission::DO_JUMP;
@@ -2066,6 +2117,65 @@ mod tests {
         let id = p.surveys()[0].id;
         p.decompose_survey(id);
         assert!(p.surveys().is_empty() && p.rows().len() == n + 3);
+    }
+
+    #[test]
+    fn a_long_survey_is_dragged_as_a_draft() {
+        let mut p = plan(1);
+        let v = survey_rows::new_circle_survey(p.surveys(), [41.1, -87.0], 100.0, RELATIVE);
+        let id = v.id;
+        p.edit_surveys(None, |all| all.push(v));
+        let radius = |v: Option<&Survey>| v.and_then(|v| v.circle.as_ref()).map(|c| c.radius.round());
+        let east = |m: f64| {
+            let to = geo::destination((41.1, -87.0), 90.0, m);
+            [to.0, to.1]
+        };
+        // Short: the mission follows.
+        p.drag_survey(id, 1, east(300.0), 7);
+        assert!(p.draft().is_none() && radius(p.survey_of(id)) == Some(300.0));
+        p.end_live();
+
+        p.edit_survey(id, None, |v| (v.settings.pattern, v.settings.spacing) = (SurveyPattern::Spiral, 5.0));
+        let (rows, revision) = (p.rows().to_vec(), p.revision);
+        assert!(rows.len() > survey_rows::LIVE_POINTS);
+        p.drag_survey(id, 1, east(320.0), 8);
+        let first = p.draft_revision();
+        p.drag_survey(id, 1, east(350.0), 8);
+        assert!(p.rows() == rows && p.revision == revision, "the plan waits");
+        assert_eq!((radius(p.shown_survey(id)), radius(p.survey_of(id))), (Some(350.0), Some(300.0)));
+        assert!(first.is_some() && p.draft_revision() != first, "drawn again");
+        p.end_live();
+        assert!(p.draft().is_none() && p.rows() != rows && radius(p.survey_of(id)) == Some(350.0));
+        p.undo(M);
+        assert!(p.rows() == rows && radius(p.survey_of(id)) == Some(300.0), "one step");
+
+        // Undone while it is held: what was dragged is of a plan that is gone.
+        p.drag_survey(id, 1, east(400.0), 9);
+        p.undo(M);
+        assert!(p.draft().is_none());
+        let now = p.surveys().to_vec();
+        p.end_live();
+        assert_eq!(p.surveys(), now);
+    }
+
+    /// It grew long on the way: still one undo step.
+    #[test]
+    fn a_survey_dragged_until_it_is_long_is_one_step() {
+        let mut p = plan(1);
+        let mut v = survey_rows::new_circle_survey(p.surveys(), [41.1, -87.0], 100.0, RELATIVE);
+        (v.settings.pattern, v.settings.spacing) = (SurveyPattern::Spiral, 50.0);
+        let id = v.id;
+        p.edit_surveys(None, |all| all.push(v));
+        let before = p.surveys().to_vec();
+        for m in [150.0, 300.0, 3000.0, 3100.0] {
+            let to = geo::destination((41.1, -87.0), 90.0, m);
+            p.drag_survey(id, 1, [to.0, to.1], 7);
+        }
+        assert!(p.draft().is_some() && p.surveys() != before, "followed, then waited");
+        p.end_live();
+        assert!(p.rows().len() > survey_rows::LIVE_POINTS);
+        p.undo(M);
+        assert_eq!(p.surveys(), before);
     }
 
     #[test]

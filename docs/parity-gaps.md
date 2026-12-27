@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 103 open, 16 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 102 open, 17 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -113,7 +113,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| SURV-8 | partial | Past 150 waypoints nothing moves until the drag is let go: Rust only remembers the last point and draws no draft. React drew the outline and path as it moved (react/src/mission/surveyStore.ts:245-274, react/src/panels/plan/PlanMode.tsx:407-415). The comment at LIVE_POINTS says a draft is drawn | `src/map_edit.rs:746`; `crates/mcs-planner/src/survey_rows.rs:509` |
 
 ## Terrain and path checks
 
@@ -227,6 +226,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - TERR-24: Fixed: with TERR-4.
 - PKG-15: Fixed: About links to the source of the bundled simulators (ArduPilot commits, Cygwin on this version's or the nightly release), and shows the commit's date and local changes.
 - SHELL-58: Fixed: with PKG-15.
+- SURV-8: Fixed: past 150 waypoints the outline, corners, path and the editor's figures follow the drag; the mission is made again when it is let go.
 
 ## Decided
 

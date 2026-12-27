@@ -23,7 +23,7 @@ use crate::mission::holds::Homes;
 use crate::mission::jumps::leg_points;
 use crate::mission::runway::{self, End};
 use crate::mission::survey::survey_handles;
-use crate::mission::survey_rows::{self, LIVE_POINTS};
+use crate::mission::survey_rows;
 use crate::mission::tools::{Area, Tool, show_list};
 use crate::mission::{layers, survey_ui, table};
 use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle, is_made};
@@ -208,7 +208,6 @@ enum Drag {
         id: u32,
         corner: usize,
         off: Vec2,
-        last: Option<LatLon>,
         /// The mission's revision the corner's number is of: undone or loaded meanwhile, the drag ends.
         of: u64,
     },
@@ -339,14 +338,16 @@ fn hash(of: impl Hash) -> u64 {
 }
 
 impl MissionLayer {
-    /// Whether the plan is edited on it.
-    pub fn show(&mut self, editing: bool) {
+    /// Whether the plan is edited on it. True: a drag was cut off.
+    pub fn show(&mut self, editing: bool) -> bool {
+        let dragged = self.editing != editing && self.drag.is_some();
         if self.editing != editing {
             self.editing = editing;
             (self.drag, self.area, self.drawing, self.menu) = (None, None, None, None);
             self.lift = None;
             self.renew();
         }
+        dragged
     }
 
     /// Other lists are shown, or in another role: nothing made for the ones before counts.
@@ -413,7 +414,15 @@ impl MissionLayer {
             self.theirs = if v { waypoints(s.vehicle, heights.is_some(), &ground) } else { Vec::new() };
         }
         let show = self.layers[1].show;
-        let of = hash((plan.revision, plan.survey, show, self.editing, s.of_plan.revision, heights.is_some()));
+        let of = hash((
+            plan.revision,
+            plan.survey,
+            plan.draft_revision(),
+            show,
+            self.editing,
+            s.of_plan.revision,
+            heights.is_some(),
+        ));
         if self.grips_of == Some(of) && heights.is_none() {
             return;
         }
@@ -470,7 +479,7 @@ impl MissionLayer {
                 }
             }
         }
-        let survey = plan.survey.and_then(|id| plan.survey_of(id)).filter(|_| show.surveys);
+        let survey = plan.survey.and_then(|id| plan.shown_survey(id)).filter(|_| show.surveys);
         if let Some(v) = survey {
             for (i, p) in survey_handles(v).iter().enumerate() {
                 let at = (p[0], p[1]);
@@ -529,7 +538,7 @@ impl MissionLayer {
                 start += part.len();
             }
         }
-        let survey = plan.survey.and_then(|id| plan.survey_of(id));
+        let survey = plan.survey.and_then(|id| plan.shown_survey(id));
         if let Some(v) = survey.filter(|v| show.surveys && v.circle.is_none()) {
             let p: Vec<LatLon> = survey_handles(v).iter().map(|p| (p[0], p[1])).collect();
             let closed = v.line.is_none() && p.len() >= 3;
@@ -734,7 +743,6 @@ impl MissionLayer {
                     id,
                     corner: after + 1,
                     off: none,
-                    last: None,
                     of: plan.doc(MissionKind::Mission).revision,
                 })
             }
@@ -797,13 +805,7 @@ impl MissionLayer {
             Hit::Survey(id, corner) => {
                 show_list(plan, Mode::Survey);
                 let of = plan.doc(MissionKind::Mission).revision;
-                Some(Drag::Survey {
-                    id,
-                    corner,
-                    off,
-                    last: None,
-                    of,
-                })
+                Some(Drag::Survey { id, corner, off, of })
             }
             Hit::Station(id) => {
                 show_list(plan, Mode::Gcs);
@@ -999,18 +1001,13 @@ impl MissionLayer {
                     plan.update(MissionKind::Fence, *uid, Some(live), |it| it.param1 = r);
                 }
             }
-            Drag::Survey { id, corner, off, last, of } => {
+            Drag::Survey { id, corner, off, of } => {
                 if plan.doc(MissionKind::Mission).revision != *of {
                     self.drag = None;
                     return;
                 }
-                *last = to(off).or(*last);
-                let long = plan.rows().iter().filter(|r| r.survey == Some(*id)).count() > LIVE_POINTS;
-                // One of many waypoints is made again only when let go.
-                if let Some(at) = last.filter(|_| !long || stopped) {
-                    plan.edit_survey(*id, Some(live), |v| {
-                        survey_rows::move_handle(v, *corner, [at.0, at.1]);
-                    });
+                if let Some(at) = to(off) {
+                    plan.drag_survey(*id, *corner, [at.0, at.1], live);
                     *of = plan.doc(MissionKind::Mission).revision;
                 }
             }
@@ -1275,7 +1272,6 @@ mod tests {
             id,
             corner: 1,
             off: Vec2::ZERO,
-            last: None,
             of: plan.doc(MissionKind::Mission).revision,
         };
         let mut layer = MissionLayer {
