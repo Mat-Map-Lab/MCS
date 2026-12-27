@@ -57,7 +57,14 @@ fn until(hub: &Hub, p: &Params, pull: bool, done: impl Fn(&View) -> bool) -> Vie
         if done(&v) {
             return v;
         }
-        assert!(start.elapsed() < Duration::from_secs(20), "waited too long: {:?}", v.error);
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "waited too long: error {:?}, loading {:?}, {} read by {:?}",
+            v.error,
+            v.loading,
+            v.list.params.len(),
+            v.list.source
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }
