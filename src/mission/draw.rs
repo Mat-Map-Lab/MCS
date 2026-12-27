@@ -386,7 +386,7 @@ impl PlanLayer {
         self.part(P::Survey, survey, &now, Self::surveys);
 
         let g = (all, self.geometry);
-        self.part(P::Radii, key((g, zoomed)), &now, Self::radii);
+        self.part(P::Radii, key((g, self.emphasis[0], zoomed)), &now, Self::radii);
         let z = of(self.curved, zoomed);
         self.part(P::Lit, key((g, &plan.lit_legs, theme.accent, theme.text_muted, z)), &now, Self::lit);
         self.part(P::Locked, key((g, z)), &now, Self::locked);
@@ -617,13 +617,6 @@ impl PlanLayer {
                     radius: c.radius * per_meter(c.at.0),
                     from: from.to_radians(),
                     sweep: sweep.to_radians(),
-                    opacity: if c.assumed {
-                        0.35
-                    } else if c.from_param {
-                        0.55
-                    } else {
-                        0.95
-                    },
                 });
             }
         }
@@ -655,8 +648,13 @@ impl PlanLayer {
         self.los_of.as_ref().map_or_else(Vec::new, |f| sight::tracks(f, now).1)
     }
 
+    /// How wide the mission's lines are.
+    fn line_width(&self) -> f32 {
+        if self.emphasis[0] == Emphasis::Loud { 3.5 } else { 2.5 }
+    }
+
     fn plain_path(&self, now: &Now) -> Vec<Track> {
-        let width = if self.emphasis[0] == Emphasis::Loud { 3.5 } else { 2.5 };
+        let width = self.line_width();
         let line = |color: Color32, w: f32| {
             if self.emphasis[0] != Emphasis::Quiet {
                 return track(now.gpu, color, w, &self.path);
@@ -715,43 +713,66 @@ impl PlanLayer {
             .collect()
     }
 
+    /// Loiter circles: the path's line in dashes, on its dark outline. Acceptance circles:
+    /// quieter, thinner on a lighter outline.
     fn radii(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
-        const WIDTH: f32 = 1.6;
+        const ACCEPT_WIDTH: f32 = 2.0;
+        const ACCEPT_CASING: f32 = CASING / 2.0;
+        let width = self.line_width();
+        let loiter_dash = |w: f32| dash(now.px, width, [0.0, 4.0, 6.0], w);
+        let (mut outline, mut line) = (Pen::default(), Pen::default());
         let circles = &now.a.circles;
         let most = CIRCLE_DASHES / circles.len().max(1);
-        // Fainter when the radius is the vehicle's parameter, fainter still when that is a guess.
-        let mut pens: BTreeMap<(bool, u8), Pen> = BTreeMap::new();
+        // Acceptance circles by opacity: fainter when the radius is the vehicle's parameter, fainter
+        // still when that is a guess.
+        let mut accept: BTreeMap<u8, [Pen; 2]> = BTreeMap::new();
         for (c, z) in circles.iter().zip(&self.circle_alts).filter(|(_, z)| z.is_finite()) {
-            let opacity = if c.assumed {
-                77
-            } else if c.from_param {
-                128
-            } else {
-                230
-            };
-            let pen = pens.entry((c.kind == RadiusKind::Loiter, opacity)).or_default();
-            let d = dash(now.px, WIDTH, [0.0, 3.0, 5.0], WIDTH);
             let r = c.radius * per_meter(c.at.0);
             if r / now.px < 1.5 {
                 continue; // a dot under its marker
             }
-            if let Some(arc) = now.a.arcs.get(&c.index).filter(|_| c.kind == RadiusKind::Loiter) {
-                let arc: Vec<At> = continuous(arc).into_iter().map(|p| at(p, *z)).collect();
-                pen.piece(dashed(&arc, d));
+            let loiter = c.kind == RadiusKind::Loiter;
+            let ring: Option<Vec<At>> = if let Some(arc) = now.a.arcs.get(&c.index).filter(|_| loiter) {
+                Some(continuous(arc).into_iter().map(|p| at(p, *z)).collect())
             } else if c.radius <= 5000.0 {
-                let period = d.period / now.px;
-                dashed_circle(pen, at(c.at, *z), r, now.px, period, (d.to - d.from) / d.period, most);
+                None
             } else {
                 let ring = circle_ring(c.at, c.radius, LoiterDirection::Cw, ROUND);
-                let ring: Vec<At> = ring.into_iter().map(|p| at(p, *z)).collect();
-                pen.piece(dashed(&ring, d));
+                Some(ring.into_iter().map(|p| at(p, *z)).collect())
+            };
+            let draw = |pen: &mut Pen, d: Dash| match &ring {
+                Some(ring) => pen.piece(dashed(ring, d)),
+                None => dashed_circle(pen, at(c.at, *z), r, now.px, d, most),
+            };
+            if loiter {
+                draw(&mut outline, loiter_dash(width + CASING));
+                draw(&mut line, loiter_dash(width));
+            } else {
+                let opacity = if c.assumed {
+                    155
+                } else if c.from_param {
+                    180
+                } else {
+                    230
+                };
+                let d = |w: f32| dash(now.px, ACCEPT_WIDTH, [0.0, 3.5, 5.5], w);
+                let [outline, line] = accept.entry(opacity).or_default();
+                draw(outline, d(ACCEPT_WIDTH + ACCEPT_CASING));
+                draw(line, d(ACCEPT_WIDTH));
             }
         }
-        let track = |((loiter, opacity), pen): ((bool, u8), Pen)| {
-            let color = if loiter { self.color() } else { ACCEPT };
-            track(now.gpu, color.gamma_multiply_u8(opacity), WIDTH, &pen.points)
-        };
-        pens.into_iter().filter_map(track).collect()
+        let accept = accept.into_iter().flat_map(|(opacity, [outline, line])| {
+            let under = casing(0.5).gamma_multiply_u8(opacity);
+            [
+                track(now.gpu, under, ACCEPT_WIDTH + ACCEPT_CASING, &outline.points),
+                track(now.gpu, ACCEPT.gamma_multiply_u8(opacity), ACCEPT_WIDTH, &line.points),
+            ]
+        });
+        let loiters = [
+            track(now.gpu, casing(1.0), width + CASING, &outline.points),
+            track(now.gpu, self.color().gamma_multiply(0.9), width, &line.points),
+        ];
+        accept.chain(loiters).flatten().collect()
     }
 
     /// These rows' legs in one see-through band.

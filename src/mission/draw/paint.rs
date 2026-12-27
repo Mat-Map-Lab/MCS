@@ -51,7 +51,6 @@ pub struct Loiter {
     /// Where on it it is flown from (radians from north), and how far round (+ clockwise).
     pub from: f64,
     pub sweep: f64,
-    pub opacity: f32,
 }
 
 pub struct Mark {
@@ -245,9 +244,11 @@ impl PlanLayer {
     fn chevrons(&self, painter: &Painter, project: Project) {
         /// Points between two on a circle.
         const SPACING: f32 = 90.0;
+        /// Wide enough to stand out from the line they are on.
+        const SIZE: f32 = 26.0;
         /// In one frame; a view with more of them is too crowded to read.
         const MOST: usize = 600;
-        let clip = painter.clip_rect().expand(8.0);
+        let clip = painter.clip_rect().expand(14.0);
         let color = self.color();
         let mut left = MOST;
         for l in &self.loiters {
@@ -266,6 +267,7 @@ impl PlanLayer {
             }
             let n = (l.sweep.abs() as f32 * r / SPACING).round().clamp(1.0, 2000.0) as usize;
             let way = l.sweep.signum();
+            let size = SIZE.min(r * 0.8);
             for k in 0..n {
                 let angle = l.from + l.sweep * (k as f64 + 0.5) / n as f64;
                 let Some(p) = on(angle).filter(|p| clip.contains(*p)) else { continue };
@@ -276,10 +278,10 @@ impl PlanLayer {
                 if d == Vec2::ZERO {
                     continue;
                 }
-                let at = |x: f32, y: f32| p + d * (x * 14.0) + d.rot90() * (y * 14.0);
+                let at = |x: f32, y: f32| p + d * (x * size) + d.rot90() * (y * size);
                 let v = [at(-0.16, -0.3), at(0.18, 0.0), at(-0.16, 0.3)];
-                for (width, c) in [(4.5, Color32::BLACK.gamma_multiply(0.65)), (2.5, color)] {
-                    painter.add(Shape::line(v.to_vec(), Stroke::new(width, c.gamma_multiply(l.opacity))));
+                for (width, c) in [(5.5, Color32::BLACK.gamma_multiply(0.85)), (3.0, color)] {
+                    painter.add(Shape::line(v.to_vec(), Stroke::new(width, c)));
                 }
                 left -= 1;
                 if left == 0 {

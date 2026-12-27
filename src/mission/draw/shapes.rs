@@ -168,23 +168,25 @@ pub fn per_meter(lat: f64) -> f64 {
     1.0 / (around * lat.clamp(-85.0, 85.0).to_radians().cos())
 }
 
-/// A small circle in dashes, `on` of each period drawn. `px`: world units per screen point;
-/// `most`: how many dashes it may have.
-pub fn dashed_circle(pen: &mut Pen, center: At, radius: f64, px: f64, period_px: f64, on: f64, most: usize) {
+/// A small circle in dashes, from north. `px`: world units per screen point; `most`: how many
+/// dashes it may have.
+pub fn dashed_circle(pen: &mut Pen, center: At, radius: f64, px: f64, d: Dash, most: usize) {
     let around = std::f64::consts::TAU;
-    let n = (around * radius / px / period_px).round();
+    let n = (around * radius / d.period).round();
     if !n.is_finite() || !finite(&center) {
         return;
     }
     let n = (n as usize).clamp(4, most.max(8));
-    let arc = around / n as f64 * on;
+    // The pattern stretched to go round a whole number of times.
+    let angle = |along: f64| around / n as f64 * along / d.period;
+    let arc = angle(d.to - d.from);
     // Pieces short enough to look round: within a quarter of a point of the circle.
     let step = 2.0 * (1.0 - (0.25 * px / radius).min(1.0)).acos();
     let pieces = (arc / step).ceil().clamp(1.0, 24.0) as usize;
     let turn = |a: f64| a.sin_cos();
     let ((ds, dc), (gs, gc)) = (turn(arc / pieces as f64), turn(around / n as f64 - arc));
-    // From north; turned by adding angles, not by a sine for each point.
-    let (mut s, mut c) = (0.0, 1.0);
+    // Turned by adding angles, not by a sine for each point.
+    let (mut s, mut c) = turn(angle(d.from));
     for _ in 0..n {
         pen.lift();
         for k in 0..=pieces {
@@ -409,13 +411,18 @@ mod tests {
 
     #[test]
     fn circles_are_round_and_few() {
+        let d = Dash {
+            from: 1e-5,
+            to: 5.8e-5,
+            period: 8e-5,
+        };
         let mut pen = Pen::default();
-        dashed_circle(&mut pen, ([0.5, 0.5], 7.0), 1e-3, 1e-5, 8.0, 0.6, 1000);
+        dashed_circle(&mut pen, ([0.5, 0.5], 7.0), 1e-3, 1e-5, d, 1000);
         let off = |p: &&At| ((p.0[0] - 0.5).hypot(p.0[1] - 0.5) - 1e-3).abs() > 1e-9;
         assert_eq!(pen.points.iter().filter(|p| finite(p)).filter(off).count(), 0);
         assert_eq!(pen.points.iter().filter(|p| !finite(p)).count(), 79);
         for r in [0.0, f64::NAN, f64::INFINITY] {
-            dashed_circle(&mut pen, ([0.5, 0.5], 7.0), r, 1e-5, 8.0, 0.6, 1000);
+            dashed_circle(&mut pen, ([0.5, 0.5], 7.0), r, 1e-5, d, 1000);
         }
     }
 
