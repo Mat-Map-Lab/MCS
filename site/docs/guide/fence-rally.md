@@ -124,22 +124,21 @@ places with clear air on the way in, and set a height that clears everything aro
 
 MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth.
 
-1. On **MISSION**, press **Load KML** and pick the file.
-2. Choose what to make of it.
+1. Choose **File** > **Import into mission…** and pick the file.
+2. For its polygons, lines and points, choose what becomes of them, then press **Import**.
 
-![The Load KML window with three choices: load as inclusion zone, load as exclusion zone, load as overlay](./images/fence-rally/load-kml.webp)
+| Choice              | Result                                                                            |
+| ------------------- | --------------------------------------------------------------------------------- |
+| **Inclusion zones** | Each polygon becomes an inclusion area. Holes in it become exclusion areas        |
+| **Exclusion zones** | Each polygon becomes an exclusion area                                            |
+| **Overlay**         | The shapes are drawn on the maps for reference. They're never sent to the vehicle |
+| **Leave out**       | Nothing                                                                           |
 
-| Choice                     | Result                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| **Load as inclusion zone** | Each polygon becomes an inclusion area. Holes in it become exclusion areas        |
-| **Load as exclusion zone** | Each polygon becomes an exclusion area                                            |
-| **Load as overlay**        | The shapes are drawn on the maps for reference. They're never sent to the vehicle |
+Lines and points can only become an overlay. A fence you import is added to the list like one you drew, so
+press **⇧ Write** on the **Fence** tab to send it.
 
-Lines and points can only be loaded as an overlay. A fence you import is added to the list like one you
-drew, so press **⇧ Write** to send it.
-
-The **Overlay** tab lists your overlays. There you can show or hide each one, change its color and name,
-zoom to it, or remove it. To survey an imported shape, see [Surveys](/guide/surveys).
+The **Elements** panel lists your overlays. There you can hide each one, change its color and name, zoom to it,
+start a survey from it, or remove it. See [Surveys](/guide/surveys).
 
 ## Read, write and save
 
@@ -149,5 +148,5 @@ it. If the vehicle is armed, the button asks you to confirm. **⇧ Write Fast** 
 [slow or poor radio link](/guide/missions#read-from-and-write-to-the-vehicle). When the vehicle already
 holds the same list, Read says it is identical and changes nothing.
 
-**Save** keeps the fence, rally points and overlays in the same `.mission` file as the mission. See
-[Missions](/guide/missions#save-and-load-files).
+**File** > **Save mission** keeps the fence, rally points and overlays in the same `.mission` file as the
+commands. See [Missions](/guide/missions#save-open-and-import-files).

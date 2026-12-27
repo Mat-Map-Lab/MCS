@@ -5,10 +5,10 @@ description: "Use when changing the plan, the waypoint table, mission commands a
 
 # Missions, fences, rally points
 
-`crates/mcs-planner/src/plan.rs` (`Plan`, no UI): three lists (mission, fence, rally), each with its selection and undo,
-plus surveys, overlays, ground stations. That crate also works out what follows from it, without egui
+`crates/mcs-planner/src/plan.rs` (`Plan`, no UI): three lists (commands, fence, rally), each with its selection,
+plus the elements (surveys, runways, ground stations, overlays) and one undo history over all of it. That crate also works out what follows from it, without egui
 (texts and colors are made where shown); `src/mission/` draws it;
-`src/mission_ui.rs` the panel, `src/mission/table.rs` its table, `src/map_edit.rs` editing on a map.
+`src/mission_ui.rs` the panel, `src/menus.rs` the File and Edit menus, `src/mission/table.rs` its table, `src/map_edit.rs` editing on a map.
 
 - **Waypoint table columns have FIXED meanings (user requirement)**, never relabeled per command.
   Every column ↔ P1-P4 mapping is in `crates/mcs-mission/src/mission_commands.rs` (tested: no slot or
@@ -25,8 +25,13 @@ plus surveys, overlays, ground stations. That crate also works out what follows 
   columns are the leg *to* the row. Home never moves. Locks are MCS's own: in `.mission`, never sent.
 - **Fence and rally** use the same protocol (`MissionKind`; no home item; fence always frame GLOBAL).
   A polygon is a run of vertices with P1 = corner count.
-- **Overlays and ground stations** go with the plan, are never sent and have no undo.
-- **A Flight Map changes nothing** until "Edit plan"; what each map shows: `src/mission/layers.rs`.
+- **Elements** (`plan/elements.rs`, `src/mission/elements_ui.rs`): ground stations and overlays are never
+  sent; hidden ones are only not drawn. Change them through `edit_gcs` / `edit_overlays`, or undo misses it.
+- **Tools** (`plan/hand.rs`): one in hand on one map; it changes no tab. A press outside that map puts it
+  down, except on what calls `keep_tool`.
+- **Files:** `.mission` is opened, everything else imported (`plan/import.rs`, `src/mission_ui/windows.rs`),
+  as one step. In the UI it is "mission", never "plan" (QGroundControl's `.plan` excepted).
+- **A Flight Map changes nothing** until "Edit mission"; what each map shows: `src/mission/layers.rs`.
 - **The vehicle's lists** are kept apart from the plan. A Read that finds the same list keeps the plan
   with its surveys and locks (`src/mission/holds.rs`). One transfer at a time: `Transfer` in
   `crates/ui/mcs-pages/src/transfer.rs`.

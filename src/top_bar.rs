@@ -546,10 +546,10 @@ fn about_page(ui: &mut Ui, t: Theme, e: Edition) {
     let (get, hint, name, what, more) = if planner {
         (
             "Get MCS to fly it",
-            "Download MCS for Windows to fly the plan",
+            "Download MCS for Windows to fly the mission",
             "Web planner",
             "Plan, open and save missions in your browser",
-            "Plans are kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app.",
+            "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app.",
         )
     } else {
         (

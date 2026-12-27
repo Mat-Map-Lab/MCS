@@ -9,6 +9,7 @@ use eframe::egui::{self, Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape
 use super::lists::Emphasis;
 use super::shapes::At;
 use super::{EXCLUSION, INCLUSION, JUMP, PlanLayer, rgb};
+use crate::map_ui::icons;
 use crate::plan::Uid;
 use crate::theme;
 use crate::units::{self, Quantity};
@@ -408,11 +409,17 @@ impl PlanLayer {
                 }
             }
             PinKind::Station(color, checked) => {
-                (b.size, b.round) = (vec2(14.0, 18.0), 4.0);
-                (b.fill, b.border.color) = (DARK, color);
-                b.fade = if checked { 1.0 } else { 0.5 };
-                // Standing on its point.
-                return b.paint(painter, p - vec2(0.0, 9.0), &pin.text);
+                // On its point, its name below.
+                let r = Rect::from_center_size(p, Vec2::splat(24.0));
+                let see = |c: Color32| c.gamma_multiply(if checked { fade } else { 0.5 * fade });
+                painter.circle(p, 12.0, see(DARK), Stroke::new(1.5, see(color)));
+                icons::paint(painter, r.shrink(4.0), icons::ANTENNA, see(color));
+                let name = painter.layout_no_wrap(pin.text.clone(), theme::bold(11.0), see(Color32::WHITE));
+                let at = pos2(p.x - name.size().x / 2.0, r.bottom() + 2.0);
+                let back = Rect::from_min_size(at, name.size()).expand2(vec2(3.0, 0.0));
+                painter.rect_filled(back, 3.0, see(DARK));
+                painter.galley(at, name, Color32::WHITE);
+                return r.union(back);
             }
             PinKind::SurveyCorner => {}
             PinKind::RunwayEnd => {

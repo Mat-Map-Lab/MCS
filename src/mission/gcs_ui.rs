@@ -1,26 +1,24 @@
-//! GCS mode of the Mission panel (src/panels/plan/GcsPanel.tsx): the plan's ground stations, where
-//! a map's Antenna LOS checks the line of sight to the path from. Home is one (while on); each
-//! point is another crew's. Below them the radio's criterion, Earth curvature and the cruise speed
-//! the obstructed stretches are timed at, and what the 3D map found ([`LosReport`]). All of it is
-//! in the plan, never sent to the vehicle.
+//! A ground station's settings in the Elements panel, where a map's Antenna LOS checks the line of
+//! sight to the path from. Home is one (while on); the others are other crews'. Below them, for all
+//! stations, the radio's criterion, Earth curvature and the cruise speed the obstructed stretches
+//! are timed at, and what a map found ([`LosReport`]). Never sent to the vehicle.
 
 use eframe::egui::{self, Color32, Sense, Ui, vec2};
 use mcs_map::antenna_los::LosStatus;
-use mcs_mission::missionfile::LosCriterion;
+use mcs_mission::missionfile::{GroundStations, LosCriterion};
 
-use super::geo::{LatLon, home_set, wrap_lon};
+use super::elements_ui::{shared, tool_toggle};
+use super::geo::LatLon;
 use super::los::{Live, LosReport, Site, Station};
-use super::overlay_ui::{FONT, Head, color_cell, empty, name_cell, plural, remove_button, table};
+use super::overlay_ui::{color_cell, name_cell, plural};
+use super::runway_ui::step;
 use crate::coords;
-use crate::plan::Plan;
+use crate::plan::{Element, Plan, Tool};
 use crate::theme;
 use crate::units::{self, Input, Quantity, Units};
 
 /// Home's color (its marker, and where the path is hovered).
 pub const HOME_COLOR: Color32 = Color32::from_rgb(0x2f, 0x7f, 0xd8);
-
-/// A new ground station, in `Plan::gcs_pick`.
-const NEW: u32 = 0;
 
 /// Map data, the same in every theme.
 pub const fn los_color(s: LosStatus) -> Color32 {
@@ -64,38 +62,13 @@ const CRITERIA: [(LosCriterion, &str); 4] = [
 ];
 
 /// A button that is on or off (the app's `button.active`).
-pub(super) fn toggle(ui: &mut Ui, on: bool, text: &str, hint: &str) -> bool {
+pub(super) fn toggle(ui: &mut Ui, on: bool, text: &str, hint: &str) -> egui::Response {
     let t = theme::of(ui.ctx());
     let mut b = egui::Button::new(text);
     if on {
         b = b.fill(t.accent_dim).stroke(egui::Stroke::new(1.0, t.accent));
     }
-    ui.add(b).on_hover_text(hint).clicked()
-}
-
-/// One pick at a time: a click on the map is a station, a survey's center or its corner.
-fn pick(plan: &mut Plan, target: u32) {
-    let on = plan.gcs_pick != Some(target);
-    plan.gcs_pick = on.then_some(target);
-    if on {
-        (plan.survey_pick, plan.survey_drawing) = (None, None);
-    }
-}
-
-/// The toolbar's part after the mode switch.
-pub fn toolbar(ui: &mut Ui, plan: &mut Plan) {
-    let picking = plan.gcs_pick == Some(NEW);
-    let hint = if picking {
-        "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
-    } else {
-        "Add a ground station where you next click the MISSION map or a 3D map's terrain"
-    };
-    if toggle(ui, picking, "Add on map", hint) {
-        pick(plan, NEW);
-    }
-    let checked = usize::from(plan.gcs.home) + plan.gcs.points.iter().filter(|p| p.enabled).count();
-    let n = plural(checked, "ground station checked", "ground stations checked");
-    ui.weak(format!("{n} · for Antenna LOS on a map, never sent to the vehicle"));
+    ui.add(b).on_hover_text(hint)
 }
 
 #[derive(Clone)]
@@ -173,7 +146,7 @@ fn live_cell(ui: &mut Ui, live: Option<Option<Live>>, units: &Units) {
 /// The antenna's height; empty is 0.
 fn height(ui: &mut Ui, id: impl egui::AsIdSalt, m: &mut f64) -> bool {
     let mut v = Some(*m);
-    let field = Input::new(Quantity::Alt).range(0.0, f64::INFINITY).width(f32::INFINITY);
+    let field = Input::new(Quantity::Alt).range(0.0, f64::INFINITY).width(80.0);
     let changed = field.ui_or_empty(ui, id, &mut v).changed();
     if changed {
         *m = v.unwrap_or(0.0);
@@ -181,188 +154,131 @@ fn height(ui: &mut Ui, id: impl egui::AsIdSalt, m: &mut f64) -> bool {
     changed
 }
 
-/// Everything below the toolbar. `vehicle_home`: the shown vehicle's (0, 0 is none); `report`: from
-/// a map with Antenna LOS on.
-pub fn ui(ui: &mut Ui, plan: &mut Plan, vehicle_home: Option<LatLon>, report: Option<&LosReport>) {
+/// `e`: home or a station. `home`: where that is; `report`: from a map with Antenna LOS on; `right`:
+/// the panel's edge.
+pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, e: Element, home: Option<LatLon>, report: Option<&LosReport>, right: f32) {
     let units = units::of(ui.ctx());
-    if plan.gcs_pick.is_some_and(|id| id != NEW && plan.gcs.points.iter().all(|p| p.id != id)) {
-        plan.gcs_pick = None;
-    }
-    let home = vehicle_home.filter(|h| *h != (0.0, 0.0)).or_else(|| home_set(plan.home()).map(|h| (h.x, h.y)));
-    egui::ScrollArea::both().id_salt("gcs").auto_shrink(false).show(ui, |ui| {
-        let mut changed = stations(ui, plan, home, report, &units);
-        if plan.gcs.points.is_empty() {
-            let text = [
-                ("Home is the only ground station. Click the map (or ", false),
-                ("Add on map", true),
-                (") to place another crew's, to check where the link can be handed over.", false),
-            ];
-            empty(ui, &text);
-        }
-        changed |= settings(ui, plan, report, &units);
-        if changed {
-            plan.touch();
-        }
-    });
-}
-
-fn stations(ui: &mut Ui, plan: &mut Plan, home: Option<LatLon>, report: Option<&LosReport>, units: &Units) -> bool {
-    const MARKER: &str = "Its marker on the maps, and its name where the path is hovered";
-    let high = format!("Height ({})", units.label(Quantity::Alt));
-    let heads: [Head; 7] = [
-        ("Use", 28.0, "Checked for line of sight (off: kept in the plan, not checked)"),
-        ("Color", 38.0, MARKER),
-        ("Name", 150.0, ""),
-        ("Position", 246.0, ""),
-        (&high, 92.0, "The antenna's height above the ground"),
-        ("Vehicle now", 210.0, "The line of sight to the vehicle now"),
-        ("", 72.0, ""),
-    ];
-    let g = &plan.gcs;
-    let dim: Vec<bool> = std::iter::once(!g.home).chain(g.points.iter().map(|p| !p.enabled)).collect();
+    let was = plan.gcs().clone();
+    let mut g = was.clone();
     let live = |s, on: bool| report.filter(|_| on).and_then(|r| r.live_of(s));
-    let (mut changed, mut picked, mut gone) = (false, None, None);
-    let picking = plan.gcs_pick;
-    let g = &mut plan.gcs;
-    table(ui, "gcs", &heads, &dim, |ui, row, col| {
-        let Some(i) = row.checked_sub(1) else {
-            match col {
-                0 => {
-                    ui.vertical_centered(|ui| changed |= ui.checkbox(&mut g.home, "").on_hover_text("Use home").changed());
-                }
-                1 => {
-                    ui.add_space(12.0);
-                    dot(ui, HOME_COLOR, 14.0);
-                }
-                2 => {
-                    ui.label("Home").on_hover_text("Home: the vehicle's, else the mission's");
-                }
-                3 => {
-                    ui.weak(home.map_or("No home yet".into(), |h| units.position(h.0, h.1, 6)));
-                }
-                4 => changed |= height(ui, "home", &mut g.home_height),
-                5 => live_cell(ui, live(Station::Home, g.home), units),
-                _ => {}
+    let high = format!("Height ({})", units.label(Quantity::Alt));
+    const HIGH: &str = "The antenna's height above the ground";
+    const NOW: &str = "The line of sight to the vehicle now";
+    const USE: &str = "Checked for line of sight. Off: it stays in the mission, not checked";
+    egui::Grid::new("station").num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| match e {
+        Element::Station(id) => {
+            let Some(p) = g.points.iter_mut().find(|p| p.id == id) else { return };
+            ui.weak("Name");
+            if let Some(name) = name_cell(ui, id, &p.name, 200.0) {
+                p.name = name;
             }
-            return;
-        };
-        let Some(p) = g.points.get_mut(i) else { return };
-        match col {
-            0 => {
-                let hint = format!("Use {}", p.name);
-                ui.vertical_centered(|ui| changed |= ui.checkbox(&mut p.enabled, "").on_hover_text(hint).changed());
-            }
-            1 => changed |= color_cell(ui, &mut p.color, MARKER),
-            2 => {
-                if let Some(name) = name_cell(ui, p.id, &p.name, f32::INFINITY) {
-                    p.name = name;
-                    changed = true;
-                }
-            }
-            3 => {
+            ui.end_row();
+            ui.weak("Color");
+            ui.scope(|ui| color_cell(ui, &mut p.color, "Its marker on the maps, and its name where the path is hovered"));
+            ui.end_row();
+            ui.weak("Position");
+            ui.horizontal(|ui| {
                 let hint = "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it";
-                if let Some((lat, lon)) = position_input(ui, p.id, (p.lat, p.lon), 190.0, hint) {
-                    (p.lat, p.lon) = (lat, wrap_lon(lon));
-                    changed = true;
+                if let Some(at) = position_input(ui, id, (p.lat, p.lon), 170.0, hint) {
+                    (p.lat, p.lon) = (at.0, super::geo::wrap_lon(at.1));
                 }
-                let on = picking == Some(p.id);
-                let hint = if on {
-                    "Click the MISSION map or a 3D map's terrain to place it (Esc cancels)"
-                } else {
-                    "Place it with a click on the MISSION map or a 3D map's terrain"
-                };
-                if toggle(ui, on, "Pick", hint) {
-                    picked = Some(p.id);
-                }
-            }
-            4 => changed |= height(ui, p.id, &mut p.height),
-            5 => live_cell(ui, live(Station::Point(p.id), p.enabled), units),
-            _ => {
-                let id = ui.scope_id().with(("remove station", p.id));
-                if remove_button(ui, id, "Remove this ground station from the plan") {
-                    gone = Some(p.id);
-                }
-            }
+                tool_toggle(ui, plan, Tool::Place(id), "Pick", "Place it with a click on a map");
+            });
+            ui.end_row();
+            ui.weak(&high).on_hover_text(HIGH);
+            height(ui, id, &mut p.height);
+            ui.end_row();
+            ui.label("");
+            ui.checkbox(&mut p.enabled, "Use for Antenna LOS").on_hover_text(USE);
+            ui.end_row();
+            ui.weak("Vehicle now").on_hover_text(NOW);
+            ui.horizontal(|ui| live_cell(ui, live(Station::Point(id), p.enabled), &units));
+            ui.end_row();
+        }
+        _ => {
+            ui.weak("Position").on_hover_text("Home: the vehicle's, else the mission's");
+            ui.label(home.map_or("No home yet".into(), |h| units.position(h.0, h.1, 6)));
+            ui.end_row();
+            ui.weak(&high).on_hover_text(HIGH);
+            height(ui, "home", &mut g.home_height);
+            ui.end_row();
+            ui.label("");
+            ui.checkbox(&mut g.home, "Use for Antenna LOS").on_hover_text(USE);
+            ui.end_row();
+            ui.weak("Vehicle now").on_hover_text(NOW);
+            ui.horizontal(|ui| live_cell(ui, live(Station::Home, g.home), &units));
+            ui.end_row();
         }
     });
-    if let Some(id) = picked {
-        pick(plan, id);
+    shared(ui, "Antenna LOS · all ground stations");
+    settings(ui, &mut g, report, &units, right);
+    if g != was {
+        let live = step(ui, plan, ui.scope_id().with("stations changed"));
+        plan.edit_gcs(live, |x| *x = g);
     }
-    if let Some(id) = gone {
-        plan.gcs.points.retain(|p| p.id != id);
-        plan.gcs_pick = plan.gcs_pick.filter(|p| *p != id);
-        changed = true;
-    }
-    changed
 }
 
 /// The radio, and what was found.
-fn settings(ui: &mut Ui, plan: &mut Plan, report: Option<&LosReport>, units: &Units) -> bool {
-    let g = &mut plan.gcs;
-    let mut changed = false;
-    ui.add_space(10.0);
-    ui.horizontal(|ui| {
-        ui.add_space(8.0);
-        ui.style_mut().override_font_id = Some(egui::FontId::proportional(FONT));
+fn settings(ui: &mut Ui, g: &mut GroundStations, report: Option<&LosReport>, units: &Units, right: f32) {
+    let wide = (right - ui.cursor().left() - 100.0).clamp(150.0, 430.0);
+    {
         egui::Grid::new("radio").num_columns(2).spacing(vec2(8.0, 4.0)).show(ui, |ui| {
-            const WIDTH: f32 = 430.0;
-            const FIELD: f32 = WIDTH - 10.0;
             ui.weak("Criterion");
             let now = CRITERIA.iter().find(|c| c.0 == g.criterion).map_or("", |c| c.1);
-            let r = egui::ComboBox::from_id_salt("criterion").width(WIDTH).selected_text(now).show_ui(ui, |ui| {
+            let r = egui::ComboBox::from_id_salt("criterion").width(wide).selected_text(now).show_ui(ui, |ui| {
                 for (c, name) in CRITERIA {
-                    changed |= ui.selectable_value(&mut g.criterion, c, name).changed();
+                    ui.selectable_value(&mut g.criterion, c, name);
                 }
             });
             r.response
                 .on_hover_text("What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone");
             ui.end_row();
             if g.criterion == LosCriterion::Custom {
-                let field = || Input::plain().decimals(2).width(FIELD);
+                let field = || Input::plain().decimals(2).width(80.0);
                 ui.weak("MHz");
                 let r = field().range(1.0, f64::INFINITY).ui(ui, "mhz", &mut g.custom_mhz);
-                changed |= r.on_hover_text("Frequency (MHz)").changed();
+                r.on_hover_text("Frequency (MHz)");
                 ui.end_row();
                 ui.weak("% of F1");
                 let r = field().range(0.0, 100.0).ui(ui, "pct", &mut g.custom_pct);
-                changed |= r.on_hover_text("Fresnel zone clearance (% of its radius)").changed();
+                r.on_hover_text("Fresnel zone clearance (% of its radius)");
                 ui.end_row();
             }
             ui.weak("Curvature");
             ui.horizontal(|ui| {
                 let hint = "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)";
-                changed |= ui.checkbox(&mut g.curvature, "").on_hover_text(hint).changed();
+                ui.checkbox(&mut g.curvature, "").on_hover_text(hint);
                 ui.label("k =");
                 ui.add_enabled_ui(g.curvature, |ui| {
                     let r = Input::plain()
                         .decimals(4)
                         .range(0.1, f64::INFINITY)
-                        .width(ui.available_width().clamp(60.0, FIELD - 56.0))
+                        .width(ui.available_width().clamp(60.0, 120.0))
                         .ui(ui, "k", &mut g.k_factor);
-                    changed |= r.on_hover_text("Effective Earth radius factor k").changed();
+                    r.on_hover_text("Effective Earth radius factor k");
                 });
             });
             ui.end_row();
             ui.weak(format!("Cruise ({})", units.label(Quantity::Speed)))
                 .on_hover_text("The speed the obstructed stretches are timed at");
             let mut cruise = g.cruise.or(report.and_then(|r| r.vehicle_cruise));
-            let field = Input::new(Quantity::Speed).hint("Not known").width(FIELD);
+            let field = Input::new(Quantity::Speed).hint("Not known").width(80.0);
             if field.ui_or_empty(ui, "cruise", &mut cruise).changed() {
                 cruise = cruise.filter(|v| *v > 0.0);
-                changed |= g.cruise != cruise;
                 g.cruise = cruise;
             }
             ui.end_row();
-            findings(ui, report, cruise, units);
+            findings(ui, report, cruise, units, wide);
         });
-    });
-    ui.add_space(10.0);
-    changed
+    }
 }
 
-fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units: &Units) {
+fn findings(ui: &mut Ui, report: Option<&LosReport>, cruise: Option<f64>, units: &Units, wide: f32) {
     let text = |ui: &mut Ui, text: egui::RichText| {
-        ui.add(egui::Label::new(text).wrap());
+        ui.scope(|ui| {
+            ui.set_max_width(wide);
+            ui.add(egui::Label::new(text).wrap());
+        });
         ui.end_row();
     };
     let Some(r) = report else {
@@ -449,6 +365,7 @@ fn overlap_text(lengths: &[f64], cruise: Option<f64>, units: &Units) -> Option<S
 
 #[cfg(test)]
 mod tests {
+    use super::super::elements_ui::{self, ElementsPanel};
     use super::super::overlay_ui::tests::Hand;
     use super::*;
     use units::METRIC;
@@ -459,29 +376,27 @@ mod tests {
         plan.set_home(41.0, -87.0, Some(100.0), None);
         plan.add_station(41.5, -87.5);
         let mut h = Hand::new(plan);
-        let draw = &mut |ui: &mut Ui, p: &mut Plan| {
-            ui.horizontal(|ui| toolbar(ui, p));
-            super::ui(ui, p, None, None);
-        };
+        let mut panel = ElementsPanel::default();
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| elements_ui::tests::draw(&mut panel, ui, p);
         h.idle(draw);
-        assert!(h.shows("41.000000, -87.000000") && h.shows("2 ground stations checked") && h.shows("Not checked: turn"));
+        for t in ["Antenna LOS", "Criterion", "Curvature", "Cruise", "Path", "Not checked"] {
+            assert!(h.shows(t), "{t}");
+        }
         h.retype("41.500000, -87.500000", "nowhere", draw);
         h.enter(draw);
-        assert!(h.shows("nowhere") && h.plan.gcs.points[0].lat == 41.5, "marked, not taken");
+        assert!(h.shows("nowhere") && h.plan.gcs().points[0].lat == 41.5, "marked, not taken");
         h.retype("nowhere", "42.25 -88.5", draw);
         h.enter(draw);
-        assert_eq!((h.plan.gcs.points[0].lat, h.plan.gcs.points[0].lon), (42.25, -88.5));
+        assert_eq!((h.plan.gcs().points[0].lat, h.plan.gcs().points[0].lon), (42.25, -88.5));
+        let id = h.plan.gcs().points[0].id;
         h.click("Pick", draw);
-        assert_eq!(h.plan.gcs_pick, Some(h.plan.gcs.points[0].id));
-        h.click("Add on map", draw);
-        assert_eq!(h.plan.gcs_pick, Some(NEW));
-        h.click("Add on map", draw);
-        assert_eq!(h.plan.gcs_pick, None);
+        assert_eq!(h.plan.tool(), Some(Tool::Place(id)));
+        h.click("Pick", draw);
+        assert_eq!(h.plan.tool(), None);
         h.click("✕", draw);
-        h.click("Remove?", draw);
-        assert!(h.plan.gcs.points.is_empty());
-        h.idle(draw);
-        assert!(h.shows("Home is the only ground station"));
+        assert!(h.plan.gcs().points.is_empty());
+        h.click("Home", draw);
+        assert!(h.shows("41.000000, -87.000000"));
     }
 
     #[test]

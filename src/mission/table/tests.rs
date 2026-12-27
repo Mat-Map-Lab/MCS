@@ -42,7 +42,7 @@ fn a_cell_is_typed_in() {
     h.retype("110", "150", &mut draw);
     h.enter(&mut draw);
     assert_eq!(alts(&h.plan), [100.0, 150.0, 120.0]);
-    h.plan.undo(Mission);
+    h.plan.undo();
     assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
     // Not a number: refused.
     h.idle(&mut draw);
@@ -139,7 +139,7 @@ fn the_wheel_steps_the_cell_being_edited() {
     h.wheel(at, true, Modifiers::COMMAND, &mut draw);
     assert_eq!(alts(&h.plan), [100.0, 110.1, 120.0]);
     h.enter(&mut draw);
-    h.plan.undo(Mission);
+    h.plan.undo();
     assert_eq!(alts(&h.plan), [100.0, 110.0, 120.0]);
 }
 

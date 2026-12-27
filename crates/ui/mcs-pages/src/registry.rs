@@ -53,6 +53,8 @@ panels! {
     PlanMap, "Mission Map", Mission, Many, First;
     Waypoints, "Mission", Mission, Many, Rest;
     MissionGraph, "Mission Graph", Mission, Many, First;
+    Elements, "Elements", Mission, Many, Rest;
+    UndoHistory, "Undo History", Mission, Many, Rest;
     Plugin, "Plugin", Mission, Many, Rest;
     LogMap, "Log Map", Review, Many, First;
     LogGraph, "Log Graph", Review, Many, First;
@@ -188,7 +190,7 @@ impl Panel {
     pub fn is_in(self, e: Edition) -> bool {
         match e {
             Edition::Desktop => true,
-            Edition::Planner => matches!(self, Self::PlanMap | Self::Waypoints | Self::MissionGraph),
+            Edition::Planner => matches!(self, Self::PlanMap | Self::Waypoints | Self::MissionGraph | Self::Elements | Self::UndoHistory),
             Edition::Demo => !matches!(
                 self,
                 Self::Video
@@ -220,6 +222,8 @@ impl Panel {
                     | Self::PlanMap
                     | Self::Waypoints
                     | Self::MissionGraph
+                    | Self::Elements
+                    | Self::UndoHistory
             ),
         }
     }

@@ -1,7 +1,11 @@
-//! The plan being edited: the mission, the geofence and the rally points, each a list with its own
-//! selection and undo, and what goes with them. No UI here. Rules as the app's
-//! src/mission/planStore.ts and catalog.ts.
+//! The mission being edited: the commands, the geofence and the rally points, each a list with its
+//! own selection, and what goes with them. No UI here. Rules as the app's src/mission/planStore.ts
+//! and catalog.ts.
 
+mod elements;
+mod hand;
+mod history;
+mod import;
 #[cfg(test)]
 mod made_tests;
 mod runways;
@@ -12,7 +16,6 @@ use std::path::PathBuf;
 use mcs_mission::mission_commands::{self as catalog, ParamMap};
 use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, RunwayApproach, Survey, SurveyStart};
 use mcs_mission::{Mission, MissionItem, MissionKind};
-use serde::{Deserialize, Serialize};
 
 use crate::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
 use crate::fallbacks::{assumed_param, param_radius};
@@ -22,10 +25,15 @@ use crate::survey_rows::{self, RowMaker};
 use crate::tangent::{normalize_entries, takes_tangent_entry, with_entries};
 use mcs_platform::settings::Key;
 
+use hand::Hand;
+use history::{History, Origin, Step};
+
 pub use crate::geo::PathPoint;
+pub use elements::Element;
+pub use hand::{Drawing, Tool};
+pub use import::{Parts, ShapeAs, ShapesTaken, Take};
 pub use runways::{GroundAsked, can_hold, height_frame, is_made};
 
-const UNDO_STEPS: usize = 200;
 /// What new points get (existing ones are never changed by these).
 pub const DEFAULT_ALT: Key<f64> = Key::new("plan.defaultAlt", || 100.0);
 pub const DEFAULT_FRAME: Key<u8> = Key::new("plan.defaultFrame", || RELATIVE);
@@ -34,7 +42,8 @@ pub const DEFAULT_WP_RADIUS: Key<f64> = Key::new("plan.defaultWpRadius", || 0.0)
 pub const DEFAULT_FENCE_RADIUS: Key<f64> = Key::new("plan.defaultFenceRadius", || 100.0);
 /// The vehicle type planned for without a vehicle.
 pub const FAMILY: Key<u8> = Key::new("plan.family", || catalog::PLANE);
-const MODE: Key<Mode> = Key::new("plan.mode", || Mode::Mission);
+/// The list the Mission panel shows.
+const TAB: Key<MissionKind> = Key::new("plan.mode", || MissionKind::Mission);
 
 pub const RELATIVE: u8 = 3;
 pub const ABSOLUTE: u8 = 0;
@@ -62,43 +71,6 @@ pub fn is_circle(command: u16) -> bool {
 
 pub fn is_inclusion(command: u16) -> bool {
     matches!(command, cmd::POLY_IN | cmd::CIRCLE_IN)
-}
-
-/// What the table shows and the map edits: one of the vehicle's lists, or what goes with them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Mode {
-    Mission,
-    Fence,
-    Rally,
-    Overlay,
-    Survey,
-    Runway,
-    Gcs,
-}
-
-impl Mode {
-    pub const ALL: [Self; 7] = [Self::Mission, Self::Fence, Self::Rally, Self::Overlay, Self::Survey, Self::Runway, Self::Gcs];
-
-    /// The list it edits (surveys make mission rows, runways hold them).
-    pub fn list(self) -> Option<MissionKind> {
-        match self {
-            Self::Mission | Self::Survey | Self::Runway => Some(MissionKind::Mission),
-            Self::Fence => Some(MissionKind::Fence),
-            Self::Rally => Some(MissionKind::Rally),
-            Self::Overlay | Self::Gcs => None,
-        }
-    }
-}
-
-impl From<MissionKind> for Mode {
-    fn from(k: MissionKind) -> Self {
-        match k {
-            MissionKind::Mission => Self::Mission,
-            MissionKind::Fence => Self::Fence,
-            MissionKind::Rally => Self::Rally,
-        }
-    }
 }
 
 pub const KINDS: [MissionKind; 3] = [MissionKind::Mission, MissionKind::Fence, MissionKind::Rally];
@@ -162,14 +134,6 @@ fn normal(mut it: MissionItem) -> MissionItem {
     it
 }
 
-/// A plan's overlays and name: replaced with the mission by a plan file, and brought back by its undo.
-#[derive(Clone, PartialEq)]
-struct Whole {
-    overlays: Vec<MapOverlay>,
-    name: String,
-    notes: String,
-}
-
 #[derive(Clone, Default, PartialEq)]
 struct State {
     /// Home: the mission's only.
@@ -177,10 +141,6 @@ struct State {
     rows: Vec<Item>,
     surveys: Vec<Survey>,
     runways: Vec<Runway>,
-    /// Only in an undo step that replaced it all.
-    whole: Option<Whole>,
-    /// Only in an undo step that picked another vehicle type (`FAMILY`).
-    family: Option<u8>,
 }
 
 /// One of the vehicle's lists.
@@ -190,10 +150,7 @@ pub struct Doc {
     selected: BTreeSet<Uid>,
     /// Where a Shift range starts, and what a new row goes after.
     pub anchor: Option<Uid>,
-    undo: Vec<State>,
-    redo: Vec<State>,
-    /// The drag or typing in progress: its later changes join the first one's undo step.
-    live: Option<u64>,
+    /// Not as it was last saved, read or written.
     pub dirty: bool,
     /// Changes with every edit of it.
     pub revision: u64,
@@ -218,35 +175,12 @@ impl Doc {
         rows.filter(|(_, r)| self.selected.contains(&r.uid)).map(|(i, _)| i).collect()
     }
 
-    pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
-    }
-
     fn changed(&mut self) {
         self.revision += 1;
         self.dirty = true;
         let uids: BTreeSet<Uid> = self.state.rows.iter().map(|r| r.uid).collect();
         self.selected.retain(|u| uids.contains(u));
         self.anchor = self.anchor.filter(|u| uids.contains(u));
-    }
-
-    fn step(&mut self, back: bool, whole: impl FnOnce(Whole) -> Whole, family: impl FnOnce(u8) -> u8) {
-        let (from, to) = if back {
-            (&mut self.undo, &mut self.redo)
-        } else {
-            (&mut self.redo, &mut self.undo)
-        };
-        let Some(mut s) = from.pop() else { return };
-        let (was, planned) = (s.whole.take().map(whole), s.family.take().map(family));
-        let mut now = std::mem::replace(&mut self.state, s);
-        (now.whole, now.family) = (was, planned);
-        to.push(now);
-        self.live = None;
-        self.changed();
     }
 }
 
@@ -273,19 +207,25 @@ pub struct Plan {
     mission: Doc,
     fence: Doc,
     rally: Doc,
-    mode: Mode,
-    /// What actions work on in a mode without a list.
-    last_list: MissionKind,
+    active: MissionKind,
+    history: History,
     next_uid: Uid,
     next_poly: u32,
-    pub overlays: Vec<MapOverlay>,
-    pub gcs: GroundStations,
+    overlays: Vec<MapOverlay>,
+    gcs: GroundStations,
+    /// The one selected.
+    element: Option<Element>,
+    hand: Hand,
     pub name: String,
     pub notes: String,
     /// Changes with every edit of anything in it.
     pub revision: u64,
     /// The .mission file Save writes to.
     pub path: Option<PathBuf>,
+    /// Not all of it is in that file.
+    unsaved: bool,
+    /// Counts the changes, to tell after a save whether there were more meanwhile.
+    edits: u64,
     /// Home was put somewhere without an altitude: it is to get the ground's.
     pub home_needs_ground: bool,
     /// The vehicle family planned for.
@@ -297,20 +237,10 @@ pub struct Plan {
     made_for: Option<(u8, Option<f64>)>,
     /// To be said in a toast (true: a refusal).
     pub said: Vec<(bool, String)>,
-    /// The survey being edited, and the one clicks add corners to.
-    pub survey: Option<u32>,
-    pub survey_drawing: Option<u32>,
     /// A long survey being dragged, as it will be when let go, and the mission's revision it is of.
     survey_draft: Option<(u64, Survey)>,
     /// Counts what was put there.
     drafts: u64,
-    /// The next click on the map places this survey's center, or (0) a new circle's.
-    pub survey_pick: Option<u32>,
-    /// The same for a ground station (0: a new one).
-    pub gcs_pick: Option<u32>,
-    /// The runway the RWY tab edits, and the threshold of the one being drawn.
-    pub runway: Option<u32>,
-    pub runway_drawing: Option<LatLon>,
     /// Aim points whose ground isn't known: not asked for again by themselves.
     no_ground: Vec<LatLon>,
     /// Asked of the map: show all of it, or these points.
@@ -327,29 +257,27 @@ impl Default for Plan {
             mission: Doc::default(),
             fence: Doc::default(),
             rally: Doc::default(),
-            mode: Mode::Mission,
-            last_list: MissionKind::Mission,
+            active: MissionKind::Mission,
+            history: History::default(),
             next_uid: 1,
             next_poly: 1,
             overlays: Vec::new(),
             gcs: GroundStations::default(),
+            element: None,
+            hand: Hand::default(),
             name: String::new(),
             notes: String::new(),
             revision: 0,
             path: None,
+            unsaved: false,
+            edits: 0,
             home_needs_ground: false,
             family: catalog::PLANE,
             loiter_rad: None,
             made_for: None,
             said: Vec::new(),
-            survey: None,
-            survey_drawing: None,
             survey_draft: None,
             drafts: 0,
-            survey_pick: None,
-            gcs_pick: None,
-            runway: None,
-            runway_drawing: None,
             no_ground: Vec::new(),
             fit: None,
             lit_legs: Default::default(),
@@ -626,12 +554,12 @@ struct RouteRun {
 }
 
 impl Plan {
-    /// The user's plan: in the mode it was left in.
+    /// The user's mission: with the list shown that was when MCS closed.
     pub fn as_left() -> Self {
-        let mut p = Self::default();
-        p.mode = MODE.get();
-        p.last_list = p.mode.list().unwrap_or(MissionKind::Mission);
-        p
+        Self {
+            active: TAB.get(),
+            ..Self::default()
+        }
     }
 
     pub fn doc(&self, k: MissionKind) -> &Doc {
@@ -650,25 +578,16 @@ impl Plan {
         }
     }
 
-    pub fn mode(&self) -> Mode {
-        self.mode
-    }
-
-    pub fn set_mode(&mut self, m: Mode) {
-        if m != self.mode {
-            self.mode = m;
-            self.last_list = m.list().unwrap_or(self.last_list);
-            // Asked for in the Survey tab.
-            if m != Mode::Survey {
-                self.survey_pick = None;
-            }
-            MODE.set(&m);
-        }
-    }
-
-    /// The list actions work on.
+    /// The list the Mission panel shows, which its buttons work on.
     pub fn active(&self) -> MissionKind {
-        self.last_list
+        self.active
+    }
+
+    pub fn show_list(&mut self, k: MissionKind) {
+        if k != self.active {
+            self.active = k;
+            TAB.set(&k);
+        }
     }
 
     /// The mission's rows.
@@ -710,7 +629,7 @@ impl Plan {
     }
 
     pub fn is_empty(&self) -> bool {
-        KINDS.iter().all(|k| self.doc(*k).rows().is_empty()) && self.surveys().is_empty() && self.runways().is_empty() && self.overlays.is_empty()
+        KINDS.iter().all(|k| self.doc(*k).rows().is_empty()) && self.elements() == [Element::Home]
     }
 
     /// 0, which no row has, when there is no such row.
@@ -727,16 +646,36 @@ impl Plan {
         &self.mission.selected
     }
 
-    pub fn is_dirty(&self) -> bool {
-        KINDS.iter().any(|k| self.doc(*k).dirty)
+    /// Whether something in it isn't in its file.
+    pub fn is_unsaved(&self) -> bool {
+        self.unsaved
     }
 
-    /// What each list is at, to tell after a save whether it changed meanwhile.
+    pub fn edits(&self) -> u64 {
+        self.edits
+    }
+
+    fn changed_file(&mut self) {
+        self.edits += 1;
+        self.unsaved = true;
+    }
+
+    /// Saved there as it was at `edits`.
+    pub fn saved(&mut self, edits: u64, path: PathBuf) {
+        self.path = Some(path);
+        if self.edits == edits {
+            self.unsaved = false;
+            KINDS.into_iter().for_each(|k| self.doc_mut(k).dirty = false);
+        }
+        self.revision += 1;
+    }
+
+    /// What each list is at.
     pub fn revisions(&self) -> [u64; 3] {
         KINDS.map(|k| self.doc(k).revision)
     }
 
-    /// Saved or written, unless changed since `revision`.
+    /// Written to the vehicle or a file of its own, unless changed since `revision`.
     pub fn mark_saved(&mut self, k: MissionKind, revision: u64) {
         let d = self.doc_mut(k);
         d.dirty &= d.revision != revision;
@@ -755,13 +694,12 @@ impl Plan {
         self.said.push((true, text.into()));
     }
 
-    // ------------------------------------------------------------ edits and undo
+    // ------------------------------------------------------------ edits
 
     /// Every edit goes through here. `live`: a drag's or field's key, whose changes in a row are
     /// one undo step. Whether something changed.
     fn edit(&mut self, k: MissionKind, live: Option<u64>, f: impl FnOnce(&mut State)) -> bool {
         let d = self.doc_mut(k);
-        let joins = live.is_some() && live == d.live;
         let before = d.state.clone();
         f(&mut d.state);
         if d.state == before {
@@ -779,18 +717,25 @@ impl Plan {
         let d = self.doc_mut(k);
         // A survey without a path yet isn't in the mission: nothing to save there.
         let quiet = !d.dirty && d.state.rows == before.rows && d.state.home == before.home;
-        if !joins {
-            d.undo.push(before);
-            if d.undo.len() > UNDO_STEPS {
-                d.undo.remove(0);
-            }
-        }
-        d.live = live;
-        d.redo.clear();
         d.changed();
         d.dirty &= !quiet;
-        self.revision += 1;
+        self.record(live, Step::list(k, before));
+        self.settle();
         true
+    }
+
+    /// Change how something of the mission looks, one undo step: no row is made again.
+    fn edit_look(&mut self, f: impl FnOnce(&mut State)) {
+        let before = self.mission.state.clone();
+        f(&mut self.mission.state);
+        if self.mission.state != before {
+            let dirty = self.mission.dirty;
+            self.mission.changed();
+            // Nothing new to write to the vehicle.
+            self.mission.dirty = dirty;
+            self.record(None, Step::list(MissionKind::Mission, before));
+            self.settle();
+        }
     }
 
     /// Surveys' rows as their surveys make them, jumps to the rows they went to, only locks that hold.
@@ -883,6 +828,7 @@ impl Plan {
         self.made_for = Some((family, radius));
         if self.makes_rows() && self.make_again().rows != self.mission.state.rows {
             self.mission.changed();
+            self.changed_file();
             self.revision += 1;
         }
     }
@@ -899,57 +845,20 @@ impl Plan {
         self.revision += 1;
         if self.makes_rows() {
             let before = self.make_again();
-            let d = &mut self.mission;
-            d.undo.push(State { family: Some(was), ..before });
-            d.redo.clear();
-            d.live = None;
-            d.changed();
+            self.mission.changed();
+            self.changed_file();
+            self.history.push(Step {
+                what: "Change the vehicle type".into(),
+                family: Some(was),
+                ..Step::list(MissionKind::Mission, before)
+            });
         }
     }
 
     /// The drag or typing is over: the next change is a new undo step.
     pub fn end_live(&mut self) {
         self.drop_survey();
-        for k in KINDS {
-            self.doc_mut(k).live = None;
-        }
-    }
-
-    pub fn undo(&mut self, k: MissionKind) {
-        self.step(k, true);
-    }
-
-    pub fn redo(&mut self, k: MissionKind) {
-        self.step(k, false);
-    }
-
-    fn step(&mut self, k: MissionKind, back: bool) {
-        let mut now = self.whole();
-        let mut planned = self.family;
-        let picked = |f| {
-            let was = FAMILY.get();
-            FAMILY.set(&f);
-            // Not while a connected vehicle says it.
-            if planned == was {
-                planned = f;
-            }
-            was
-        };
-        self.doc_mut(k).step(back, |w| std::mem::replace(&mut now, w), picked);
-        self.family = planned;
-        if k == MissionKind::Mission {
-            self.made_for = None;
-        }
-        (self.overlays, self.name, self.notes) = (now.overlays, now.name, now.notes);
-        self.revision += 1;
-    }
-
-    fn whole(&self) -> Whole {
-        Whole {
-            overlays: self.overlays.clone(),
-            name: self.name.clone(),
-            notes: self.notes.clone(),
-        }
+        self.history.live = None;
     }
 
     // ------------------------------------------------------------ whole plans
@@ -983,75 +892,88 @@ impl Plan {
         out
     }
 
-    /// Put a list's new contents in place, as saved. `keep`: undo brings the earlier ones back.
-    fn put(&mut self, k: MissionKind, mut state: State, keep: bool, whole: Option<Whole>) {
-        let d = self.doc_mut(k);
-        std::mem::swap(&mut d.state, &mut state);
-        if keep {
-            state.whole = whole;
-            d.undo.push(state);
-        } else {
-            d.undo.clear();
+    /// Put a list's new contents in place, as saved. What it was.
+    fn put(&mut self, k: MissionKind, state: State) -> State {
+        if k == MissionKind::Mission {
+            self.made_for = None;
         }
-        d.redo.clear();
-        d.live = None;
+        let d = self.doc_mut(k);
+        let was = std::mem::replace(&mut d.state, state);
         d.selected.clear();
         d.changed();
         d.dirty = false;
-        self.revision += 1;
+        was
     }
 
-    /// Open a plan (undo brings each list of the earlier one back).
+    /// Open a mission in place of this one, in one undo step.
     pub fn open(&mut self, file: PlanFile, path: Option<PathBuf>) {
-        self.put_file(file, true, &KINDS);
-        self.path = path;
+        let name = path.as_deref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
+        let was = self.put_file(file, path);
+        self.history.push(Step {
+            what: format!("Open {}", name.as_deref().unwrap_or("mission")),
+            ..was
+        });
         self.fit = Some(Vec::new());
     }
 
-    /// The plan kept from the last run.
-    pub fn restore(&mut self, file: PlanFile, path: Option<PathBuf>) {
-        self.put_file(file, false, &KINDS);
-        self.path = path;
+    pub fn start_new(&mut self) {
+        let was = self.put_file(PlanFile::default(), None);
+        self.history.push(Step {
+            what: "New mission".into(),
+            ..was
+        });
     }
 
-    /// The overlays and ground stations are replaced with the mission's.
-    pub fn put_file(&mut self, mut file: PlanFile, keep: bool, lists: &[MissionKind]) {
-        for k in lists {
-            let rows = match k {
-                MissionKind::Mission => std::mem::take(&mut file.mission),
-                MissionKind::Fence => std::mem::take(&mut file.fence),
-                MissionKind::Rally => std::mem::take(&mut file.rally),
-            };
-            let mut state = State {
-                rows: self.items_of(*k, rows),
-                ..State::default()
-            };
-            let mut whole = None;
-            if *k == MissionKind::Mission {
-                state.home = file.home.take();
-                state.surveys = std::mem::take(&mut file.surveys);
-                state.runways = std::mem::take(&mut file.runways);
-                whole = Some(self.whole());
-                self.overlays = std::mem::take(&mut file.overlays);
-                self.gcs = std::mem::take(&mut file.gcs);
-                self.survey = state.surveys.first().map(|v| v.id);
-                (self.survey_drawing, self.survey_pick, self.gcs_pick) = (None, None, None);
-                (self.runway, self.runway_drawing) = (None, None);
-                // A row held on a runway the plan doesn't have is held on none.
-                for r in &mut state.rows {
-                    r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
-                }
-                runways::settle_glide(&mut state);
-                self.made_for = None;
-            }
-            self.put(*k, state, keep, whole);
+    /// The mission kept from the last run.
+    pub fn restore(&mut self, file: PlanFile, path: Option<PathBuf>, unsaved: bool) {
+        self.put_file(file, path);
+        self.unsaved = unsaved;
+        self.history = History::default();
+    }
+
+    /// All of it is replaced. What it was.
+    fn put_file(&mut self, file: PlanFile, path: Option<PathBuf>) -> Step {
+        let mut state = State {
+            home: file.home,
+            rows: self.items_of(MissionKind::Mission, file.mission),
+            surveys: file.surveys,
+            runways: file.runways,
+        };
+        // A row held on a runway the mission doesn't have is held on none.
+        for r in &mut state.rows {
+            r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
         }
-        (self.name, self.notes) = (file.name, file.notes);
+        runways::settle_glide(&mut state);
+        let other = |rows| State { rows, ..State::default() };
+        let fence = other(self.items_of(MissionKind::Fence, file.fence));
+        let rally = other(self.items_of(MissionKind::Rally, file.rally));
+        let was = Step {
+            lists: [
+                Some(self.put(MissionKind::Mission, state)),
+                Some(self.put(MissionKind::Fence, fence)),
+                Some(self.put(MissionKind::Rally, rally)),
+            ],
+            overlays: Some(std::mem::replace(&mut self.overlays, file.overlays)),
+            gcs: Some(std::mem::replace(&mut self.gcs, file.gcs)),
+            origin: Some(Origin {
+                name: std::mem::replace(&mut self.name, file.name),
+                notes: std::mem::replace(&mut self.notes, file.notes),
+                path: std::mem::replace(&mut self.path, path),
+                unsaved: std::mem::take(&mut self.unsaved),
+            }),
+            ..Step::default()
+        };
+        self.edits += 1;
+        self.put_down();
+        self.element = self.surveys().first().map(|v| Element::Survey(v.id));
+        self.settle();
+        was
     }
 
-    /// A list from the vehicle or a waypoint file in place of this one; the rest stays. Surveys go
-    /// with the mission they were part of; runways stay.
+    /// A list from the vehicle in place of this one; the rest stays. Surveys go with the mission
+    /// they were part of; runways stay.
     pub fn replace(&mut self, k: MissionKind, m: Mission) {
+        let (had, surveys) = (self.to_mission(k), self.surveys().len());
         let home = match k {
             MissionKind::Mission => m.home.map(PlanRow::plain).or(self.mission.state.home.clone()),
             _ => None,
@@ -1063,7 +985,21 @@ impl Plan {
             rows: self.plain_rows(k, m.items),
             ..State::default()
         };
-        self.put(k, state, true, None);
+        let was = self.put(k, state);
+        let what = match k {
+            MissionKind::Mission => "Read the commands",
+            MissionKind::Fence => "Read the fence",
+            MissionKind::Rally => "Read the rally points",
+        };
+        self.history.push(Step {
+            what: what.into(),
+            ..Step::list(k, was)
+        });
+        // Without a file, the vehicle has it: nothing would be lost.
+        if self.path.is_some() && (self.to_mission(k) != had || self.surveys().len() != surveys) {
+            self.changed_file();
+        }
+        self.settle();
     }
 
     pub fn replace_mission(&mut self, m: Mission) {
@@ -1328,14 +1264,16 @@ impl Plan {
         self.edit(k, None, |s| s.rows.retain(|r| !gone.contains(&r.uid)));
     }
 
-    /// The selected rows of every list; each list's is an undo step of its own.
+    /// The selected rows of every list, in one undo step.
     pub fn delete_selected(&mut self) {
-        for k in KINDS {
-            let uids = self.doc(k).selected.clone();
-            if !uids.is_empty() {
-                self.delete(k, &uids);
+        self.as_one(|p| {
+            for k in KINDS {
+                let uids = p.doc(k).selected.clone();
+                if !uids.is_empty() {
+                    p.delete(k, &uids);
+                }
             }
-        }
+        });
     }
 
     pub fn clear(&mut self, k: MissionKind) {
@@ -1362,14 +1300,14 @@ impl Plan {
     }
 
     /// Change the order of the rows as the table shows them (a survey is one).
-    fn reorder(&mut self, k: MissionKind, f: impl FnOnce(&mut Vec<Vec<Item>>)) {
+    fn reorder(&mut self, k: MissionKind, f: impl FnOnce(&mut Vec<Vec<Item>>)) -> bool {
         self.edit(k, None, |s| {
             let lengths: Vec<usize> = list_rows(&s.rows).iter().map(|r| r.len()).collect();
             let mut all = std::mem::take(&mut s.rows).into_iter();
             let mut rows: Vec<Vec<Item>> = lengths.into_iter().map(|n| all.by_ref().take(n).collect()).collect();
             f(&mut rows);
             s.rows = rows.into_iter().flatten().collect();
-        });
+        })
     }
 
     /// One place up or down.
@@ -1396,13 +1334,20 @@ impl Plan {
     /// The selected rows in reverse order, in the places they hold.
     pub fn reverse_selected(&mut self, k: MissionKind) {
         let at = self.picked(k);
-        self.reorder(k, |rows| {
+        let done = self.reorder(k, |rows| {
             for (a, b) in at.iter().zip(at.iter().rev()).take(at.len() / 2) {
                 if (*a).max(*b) < rows.len() {
                     rows.swap(*a, *b);
                 }
             }
         });
+        if done {
+            self.name_step(if at.len() == 2 {
+                "Swap 2 rows".into()
+            } else {
+                format!("Reverse {} rows", at.len())
+            });
+        }
     }
 
     /// The selected rows if they are three or more in a row, each a waypoint or a survey, and the
@@ -1486,7 +1431,6 @@ impl Plan {
             .collect();
         let run_was: f64 = run_path.array_windows().map(|[a, b]| geo::distance_m(*a, *b)).sum();
         // Both ways to settle the surveys' starts, measured as they would be flown.
-        let selected = self.mission.selected.clone();
         let mut found: Option<(f64, bool)> = None;
         let attempt = |p: &mut Self, pin: bool| {
             p.edit(MissionKind::Mission, None, |s| {
@@ -1500,27 +1444,22 @@ impl Plan {
                 }
             })
         };
-        let dirty = self.mission.dirty;
-        let take_back = |p: &mut Self| {
-            p.undo(MissionKind::Mission);
-            p.mission.redo.clear();
-            p.mission.dirty = dirty;
-            p.mission.selected = selected.clone();
-        };
         for pin in [false, true] {
-            if (pin && starts.is_empty()) || !attempt(self, pin) {
+            if pin && starts.is_empty() {
                 continue;
             }
-            let l = length(self);
+            let Some(l) = self.tried(|p| attempt(p, pin).then(|| length(p))) else {
+                continue;
+            };
             if l < was - 0.01 && found.is_none_or(|f| l < f.0 - 0.01) {
                 found = Some((l, pin));
             }
-            take_back(self);
         }
         let Some((l, pin)) = found else {
             return self.said.push((false, "Already the shortest order for these rows".into()));
         };
         attempt(self, pin);
+        self.name_step("Shortest route");
         let percent = (100.0 * (was - l) / run_was.max(was - l)).round().max(1.0);
         self.said.push((false, format!("Shortest order: the path is {percent}% shorter")));
     }
@@ -1639,7 +1578,7 @@ impl Plan {
         let v = self.draft().cloned();
         self.survey_draft = None;
         if let Some(v) = v {
-            let live = self.mission.live;
+            let live = self.history.live;
             self.edit_survey(v.id, live, |s| *s = v);
         }
     }
@@ -1650,7 +1589,6 @@ impl Plan {
             s.rows.iter_mut().filter(|r| r.survey == Some(id)).for_each(|r| r.survey = None);
             s.surveys.retain(|v| v.id != id);
         });
-        self.survey = self.survey.filter(|s| *s != id).or(self.surveys().first().map(|v| v.id));
     }
 
     pub fn remove_survey(&mut self, id: u32) {
@@ -1658,8 +1596,6 @@ impl Plan {
             s.rows.retain(|r| r.survey != Some(id));
             s.surveys.retain(|v| v.id != id);
         });
-        self.survey = self.survey.filter(|s| *s != id).or(self.surveys().first().map(|v| v.id));
-        self.survey_drawing = self.survey_drawing.filter(|s| *s != id);
     }
 
     // ------------------------------------------------------------ home
@@ -1687,6 +1623,7 @@ impl Plan {
             h.item.z = alt;
             runways::settle_glide(&mut self.mission.state);
             self.mission.changed();
+            self.changed_file();
             self.revision += 1;
         }
     }
@@ -1894,43 +1831,46 @@ impl Plan {
 
     // ------------------------------------------------------------ overlays, ground stations
 
-    /// They are kept with the plan, without undo.
-    pub fn touch(&mut self) {
-        self.revision += 1;
-    }
-
-    pub fn add_overlay(&mut self, name: String, file: String, shapes: Vec<mcs_mission::kml::Shape>) {
+    /// It is selected.
+    pub fn add_overlay(&mut self, name: String, file: String, shapes: Vec<mcs_mission::kml::Shape>) -> u32 {
         /// Distinct, readable on satellite imagery.
         const PALETTE: [&str; 7] = ["#00e5ff", "#ff4fd8", "#ffd60a", "#ff9f43", "#7cff6b", "#ffffff", "#a78bfa"];
-        self.overlays.push(MapOverlay {
-            id: self.overlays.iter().map(|o| o.id).max().unwrap_or(0) + 1,
-            name,
-            file,
-            color: (*PALETTE.get(self.overlays.len() % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
-            visible: true,
-            shapes,
+        let id = elements::free_id(self.overlays.iter().map(|o| o.id));
+        self.edit_overlays(None, |all| {
+            all.push(MapOverlay {
+                id,
+                name,
+                file,
+                color: (*PALETTE.get(all.len() % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
+                visible: true,
+                shapes,
+            });
         });
-        self.touch();
+        self.element = Some(Element::Overlay(id));
+        id
     }
 
+    /// It is selected.
     pub fn add_station(&mut self, lat: f64, lon: f64) -> u32 {
         /// Apart from the path's colors, the mission's yellow and home's blue.
         const PALETTE: [&str; 6] = ["#a44fd8", "#17b8c9", "#e05fb8", "#8d6e63", "#5c6bc0", "#ffffff"];
-        let points = &mut self.gcs.points;
-        let top = points.iter().map(|p| p.id).max().unwrap_or(0);
-        let id = top.checked_add(1).or_else(|| (1..).find(|i| points.iter().all(|p| p.id != *i))).unwrap_or(1);
-        // Home is the first.
-        let name = (points.len() + 2..).map(|n| format!("GCS {n}")).find(|n| points.iter().all(|p| p.name != *n));
-        points.push(GcsPoint {
-            id,
-            name: name.unwrap_or_default(),
-            lat,
-            lon: wrap_lon(lon),
-            height: self.gcs.home_height,
-            color: (*PALETTE.get(points.len() % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
-            enabled: true,
+        let id = elements::free_id(self.gcs.points.iter().map(|p| p.id));
+        self.edit_gcs(None, |g| {
+            let (n, height) = (g.points.len(), g.home_height);
+            // Home is the first.
+            let name = (n + 2..).map(|n| format!("GCS {n}")).find(|n| g.points.iter().all(|p| p.name != *n));
+            g.points.push(GcsPoint {
+                id,
+                name: name.unwrap_or_default(),
+                lat,
+                lon: wrap_lon(lon),
+                height,
+                color: (*PALETTE.get(n % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
+                enabled: true,
+                hidden: false,
+            });
         });
-        self.touch();
+        self.element = Some(Element::Station(id));
         id
     }
 
@@ -1957,9 +1897,9 @@ impl Plan {
             }
         }
         out.extend(self.rally.rows().iter().filter(|r| has_position(&r.item)).map(Item::at));
-        out.extend(self.surveys().iter().flat_map(|v| v.area.iter().map(|p| (p[0], p[1]))));
-        out.extend(self.gcs.points.iter().map(|p| (p.lat, p.lon)));
-        out.extend(self.runways().iter().flat_map(crate::runway::ends));
+        out.extend(self.surveys().iter().filter(|v| !v.hidden).flat_map(|v| v.area.iter().map(|p| (p[0], p[1]))));
+        out.extend(self.gcs.points.iter().filter(|p| !p.hidden).map(|p| (p.lat, p.lon)));
+        out.extend(self.runways().iter().filter(|r| !r.hidden).flat_map(crate::runway::ends));
         if out.is_empty() {
             out = self.overlays.iter().filter(|o| o.visible).flat_map(|o| shape_points(&o.shapes)).collect();
         }
@@ -2047,11 +1987,11 @@ mod tests {
         p.end_live();
         assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7);
         p.drag_point(Some(p.uid(1)), 41.03, -87.0, 7);
-        p.undo(M);
+        p.undo();
         assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7, "the next drag was its own step");
-        p.undo(M);
+        p.undo();
         assert_eq!(lats(&p), [1, 2, 3]);
-        p.redo(M);
+        p.redo();
         assert!((p.rows()[1].item.x - 41.025).abs() < 1e-7);
     }
 
@@ -2066,7 +2006,7 @@ mod tests {
         // Its waypoint deleted: the one that took its place.
         p.delete(M, &one(&p, 2));
         assert_eq!(p.rows()[3].item.param1, 3.0);
-        p.undo(M);
+        p.undo();
         assert_eq!(p.rows()[4].item.param1, 3.0);
     }
 
@@ -2087,7 +2027,7 @@ mod tests {
         p.shortest_route();
         assert_eq!(lats(&p), [1, 2, 3, 4, 5]);
         assert!(p.said[0].1.starts_with("Shortest order: the path is "), "{:?}", p.said);
-        p.undo(M);
+        p.undo();
         assert_eq!(lats(&p), [5, 4, 1, 3, 2], "in one step");
     }
 
@@ -2113,7 +2053,7 @@ mod tests {
         assert!(p.rows()[1].survey.is_none() && p.rows()[2].survey.is_some(), "moves whole");
         p.delete(M, &one(&p, 4));
         assert!(p.rows().iter().all(|r| r.survey.is_none()) && p.surveys().is_empty());
-        p.undo(M);
+        p.undo();
         let id = p.surveys()[0].id;
         p.decompose_survey(id);
         assert!(p.surveys().is_empty() && p.rows().len() == n + 3);
@@ -2146,12 +2086,12 @@ mod tests {
         assert!(first.is_some() && p.draft_revision() != first, "drawn again");
         p.end_live();
         assert!(p.draft().is_none() && p.rows() != rows && radius(p.survey_of(id)) == Some(350.0));
-        p.undo(M);
+        p.undo();
         assert!(p.rows() == rows && radius(p.survey_of(id)) == Some(300.0), "one step");
 
         // Undone while it is held: what was dragged is of a plan that is gone.
         p.drag_survey(id, 1, east(400.0), 9);
-        p.undo(M);
+        p.undo();
         assert!(p.draft().is_none());
         let now = p.surveys().to_vec();
         p.end_live();
@@ -2174,7 +2114,7 @@ mod tests {
         assert!(p.draft().is_some() && p.surveys() != before, "followed, then waited");
         p.end_live();
         assert!(p.rows().len() > survey_rows::LIVE_POINTS);
-        p.undo(M);
+        p.undo();
         assert_eq!(p.surveys(), before);
     }
 
@@ -2233,7 +2173,7 @@ mod tests {
         p.replace(F, twice);
         let polys: BTreeSet<_> = p.doc(F).rows().iter().map(|r| r.poly).collect();
         assert_eq!(polys.len(), 2);
-        p.undo(F);
+        p.undo();
         assert_eq!(p.doc(F).rows().len(), 5);
     }
 
@@ -2255,7 +2195,7 @@ mod tests {
         p.add_rally(1.0, 2.0);
         p.replace_mission(Mission::default());
         assert!(p.rows().is_empty() && p.home().is_some() && p.file().rally.len() == 1);
-        p.undo(M);
+        p.undo();
         assert_eq!(p.rows().len(), 2);
         assert_eq!(p.alt_msl(&p.rows()[0].item, |_, _| None), Some(280.0));
     }
@@ -2276,9 +2216,9 @@ mod tests {
         p.add_overlay("a".into(), "a.kml".into(), Vec::new());
         p.open(PlanFile::default(), None);
         assert!(p.overlays.is_empty() && p.home().is_none());
-        p.undo(M);
+        p.undo();
         assert!(p.overlays.len() == 1 && p.rows().len() == 2);
-        p.redo(M);
+        p.redo();
         assert!(p.overlays.is_empty());
     }
 }

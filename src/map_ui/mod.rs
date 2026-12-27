@@ -96,8 +96,8 @@ impl MapUi {
                 self.map_items(ui, at);
                 more(ui, at);
                 ui.separator();
-                let hint = "Edit plan: switch this map to Plan mode to change the mission, geofence and rally points (Done switches back)";
-                if ui.button("Edit plan").on_hover_text(hint).clicked() {
+                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
+                if ui.button("Edit mission").on_hover_text(hint).clicked() {
                     self.edit_plan = true;
                     ui.close();
                 }

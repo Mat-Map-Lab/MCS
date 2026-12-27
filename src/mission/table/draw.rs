@@ -11,14 +11,11 @@ use crate::toast;
 /// The leg boxes' and connectors' colors.
 const PICKED: Color32 = Color32::from_rgb(0x8c, 0xc6, 0x3f);
 const BUTTON: f32 = 22.0;
-const SURVEY_BUTTONS: [(&str, f32, &str); 2] = [
-    ("Edit", 40.0, "Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"),
-    (
-        "Decompose",
-        78.0,
-        "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)",
-    ),
-];
+const SURVEY_BUTTONS: [(&str, f32, &str); 1] = [(
+    "Decompose",
+    78.0,
+    "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)",
+)];
 const ACTION_HINTS: [&str; 3] = ["Move up", "Move down", "Delete"];
 
 /// What is under the pointer.
@@ -90,14 +87,12 @@ fn write(p: &Painter, r: Rect, align: Align2, text: impl ToString, font: FontId,
 }
 
 /// The buttons at the end of a survey's name.
-fn survey_buttons(name: Rect) -> [Rect; 2] {
+fn survey_buttons(name: Rect) -> [Rect; 1] {
     let right = name.right() - 4.0;
-    let second = Rect::from_min_max(pos2(right - SURVEY_BUTTONS[1].1, name.top() + 3.0), pos2(right, name.bottom() - 3.0));
-    let edge = second.left() - 4.0;
-    [
-        Rect::from_min_max(pos2(edge - SURVEY_BUTTONS[0].1, second.top()), pos2(edge, second.bottom())),
-        second,
-    ]
+    [Rect::from_min_max(
+        pos2(right - SURVEY_BUTTONS[0].1, name.top() + 3.0),
+        pos2(right, name.bottom() - 3.0),
+    )]
 }
 
 fn action(cell: Rect, i: usize) -> Rect {
@@ -192,6 +187,11 @@ impl Table {
         let painter = ui.painter_at(body);
         for line in g.seen() {
             self.row(ui, &painter, plan, cx, g, line, hovered.map(Spot::line) == Some(line), spot);
+        }
+        if let Some((_, x, w)) = g.cols.iter().find(|c| c.0 == Col::Gap) {
+            // Solid, in the header's color: the legs read as a table of their own.
+            let gap = Rect::from_x_y_ranges(g.origin.x + x..=g.origin.x + x + w, body.y_range());
+            painter.rect_filled(gap, 0.0, theme::of(ui.ctx()).bg_bar);
         }
         if cx.is_mission() {
             connectors(&painter, plan, cx, g);
@@ -462,24 +462,42 @@ impl Table {
         self.dragging(ui, plan, cx, g, response);
         if response.secondary_clicked() {
             self.menu = None;
-            if let Some(Spot::Cell(l, col) | Spot::Lock(l, col, _)) = spot
-                && let Some(of) = cx.facts.lines.get(l)
+            if let Some(spot) = spot
+                && let Some(of) = cx.facts.lines.get(spot.line())
                 && let Some(key) = cx.key_of(plan, of)
             {
-                if let Key::Row(uid) = key
-                    && !col.is_leg()
-                    && !plan.doc(cx.kind).selected().contains(&uid)
-                {
-                    plan.click(cx.kind, uid, false, false);
+                if let Key::Row(uid) = key {
+                    if !plan.doc(cx.kind).selected().contains(&uid) {
+                        self.multi = None;
+                        plan.click(cx.kind, uid, false, false);
+                    }
+                    self.menu = Some(Menu::Row);
                 }
-                let has = !matches!(cx.body(plan, of, col), Body::Na | Body::Blank);
-                if col.is_position() && has {
+                if let Spot::Cell(_, col) | Spot::Lock(_, col, _) = spot
+                    && col.is_position()
+                    && !matches!(cx.body(plan, of, col), Body::Na | Body::Blank)
+                {
                     self.menu = Some(Menu::Position(key, position_of(plan, cx.kind, key)));
                 }
             }
         }
-        if let Some(Menu::Position(key, at)) = self.menu {
-            response.context_menu(|ui| self.position_menu(ui, plan, cx, key, at));
+        match self.menu {
+            Some(Menu::Position(key, at)) => {
+                response.context_menu(|ui| {
+                    if key != Key::Home {
+                        selection::items(ui, plan, cx.kind);
+                        ui.separator();
+                    }
+                    self.position_menu(ui, plan, cx, key, at);
+                });
+            }
+            Some(Menu::Row) => {
+                response.context_menu(|ui| {
+                    ui.set_min_width(180.0);
+                    selection::items(ui, plan, cx.kind);
+                });
+            }
+            _ => {}
         }
         let Some(spot) = spot.filter(|_| response.clicked()) else { return };
         let m = ui.input(|i| i.modifiers);
@@ -514,16 +532,11 @@ impl Table {
                 0 | 1 => plan.move_row(cx.kind, uid, i == 1),
                 _ => plan.delete(cx.kind, &BTreeSet::from([uid])),
             },
-            Spot::Survey(_, i) => {
+            Spot::Survey(..) => {
                 let Some(id) = plan.doc(cx.kind).rows().get(items.start).and_then(|r| r.survey) else {
                     return;
                 };
-                if i == 0 {
-                    survey_ui::select(plan, id);
-                    plan.set_mode(Mode::Survey);
-                } else {
-                    plan.decompose_survey(id);
-                }
+                plan.decompose_survey(id);
             }
             Spot::Cell(_, col) if col.is_leg() => {
                 select_leg(plan, main_row(plan.rows(), items), add || range);
@@ -551,6 +564,10 @@ impl Table {
                 if !(editable && self.in_multi(key, col) || all) {
                     self.multi = None;
                     plan.click(cx.kind, uid, false, false);
+                }
+                // A survey's row: its settings are in the Elements panel.
+                if let Some(id) = plan.doc(cx.kind).rows().get(items.start).and_then(|r| r.survey) {
+                    plan.select_element(Some(Element::Survey(id)));
                 }
                 match body {
                     Body::Check(on) => plan.set_tangent_entry(&BTreeSet::from([uid]), !on),

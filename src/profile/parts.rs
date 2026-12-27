@@ -190,8 +190,8 @@ pub const CATEGORIES: [Category; 17] = [
         "missionPlanning",
         "Mission planning",
         Group::Settings,
-        "The terrain caution distance the mission table and Mission Graph mark legs by; the map's add tool; runway dimensions",
-        &["plan.clearance", "plan.tool", "plan.runwayDims"],
+        "The terrain caution distance the mission table and Mission Graph mark legs by; runway dimensions",
+        &["plan.clearance", "plan.runwayDims"],
     ),
     category(
         "sim",
@@ -298,7 +298,7 @@ const fn module(id: &'static str, title: &'static str, keys: &'static [&'static 
 pub const MAP: &str = "omniMap";
 pub const MAP_MODE: &str = "omniMap.mode";
 
-const MODULES: [Module; 34] = [
+const MODULES: [Module; 36] = [
     module(
         "hud",
         "HUD",
@@ -331,6 +331,8 @@ const MODULES: [Module; 34] = [
     module("vibe", "Vibration (m/s²)", &[]),
     module("waypoints", "Mission", &["plan.colWidths", "plan.rawParams"]),
     module("missionGraph", "Mission Graph", &["plan.graph"]),
+    module("elements", "Elements", &["elements.listHeight", "elements.listWidth"]),
+    module("undoHistory", "Undo History", &[]),
     module("plugin", "Plugin", &["plugin.panel.id"]),
     module("params", "Parameters", &["params.treeWidth"]),
     module("paramGroups", "Param Groups", &["params.groupTab"]),
@@ -447,7 +449,7 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 23] = [
+pub const NOT_IN_PROFILES: [&str; 24] = [
     "oldApp.broughtOver",
     "system.page",
     "vehicle.page",
@@ -463,6 +465,7 @@ pub const NOT_IN_PROFILES: [&str; 23] = [
     "plan.defaultFenceRadius",
     "plan.family",
     "plan.file",
+    "plan.unsaved",
     "profiles.presets.v1",
     "terrain.memoryMb",
     "video.streams.v1",

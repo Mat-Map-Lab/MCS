@@ -363,10 +363,10 @@ impl LogMap {
 
     /// The overlay files of `plan`, the one edited, are on this map too.
     pub fn take_overlays(&mut self, plan: &Plan) {
-        let of = |p: &Plan| -> Vec<_> { p.overlays.iter().map(|o| (o.id, o.visible, o.color.clone(), o.shapes.len())).collect() };
+        let of = |p: &Plan| -> Vec<_> { p.overlays().iter().map(|o| (o.id, o.visible, o.color.clone(), o.shapes.len())).collect() };
         let now = (plan.revision, of(plan));
         if self.overlays_of.as_ref() != Some(&now) {
-            self.none.overlays.clone_from(&plan.overlays);
+            self.none.show_overlays(plan.overlays());
             self.overlays_of = Some(now);
         }
     }

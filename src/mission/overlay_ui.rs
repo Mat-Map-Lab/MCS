@@ -1,21 +1,17 @@
-//! Overlay mode of the Mission panel (src/panels/plan/OverlayListPanel.tsx): the KML overlays drawn
-//! on the maps, with show / hide, line color, name, zoom to and remove. They are lines for
-//! reference: nothing here touches the mission, fence or rally points. Its table and cells are the
-//! ground stations' (`gcs_ui`) too.
+//! An overlay's settings in the Elements panel: lines from a KML file, for reference: nothing here
+//! touches the commands, fence or rally points. Also the text and field helpers its neighbors use.
 
-use eframe::egui::{self, Align, Color32, FontId, Layout, RichText, Sense, Stroke, TextFormat, Ui, vec2};
-use egui_extras::{Column, TableBuilder};
+use eframe::egui::{self, FontId, Grid, TextFormat, Ui, vec2};
 use mcs_mission::kml::Shape;
 
-use crate::confirm::{Confirm, How};
+use super::elements_ui::shapes;
+use super::runway_ui::step;
+use super::survey_rows::overlay_areas;
 use crate::plan::{Plan, shape_points};
 use crate::theme;
 
 /// The panel's text (13 is the rest of the app's).
 pub(super) const FONT: f32 = 12.0;
-const ROW: f32 = 26.0;
-/// Between the columns.
-const GAP: f32 = 8.0;
 
 pub fn plural(n: usize, one: &str, other: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { other })
@@ -34,74 +30,6 @@ pub(super) fn rich(ui: &Ui, parts: &[(&str, bool)]) -> egui::text::LayoutJob {
         job.append(text, 0.0, format);
     }
     job
-}
-
-/// What a mode without anything in it says.
-pub(super) fn empty(ui: &mut Ui, parts: &[(&str, bool)]) {
-    egui::Frame::new().inner_margin(16.0).show(ui, |ui| {
-        let job = rich(ui, parts);
-        ui.add(egui::Label::new(job).wrap());
-    });
-}
-
-/// A column: its name, width and tooltip.
-pub(super) type Head<'a> = (&'a str, f32, &'a str);
-
-/// A table with fixed columns, not scrolled by itself. `dim`: rows shown faint.
-pub(super) fn table(ui: &mut Ui, id: &str, heads: &[Head], dim: &[bool], mut cell: impl FnMut(&mut Ui, usize, usize)) {
-    let t = theme::of(ui.ctx());
-    let line = |ui: &Ui, last: bool, color: Color32, fill: Option<Color32>| {
-        let r = ui.max_rect().expand2(vec2(GAP / 2.0, 0.0));
-        if let Some(fill) = fill {
-            ui.painter().with_clip_rect(ui.clip_rect().expand2(vec2(GAP, 0.0))).rect_filled(r, 0.0, fill);
-        }
-        let p = ui.painter().with_clip_rect(ui.clip_rect().expand2(vec2(GAP, 1.0)));
-        p.hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, color));
-        if !last {
-            p.vline(r.right() - 0.5, r.y_range(), Stroke::new(1.0, t.row_line));
-        }
-    };
-    ui.scope(|ui| {
-        ui.spacing_mut().item_spacing = vec2(GAP, 0.0);
-        ui.style_mut().override_font_id = Some(FontId::proportional(FONT));
-        let mut table = TableBuilder::new(ui)
-            .id_salt(id)
-            .striped(false)
-            .vscroll(false)
-            .sense(Sense::hover())
-            .cell_layout(Layout::left_to_right(Align::Center));
-        for h in heads {
-            table = table.column(Column::exact(h.1).clip(true));
-        }
-        let last = heads.len().saturating_sub(1);
-        table
-            .header(ROW, |mut row| {
-                for (i, (name, _, hint)) in heads.iter().enumerate() {
-                    row.col(|ui| {
-                        line(ui, i == last, t.border, Some(t.bg_bar));
-                        let r = ui.label(RichText::new(*name).font(theme::semibold(FONT)).color(t.text_muted));
-                        if !hint.is_empty() {
-                            r.on_hover_text(*hint);
-                        }
-                    });
-                }
-            })
-            .body(|body| {
-                body.rows(ROW, dim.len(), |mut row| {
-                    let i = row.index();
-                    for col in 0..heads.len() {
-                        row.col(|ui| {
-                            line(ui, col == last, t.row_line, None);
-                            if dim.get(i) == Some(&true) {
-                                ui.multiply_opacity(0.55);
-                            }
-                            ui.spacing_mut().item_spacing.x = 4.0;
-                            cell(ui, i, col);
-                        });
-                    }
-                });
-            });
-    });
 }
 
 /// A name, edited in place: the new one on Enter or leaving; Escape and an empty one keep the old.
@@ -133,26 +61,8 @@ pub(super) fn color_cell(ui: &mut Ui, css: &mut String, hint: &str) -> bool {
     changed
 }
 
-/// The ✕ of a row; true once confirmed.
-pub(super) fn remove_button(ui: &mut Ui, id: egui::Id, hint: &str) -> bool {
-    let t = theme::of(ui.ctx());
-    // Else it is taller than its place, and sits low.
-    ui.spacing_mut().interact_size.y = 20.0;
-    ui.spacing_mut().button_padding.y = 0.0;
-    let confirm = Confirm {
-        id,
-        label: "✕",
-        question: "Remove?",
-        how: How::As("delete"),
-        fill: t.bg_raised,
-        border: t.border,
-        size: vec2(68.0, 20.0),
-    };
-    confirm.ui(ui, hint)
-}
-
 /// "2 polygons, 1 line, 3 points".
-fn describe(shapes: &[Shape]) -> String {
+pub(super) fn describe(shapes: &[Shape]) -> String {
     let mut n = [0; 3];
     for s in shapes {
         *match s {
@@ -171,86 +81,55 @@ fn describe(shapes: &[Shape]) -> String {
     if all.is_empty() { "nothing".into() } else { all.join(", ") }
 }
 
-/// What the toolbar says beside Load KML.
-pub fn toolbar(ui: &mut Ui, plan: &Plan) {
-    let shown = plan.overlays.iter().filter(|o| o.visible).count();
-    let n = plural(plan.overlays.len(), "overlay", "overlays");
-    ui.weak(format!("{n}, {shown} shown · lines for reference only, never sent to the vehicle"));
-}
-
-/// Everything below the toolbar.
-pub fn ui(ui: &mut Ui, plan: &mut Plan) {
-    if plan.overlays.is_empty() {
-        let rest = " to draw a Google Earth file on the maps as fixed lines (airspace, boundaries, roads…).";
-        let text = [
-            ("No overlays. ", false),
-            ("Load KML", true),
-            (" and choose ", false),
-            ("Load as overlay", true),
-            (rest, false),
-        ];
-        return empty(ui, &text);
+pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
+    let Some(o) = plan.overlay(id).cloned() else { return };
+    let mut new = o.clone();
+    Grid::new("overlay").num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| {
+        ui.weak("Name");
+        if let Some(name) = name_cell(ui, id, &o.name, 200.0) {
+            new.name = name;
+        }
+        ui.end_row();
+        ui.weak("Color");
+        ui.scope(|ui| color_cell(ui, &mut new.color, "Line color"));
+        ui.end_row();
+        ui.weak("Contents");
+        ui.label(describe(&o.shapes));
+        ui.end_row();
+        ui.weak("File");
+        let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
+        ui.label(name).on_hover_text(&o.file);
+        ui.end_row();
+    });
+    if new != o {
+        let live = step(ui, plan, ui.scope_id().with("overlay changed"));
+        plan.edit_overlay(id, live, |x| *x = new);
     }
-    const HEADS: [Head; 6] = [
-        ("Show", 36.0, "Show on the maps"),
-        ("Color", 38.0, ""),
-        ("Name", 200.0, ""),
-        ("Contents", 190.0, ""),
-        ("File", 220.0, ""),
-        ("", 122.0, ""),
-    ];
-    let dim: Vec<bool> = plan.overlays.iter().map(|o| !o.visible).collect();
-    let (mut changed, mut fit, mut gone) = (false, None, None);
-    egui::ScrollArea::both().id_salt("overlays").auto_shrink(false).show(ui, |ui| {
-        table(ui, "overlays", &HEADS, &dim, |ui, i, col| {
-            let Some(o) = plan.overlays.get_mut(i) else { return };
-            match col {
-                0 => {
-                    ui.vertical_centered(|ui| changed |= ui.checkbox(&mut o.visible, "").on_hover_text("Show on the maps").changed());
-                }
-                1 => changed |= color_cell(ui, &mut o.color, "Line color"),
-                2 => {
-                    if let Some(name) = name_cell(ui, o.id, &o.name, f32::INFINITY) {
-                        o.name = name;
-                        changed = true;
-                    }
-                }
-                3 => {
-                    ui.weak(describe(&o.shapes));
-                }
-                4 => {
-                    let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
-                    let text = RichText::new(name).color(theme::of(ui.ctx()).text_muted);
-                    ui.add(egui::Label::new(text).truncate()).on_hover_text(&o.file);
-                }
-                _ => {
-                    if ui.button("Zoom").on_hover_text("Zoom the maps to this overlay").clicked() {
-                        fit = Some(shape_points(&o.shapes));
-                    }
-                    let id = ui.scope_id().with(("remove overlay", o.id));
-                    if remove_button(ui, id, "Remove this overlay from the maps") {
-                        gone = Some(o.id);
-                    }
-                }
-            }
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        // No points would show the whole mission.
+        let points = shape_points(&o.shapes);
+        let zoom = ui.add_enabled(!points.is_empty(), egui::Button::new("Zoom"));
+        if zoom.on_hover_text("Zoom the maps to this overlay").clicked() {
+            plan.fit = Some(points);
+        }
+        let from = overlay_areas(std::slice::from_ref(&o));
+        ui.add_enabled_ui(!from.is_empty(), |ui| {
+            ui.menu_button("New survey from it…", |ui| shapes(ui, plan, from))
+                .response
+                .on_hover_text("Start a survey from one of its polygons or lines (it is copied)")
+                .on_disabled_hover_text("It has no polygons or lines to start from");
         });
     });
-    // No points would show the whole plan.
-    if let Some(points) = fit.filter(|p| !p.is_empty()) {
-        plan.fit = Some(points);
-    }
-    if let Some(id) = gone {
-        plan.overlays.retain(|o| o.id != id);
-        changed = true;
-    }
-    if changed {
-        plan.touch();
-    }
+    ui.add_space(4.0);
+    ui.weak("Lines for reference: never sent to the vehicle");
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::mission::elements_ui::{self, ElementsPanel};
+    use crate::plan::Element;
     use eframe::egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
 
     /// A panel driven as by a user: finds what it shows by its text.
@@ -373,7 +252,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn overlays_are_renamed_zoomed_to_and_removed_only_when_confirmed() {
+    fn an_overlay_is_renamed_zoomed_to_and_made_a_survey() {
         let mut plan = Plan::default();
         let points = vec![[41.0, -87.0], [41.1, -87.1]];
         let line = Shape::Line {
@@ -382,25 +261,25 @@ pub(crate) mod tests {
             alts: Vec::new(),
             altitude_mode: Default::default(),
         };
-        plan.add_overlay("Roads".into(), "C:\\maps/roads.kml".into(), vec![line]);
         plan.add_overlay("Void".into(), "void.kml".into(), Vec::new());
+        plan.add_overlay("Roads".into(), "C:\\maps/roads.kml".into(), vec![line]);
         let mut h = Hand::new(plan);
-        let draw = &mut |ui: &mut Ui, p: &mut Plan| super::ui(ui, p);
+        let mut panel = ElementsPanel::default();
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| elements_ui::tests::draw(&mut panel, ui, p);
         h.idle(draw);
         assert!(h.shows("1 line") && h.shows("nothing") && h.shows("roads.kml") && !h.shows("C:\\maps"));
+        // The field, below the list's row.
         h.retype("Roads", "Main roads", draw);
-        assert_eq!(h.plan.overlays[0].name, "Roads", "not while typing");
+        assert_eq!(h.plan.overlays()[1].name, "Roads", "not while typing");
         h.enter(draw);
-        assert_eq!(h.plan.overlays[0].name, "Main roads");
-        let mut zooms: Vec<Pos2> = h.texts.iter().filter(|t| t.0 == "Zoom").map(|t| t.1.center()).collect();
-        zooms.sort_by(|a, b| a.y.total_cmp(&b.y));
-        h.click_at(zooms[1], draw);
-        assert_eq!(h.plan.fit, None, "an empty overlay is nowhere");
-        h.click_at(zooms[0], draw);
-        assert_eq!(h.plan.fit.as_ref().map(Vec::len), Some(2));
-        h.click("✕", draw);
-        assert_eq!(h.plan.overlays.len(), 2);
-        h.click("Remove?", draw);
-        assert_eq!(h.plan.overlays.len(), 1);
+        assert_eq!(h.plan.overlays()[1].name, "Main roads");
+        h.click("Zoom", draw);
+        assert_eq!(h.plan.fit.take().map(|f| f.len()), Some(2));
+        h.click("New survey from it…", draw);
+        h.click("Main roads: road", draw);
+        assert!(h.plan.surveys()[0].line.is_some() && h.plan.element() == Some(Element::Survey(1)));
+        h.click("Void", draw);
+        h.click("Zoom", draw);
+        assert_eq!(h.plan.fit, Some(Vec::new()), "an empty overlay is nowhere: still the survey's");
     }
 }

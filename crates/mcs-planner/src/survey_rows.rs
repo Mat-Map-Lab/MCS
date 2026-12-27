@@ -403,6 +403,7 @@ pub fn new_survey(surveys: &[Survey], area: Vec<Point>, alt: f64, frame: u8) -> 
         circle: None,
         line: None,
         settings: default_settings(alt, frame),
+        hidden: false,
     }
 }
 

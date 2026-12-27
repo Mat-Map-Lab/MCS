@@ -257,6 +257,7 @@ mod tests {
             end_lon: b.1,
             approach: RunwayApproach::default(),
             far: None,
+            hidden: false,
         }
     }
 

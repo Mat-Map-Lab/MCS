@@ -1362,6 +1362,7 @@ mod tests {
             circle: None,
             line: None,
             settings,
+            hidden: false,
         }
     }
     fn round(radius: f64, settings: SurveySettings) -> Survey {

@@ -163,9 +163,9 @@ impl Lists {
             both: lists.iter().any(|(d, ..)| d.both),
             note: lists.iter().any(compared).then(|| {
                 if lists.iter().filter(|l| compared(l)).all(|(d, ..)| d.same) {
-                    "Plan matches vehicle"
+                    "Mission matches vehicle"
                 } else {
-                    "Plan differs from vehicle"
+                    "Mission differs from vehicle"
                 }
             }),
         };
@@ -221,8 +221,8 @@ impl Legend {
                 row(ui, VEHICLE, false, "On vehicle", hint);
             }
             if self.plan {
-                let hint = "The plan being edited (MISSION, the Mission panel); Write sends it to the vehicle";
-                row(ui, PLAN, self.both, "Plan", hint);
+                let hint = "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle";
+                row(ui, PLAN, self.both, "Mission", hint);
             }
             if let Some(note) = self.note {
                 ui.label(egui::RichText::new(note).size(12.0).color(t.text_muted));
@@ -267,7 +267,7 @@ mod tests {
             (l.legend, l.of(false)[0], l.of(true)[0])
         };
         let (legend, p, v) = now(&vehicle, &plan);
-        assert_eq!(legend.note, Some("Plan matches vehicle"));
+        assert_eq!(legend.note, Some("Mission matches vehicle"));
         assert_eq!((p, v), ((true, Emphasis::Normal), (false, Emphasis::Normal)));
         // What ArduPilot keeps of an altitude is not a difference.
         let kept = plan.uid(0);
@@ -275,10 +275,10 @@ mod tests {
         let mut read = plan.to_mission(MissionKind::Mission);
         read.items[0].z = f64::from(30.48f32);
         vehicle.replace(MissionKind::Mission, read);
-        assert_eq!(now(&vehicle, &plan).0.note, Some("Plan matches vehicle"));
+        assert_eq!(now(&vehicle, &plan).0.note, Some("Mission matches vehicle"));
         plan.add_waypoint(40.02, -87.0, true);
         let (legend, p, v) = now(&vehicle, &plan);
-        assert!(legend.both && legend.note == Some("Plan differs from vehicle"));
+        assert!(legend.both && legend.note == Some("Mission differs from vehicle"));
         assert_eq!((p, v), ((true, Emphasis::Quiet), (true, Emphasis::Loud)));
     }
 }
