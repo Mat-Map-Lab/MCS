@@ -36,7 +36,7 @@ impl Default for Choice {
     }
 }
 
-/// One for all the 2D maps; each 3D view has its own (`map_view::Keys`).
+/// What a 2D map shows until it is given its own (`map_view::Keys`): once one for them all.
 pub const FLAT: Key<Choice> = Key::new("map.overlay", || from_before(&BEFORE.get()));
 
 /// The sectional overlay's own setting, from before there were others.

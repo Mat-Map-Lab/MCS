@@ -134,7 +134,7 @@ pub const CATEGORIES: [Category; 17] = [
         "maps",
         "Map settings",
         Group::Settings,
-        "Base map and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain \
+        "Base map and source per kind, Online, your tile servers, the flight track length, the terrain \
          source (SRTM or Terrain Tiles), the 3D views' terrain radius",
         &[
             "map.type",
@@ -317,7 +317,7 @@ const MODULES: [Module; 34] = [
     module(MAP, "Mission Map", MAP_KEYS),
     module(MAP, "Log Map", MAP_KEYS),
     module("quick", "Quick", &QUICK),
-    module("actions", "Actions", &[]),
+    module("actions", "Actions", &["actions.altFrame"]),
     module("messages", "Messages", &[]),
     module("status", "Status", &[]),
     module("tlog", "Log Playback", &[]),
@@ -332,17 +332,21 @@ const MODULES: [Module; 34] = [
     module("waypoints", "Mission", &["plan.colWidths", "plan.rawParams"]),
     module("missionGraph", "Mission Graph", &["plan.graph"]),
     module("plugin", "Plugin", &["plugin.panel.id"]),
-    module("params", "Parameters", &[]),
-    module("paramGroups", "Param Groups", &[]),
+    module("params", "Parameters", &["params.treeWidth"]),
+    module("paramGroups", "Param Groups", &["params.groupTab"]),
     module("pidTuning", "PID Tuning", &["pidTuning.section"]),
-    module("pidGraph", "PID Graph", &[]),
+    module(
+        "pidGraph",
+        "PID Graph",
+        &["vehicleTuning.graph.loop", "vehicleTuning.graph.window", "vehicleTuning.graph.rate"],
+    ),
     module("logicControls", "Logic Controls", &[]),
     module("joystick", "Joystick", &[]),
     module("simSetup", "Simulator", &[]),
     module("simLog", "Simulator Log", &[]),
-    module("logGraph", "Log Graph", &[]),
+    module("logGraph", "Log Graph", &["logReview.mission", "logReview.messages", "logReview.graphLevels"]),
     module("logParams", "Log Parameters", &[]),
-    module("logMessages", "Log Messages", &[]),
+    module("logMessages", "Log Messages", &["logReview.levels"]),
     module("systemLog", "System Log", &["debug.log.level"]),
     module("mavlinkInspector", "MAVLink Inspector", &["debug.inspector.gcs"]),
     // Former ids.
@@ -369,6 +373,8 @@ const MAP_KEYS: &[&str] = &[
     "map3d.ground",
     "map3d.hidden",
     "map3d.hud",
+    "omniMap.overlay",
+    "omniMap.planOverlay",
     "map3d.overlay",
     "map3d.planOverlay",
     "map3d.waypoints",
@@ -441,13 +447,10 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 26] = [
+pub const NOT_IN_PROFILES: [&str; 23] = [
     "oldApp.broughtOver",
     "system.page",
     "vehicle.page",
-    "logReview.mission",
-    "logReview.messages",
-    "logReview.levels",
     "logReview.lastDir",
     "logReview.recent",
     "logic.selected",

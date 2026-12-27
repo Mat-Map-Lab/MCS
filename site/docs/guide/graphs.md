@@ -27,7 +27,7 @@ doesn't fit, it is in the list at the end of the tab bar. To add a panel to any 
 
 ![The add-panel menu, with every panel listed by the screen it comes from](./images/graphs/add-panel.webp)
 
-You can have several copies of **Data Graph**, **Mission Graph** and **Link Stats**, each with its own settings.
+You can have several copies of any graph, each with its own settings.
 Graphs are easier to read in a large window: drag the tab somewhere roomier, or use **Pop out** to put it on
 another monitor. If you can't add or move panels, the screens are locked. See
 [Screens, panels and windows](/guide/layout).

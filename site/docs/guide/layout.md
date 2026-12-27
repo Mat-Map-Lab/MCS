@@ -46,13 +46,17 @@ When a group has more tabs than fit, use the arrows on its tab bar to reach the 
 
 ### More than one copy
 
-Some panels can be open several times, each copy with its own settings: **Flight Map**,
-**Mission Map**, **HUD**, **Quick**, **Messages**, **Status**, **Data Graph**, **Link Stats**,
-**Video**, **Mission**, **Mission Graph**, **PID Tuning** and **Plugin**. A
-second copy is titled **Quick 2**, and so on.
+Almost every panel can be open several times, each copy with its own settings. A second copy is titled
+**Quick 2**, and so on. For another copy with the settings of one you already have, right-click the tab
+of that second or later copy and choose **Add another**.
 
-A screen holds only one of any other panel. If you pick one that is already on the screen, it moves
-to the group you picked it from.
+Only **Simulator** and **Joystick** are limited to one per screen. If you pick one that is already on
+the screen, it moves to the group you picked it from.
+
+### Change a map to another kind
+
+Right-click a map's tab and choose **Map type** to turn it into a **Flight Map**, **Mission Map** or
+**Log Map** in the same place.
 
 ## Close a panel
 

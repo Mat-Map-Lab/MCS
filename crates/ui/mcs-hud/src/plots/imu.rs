@@ -375,23 +375,20 @@ fn axis_of(feed: &Feed, fitted: Fitted, sensor: Sensor, axis: usize) -> Three<'_
 }
 
 impl Imu {
-    pub fn close(&mut self) {
-        self.feed.close();
-    }
-
     /// `param`: the vehicle's parameters, when they were read.
-    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>) {
+    pub fn ui(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>, copy: &str) {
+        let (window, rate, view, check) = (WINDOW.at(copy), RATE.at(copy), VIEW.at(copy), CHECK.at(copy));
         let mut kept = Kept {
-            seconds: WINDOW.get(),
-            rate: RATE.get(),
-            differences: VIEW.get() == "differences",
-            check: CHECK.get(),
+            seconds: window.get(),
+            rate: rate.get(),
+            differences: view.get() == "differences",
+            check: check.get(),
         };
         self.draw(ui, hub, sysid, param, &mut kept);
-        WINDOW.set(&kept.seconds);
-        RATE.set(&kept.rate);
-        VIEW.set(&if kept.differences { "differences" } else { "readings" }.into());
-        CHECK.set(&kept.check);
+        window.set(&kept.seconds);
+        rate.set(&kept.rate);
+        view.set(&if kept.differences { "differences" } else { "readings" }.into());
+        check.set(&kept.check);
     }
 
     fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>, kept: &mut Kept) {

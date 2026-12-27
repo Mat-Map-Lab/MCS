@@ -8,8 +8,9 @@ use egui::{self, CursorIcon, FontId, Margin, Rect, RichText, Sense, Stroke, Ui, 
 use mcs_dataflash::log::ReviewText;
 
 use super::Review;
-use super::state::{LEVELS, Level, Levels, fmt_time, level_of};
+use super::state::{Level, Levels, fmt_time, level_of};
 use super::summary::{LogFormat, file_name};
+use mcs_platform::settings::Key;
 use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, search_box, span};
 use mcs_ui::theme::{self, Theme};
 
@@ -50,22 +51,15 @@ pub struct MessagesPanel {
     lit: Option<usize>,
 }
 
-fn level_name(l: Level) -> &'static str {
-    match l {
-        Level::Error => "Error",
-        Level::Warn => "Warning",
-        Level::Info => "Info",
-    }
-}
-
 impl MessagesPanel {
-    pub fn ui(&mut self, ui: &mut Ui, r: &mut Review) {
+    /// `levels`: which this list shows.
+    pub fn ui(&mut self, ui: &mut Ui, r: &mut Review, kept: &Key<Levels>) {
         let t = theme::of(ui.ctx());
         let Some(s) = r.summary() else { return };
         let of = |l| s.texts.iter().filter(|x| level_of(x.severity) == l).count();
-        let counts = [Level::Error, Level::Warn, Level::Info].map(|l| (l, of(l)));
+        let counts = Level::ALL.map(|l| (l, of(l)));
         let unknown = s.format == LogFormat::Bin && r.link.linked.is_none() && s.texts.iter().any(|x| x.severity.is_none());
-        let mut levels = LEVELS.get();
+        let mut levels = kept.get();
         let whole = ui.available_rect_before_wrap();
         egui::Frame::new().inner_margin(Margin::symmetric(8, 6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -73,17 +67,17 @@ impl MessagesPanel {
                 ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
                 search_box(ui, &mut self.filter, "Filter", ui.available_width().min(170.0));
                 for (l, n) in counts {
-                    let (on, color) = match l {
-                        Level::Error => (&mut levels.error, t.danger),
-                        Level::Warn => (&mut levels.warn, t.warn),
-                        Level::Info => (&mut levels.info, t.text),
+                    let color = match l {
+                        Level::Error => t.danger,
+                        Level::Warn => t.warn,
+                        Level::Info => t.text,
                     };
-                    ui.checkbox(on, RichText::new(format!("{} ({n})", level_name(l))).color(color));
+                    ui.checkbox(levels.of(l), RichText::new(format!("{} ({n})", l.name())).color(color));
                 }
                 link_control(ui, t, r);
             });
         });
-        LEVELS.set(&levels);
+        kept.set(&levels);
         if unknown {
             let note = "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.";
             let margin = Margin {
@@ -286,6 +280,7 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
 mod tests {
     use egui::PointerButton::Primary;
 
+    use super::super::state::LEVELS;
     use super::super::testing::open_log;
     use super::*;
     use mcs_ui::draw::testing::Hand;
@@ -300,7 +295,7 @@ mod tests {
         {
             let panel = &mut |ui: &mut Ui| {
                 r.poll();
-                messages.ui(ui, &mut r);
+                messages.ui(ui, &mut r, &LEVELS);
             };
             hand.frame(Vec::new(), panel);
             assert!(hand.shows("Throttle armed") && hand.shows("Battery low"));
@@ -309,12 +304,12 @@ mod tests {
         assert_eq!(r.cursor, Some(armed));
         assert_eq!(r.kept_moment(), None, "only pointed at");
         {
-            let panel = &mut |ui: &mut Ui| messages.ui(ui, &mut r);
+            let panel = &mut |ui: &mut Ui| messages.ui(ui, &mut r, &LEVELS);
             hand.click("Throttle armed", Primary, panel);
         }
         assert_eq!(r.kept_moment(), Some(armed));
         {
-            let panel = &mut |ui: &mut Ui| messages.ui(ui, &mut r);
+            let panel = &mut |ui: &mut Ui| messages.ui(ui, &mut r, &LEVELS);
             hand.click("Filter", Primary, panel);
             hand.write("BATTERY", panel);
             assert!(hand.shows("Battery low") && !hand.shows("Throttle armed"));
@@ -338,12 +333,12 @@ mod tests {
             d.summary.texts = (0..20_000).map(text).collect();
         }
         r.doc_id += 1;
-        let far = &mut |ui: &mut Ui| messages.ui(ui, &mut r);
+        let far = &mut |ui: &mut Ui| messages.ui(ui, &mut r, &LEVELS);
         // The pointer out of the list.
         hand.frame(vec![egui::Event::PointerGone], far);
         assert!(hand.shows("Message 1") && hand.count() < 150);
         r.show_moment(15_000.0);
-        let far = &mut |ui: &mut Ui| messages.ui(ui, &mut r);
+        let far = &mut |ui: &mut Ui| messages.ui(ui, &mut r, &LEVELS);
         for _ in 0..20 {
             hand.frame(Vec::new(), far);
         }

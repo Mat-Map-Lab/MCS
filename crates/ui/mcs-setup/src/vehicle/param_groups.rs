@@ -15,21 +15,44 @@ const TAB: Key<usize> = Key::new("params.groupTab", || 0);
 #[derive(Default)]
 pub struct ParamGroups {
     selected: Option<String>,
+    /// The name of the group shown: one deleted in another copy moves it.
+    shown: Option<String>,
     renaming: Option<Rename>,
 }
 
 impl ParamGroups {
-    pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View) {
+    fn go(&mut self, tab: &Key<usize>, i: usize) {
+        tab.set(&i);
+        self.shown = None;
+    }
+
+    /// The group shown, by where it is now.
+    fn current(&mut self, tab: &Key<usize>, all: &[mcs_pages::params::Group]) -> usize {
+        let mut i = tab.get().min(all.len().saturating_sub(1));
+        if let Some(was) = &self.shown
+            && all.get(i).is_none_or(|g| g.name != *was)
+            && let Some(now) = all.iter().position(|g| g.name == *was)
+        {
+            tab.set(&now);
+            i = now;
+        }
+        self.shown = all.get(i).map(|g| g.name.clone());
+        i
+    }
+
+    /// `copy`: of the panel; the page is the first.
+    pub fn ui(&mut self, ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         let t = theme::of(ui.ctx());
         let all = GROUPS.get();
-        let current = TAB.get().min(all.len().saturating_sub(1));
+        let tab = TAB.at(copy);
+        let current = self.current(&tab, &all);
         let group = all.get(current);
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         egui::Frame::new().inner_margin(Margin::symmetric(8, 6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().interact_size.y = 26.0;
-                self.tabs(ui, &all, current);
+                self.tabs(ui, &all, current, &tab);
                 separator(ui);
                 write_button(
                     ui,
@@ -50,7 +73,7 @@ impl ParamGroups {
                 if b.on_hover_text("Add an empty group and name it").on_disabled_hover_text(most).clicked()
                     && let Some(i) = groups::add()
                 {
-                    TAB.set(&i);
+                    self.go(&tab, i);
                     self.renaming = Some(Rename::new(i));
                 }
                 ui.add_enabled_ui(group.is_some(), |ui| {
@@ -68,7 +91,7 @@ impl ParamGroups {
                     if ask.ui(ui, &hint) {
                         groups::delete(current);
                         self.renaming = None;
-                        TAB.set(&current.saturating_sub(1));
+                        self.go(&tab, current.saturating_sub(1));
                     }
                 });
             });
@@ -118,7 +141,7 @@ impl ParamGroups {
         grid::detail(ui, below, params, p, self.selected.as_deref());
     }
 
-    fn tabs(&mut self, ui: &mut Ui, all: &[mcs_pages::params::Group], current: usize) {
+    fn tabs(&mut self, ui: &mut Ui, all: &[mcs_pages::params::Group], current: usize, tab: &Key<usize>) {
         let t = theme::of(ui.ctx());
         ui.spacing_mut().item_spacing.x = 2.0;
         let mut done = false;
@@ -142,7 +165,7 @@ impl ParamGroups {
             if r.double_clicked() {
                 self.renaming = Some(Rename::new(i));
             } else if r.clicked() {
-                TAB.set(&i);
+                self.go(tab, i);
             }
         }
         if done {
@@ -155,5 +178,29 @@ impl ParamGroups {
             }
         }
         ui.spacing_mut().item_spacing.x = 6.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_group_deleted_elsewhere_moves_the_one_shown() {
+        let groups = |names: &str| -> Vec<_> {
+            let one = |name: char| mcs_pages::params::Group {
+                name: name.into(),
+                params: vec![],
+            };
+            names.chars().map(one).collect()
+        };
+        let (tab, mut panel) = (TAB.at("deleted elsewhere"), ParamGroups::default());
+        panel.go(&tab, 2);
+        assert_eq!(panel.current(&tab, &groups("ABC")), 2);
+        assert_eq!(panel.current(&tab, &groups("BC")), 1, "still C");
+        assert_eq!(panel.current(&tab, &groups("BD")), 1, "renamed");
+        panel.go(&tab, 0);
+        assert_eq!(panel.current(&tab, &groups("BD")), 0, "picked here");
+        assert_eq!(panel.current(&tab, &groups("D")), 0, "it is gone");
     }
 }

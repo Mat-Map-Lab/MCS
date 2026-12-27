@@ -109,6 +109,8 @@ pub fn split_off(t: &mut Tree<Pane>, tile: TileId, group: TileId) -> TileId {
     own
 }
 
+const MAPS: [Panel; 3] = [Panel::Map, Panel::PlanMap, Panel::LogMap];
+
 /// What a tab bar was asked for: done once it is drawn.
 pub enum Act {
     Close(TileId),
@@ -123,6 +125,8 @@ pub enum Act {
     Add(Panel, Option<TileId>),
     /// Another copy of this tab, beside it.
     Copy(TileId),
+    /// A map of this kind in its place.
+    Become(TileId, Panel),
     /// A tab dragged into place shows.
     Settled(TileId),
     Reset,
@@ -295,6 +299,20 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         if pane.panel == Panel::Hud {
             ui.separator();
             crate::hud::background::menu(ui, &pane.copy);
+        }
+        let kinds = MAPS.into_iter().filter(|p| p.is_in(platform::edition()));
+        if MAPS.contains(&pane.panel) && kinds.clone().count() > 1 {
+            ui.separator();
+            ui.menu_button("Map type", |ui| {
+                for p in kinds {
+                    if ui.radio(p == pane.panel, p.title()).clicked() {
+                        if p != pane.panel {
+                            self.acts.push(Act::Become(tile, p));
+                        }
+                        ui.close();
+                    }
+                }
+            });
         }
     }
 
@@ -732,6 +750,12 @@ impl Dock {
                     self.add_copy(p.panel, &p.copy, group, Some(p.clone()));
                 }
             }
+            Act::Become(t, to) => {
+                let turned = turn(self.tree_of(s), t, to, &[]);
+                if let Some((was, now)) = turned {
+                    self.map_opened(s, &now, Some(was));
+                }
+            }
             Act::Settled(t) => activate(self.tree_of(s), t),
             Act::Reset => self.reset_layout(s),
             Act::Return | Act::Pin => {}
@@ -802,6 +826,22 @@ pub(crate) fn map_beside(tree: &Tree<Pane>, group: Option<TileId>) -> Option<Pan
         .map(|m| m.1)
 }
 
+/// Another kind of map in a tile: what it was, and is. It keeps its settings' name unless one of that
+/// kind has it, here or in `open`.
+pub(crate) fn turn(tree: &mut Tree<Pane>, tile: TileId, to: Panel, open: &[Pane]) -> Option<(Pane, Pane)> {
+    let was = tree.tiles.get_pane(&tile)?.clone();
+    let same = Pane {
+        panel: to,
+        copy: was.copy.clone(),
+    };
+    let taken = open.contains(&same) || panes(tree).iter().any(|p| p.1 == same);
+    let now = if taken { crate::screens::another(to, &was.copy) } else { same };
+    if let Some(Tile::Pane(p)) = tree.tiles.get_mut(tile) {
+        p.clone_from(&now);
+    }
+    Some((was, now))
+}
+
 /// As a tab of `group`, else of the first group there.
 pub fn insert(tree: &mut Tree<Pane>, pane: Pane, group: Option<TileId>) {
     // A window's only panel has no tab until it gets company.
@@ -863,8 +903,8 @@ mod tests {
         d.close(Screen::Flight, tile);
         assert!(!of(&second).is_saved() && of(&third).is_saved());
         crate::settings::forget_panel(&third);
-        d.add(Panel::Actions, None);
-        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1, "one of a kind");
+        (0..2).for_each(|_| d.add(Panel::Joystick, None));
+        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Joystick).count(), 1, "one of a kind");
     }
 
     #[test]
@@ -920,13 +960,35 @@ mod tests {
     #[test]
     fn a_single_panel_moves_to_the_window() {
         let mut d = Dock::new(None);
+        d.add(Panel::Joystick, None);
         let quick = d.find(Panel::Quick).unwrap();
         d.pop_out(Screen::Flight, quick);
-        d.in_window(0, Act::Add(Panel::Actions, None));
+        d.in_window(0, Act::Add(Panel::Joystick, None));
         assert_eq!(panes(&d.popouts[0].tree).len(), 2);
-        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1);
+        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Joystick).count(), 1);
         d.close_windows();
-        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Actions).count(), 1);
+        assert_eq!(panes(d.tree()).iter().filter(|p| p.1.panel == Panel::Joystick).count(), 1);
+    }
+
+    /// A map of another kind in the same place, in the screen and in a window.
+    #[test]
+    fn a_map_turns_into_another_kind() {
+        let mut d = Dock::new(None);
+        let count = |d: &mut Dock, p: Panel| panes(d.tree()).iter().filter(|q| q.1.panel == p).count();
+        let tile = d.find(Panel::Map).unwrap();
+        d.act(Screen::Flight, Act::Become(tile, Panel::PlanMap));
+        assert_eq!((count(&mut d, Panel::Map), d.find(Panel::PlanMap)), (0, Some(tile)));
+        let was = (Screen::Flight, Pane::from(Panel::Map));
+        assert_eq!(d.opened, [((Screen::Flight, Panel::PlanMap.into()), Some(was))], "it starts with the same view");
+        // Its first copy is taken: another one.
+        d.add(Panel::Map, None);
+        let second = d.find(Panel::Map).unwrap();
+        d.pop_out(Screen::Flight, second);
+        let there = panes(&d.popouts[0].tree)[0].0;
+        d.in_window(0, Act::Become(there, Panel::PlanMap));
+        assert!(!panes(&d.popouts[0].tree)[0].1.copy.is_empty());
+        d.close_windows();
+        assert_eq!((count(&mut d, Panel::Map), count(&mut d, Panel::PlanMap)), (0, 2));
     }
 
     #[test]

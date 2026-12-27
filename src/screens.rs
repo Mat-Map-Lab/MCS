@@ -201,8 +201,7 @@ impl Dock {
                 crate::settings::forget_panel(&p.copy);
             }
         }
-        // Its first maps' (map_view.rs).
-        crate::settings::forget_panel(&String::from(s));
+        crate::maps::first_copies(s).iter().for_each(|copy| crate::settings::forget_panel(copy));
         self.sizes.remove(&s);
         self.screens.retain(|e| e.screen != s);
     }

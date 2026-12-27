@@ -256,7 +256,7 @@ pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
 pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
     if role == Role::Log {
         // Its own switches, the same in 2D and 3D.
-        let on = crate::log_map::shown;
+        let on = |id: &str| crate::log_map::shown(hidden, id);
         return Drawn {
             lists: [[true, false], [false; 2], [false; 2]],
             surveys: false,

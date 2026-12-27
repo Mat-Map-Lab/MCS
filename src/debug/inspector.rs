@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align, Color32, CursorIcon, FontId, Galley, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mcs_vehicle::inspector::{InspectorComponent, InspectorKey, InspectorMessage, InspectorSnapshot};
 
-use super::{GCS_TRAFFIC, Mono, toolbar};
+use super::{Mono, toolbar};
 use crate::draw::{at_end, empty, line, put, selectable, span, wrapped};
+use crate::settings::Key;
 use crate::theme::{self, Theme};
 
 const POLL: Duration = Duration::from_millis(250);
@@ -191,7 +192,8 @@ impl Fields {
 
 impl InspectorPanel {
     /// `take`: the messages as they are now, with the values of these.
-    pub fn ui(&mut self, ui: &mut Ui, take: impl FnOnce(&[InspectorKey]) -> InspectorSnapshot) {
+    /// `kept`: whether this copy shows ground stations' messages.
+    pub fn ui(&mut self, ui: &mut Ui, kept: &Key<bool>, take: impl FnOnce(&[InspectorKey]) -> InspectorSnapshot) {
         let t = theme::of(ui.ctx());
         // Only while the panel is drawn: a hidden one asks for nothing.
         let since = self.polled.map_or(POLL, |p| p.elapsed());
@@ -201,8 +203,8 @@ impl InspectorPanel {
         }
         ui.request_repaint_after(POLL.saturating_sub(if since >= POLL { Duration::ZERO } else { since }));
 
-        self.toolbar(ui, t);
-        let groups = groups(&self.snapshot, &self.filter, GCS_TRAFFIC.get());
+        self.toolbar(ui, t, kept);
+        let groups = groups(&self.snapshot, &self.filter, kept.get());
         if groups.is_empty() {
             let text = if self.snapshot.messages.is_empty() {
                 "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
@@ -234,24 +236,24 @@ impl InspectorPanel {
         }
     }
 
-    fn toolbar(&mut self, ui: &mut Ui, t: Theme) {
+    fn toolbar(&mut self, ui: &mut Ui, t: Theme, kept: &Key<bool>) {
         toolbar(ui, t, |ui| {
             let width = (ui.available_width() - 290.0).clamp(60.0, 170.0);
             ui.add_sized([width, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text("Filter by name or id…"));
-            let mut gcs = GCS_TRAFFIC.get();
+            let mut gcs = kept.get();
             ui.checkbox(&mut gcs, "GCS traffic")
                 .on_hover_text("Messages from ground stations: what MCS sends, and any other GCS on the link");
             let collapse = ui.add_enabled(!self.open.is_empty(), egui::Button::new("Collapse all"));
             if collapse.on_hover_text("Close every open message").clicked() {
                 self.open.clear();
             }
-            GCS_TRAFFIC.set(&gcs);
-            let shown = groups(&self.snapshot, &self.filter, GCS_TRAFFIC.get());
+            kept.set(&gcs);
+            let shown = groups(&self.snapshot, &self.filter, kept.get());
             let types: usize = shown.iter().map(|g| g.messages.len()).sum();
             let bytes = shown.iter().map(|g| g.bytes_per_sec).sum();
             let s = if types == 1 { "" } else { "s" };
             let r = at_end(ui, t, format!("{types} type{s} · {}", bytes_text(bytes)));
-            let hidden = self.snapshot.components.iter().filter(|c| c.gcs && !GCS_TRAFFIC.get()).count();
+            let hidden = self.snapshot.components.iter().filter(|c| c.gcs && !kept.get()).count();
             if hidden > 0 {
                 let s = if hidden == 1 { "" } else { "s" };
                 r.on_hover_text(format!("{hidden} ground station component{s} hidden"));
@@ -491,7 +493,7 @@ mod tests {
         let mut asked = Vec::new();
         for _ in 0..3 {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-                panel.ui(ui, |open| {
+                panel.ui(ui, &super::super::GCS_TRAFFIC, |open| {
                     asked.push(open.to_vec());
                     snapshot(open)
                 });

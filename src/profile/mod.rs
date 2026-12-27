@@ -239,14 +239,14 @@ fn panes(layout: Option<&Value>) -> Vec<Pane> {
     tiles.into_iter().flat_map(Map::values).filter_map(pane).collect()
 }
 
-/// The settings a panel has on a screen: the first copy of a map keeps its own on each screen.
+/// The settings a panel has on a screen: the first copy of a map keeps its own on each screen
+/// (`crate::maps::copies_of`).
 fn pane_keys(p: &Pane, screen: Option<Screen>) -> Vec<String> {
     let named = |k: &str, copy: &str| if copy.is_empty() { k.to_string() } else { format!("{k}@{copy}") };
     let of = |copy: &str| -> Vec<String> { parts::keys(p.panel).iter().map(|k| named(k, copy)).collect() };
     let mut keys = of(&p.copy);
     if let Some(s) = screen.filter(|_| p.copy.is_empty() && parts::keys(p.panel).contains(&parts::MAP_MODE)) {
-        let s = String::from(s);
-        keys.extend(of(&s));
+        keys.extend(crate::maps::first_copies(s).iter().flat_map(|copy| of(copy)));
     }
     keys
 }

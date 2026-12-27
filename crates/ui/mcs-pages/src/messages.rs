@@ -121,6 +121,22 @@ const FILTERS: [Filter; 4] = [
 ];
 const SEVERITY: [&str; 8] = ["EMERG", "ALERT", "CRIT", "ERROR", "WARN", "NOTICE", "INFO", "DEBUG"];
 
+/// What one Messages panel shows, until it is closed.
+pub struct Shows {
+    filter: Filter,
+    /// Only what came after this.
+    cleared: Option<Instant>,
+}
+
+impl Default for Shows {
+    fn default() -> Self {
+        Self {
+            filter: FILTERS[0],
+            cleared: None,
+        }
+    }
+}
+
 pub struct Messages {
     pub inbox: Inbox,
     /// Newest first.
@@ -186,26 +202,24 @@ impl Messages {
         new.filter(move |m| m.vehicle && Some(m.sysid) == sysid)
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, shows: &mut Shows) {
         let t = theme::of(ui.ctx());
-        // Each copy of the panel has its own, until MCS closes.
-        let id = ui.scope_id().with("filter");
-        let mut filter = ui.data(|d| d.get_temp(id)).unwrap_or(FILTERS[0]);
+        let filter = &mut shows.filter;
         ui.horizontal(|ui| {
             ui.label("Show");
             egui::ComboBox::from_id_salt("severity").selected_text(filter.1).width(150.0).show_ui(ui, |ui| {
                 for f in FILTERS {
-                    ui.selectable_value(&mut filter, f, f.1);
+                    ui.selectable_value(filter, f, f.1);
                 }
             });
-            if ui.button("Clear").clicked() {
-                self.list.clear();
+            if ui.button("Clear").on_hover_text("Empty this panel's list").clicked() {
+                shows.cleared = Some(Instant::now());
             }
         });
         ui.add_space(2.0);
-        ui.data_mut(|d| d.insert_temp(id, filter));
-        let least = filter.0;
-        let mut shown: Vec<&mut Row> = self.list.iter_mut().filter(|r| r.m.severity <= least).collect();
+        let (least, from) = (shows.filter.0, shows.cleared);
+        let new = self.list.iter_mut().take_while(|r| from.is_none_or(|from| r.m.at > from));
+        let mut shown: Vec<&mut Row> = new.filter(|r| r.m.severity <= least).collect();
         if shown.is_empty() {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -364,9 +378,25 @@ mod tests {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(500.0, 400.0))),
             ..Default::default()
         };
-        ctx.run_ui(input, |ui| m.ui(ui)).textures_delta.clear();
+        ctx.run_ui(input, |ui| m.ui(ui, &mut Shows::default())).textures_delta.clear();
         let height = |i: usize| m.list[i].laid.unwrap().1;
         assert!(height(0) > 3.0 * height(1), "{} {}", height(0), height(1));
         assert!(m.list[1].clock.contains(':'));
+    }
+
+    #[test]
+    fn clearing_one_panel_leaves_the_others() {
+        use mcs_ui::draw::testing::Hand;
+        let mut m = Messages::new(Inbox::default(), &egui::Context::default());
+        m.inbox.say(6, "hello");
+        m.poll();
+        let (mut one, mut two) = (Shows::default(), Shows::default());
+        let mut hand = Hand::new(500.0, 400.0);
+        hand.frame(vec![], &mut |ui| m.ui(ui, &mut one));
+        hand.click("Clear", egui::PointerButton::Primary, &mut |ui| m.ui(ui, &mut one));
+        hand.frame(vec![], &mut |ui| m.ui(ui, &mut one));
+        assert!(hand.shows("No messages."));
+        hand.frame(vec![], &mut |ui| m.ui(ui, &mut two));
+        assert!(hand.shows("hello"));
     }
 }

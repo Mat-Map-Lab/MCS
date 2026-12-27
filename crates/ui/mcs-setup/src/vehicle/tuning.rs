@@ -33,9 +33,9 @@ const GRAPH_RATE: Key<u16> = Key::new("vehicleTuning.graph.rate", || 10);
 /// Of each PID Tuning panel.
 const SECTION: Key<String> = Key::new("pidTuning.section", String::new);
 
-/// The loop graphed: one choice, for the page and the panel.
-fn graphed(loops: &[Loop]) -> Option<&Loop> {
-    let id = GRAPH_LOOP.get();
+/// The loop graphed: one choice for the page and the first panel ("").
+fn graphed<'a>(loops: &'a [Loop], copy: &str) -> Option<&'a Loop> {
+    let id = GRAPH_LOOP.at(copy).get();
     loops.iter().find(|l| l.id == id).or(loops.first())
 }
 
@@ -50,7 +50,7 @@ const HEIGHT: f32 = 300.0;
 
 impl PidGraph {
     /// As a panel of its own.
-    pub fn panel(&mut self, ui: &mut Ui, params: &Params, p: &View) {
+    pub fn panel(&mut self, ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
         if p.firmware() == Some(Firmware::Px4) {
             ui.weak("The PID graph is for ArduPilot vehicles.");
@@ -70,16 +70,17 @@ impl PidGraph {
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             // As high as on the page at least: in a lower panel it scrolls.
             let (rect, _) = ui.allocate_exact_size(vec2(size.x, size.y.max(HEIGHT)), Sense::hover());
-            ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| self.ui(ui, params, p, &loops));
+            ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| self.ui(ui, params, p, &loops, copy));
         });
     }
 
     /// Fills the room there is. The loop, when another was just chosen.
-    fn ui<'a>(&mut self, ui: &mut Ui, params: &Params, p: &View, loops: &'a [Loop]) -> Option<&'a Loop> {
+    fn ui<'a>(&mut self, ui: &mut Ui, params: &Params, p: &View, loops: &'a [Loop], copy: &str) -> Option<&'a Loop> {
         let (hub, t) = (params.hub(), theme::of(ui.ctx()));
         let mut picked = None;
-        let current = graphed(loops)?;
-        let (mut seconds, mut rate) = (GRAPH_WINDOW.get(), GRAPH_RATE.get());
+        let current = graphed(loops, copy)?;
+        let (window, every) = (GRAPH_WINDOW.at(copy), GRAPH_RATE.at(copy));
+        let (mut seconds, mut rate) = (window.get(), every.get());
         let saved = (seconds, rate);
         let bar = Frame::new().inner_margin(Margin::symmetric(8, 4));
         bar.show(ui, |ui| {
@@ -90,7 +91,7 @@ impl PidGraph {
                 let r = list.show_ui(ui, |ui| {
                     for l in loops {
                         if ui.selectable_label(l == current, l.label).clicked() {
-                            GRAPH_LOOP.set(&l.id.to_string());
+                            GRAPH_LOOP.at(copy).set(&l.id.to_string());
                             picked = Some(l);
                         }
                     }
@@ -102,10 +103,10 @@ impl PidGraph {
             });
         });
         if seconds != saved.0 {
-            GRAPH_WINDOW.set(&seconds);
+            window.set(&seconds);
         }
         if rate != saved.1 {
-            GRAPH_RATE.set(&rate);
+            every.set(&rate);
         }
         let now = picked.unwrap_or(current);
         let ids = now.sources();
@@ -343,7 +344,7 @@ impl TuningPage {
         let text = format!(
             "{} Live response{}",
             if open { "▾" } else { "▸" },
-            graphed(loops).map_or(String::new(), |l| format!(": {}", l.label))
+            graphed(loops, "").map_or(String::new(), |l| format!(": {}", l.label))
         );
         let at = rect.left_center() + vec2(12.0, 0.0);
         ui.painter().text(at, egui::Align2::LEFT_CENTER, text, theme::semibold(t.font_size), t.text);
@@ -357,7 +358,7 @@ impl TuningPage {
             ui.painter().rect_filled(rect, 0.0, t.bg_panel);
             let child = UiBuilder::new().max_rect(rect).id_salt("graph");
             ui.scope_builder(child, |ui| {
-                if let Some(l) = self.graph.borrow_mut().ui(ui, cx.params, cx.p, loops) {
+                if let Some(l) = self.graph.borrow_mut().ui(ui, cx.params, cx.p, loops, "") {
                     // Its gains are to be seen: both, on a QuadPlane.
                     folded.retain(|s| !l.is_in(s));
                 }
@@ -446,7 +447,7 @@ impl Body for TuningPage {
         if !loops.is_empty() {
             self.graph(ui, cx, &loops, &mut folded);
         }
-        let shown = graphed(&loops);
+        let shown = graphed(&loops, "");
         kit::scroll(ui, |ui| {
             self.runner.banner(ui, cx);
             if all.is_empty() {
@@ -487,7 +488,7 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         return;
     }
     let (all, loops, key) = (sections(p), pid_loops::of(p), SECTION.at(copy));
-    let on = |s: &Section| graphed(&loops).is_some_and(|l| l.is_in(&s.id));
+    let on = |s: &Section| graphed(&loops, "").is_some_and(|l| l.is_in(&s.id));
     let saved = key.get();
     let now = all.iter().find(|s| s.id == saved).or(all.first());
     Frame::new().inner_margin(Margin::symmetric(8, 6)).show(ui, |ui| {
