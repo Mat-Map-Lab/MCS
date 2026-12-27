@@ -678,7 +678,16 @@ impl Table {
                 text.min.x += LOCK - 4.0;
             }
             let align = if left { Align2::LEFT_CENTER } else { Align2::RIGHT_CENTER };
-            write(&p, text, align, cx.label(col), theme::semibold(FONT), t.text_muted);
+            let framed = col == Col::Frame && cx.facts.frame.0;
+            let (first, second) = head_lines(&cx.label(col));
+            let (upper, lower) = text.shrink2(vec2(0.0, 3.0)).split_top_bottom_at_fraction(0.5);
+            if second.is_empty() {
+                // On the line next to the values; Frame has its menu there.
+                write(&p, if framed { upper } else { lower }, align, first, theme::semibold(FONT), t.text_muted);
+            } else {
+                write(&p, upper, align, first, theme::semibold(FONT), t.text_muted);
+                write(&p, lower, align, second, theme::semibold(FONT), t.text_muted);
+            }
             let pointed = at.filter(|a| cell.contains(*a));
             if let Some((_, n, of)) = lock {
                 let place = Rect::from_min_size(cell.min, vec2(LOCK, HEAD));
@@ -697,12 +706,9 @@ impl Table {
                     over = Some((col, 1));
                 }
             }
-            if col == Col::Frame && cx.facts.frame.0 {
+            if framed {
                 let name = cx.facts.frame.1.map_or("Mixed".into(), frame_name);
-                let b = Rect::from_min_max(
-                    pos2(cell.right() - self.text_width(ui, &name) - 24.0, cell.top() + 3.0),
-                    cell.max - vec2(3.0, 3.0),
-                );
+                let b = Rect::from_min_max(pos2(cell.left() + 3.0, cell.center().y), cell.max - vec2(3.0, 2.0));
                 let on_it = pointed.is_some_and(|a| b.contains(a));
                 p.rect(
                     b,
