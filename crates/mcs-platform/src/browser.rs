@@ -264,6 +264,15 @@ fn download(name: &str, bytes: &[u8]) -> Option<()> {
 
 /// A finger is the main pointer.
 pub fn touch() -> bool {
-    let query = web_sys::window().and_then(|w| w.match_media("(pointer: coarse)").ok()?);
+    matches("(pointer: coarse)")
+}
+
+/// It can be used with a finger, beside a mouse or without one.
+pub fn touch_screen() -> bool {
+    matches("(any-pointer: coarse)")
+}
+
+fn matches(media: &str) -> bool {
+    let query = web_sys::window().and_then(|w| w.match_media(media).ok()?);
     query.is_some_and(|q| q.matches())
 }

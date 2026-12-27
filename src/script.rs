@@ -1,6 +1,6 @@
 //! `--do STEPS`: clicks and typing given on the command line, to try the window and take pictures
 //! of it without touching this PC's mouse. Steps, a third of a second apart, separated by spaces:
-//! `click:X,Y`, `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
+//! `click:X,Y`, `touch:X,Y` (a finger), `hold:X,Y,MS`, `right:X,Y`, `double:X,Y`,
 //! `drag:X,Y,X2,Y2`, `pan:X,Y,X2,Y2` (with the right button), `move:X,Y`, `scroll:X,Y,DOWN`, `type:text_with_underscores`,
 //! `key:Enter`, `wait:MS`; `grab:X,Y,X2,Y2` is a drag that never lets go; `shift-drag` and `shift-grab` hold
 //! Shift too. X and Y in points.
@@ -10,7 +10,9 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{Context, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchPhase, pos2, vec2};
+use eframe::egui::{
+    Context, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, RawInput, TouchDeviceId, TouchId, TouchPhase, pos2, vec2,
+};
 
 use crate::on_screen::OnScreen;
 
@@ -49,7 +51,20 @@ fn button(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
 }
 
 fn is_pointer(e: &Event) -> bool {
-    matches!(e, Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. })
+    matches!(
+        e,
+        Event::PointerMoved(_) | Event::PointerGone | Event::PointerButton { .. } | Event::Touch { .. }
+    )
+}
+
+fn finger(pos: Pos2, phase: TouchPhase) -> Event {
+    Event::Touch {
+        device_id: TouchDeviceId(0),
+        id: TouchId(0),
+        phase,
+        pos,
+        force: None,
+    }
 }
 
 pub struct Script {
@@ -77,6 +92,17 @@ impl Script {
                     let b = if what == "right" { PointerButton::Secondary } else { PointerButton::Primary };
                     let p = at(0)?;
                     steps.extend([(first, Event::PointerMoved(p)), (60, button(p, b, true)), (60, button(p, b, false))]);
+                }
+                "touch" => {
+                    let (p, b) = (at(0)?, PointerButton::Primary);
+                    steps.extend([
+                        (first, finger(p, TouchPhase::Start)),
+                        (0, Event::PointerMoved(p)),
+                        (0, button(p, b, true)),
+                        (60, finger(p, TouchPhase::End)),
+                        (0, button(p, b, false)),
+                        (0, Event::PointerGone),
+                    ]);
                 }
                 "double" => {
                     let (p, b) = (at(0)?, PointerButton::Primary);

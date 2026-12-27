@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 101 open, 18 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 100 open, 19 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -98,7 +98,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 |---|---|---|---|
 | MIS-2 | different | Rust keeps every tool the same size, but shrinks a long name to fit one line; React wrapped it to two lines | `src/mission/tools.rs:41-65`; `src/map_ui/controls.rs:35-67` |
 | MIS-3 | different | Rust adds at the end in 2D and 3D; React added after the selected item in 3D (the guide still says so) | `src/mission/tools.rs:368-370` |
-| MIS-8 | partial | All there except for touch and pen: Rust shows a + only within 60 px of the pointer; React showed all of them on a touch device or after a touch / pen press | `src/map_edit.rs:36-39`; `src/map_edit.rs:449-463` |
 | MIS-17 | partial | The view holds still while home is dragged, but doesn't glide to the new home after it: only the Home key goes there | `src/map_view.rs:632-646` |
 | MIS-51 | different | Hidden values are marked by a yellow dot without a number (hover lists them); React showed "+n" | `crates/mcs-planner/src/plan.rs:390-403`; `src/mission/table/draw.rs:384-388` |
 | MIS-53 | different | Same functions, other names: "Fit this column" / "Fit all columns" for React's "Fit to content" / "Reset column widths" | `src/mission/table/draw.rs:752-786`; `src/mission/table/draw.rs:810-831` |
@@ -190,7 +189,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | WEB-7 | different | Terrain has the 3D radius setting (30 km at first) and there are contours; React's web 3D had no radius limit and no contours | `crates/ui/mcs-render/src/terrain.rs:335`; `src/settings_ui/map_data.rs:55` |
 | WEB-8 | missing | edit_menu.rs leaves text fields to the browser's own menu, but eframe blocks that menu on the canvas, so a right-click in a field gives none (keys still work) | `src/edit_menu.rs:186` |
 | WEB-13 | partial | A progress bar, and an error with Reload on a load failure or crash; no Reload button after 8 s of loading | `packaging/web/index.html:26`; `packaging/web/index.html:34` |
-| WEB-14 | partial | Long-press opens the right-click menus (egui). Markers are caught within about 9 to 13 points, not 44 px across, controls are no larger, and the + insert markers show only near the pointer, so hardly on touch. parity.md defers phones only, not tablets | `src/map_edit.rs:143`; `src/map_edit.rs:449` |
+| WEB-14 | partial | Long-press opens the right-click menus (egui). Markers are caught within about 9 to 13 points, not 44 px across, and controls are no larger. parity.md defers phones only, not tablets | `src/map_edit.rs:143`; `src/map_edit.rs:449` |
 
 ## Packaging and release
 
@@ -227,6 +226,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - SHELL-58: Fixed: with PKG-15.
 - SURV-8: Fixed: past 150 waypoints the outline, corners, path and the editor's figures follow the drag; the mission is made again when it is let go.
 - FENCE-5: Fixed: the + of an exclusion polygon's edges is red, and every + (legs and survey edges too) is filled when pointed at.
+- MIS-8: Fixed: every + shows after a touch or a pen, and from the start on a device with a touch screen, until a mouse moves over the map.
 
 ## Decided
 

@@ -81,7 +81,7 @@ amount.
 | To do this                   | Do this                                                                                |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
 | Add at the end               | With the **Waypoint** tool on, click the map                                           |
-| Insert between two waypoints | Click **⊕** in the middle of the leg. The new altitude is the average of its neighbors |
+| Insert between two waypoints | Click **⊕** in the middle of the leg. It shows when the mouse comes near; with a finger or a pen, all of them show. The new altitude is the average of its neighbors |
 | Insert after a certain item  | Select it, right-click the map, **Insert waypoint after selected**                     |
 | Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
 | Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |

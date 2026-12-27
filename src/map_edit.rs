@@ -27,6 +27,7 @@ use crate::mission::survey_rows;
 use crate::mission::tools::{Area, Tool, show_list};
 use crate::mission::{layers, survey_ui, table};
 use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle, is_made};
+use crate::platform;
 use crate::theme;
 use crate::units::{self, Quantity};
 
@@ -38,7 +39,8 @@ const HOME: Color32 = Color32::from_rgb(0xcc, 0, 0);
 const RADIUS: f32 = 11.0;
 /// A leg or edge shorter than this on the screen (points) has no `+`.
 const PLUS_LEG: f32 = 48.0;
-/// How near (points) the pointer must be to a `+` for it to show: a map full of them hides the path.
+/// How near (points) the mouse must be to a `+` for it to show: a map full of them hides the path.
+/// (A finger can't come near without touching: `Finger`.)
 const REVEAL: f32 = 60.0;
 /// How near (points) to a leg's line counts as on it.
 const LEG_NEAR: f32 = 6.0;
@@ -303,6 +305,37 @@ impl Way {
     }
 }
 
+/// Whether the map is worked with a finger or a pen, which shows every `+`, until a mouse is used on it.
+struct Finger {
+    on: bool,
+    /// When it last touched the map.
+    at: f64,
+}
+
+impl Default for Finger {
+    fn default() -> Self {
+        Self {
+            // Nothing used yet: on a device with a touch screen there may never be a mouse.
+            on: platform::touch_screen(),
+            at: f64::NEG_INFINITY,
+        }
+    }
+}
+
+impl Finger {
+    /// `over`: the pointer is over the map, which is at `rect`.
+    fn follow(&mut self, events: &[egui::Event], now: f64, rect: Rect, over: bool) {
+        /// What a finger did can come once more as a mouse's.
+        const ECHO: f64 = 0.5;
+        use egui::Event::{PointerButton, PointerMoved, Touch};
+        if events.iter().any(|e| matches!(e, Touch { pos, .. } if rect.contains(*pos))) {
+            (self.on, self.at) = (true, now);
+        } else if over && now - self.at > ECHO && events.iter().any(|e| matches!(e, PointerMoved(_) | PointerButton { .. })) {
+            self.on = false;
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct MissionLayer {
     /// On MISSION: the plan can be changed.
@@ -329,7 +362,8 @@ pub struct MissionLayer {
     set: MarkerSet,
     /// What `set` was made for.
     drawn: Option<u64>,
-    /// The `+` near the pointer, each with `Plus::keep_out`.
+    finger: Finger,
+    /// The `+` shown (near the mouse, or all), each with `Plus::keep_out`.
     near: Vec<(Hit, Pos2, bool)>,
     /// The one of them right under it.
     pointed: Option<Hit>,
@@ -568,11 +602,13 @@ impl MissionLayer {
 
     fn plusses_near(&mut self, at: Option<Pos2>, space: &Space<'_>) {
         self.near.clear();
-        let Some(at) = at.filter(|_| self.editing && self.area.is_none()) else {
+        let all = self.finger.on;
+        if !self.editing || self.area.is_some() || (at.is_none() && !all) {
             return;
-        };
+        }
+        let shows = |m: &Pos2| at.is_some_and(|at| m.distance(at) <= REVEAL) || (all && space.rect.contains(*m));
         for p in &self.plusses {
-            let Some(m) = (space.screen)(p.world, p.alt).filter(|m| m.distance(at) <= REVEAL) else {
+            let Some(m) = (space.screen)(p.world, p.alt).filter(shows) else {
                 continue;
             };
             let [a, b] = p.ends.map(|(w, z)| (space.screen)(w, z));
@@ -620,6 +656,8 @@ impl MissionLayer {
         }
         self.keys(ui.ctx(), plan);
         let (pointer, m) = (response.hover_pos(), ui.input(|i| i.modifiers));
+        let over = response.contains_pointer();
+        ui.input(|i| self.finger.follow(&i.events, i.time, response.rect, over));
         self.plusses_near(pointer.or(response.interact_pointer_pos()), space);
         let hovered = pointer.filter(|_| self.drag.is_none());
         let hit = hovered.and_then(|p| self.hit(p));
@@ -1274,6 +1312,60 @@ fn inside(line: &[Pos2], p: Pos2) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A finger or a pen shows every + on the map; the mouse, once it is used there, those near it.
+    #[test]
+    fn a_finger_shows_every_plus() {
+        let mut plan = Plan::default();
+        for lon in [-87.0, -86.0, -85.0, -84.0] {
+            plan.add_waypoint(41.0, lon, true);
+        }
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(400.0, 100.0));
+        // 200 points for a degree: the last leg's middle is off the map.
+        let screen = |w: [f64; 2], _: f64| Some(Pos2::new(((lat_lon(w).1 + 87.0) * 200.0) as f32, 50.0));
+        let space = Space {
+            rect,
+            screen: &screen,
+            ground: &|_| None,
+            raised: None,
+        };
+        let mut layer = MissionLayer {
+            editing: true,
+            finger: Finger { on: false, at: 0.0 },
+            grips: waypoints(&plan, false, &|_, _| None),
+            ..Default::default()
+        };
+        let analysis = Analysis::new(
+            std::sync::Arc::new(crate::heights::FakeHeights),
+            &crate::mission::waker(&egui::Context::default()),
+        );
+        layer.leg_plusses(&plan, &analysis);
+        assert_eq!(layer.plusses.len(), 3);
+        let mut shown = |events: &[egui::Event], now: f64, at: Option<Pos2>| {
+            layer.finger.follow(events, now, rect, at.is_some());
+            layer.plusses_near(at, &space);
+            layer.near.len()
+        };
+        let middle = Pos2::new(100.0, 50.0);
+        let mouse = [egui::Event::PointerMoved(middle)];
+        let touch = |pos| {
+            [egui::Event::Touch {
+                device_id: egui::TouchDeviceId(1),
+                id: egui::TouchId(1),
+                phase: egui::TouchPhase::Start,
+                pos,
+                force: None,
+            }]
+        };
+        assert_eq!(shown(&mouse, 1.0, Some(middle)), 1);
+        assert_eq!(shown(&[], 2.0, None), 0);
+        assert_eq!(shown(&touch(Pos2::new(0.0, 500.0)), 3.0, None), 0, "beside the map");
+        assert_eq!(shown(&touch(Pos2::new(300.0, 90.0)), 4.0, None), 2, "all that are on the map");
+        assert_eq!(shown(&mouse, 4.1, Some(middle)), 2, "the finger's own echo");
+        assert_eq!(shown(&[], 9.0, None), 2, "they stay when it is lifted");
+        assert_eq!(shown(&mouse, 10.0, None), 2, "a mouse beside the map");
+        assert_eq!(shown(&mouse, 11.0, Some(middle)), 1);
+    }
 
     /// The + on a fence polygon's edges are red where the polygon is one to stay out of.
     #[test]

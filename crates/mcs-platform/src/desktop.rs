@@ -151,3 +151,15 @@ pub fn confirm(title: &str, question: String) -> bool {
 pub fn touch() -> bool {
     false
 }
+
+/// It can be used with a finger, beside a mouse or without one. Known on Windows only.
+pub fn touch_screen() -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_MAXIMUMTOUCHES};
+        // SAFETY: it only takes the number of a setting.
+        unsafe { GetSystemMetrics(SM_MAXIMUMTOUCHES) > 0 }
+    }
+    #[cfg(not(windows))]
+    false
+}
