@@ -80,6 +80,7 @@ use actions::{Actions, Commands};
 use bench::Bench;
 use camera::{Camera, lat_lon};
 use connection::Connection;
+use debug::frame_rate::{FrameRate, REST};
 use dock::{Dock, Pane, Panel, Screen};
 use guard::Part;
 use heights::HeightSource;
@@ -288,11 +289,7 @@ struct App {
     on_screen: on_screen::OnScreen,
     script: Option<script::Script>,
     started: std::time::Instant,
-    /// Mean time between frames, ms; 0 at rest.
-    frame_ms: f32,
-    /// Counted for the next mean.
-    frames: (u32, Duration),
-    last_frame: std::time::Instant,
+    frame_rate: FrameRate,
     draw_always: bool,
     /// The earlier app's settings, being read.
     old_app: Option<old_app::Pending>,
@@ -456,9 +453,7 @@ impl App {
             texts: o.texts,
             script: o.script,
             started: std::time::Instant::now(),
-            frame_ms: 0.0,
-            frames: (0, Duration::ZERO),
-            last_frame: std::time::Instant::now(),
+            frame_rate: FrameRate::new(std::time::Instant::now()),
             draw_always: false,
             old_app,
             window_title: String::new(),
@@ -608,22 +603,8 @@ impl App {
     }
 
     fn count_frame(&mut self, ctx: &egui::Context) {
-        const REST: Duration = Duration::from_millis(400);
-        let now = std::time::Instant::now();
-        let since = now - std::mem::replace(&mut self.last_frame, now);
-        if since >= REST {
-            self.frame_ms = 0.0;
-            self.frames = (0, Duration::ZERO);
-        } else {
-            self.frames.0 += 1;
-            self.frames.1 += since;
-            // A mean over half a second: steady enough to read.
-            if self.frames.1 > Duration::from_millis(500) || self.frame_ms == 0.0 {
-                self.frame_ms = self.frames.1.as_secs_f32() * 1000.0 / self.frames.0 as f32;
-                if self.frames.1 > Duration::from_millis(500) {
-                    self.frames = (0, Duration::ZERO);
-                }
-            }
+        self.frame_rate.frame(std::time::Instant::now());
+        if self.frame_rate.ms().is_some() {
             // One more when it comes to rest, to say so.
             ctx.request_repaint_after(REST);
         }
@@ -1131,17 +1112,14 @@ impl App {
     /// so at rest there is no rate to show, unless it is told to draw all the time.
     fn fps(&mut self, ui: &mut egui::Ui) {
         let t = theme::of(ui.ctx());
-        let text = if self.frame_ms > 0.0 {
-            format!("{:.0} FPS", 1000.0 / self.frame_ms)
-        } else {
-            "Idle".into()
-        };
+        let ms = self.frame_rate.ms();
+        let text = ms.map_or("Idle".into(), |ms| format!("{:.0} FPS", 1000.0 / ms));
         // One width, so nothing beside it moves.
         let (r, response) = ui.allocate_exact_size(egui::vec2(60.0, ui.available_height()), egui::Sense::click());
         let color = if self.draw_always || response.hovered() { t.accent } else { t.text };
         ui.painter()
             .text(r.left_center(), egui::Align2::LEFT_CENTER, text, theme::bold(t.font_size - 1.0), color);
-        let hint = format!("{:.2} ms per frame. Click: draw all the time, to measure.", self.frame_ms);
+        let hint = format!("{:.2} ms per frame. Click: draw all the time, to measure.", ms.unwrap_or_default());
         if response.on_hover_text(hint).clicked() {
             self.draw_always = !self.draw_always;
         }
@@ -1174,6 +1152,12 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
 }
 
 impl eframe::App for App {
+    /// `web.rs` keeps everything through this when the page is hidden: without it that panics.
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         if self.script.is_some() || self.screenshot.is_some() {
             // Behind other windows too: a hidden one isn't drawn, and the script would wait forever.

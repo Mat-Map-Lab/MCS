@@ -2,7 +2,7 @@
 //! constants, so both frontends move alike.
 
 use std::cell::Cell;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mcs_vehicle::playback::PlaybackStatus;
 
@@ -12,6 +12,9 @@ use mcs_platform::settings::Key;
 pub const SMOOTHING: Key<bool> = Key::new("motion.smoothing", || true);
 pub use crate::playback::PLAYBACK_SMOOTHING;
 
+/// In a page what glides is drawn 60 to 75 times a second, however fast the screen is: each time is a
+/// whole frame. A little less than a 75 Hz screen's frame, so that slower screens miss none.
+const PAGE_FRAME: Duration = Duration::from_millis(13);
 const BLEND_S: f64 = 0.3;
 /// Carry on no further than this past a message (a stalled link stops the vehicle).
 const MAX_AHEAD_S: f64 = 1.0;
@@ -63,11 +66,14 @@ thread_local! {
     static CLOCK: Cell<Clock> = const {
         Cell::new(Clock { from: None, rate: 1.0, playback: false })
     };
+    /// When the frame being drawn began.
+    static FRAME: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 /// Take up the log playing, in every frame: vehicles are carried on at its speed, and stay where
 /// they are while it is paused.
 pub fn follow(playing: Option<&PlaybackStatus>, now: Instant) {
+    FRAME.set(Some(now));
     let rate = playing.map_or(1.0, |p| if p.playing { p.speed.max(0.0) } else { 0.0 });
     let c = CLOCK.get();
     let from = if c.rate == rate { c.from } else { Some((now, c.read(now))) };
@@ -75,6 +81,16 @@ pub fn follow(playing: Option<&PlaybackStatus>, now: Instant) {
         from,
         rate,
         playback: playing.is_some(),
+    });
+}
+
+/// Draw again for something that glides.
+pub fn draw_on(ctx: &egui::Context) {
+    ctx.request_repaint_after(if mcs_platform::DESKTOP {
+        Duration::ZERO
+    } else {
+        // From the frame's start: a slow frame is followed by the next at once.
+        PAGE_FRAME.saturating_sub(FRAME.get().map_or(Duration::ZERO, |at| at.elapsed()))
     });
 }
 

@@ -1,5 +1,6 @@
 //! The debugging panels: what is on the link, and what MCS logged.
 
+pub mod frame_rate;
 mod inspector;
 mod log_panel;
 pub mod report;

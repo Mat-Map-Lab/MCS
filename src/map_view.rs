@@ -1247,7 +1247,7 @@ impl MapView {
             adsb::tip(&painter, rect, a);
         }
         if moving {
-            ui.ctx().request_repaint();
+            crate::motion::draw_on(ui.ctx());
         }
     }
 
@@ -1437,7 +1437,9 @@ impl MapView {
         let tracked = |id: u8| drawn(id) && layers::TRAIL.shown(&hidden);
         for (id, v) in w.vehicles.iter().filter(|(id, _)| drawn(**id)) {
             let Some(pose) = v.motion.shown(now) else { continue };
-            more |= v.motion.moving(now);
+            if v.motion.moving(now) {
+                crate::motion::draw_on(ui.ctx());
+            }
             if seat == Seat::Cockpit && Some(*id) == selected {
                 continue;
             }
