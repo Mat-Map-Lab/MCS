@@ -1255,7 +1255,7 @@ impl MapView {
         w.vehicles.get(&self.following(w)?)?.motion.shown(now)
     }
 
-    /// Drag: move over the ground, as in 2D. Right-drag or Shift-drag: turn. Wheel: nearer to what is
+    /// Drag: move over the ground, as in 2D. Right-drag: turn. Wheel: nearer to what is
     /// under the mouse, or further; with the vehicle, to it.
     fn ui_3d(&mut self, w: &mut MapWorld, ui: &egui::Ui, response: &egui::Response, ppp: f64, plan: &mut Plan, cx: &MapCx<'_>) {
         self.renew_look(w, ui.ctx());
@@ -1323,8 +1323,7 @@ impl MapView {
         let selected = w.selected;
         let drawn = self.drawn(w);
         let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
-        let shift = ui.input(|i| i.modifiers.shift);
-        let turning = response.dragged_by(PointerButton::Secondary) || (shift && response.dragged_by(PointerButton::Primary));
+        let turning = response.dragged_by(PointerButton::Secondary);
         if orbits && response.dragged() && !editing {
             map_ui::edge_wrap::on(response);
             let d = response.drag_delta();
@@ -1383,9 +1382,7 @@ impl MapView {
             let lifted = frame.eye[2] > t.orbit.eye()[2] + 0.01;
             // While the ground there isn't known yet it waits.
             if middle.is_none_or(|((at, _), _)| heights.ground(at).is_some()) {
-                let middle = middle.filter(|(_, s)| !lifted && *s <= MAX_DIST);
-                self.mover.land(&mut t.orbit, middle.map(|((at, alt), s)| (at, alt, s)));
-                more = true;
+                more |= self.mover.land(&mut t.orbit, middle.map(|((at, alt), s)| (at, alt, s)), lifted);
             }
         }
 

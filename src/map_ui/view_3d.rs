@@ -4,7 +4,7 @@
 
 use super::icons::{self, Icon};
 use crate::settings::Key;
-use crate::terrain::{MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit};
+use crate::terrain::{MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, meters_per_world};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Seat {
@@ -52,7 +52,7 @@ impl Seat {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Orbit => {
-                "Orbit: Drag: move · Right-drag or Shift-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+                "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
             }
             Self::Chase => "Chase: behind and above the vehicle",
             Self::Cockpit => "Cockpit: from the vehicle, looking ahead",
@@ -156,7 +156,9 @@ impl Mover {
     /// Zoomed so that this point (world coordinates, m AMSL) stays where it is on the screen.
     pub fn zoom_about(&mut self, o: &Orbit, levels: f64, at: ([f64; 2], f64)) {
         self.zoom(o, levels);
-        self.about = self.glide.is_none().then_some(at);
+        // On the way to another point it stops here: both would move the point it turns around.
+        self.glide = None;
+        self.about = Some(at);
     }
 
     /// Whether a zoom about another point is over, and `land` is due.
@@ -165,13 +167,21 @@ impl Mover {
     }
 
     /// Turn around the ground seen in the middle from now on, `dist` from the eye: the picture stays
-    /// the same. None: around the ground where it is.
-    pub fn land(&mut self, o: &mut Orbit, middle: Option<([f64; 2], f64, f64)>) {
-        (self.level, self.zoomed) = (None, false);
-        if let Some((at, alt, dist)) = middle {
+    /// the same. `lifted`: the eye isn't where the orbit has it, so around the ground where it is.
+    /// False: no ground near enough there; it stays at its height, and `land` stays due.
+    pub fn land(&mut self, o: &mut Orbit, middle: Option<([f64; 2], f64, f64)>, lifted: bool) -> bool {
+        if !lifted {
+            let Some((at, alt, dist)) = middle.filter(|m| m.2 <= MAX_DIST) else {
+                return false;
+            };
+            let was = meters_per_world(o.pivot);
             o.pivot = [at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)];
-            (o.alt, o.dist) = (alt, dist);
+            // The ground is drawn in the meters of the point turned around: at another latitude
+            // larger or smaller, and so is the distance.
+            (o.alt, o.dist) = (alt, dist * meters_per_world(o.pivot) / was);
         }
+        (self.level, self.zoomed) = (None, false);
+        true
     }
 
     /// The ground follows a drag of so many physical px. `followed`: off the vehicle.
@@ -253,11 +263,13 @@ impl Mover {
         if let Some((at, alt)) = self.about {
             // Everything nearer to that point by as much: from the eye it stays the same way.
             let left = o.dist / dist;
-            let dx = o.pivot[0] - at[0];
-            o.pivot = [
-                (at[0] + (dx - dx.round()) * left).rem_euclid(1.0),
-                (at[1] + (o.pivot[1] - at[1]) * left).clamp(0.0, 1.0),
-            ];
+            let (from, was) = (o.pivot, meters_per_world(o.pivot));
+            let dx = from[0] - at[0];
+            // By as much in meters, which are the new point's: found in a few rounds.
+            for _ in 0..6 {
+                let k = left * was / meters_per_world(o.pivot).max(1.0);
+                o.pivot = [(at[0] + (dx - dx.round()) * k).rem_euclid(1.0), (at[1] + (from[1] - at[1]) * k).clamp(0.0, 1.0)];
+            }
             self.level = Some(alt + (self.level.unwrap_or(o.alt) - alt) * left);
             self.zoomed = true;
             if self.goal.is_none() {
@@ -287,7 +299,7 @@ impl Mover {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::terrain::meters_per_world;
+    use crate::camera::world;
 
     const DT: f64 = 1.0 / 60.0;
 
@@ -359,24 +371,76 @@ mod tests {
         assert_eq!(o.pivot, [0.51, 0.5]);
     }
 
+    /// From the eye to a point (world coordinates, m AMSL), a unit long.
+    fn seen(o: &Orbit, at: ([f64; 2], f64)) -> [f64; 3] {
+        let (eye, k) = (o.eye(), meters_per_world(o.pivot));
+        let d = [(at.0[0] - o.pivot[0]) * k - eye[0], (o.pivot[1] - at.0[1]) * k - eye[1], at.1 - o.alt - eye[2]];
+        let long = d.iter().map(|v| v * v).sum::<f64>().sqrt();
+        d.map(|v| v / long)
+    }
+
+    fn same(a: [f64; 3], b: [f64; 3]) -> bool {
+        a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6)
+    }
+
+    #[test]
+    fn far_north_the_picture_stays_too() {
+        let (mut m, mut o) = (Mover::default(), orbit());
+        (o.pivot, o.bearing, o.dist) = (world(70.0, 10.0), 0.0, 60_000.0);
+        let at = (world(70.4, 10.3), 0.0);
+        let before = seen(&o, at);
+        m.zoom_about(&o, 1.0, at);
+        let alt = settle(&mut m, &mut o, None);
+        o.alt = alt.unwrap_or(0.0);
+        assert!(same(before, seen(&o, at)), "zoomed: {before:?} {:?}", seen(&o, at));
+        // Around flat ground ahead, where the middle of the view meets it.
+        (o.pivot, o.alt, o.dist) = (world(70.0, 10.0), 10_000.0, 20_000.0);
+        let away = 20_000.0 + 10_000.0 / o.tilt.to_radians().sin();
+        let ahead = 10_000.0 / o.tilt.to_radians().tan() / meters_per_world(o.pivot);
+        let ground = [o.pivot[0], o.pivot[1] - ahead];
+        let before = seen(&o, at);
+        assert!(m.land(&mut o, Some((ground, 0.0, away)), false));
+        assert!(same(before, seen(&o, at)), "landed: {before:?} {:?}", seen(&o, at));
+    }
+
+    #[test]
+    fn with_the_ground_too_far_away_it_stays_at_its_height() {
+        let (mut m, mut o) = (Mover::default(), orbit());
+        o.dist = 40_000.0;
+        m.zoom_about(&o, -1.0, ([0.5, 0.5], -1000.0));
+        let level = settle(&mut m, &mut o, None);
+        assert!(level.is_some());
+        assert!(!m.land(&mut o, Some(([0.5, 0.49], 0.0, MAX_DIST + 1.0)), false) && !m.land(&mut o, None, false));
+        assert_eq!(m.step(&mut o, None, DT).0, level);
+        assert!(m.landing(), "still due");
+        assert!(m.land(&mut o, None, true) && !m.landing());
+    }
+
+    #[test]
+    fn zoomed_on_the_way_to_a_point_it_stops_there() {
+        let (mut m, mut o) = (Mover::default(), orbit());
+        m.go(&mut o, [0.6, 0.4], None, true);
+        for _ in 0..10 {
+            m.step(&mut o, None, DT);
+        }
+        let at = ([o.pivot[0] + 1e-5, o.pivot[1]], 0.0);
+        let before = seen(&o, at);
+        m.zoom_about(&o, 1.0, at);
+        settle(&mut m, &mut o, None);
+        assert!(same(before, seen(&o, at)));
+    }
+
     #[test]
     fn zoomed_about_a_point_it_stays_where_it_is_seen() {
         let (mut m, mut o) = (Mover::default(), orbit());
         let at = ([0.50001, 0.49998], 120.0);
-        // From the eye to the point, a unit long.
-        let seen = |o: &Orbit| {
-            let (eye, k) = (o.eye(), meters_per_world([0.5, 0.5]));
-            let d = [(at.0[0] - o.pivot[0]) * k - eye[0], (o.pivot[1] - at.0[1]) * k - eye[1], at.1 - o.alt - eye[2]];
-            let long = d.iter().map(|v| v * v).sum::<f64>().sqrt();
-            d.map(|v| v / long)
-        };
-        let before = seen(&o);
+        let before = seen(&o, at);
         let run = |m: &mut Mover, o: &mut Orbit, levels: f64| {
             m.zoom_about(o, levels, at);
             for _ in 0..200 {
                 let (alt, _) = m.step(o, None, DT);
                 o.alt = alt.unwrap();
-                let now = seen(o);
+                let now = seen(o, at);
                 assert!(before.iter().zip(now).all(|(a, b)| (a - b).abs() < 1e-6), "{before:?} {now:?}");
             }
         };
@@ -387,7 +451,7 @@ mod tests {
             (o.pivot[0] - 0.5).abs() < 1e-9 && (o.pivot[1] - 0.5).abs() < 1e-9 && o.alt.abs() < 1e-3,
             "and back"
         );
-        m.land(&mut o, Some(([0.5, 0.5], 10.0, 20.0)));
+        assert!(m.land(&mut o, Some(([0.5, 0.5], 10.0, 20.0)), false));
         assert!(!m.landing() && !m.off_ground());
         // Nearer than the limit, zooming in doesn't throw it back out.
         m.zoom(&o, 1.0);

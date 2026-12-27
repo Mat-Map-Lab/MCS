@@ -74,6 +74,8 @@ pub struct Dash {
     pub from: f64,
     pub to: f64,
     pub period: f64,
+    /// Left off at each end for the line's round ends.
+    pub cap: f64,
 }
 
 /// More dashes than this in one line: drawn whole instead.
@@ -179,14 +181,15 @@ pub fn dashed_circle(pen: &mut Pen, center: At, radius: f64, px: f64, d: Dash, m
     let n = (n as usize).clamp(4, most.max(8));
     // The pattern stretched to go round a whole number of times.
     let angle = |along: f64| around / n as f64 * along / d.period;
-    let arc = angle(d.to - d.from);
+    // Not so the round ends, as wide as ever: a line and its outline keep the same middle.
+    let arc = (angle(d.to - d.from + 2.0 * d.cap) - 2.0 * d.cap / radius).max(0.1 * px / radius);
     // Pieces short enough to look round: within a quarter of a point of the circle.
     let step = 2.0 * (1.0 - (0.25 * px / radius).min(1.0)).acos();
     let pieces = (arc / step).ceil().clamp(1.0, 24.0) as usize;
     let turn = |a: f64| a.sin_cos();
     let ((ds, dc), (gs, gc)) = (turn(arc / pieces as f64), turn(around / n as f64 - arc));
     // Turned by adding angles, not by a sine for each point.
-    let (mut s, mut c) = turn(angle(d.from));
+    let (mut s, mut c) = turn(angle(f64::midpoint(d.from, d.to)) - arc / 2.0);
     for _ in 0..n {
         pen.lift();
         for k in 0..=pieces {
@@ -380,6 +383,7 @@ mod tests {
                 from: 0.0,
                 to: 0.03,
                 period: 0.04,
+                cap: 0.0,
             },
         );
         let pieces: Vec<_> = d.split(|p| !finite(p)).filter(|p| !p.is_empty()).collect();
@@ -393,6 +397,7 @@ mod tests {
                 from: 0.0,
                 to: 1e-9,
                 period: 2e-9,
+                cap: 0.0,
             },
         );
         assert_eq!(all.len(), pen.points.len());
@@ -415,6 +420,7 @@ mod tests {
             from: 1e-5,
             to: 5.8e-5,
             period: 8e-5,
+            cap: 1e-5,
         };
         let mut pen = Pen::default();
         dashed_circle(&mut pen, ([0.5, 0.5], 7.0), 1e-3, 1e-5, d, 1000);
@@ -424,6 +430,31 @@ mod tests {
         for r in [0.0, f64::NAN, f64::INFINITY] {
             dashed_circle(&mut pen, ([0.5, 0.5], 7.0), r, 1e-5, d, 1000);
         }
+    }
+
+    #[test]
+    fn stretched_dashes_stay_on_their_outline() {
+        let px = 1e-5;
+        let first = |cap: f64| {
+            let d = Dash {
+                from: cap,
+                to: 10.0 * px - cap,
+                period: 15.0 * px,
+                cap,
+            };
+            let mut pen = Pen::default();
+            // Room for far fewer dashes than would go round.
+            dashed_circle(&mut pen, ([0.5, 0.5], 0.0), 5000.0 * px, px, d, 100);
+            let dash: Vec<At> = pen.points.iter().take_while(|p| finite(p)).copied().collect();
+            let along = |p: &At| (p.0[0] - 0.5).atan2(0.5 - p.0[1]) * 5000.0;
+            (along(&dash[0]), along(&dash[dash.len() - 1]))
+        };
+        // The round ends of both reach as far.
+        let (line, outline) = (first(1.25 * px), first(2.0 * px));
+        assert!(
+            (outline.0 - line.0 - 0.75).abs() < 1e-3 && (line.1 - outline.1 - 0.75).abs() < 1e-3,
+            "{line:?} {outline:?}"
+        );
     }
 
     #[test]

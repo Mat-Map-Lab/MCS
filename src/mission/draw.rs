@@ -333,6 +333,7 @@ fn dash(px: f64, unit: f32, [on, off, period]: [f32; 3], width: f32) -> Dash {
         from: f64::from(from) * px,
         to: f64::from((off * unit - round).max(from + 0.1)) * px,
         period: f64::from(period * unit) * px,
+        cap: f64::from(round) * px,
     }
 }
 
