@@ -1,7 +1,8 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 112 open, 14 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 105 open, 14 fixed since, 18 decided.
+Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
 
@@ -9,12 +10,9 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| SHELL-2 | missing | A saved list keeps its order, but nothing moves SIMULATE from its old default place just before REVIEW to after it. React did this at each load, so it only bites lists saved by a version older than #224 that the last React version never loaded, and older profiles. | `src/screens.rs:48`; `src/profile/mod.rs:748` |
-| SHELL-3 | partial | LAYOUT is read as SETTINGS without a warning, but the first of the two entries wins: with SYSTEM hidden and listed before a shown LAYOUT, SETTINGS stays hidden (it can be brought back from the + menu). React showed it. Old lists and profiles only. | `src/profile/mod.rs:171`; `src/screens.rs:51` |
 | SHELL-9 | different | In a narrow window RESET SCREENS moves into the ▾ menu. React kept it visible beside + and ▾. Scrolling, ‹ ›, wheel, ▾ and + are there. | `src/top_bar.rs:85`; `src/top_bar.rs:90` |
 | SHELL-13 | partial | No "+" after MCS's commit for a build with uncommitted changes (searched dirty, MCS_COMMIT); a plain cargo build shows no commit at all. New: a release that isn't official is named after the version ("-beta"). | `src/top_bar.rs:473`; `src/top_bar.rs:488` |
 | SHELL-21 | partial | Panels and the start flag are right, but not "always opening in 2D": the first time SIMULATE's map is seen it copies FLIGHT's saved 3D view, so it opens in 3D if FLIGHT was left in 3D. React set 2D for it. The right column's widths are shares of the window, not a fixed 360 px / 220 px. | `src/dock.rs:102`; `src/map_view.rs:253,262,400` |
-| SHELL-25 | partial | A saved "sim" map becomes a Flight Map, but the start flag isn't switched on for it: only SIMULATE has it on by default, so on another screen it is off. The flag is now kept per screen, not per map tab; a saved "+simstart" isn't read either. | `src/profile/parts.rs:389`; `crates/ui/mcs-services/src/sim/options.rs:61,94` |
 | SHELL-27 | partial | Only one Log Map per screen. In React it was a mode of the Map panel, which could be open several times. All the others named can have several copies. | `crates/ui/mcs-pages/src/registry.rs:57`; `crates/ui/mcs-pages/src/registry.rs:227` |
 | SHELL-31 | partial | No "Map type" in a map tab's menu: a Flight Map can't be turned into a Mission Map or Log Map; the user closes it and adds the other. Background on the HUD tab is there. | `src/tiling.rs:389`; `src/tiling.rs:392` |
 | SHELL-35 | different | A panel that leaves gives its room to all the tiles in its row or column in proportion (egui_tiles' shares), not just to its neighbor. React added code of its own to keep the other sizes (#5). | `src/tiling.rs:698`; `src/tiling.rs:100` |
@@ -37,7 +35,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| LINK-9 | different | MCS_AUTOCONNECT is not read any more (only a comment names it). `--connect tlog:<path>` does the same | `src/main.rs:72`; `src/lib.rs:1075-1083` |
 | LINK-16 | partial | Always shown at a fixed width, named 1-QUADROTOR, starts on the first vehicle. But it lists vehicles only: React listed every component on the link but ground stations (1-ADSB, a radio, a gimbal). The snapshot still has them, nothing shows them | `src/top_bar.rs:377-394`; `src/lib.rs:498-501` |
 | LINK-17 | partial | Clicking a vehicle on the map picks it, and commands go to its autopilot. A component cannot be picked at all, so VEHICLE cannot read or write the parameters of an ADS-B receiver, radio or gimbal; Params::pick exists but no code calls it | `src/top_bar.rs:385-391`; `src/map_view.rs:1037-1045` |
 | LINK-20 | partial | Vehicle, home and track: done. A saved map view near 0,0 is not dropped in Rust, as React did (isRealPlace) | `crates/mcs-vehicle/src/vehicle.rs:988-995`; `crates/mcs-vehicle/src/vehicle.rs:758` |
@@ -46,7 +43,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| HUD-34 | partial | HUD items with the old id load. A saved Data Graph line `ch3percent` is not renamed in Rust (React did it with currentSourceId), so it stays as an unknown line without data | `crates/ui/mcs-hud/src/items.rs:76`; `crates/ui/mcs-hud/src/items.rs:95-98` |
 | HUD-44 | different | Colors and picture are there. Rust shrinks a picture to at most 2048 px / 3 MB so that it can be kept; React warned that it was too large to keep. A failed settings write is only logged | `crates/ui/mcs-hud/src/editor/fields.rs:411-490`; `crates/ui/mcs-hud/src/style.rs:143-175` |
 
 ## Maps 2D
@@ -74,7 +70,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | M3D-2 | partial | Clear track tool only while a Flight Map shows the flight; React's 3D view had it while editing too | `src/map_ui/controls.rs:136`; `src/map_ui/controls.rs:279` |
 | M3D-4 | partial | On a Mission Map in 3D, Track, Heading, Target bearing and Fly To Here are not offered or drawn (flight only); React's 3D view offered them there | `src/mission/layers.rs:131`; `src/map_view.rs:1363` |
 | M3D-8 | different | Rust draws every connected vehicle in a Flight Map's 3D view; React only the selected. ADS-B and plugin drawings are still 2D only, one switch for both groups | `src/map_view.rs:565`; `src/map_view.rs:1457` |
-| M3D-9 | partial | One radius (map3d.terrainRadius) for the 3D map and Synthetic Vision, React had one each (synthVision.terrainRadius is not read); no "No terrain for X% of ..." note | `src/map_view.rs:1317`; `src/settings_ui/map_data.rs:206` |
+| M3D-9 | partial | One radius (map3d.terrainRadius) for the 3D map and Synthetic Vision, React had one each; no "No terrain for X% of ..." note | `src/map_view.rs:1317`; `src/settings_ui/map_data.rs:206` |
 | M3D-10 | partial | No status box in 3D: no "no terrain" note, nor React's "Terrain downloading..." and "Waiting for the vehicle's position" | `crates/mcs-map/src/terrain_heatmap.rs:250`; `crates/ui/mcs-render/src/terrain.rs:478` |
 | M3D-13 | different | Imagery stops at level 17 for every source (MAX_CHUNK_Z); React went to each source's own deepest (19, 16, 21), so close views are coarser | `crates/ui/mcs-render/src/terrain.rs:26` |
 | M3D-16 | different | Tilt 3-90 deg, 30 m to 80 km, 5 m above the ground (React 5-88, 40 m to 60 km, 25 m); keys work with the pointer over the map, not on focus; the rest is there | `crates/ui/mcs-render/src/terrain.rs:31`; `crates/ui/mcs-render/src/terrain.rs:37` |
@@ -119,7 +115,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | Id | | Gap | Where |
 |---|---|---|---|
 | SURV-8 | partial | Past 150 waypoints nothing moves until the drag is let go: Rust only remembers the last point and draws no draft. React drew the outline and path as it moved (react/src/mission/surveyStore.ts:245-274, react/src/panels/plan/PlanMode.tsx:407-415). The comment at LIVE_POINTS says a draft is drawn | `src/map_edit.rs:746`; `crates/mcs-planner/src/survey_rows.rs:509` |
-| SURV-21 | partial | Kept in the plan and old files get the defaults. Missing: surveys that MCS kept in its settings before there were .mission files (plan.surveys.v1), which React moved into the plan, skipping invalid ones (react/src/mission/planAutosave.ts:51,79). Searched "surveys.v1" in src and crates: nothing. The skipping only ever was for those: one bad survey in a .mission file fails the whole file in both apps | `crates/mcs-mission/src/missionfile.rs:492`; `crates/mcs-planner/src/kept.rs:264` |
 
 ## Terrain and path checks
 
@@ -135,7 +130,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | Id | | Gap | Where |
 |---|---|---|---|
 | FENCE-5 | partial | The ⊕ is green on exclusion polygons too, and there is no filled hover. React: red on exclusion ones, filled when pointed at (react/src/panels/map/fenceOverlay.ts:206, react/src/styles.css:2356-2367) | `src/map_edit.rs:860` |
-| FENCE-13 | missing | Not in Rust: searched "antennaLos.v1" and "antennaLos" in src and crates (only the layer switch map3d.antennaLos). React moved the old setting into the plan once (react/src/mission/gcs.ts, react/src/mission/planAutosave.ts:89). Matters only to who comes from an MCS older than #221 without having run a later React one; the old data stays where it was | `src/old_app/mod.rs:38` |
 
 ## Vehicle setup
 
@@ -179,7 +173,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| SET-7 | partial | Missing: Synthetic Vision's own radius. There is one row, 3D Flight Map, and both views use it; a saved synthVision.terrainRadius is kept in profiles but nothing reads it. The slider also has no 1 km steps (it rounds to 100 m). React: src/system/TerrainRadiusSetting.tsx:14-33 | `src/settings_ui/map_data.rs:206`; `src/data_dir.rs:57` |
+| SET-7 | partial | Missing: Synthetic Vision's own radius. There is one row, 3D Flight Map, and both views use it. The slider also has no 1 km steps (it rounds to 100 m). React: src/system/TerrainRadiusSetting.tsx:14-33 | `src/settings_ui/map_data.rs:206`; `src/data_dir.rs:57` |
 | SET-14 | partial | Only the Actions tab's tiles and the user's own buttons look at their vehicle. Fly To Here, mission Write, joystick on, and the VEHICLE pages' buttons look at every vehicle on the link, so with "Allow while armed" unticked another armed vehicle greys them out. Stricter, not looser. React gave each its vehicle (e.g. src/panels/map/FlyTo.tsx:72, src/panels/plan/MissionButtons.tsx:210, src/vehicle/MotorTest.tsx:336) | `crates/ui/mcs-ui/src/confirm.rs:177`; `crates/ui/mcs-ui/src/confirm_styles.rs:581` |
 
 ## Network and offline
