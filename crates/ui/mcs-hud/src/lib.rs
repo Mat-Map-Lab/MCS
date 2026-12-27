@@ -137,7 +137,7 @@ impl Hud {
     pub fn ui(&self, ui: &mut egui::Ui, at: &Place, v: Option<&VehicleState>, message: Option<&Message>) -> Option<Panel> {
         let (rect, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
         self.at(ui, at, rect);
-        self.show(ui, rect, v, message, Behind::Horizon)
+        self.show(ui, rect, &at.copy, v, message, Behind::Horizon)
     }
 
     /// The panel's place: the editor's preview is as large as the first one on FLIGHT.
@@ -149,24 +149,32 @@ impl Hud {
 
     /// Over a picture (`there`: while there is one), which doesn't turn with it.
     #[cfg(not(target_arch = "wasm32"))]
-    fn over_picture(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, there: bool) -> Option<Panel> {
-        self.show(ui, rect, v, message, if there { Behind::Picture } else { Behind::Horizon })
+    fn over_picture(&self, ui: &egui::Ui, rect: Rect, copy: &str, v: Option<&VehicleState>, message: Option<&Message>, there: bool) -> Option<Panel> {
+        self.show(ui, rect, copy, v, message, if there { Behind::Picture } else { Behind::Horizon })
     }
 
     /// Over the 3D view out of the vehicle, turned as that is. Without `v` it has its attitude only.
     pub fn over(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: [f64; 3]) -> Option<Panel> {
-        self.show(ui, rect, v, message, Behind::View(angles))
+        self.show(ui, rect, "", v, message, Behind::View(angles))
     }
 
     /// Over Synthetic Vision, turned as that is; without `angles` there is none.
-    pub fn over_scene(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, angles: Option<[f64; 3]>) -> Option<Panel> {
-        self.show(ui, rect, v, message, angles.map_or(Behind::NoScene, Behind::View))
+    pub fn over_scene(
+        &self,
+        ui: &egui::Ui,
+        rect: Rect,
+        copy: &str,
+        v: Option<&VehicleState>,
+        message: Option<&Message>,
+        angles: Option<[f64; 3]>,
+    ) -> Option<Panel> {
+        self.show(ui, rect, copy, v, message, angles.map_or(Behind::NoScene, Behind::View))
     }
 
-    fn show(&self, ui: &egui::Ui, rect: Rect, v: Option<&VehicleState>, message: Option<&Message>, behind: Behind) -> Option<Panel> {
+    fn show(&self, ui: &egui::Ui, rect: Rect, copy: &str, v: Option<&VehicleState>, message: Option<&Message>, behind: Behind) -> Option<Panel> {
         self.want();
         let ctx = ui.ctx();
-        let look = Look::saved();
+        let look = Look::of(copy);
         let (scene, moving) = self.scene(ctx, v, message, behind, &look);
         let u = layout::unit(rect.size());
         let drawn = draw::draw(&ui.painter_at(rect), rect, u, &look, &scene);

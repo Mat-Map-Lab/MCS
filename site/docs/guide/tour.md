@@ -63,7 +63,7 @@ Read [FLIGHT screen](/guide/flight), [Actions and modes](/guide/actions), [Maps 
 
 ## MISSION
 
-Plan on the map and in the table below it, check the height above the ground in the graph, then press **Write** to send the plan to the vehicle. You can plan with no vehicle connected.
+Plan on the map and in the table below it, check the height above the ground in the graph, then press **Write** to send the mission to the vehicle. You can plan with no vehicle connected.
 
 ![The MISSION screen: four waypoints on the map, their table, and a graph of height above terrain](./images/overview/mission.webp)
 

@@ -174,7 +174,7 @@ fn it_goes_when_turned_off_or_no_longer_a_loiter() {
     let mut p = entered();
     p.enter(&[2], false);
     assert_eq!(p.commands(), [16, 18, 16]);
-    p.undo(M);
+    p.undo();
     assert_eq!(p.commands(), [16, 16, 18, 16]);
     p.set_command(M, p.uid(2), 16, None);
     assert_eq!((p.commands(), p.entries()), (vec![16, 16, 16], 0));
@@ -216,13 +216,13 @@ fn it_follows_the_vehicle_connected() {
     p.enter(&[1], true);
     let off = |p: &Plan| p.en(1)[0].hypot(p.en(1)[1]);
     near(off(&p), 60., 0.5);
-    p.mark_saved(M, p.revisions()[0]);
-    let steps = p.mission.undo.len();
+    p.saved(p.edits(), "a.mission".into());
+    let steps = p.steps().1;
     p.follow_vehicle(Some(PLANE), None);
-    assert!(!p.is_dirty());
+    assert!(!p.is_unsaved());
     p.follow_vehicle(Some(PLANE), Some(150.0));
     near(off(&p), 150., 0.5);
-    assert!(p.is_dirty() && p.mission.undo.len() == steps);
+    assert!(p.is_unsaved() && p.steps().1 == steps);
     // Another type: none; a lost link changes nothing.
     connect(&mut p, COPTER);
     assert_eq!(p.entries(), 0);
@@ -241,9 +241,9 @@ fn it_comes_and_goes_with_the_type_picked() {
     let is = |p: &Plan, family, rows| assert_eq!((p.family, FAMILY.get(), p.rows().len()), (family, family, rows));
     p.set_manual_family(COPTER);
     is(&p, COPTER, 2);
-    p.undo(M);
+    p.undo();
     is(&p, PLANE, 3);
-    p.redo(M);
+    p.redo();
     is(&p, COPTER, 2);
     p.set_manual_family(PLANE);
     is(&p, PLANE, 3);

@@ -123,10 +123,10 @@ fn a_mission_is_written_and_read_back() {
     let mut panel = MissionPanel::default();
     let mut run = |plan: &mut Plan, start: &dyn Fn(&mut MissionPanel, &Plan)| {
         start(&mut panel, plan);
-        assert!(panel.is_busy());
+        assert!(panel.is_moving());
         assert!(wait_for(Duration::from_secs(10), || {
             panel.poll(plan, &commands, None);
-            !panel.is_busy()
+            !panel.is_moving()
         }));
     };
     run(&mut plan, &|p, plan| p.write(plan, &commands, SYSID, MISSION, false, &ctx));

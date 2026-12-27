@@ -100,7 +100,6 @@ fn lookup<S: GroundSource + ?Sized + 'static>(at: (f64, f64), heights: &Arc<S>, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mcs_mission::MissionKind::Mission;
 
     const GROUND: f64 = 900.0;
     struct Flat;
@@ -125,8 +124,8 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(plan.home().unwrap().z, GROUND);
-        plan.undo(Mission);
-        assert!(plan.home().is_none() && !plan.doc(Mission).can_undo());
+        plan.undo();
+        assert!(plan.home().is_none() && !plan.can_undo());
     }
     /// An approach meets the ground at its aim point: it asks until it knows.
     #[test]

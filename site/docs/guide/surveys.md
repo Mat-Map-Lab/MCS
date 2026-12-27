@@ -7,7 +7,7 @@ description: Cover an area, a circle or a strip with a pattern of waypoints, for
 A survey fills an area with waypoints for you: draw the area, pick a pattern, and MCS works out the path.
 Use it for mapping, inspection and searches.
 
-![A survey rectangle over the lake filled with parallel lines, with the survey's settings open in the Survey tab](./images/surveys/overview.webp)
+![A survey rectangle over the lake filled with parallel lines, with the survey's settings open](./images/surveys/overview.webp)
 
 ## Make a survey
 
@@ -19,13 +19,13 @@ Use it for mapping, inspection and searches.
    | **Survey circle**  | Click the center. The radius starts at 250 m                          | The circle                                       |
    | **Survey line**    | Click two or more points, then press Enter. The width starts at 100 m | A strip along the line: a road, a river, a fence |
 
-2. The **Survey** tab opens with its settings. Choose a **Pattern** and set the **Spacing**.
+2. Its settings show in the **Elements** panel. Choose a **Pattern** and set the **Spacing**.
 3. Set the **Altitude**, and what it's measured from.
 4. For photos, set **Camera every** to the distance between them.
 5. Check the results under the settings.
-6. Open **Command** and press **⇧ Write**. The survey is part of the mission.
+6. On the **Command** tab, press **⇧ Write**. The survey is part of the mission.
 
-You can also survey a shape you already have. **New from a shape…** on the **Survey** tab copies a fence
+You can also survey a shape you already have. **+ Add** > **Survey from a shape…** in **Elements** copies a fence
 polygon, or a polygon or line from a [KML overlay](/guide/fence-rally#import-a-kml-file).
 
 ::: warning
@@ -197,7 +197,7 @@ side. It's made for ArduPlane.
 Good to know:
 
 - The legs follow bends in the line, one turn radius to either side. If a bend is too sharp for the turn
-  radius, the **Survey** tab says so: use a smaller radius or a gentler bend.
+  radius, the survey's settings say so: use a smaller radius or a gentler bend.
 - With **Entry tangent**, the first turn may be shorter than half a circle, as the plane joins it partway
   round. If it would join close to where it leaves, it skips that turn at first and goes straight onto the
   leg. Either way it finishes where it began: after the last lap it flies the part of the turn it skipped.
@@ -215,7 +215,7 @@ Make it like a [racetrack](#racetrack), with **Figure 8** as the **Pattern**. Th
 
 - **Turns** is the way round the first end. The second end turns the other way.
 - The legs go straight from one end to the other, so bends in the line aren't followed.
-- The line's ends must be more than twice the turn radius apart. If they aren't, the **Survey** tab says so.
+- The line's ends must be more than twice the turn radius apart. If they aren't, its settings say so.
 
 ::: details What MCS puts in the mission
 Each end is a **LOITER_TURNS** of about half a turn, with **Exit tangent** 1, so the plane leaves once it's
@@ -236,7 +236,7 @@ MCS can draw how a plane should fly the survey, with its turns and climbs:
 2. Press **3D** on the map.
 3. Open **Layers** and tick **Expected path**. It's the magenta line.
 
-Compare it with the plan. Look at the ends of the lines, the tightest circles, and the way in and out of the
+Compare it with the mission. Look at the ends of the lines, the tightest circles, and the way in and out of the
 survey. If a circle is tighter than the plane can turn, the map marks it.
 
 It's an estimate for still air: wind makes turns wider. See [3D view](/guide/view-3d).
@@ -245,16 +245,14 @@ It's an estimate for still air: wind makes turns wider. See [3D view](/guide/vie
 
 In the **Command** table, a survey is one row, however many waypoints it has.
 
-![A single row in the mission table marked SURVEY, named Harbor, with Edit and Decompose buttons](./images/surveys/survey-row.webp)
-
 - A new survey goes in after the selected row, or at the end. Move it with **↑** and **↓**.
-- **Edit** opens its settings again. The path is worked out anew whenever you change something.
+- Click the row to see its settings in **Elements**. The path is worked out anew whenever you change something.
 - Drag a corner on the map to change the area. **Add corners** adds more.
 - **Decompose** turns it into plain waypoints that you can edit one by one. It's no longer a survey after
-  that; **↶ Undo** brings it back.
+  that; undo brings it back.
 - **✕** deletes the survey.
 
 The vehicle gets plain waypoints. If you read them back unchanged, MCS keeps your survey. If the
-vehicle's mission is different, it replaces the plan, survey included; **↶ Undo** brings it back.
-Surveys stay editable in the plan on your computer and in `.mission` files, so save one before you close
-a plan you want to change later.
+vehicle's mission is different, it replaces yours, survey included; undo brings it back.
+Surveys stay editable in the mission on your computer and in `.mission` files, so save one before you close
+a mission you want to change later.

@@ -58,13 +58,13 @@ fn two_clicks_draw_one() {
     let mut p = Plan::default();
     p.runway_click((40.0, -87.0));
     p.runway_click((40.0, -87.0)); // on the threshold: still waiting for the far end
-    assert!(p.runways().is_empty() && p.runway_drawing.is_some());
+    assert!(p.runways().is_empty() && p.runway_drawing().is_some());
     p.runway_click((40.0, -86.987));
-    assert!(p.runway_drawing.is_none() && !p.is_dirty());
+    assert!(p.runway_drawing().is_none() && p.is_unsaved() && !p.doc(M).dirty);
     assert_eq!((p.runways()[0].id, p.runways()[0].name.as_str()), (1, "RWY 09/27"));
-    p.undo(M);
+    p.undo();
     assert!(p.runways().is_empty());
-    p.redo(M);
+    p.redo();
     assert_eq!(p.runways().len(), 1);
 }
 
@@ -78,7 +78,7 @@ fn its_name_follows_its_heading() {
     p.reverse_runway(id);
     p.set_runway_heading(id, 356.0, None); // 4° west declination: 360 magnetic
     assert_eq!(name(&p, 0), "RWY 18/36");
-    p.undo(M);
+    p.undo();
     assert_eq!(name(&p, 0), "RWY 09/27");
     let second = draw(&mut p);
     assert_eq!(name(&p, 1), "RWY 09/27 (2)");
@@ -135,7 +135,7 @@ fn waypoints_go_with_the_runway() {
     p.reverse_runway(id);
     assert_eq!(runway::ends(&p.runways()[0]), [(r.end_lat, r.end_lon), (r.lat, r.lon)]);
     near(far(&p, all[0]), was[0], 0.1);
-    p.undo(M);
+    p.undo();
     assert_eq!(p.runways()[0], r);
     near(far(&p, all[0]), was[0], 0.1);
 }
@@ -163,7 +163,7 @@ fn a_dragged_end_is_one_step_and_drifts_nothing() {
     }
     p.end_live();
     near(far(&p, a), was, 0.1);
-    p.undo(M);
+    p.undo();
     assert_eq!((it(&p, a), &p.runways()[0]), (before, &r));
 }
 
@@ -199,7 +199,7 @@ fn unlock_and_delete_free_them() {
     p.remove_runway(id);
     assert!(p.runways().is_empty());
     assert_eq!((it(&p, b).runway, it(&p, b).at()), (None, at));
-    p.undo(M);
+    p.undo();
     assert_eq!(it(&p, b).runway, Some(id));
 }
 
@@ -379,7 +379,7 @@ fn a_landing_goes_to_the_aim_point() {
     let was = it(&p, b);
     p.update(M, b, None, |it| it.command = 21);
     near(far(&p, b), l / 4.0, 0.05);
-    p.undo(M);
+    p.undo();
     assert_eq!(it(&p, b), was);
 }
 
@@ -404,9 +404,9 @@ fn from_the_ground() {
     let asked = p.ground_asked();
     p.ground_runway(asked[0], Some(90.0));
     near(high(&p, a, 90.0), 0.0, 0.02);
-    p.undo(M);
+    p.undo();
     assert_eq!(p.runways()[0].approach.ground, Some(150.0));
-    p.undo(M);
+    p.undo();
     assert_eq!((z(&p, a), p.runways()[0].approach.angle), (was, None));
     // Not known: asked for once, until the angle is set again.
     p.set_runway_angle(id, 0, Some(3.0), None);

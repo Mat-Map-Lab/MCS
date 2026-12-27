@@ -248,7 +248,7 @@ pub const CONFIRMABLE: [Confirmable; 40] = [
     },
     Confirmable {
         id: "missionClear",
-        label: "Clear the plan",
+        label: "Clear the mission",
         place: Place::Planning,
         hint: "",
         def: TWICE,

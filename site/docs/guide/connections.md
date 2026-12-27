@@ -137,7 +137,7 @@ network. Nothing is installed there.
 A browser needs the code once, until the endpoint is opened again. After five wrong codes in a row, MCS makes
 a new code and takes none for 30 seconds.
 
-The browser is one more ground station, with its own settings, screens and plan. It has:
+The browser is one more ground station, with its own settings, screens and mission. It has:
 
 - **FLIGHT**, and **MISSION** with **Read** and **Write**;
 - the pages of **VEHICLE** that are made of parameters, such as failsafes and tuning. Press **Refresh Params**

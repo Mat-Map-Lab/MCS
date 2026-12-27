@@ -45,7 +45,7 @@ use crate::mission::spline::continuous;
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows::{block_start, path_of};
 use crate::mission::terrain_legs::{LegEnd, Sample, flown_profile};
-use crate::plan::{ABSOLUTE, PathPoint, Plan, TERRAIN, Uid};
+use crate::plan::{ABSOLUTE, Element, PathPoint, Plan, TERRAIN, Uid};
 use crate::theme::{self, Theme};
 use crate::units::{self, Quantity, Units};
 
@@ -250,6 +250,8 @@ pub struct PlanLayer {
     survey_pins: Vec<Pin>,
     pins: Vec<Pin>,
     runway_pins: Vec<Pin>,
+    /// The lines a click finds an element by: the overlays', the runways'.
+    element_lines: [Vec<(Element, Vec<At>)>; 2],
     /// Where a held waypoint's distance to its runway is written: its number, m.
     distances: Vec<(At, usize, f64)>,
     /// The loiters too tight for the aircraft.
@@ -292,6 +294,7 @@ impl Default for PlanLayer {
             survey_pins: Vec::new(),
             pins: Vec::new(),
             runway_pins: Vec::new(),
+            element_lines: Default::default(),
             distances: Vec::new(),
             tight: Vec::new(),
             expected_of: None,
@@ -369,7 +372,7 @@ impl PlanLayer {
         let quiet = self.emphasis.map(|e| e == Emphasis::Quiet);
 
         let overlays = plan
-            .overlays
+            .overlays()
             .iter()
             .map(|o| (o.id, o.visible, &o.color, o.shapes.as_ptr() as usize, o.shapes.len()));
         let overlays = key(overlays.collect::<Vec<_>>());
@@ -382,7 +385,7 @@ impl PlanLayer {
 
         let anchor = plan.doc(MissionKind::Mission).anchor;
         let z = of(self.preview, zoomed);
-        let survey = key((all, mission, plan.survey, plan.draft_revision(), anchor, theme.survey, z, self.preview));
+        let survey = key((all, mission, plan.survey(), plan.draft_revision(), anchor, theme.survey, z, self.preview));
         self.part(P::Survey, survey, &now, Self::surveys);
 
         let g = (all, self.geometry);
@@ -412,7 +415,7 @@ impl PlanLayer {
         let in_units = [Quantity::Dist, Quantity::Speed].map(|q| units.format(q, 1000.0, 1));
         self.part(P::Expected, key((self.three_d, in_units)), &now, Self::expected);
 
-        let drawing = plan.runway_drawing.map(|p| (p.0.to_bits(), p.1.to_bits()));
+        let drawing = plan.runway_drawing().map(|p| (p.0.to_bits(), p.1.to_bits()));
         let z = of(!plan.runways().is_empty(), zoomed);
         self.part(P::Runways, key((all, mission, drawing, DIMS.get(), z)), &now, Self::runways);
 
@@ -953,14 +956,14 @@ impl PlanLayer {
             }
         }
         if self.show.gcs && !now.on_vehicle {
-            for p in now.plan.gcs.points.iter().filter(|p| p.lat.is_finite() && p.lon.is_finite()) {
+            for p in now.plan.gcs().points.iter().filter(|p| !p.hidden && p.lat.is_finite() && p.lon.is_finite()) {
                 let off = if p.enabled { "" } else { ", not checked" };
                 self.pins.push(Pin {
                     at: at((p.lat, p.lon), floor.at(p.lat, p.lon).map_or(0.0, |h| (h + p.height.max(0.0)) as f32)),
                     kind: PinKind::Station(css(&p.color), p.enabled),
                     selected: false,
                     text: p.name.clone(),
-                    title: format!("{}: a ground station (Antenna LOS){off}; drag to move it", p.name),
+                    title: format!("{}: a ground station (Antenna LOS{off}); drag to move it, right-click for the menu", p.name),
                 });
             }
         }
@@ -980,8 +983,8 @@ impl PlanLayer {
         let [mut others, mut chosen] = [Pen::default(), Pen::default()];
         let mut paths = Pen::default();
         let points = |p: &[[f64; 2]]| -> Vec<LatLon> { p.iter().map(|p| (p[0], p[1])).collect() };
-        for v in plan.surveys().iter().filter_map(|v| plan.shown_survey(v.id)) {
-            let selected = plan.survey == Some(v.id);
+        for v in plan.surveys().iter().filter_map(|v| plan.shown_survey(v.id)).filter(|v| !v.hidden) {
+            let selected = plan.survey() == Some(v.id);
             let pen = if selected { &mut chosen } else { &mut others };
             let area = match &v.circle {
                 Some(c) => Outline::Circle((c.lat, c.lon), c.radius),
@@ -1051,13 +1054,14 @@ impl PlanLayer {
     fn runways(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
         const APPROACH: f32 = 1.6;
         self.runway_pins.clear();
+        self.element_lines[1].clear();
         self.distances.clear();
         if !self.show.runways || now.on_vehicle {
             return Vec::new();
         }
         let line = |points: &[LatLon]| floor.drape(&great_circle_path(points));
         let [mut approach, mut dims, mut strip] = [Pen::default(), Pen::default(), Pen::default()];
-        for r in now.plan.runways() {
+        for r in now.plan.runways().iter().filter(|r| !r.hidden) {
             let (held, ends, labels) = (now.plan.held_on(r), runway::ends(r), runway::end_labels(r));
             for (end, (at_end, label)) in ends.into_iter().zip(labels).enumerate() {
                 let start = runway::approach_start(r, end, &held);
@@ -1074,14 +1078,16 @@ impl PlanLayer {
                     title: format!("{}, {what}: drag to move, right-click for the menu", r.name),
                 });
             }
-            strip.piece(line(&ends));
+            let on = line(&ends);
+            self.element_lines[1].push((Element::Runway(r.id), on.clone()));
+            strip.piece(on);
             if DIMS.get() {
                 let d = runway::dims(r, &held);
                 d.lines.iter().for_each(|l| dims.piece(line(l)));
                 self.distances.extend(d.labels.into_iter().map(|(p, n, m)| (at(p, floor.over(p)), n, m)));
             }
         }
-        if let Some(p) = now.plan.runway_drawing {
+        if let Some(p) = now.plan.runway_drawing() {
             self.runway_pins.push(Pin {
                 at: at(p, floor.over(p)),
                 kind: PinKind::RunwayStart,
@@ -1105,11 +1111,12 @@ impl PlanLayer {
     /// give, else on the ground.
     fn overlays(&mut self, now: &Now, floor: &Floor) -> Vec<Track> {
         self.dots.clear();
+        self.element_lines[0].clear();
         if !self.show.overlays || now.on_vehicle {
             return Vec::new();
         }
         let mut pens: BTreeMap<[u8; 4], Pen> = BTreeMap::new();
-        for o in now.plan.overlays.iter().filter(|o| o.visible) {
+        for o in now.plan.overlays().iter().filter(|o| o.visible) {
             let color = css(&o.color);
             let pen = pens.entry(color.to_array()).or_default();
             // A line at its altitudes; None where the ground isn't known yet.
@@ -1130,6 +1137,7 @@ impl PlanLayer {
                 });
                 lifted.collect()
             };
+            let mut lines = Vec::new();
             for s in &o.shapes {
                 match s {
                     Shape::Polygon {
@@ -1140,15 +1148,15 @@ impl PlanLayer {
                         altitude_mode,
                         ..
                     } => {
-                        pen.piece(place(outer, outer_alts, *altitude_mode, true));
+                        lines.push(place(outer, outer_alts, *altitude_mode, true));
                         for (i, h) in holes.iter().enumerate() {
                             let alts = hole_alts.get(i).map_or(&[][..], Vec::as_slice);
-                            pen.piece(place(h, alts, *altitude_mode, true));
+                            lines.push(place(h, alts, *altitude_mode, true));
                         }
                     }
                     Shape::Line {
                         points, alts, altitude_mode, ..
-                    } => pen.piece(place(points, alts, *altitude_mode, false)),
+                    } => lines.push(place(points, alts, *altitude_mode, false)),
                     Shape::Point {
                         lat,
                         lon,
@@ -1168,8 +1176,14 @@ impl PlanLayer {
                             color,
                             title: name.clone(),
                         });
+                        // A line of no length: found as its dot is.
+                        self.element_lines[0].push((Element::Overlay(o.id), vec![top, top]));
                     }
                 }
+            }
+            for line in lines {
+                pen.piece(line.iter().copied());
+                self.element_lines[0].push((Element::Overlay(o.id), line));
             }
         }
         let line = |([r, g, b, _], pen): ([u8; 4], Pen)| track(now.gpu, Color32::from_rgb(r, g, b).gamma_multiply(0.9), 2.0, &pen.points);
@@ -1203,18 +1217,21 @@ impl PlanLayer {
     pub fn leg_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project) -> Option<usize> {
         let mut best = (near, None);
         for (row, range) in &self.legs {
-            let mut before: Option<eframe::egui::Pos2> = None;
-            for p in self.path.get(range.clone()).into_iter().flatten() {
-                let now = finite(p).then(|| project(p.0, f64::from(p.1))).flatten();
-                if let (Some(a), Some(b)) = (before, now) {
-                    let ab = b - a;
-                    let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
-                    let far = (a + ab * t).distance(pos);
-                    if far < best.0 {
-                        best = (far, Some(*row));
-                    }
-                }
-                before = now;
+            let far = distance(self.path.get(range.clone()).unwrap_or_default(), pos, project);
+            if far < best.0 {
+                best = (far, Some(*row));
+            }
+        }
+        best.1
+    }
+
+    /// The element one of whose lines passes within `near` points of `pos`: the nearest.
+    pub fn element_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project) -> Option<Element> {
+        let mut best = (near, None);
+        for (e, line) in self.element_lines.iter().flatten() {
+            let far = distance(line, pos, project);
+            if far < best.0 {
+                best = (far, Some(*e));
             }
         }
         best.1
@@ -1223,6 +1240,22 @@ impl PlanLayer {
     fn hit(&self, pos: eframe::egui::Pos2) -> Option<Hit> {
         self.hits.borrow().iter().rev().find(|(r, _)| r.contains(pos)).map(|(_, h)| *h)
     }
+}
+
+/// From a point on the screen to a line, in points.
+fn distance(line: &[At], pos: eframe::egui::Pos2, project: paint::Project) -> f32 {
+    let mut least = f32::INFINITY;
+    let mut before: Option<eframe::egui::Pos2> = None;
+    for p in line {
+        let now = finite(p).then(|| project(p.0, f64::from(p.1))).flatten();
+        if let (Some(a), Some(b)) = (before, now) {
+            let ab = b - a;
+            let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+            least = least.min((a + ab * t).distance(pos));
+        }
+        before = now;
+    }
+    least
 }
 
 /// A leg whose altitude changes evenly from one end to the other.

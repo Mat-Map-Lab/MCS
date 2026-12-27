@@ -25,18 +25,19 @@ use super::constraints::LegAttr;
 use super::fallbacks::{field_fallback, loiter_time_radius_misleads, radius_ignored};
 use super::geo;
 use super::ground_check::{GroundCheckResult, GroundMark, Level};
-use super::survey_ui;
+use super::selection;
 use super::tangent::takes_tangent_entry;
 use super::terrain_legs::{GroundStatus, SLOPE_WINDOW_M, leg_is_sloped, steep_leg, steep_terrain_leg};
 use crate::coords::{self, Format};
-use crate::plan::{self, ABSOLUTE, Item, Mode, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_made, is_vertex, list_rows};
+use crate::plan::{self, ABSOLUTE, Element, Item, Plan, RELATIVE, TERRAIN, Uid, can_hold, has_altitude, has_position, is_made, is_vertex, list_rows};
 use crate::platform::{Edition, edition};
 use crate::settings::Key as Setting;
 use crate::theme;
 use crate::units::{self, Quantity, Units, parse_number, trimmed};
 
 const ROW: f32 = 26.0;
-const HEAD: f32 = 26.0;
+/// Room for a name on two lines: long ones don't make a column wider than its values need.
+const HEAD: f32 = 36.0;
 const FONT: f32 = 12.0;
 /// Between the waypoints' half and the legs'.
 const GAP: f32 = 18.0;
@@ -319,6 +320,8 @@ struct RowDrag {
 enum Menu {
     Column(Col),
     Position(Key, geo::LatLon),
+    /// Another cell of a row: what can be done with the selected ones.
+    Row,
 }
 
 /// What of the list takes working out, kept until something in it changes.
@@ -860,7 +863,7 @@ impl Cx<'_> {
         }
         let name = &set_by(plan, i, l, &self.facts.legs)?.name;
         Some(if l == LockAttr::Aoc {
-            format!("Set by {name}: both waypoints are held at its approach angle. Change the angle on the RWY tab, or take one off its approach.")
+            format!("Set by {name}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach.")
         } else {
             format!("Set by {name}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it.")
         })
@@ -1164,7 +1167,7 @@ fn valid(col: Col, v: f64) -> bool {
     }
 }
 
-fn pattern_name(p: SurveyPattern) -> &'static str {
+pub(super) fn pattern_name(p: SurveyPattern) -> &'static str {
     match p {
         SurveyPattern::Lines => "Lines",
         SurveyPattern::Crosshatch => "Crosshatch",
@@ -1368,8 +1371,13 @@ impl Table {
             } else {
                 0.0
             };
-            let select = if *col == Col::Frame { self.text_width(ui, "Mixed") + 24.0 } else { 0.0 };
-            let mut need = self.text_width(ui, &cx.label(*col)) * 1.06 + 20.0 + lock + select;
+            let (first, second) = head_lines(&cx.label(*col));
+            let name = self.text_width(ui, &first).max(self.text_width(ui, &second));
+            let mut need = name * 1.06 + 14.0 + lock;
+            if *col == Col::Frame && cx.facts.frame.0 {
+                let shown = cx.facts.frame.1.map_or("Mixed".into(), frame_name);
+                need = need.max(self.text_width(ui, &shown) + 28.0);
+            }
             for line in &cx.facts.lines {
                 let more = if col.is_leg() { 12.0 } else { 0.0 };
                 let w = match cx.body(plan, line, *col) {
@@ -1626,13 +1634,22 @@ fn position_of(plan: &Plan, kind: MissionKind, key: Key) -> geo::LatLon {
     }
 }
 
+/// A column's name on up to two lines, broken where the longer of them is shortest.
+fn head_lines(name: &str) -> (String, String) {
+    let len = |s: &str| s.chars().count();
+    name.match_indices(' ')
+        .filter_map(|(at, _)| name.get(..at).zip(name.get(at + 1..)))
+        .min_by_key(|(a, b)| len(a).max(len(b)))
+        .map_or((name.into(), String::new()), |(a, b)| (a.into(), b.into()))
+}
+
 fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
     let parts: &[(&str, bool)] = match kind {
         MissionKind::Mission => &[
-            ("Click on the map to add waypoints, or use ", false),
+            ("Pick Waypoint in the map's tools and click the map, or use ", false),
             ("Read", true),
             (" / ", false),
-            ("Load", true),
+            ("File > Open mission", true),
             (".", false),
         ],
         MissionKind::Fence => &[
@@ -1642,16 +1659,16 @@ fn empty_text(ui: &mut Ui, kind: MissionKind, at: Pos2, width: f32) {
             ),
             ("Read", true),
             (" / ", false),
-            ("Load", true),
+            ("File > Open mission", true),
             (" / ", false),
-            ("Load KML", true),
+            ("File > Import", true),
             (".", false),
         ],
         MissionKind::Rally => &[
-            ("No rally points. Click on the MISSION map to add one, or use ", false),
+            ("No rally points. Pick Rally point in the map's tools and click the map, or use ", false),
             ("Read", true),
             (" / ", false),
-            ("Load", true),
+            ("File > Open mission", true),
             (".", false),
         ],
     };

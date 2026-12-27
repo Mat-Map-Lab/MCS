@@ -120,7 +120,7 @@ crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` an
   src/lib.rs, desktop.rs, browser.rs   work beside the UI, file dialogs, downloads: a thread, or a page's turns
   src/settings.rs       saved settings: `Key`, each declared once with its default
 crates/mcs-planner/   the plan and what follows from it; the app has it as `crate::plan` and in `crate::mission`
-  src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection and undo; its runways
+  src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection, one undo history; its runways
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
   src/survey.rs, survey_rows.rs   surveys, and the rows made from them

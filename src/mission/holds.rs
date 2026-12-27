@@ -154,7 +154,7 @@ impl Homes {
     /// What the maps say of them; true: a warning.
     pub fn note(&self) -> Option<(String, bool)> {
         Some(match &self.differ {
-            _ if self.of_plan => ("No vehicle home yet: heights from the plan's home".into(), true),
+            _ if self.of_plan => ("No vehicle home yet: heights from the mission's home".into(), true),
             HomeMatch::NoPlan => return None,
             HomeMatch::Same => ("Home matches".into(), false),
             HomeMatch::NoVehicle => ("No vehicle home yet".into(), true),
@@ -289,7 +289,7 @@ mod tests {
         };
         assert_eq!(note(p, false), ("Home matches".into(), false));
         assert_eq!(note(None, false), ("No vehicle home yet".into(), true));
-        assert!(note(None, true).0.contains("heights from the plan's home"));
+        assert!(note(None, true).0.contains("heights from the mission's home"));
         let (text, warn) = note(Some((41.0, -87.0, 195.0)), false);
         assert!(warn && text.starts_with("Vehicle home 0 ") && text.ends_with("higher"), "{text}");
     }

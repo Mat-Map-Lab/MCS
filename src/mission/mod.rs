@@ -16,6 +16,7 @@ pub use mcs_planner::{
 };
 
 pub mod draw;
+pub mod elements_ui;
 pub mod files;
 pub mod gcs_ui;
 pub mod graph_ui;
@@ -24,6 +25,7 @@ pub mod layers;
 pub mod map_menu;
 pub mod overlay_ui;
 pub mod runway_ui;
+pub mod selection;
 pub mod survey_ui;
 pub mod table;
 pub mod tools;

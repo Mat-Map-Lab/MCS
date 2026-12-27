@@ -1,5 +1,4 @@
-//! The plan's files (src/mission/planFile.ts, kmlImport.ts): what each kind holds and what is made
-//! of it. Reading and writing them is off the UI thread, in `crate::mission_ui`.
+//! The mission's files: what each kind holds and what is made of it. Reading and writing them is off the UI thread, in `crate::mission_ui`.
 
 use std::path::{Path, PathBuf};
 
@@ -11,12 +10,12 @@ use mcs_mission::{Mission, MissionKind};
 use mcs_vehicle::mission as protocol;
 
 use super::overlay_ui::plural;
-use crate::plan::{KINDS, Mode, Plan};
+use crate::plan::{KINDS, Plan, ShapesTaken};
 
 pub const GENERATOR: &str = concat!("MCS ", env!("CARGO_PKG_VERSION"));
 
-/// A plan, a list or a flight log with one in it.
-pub fn read(path: &Path) -> Result<LoadedFile, String> {
+/// A mission, a list or a flight log with one in it.
+fn read(path: &Path) -> Result<LoadedFile, String> {
     match convert::log_kind(path) {
         Some(LogKind::DataFlash) => {
             let (mission, warnings) = mcs_dataflash::log::Log::open(path)?.mission_items();
@@ -34,6 +33,81 @@ pub fn read(path: &Path) -> Result<LoadedFile, String> {
         }
         None => missionfile::parse_any(&std::fs::read_to_string(path).map_err(|e| e.to_string())?),
     }
+}
+
+/// What a file has for a mission.
+pub enum Contents {
+    Parts { file: Box<PlanFile>, warnings: Vec<String> },
+    Shapes(Vec<Shape>),
+}
+
+/// A whole mission, to open.
+pub fn read_mission(path: &Path) -> Result<PlanFile, String> {
+    if convert::log_kind(path).is_some() {
+        return Err("a flight log: open it on REVIEW, or use File > Import into mission".into());
+    }
+    match read(path)? {
+        LoadedFile::Plan { plan } => Ok(plan),
+        _ => Err("not a .mission file: use File > Import into mission".into()),
+    }
+}
+
+/// Any file with parts of a mission, to import.
+pub fn read_parts(path: &Path) -> Result<Contents, String> {
+    let kml = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("kml") || e.eq_ignore_ascii_case("kmz");
+    if path.extension().is_some_and(kml) {
+        return read_kml(path).map(Contents::Shapes);
+    }
+    let (file, warnings) = match read(path)? {
+        LoadedFile::Plan { plan } => (plan, Vec::new()),
+        LoadedFile::Qgc { plan, warnings } => (plan, warnings),
+        LoadedFile::Waypoints { mission } => (sorted(&mission), Vec::new()),
+        LoadedFile::Log { mission, warnings } => (sorted(&mission), warnings),
+    };
+    if counts(&file) == [0; 3] && elements(&file) == 0 {
+        return Err(warnings.into_iter().next().unwrap_or_else(|| "there is nothing in it".into()));
+    }
+    Ok(Contents::Parts {
+        file: Box::new(file),
+        warnings,
+    })
+}
+
+/// By [`KINDS`].
+pub fn counts(f: &PlanFile) -> [usize; 3] {
+    [f.mission.len(), f.fence.len(), f.rally.len()]
+}
+
+/// Runways, ground stations and overlays; the surveys go with the commands.
+pub fn elements(f: &PlanFile) -> usize {
+    f.runways.len() + f.gcs.points.len() + f.overlays.len()
+}
+
+pub fn format_name(path: &Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("mission") => "MCS mission",
+        Some("plan") => "QGroundControl plan",
+        Some("kml" | "kmz") => "Google Earth",
+        Some("bin" | "log" | "tlog") => "flight log",
+        _ => "waypoint file (Mission Planner)",
+    }
+}
+
+pub fn shape_name(s: &Shape) -> &str {
+    match s {
+        Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. } => name,
+    }
+}
+
+/// "2 zones, 1 hole made an exclusion zone, 3 shapes in an overlay".
+pub fn taken(t: &ShapesTaken) -> String {
+    let parts = [
+        (t.zones, plural(t.zones, "fence zone", "fence zones")),
+        (t.holes, plural(t.holes, "hole made an exclusion zone", "holes made exclusion zones")),
+        (t.overlay, plural(t.overlay, "shape in an overlay", "shapes in an overlay")),
+        (t.left, plural(t.left, "shape left out", "shapes left out")),
+    ];
+    parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect::<Vec<_>>().join(", ")
 }
 
 pub fn read_kml(path: &Path) -> Result<Vec<Shape>, String> {
@@ -78,7 +152,7 @@ impl Save {
         let stem = match self {
             Self::List(k) => list(k).to_string(),
             Self::Set => own.unwrap_or_else(|| "mission".into()),
-            _ => own.unwrap_or_else(|| "plan".into()),
+            _ => own.unwrap_or_else(|| "mission".into()),
         };
         format!("{stem}.{}", self.extension())
     }
@@ -134,120 +208,18 @@ fn items(m: &Mission, k: MissionKind) -> Vec<mcs_mission::MissionItem> {
     m.items.iter().filter(|i| kind_of(i.command) == k).cloned().collect()
 }
 
-/// Put a file's contents in the plan. What it held, and what to know about it.
-pub fn open(plan: &mut Plan, path: &Path, file: LoadedFile) -> (String, Vec<String>) {
-    let count = |m: usize, f: usize, r: usize| {
-        let parts = [
-            (m, plural(m, "mission item", "mission items")),
-            (f, plural(f, "fence item", "fence items")),
-            (r, plural(r, "rally point", "rally points")),
-        ];
-        let some: Vec<String> = parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect();
-        if some.is_empty() { "nothing in it".into() } else { some.join(", ") }
-    };
-    match file {
-        LoadedFile::Plan { plan: p } => {
-            let what = count(p.mission.len(), p.fence.len(), p.rally.len());
-            plan.open(p, Some(path.to_path_buf()));
-            (what, Vec::new())
-        }
-        LoadedFile::Qgc { plan: p, warnings } => {
-            let what = count(p.mission.len(), p.fence.len(), p.rally.len());
-            // Save asks where: this isn't a file it can write.
-            plan.open(p, None);
-            (what, warnings)
-        }
-        LoadedFile::Waypoints { mission } => (lists(plan, mission, &count), Vec::new()),
-        LoadedFile::Log { mission, warnings } => (lists(plan, mission, &count), warnings),
-    }
-}
-
-/// Mission Planner saves missions, fences and rally points in one format: each kind found replaces
-/// that list, and the panel shows the first of them.
-fn lists(plan: &mut Plan, m: Mission, count: &dyn Fn(usize, usize, usize) -> String) -> String {
-    let all = KINDS.map(|k| (k, items(&m, k)));
-    let mut targets: Vec<MissionKind> = all.iter().filter(|l| !l.1.is_empty()).map(|l| l.0).collect();
-    let what = count(all[0].1.len(), all[1].1.len(), all[2].1.len());
-    if targets.is_empty() {
-        // An empty file (or only home) clears the list shown.
-        targets = vec![plan.active()];
-    }
-    let shown = plan.mode().list();
-    for (k, items) in all.into_iter().filter(|l| targets.contains(&l.0)) {
-        // The home line of a fence or rally file is Mission Planner's home: the mission keeps its own.
-        let home = m.home.clone().filter(|_| k == MissionKind::Mission);
-        plan.replace(k, Mission { home, items });
-    }
-    if !shown.is_some_and(|s| targets.contains(&s))
-        && let Some(first) = targets.first()
-    {
-        plan.set_mode(Mode::from(*first));
-    }
-    plan.fit = Some(Vec::new());
-    what
-}
-
-/// "2 polygons, 1 line".
-pub fn describe(shapes: &[Shape]) -> String {
-    let mut n = [0usize; 3];
-    for s in shapes {
-        *match s {
-            Shape::Polygon { .. } => &mut n[0],
-            Shape::Line { .. } => &mut n[1],
-            Shape::Point { .. } => &mut n[2],
-        } += 1;
-    }
-    let parts = [
-        (n[0], plural(n[0], "polygon", "polygons")),
-        (n[1], plural(n[1], "line", "lines")),
-        (n[2], plural(n[2], "point", "points")),
-    ];
-    parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect::<Vec<_>>().join(", ")
-}
-
-pub fn polygons(shapes: &[Shape]) -> usize {
-    shapes.iter().filter(|s| matches!(s, Shape::Polygon { .. })).count()
-}
-
-/// The polygons as fence zones, one undo step. What was made.
-pub fn kml_as_fence(plan: &mut Plan, shapes: &[Shape], inclusion: bool) -> String {
-    let (mut rows, mut zones, mut gaps) = (Vec::new(), 0, 0);
-    for s in shapes {
-        let Shape::Polygon { outer, holes, .. } = s else { continue };
-        rows.extend(plan.new_polygon_rows(outer, inclusion));
-        zones += 1;
-        // A hole in an inclusion zone is somewhere the vehicle must not go. One in an exclusion zone
-        // can't be said with a fence: left out.
-        if inclusion {
-            for h in holes {
-                rows.extend(plan.new_polygon_rows(h, false));
-                gaps += 1;
-            }
+/// Mission Planner saves missions, fences and rally points in one format: each item to its list. The
+/// home line of a fence or rally file is Mission Planner's home, not the mission's.
+fn sorted(m: &Mission) -> PlanFile {
+    let mut p = Plan::default();
+    for k in KINDS {
+        let items = items(m, k);
+        if !items.is_empty() {
+            let home = m.home.clone().filter(|_| k == MissionKind::Mission);
+            p.replace(k, Mission { home, items });
         }
     }
-    let corners = rows.len();
-    plan.append(MissionKind::Fence, rows);
-    plan.set_mode(Mode::Fence);
-    plan.fit = Some(crate::plan::shape_points(shapes));
-    let kind = if inclusion { "inclusion" } else { "exclusion" };
-    let zones = plural(zones, &format!("{kind} zone"), &format!("{kind} zones"));
-    let mut text = format!("added {zones} to the fence ({corners} corners)");
-    if gaps > 0 {
-        text += &format!("; {}", plural(gaps, "hole made an exclusion zone", "holes made exclusion zones"));
-    }
-    let left = shapes.len() - polygons(shapes);
-    if left > 0 {
-        let what = plural(left, "line / point shape left out", "line / point shapes left out");
-        text += &format!("; {what} (load as an overlay to see them)");
-    }
-    text
-}
-
-pub fn kml_as_overlay(plan: &mut Plan, path: &Path, shapes: Vec<Shape>) {
-    plan.fit = Some(crate::plan::shape_points(&shapes));
-    let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    plan.add_overlay(name, path.to_string_lossy().into_owned(), shapes);
-    plan.set_mode(Mode::Overlay);
+    p.file()
 }
 
 #[cfg(test)]
@@ -275,18 +247,31 @@ mod tests {
         KINDS.map(of).to_vec()
     }
 
+    /// All of a file in place of what there is.
+    fn put(plan: &mut Plan, path: &Path) {
+        use crate::plan::{Parts, Take};
+        let Contents::Parts { file, .. } = read_parts(path).unwrap() else { panic!() };
+        let take = |n: usize| if n > 0 { Take::Replace } else { Take::Leave };
+        let parts = Parts {
+            lists: counts(&file).map(take),
+            elements: take(elements(&file)),
+        };
+        plan.import(*file, parts, "x");
+    }
+
     #[test]
-    fn a_plan_file_comes_back_as_saved() {
+    fn a_file_comes_back_as_saved_and_only_a_mission_is_opened() {
         let (dir, p) = (tempfile(), full());
-        for (how, whole) in [(Save::Plan, true), (Save::Qgc, true), (Save::Set, false)] {
+        for how in [Save::Plan, Save::Qgc, Save::Set] {
             let path = dir.join(how.name(None));
             how.write(&path, &p.file(), PLANE).unwrap();
             let mut back = Plan::default();
             for f in how.paths(&path) {
-                open(&mut back, &f, read(&f).unwrap());
+                put(&mut back, &f);
             }
             assert_eq!(at(&back), at(&p), "{how:?}");
-            assert_eq!(back.path.is_some(), how == Save::Plan, "{whole}");
+            assert_eq!(read_mission(&path).is_ok(), how == Save::Plan);
+            assert!(back.path.is_none(), "an import is not the mission's file");
         }
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -297,47 +282,20 @@ mod tests {
         dir
     }
 
-    /// A fence file loaded in Mission mode lands in the fence, and the mission stays.
     #[test]
-    fn a_list_goes_where_it_belongs() {
+    fn a_list_goes_where_it_belongs_and_an_empty_file_changes_nothing() {
+        let dir = std::env::temp_dir().join(format!("mcs-lists-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
         let mut p = full();
-        let fence = missionfile::parse_any(&convert::list_as_waypoints(&p.file(), MissionKind::Fence)).unwrap();
+        let path = dir.join("fence.waypoints");
+        Save::List(MissionKind::Fence).write(&path, &p.file(), PLANE).unwrap();
         p.clear(MissionKind::Fence);
-        let (what, _) = open(&mut p, Path::new("x.waypoints"), fence);
-        assert_eq!((what.as_str(), p.mode()), ("1 fence item", Mode::Fence));
+        put(&mut p, &path);
+        assert_eq!(p.active(), MissionKind::Fence);
         assert_eq!(at(&p), at(&full()));
         assert_eq!(p.home().unwrap().z, 180.0);
-    }
-
-    #[test]
-    fn a_kml_becomes_fence_zones() {
-        let ring = |d: f64| vec![[41.0, -87.0], [41.0 + d, -87.0], [41.0, -87.0 + d]];
-        let shapes = [
-            Shape::Polygon {
-                name: "a".into(),
-                outer: ring(0.1),
-                holes: vec![ring(0.01)],
-                outer_alts: Vec::new(),
-                hole_alts: Vec::new(),
-                altitude_mode: Default::default(),
-            },
-            Shape::Point {
-                name: "b".into(),
-                lat: 41.0,
-                lon: -87.0,
-                alt: 0.0,
-                altitude_mode: Default::default(),
-            },
-        ];
-        let mut p = Plan::default();
-        let text = kml_as_fence(&mut p, &shapes, true);
-        assert_eq!(p.doc(MissionKind::Fence).rows().len(), 6);
-        assert!(
-            text.contains("1 inclusion zone") && text.contains("1 hole made") && text.contains("1 line / point"),
-            "{text}"
-        );
-        p.undo(MissionKind::Fence);
-        assert!(p.doc(MissionKind::Fence).rows().is_empty());
-        assert_eq!(describe(&shapes), "1 polygon, 1 point");
+        std::fs::write(&path, "QGC WPL 110\n").unwrap();
+        assert!(read_parts(&path).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -449,7 +449,7 @@ impl MapView {
 
     /// A HUD over the terrain ahead. Without a position (none yet, or lost) there is none to show:
     /// then the HUD has its own horizon. What was clicked on the HUD.
-    pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
+    pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, copy: &str, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
         self.mission.show(false);
         self.set_three_d(true, w, ui.ctx());
         let known = cx.vehicle.is_some_and(|v| !crate::hud::draw::no_position(v));
@@ -460,10 +460,10 @@ impl MapView {
         if pose.is_some() {
             self.ui_3d(w, ui, &response, ppp, plan, cx);
         }
-        let clicked = cx.hud.0.over_scene(ui, rect, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
+        let clicked = cx.hud.0.over_scene(ui, rect, copy, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
         ui.scope(|ui| {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-            self.layers_button(ui, rect, plan.mode(), &w.offer);
+            self.layers_button(ui, rect, plan.active(), &w.offer);
         });
         // Folded: the HUD is full.
         let credit = if pose.is_some() { self.credits(&w.plugins) } else { Vec::new() };
@@ -781,7 +781,7 @@ impl MapView {
 
     /// What Fit shows: the plan and, where the vehicle's lists are drawn, those.
     pub(crate) fn to_fit(&self, plan: &Plan, cx: &MapCx<'_>) -> Vec<LatLon> {
-        let shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        let shown = lists::shown(self.role(), plan.active(), &self.hidden().get());
         let mut out = if self.flight && !shown.lists.iter().any(|l| l[1]) {
             Vec::new()
         } else {
@@ -872,6 +872,17 @@ impl MapView {
         if self.mission.show(!flight) {
             plan.end_live();
         }
+        // Nothing is added out of sight.
+        if let Some(tool) = self.mission.tool(plan) {
+            let three_d = self.three_d.is_some();
+            let key = if three_d { &self.keys.three_d.hidden } else { self.hidden() };
+            let was = key.get();
+            let mut hidden = was.clone();
+            crate::mission::layers::show_for(tool, three_d, &mut hidden);
+            if hidden != was {
+                key.set(&hidden);
+            }
+        }
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let ppp = f64::from(ui.ctx().pixels_per_point());
         let pin = self.shows_plugins() && {
@@ -940,9 +951,9 @@ impl MapView {
             ui.painter().rect_stroke(rect, 0.0, Stroke::new(3.0, color), egui::StrokeKind::Inside);
         }
         let text = if armed {
-            "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle."
+            "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
         } else {
-            "Editing the plan"
+            "Editing the mission"
         };
         let mut done = false;
         let at = rect.center_top() + egui::vec2(0.0, 10.0);
@@ -1111,7 +1122,7 @@ impl MapView {
             rect,
             ppp,
         };
-        let mut shown = lists::shown(self.role(), plan.mode(), &self.hidden().get());
+        let mut shown = lists::shown(self.role(), plan.active(), &self.hidden().get());
         shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
         shown.los = self.log.is_none() && self.keys.three_d.los.get();
         if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
@@ -1392,7 +1403,7 @@ impl MapView {
             hidden.extend([&layers::HEADING, &layers::BEARING, &layers::GUIDED].map(|l| l.id.into()));
         }
         let waypoints = self.keys.three_d.waypoints.get();
-        let mut shown = lists::shown_3d(self.role(), plan.mode(), &hidden, waypoints);
+        let mut shown = lists::shown_3d(self.role(), plan.active(), &hidden, waypoints);
         if self.synthetic {
             // What the aircraft flies: never the plan on this PC.
             shown = shown.of_vehicle();

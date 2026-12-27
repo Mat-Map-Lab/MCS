@@ -72,6 +72,9 @@ pub struct Runway {
     /// The approach to the far end. None: nothing set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub far: Option<RunwayApproach>,
+    /// Not drawn on the maps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 /// The approach to one end of a runway.
@@ -164,8 +167,11 @@ pub struct GcsPoint {
     pub height: f64,
     /// CSS color of its marker (on the maps, and beside its name where the path is hovered).
     pub color: String,
-    /// Checked (off: kept in the plan, not checked or drawn).
+    /// Its line of sight is checked.
     pub enabled: bool,
+    /// Not drawn on the maps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 /// What must be clear between an antenna and the path: the line only, or part of the first
@@ -257,6 +263,9 @@ pub struct Survey {
     pub line: Option<SurveyLine>,
     #[serde(default)]
     pub settings: SurveySettings,
+    /// Not drawn on the maps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 /// A survey area given as a point and a radius.
@@ -619,6 +628,7 @@ mod tests {
                     start: SurveyStart::Corner(2),
                     ..Default::default()
                 },
+                hidden: false,
             }],
             overlays: vec![MapOverlay {
                 id: 1,
@@ -653,6 +663,7 @@ mod tests {
                     height: 3.5,
                     color: "#a44fd8".into(),
                     enabled: true,
+                    hidden: false,
                 }],
                 criterion: LosCriterion::F900,
                 cruise: Some(22.0),
@@ -715,6 +726,7 @@ mod tests {
                 aim: Some(RunwayAim::Third),
                 ..Default::default()
             }),
+            hidden: true,
         }];
         plan.mission[1].runway = Some(3);
         assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);

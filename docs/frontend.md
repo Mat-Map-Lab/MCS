@@ -35,11 +35,11 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
 
 ## Mission editing and panels
 
-- `crates/mcs-planner/src/plan.rs` is the plan being edited (no UI): mission, fence and rally points, each with its own undo
+- `crates/mcs-planner/src/plan.rs` is the plan being edited (no UI): mission, fence and rally points, one undo history
   and selection; surveys, overlays, ground stations. That crate also works out what follows from it
   (legs, loiters, the ground check); `mission/` draws it; `mission_ui.rs` is the panel, `mission/table.rs` its table.
 - Maps have a role (`mission::layers::Role`). A Flight Map shows the vehicle's lists and changes
-  nothing, until "Edit plan" switches it to the plan; a Mission Map edits the plan; the Log Map shows
+  nothing, until "Edit mission" switches it to the plan; a Mission Map edits the plan; the Log Map shows
   a log's mission.
 - Rows MCS makes (a survey's, and the waypoint before a loiter with a tangent entry) are made again by
   `Plan` after every edit (`survey_rows.rs`, `tangent.rs` there); nothing edits them by hand.

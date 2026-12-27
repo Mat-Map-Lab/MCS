@@ -18,8 +18,9 @@ use crate::tiles::{Shown, TileKey};
 const EARTH_M: f64 = 40_075_016.686;
 /// Vertical field of view, degrees.
 const FOV: f64 = 50.0;
-/// The map (flat past the terrain's radius) is drawn this far.
-const FAR_M: f64 = 120_000.0;
+/// From this share of the terrain's radius on, the ground goes over into the sky; at the radius
+/// nothing of it is left, and nothing is drawn past it.
+const HAZE_FROM: f64 = 0.75;
 /// A piece is split while its tile would show larger than this many pixels.
 const SPLIT_PX: f64 = 400.0;
 /// Pieces are split further than the map's own tiles, for the shape of the ground close up.
@@ -582,17 +583,22 @@ impl Terrain3d {
         ]
     }
 
-    /// Plane and edge for the shader: (plane height, radius, its fade, far).
+    /// Plane and edge for the shader: (plane height, radius, its fade, where the haze begins).
     pub fn edge(&self) -> [f32; 4] {
         let fade = mcs_map::terrain_heatmap::Radius3d::new(self.radius_m).fade();
-        [self.plane.unwrap_or(0.0) as f32, self.radius_m as f32, fade as f32, FAR_M as f32]
+        [
+            self.plane.unwrap_or(0.0) as f32,
+            self.radius_m as f32,
+            fade as f32,
+            (self.radius_m * HAZE_FROM) as f32,
+        ]
     }
 
     fn split_from_roots(&mut self, f: &Frame, images: &mut TileCache, layers: &[Shown], wanted: &mut Wanted) {
         // Tiles about as large as the view reaches: at most 3 x 3 of them.
-        let z = ((f.meters / FAR_M).log2().floor() as u8).clamp(1, 7);
+        let z = ((f.meters / self.radius_m).log2().floor() as u8).clamp(1, 7);
         let n = i64::from(1u32 << z);
-        let reach = FAR_M / f.meters;
+        let reach = self.radius_m / f.meters;
         let range = |c: f64| (((c - reach) * n as f64).floor() as i64, ((c + reach) * n as f64).floor() as i64);
         let ((x0, x1), (y0, y1)) = (range(f.origin[0]), range(f.origin[1]));
         for y in y0.max(0)..=y1.min(n - 1) {
@@ -614,7 +620,7 @@ impl Terrain3d {
         let half = f.meters / n / 2.0;
         let outside = |c: f64| (c.abs() - half).max(0.0);
         let from_pivot = outside(cx).hypot(outside(cy));
-        if from_pivot > FAR_M {
+        if from_pivot > self.radius_m {
             return;
         }
         // The heights it spans: its own, and the plane's where it eases into that.

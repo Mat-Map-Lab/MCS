@@ -982,7 +982,7 @@ mod tests {
         };
         let update = |los: &mut Los, revision| {
             let ask = Ask {
-                gcs: &plan.gcs,
+                gcs: plan.gcs(),
                 home: Some((41.0, -87.0)),
                 vehicle: Some(Aircraft {
                     sysid: 1,

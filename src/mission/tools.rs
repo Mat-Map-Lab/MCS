@@ -1,38 +1,18 @@
-//! The tools that add to the plan on a map: their column, what a click with each does, the area
-//! being drawn, and what is selected across lists (src/panels/plan/planTools.tsx).
+//! The tools that add to the mission on a map: their column, what a click with each does, the area
+//! being drawn, and what is selected across lists. The one in hand is the mission's
+//! (`plan::Tool`): picking one never changes the Mission panel's tab.
 
-use eframe::egui::{self, Color32, Key as Button, Rect, Ui, pos2, vec2};
+use eframe::egui::{self, Color32, Key as Button, Modifiers, Rect, Ui, pos2, vec2};
 use mcs_mission::MissionKind;
-use serde::{Deserialize, Serialize};
 
 use super::geo::LatLon;
 use super::survey::survey_handles;
-use super::{survey_rows, survey_ui};
+use super::survey_rows;
 use crate::map_edit::MissionLayer;
 use crate::map_ui::controls::{TOOL, tool_button};
 use crate::map_ui::icons::{self, Icon};
-use crate::plan::{DEFAULT_ALT, DEFAULT_FRAME, KINDS, Mode, Plan, is_inclusion};
-use crate::settings::Key;
+use crate::plan::{DEFAULT_ALT, DEFAULT_FRAME, Drawing, Element, KINDS, Plan, Tool, is_inclusion};
 use crate::theme;
-
-/// The tool a click on the map uses (the app's key and values).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Tool {
-    Home,
-    Waypoint,
-    Rally,
-    Survey,
-    SurveyCircle,
-    SurveyLine,
-    Gcs,
-    Runway,
-    PolyIn,
-    PolyOut,
-    CircleIn,
-    CircleOut,
-    Return,
-}
 
 /// Between two tools, and around them.
 const GAP: f32 = 2.0;
@@ -64,8 +44,6 @@ fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32
     (spots, col + 1, high + PAD - GAP)
 }
 
-const TOOL_PICKED: Key<Option<Tool>> = Key::new("plan.tool", || Some(Tool::Waypoint));
-
 const GREEN: Color32 = Color32::from_rgb(0x3d, 0xdc, 0x84);
 const RED: Color32 = Color32::from_rgb(0xff, 0x45, 0x3a);
 const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
@@ -77,7 +55,7 @@ const ADD: [Row; 5] = [
         Tool::Home,
         icons::HOME,
         "Home",
-        "Home tool: a click on the map puts the plan's home there, on the ground",
+        "Home tool: a click on the map puts the mission's home there, on the ground",
     ),
     (
         Tool::Waypoint,
@@ -159,59 +137,55 @@ const FENCE: [Row; 5] = [
 /// Not a tool to pick: on a 3D map, which shows the vehicle's track while the plan is edited.
 const CLEAR: (Icon, &str, &str) = (icons::CLEAR, "Clear track", crate::map_ui::CLEAR_TRACK);
 
-const AREAS: [(Area, Icon, &str, &str); 2] = [
+const AREAS: [Row; 2] = [
     (
-        Area::Box,
+        Tool::Box,
         icons::BOX,
         "Box",
-        "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.",
+        "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool.",
     ),
     (
-        Area::Lasso,
+        Tool::Lasso,
         icons::LASSO,
         "Lasso",
-        "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection). Esc puts the tool down.",
+        "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection).",
     ),
 ];
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Area {
-    Box,
-    Lasso,
+/// The kind of thing it adds, whose layer has to be shown.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Adds {
+    List(MissionKind),
+    Survey,
+    Station,
+    Runway,
 }
 
-impl Tool {
-    pub fn picked() -> Option<Self> {
-        TOOL_PICKED.get()
-    }
-
-    /// The list it adds to.
-    fn mode(self) -> Mode {
-        match self {
-            Self::Home | Self::Waypoint => Mode::Mission,
-            Self::Rally => Mode::Rally,
-            Self::Survey | Self::SurveyCircle | Self::SurveyLine => Mode::Survey,
-            Self::Gcs => Mode::Gcs,
-            Self::Runway => Mode::Runway,
-            _ => Mode::Fence,
-        }
-    }
-
-    /// Its picture's color and, when on, its button's.
-    fn colors(self) -> Option<(Color32, Color32)> {
-        match self {
-            Self::PolyIn | Self::CircleIn => Some((GREEN, Color32::from_rgb(0x1f, 0x51, 0x33))),
-            Self::PolyOut | Self::CircleOut => Some((RED, Color32::from_rgb(0x5a, 0x1f, 0x1c))),
-            Self::Return => Some((AMBER, Color32::from_rgb(0x6b, 0x3a, 0x0c))),
-            _ => None,
-        }
-    }
+pub fn adds(tool: Tool) -> Option<Adds> {
+    Some(match tool {
+        Tool::Home | Tool::Waypoint => Adds::List(MissionKind::Mission),
+        Tool::Rally => Adds::List(MissionKind::Rally),
+        Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine | Tool::Center(_) => Adds::Survey,
+        Tool::Gcs | Tool::Place(_) => Adds::Station,
+        Tool::Runway => Adds::Runway,
+        Tool::PolyIn | Tool::PolyOut | Tool::CircleIn | Tool::CircleOut | Tool::Return => Adds::List(MissionKind::Fence),
+        Tool::Box | Tool::Lasso => return None,
+    })
 }
 
-/// The map drives the table: this list is shown in the Mission panel.
-pub fn show_list(plan: &mut Plan, m: Mode) {
-    if plan.mode() != m {
-        plan.set_mode(m);
+/// It selects what is dragged round.
+pub fn selects(tool: Option<Tool>) -> bool {
+    matches!(tool, Some(Tool::Box | Tool::Lasso))
+}
+
+/// Its picture's color and, when on, its button's.
+fn colors(tool: Tool, t: theme::Theme) -> Option<(Color32, Color32)> {
+    match tool {
+        Tool::PolyIn | Tool::CircleIn => Some((GREEN, Color32::from_rgb(0x1f, 0x51, 0x33))),
+        Tool::PolyOut | Tool::CircleOut => Some((RED, Color32::from_rgb(0x5a, 0x1f, 0x1c))),
+        Tool::Return => Some((AMBER, Color32::from_rgb(0x6b, 0x3a, 0x0c))),
+        Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine => Some((t.survey, t.accent_dim)),
+        _ => None,
     }
 }
 
@@ -224,97 +198,38 @@ pub fn kind_name(k: MissionKind) -> &'static str {
 }
 
 impl MissionLayer {
-    /// Pick up a tool, or put it down.
-    fn pick(&mut self, plan: &mut Plan, tool: Option<Tool>) {
-        TOOL_PICKED.set(&tool);
-        self.drawing = None;
-        let Some(t) = tool else { return };
-        self.area = None;
-        if t != Tool::Runway {
-            plan.runway_drawing = None;
-        }
-        // An area being drawn goes on only with its own tool.
-        let own = plan
-            .survey_drawing
-            .and_then(|id| plan.survey_of(id))
-            .map(|v| if v.line.is_some() { Tool::SurveyLine } else { Tool::Survey });
-        if own != Some(t) {
-            plan.survey_drawing = None;
-        }
-        (plan.survey_pick, plan.gcs_pick) = (None, None);
-        plan.set_mode(t.mode());
+    /// The tool in hand, if it is for this map.
+    pub fn tool(&self, plan: &Plan) -> Option<Tool> {
+        plan.tool().filter(|_| self.editing && plan.tool_on(self.id))
     }
 
-    fn pick_area(&mut self, plan: &mut Plan, area: Area) {
-        self.area = (self.area != Some(area)).then_some(area);
-        (plan.survey_pick, plan.gcs_pick) = (None, None);
+    /// What clicks on this map add to.
+    pub fn drawing(&self, plan: &Plan) -> Option<Drawing> {
+        plan.drawing().filter(|_| self.tool(plan).is_some())
     }
 
-    /// Clicks add to an area.
-    pub fn is_drawing(&self, plan: &Plan) -> bool {
-        self.drawing.is_some() || plan.survey_drawing.is_some()
-    }
-
-    fn corners(&self, plan: &Plan) -> usize {
+    fn corners(plan: &Plan) -> usize {
         let rows = plan.doc(MissionKind::Fence).rows();
-        self.drawing.map_or(0, |d| rows.iter().filter(|r| r.poly == Some(d)).count())
+        plan.fence_drawing().map_or(0, |d| rows.iter().filter(|r| r.poly == Some(d)).count())
     }
 
-    /// Esc and Enter finish what is being drawn or placed; Esc puts Box / Lasso down.
-    pub(crate) fn keys(&mut self, ctx: &egui::Context, plan: &mut Plan) {
-        // Undone, deleted.
-        if self.drawing.is_some() && self.corners(plan) == 0 {
-            self.drawing = None;
-        }
-        if plan.gcs_pick.is_some() || plan.survey_pick.is_some() {
-            self.area = None;
-        }
-        // One thing is drawn at a time.
-        if self.is_drawing(plan) {
-            plan.runway_drawing = None;
-        }
-        let busy = plan.runway_drawing.is_some() || self.is_drawing(plan) || self.area.is_some() || plan.gcs_pick.is_some() || plan.survey_pick.is_some();
-        if !busy || ctx.egui_wants_keyboard_input() {
+    /// Esc ends what is being drawn, then puts the tool down; Enter only ends. Taken from the input:
+    /// each is for one map, and one of the two.
+    pub(crate) fn keys(&self, ctx: &egui::Context, plan: &mut Plan) {
+        let busy = ctx.egui_wants_keyboard_input() || egui::Popup::is_any_open(ctx) || ctx.memory(|m| m.top_modal_layer().is_some());
+        if self.tool(plan).is_none() || busy {
             return;
         }
-        let (esc, enter) = ctx.input(|i| (i.key_pressed(Button::Escape), i.key_pressed(Button::Enter)));
-        if esc || enter {
-            (self.drawing, plan.survey_drawing) = (None, None);
-        }
-        if esc {
-            (self.area, plan.gcs_pick, plan.survey_pick) = (None, None, None);
-            plan.runway_drawing = None;
-        }
-    }
-
-    /// "Pick on map" of a ground station or a survey's center.
-    pub(crate) fn picked(&mut self, plan: &mut Plan, at: LatLon) {
-        if let Some(id) = plan.gcs_pick.take() {
-            match plan.gcs.points.iter_mut().find(|p| p.id == id) {
-                Some(p) => {
-                    (p.lat, p.lon) = at;
-                    plan.touch();
-                }
-                None if id == 0 => {
-                    plan.add_station(at.0, at.1);
-                }
-                None => {}
-            }
-            show_list(plan, Mode::Gcs);
-        } else if let Some(id) = plan.survey_pick.take() {
-            show_list(plan, Mode::Survey);
-            if id == 0 {
-                add_circle_survey(plan, at);
-            } else {
-                plan.edit_survey(id, None, |v| {
-                    survey_rows::set_circle(v, |c| (c.lat, c.lon) = at);
-                });
-            }
+        let pressed = |k| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
+        if pressed(Button::Escape) {
+            plan.escape();
+        } else if plan.drawing().is_some() && pressed(Button::Enter) {
+            plan.finish_drawing();
         }
     }
 
     /// A click with a fence tool. While a polygon is being drawn it gets a corner, of its own kind.
-    pub(crate) fn click_fence(&mut self, plan: &mut Plan, at: LatLon, tool: Tool) {
+    pub(crate) fn click_fence(plan: &mut Plan, at: LatLon, tool: Tool) {
         match tool {
             Tool::CircleIn | Tool::CircleOut => {
                 plan.add_circle(at.0, at.1, tool == Tool::CircleIn);
@@ -322,50 +237,44 @@ impl MissionLayer {
             Tool::Return => plan.set_return_point(at.0, at.1),
             _ => {
                 let rows = plan.doc(MissionKind::Fence).rows();
-                let first = self.drawing.and_then(|d| rows.iter().find(|r| r.poly == Some(d)));
+                let drawn = plan.fence_drawing();
+                let first = drawn.and_then(|d| rows.iter().find(|r| r.poly == Some(d)));
                 let inclusion = first.map_or(tool != Tool::PolyOut, |r| is_inclusion(r.item.command));
-                let poly = match (first.is_some(), self.drawing) {
+                let poly = match (first.is_some(), drawn) {
                     (true, Some(d)) => d,
                     _ => plan.new_polygon(),
                 };
-                self.drawing = Some(poly);
                 plan.add_vertex(at.0, at.1, poly, inclusion, None, None);
+                plan.draw(Drawing::Fence(poly));
             }
         }
     }
 
-    /// A click on the map itself.
-    pub(crate) fn click_ground(&mut self, plan: &mut Plan, at: LatLon) {
-        let tool = Tool::picked();
-        // A runway with its threshold set: its far end, whatever the tool.
-        if plan.runway_drawing.is_some() {
-            show_list(plan, Mode::Runway);
-            plan.runway_click(at);
-            // Drawn: the tool is put down, so the next click doesn't start another one.
-            if tool == Some(Tool::Runway) && plan.runway_drawing.is_none() {
-                TOOL_PICKED.set(&None);
+    /// A click on the map itself. `under`: the element there.
+    pub(crate) fn click_ground(&mut self, plan: &mut Plan, at: LatLon, under: Option<Element>) {
+        let tool = self.tool(plan);
+        match self.drawing(plan) {
+            Some(Drawing::Runway(_)) => {
+                plan.runway_click(at);
+                // Drawn: the next click doesn't start another one.
+                if plan.runway_drawing().is_none() {
+                    plan.put_down();
+                }
+                return;
             }
-            return;
+            Some(Drawing::Survey(id)) => {
+                return plan.edit_survey(id, None, |v| {
+                    survey_rows::add_corner(v, [at.0, at.1], None);
+                });
+            }
+            Some(Drawing::Fence(_)) => return Self::click_fence(plan, at, tool.unwrap_or(Tool::PolyIn)),
+            None => {}
         }
-        let of_survey = tool.is_some_and(|t| t.mode() == Mode::Survey);
-        let drawing = plan.survey_drawing.filter(|id| plan.survey_of(*id).is_some());
-        if let Some(id) = drawing {
-            show_list(plan, Mode::Survey);
-            return plan.edit_survey(id, None, |v| {
-                survey_rows::add_corner(v, [at.0, at.1], None);
-            });
-        }
-        if self.drawing.is_some() {
-            show_list(plan, Mode::Fence);
-            return self.click_fence(plan, at, tool.filter(|t| t.mode() == Mode::Fence).unwrap_or(Tool::PolyIn));
-        }
-        let selects = of_survey || matches!(tool, None | Some(Tool::Waypoint));
-        if let Some(id) = survey_at(plan, at).filter(|_| selects) {
-            survey_ui::select(plan, id);
-            return show_list(plan, Mode::Survey);
+        let on_survey = matches!(tool, Some(Tool::Waypoint | Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine));
+        if let Some(e) = under.filter(|e| tool.is_none() || (on_survey && matches!(e, Element::Survey(_)))) {
+            return plan.select_element(Some(e));
         }
         let Some(tool) = tool else { return };
-        show_list(plan, tool.mode());
         match tool {
             Tool::Home => plan.set_home(at.0, at.1, None, None),
             Tool::Waypoint => {
@@ -380,15 +289,23 @@ impl MissionLayer {
             Tool::Runway => plan.runway_click(at),
             Tool::SurveyCircle => add_circle_survey(plan, at),
             Tool::Survey | Tool::SurveyLine => start_survey(plan, at, tool == Tool::SurveyLine),
-            _ => self.click_fence(plan, at, tool),
+            Tool::PolyIn | Tool::PolyOut | Tool::CircleIn | Tool::CircleOut | Tool::Return => Self::click_fence(plan, at, tool),
+            Tool::Center(id) => plan.edit_survey(id, None, |v| {
+                survey_rows::set_circle(v, |c| (c.lat, c.lon) = at);
+            }),
+            Tool::Place(id) => {
+                plan.edit_station(id, None, |p| (p.lat, p.lon) = at);
+            }
+            Tool::Box | Tool::Lasso => {}
         }
+        plan.used_tool();
     }
 
     /// The column, from `at` down; in more columns where the map isn't high enough. Its place, and
     /// where there is room for the map's notes beside it. `clear`: Clear track is there too, and is set
     /// when it is clicked.
     pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan, clear: Option<&mut bool>) -> (Rect, egui::Pos2) {
-        let picked = Tool::picked().filter(|_| self.area.is_none());
+        let picked = self.tool(plan);
         let groups = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len(), 1];
         let groups = if clear.is_some() { &groups[..] } else { &groups[..4] };
         let (spots, columns, high) = arrange(groups, at.height());
@@ -409,22 +326,17 @@ impl MissionLayer {
             let line = egui::Stroke::new(1.0, t.border);
             ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, back.top() + y - 3.0, line);
         }
-        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..]].into_iter().zip(&spots) {
+        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..], &AREAS[..]].into_iter().zip(&spots) {
             for ((tool, icon, name, hint), spot) in rows.iter().zip(spots) {
                 let on = picked == Some(*tool);
-                let colors = match tool.mode() {
-                    Mode::Survey => Some((t.survey, t.accent_dim)),
-                    _ => tool.colors(),
-                };
-                let hint = format!("{hint}. Click again to put it down.");
-                if tool_button(ui, place(*spot), icon, name, on, &hint, colors) {
-                    self.pick(plan, (!on).then_some(*tool));
+                let hint = format!("{}. Click again, press Esc or click off the map to put it down.", hint.trim_end_matches('.'));
+                if tool_button(ui, place(*spot), icon, name, on, &hint, colors(*tool, t)) {
+                    if on {
+                        plan.put_down();
+                    } else {
+                        plan.pick_up(*tool, self.id);
+                    }
                 }
-            }
-        }
-        for ((area, icon, name, hint), spot) in AREAS.iter().zip(spots.get(3).into_iter().flatten()) {
-            if tool_button(ui, place(*spot), icon, name, self.area == Some(*area), hint, None) {
-                self.pick_area(plan, *area);
             }
         }
         if let Some((clear, spot)) = clear.zip(spots.get(4).and_then(|g| g.first())) {
@@ -434,30 +346,26 @@ impl MissionLayer {
         // Beside the tools of the area being drawn, so that no tool moves.
         let top = |group: usize| spots.get(group).and_then(|g| g.first()).map_or(back.top(), |s| place(*s).top());
         let beside = |group: usize| pos2(back.right() + 6.0, top(group));
-        if plan.runway_drawing.is_some() && runway_status(ui, beside(0) + vec2(0.0, 4.0 * (TOOL.y + GAP))) {
-            plan.runway_drawing = None;
-        }
-        let survey = plan.survey_drawing.and_then(|id| plan.survey_of(id));
-        if let Some((n, line)) = survey.map(|v| (survey_handles(v).len(), v.line.is_some())) {
-            let hint = if line {
-                "Finish this survey line (Esc); drag its points to change it"
-            } else {
-                "Finish this survey area (Esc); drag its corners to change it"
-            };
-            if status(ui, beside(1), n, line, hint) {
-                plan.survey_drawing = None;
+        let drawing = self.drawing(plan);
+        let done = match drawing {
+            Some(Drawing::Runway(_)) => runway_status(ui, beside(0) + vec2(0.0, 4.0 * (TOOL.y + GAP))),
+            Some(Drawing::Survey(id)) => plan.survey_of(id).is_some_and(|v| {
+                let line = v.line.is_some();
+                let hint = if line {
+                    "Finish this survey line (Esc); drag its points to change it"
+                } else {
+                    "Finish this survey area (Esc); drag its corners to change it"
+                };
+                status(ui, beside(1), survey_handles(v).len(), line, hint)
+            }),
+            Some(Drawing::Fence(_)) => {
+                let hint = "Finish this polygon (Esc); the next click starts a new one";
+                status(ui, beside(2), Self::corners(plan), false, hint)
             }
-        }
-        if self.drawing.is_some()
-            && status(
-                ui,
-                beside(2),
-                self.corners(plan),
-                false,
-                "Finish this polygon (Esc); the next click starts a new one",
-            )
-        {
-            self.drawing = None;
+            None => false,
+        };
+        if done {
+            plan.finish_drawing();
         }
         (back, self.below(ui, pos2(back.right() + 6.0, at.top()), plan))
     }
@@ -474,7 +382,7 @@ impl MissionLayer {
                     for ((k, n), what) in KINDS.into_iter().zip(n).zip(what).filter(|l| l.0.1 > 0) {
                         let show = ui.button(format!("{} {n}", kind_name(k)));
                         if show.on_hover_text(format!("Show the selected {what} in the Mission panel")).clicked() {
-                            plan.set_mode(k.into());
+                            plan.show_list(k);
                         }
                         if ui.small_button("✕").on_hover_text("Take these out of the selection").clicked() {
                             plan.unselect(k);
@@ -527,17 +435,27 @@ pub fn add_circle_survey(plan: &mut Plan, at: LatLon) {
     let v = survey_rows::new_circle_survey(plan.surveys(), [at.0, at.1], DEFAULT_ALT.get(), DEFAULT_FRAME.get());
     let id = v.id;
     plan.edit_surveys(None, |all| all.push(v));
-    survey_ui::select(plan, id);
+    plan.select_element(Some(Element::Survey(id)));
 }
 
 /// A new survey area or line with its first corner; clicks add more.
 pub fn start_survey(plan: &mut Plan, at: LatLon, line: bool) {
-    let id = survey_ui::add(plan, vec![[at.0, at.1]], line);
-    survey_ui::draw(plan, Some(id));
+    let id = add_survey(plan, vec![[at.0, at.1]], line);
+    plan.draw(Drawing::Survey(id));
+}
+
+/// A new survey, selected.
+pub fn add_survey(plan: &mut Plan, points: Vec<[f64; 2]>, line: bool) -> u32 {
+    let make = if line { survey_rows::new_line_survey } else { survey_rows::new_survey };
+    let v = make(plan.surveys(), points, DEFAULT_ALT.get(), DEFAULT_FRAME.get());
+    let id = v.id;
+    plan.edit_surveys(None, |all| all.push(v));
+    plan.select_element(Some(Element::Survey(id)));
+    id
 }
 
 /// The survey area there; the smallest of several.
-fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
+pub fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
     use super::geo::unwrap_lon;
     let holds = |a: &[[f64; 2]]| {
         let mut odd = false;
@@ -550,7 +468,7 @@ fn survey_at(plan: &Plan, at: LatLon) -> Option<u32> {
         odd
     };
     let size = |a: &[[f64; 2]]| super::survey::area_m2(a);
-    let inside = plan.surveys().iter().filter(|v| v.area.len() >= 3 && holds(&v.area));
+    let inside = plan.surveys().iter().filter(|v| !v.hidden && v.area.len() >= 3 && holds(&v.area));
     inside.min_by(|a, b| size(&a.area).total_cmp(&size(&b.area))).map(|v| v.id)
 }
 

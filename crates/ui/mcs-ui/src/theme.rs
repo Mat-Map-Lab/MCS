@@ -69,7 +69,7 @@ theme! {
     mcs_accent, "mcs-accent", "Highlights", "SETTINGS screen", "Its color, apart from VEHICLE's (the accent)", 0x5fb0f0, 0x00529b;
     jump, "jump", "Highlights", "Mission jumps", "DO_JUMP legs on the Mission Graph", 0xff9f43, 0xb34d00;
     loiter, "loiter", "Highlights", "Mission loiters", "Loiter circles on the Mission Graph", 0xe879f9, 0xa21caf;
-    survey, "survey", "Highlights", "Survey areas", "MISSION's Survey mode: the surveys in the mission (list dot, pattern buttons)", 0xff9f43, 0xb34d00;
+    survey, "survey", "Highlights", "Survey areas", "Surveys in the Elements panel, the mission table and on the maps", 0xff9f43, 0xb34d00;
     los_overlap, "los-overlap", "Highlights", "Antenna LOS overlap", "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)", 0x9b5cff, 0x6d28d9;
     chip, "chip", "Highlights", "Badges", "Small status badges", 0x34383e, 0xc8c8c8;
     led_off, "led-off", "Highlights", "Lights off", "Indicator lights that are off", 0x4a4f56, 0x7a7a7a;

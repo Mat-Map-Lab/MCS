@@ -1,5 +1,5 @@
 ---
-description: See the plan and the vehicle over the terrain in 3D, change altitudes there, and check terrain and antenna line of sight.
+description: See the mission and the vehicle over the terrain in 3D, change altitudes there, and check terrain and antenna line of sight.
 ---
 
 # 3D view
@@ -21,7 +21,7 @@ remembers your choice.
 | Zoom in on a place     | Mouse wheel, over it      |
 | Turn around a point    | Double-click it           |
 | Go back to the vehicle | Press the Home key        |
-| See the whole plan     | Press **Fit**             |
+| See the whole mission  | Press **Fit**             |
 
 Pick a camera with the buttons on the right:
 
@@ -90,7 +90,7 @@ route. Radio links often fail there.
 
 1. On **MISSION**, turn on **3D**, or stay on the flat map: it works on both.
 2. Press **Layers** and tick **Antenna LOS**.
-3. Open the **GCS** tab. **Home** is the first ground station. Set its **Height** to the height of your
+3. In **Elements**, select **Home**, the first ground station. Set its **Height** to the height of your
    antenna above the ground; it starts at 1.5 m.
 4. Choose a **Criterion**, described below.
 5. Look at the route's colors, and at **Obstructed** under the settings.
@@ -118,9 +118,9 @@ much of it must be clear:
 **Curvature** counts the bulge of the Earth; leave it on. **Cruise** is the speed used to work out how long
 each blocked stretch lasts.
 
-To cover a gap, raise the antenna or the route, or add a second station: press **Add on map** and click
+To cover a gap, raise the antenna or the route, or add a second station: choose **+ Add** > **Ground station** and click
 where it stands. **Overlap** then shows where both see the vehicle, which is where you can hand over the
-link. Ground stations are saved in the plan and never sent to the vehicle.
+link. Ground stations are saved in the mission and never sent to the vehicle.
 
 ::: warning
 This checks terrain only. It knows nothing of your radio's power, antenna pattern, interference or trees.
@@ -137,7 +137,7 @@ track behind it.
 The lines ahead of it are its heading and the bearing to its target. The yellow line is the mission on the
 vehicle, and the waypoint it's flying to is green. **Clear track** empties the track.
 
-With **Antenna LOS** on, the **GCS** tab shows under **Vehicle now** whether each station sees the vehicle
+With **Antenna LOS** on, a ground station's settings show under **Vehicle now** whether it sees the vehicle
 at this moment.
 
 For a view from the cockpit behind the HUD, see [Synthetic Vision](/guide/maps#synthetic-vision).

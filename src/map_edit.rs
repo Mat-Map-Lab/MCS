@@ -24,9 +24,9 @@ use crate::mission::jumps::leg_points;
 use crate::mission::runway::{self, End};
 use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows;
-use crate::mission::tools::{Area, Tool, show_list};
-use crate::mission::{layers, survey_ui, table};
-use crate::plan::{self, KINDS, Mode, Plan, Uid, is_circle, is_made};
+use crate::mission::tools::{selects, survey_at};
+use crate::mission::{layers, table};
+use crate::plan::{self, Element, KINDS, Plan, Tool, Uid, is_circle, is_made};
 use crate::platform;
 use crate::theme;
 use crate::units::{self, Quantity};
@@ -340,10 +340,8 @@ impl Finger {
 pub struct MissionLayer {
     /// On MISSION: the plan can be changed.
     pub editing: bool,
-    /// The select tool picked up.
-    pub area: Option<Area>,
-    /// The fence polygon clicks add corners to.
-    pub drawing: Option<u32>,
+    /// Which map it is, for the tool in hand.
+    pub id: u64,
     pub lists: Lists,
     /// The vehicle's lists, and the plan's.
     layers: [PlanLayer; 2],
@@ -381,7 +379,7 @@ impl MissionLayer {
         let dragged = self.editing != editing && self.drag.is_some();
         if self.editing != editing {
             self.editing = editing;
-            (self.drag, self.area, self.drawing, self.menu) = (None, None, None, None);
+            (self.drag, self.menu) = (None, None);
             self.lift = None;
             self.renew();
         }
@@ -454,7 +452,7 @@ impl MissionLayer {
         let show = self.layers[1].show;
         let of = hash((
             plan.revision,
-            plan.survey,
+            plan.survey(),
             plan.draft_revision(),
             show,
             self.editing,
@@ -505,19 +503,19 @@ impl MissionLayer {
             }
         }
         if show.gcs {
-            for p in &plan.gcs.points {
+            for p in plan.gcs().points.iter().filter(|p| !p.hidden) {
                 let at = (p.lat, p.lon);
                 grip(Hit::Station(p.id), at, on_ground(at) + p.height.max(0.0));
             }
         }
         if show.runways {
-            for r in plan.runways() {
+            for r in plan.runways().iter().filter(|r| !r.hidden) {
                 for (end, at) in runway::ends(r).into_iter().enumerate() {
                     grip(Hit::Runway(r.id, end), at, on_ground(at));
                 }
             }
         }
-        let survey = plan.survey.and_then(|id| plan.shown_survey(id)).filter(|_| show.surveys);
+        let survey = shown_survey(plan).filter(|_| show.surveys);
         if let Some(v) = survey {
             for (i, p) in survey_handles(v).iter().enumerate() {
                 let at = (p[0], p[1]);
@@ -578,7 +576,7 @@ impl MissionLayer {
                 start += part.len();
             }
         }
-        let survey = plan.survey.and_then(|id| plan.shown_survey(id));
+        let survey = shown_survey(plan);
         if let Some(v) = survey.filter(|v| show.surveys && v.circle.is_none()) {
             let p: Vec<LatLon> = survey_handles(v).iter().map(|p| (p[0], p[1])).collect();
             let closed = v.line.is_none() && p.len() >= 3;
@@ -600,10 +598,10 @@ impl MissionLayer {
         }
     }
 
-    fn plusses_near(&mut self, at: Option<Pos2>, space: &Space<'_>) {
+    fn plusses_near(&mut self, plan: &Plan, at: Option<Pos2>, space: &Space<'_>) {
         self.near.clear();
         let all = self.finger.on;
-        if !self.editing || self.area.is_some() || (at.is_none() && !all) {
+        if !self.editing || selects(self.tool(plan)) || (at.is_none() && !all) {
             return;
         }
         let shows = |m: &Pos2| at.is_some_and(|at| m.distance(at) <= REVEAL) || (all && space.rect.contains(*m));
@@ -620,8 +618,7 @@ impl MissionLayer {
 
     pub fn hit(&self, at: Pos2) -> Option<Hit> {
         let near = |hit: Hit, p: Pos2| {
-            let up = if matches!(hit, Hit::Station(_)) { vec2(0.0, 9.0) } else { vec2(0.0, 0.0) };
-            let d = p - up - at;
+            let d = p - at;
             // Tags are boxes, markers round.
             let far = if matches!(hit, Hit::Home | Hit::Row(_)) {
                 d.length()
@@ -649,6 +646,22 @@ impl MissionLayer {
         l.show.mission.then(|| l.leg_at(at, LEG_NEAR, space.screen)).flatten()
     }
 
+    /// The element there that nothing smaller is drawn on: a survey's area, a runway's or an
+    /// overlay's lines.
+    pub fn element_at(&self, plan: &Plan, at: Pos2, space: &Space<'_>) -> Option<Element> {
+        let l = &self.layers[1];
+        let line = l.element_at(at, LEG_NEAR, space.screen).filter(|e| plan.has_element(*e));
+        line.or_else(|| {
+            let ground = (space.ground)(at).filter(|_| l.show.surveys)?;
+            survey_at(plan, ground).map(Element::Survey)
+        })
+    }
+
+    /// With the tool in hand a click on a leg is for the leg.
+    fn takes_legs(&self, plan: &Plan) -> bool {
+        matches!(self.tool(plan), None | Some(Tool::Waypoint)) && self.drawing(plan).is_none()
+    }
+
     /// The mouse on the map, and its keys. True while it drags something of the plan, not the map.
     pub fn edit(&mut self, ui: &egui::Ui, response: &Response, plan: &mut Plan, space: &Space<'_>) -> bool {
         if !self.editing {
@@ -658,15 +671,15 @@ impl MissionLayer {
         let (pointer, m) = (response.hover_pos(), ui.input(|i| i.modifiers));
         let over = response.contains_pointer();
         ui.input(|i| self.finger.follow(&i.events, i.time, response.rect, over));
-        self.plusses_near(pointer.or(response.interact_pointer_pos()), space);
+        self.plusses_near(plan, pointer.or(response.interact_pointer_pos()), space);
         let hovered = pointer.filter(|_| self.drag.is_none());
         let hit = hovered.and_then(|p| self.hit(p));
         self.pointed = hit.filter(|h| h.is_plus());
-        let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
+        let tool = self.tool(plan);
+        let picking = matches!(tool, Some(Tool::Center(_) | Tool::Place(_)));
         let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
         // With another tool a leg is only in its way.
-        let legs =
-            !picking && self.area.is_none() && matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan) && plan.runway_drawing.is_none();
+        let legs = self.takes_legs(plan);
         let leg = hovered.filter(|_| hit.is_none() && mark.is_none() && legs).and_then(|p| self.leg_at(p, space));
         if leg.is_some() || self.lit {
             self.lit = leg.is_some();
@@ -679,7 +692,7 @@ impl MissionLayer {
         if let Some(text) = hovered.and_then(|p| self.layers.iter().rev().find_map(|l| l.label_at(p))) {
             response.clone().on_hover_text_at_pointer(text);
         }
-        if picking || self.area.is_some() {
+        if picking || selects(tool) {
             ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
         } else if hit.is_some() || mark.is_some() || leg.is_some() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
@@ -717,14 +730,14 @@ impl MissionLayer {
     }
 
     fn clicked(&mut self, plan: &mut Plan, p: Pos2, mark: Option<Uid>, m: egui::Modifiers, space: &Space<'_>) {
-        let picking = plan.gcs_pick.is_some() || plan.survey_pick.is_some();
-        if picking {
+        let tool = self.tool(plan);
+        if matches!(tool, Some(Tool::Center(_) | Tool::Place(_))) {
             if let Some(at) = (space.ground)(p) {
-                self.picked(plan, at);
+                self.click_ground(plan, at, None);
             }
             return;
         }
-        if self.area.is_some() {
+        if selects(tool) {
             if !m.command {
                 plan.unselect_all();
             }
@@ -732,16 +745,13 @@ impl MissionLayer {
         }
         if let Some(uid) = mark {
             plan.click(MissionKind::Mission, uid, m.command, m.shift);
-            return show_list(plan, Mode::Mission);
+            return plan.show_list(MissionKind::Mission);
         }
         match self.hit(p) {
-            Some(Hit::Home) => return show_list(plan, Mode::Mission),
-            Some(Hit::Survey(id, _)) => {
-                survey_ui::select(plan, id);
-                return show_list(plan, Mode::Survey);
-            }
-            Some(Hit::Station(_)) => return show_list(plan, Mode::Gcs),
-            Some(Hit::Runway(..)) => return,
+            Some(Hit::Home) => return plan.show_list(MissionKind::Mission),
+            Some(Hit::Survey(id, _)) => return plan.select_element(Some(Element::Survey(id))),
+            Some(Hit::Station(id)) => return plan.select_element(Some(Element::Station(id))),
+            Some(Hit::Runway(id, _)) => return plan.select_element(Some(Element::Runway(id))),
             Some(h) if h.is_plus() => {
                 self.insert(plan, h, None);
                 return;
@@ -749,18 +759,19 @@ impl MissionLayer {
             Some(h) => {
                 if let Some((k, uid)) = h.row().and_then(|(k, r)| Some((k, plan.doc(k).rows().get(r)?.uid))) {
                     plan.click(k, uid, m.command, m.shift);
-                    show_list(plan, k.into());
+                    plan.show_list(k);
                 }
                 return;
             }
             None => {}
         }
-        let legs = matches!(Tool::picked(), None | Some(Tool::Waypoint)) && !self.is_drawing(plan) && plan.runway_drawing.is_none();
+        let legs = self.takes_legs(plan);
         if let Some(row) = self.leg_at(p, space).filter(|_| legs) {
             return select_leg(plan, row, m.command);
         }
         if let Some(at) = (space.ground)(p) {
-            self.click_ground(plan, at);
+            let under = self.element_at(plan, p, space);
+            self.click_ground(plan, at, under);
         }
     }
 
@@ -772,13 +783,11 @@ impl MissionLayer {
         match h {
             Hit::Plus(row) => {
                 let uid = plan.split_leg(row, at.0, at.1, live);
-                show_list(plan, Mode::Mission);
                 Some(Drag::Point(Some(uid), none))
             }
             Hit::FencePlus(row) => {
                 let r = plan.doc(MissionKind::Fence).rows().get(row).cloned()?;
                 let uid = plan.add_vertex(at.0, at.1, r.poly?, plan::is_inclusion(r.item.command), Some(r.uid), live);
-                show_list(plan, Mode::Fence);
                 Some(Drag::Item(MissionKind::Fence, uid, none))
             }
             Hit::SurveyPlus(id, after) => {
@@ -804,10 +813,10 @@ impl MissionLayer {
         self.drags += 1;
         self.lift = None;
         plan.end_live();
-        self.drag = match self.area {
-            Some(Area::Lasso) => Some(Drag::Lasso(vec![from])),
-            Some(Area::Box) => Some(Drag::Box(from, from)),
-            None => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from, from))),
+        self.drag = match self.tool(plan) {
+            Some(Tool::Lasso) => Some(Drag::Lasso(vec![from])),
+            Some(Tool::Box) => Some(Drag::Box(from, from)),
+            _ => self.hold(m, plan, space, from).or(m.shift.then_some(Drag::Box(from, from))),
         };
         if space.raised.is_some() && m.shift {
             self.begin_lift(plan, space, from);
@@ -835,7 +844,7 @@ impl MissionLayer {
             if !plan.doc(k).selected().contains(&uid) {
                 plan.click(k, uid, m.command, false);
             }
-            show_list(plan, k.into());
+            plan.show_list(k);
             return Some(match (hit, k) {
                 (Hit::FenceRadius(_), _) => Drag::Radius(uid),
                 (_, MissionKind::Mission) if plan.selected().len() > 1 => Drag::Rows(uid, off, at),
@@ -845,21 +854,20 @@ impl MissionLayer {
         }
         match hit {
             Hit::Home => {
-                show_list(plan, Mode::Mission);
+                plan.show_list(MissionKind::Mission);
                 Some(Drag::Point(None, off))
             }
             Hit::Survey(id, corner) => {
-                show_list(plan, Mode::Survey);
+                plan.select_element(Some(Element::Survey(id)));
                 let of = plan.doc(MissionKind::Mission).revision;
                 Some(Drag::Survey { id, corner, off, of })
             }
             Hit::Station(id) => {
-                show_list(plan, Mode::Gcs);
+                plan.select_element(Some(Element::Station(id)));
                 Some(Drag::Station(id, off))
             }
             Hit::Runway(id, end) => {
-                show_list(plan, Mode::Runway);
-                plan.runway = Some(id);
+                plan.select_element(Some(Element::Runway(id)));
                 Some(Drag::Runway(id, end, off))
             }
             _ => None,
@@ -884,7 +892,7 @@ impl MissionLayer {
             Some(Drag::Item(MissionKind::Rally, uid, _)) => row(MissionKind::Rally, *uid),
             Some(Drag::Point(None, _)) => self.grips.iter().find(|g| g.hit == Hit::Home).map(|g| Above::Sea(g.alt)),
             Some(Drag::Station(id, _)) => {
-                let s = plan.gcs.points.iter().find(|s| s.id == *id);
+                let s = plan.station(*id);
                 s.map(|s| Above::Ground(s.height.max(0.0)))
             }
             _ => None,
@@ -909,7 +917,7 @@ impl MissionLayer {
                 is_circle(it.command).then_some((it.param1, Hit::Fence(i)))
             }
             Drag::Station(id, _) => {
-                let s = plan.gcs.points.iter().find(|s| s.id == *id)?;
+                let s = plan.station(*id)?;
                 Some((s.height, Hit::Station(*id)))
             }
             // Home stays on the ground.
@@ -977,10 +985,7 @@ impl MissionLayer {
                     plan.update(MissionKind::Fence, *uid, Some(live), |it| it.param1 = to);
                 }
                 Drag::Station(id, _) => {
-                    if let Some(s) = plan.gcs.points.iter_mut().find(|s| s.id == *id) {
-                        s.height = to.max(0.0);
-                        plan.touch();
-                    }
+                    plan.edit_station(*id, Some(live), |s| s.height = to.max(0.0));
                 }
                 _ => {}
             }
@@ -1058,11 +1063,8 @@ impl MissionLayer {
                 }
             }
             Drag::Station(id, off) => {
-                if let Some(at) = to(off)
-                    && let Some(s) = plan.gcs.points.iter_mut().find(|s| s.id == *id)
-                {
-                    (s.lat, s.lon) = (at.0, crate::mission::geo::wrap_lon(at.1));
-                    plan.touch();
+                if let Some(at) = to(off) {
+                    plan.edit_station(*id, Some(live), |s| (s.lat, s.lon) = at);
                 }
             }
             Drag::Runway(id, end, off) => {
@@ -1107,7 +1109,7 @@ impl MissionLayer {
         }
         let most = KINDS.into_iter().zip(plan.selected_counts()).rev().max_by_key(|(_, n)| *n);
         if let Some((k, _)) = most.filter(|(_, n)| *n > 0) {
-            show_list(plan, k.into());
+            plan.show_list(k);
         }
     }
 
@@ -1211,7 +1213,12 @@ pub fn select_leg(plan: &mut Plan, row: usize, add: bool) {
     let only = uids.first().copied().filter(|_| uids.len() == 1 && !add);
     plan.select_many(MissionKind::Mission, uids, add);
     plan.only_leg = only;
-    show_list(plan, Mode::Mission);
+    plan.show_list(MissionKind::Mission);
+}
+
+/// The selected survey, as dragged; not one that is hidden.
+fn shown_survey(plan: &Plan) -> Option<&mcs_mission::missionfile::Survey> {
+    plan.survey().and_then(|id| plan.shown_survey(id)).filter(|v| !v.hidden)
 }
 
 /// Home and the waypoints, in order.
@@ -1343,7 +1350,7 @@ mod tests {
         assert_eq!(layer.plusses.len(), 3);
         let mut shown = |events: &[egui::Event], now: f64, at: Option<Pos2>| {
             layer.finger.follow(events, now, rect, at.is_some());
-            layer.plusses_near(at, &space);
+            layer.plusses_near(&plan, at, &space);
             layer.near.len()
         };
         let middle = Pos2::new(100.0, 50.0);
@@ -1412,7 +1419,7 @@ mod tests {
         to(&mut plan, 41.099);
         to(&mut plan, 41.098);
         assert_eq!(plan.surveys()[0].area[1], [41.098, -87.003], "its own changes don't end it");
-        plan.undo(MissionKind::Mission);
+        plan.undo();
         to(&mut plan, 41.097);
         assert_eq!(plan.surveys()[0].area, area);
     }
@@ -1448,14 +1455,13 @@ mod tests {
 
     #[test]
     fn shift_and_drag_changes_the_altitude_in_3d() {
-        let k = MissionKind::Mission;
         let mut plan = Plan::default();
         plan.add_waypoint(41.0, -87.0, true);
         let was = plan.rows()[0].item.clone();
         let now = |p: &Plan| (p.rows()[0].item.z - was.z, ((p.rows()[0].item.y + 87.0) * 1e6).round());
         in_3d(true, &mut plan, Hit::Row(0), &[(5.0, -20.0, true), (5.0, -40.0, true)]);
         assert_eq!(now(&plan), (20.0, 0.0), "up, not sideways");
-        plan.undo(k);
+        plan.undo();
         assert_eq!(now(&plan), (0.0, 0.0), "one step");
         // Let go of on the way: it moves on from where it is, at its new altitude; and back.
         in_3d(
@@ -1471,7 +1477,7 @@ mod tests {
             ],
         );
         assert_eq!(now(&plan), (0.0, 2000.0));
-        plan.undo(k);
+        plan.undo();
         in_3d(false, &mut plan, Hit::Row(0), &[(5.0, -20.0, true)]);
         assert_eq!(now(&plan), (0.0, 5000.0), "in 2D as without Shift");
     }
@@ -1615,7 +1621,7 @@ mod tests {
         assert_eq!(radius(&plan), was + 10.0, "never below 0");
 
         let id = plan.add_station(41.0, -87.0);
-        let height = |p: &Plan| p.gcs.points[0].height;
+        let height = |p: &Plan| p.gcs().points[0].height;
         let was = height(&plan);
         in_3d(true, &mut plan, Hit::Station(id), &up);
         assert_eq!(height(&plan), was + 10.0);

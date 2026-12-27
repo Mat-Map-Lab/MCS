@@ -1,14 +1,15 @@
-//! What of the plan and of the vehicle's lists a map shows, by the switches in its Layers panel
-//! (src/panels/map/listLayers.ts and PlanMode.tsx). The list being edited is always drawn.
+//! What of the plan and of the vehicle's lists a map shows, by the switches in its Layers panel. The list being edited is always drawn.
 
 use eframe::egui::{self, Color32, Ui};
 use mcs_map::antenna_los::LosStatus;
 
 use super::draw::{EXPECTED, PLAN, VEHICLE};
 use super::gcs_ui::los_color;
+use super::tools::{Adds, adds};
 use crate::map_ui::layers::{self, Layer, Swatch, section};
-use crate::plan::Mode;
+use crate::plan::{KINDS, Tool};
 use crate::theme;
+use mcs_mission::MissionKind;
 
 const fn list(id: &'static str, label: &'static str, color: Option<Color32>, hint: &'static str) -> Layer {
     Layer {
@@ -27,37 +28,55 @@ const ON_VEHICLE: [Layer; 3] = [
     list("vrally", "Rally points", None, "The selected vehicle's rally points, as read from it"),
 ];
 const OF_PLAN: [Layer; 3] = [
-    list("pmission", "Mission", Some(PLAN), "The plan's mission (MISSION, the Mission panel)"),
-    list("pfence", "Geofence", None, "The plan's geofence (MISSION, the Mission panel)"),
-    list("prally", "Rally points", None, "The plan's rally points (MISSION, the Mission panel)"),
+    list(
+        "pmission",
+        "Mission",
+        Some(PLAN),
+        "The path of the mission being edited (MISSION, the Mission panel)",
+    ),
+    list("pfence", "Geofence", None, "The mission's geofence (MISSION, the Mission panel)"),
+    list("prally", "Rally points", None, "The mission's rally points (MISSION, the Mission panel)"),
 ];
-const SURVEYS: Layer = list("survey", "Survey areas", None, "The plan's survey areas (Survey)");
-const RUNWAYS: Layer = list("runway", "Runways", None, "The plan's runways and their approaches (RWY)");
-const STATIONS: Layer = list(
-    "gcs",
-    "Ground stations",
-    None,
-    "The plan's ground stations for Antenna LOS (GCS); home's is home",
-);
-const OVERLAYS: Layer = list("kml", "Overlays", None, "The overlay files (Overlay)");
+/// Of the mission's elements: each can also be hidden by itself (the Elements panel).
+const SURVEYS: Layer = list("survey", "Surveys", None, "The surveys' areas; their tracks are part of the mission");
+const RUNWAYS: Layer = list("runway", "Runways", None, "The runways and their approaches");
+const STATIONS: Layer = list("gcs", "Ground stations", None, "The ground stations for Antenna LOS; home's is home");
+const OVERLAYS: Layer = list("kml", "Overlays", None, "Lines from KML files, for reference");
 const PLUGINS: Layer = list(
     "plugins",
     "Plugin drawings",
     None,
     "What plugins with the map permission draw (SETTINGS > Plugins)",
 );
-const EDITED: &str = "Shown in the Mission panel: show another list there (Mission, Fence, Rally…) to hide this one";
+const EDITED: &str = "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one";
 
-/// The layers of the list the Mission panel shows (a survey makes mission items).
-fn edited(mode: Mode) -> &'static [&'static str] {
-    match mode {
-        Mode::Mission => &["pmission"],
-        Mode::Fence => &["pfence"],
-        Mode::Rally => &["prally"],
-        Mode::Survey => &["survey", "pmission"],
-        Mode::Runway => &["runway", "pmission"],
-        Mode::Overlay => &["kml"],
-        Mode::Gcs => &["gcs"],
+/// The layer of the list the Mission panel shows.
+fn edited(k: MissionKind) -> &'static str {
+    match k {
+        MissionKind::Mission => "pmission",
+        MissionKind::Fence => "pfence",
+        MissionKind::Rally => "prally",
+    }
+}
+
+/// Switch on what this tool adds to, so that nothing is added out of sight.
+pub fn show_for(tool: Tool, three_d: bool, hidden: &mut Vec<String>) {
+    let list = |k| KINDS.iter().position(|x| *x == k).unwrap_or(0);
+    let l = match (adds(tool), three_d) {
+        (Some(Adds::List(k)), false) => OF_PLAN.get(list(k)),
+        (Some(Adds::List(k)), true) => IN_3D.get(list(k)),
+        (Some(Adds::Survey), false) => Some(&SURVEYS),
+        (Some(Adds::Runway), false) => Some(&RUNWAYS),
+        (Some(Adds::Station), false) => Some(&STATIONS),
+        // In 3D always drawn.
+        _ => None,
+    };
+    if let Some(l) = l.filter(|l| if three_d { !l.shown(hidden) } else { !is_on(l, false, hidden) }) {
+        if three_d {
+            l.show(hidden, true);
+        } else {
+            switch(l, false, true, hidden);
+        }
     }
 }
 
@@ -143,7 +162,7 @@ const IN_3D: [Layer; 3] = [
         "mission",
         "Mission",
         Some(VEHICLE),
-        "The missions' paths at their altitudes: the selected vehicle's, and the plan's where it differs",
+        "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs",
     ),
     list(
         "fence",
@@ -159,14 +178,14 @@ const WARNINGS: Layer = list(
     None,
     "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why.",
 );
-const OVERLAYS_3D: Layer = list("kml", "Overlays", None, "The overlay files (MISSION > Overlay)");
+const OVERLAYS_3D: Layer = list("kml", "Overlays", None, "Lines from KML files, for reference");
 
 /// What the 3D view draws. `hidden`: its own setting.
-pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> Drawn {
+pub fn shown_3d(role: Role, mode: MissionKind, hidden: &[String], waypoints: bool) -> Drawn {
     if role == Role::Log {
         return shown(role, mode, hidden);
     }
-    let editing = |id: &str| role == Role::Plan && edited(mode).contains(&id);
+    let editing = |id: &str| role == Role::Plan && edited(mode) == id;
     let list = |l: &Layer, of_plan: &Layer| {
         let on = l.shown(hidden);
         [on, on || editing(of_plan.id)]
@@ -176,7 +195,7 @@ pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> D
         surveys: role == Role::Plan,
         runways: role == Role::Plan,
         gcs: role == Role::Plan,
-        overlays: OVERLAYS_3D.shown(hidden) || editing("kml"),
+        overlays: OVERLAYS_3D.shown(hidden),
         marks: WARNINGS.shown(hidden),
         waypoints,
         expected: false,
@@ -185,10 +204,10 @@ pub fn shown_3d(role: Role, mode: Mode, hidden: &[String], waypoints: bool) -> D
 }
 
 /// The 3D view's switches for the lists. True: `waypoints` was switched.
-pub fn ui_3d(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>, waypoints: &mut bool) -> bool {
+pub fn ui_3d(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>, waypoints: &mut bool) -> bool {
     let mut changed = false;
     for (l, plan) in IN_3D.iter().zip(&OF_PLAN) {
-        let locked = role == Role::Plan && edited(mode).contains(&plan.id);
+        let locked = role == Role::Plan && edited(mode) == plan.id;
         // In the color of what this map is for.
         let color = if role == Role::Plan { plan.color.or(l.color) } else { l.color };
         let mut on = locked || l.shown(hidden);
@@ -229,7 +248,7 @@ pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
 
 /// `note`: what is to be said of it while it is on; true: an error.
 pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) -> bool {
-    const HELP: &str = "Line of sight from the plan's ground stations (MISSION > GCS), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there.";
+    const HELP: &str = "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there.";
     let t = theme::of(ui.ctx());
     let scale = [
         t.los_overlap,
@@ -253,7 +272,7 @@ pub fn overlays_3d(ui: &mut Ui, hidden: &mut Vec<String>) {
 }
 
 /// `hidden`: the map's own setting.
-pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
+pub fn shown(role: Role, mode: MissionKind, hidden: &[String]) -> Drawn {
     if role == Role::Log {
         // Its own switches, the same in 2D and 3D.
         let on = |id: &str| crate::log_map::shown(hidden, id);
@@ -270,7 +289,7 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
         };
     }
     let flight = role == Role::Flight;
-    let on = |l: &Layer| !flight && edited(mode).contains(&l.id) || is_on(l, flight, hidden);
+    let on = |l: &Layer| !flight && edited(mode) == l.id || is_on(l, flight, hidden);
     let list = |of_vehicle: &Layer, of_plan: &Layer| [on(of_vehicle), on(of_plan)];
     Drawn {
         lists: [
@@ -290,8 +309,8 @@ pub fn shown(role: Role, mode: Mode, hidden: &[String]) -> Drawn {
 }
 
 /// Whether it was switched.
-fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: Mode, hidden: &mut Vec<String>) {
-    let locked = !flight && edited(mode).contains(&l.id);
+fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: MissionKind, hidden: &mut Vec<String>) {
+    let locked = !flight && edited(mode) == l.id;
     // Of "On this map" on a Mission Map none has a color.
     let swatch = if [OVERLAYS.id, PLUGINS.id].contains(&l.id) {
         Swatch::None
@@ -308,25 +327,25 @@ fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: Mode, hidden: &mut Vec<String
 }
 
 /// The switches in the Layers panel, in 2D.
-pub fn ui(ui: &mut Ui, role: Role, mode: Mode, hidden: &mut Vec<String>) {
+pub fn ui(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>) {
     let flight = role != Role::Plan;
     let sections = if flight {
-        [("On vehicle", &ON_VEHICLE[..]), ("Plan", &OF_PLAN[..])]
+        [("On vehicle", &ON_VEHICLE[..]), ("In MCS", &OF_PLAN[..])]
     } else {
-        [("Plan", &OF_PLAN[..]), ("On vehicle", &ON_VEHICLE[..])]
+        [("Editing", &OF_PLAN[..]), ("On vehicle", &ON_VEHICLE[..])]
     };
-    for (name, layers) in sections {
+    for (i, (name, layers)) in sections.into_iter().enumerate() {
         section(ui, name);
         layers.iter().for_each(|l| row(ui, l, flight, mode, hidden));
-        if !flight && name == "Plan" {
-            row(ui, &SURVEYS, flight, mode, hidden);
-            row(ui, &RUNWAYS, flight, mode, hidden);
-            row(ui, &STATIONS, flight, mode, hidden);
+        if !flight && i == 0 {
+            section(ui, "Elements");
+            for l in [&SURVEYS, &RUNWAYS, &STATIONS, &OVERLAYS] {
+                row(ui, l, flight, mode, hidden);
+            }
         }
     }
     section(ui, "On this map");
     if !flight {
-        row(ui, &OVERLAYS, flight, mode, hidden);
         row(ui, &PLUGINS, flight, mode, hidden);
     }
 }
@@ -347,9 +366,9 @@ mod tests {
     #[test]
     fn switches_as_the_app_saves_them() {
         let mut hidden = vec!["fence".into(), "+vmission".into()];
-        let d = shown(Role::Plan, Mode::Mission, &hidden);
+        let d = shown(Role::Plan, MissionKind::Mission, &hidden);
         assert_eq!(d.lists, [[true, true], [false, false], [false, true]]);
-        assert!(shown(Role::Plan, Mode::Fence, &hidden).lists[1][1], "edited: always drawn");
+        assert!(shown(Role::Plan, MissionKind::Fence, &hidden).lists[1][1], "edited: always drawn");
         switch(&OF_PLAN[1], false, true, &mut hidden);
         switch(&ON_VEHICLE[0], false, false, &mut hidden);
         switch(&OF_PLAN[2], false, false, &mut hidden);
@@ -359,19 +378,19 @@ mod tests {
     #[test]
     fn in_3d_one_switch_is_for_both_groups() {
         let hidden = ["mission".to_owned(), "groundCheck".into()];
-        let d = shown_3d(Role::Flight, Mode::Mission, &hidden, false);
+        let d = shown_3d(Role::Flight, MissionKind::Mission, &hidden, false);
         assert_eq!(d.lists, [[false; 2], [true; 2], [true; 2]]);
         assert!(!d.marks && !d.waypoints && d.overlays && !d.surveys);
         assert_eq!(d.of_vehicle().lists, [[false; 2], [true, false], [true, false]]);
-        let d = shown_3d(Role::Plan, Mode::Mission, &hidden, true);
+        let d = shown_3d(Role::Plan, MissionKind::Mission, &hidden, true);
         assert_eq!(d.lists[0], [false, true], "edited: always drawn");
     }
 
     /// The Flight Map starts with both groups on, the Mission Map without the vehicle's.
     #[test]
     fn the_two_maps_start_apart() {
-        assert_eq!(shown(Role::Flight, Mode::Mission, &[]).lists, [[true, true]; 3]);
-        assert_eq!(shown(Role::Plan, Mode::Mission, &[]).lists, [[false, true]; 3]);
-        assert!(!shown(Role::Flight, Mode::Survey, &[]).surveys);
+        assert_eq!(shown(Role::Flight, MissionKind::Mission, &[]).lists, [[true, true]; 3]);
+        assert_eq!(shown(Role::Plan, MissionKind::Mission, &[]).lists, [[false, true]; 3]);
+        assert!(!shown(Role::Flight, MissionKind::Mission, &[]).surveys);
     }
 }
