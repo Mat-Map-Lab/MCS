@@ -15,6 +15,8 @@ use mcs_platform::settings::Key;
 use mcs_ui::confirm::Risky;
 
 const PRESETS: Key<Presets> = Key::new("hud.presets.v1", Presets::default);
+/// What a HUD panel shows: a preset's id; else the layout in use.
+const SHOWS: Key<String> = Key::new("hud.shows", String::new);
 /// The one last loaded or saved: the list says "Preset 2 (modified)".
 const ACTIVE: Key<String> = Key::new("hud.preset.active", || DEFAULT.into());
 const DEFAULT: &str = "default";
@@ -61,6 +63,36 @@ impl Presets {
 
 fn name(id: &str) -> String {
     if id == DEFAULT { "Default (system)".into() } else { format!("Preset {id}") }
+}
+
+/// The layout of this copy of the HUD. A preset that is gone: the one in use.
+pub fn layout_of(copy: &str) -> Layout {
+    let id = SHOWS.at(copy).get();
+    let preset = if id.is_empty() { None } else { PRESETS.get().layout(&id) };
+    preset.unwrap_or_else(|| LAYOUT.get())
+}
+
+/// Which layout this copy of the HUD shows, in its tab's menu.
+pub fn menu(ui: &mut Ui, copy: &str) {
+    let (key, presets) = (SHOWS.at(copy), PRESETS.get());
+    let id = key.get();
+    let there = |id: &str| presets.layout(id).is_some();
+    let current = if there(&id) { id.as_str() } else { "" };
+    ui.menu_button("Layout", |ui| {
+        let hint = "The one SETTINGS > HUD layout edits";
+        let r = ui.radio(current.is_empty(), "Layout in use").on_hover_text(hint);
+        let mut picked = r.clicked().then_some("");
+        for id in [DEFAULT].into_iter().chain(SLOTS) {
+            let text = if there(id) { name(id) } else { format!("{} (empty)", name(id)) };
+            if ui.add_enabled(there(id), egui::RadioButton::new(current == id, text)).clicked() {
+                picked = Some(id);
+            }
+        }
+        if let Some(id) = picked {
+            key.set(&id.to_string());
+            ui.close();
+        }
+    });
 }
 
 fn when(p: &Preset) -> String {
@@ -192,6 +224,17 @@ fn load(presets: &Presets, id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_copy_shows_its_own_layout() {
+        PRESETS.set(&serde_json::from_str(r#"{"1":{"layout":{"gps":{"x":0.1,"y":0.9,"scale":2,"visible":true}}}}"#).unwrap());
+        SHOWS.at("one").set(&"1".into());
+        SHOWS.at("gone").set(&"3".into());
+        let looks = |copy: &str, as_: &Layout| layout_of(copy).looks_like(as_);
+        let preset = PRESETS.get().layout("1").unwrap();
+        assert!(looks("one", &preset) && !looks("", &preset));
+        assert!(looks("gone", &LAYOUT.get()), "an empty preset: the layout in use");
+    }
 
     #[test]
     fn a_preset_is_told_by_how_it_looks() {

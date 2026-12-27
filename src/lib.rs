@@ -855,7 +855,7 @@ impl App {
                 Panel::Hud if hud::background::is_synthetic(&at.copy) => {
                     hud.at(ui, at, ui.max_rect());
                     let (world, map) = maps.get(at.screen, &pane, ui.ctx());
-                    if let Some(p) = map.ui_synthetic(world, ui, plan, &cx) {
+                    if let Some(p) = map.ui_synthetic(world, ui, &at.copy, plan, &cx) {
                         hud::open(ui.ctx(), p);
                     }
                 }
@@ -903,7 +903,7 @@ impl App {
                         }
                         Panel::LogicControls => {
                             let snapshot = snapshot.as_ref();
-                            services.logic.panel(ui, Env { commands, snapshot, v });
+                            services.logic.panel(ui, Env { commands, snapshot, v }, &at.copy);
                         }
                         Panel::Plugin => services.plugins.panel(ui, &at.copy),
                         Panel::SimSetup => {

@@ -3,7 +3,7 @@
 
 mod fields;
 mod item;
-mod presets;
+pub(crate) mod presets;
 mod sample;
 mod snap;
 

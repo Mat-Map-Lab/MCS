@@ -57,7 +57,7 @@ mod picture {
             let (to, part) = video::placed(rect, size, crop);
             p.image(id, to, part, Color32::WHITE);
         }
-        let clicked = hud.over_picture(ui, rect, v, message, shown.picture.is_some());
+        let clicked = hud.over_picture(ui, rect, &at.copy, v, message, shown.picture.is_some());
         if shown.picture.is_none() {
             note(ui, rect, players, &stream, &shown.state);
         }
@@ -140,6 +140,7 @@ fn choices() -> Vec<(String, String)> {
 
 /// The HUD tab's own settings, in its menu.
 pub fn menu(ui: &mut Ui, copy: &str) {
+    crate::editor::presets::menu(ui, copy);
     ui.label(RichText::new("Background").size(11.0).color(theme::of(ui.ctx()).text_muted));
     let all = choices();
     let saved = BACKGROUND.get_at(copy);

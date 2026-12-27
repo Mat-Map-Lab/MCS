@@ -138,8 +138,8 @@ impl LogicFunctions {
         }
     }
 
-    pub fn panel(&mut self, ui: &mut egui::Ui, env: Env<'_>) {
-        panel::ui(ui, &self.link, env);
+    pub fn panel(&mut self, ui: &mut egui::Ui, env: Env<'_>, copy: &str) {
+        panel::ui(ui, &self.link, env, copy);
     }
 
     pub fn controls_page(&mut self, ui: &mut egui::Ui, env: Env<'_>) {

@@ -40,6 +40,14 @@ pub struct Look {
 }
 
 impl Look {
+    /// Of this copy of the HUD.
+    pub fn of(copy: &str) -> Self {
+        Self {
+            layout: crate::editor::presets::layout_of(copy),
+            ..Self::saved()
+        }
+    }
+
     pub fn saved() -> Self {
         Self {
             widgets: layout::widgets(),

@@ -449,7 +449,7 @@ impl MapView {
 
     /// A HUD over the terrain ahead. Without a position (none yet, or lost) there is none to show:
     /// then the HUD has its own horizon. What was clicked on the HUD.
-    pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
+    pub fn ui_synthetic(&mut self, w: &mut MapWorld, ui: &mut egui::Ui, copy: &str, plan: &mut Plan, cx: &MapCx<'_>) -> Option<Panel> {
         self.mission.show(false);
         self.set_three_d(true, w, ui.ctx());
         let known = cx.vehicle.is_some_and(|v| !crate::hud::draw::no_position(v));
@@ -460,7 +460,7 @@ impl MapView {
         if pose.is_some() {
             self.ui_3d(w, ui, &response, ppp, plan, cx);
         }
-        let clicked = cx.hud.0.over_scene(ui, rect, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
+        let clicked = cx.hud.0.over_scene(ui, rect, copy, cx.vehicle, cx.hud.1, pose.map(|p| p.angles));
         ui.scope(|ui| {
             ui.set_clip_rect(rect.intersect(ui.clip_rect()));
             self.layers_button(ui, rect, plan.mode(), &w.offer);
