@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 91 open, 28 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 88 open, 31 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -58,8 +58,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| M3D-2 | partial | Clear track tool only while a Flight Map shows the flight; React's 3D view had it while editing too | `src/map_ui/controls.rs:136`; `src/map_ui/controls.rs:279` |
-| M3D-4 | partial | On a Mission Map in 3D, Track, Heading, Target bearing and Fly To Here are not offered or drawn (flight only); React's 3D view offered them there | `src/mission/layers.rs:131`; `src/map_view.rs:1363` |
 | M3D-8 | different | Rust draws every connected vehicle in a Flight Map's 3D view; React only the selected. ADS-B and plugin drawings are still 2D only, one switch for both groups | `src/map_view.rs:565`; `src/map_view.rs:1457` |
 | M3D-9 | partial | One radius (map3d.terrainRadius) for the 3D map and Synthetic Vision, React had one each; no "No terrain for X% of ..." note | `src/map_view.rs:1317`; `src/settings_ui/map_data.rs:206` |
 | M3D-10 | partial | No status box in 3D: no "no terrain" note, nor React's "Terrain downloading..." and "Waiting for the vehicle's position" | `crates/mcs-map/src/terrain_heatmap.rs:250`; `crates/ui/mcs-render/src/terrain.rs:478` |
@@ -74,7 +72,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | M3D-35 | partial | Plan shown, last home kept and not in profiles; setting home does not move the 3D view (Orbit home does) | `src/map_view.rs:377`; `crates/mcs-planner/src/kept.rs:27` |
 | M3D-36 | different | Drawn on the ground; React drew it on the plan's line at its altitude | `src/map_edit.rs:869`; `src/map_view.rs:1438` |
 | M3D-37 | partial | Marks, badges and switch are right; the hover text shows only while editing the plan, not on a Flight Map's 3D view or Synthetic Vision | `src/mission/draw.rs:787`; `src/map_edit.rs:519` |
-| M3D-49 | partial | No Clear track in the menu while editing the plan; the other entries are there | `src/mission/map_menu.rs:115`; `src/map_view.rs:970` |
 | M3D-53 | different | Rust's 3D works as its 2D: Shift+drag on the map box-selects (though the Orbit tooltip says it moves the view), the Waypoint tool adds at the end, and the + insert handles are shown | `src/map_edit.rs:649`; `src/mission/tools.rs:86` |
 
 ## Map sources and data
@@ -227,6 +224,9 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - LOG-47: Fixed: each Log Map has its own switches, the mission, messages and their levels too; the Log Graph has its own.
 - SHELL-27: Fixed: any number of Log Maps, and of every other panel but the Simulator and the Joystick, which there is one of. Each copy has its own settings; so has each map, its 2D overlay too (React: one for all).
 - SHELL-31: Fixed: "Map type" is in the menu of a map's tab.
+- M3D-2: Fixed: Clear track is among the 3D view's tools while the plan is edited too.
+- M3D-4: Fixed: a 3D view shows and offers the track, heading and target bearing while the plan is edited too, on a Mission Map the selected vehicle's. Fly To Here's point stays on the Flight Map, as in React (only while flying).
+- M3D-49: Fixed: Clear track is in the 3D view's menu while the plan is edited too.
 
 ## Decided
 

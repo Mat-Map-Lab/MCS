@@ -78,6 +78,11 @@ fn traffic_switch(ui: &mut Ui) {
     }
 }
 
+/// The web planner has none, nor what is theirs.
+pub(crate) fn has_vehicles() -> bool {
+    crate::platform::edition() != crate::platform::Edition::Planner
+}
+
 /// A column of buttons under each other from `at` down.
 fn column<R>(ui: &mut Ui, at: Rect, content: impl FnOnce(&mut Ui) -> R) -> R {
     let b = egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min));
@@ -120,7 +125,12 @@ impl MapView {
             // Never over whose pictures these are.
             let bottom = self.over.cursor.credit.map_or(rect.bottom() - EDGE, |c| c.top() - 4.0);
             let room = Rect::from_min_max(left.min, pos2(rect.right() - EDGE, bottom));
-            let (tools, notes) = self.mission.toolbar(ui, room, plan);
+            let mut clear = false;
+            let shows_track = self.three_d.is_some() && has_vehicles();
+            let (tools, notes) = self.mission.toolbar(ui, room, plan, shows_track.then_some(&mut clear));
+            if clear {
+                w.clear_tracks();
+            }
             (beside, covered) = (Some(notes), Some(tools));
         }
         let under = column(ui, left, |ui| {
@@ -430,13 +440,15 @@ impl MapView {
         if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {
             self.keys.three_d.waypoints.set(&waypoints);
         }
-        if self.flight {
+        // While the plan is edited too: the selected vehicle's.
+        if has_vehicles() {
             layers::track(ui, &layers::TRAIL, hidden);
-        }
-        if self.flight && !self.synthetic {
-            for l in [&layers::HEADING, &layers::BEARING, &layers::GUIDED] {
+            for l in [&layers::HEADING, &layers::BEARING].into_iter().filter(|_| !self.synthetic) {
                 l.ui(ui, hidden);
             }
+        }
+        if self.flight && !self.synthetic {
+            layers::GUIDED.ui(ui, hidden);
         }
         if !self.synthetic {
             self.start_switch(ui, Swatch::Blank);

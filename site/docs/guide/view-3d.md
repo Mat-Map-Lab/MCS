@@ -53,11 +53,13 @@ judge clearance from terrain or obstacles.
 
 ## Plan in 3D
 
-On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Two things differ:
+On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Three things differ:
 
 - **Changing altitude.** Hold Shift and drag a waypoint or rally point up or down. The new altitude shows
   as you drag. A plain drag moves it over the ground.
 - **Adding waypoints.** A new waypoint goes in after the selected one, not at the end.
+- **The vehicle's track.** The selected vehicle's track, heading and target bearing are drawn too.
+  **Clear track**, among the tools and in the right-click menu, empties the track.
 
 ![Waypoint 3 dragged upward in 3D, with a label showing its new altitude of 407 m relative to home](./images/view-3d/altitude.webp)
 
