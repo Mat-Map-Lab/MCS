@@ -119,6 +119,12 @@ fn sites(g: &GroundStations, home: Option<LatLon>) -> Vec<Site> {
     home.into_iter().chain(points).collect()
 }
 
+/// What is found while nobody knows what must be clear: what is clear by the plan's own criterion may
+/// not be by the one meant. What is blocked is so by any.
+fn unsure(s: LosStatus) -> LosStatus {
+    if s == LosStatus::Clear { LosStatus::Unknown } else { s }
+}
+
 /// What must be clear, from the plan's criterion.
 fn radio(g: &GroundStations) -> LosRadio {
     let zone = match g.criterion {
@@ -463,6 +469,8 @@ struct Job {
     radio: LosRadio,
     ground: Arc<Ground>,
     heights: Arc<dyn GroundSource>,
+    /// What must be clear isn't known.
+    no_criterion: bool,
 }
 
 struct Done {
@@ -476,6 +484,8 @@ struct LiveJob {
     radio: LosRadio,
     to: (f64, f64, f64),
     heights: Arc<dyn GroundSource>,
+    /// What must be clear isn't known.
+    no_criterion: bool,
 }
 
 struct LiveDone {
@@ -506,13 +516,18 @@ fn check(job: Job) -> impl FnMut() -> Option<Done> + Send + 'static {
         radio,
         ground,
         heights,
+        no_criterion,
     } = job;
     let param = |n: &str| m.params.get(n).copied();
     let known = known_path(m.home.as_ref(), &m.rows, &m.rally, m.family, &m.jumps, &m.loiters, &param, &|p| ground.at(p));
     let (path, gaps) = known.map_or_else(|| without_home(&m), |p| (p, false));
     let mut check = PathCheck::new(path, gaps, antennas, radio, heights);
     move || {
-        let result = check.go_on(AT_ONCE)?;
+        let mut result = check.go_on(AT_ONCE)?;
+        if no_criterion && let Ok(c) = &mut result {
+            let all = c.lines.iter_mut().flat_map(|l| &mut l.status).flatten();
+            all.for_each(|s| *s = unsure(*s));
+        }
         Some(Done {
             of,
             result: result.map(Arc::new),
@@ -616,8 +631,8 @@ fn check_live(job: LiveJob) -> LiveDone {
         let r = analyze(a, &job.radio, &[vec![job.to]], |lat, lon| job.heights.ground(lat, lon, true)).ok()?;
         let s = r.paths.first()?.first()?;
         Some(Live {
-            status: s.status,
-            clearance: s.clearance,
+            status: if job.no_criterion { unsure(s.status) } else { s.status },
+            clearance: s.clearance.filter(|_| !job.no_criterion),
         })
     };
     LiveDone {
@@ -643,6 +658,7 @@ pub struct Los {
     live_of: u64,
     live_next: Option<Instant>,
     live_worker: Worker<LiveJob, LiveDone>,
+    no_criterion: bool,
     found: Option<Arc<Found>>,
     report: Option<LosReport>,
 }
@@ -662,6 +678,7 @@ impl Default for Los {
             live_of: 0,
             live_next: None,
             live_worker: Worker::new("antenna-los-now"),
+            no_criterion: false,
             found: None,
             report: None,
         }
@@ -698,6 +715,9 @@ impl Los {
         if let Some(e) = &r.error {
             return Some((e.clone(), true));
         }
+        if self.no_criterion {
+            return Some(("Nothing shows as clear until a criterion is chosen (MISSION, the Elements panel)".into(), false));
+        }
         let share = (r.unknown? * 100.0).round().clamp(1.0, 100.0);
         let some = self.found.as_ref().is_some_and(|f| f.checked.incomplete);
         some.then(|| {
@@ -732,7 +752,9 @@ impl Los {
             .collect();
         let radio = radio(a.gcs);
         let mut h = DefaultHasher::new();
-        format!("{antennas:?} {radio:?}").hash(&mut h);
+        let no_criterion = a.gcs.criterion_unknown;
+        self.no_criterion = no_criterion;
+        format!("{antennas:?} {radio:?} {no_criterion}").hash(&mut h);
         heights.changes().hash(&mut h);
         let mut live = h.clone();
         a.revision.hash(&mut h);
@@ -763,6 +785,7 @@ impl Los {
                     radio,
                     ground: ground.clone(),
                     heights: heights.clone(),
+                    no_criterion,
                 };
                 self.worker.request_in_parts(job, || (check, waker(wake)));
             }
@@ -785,6 +808,7 @@ impl Los {
                     radio,
                     to: (v.at.0, v.at.1, v.alt),
                     heights: heights.clone(),
+                    no_criterion,
                 };
                 self.live_worker.request(job, || (check_live, waker(wake)));
             }
@@ -1013,6 +1037,33 @@ mod tests {
         los.want();
         update(&mut los, 2);
         assert!(los.found().is_none() && los.report().unwrap().unknown.is_none());
+
+        // What must be clear isn't known: blocked stays, clear doesn't.
+        let mut unsure = plan.gcs().clone();
+        unsure.criterion_unknown = true;
+        let start = Instant::now();
+        let known = |los: &Los| los.report().is_some_and(|r| r.unknown.is_some() && r.live.iter().flatten().count() == 2);
+        while start.elapsed() < Duration::from_secs(20) && !known(&los) {
+            los.want();
+            let ask = Ask {
+                gcs: &unsure,
+                home: Some((41.0, -87.0)),
+                vehicle: Some(Aircraft {
+                    sysid: 1,
+                    at: (41.04, -87.0),
+                    alt: 180.0,
+                }),
+                cruise: Some(20.0),
+                revision: 2,
+                rest: Duration::ZERO,
+            };
+            los.update(ask, &ground, &heights, &wake, mission);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let r = los.report().unwrap();
+        assert_eq!([r.live[0].unwrap().status, r.live[1].unwrap().status], [B, U]);
+        assert!(r.unknown.unwrap() > 0.0 && !kinds(los.found().unwrap()).contains(&Kind::Of(C)));
+        assert!(los.note().unwrap().0.contains("criterion"));
         std::thread::sleep(SHOWN_FOR + Duration::from_millis(50));
         update(&mut los, 2);
         assert!(los.report().is_none() && los.sites().is_empty(), "switched off");

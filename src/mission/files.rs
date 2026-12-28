@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use mcs_mission::convert::{self, Format, LogKind};
 use mcs_mission::kml::{self, Shape};
 use mcs_mission::missionfile::{self, LoadedFile, PlanFile};
+use mcs_mission::newer::Unknown;
 use mcs_mission::qgcplan::QgcVehicle;
 use mcs_mission::{Mission, MissionKind};
 use mcs_vehicle::mission as protocol;
@@ -38,17 +39,22 @@ fn read(path: &Path) -> Result<LoadedFile, String> {
 
 /// What a file has for a mission.
 pub enum Contents {
-    Parts { file: Box<PlanFile>, warnings: Vec<String> },
+    /// `unknown`: what was left out of a .mission file, as this MCS doesn't know it.
+    Parts {
+        file: Box<PlanFile>,
+        warnings: Vec<String>,
+        unknown: Unknown,
+    },
     Shapes(Vec<Shape>),
 }
 
-/// A whole mission, to open.
-pub fn read_mission(path: &Path) -> Result<PlanFile, String> {
+/// A whole mission, to open, and what in it this MCS doesn't know.
+pub fn read_mission(path: &Path) -> Result<(PlanFile, Unknown), String> {
     if convert::log_kind(path).is_some() {
         return Err("a flight log: open it on REVIEW, or use File > Import into mission".into());
     }
     match read(path)? {
-        LoadedFile::Plan { plan } => Ok(plan),
+        LoadedFile::Plan { plan, unknown } => Ok((plan, unknown)),
         _ => Err("not a .mission file: use File > Import into mission".into()),
     }
 }
@@ -59,18 +65,27 @@ pub fn read_parts(path: &Path) -> Result<Contents, String> {
     if path.extension().is_some_and(kml) {
         return read_kml(path).map(Contents::Shapes);
     }
+    let mut left_out = Unknown::default();
     let (file, warnings) = match read(path)? {
-        LoadedFile::Plan { plan } => (plan, Vec::new()),
+        LoadedFile::Plan { plan, unknown } => {
+            left_out = unknown;
+            (plan, Vec::new())
+        }
         LoadedFile::Qgc { plan, warnings } => (plan, warnings),
         LoadedFile::Waypoints { mission } => (sorted(&mission), Vec::new()),
         LoadedFile::Log { mission, warnings } => (sorted(&mission), warnings),
     };
     if counts(&file) == [0; 3] && elements(&file) == 0 {
-        return Err(warnings.into_iter().next().unwrap_or_else(|| "there is nothing in it".into()));
+        return Err(warnings
+            .into_iter()
+            .chain(left_out.warning())
+            .next()
+            .unwrap_or_else(|| "there is nothing in it".into()));
     }
     Ok(Contents::Parts {
         file: Box::new(file),
         warnings,
+        unknown: left_out,
     })
 }
 
@@ -141,6 +156,12 @@ pub enum Save {
     Set,
     Qgc,
     Kml,
+}
+
+/// The name offered for a copy beside a mission's file: "field copy.mission".
+pub fn copy_name(path: &Path) -> PathBuf {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    path.with_file_name(format!("{stem} copy.mission"))
 }
 
 impl Save {

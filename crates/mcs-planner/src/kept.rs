@@ -26,6 +26,8 @@ const READ_WAIT: Duration = Duration::from_secs(3);
 const FILE: Key<Option<PathBuf>> = Key::new("plan.file", || None);
 /// It has changes that aren't in that file.
 const UNSAVED: Key<bool> = Key::new("plan.unsaved", || false);
+/// That file has parts this build doesn't know, which aren't in the plan.
+const PARTIAL: Key<bool> = Key::new("plan.partial", || false);
 const LAST_HOME: Key<Option<HomePlace>> = Key::new("plan.lastHome", || None);
 
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -56,13 +58,16 @@ pub fn file() -> Option<PathBuf> {
 struct Found {
     /// None: none was kept, or it couldn't be read.
     plan: Option<PlanFile>,
-    /// Why it couldn't be read, and where it is now.
+    /// A newer MCS kept it: `plan` isn't all of it.
+    partial: bool,
+    /// Why it couldn't be read (or not all of it), and where it is now.
     problem: Option<String>,
     /// It is still there, the only copy: nothing may be written over it.
     keep_off: bool,
 }
 
-/// A plan that can't be read (a newer version's, damaged) is moved aside, never written over.
+/// A plan that can't be read (a newer version's, damaged) is moved aside, never written over; one that
+/// can't be read whole is copied aside.
 fn read(path: &Path) -> Found {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
@@ -73,25 +78,38 @@ fn read(path: &Path) -> Found {
                 path.display()
             );
             return Found {
-                plan: None,
                 problem: Some(problem),
                 keep_off: true,
+                ..Found::default()
             };
         }
     };
     let parsed = String::from_utf8(bytes)
         .map_err(|_| "not a text file".to_string())
-        .and_then(|t| missionfile::parse(&t));
+        .and_then(|t| missionfile::open(&t));
     let e = match parsed {
-        Ok(plan) => {
-            return Found {
+        Ok((plan, unknown)) => {
+            let mut found = Found {
                 plan: Some(plan),
                 ..Found::default()
             };
+            if let Some(warning) = unknown.warning() {
+                let copy = free_name(path, "newer");
+                let copied = std::fs::copy(path, &copy);
+                found.partial = true;
+                found.keep_off = copied.is_err();
+                found.problem = Some(match copied {
+                    Ok(_) => format!("The mission from the last run: {warning} A whole copy is in {}", copy.display()),
+                    Err(e) => format!(
+                        "The mission from the last run: {warning} It couldn't be copied ({e}), so it is left as it is and changes aren't kept until MCS starts again"
+                    ),
+                });
+            }
+            return found;
         }
         Err(e) => e,
     };
-    let aside = free_name(path);
+    let aside = free_name(path, "unreadable");
     let (moved, keep_off) = match std::fs::rename(path, &aside) {
         Ok(()) => (format!("; it was moved to {}", aside.display()), false),
         Err(m) => (
@@ -100,17 +118,17 @@ fn read(path: &Path) -> Found {
         ),
     };
     Found {
-        plan: None,
         problem: Some(format!("The mission from the last run couldn't be opened: {e}{moved}")),
         keep_off,
+        ..Found::default()
     }
 }
 
 /// `plan.unreadable.mission`, or with a number: an earlier one moved aside stays too.
-fn free_name(path: &Path) -> PathBuf {
+fn free_name(path: &Path, what: &str) -> PathBuf {
     let name = |n: u32| match n {
-        1 => path.with_extension("unreadable.mission"),
-        n => path.with_extension(format!("unreadable-{n}.mission")),
+        1 => path.with_extension(format!("{what}.mission")),
+        n => path.with_extension(format!("{what}-{n}.mission")),
     };
     (1..1000).map(name).find(|p| !p.exists()).unwrap_or_else(|| name(1000))
 }
@@ -132,6 +150,7 @@ pub struct Kept {
     broken: bool,
     path: Option<PathBuf>,
     unsaved: bool,
+    partial: bool,
 }
 
 impl Kept {
@@ -211,6 +230,10 @@ impl Kept {
             self.unsaved = plan.is_unsaved();
             UNSAVED.set(&self.unsaved);
         }
+        if self.partial != plan.partial {
+            self.partial = plan.partial;
+            PARTIAL.set(&self.partial);
+        }
         if plan.revision != self.revision {
             self.revision = plan.revision;
             self.due.get_or_insert_with(|| Instant::now() + SAVE_DELAY);
@@ -274,12 +297,15 @@ impl Reading {
             return (kept, None);
         }
         let found = self.found.recv_timeout(READ_WAIT).unwrap_or_else(|_| Found {
-            plan: None,
             problem: Some("The mission from the last run couldn't be read in time; it is left as it is, and changes aren't kept until MCS starts again".into()),
             keep_off: true,
+            ..Found::default()
         });
         if let Some(p) = found.plan {
             plan.restore(p, FILE.get(), UNSAVED.get());
+            let saved = PARTIAL.get();
+            plan.partial = plan.path.is_some() && (found.partial || saved);
+            kept.partial = saved;
         }
         if found.keep_off {
             // Not waited for either: the disk may never answer.
@@ -355,6 +381,29 @@ mod tests {
         std::fs::write(&file, [0xff, 0xfe, 0, 0x7b]).unwrap();
         assert!(open(&file).2.unwrap().contains("not a text file"));
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn one_a_newer_mcs_kept_opens_in_part_and_is_copied_aside() {
+        let dir = scratch("newer");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("plan.mission");
+        let mut made = Plan::default();
+        made.add_waypoint(41.0, -87.0, true);
+        let whole = missionfile::write(&made.file(), "MCS 9.0.0")
+            .unwrap()
+            .replacen('{', "{\"weather\":{\"wind\":5},", 1);
+        std::fs::write(&file, &whole).unwrap();
+        let (mut p, mut kept, problem) = open(&file);
+        let problem = problem.unwrap();
+        assert!(problem.contains("weather") && problem.contains("plan.newer.mission"), "{problem}");
+        assert!(p.rows().len() == 1 && kept.works());
+        p.add_waypoint(41.1, -87.0, true);
+        kept.stop(&p);
+        assert_eq!(std::fs::read_to_string(dir.join("plan.newer.mission")).unwrap(), whole);
+        let (p, _, problem) = open(&file);
+        assert!(p.rows().len() == 2 && problem.is_none(), "said once");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -4,8 +4,8 @@
 //   node scripts/i18n.mjs --check         the counts, and fail if any is missing (a release)
 //   node scripts/i18n.mjs --update de     add the missing ones to its .po files, empty, to be translated
 //                                         (a new language: any new name); drop those no longer used
-// For translators, or before a release: a change that adds a text to the code never edits locales/,
-// so two of them can't conflict there. No line numbers or dates in the files, for the same reason.
+// AI agents translate the texts they add; people needn't, and a release waits for what is missing.
+// No line numbers or dates in the files, so that two changes conflict there less.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

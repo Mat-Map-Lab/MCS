@@ -29,6 +29,12 @@ msgstr "新集结点的高度。已有集结点不变。"
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新航点和命令使用的高度。现有的不会更改。"
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "天线视线：在您选择判据之前，不会显示任何“通畅”（在元素面板中选择家或地面站）"
+
+msgid "Check the mission before you fly it."
+msgstr "飞行前请检查任务。"
+
 msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "清除"
@@ -126,8 +132,15 @@ msgstr "任务中没有"
 msgid "None in the mission: writing clears the vehicle's"
 msgstr "任务中没有：写入会清除载具上的内容"
 
+msgctxt "button: a message was read"
+msgid "OK"
+msgstr "确定"
+
 msgid "Open mission"
 msgstr "打开任务"
+
+msgid "Opened in part"
+msgstr "部分打开"
 
 msgctxt "plan mode tab: map overlays"
 msgid "Overlay"
@@ -205,6 +218,9 @@ msgstr "替换载具上的内容。"
 msgid "Runways, ground\nstations, overlays"
 msgstr "跑道、地面站、\n叠加层"
 
+msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+msgstr "保存时会以其他名称创建不含这些部分的副本，原文件保持不变。要使用全部内容，请更新 MCS 后重新打开。"
+
 msgid "Saved {names}"
 msgstr "已保存 {names}"
 
@@ -219,6 +235,9 @@ msgstr "命令：航点以及沿途执行的操作"
 
 msgid "The fence on the vehicle is identical: no changes"
 msgstr "载具上的围栏完全相同：无更改"
+
+msgid "The file has parts this version of MCS doesn't know. Save makes a copy without them."
+msgstr "文件包含此版本的 MCS 无法识别的部分。保存时会创建不含这些部分的副本。"
 
 msgid "The geofence: inclusion / exclusion polygons and circles, return point"
 msgstr "电子围栏：包含 / 排除多边形和圆、返回点"
@@ -349,6 +368,9 @@ msgstr "集结点（{count}）"
 msgid "return point"
 msgstr "返回点"
 
+msgid "the file has parts this version of MCS doesn't know, which would be lost. Save under another name"
+msgstr "文件包含此版本的 MCS 无法识别的部分，保存会丢失这些内容。请用其他名称保存"
+
 msgid "{count} in the file · {have} in the mission"
 msgstr "文件中 {count} 个 · 任务中 {have} 个"
 
@@ -361,6 +383,9 @@ msgstr "{names} 已存在。替换它们？"
 msgid "{names} already exists. Replace it?"
 msgstr "{names} 已存在。替换它？"
 
+msgid "{name} has parts this version of MCS doesn't know:"
+msgstr "{name} 包含此版本的 MCS 无法识别的部分："
+
 msgid "{name} has unsaved changes."
 msgstr "{name} 有未保存的更改。"
 
@@ -372,6 +397,9 @@ msgstr "{name} 未打开：{error}"
 
 msgid "{name} not saved: {error}"
 msgstr "{name} 未保存：{error}"
+
+msgid "{name} was written by {by}. It has parts this version of MCS doesn't know:"
+msgstr "{name} 由 {by} 写入，包含此版本的 MCS 无法识别的部分："
 
 msgid "{n} command"
 msgid_plural "{n} commands"
@@ -401,6 +429,18 @@ msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] "{n} 项"
 
+msgid "{n} lock"
+msgid_plural "{n} locks"
+msgstr[0] "{n} 个锁定"
+
+msgid "{n} other setting"
+msgid_plural "{n} other settings"
+msgstr[0] "{n} 项其他设置"
+
+msgid "{n} overlay shape"
+msgid_plural "{n} overlay shapes"
+msgstr[0] "{n} 个叠加层形状"
+
 msgid "{n} polygon has fewer than 3 corners"
 msgid_plural "{n} polygons have fewer than 3 corners"
 msgstr[0] "{n} 个多边形少于 3 个角点"
@@ -408,3 +448,14 @@ msgstr[0] "{n} 个多边形少于 3 个角点"
 msgid "{n} rally point"
 msgid_plural "{n} rally points"
 msgstr[0] "{n} 个集结点"
+
+msgid "{n} runway: waypoints held on it are held no longer"
+msgid_plural "{n} runways: waypoints held on them are held no longer"
+msgstr[0] "{n} 条跑道：保持在其上的航点不再保持"
+
+msgid "{n} survey: its waypoints are kept, as plain ones"
+msgid_plural "{n} surveys: their waypoints are kept, as plain ones"
+msgstr[0] "{n} 个测绘：其航点保留为普通航点"
+
+msgid "⚠ Not all of this mission could be read"
+msgstr "⚠ 未能读取此任务的全部内容"

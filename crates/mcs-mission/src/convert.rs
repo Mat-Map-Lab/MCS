@@ -118,7 +118,7 @@ pub fn join_lists(lists: [Option<Mission>; 3]) -> Mission {
 /// didn't come over.
 pub fn read_text(text: &str) -> Result<(PlanFile, Vec<String>), String> {
     Ok(match missionfile::parse_any(text)? {
-        LoadedFile::Plan { plan } => (plan, Vec::new()),
+        LoadedFile::Plan { plan, unknown } => (plan, unknown.warning().into_iter().collect()),
         LoadedFile::Qgc { plan, warnings } => (plan, warnings),
         LoadedFile::Waypoints { mission } => (plan_from_waypoints(mission), Vec::new()),
         LoadedFile::Log { mission, warnings } => (plan_from_waypoints(mission), warnings),

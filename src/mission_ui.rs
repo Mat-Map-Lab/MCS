@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, CornerRadius, Key, Modifiers, Sense, Stroke, StrokeKind, Ui, vec2};
 use mcs_mission::mission_commands as catalog;
-use mcs_mission::missionfile::PlanFile;
+use mcs_mission::missionfile::{self, PlanFile};
+use mcs_mission::newer::Unknown;
 use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
 use mcs_mission::{Mission, MissionKind};
 use mcs_vehicle::hub::Snapshot;
@@ -138,7 +139,7 @@ enum Done {
     Read(Whose, Result<Mission, String>),
     /// The list's revision that was written.
     Written(Whose, u64, Result<Mission, String>),
-    Opened(PathBuf, Result<Box<PlanFile>, String>),
+    Opened(PathBuf, Result<Box<(PlanFile, Unknown)>, String>),
     /// To import: asked what of it.
     Parts(PathBuf, Result<Contents, String>),
     /// MCS was started with it.
@@ -425,7 +426,8 @@ impl MissionPanel {
                 };
                 self.fail(c, english, text);
             }
-            Done::Opened(path, Ok(file)) => {
+            Done::Opened(path, Ok(read)) => {
+                let (file, unknown) = *read;
                 let name = name_of(&path);
                 let has = || KINDS.into_iter().zip(files::counts(&file)).filter(|l| l.1 > 0);
                 let english = has().map(|(k, n)| match k {
@@ -443,14 +445,25 @@ impl MissionPanel {
                 } else {
                     (english.collect::<Vec<_>>().join(", "), shown.collect::<Vec<_>>().join(", "))
                 };
-                plan.open(*file, Some(path));
+                plan.open(file, Some(path));
+                plan.partial = !unknown.is_empty();
+                if let Some(warning) = unknown.warning() {
+                    c.inbox.say(4, format!("{name}: {warning}"));
+                    self.question = Some(Question::Newer(name.clone(), unknown));
+                }
                 c.inbox.say(6, format!("Opened {name}: {english}"));
                 self.messages.push(Message::Fine(format!("Opened {name}: {what}")));
             }
             Done::Parts(path, Ok(contents)) => self.question = Some(Question::Import(Box::new(Importing::new(path, contents)))),
             Done::Given(path, Ok(contents)) => {
+                // Nothing is asked, so it is said after.
+                let left_out = match &contents {
+                    Contents::Parts { unknown, .. } if !unknown.is_empty() => Some(Question::Newer(name_of(&path), unknown.clone())),
+                    _ => None,
+                };
                 let all = windows::all_of(&path, contents);
                 self.import(all, plan, c);
+                self.question = left_out.or(self.question.take());
             }
             Done::Opened(path, Err(error)) => {
                 let name = name_of(&path);
@@ -657,11 +670,25 @@ impl MissionPanel {
     /// `ask`: where to; else the plan's own file, when it has one.
     fn save(&mut self, what: Save, plan: &Plan, target: Target, ask: bool, ctx: &egui::Context) {
         let (file, at, path) = (plan.file(), (plan.revisions(), plan.edits()), plan.path.clone());
-        let own = path.clone().filter(|_| !ask);
-        let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, path.as_deref()) };
+        // A file with more in it than MCS could read is never written over: a copy, under a name of its own.
+        let own = path.clone().filter(|_| !ask && !plan.partial);
+        let offered = path.clone().map(|p| if plan.partial && what == Save::Plan { files::copy_name(&p) } else { p });
+        let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, offered.as_deref()) };
         let job = start_asking(dialog, "Save", ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
+            // Whatever file it is: opened in part, imported from, or saved by a newer MCS meanwhile. One
+            // that can't be read may be any of them.
+            let error = match std::fs::read(&to) {
+                Ok(there) if missionfile::has_more(&there) => {
+                    tr!("the file has parts this version of MCS doesn't know, which would be lost. Save under another name").into()
+                }
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => e.to_string(),
+                _ => String::new(),
+            };
+            if !error.is_empty() {
+                return Done::Saved(what, to, at, Err(error));
+            }
             let r = what.write(&to, &file, target.qgc());
             Done::Saved(what, to, at, r)
         });
@@ -1175,6 +1202,11 @@ fn summary_line(ui: &mut Ui, plan: &Plan, k: MissionKind, a: &Analysis) {
         if let Some(p) = &plan.path {
             ui.add_space(8.0);
             ui.weak(name_of(p)).on_hover_text(crate::platform::shown(p));
+        }
+        if plan.partial {
+            ui.add_space(8.0);
+            ui.colored_label(t.warn, tr!("Opened in part"))
+                .on_hover_text(tr!("The file has parts this version of MCS doesn't know. Save makes a copy without them."));
         }
         if plan.is_unsaved() && !plan.is_empty() {
             ui.add_space(8.0);

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use eframe::egui::{self, ComboBox, Grid, RichText, Ui, vec2};
 use mcs_mission::MissionKind;
 use mcs_mission::kml::Shape;
+use mcs_mission::newer::Unknown;
 
 use super::{Done, Message, MissionPanel, Target, capital, count, english, name_of, open_dialog, start_asking};
 use crate::actions::Commands;
@@ -72,6 +73,8 @@ pub(super) enum Question {
     Leave(FileAct),
     Import(Box<Importing>),
     Move(Moving),
+    /// Nothing asked: the file opened, by its name, has parts this MCS doesn't know.
+    Newer(String, Unknown),
 }
 
 const TAKES: [(Take, Msg); 3] = [
@@ -151,13 +154,16 @@ impl MissionPanel {
                 Question::Leave(_) => leave(ui, plan),
                 Question::Import(i) => importing(ui, plan, i),
                 Question::Move(m) => moving(ui, plan, target, m, self.transfer.is_some()),
+                Question::Newer(name, unknown) => newer(ui, name, unknown),
             };
             egui::Frame::new().inner_margin(8.0).show(ui, form).inner
         });
         match r.inner {
-            None if !r.should_close() => self.question = Some(q),
+            // A warning stays until its button is pressed: a click beside it may have been for the map.
+            None if !r.should_close() || matches!(q, Question::Newer(..)) => self.question = Some(q),
             None | Some(false) => {}
             Some(true) => match q {
+                Question::Newer(..) => {}
                 Question::Leave(what) => self.act_now(what, plan, target, ctx),
                 Question::Import(i) => self.import(*i, plan, c),
                 Question::Move(m) => {
@@ -174,7 +180,11 @@ impl MissionPanel {
     pub(super) fn import(&mut self, i: Importing, plan: &mut Plan, c: &Commands) {
         let name = name_of(&i.path);
         let (english, what, warnings) = match i.contents {
-            Contents::Parts { file, warnings } => {
+            Contents::Parts { file, warnings, unknown } => {
+                // The window said it before Import was pressed.
+                if let Some(w) = unknown.warning() {
+                    c.inbox.say(4, format!("{name}: {w}"));
+                }
                 let n = files::counts(&file);
                 let parts = KINDS.into_iter().zip(n).zip(i.parts.lists).filter(|(_, t)| *t != Take::Leave);
                 let one = |((k, n), _)| {
@@ -258,6 +268,55 @@ fn leave(ui: &mut Ui, plan: &Plan) -> Option<bool> {
     })
 }
 
+/// What was left out of a file as it was read.
+fn left_out(ui: &mut Ui, name: &str, u: &Unknown) {
+    let t = theme::of(ui.ctx());
+    ui.label(
+        RichText::new(tr!("⚠ Not all of this mission could be read"))
+            .font(theme::bold(18.0))
+            .color(t.warn),
+    );
+    ui.label(match &u.by {
+        Some(by) => tr!("{name} was written by {by}. It has parts this version of MCS doesn't know:", name, by),
+        None => tr!("{name} has parts this version of MCS doesn't know:", name),
+    });
+    let parts = [
+        (
+            u.surveys,
+            tr!("{n} survey: its waypoints are kept, as plain ones" | "{n} surveys: their waypoints are kept, as plain ones" % u.surveys),
+        ),
+        (
+            u.runways,
+            tr!("{n} runway: waypoints held on it are held no longer" | "{n} runways: waypoints held on them are held no longer" % u.runways),
+        ),
+        (u.locks, tr!("{n} lock" | "{n} locks" % u.locks)),
+        (
+            usize::from(u.line_of_sight),
+            tr!("Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)").into(),
+        ),
+        (u.shapes, tr!("{n} overlay shape" | "{n} overlay shapes" % u.shapes)),
+        (u.fields.len(), tr!("{n} other setting" | "{n} other settings" % u.fields.len())),
+    ];
+    for (_, text) in parts.into_iter().filter(|p| p.0 > 0) {
+        ui.label(format!("•  {text}"));
+    }
+    ui.add_space(4.0);
+    ui.label(RichText::new(tr!("Check the mission before you fly it.")).strong());
+}
+
+/// The same for a file opened, with what it means for Save.
+fn newer(ui: &mut Ui, name: &str, u: &Unknown) -> Option<bool> {
+    left_out(ui, name, u);
+    ui.label(tr!(
+        "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+    ));
+    ui.add_space(6.0);
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+        green(ui, tr!("button: a message was read" => "OK"), true).then_some(true)
+    })
+    .inner
+}
+
 fn choose<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, Msg)]) {
     let text = all.iter().find(|a| a.0 == *now).map_or("", |a| a.1.tr());
     ComboBox::from_id_salt(id).width(130.0).selected_text(text).show_ui(ui, |ui| {
@@ -270,6 +329,12 @@ fn choose<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: &mut T, all: &[(T, Ms
 fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
     title(ui, tr!("Import into the mission"));
     ui.weak(format!("{} · {}", name_of(&i.path), files::format_name(&i.path)));
+    if let Contents::Parts { unknown, .. } = &i.contents
+        && !unknown.is_empty()
+    {
+        ui.add_space(4.0);
+        left_out(ui, &name_of(&i.path), unknown);
+    }
     ui.add_space(4.0);
     let mut some = false;
     Grid::new("import").num_columns(3).spacing(vec2(14.0, 8.0)).show(ui, |ui| match &i.contents {
@@ -442,6 +507,66 @@ mod tests {
     }
 
     #[test]
+    fn a_file_with_unknown_parts_warns_until_ok_and_is_never_saved_over() {
+        let c = commands();
+        let dir = std::env::temp_dir().join(format!("mcs-newer-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("field.mission");
+        let mut made = Plan::default();
+        made.add_waypoint(41.0, -87.0, true);
+        let whole = mcs_mission::missionfile::write(&made.file(), "MCS 9.0.0").unwrap();
+        let whole = whole.replacen('{', "{\"weather\":{\"wind\":5},", 1);
+        std::fs::write(&path, &whole).unwrap();
+        let mut panel = MissionPanel::default();
+        let mut h = Hand::new(Plan::default());
+        panel.take(Done::Opened(path.clone(), files::read_mission(&path).map(Box::new)), &mut h.plan, &c, None);
+        assert!(h.plan.partial && h.plan.rows().len() == 1);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);
+        h.idle(draw);
+        assert!(h.shows("field.mission was written by MCS 9.0.0. It has parts this version of MCS doesn't know:"));
+        assert!(h.shows("•  1 other setting"));
+        h.click("OK", draw);
+        assert!(panel.question.is_none());
+
+        // Also when it wasn't known: a newer MCS saved the file meanwhile.
+        h.plan.partial = false;
+        panel.save(Save::Plan, &h.plan, NONE, false, &egui::Context::default());
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        assert!(matches!(&done, Done::Saved(.., Err(e)) if e.contains("another name")));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), whole);
+        // Nor with a byte order mark before it.
+        let marked = format!("\u{feff}{whole}");
+        std::fs::write(&path, &marked).unwrap();
+        panel.save(Save::Plan, &h.plan, NONE, false, &egui::Context::default());
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        assert!(matches!(&done, Done::Saved(.., Err(e)) if e.contains("another name")));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), marked);
+        std::fs::write(&path, &whole).unwrap();
+        assert_eq!(files::copy_name(&path), dir.join("field copy.mission"));
+
+        // Imported: said before it is chosen what to take, and the mission stays in its own file.
+        let mut h = Hand::new(Plan::default());
+        h.plan.path = Some(path.clone());
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        panel.save(Save::Plan, &h.plan, NONE, false, &egui::Context::default());
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        assert!(matches!(&done, Done::Saved(.., Err(_))) && path.is_dir(), "can't be read: not replaced");
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::write(&path, &whole).unwrap();
+        h.plan.path = Some("mine.mission".into());
+        panel.take(Done::Parts(path.clone(), files::read_parts(&path)), &mut h.plan, &c, None);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);
+        h.idle(draw);
+        assert!(h.shows("⚠ Not all of this mission could be read") && h.shows("•  1 other setting"));
+        h.click("Import", draw);
+        assert!(h.plan.rows().len() == 1 && !h.plan.partial && panel.question.is_none());
+        assert_eq!(h.plan.path, Some("mine.mission".into()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), whole);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn an_import_says_what_is_in_the_file_and_is_one_step() {
         let c = commands();
         let mut other = Plan::default();
@@ -454,6 +579,7 @@ mod tests {
         let contents = Contents::Parts {
             file: Box::new(other.file()),
             warnings: Vec::new(),
+            unknown: Unknown::default(),
         };
         let mut panel = MissionPanel {
             question: Some(Question::Import(Box::new(Importing::new("other.mission".into(), contents)))),

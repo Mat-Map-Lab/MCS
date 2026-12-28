@@ -6,8 +6,11 @@ description: "Use when adding or changing text the user reads, when translating 
 # Text and translations
 
 English in the code is the text and its key (`crates/ui/mcs-ui/src/i18n/mod.rs`). A text without a
-translation shows in English, so **a change that adds or edits text never touches `locales/`**: that
-is what keeps two PRs from conflicting there.
+translation shows in English.
+
+**An agent that adds or changes text translates it into every language in the same PR (user
+requirement)**, see Catalogs below. Nothing in a PR's CI fails without it; a release doesn't start. People who
+contribute needn't.
 
 ## In the code
 ```rust
@@ -33,11 +36,14 @@ const TITLE: Msg = msg!("Write Params");        // for tables; `.tr()` where it 
 - Parameter names, flight modes, STATUSTEXT, units, protocol names, stored names, copied tables.
 
 ## Catalogs: `locales/<language>/<crate>/<module>.po`
-For translators, or before a release, on its own:
+Once the English is final:
 - `node scripts/i18n.mjs`: how many are missing. `--missing <language>`: which.
 - `node scripts/i18n.mjs --update <language>`: adds the missing as empty entries and drops the unused.
   Then fill in `msgstr`. Keep `{placeholders}`, line ends and symbols; use the words the catalog
-  already uses for a term.
+  already uses for a term. A word there with another meaning (OK, a state or a button) needs a context.
+- It lists other changes' missing texts too: translate those as well when they are few, else say so.
+- `cargo test -p mcs-ui --test languages`; look at the new UI in German (`drive-mcs`).
+- Two PRs that both add texts can conflict in a `.po` file: keep both sides' entries, then `--update`.
 - Warnings about arming, motors and failsafes: exact before short.
 - A release doesn't start while any is missing (`--check` in `.github/workflows/release.yml`).
 

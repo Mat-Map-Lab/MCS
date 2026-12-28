@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add MCS to the assistant's MCP servers. Most take this in their settings file:"
+msgstr "יש להוסיף את MCS לשרתי ה-MCP של העוזר. ברוב העוזרים מוסיפים את זה בקובץ ההגדרות:"
+
+msgid "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and surveys. It can't send anything to a vehicle: look the mission over, then write it yourself."
+msgstr "עוזר בינה מלאכותית שתומך ב-MCP (Model Context Protocol) יכול לתכנן משימות בעזרת הכלים של MCS: נקודות ציון, גדרות, נקודות התכנסות וסקרים. הוא אינו יכול לשלוח דבר לכלי: יש לבדוק את המשימה ואז לכתוב אותה בעצמך."
+
+msgid "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". Off: they can only work on mission files."
+msgstr "עוזרים במחשב הזה רואים את המשימה בזמן העריכה ויכולים לשנות אותה. כל שינוי הוא צעד אחד ב\"ביטול פעולה\", בשם \"MCP: …\". כבוי: הם יכולים לעבוד רק על קובצי משימה."
+
+msgid "Copy"
+msgstr "העתקה"
+
+msgid "Could not open it: {error}"
+msgstr "לא ניתן לפתוח: {error}"
+
+msgid "Last change: {what}, just now"
+msgstr "שינוי אחרון: {what}, ממש עכשיו"
+
+msgid "Last change: {what}, {minutes} min ago"
+msgstr "שינוי אחרון: {what}, לפני {minutes} דק'"
+
+msgid "Let AI assistants read and change the open mission"
+msgstr "לאפשר לעוזרי בינה מלאכותית לקרוא ולשנות את המשימה הפתוחה"
+
+msgctxt "AI assistants can't reach the open mission"
+msgid "Off"
+msgstr "כבוי"
+
+msgid "Open to assistants on this PC"
+msgstr "פתוחה לעוזרים במחשב הזה"
+
+msgid "Opening…"
+msgstr "בפתיחה…"
+
+msgid "Set up an assistant"
+msgstr "הגדרת עוזר"
+
+msgid "The mission open here"
+msgstr "המשימה הפתוחה כאן"

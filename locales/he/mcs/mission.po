@@ -965,6 +965,9 @@ msgstr "לא נבדק: הפעל את קו ראייה לאנטנה בשכבות �
 msgid "Not known"
 msgstr "לא ידוע"
 
+msgid "Not known: choose one"
+msgstr "לא ידוע: יש לבחור"
+
 msgid "Nowhere along the path"
 msgstr "בשום מקום לאורך המסלול"
 

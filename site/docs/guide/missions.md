@@ -422,6 +422,11 @@ says when it has unsaved changes.
 
 New and Open ask first if there are unsaved changes.
 
+**Files from a newer MCS.** If a `.mission` file has parts your version doesn't know, MCS opens the rest and
+shows what it left out. A survey it doesn't know becomes plain waypoints, so the path stays the same. Check the
+mission before you fly it. **Save mission** then asks for another name, so the original file stays whole. To use
+all of it, update MCS and open the file again.
+
 **Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
 `.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
 each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.

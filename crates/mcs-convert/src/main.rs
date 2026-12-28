@@ -298,6 +298,18 @@ fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
     {
         return Err(Fail(format!("{} exists (--force to overwrite)", p.display()), 1));
     }
+    // Over itself it would lose for good what this version doesn't know. (Whatever else --force names
+    // is there to be replaced.)
+    let itself = |p: &Path| p.canonicalize().is_ok_and(|p| input.canonicalize().is_ok_and(|i| i == p));
+    if let Some((p, _)) = files.iter().find(|(p, _)| itself(p)) {
+        let there = std::fs::read(p).map_err(|e| Fail(format!("{}: {e}", p.display()), 1))?;
+        if missionfile::has_more(&there) {
+            return Err(Fail(
+                format!("{} has parts this version doesn't know: write to another file, or update MCS", p.display()),
+                1,
+            ));
+        }
+    }
     for (path, text) in &files {
         write_file(path, text)?;
         println!("wrote {}", path.display());

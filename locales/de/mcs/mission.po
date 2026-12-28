@@ -965,6 +965,9 @@ msgstr "Nicht geprüft: Schalten Sie Antennen-LOS in den Ebenen einer Karte ein"
 msgid "Not known"
 msgstr "Nicht bekannt"
 
+msgid "Not known: choose one"
+msgstr "Nicht bekannt: eines wählen"
+
 msgid "Nowhere along the path"
 msgstr "Nirgends entlang des Pfads"
 

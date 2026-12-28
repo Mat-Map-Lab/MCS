@@ -1,0 +1,191 @@
+{
+  "format": "mcs-mission",
+  "version": 1,
+  "generator": "MCS test",
+  "name": "Field 3",
+  "notes": "",
+  "home": {
+    "command": 16,
+    "frame": 0,
+    "param1": 0.0,
+    "param2": 0.0,
+    "param3": 0.0,
+    "param4": 0.0,
+    "x": -35.3632621,
+    "y": 149.1652374,
+    "z": 584.0,
+    "autocontinue": true,
+    "locks": [
+      "bearing"
+    ]
+  },
+  "mission": [
+    {
+      "command": 22,
+      "frame": 3,
+      "param1": 15.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 50.0,
+      "autocontinue": true
+    },
+    {
+      "command": 16,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true,
+      "locks": [
+        "alt",
+        "pos"
+      ],
+      "survey": 1
+    }
+  ],
+  "fence": [
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    },
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.359,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    },
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.358,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    }
+  ],
+  "rally": [
+    {
+      "command": 5100,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.37,
+      "y": 149.17,
+      "z": 80.0,
+      "autocontinue": true
+    }
+  ],
+  "surveys": [
+    {
+      "id": 1,
+      "name": "Survey 1",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "concentric",
+        "spacing": 30.0,
+        "angle": 0.0,
+        "overshoot": 0.0,
+        "margin": 0.0,
+        "start": 2,
+        "rings": "inward",
+        "turn": "cw",
+        "alt": 100.0,
+        "frame": 3,
+        "camDist": 0.0
+      }
+    }
+  ],
+  "overlays": [
+    {
+      "id": 1,
+      "name": "Boundary",
+      "file": "field3.kml",
+      "color": "#00e5ff",
+      "visible": true,
+      "shapes": [
+        {
+          "type": "line",
+          "name": "edge",
+          "points": [
+            [
+              -35.0,
+              149.0
+            ],
+            [
+              -35.1,
+              149.1
+            ]
+          ]
+        },
+        {
+          "type": "point",
+          "name": "gate",
+          "lat": -35.0,
+          "lon": 149.0,
+          "alt": 10.0
+        }
+      ]
+    }
+  ],
+  "gcs": {
+    "home": false,
+    "homeHeight": 2.0,
+    "points": [
+      {
+        "id": 1,
+        "name": "Ridge",
+        "lat": -35.35,
+        "lon": 149.17,
+        "height": 3.5,
+        "color": "#a44fd8",
+        "enabled": true
+      }
+    ],
+    "criterion": "f900",
+    "customMhz": 2400.0,
+    "customPct": 60.0,
+    "curvature": true,
+    "kFactor": 1.3333333333333333,
+    "cruise": 22.0
+  }
+}

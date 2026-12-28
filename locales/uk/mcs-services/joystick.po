@@ -9,14 +9,23 @@ msgstr "+ Додати вісь"
 msgid "+ Add button"
 msgstr "+ Додати кнопку"
 
+msgid "+ New profile"
+msgstr "+ Новий профіль"
+
 msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
 msgstr "Від -100 до 100: 0 — лінійно, 100 — плавно посередині й швидко на краях"
+
+msgid "A new profile, starting as a copy of this one"
+msgstr "Новий профіль, спочатку копія цього"
 
 msgid "Actions tab buttons (their confirmation applies)"
 msgstr "Кнопки вкладки «Дії» (діє їхнє підтвердження)"
 
 msgid "Arm?"
 msgstr "Армінг?"
+
+msgid "At {rate} Hz, one or two lost messages are enough for the vehicle to take the sticks as lost: it waits only {time} s ({param})."
+msgstr "За {rate} Hz досить одного-двох втрачених повідомлень, щоб апарат вважав дані стіків втраченими: він чекає лише {time} s ({param})."
 
 msgid "Axis {n}"
 msgstr "Вісь {n}"
@@ -38,6 +47,16 @@ msgstr "Під’єднайте апарат цього типу"
 
 msgid "Deadzone %"
 msgstr "Мертва зона %"
+
+msgctxt "the joystick profile there is from the start"
+msgid "Default"
+msgstr "Типовий"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete this profile"
+msgstr "Видалити цей профіль"
 
 msgid "Detect"
 msgstr "Визначити"
@@ -93,6 +112,9 @@ msgstr "Повернути стіки RC-радіо (ніколи не пита�
 
 msgid "Held now: {heldNow}"
 msgstr "Зараз утримується: {heldNow}"
+
+msgid "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags."
+msgstr "Скільки разів на секунду надсилаються дані стіків, від {min} до {max}. Зменште, якщо повільний телеметричний радіозв’язок відстає."
 
 msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
 msgstr "Якщо MCS припинить надсилання, апарат повернеться до свого RC-радіо через {time} s (RC_OVERRIDE_TIME); коли це можливо, MCS повертає канали одразу."
@@ -198,6 +220,13 @@ msgstr "Під’єднайте пристрій із кнопками"
 msgid "Press a button on any device to pick it"
 msgstr "Натисніть кнопку на будь-якому пристрої, щоб вибрати її"
 
+msgctxt "a joystick setup with a name"
+msgid "Profile"
+msgstr "Профіль"
+
+msgid "Profile {n}"
+msgstr "Профіль {n}"
+
 msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
 msgstr "RC_OVERRIDE_TIME дорівнює -1: перевизначення не мають тайм-ауту. Якщо зв’язок зникне, апарат утримуватиме останні положення стіків, доки він не відновиться."
 
@@ -225,6 +254,9 @@ msgstr "Ровер / човен"
 
 msgid "Safe the servos"
 msgstr "Заблокувати серво"
+
+msgid "Send rate"
+msgstr "Частота надсилання"
 
 msgctxt "value sent to the vehicle"
 msgid "Sent"
@@ -254,6 +286,18 @@ msgstr "Тип під’єднаного апарата"
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
 msgstr "Апаратом керує джойстик (налаштуйте його на панелі «Джойстик»)"
 
+msgid "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)"
+msgstr "Апаратом керує джойстик із профілем «{profile}» (налаштуйте його на панелі «Джойстик»)"
+
+msgid "The only profile can't be deleted"
+msgstr "Єдиний профіль не можна видалити"
+
+msgid "The profile's name"
+msgstr "Назва профілю"
+
+msgid "The setup shown below, and used when the joystick is turned on for this kind of vehicle"
+msgstr "Налаштування, показані нижче; вони діють, коли джойстик увімкнено для цього типу апарата"
+
 msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
 msgstr "Апарат ігнорує перевизначення RC: у RC_OPTIONS увімкнено «Ignore MAVLink Overrides» (біт 1)."
 
@@ -274,6 +318,9 @@ msgstr "Потім порухайте на будь-якому пристрої 
 
 msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
 msgstr "Потім натисніть кнопку на будь-якому пристрої (або виберіть її в новому рядку) і виберіть, що вона робить"
+
+msgid "There is already a profile \"{name}\""
+msgstr "Профіль «{name}» уже є"
 
 msgid "Turn joystick on"
 msgstr "Увімкнути джойстик"
@@ -393,3 +440,6 @@ msgstr "{name}: не виконано, джойстик керує апарат�
 
 msgid "{name}: not done, {a}"
 msgstr "{name}: не виконано, {a}"
+
+msgid "{rate} Hz is too slow for this vehicle: it takes the sticks as lost after {time} s ({param}), between two messages. Raise the send rate."
+msgstr "{rate} Hz — надто повільно для цього апарата: він вважає дані стіків втраченими через {time} s ({param}), тобто вже між двома повідомленнями. Збільште частоту надсилання."

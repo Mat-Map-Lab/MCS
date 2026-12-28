@@ -9,14 +9,23 @@ msgstr "+ 軸を追加"
 msgid "+ Add button"
 msgstr "+ ボタンを追加"
 
+msgid "+ New profile"
+msgstr "+ 新しいプロファイル"
+
 msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
 msgstr "-100〜100: 0は直線、100は中央付近で緩やか、端で急になります"
+
+msgid "A new profile, starting as a copy of this one"
+msgstr "このプロファイルのコピーから新しいプロファイルを作成します"
 
 msgid "Actions tab buttons (their confirmation applies)"
 msgstr "アクションタブのボタン(それぞれの確認方法が適用されます)"
 
 msgid "Arm?"
 msgstr "アームしますか?"
+
+msgid "At {rate} Hz, one or two lost messages are enough for the vehicle to take the sticks as lost: it waits only {time} s ({param})."
+msgstr "{rate} Hzでは、メッセージが1~2回失われるだけで、機体はスティック入力が途絶えたと判断します。待機時間は{time}秒だけです({param})。"
 
 msgid "Axis {n}"
 msgstr "軸{n}"
@@ -38,6 +47,16 @@ msgstr "この種類の機体を接続してください"
 
 msgid "Deadzone %"
 msgstr "デッドゾーン%"
+
+msgctxt "the joystick profile there is from the start"
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete this profile"
+msgstr "このプロファイルを削除"
 
 msgid "Detect"
 msgstr "検出"
@@ -93,6 +112,9 @@ msgstr "操縦をRC送信機に戻します(確認しません)"
 
 msgid "Held now: {heldNow}"
 msgstr "現在押されているボタン: {heldNow}"
+
+msgid "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags."
+msgstr "スティック入力を1秒間に送信する回数({min}~{max})。低速なテレメトリー無線で遅延する場合は下げてください。"
 
 msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
 msgstr "MCSが送信を止めると、機体は{time}秒後にRC送信機の操作に戻ります(RC_OVERRIDE_TIME)。可能なときは、MCSがただちにチャンネルを返します。"
@@ -198,6 +220,13 @@ msgstr "ボタンのある機器を接続してください"
 msgid "Press a button on any device to pick it"
 msgstr "いずれかの機器のボタンを押して選択"
 
+msgctxt "a joystick setup with a name"
+msgid "Profile"
+msgstr "プロファイル"
+
+msgid "Profile {n}"
+msgstr "プロファイル{n}"
+
 msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
 msgstr "RC_OVERRIDE_TIMEが-1のため、オーバーライドはタイムアウトしません。リンクが切れると、復帰するまで機体は最後のスティック位置を保持します。"
 
@@ -225,6 +254,9 @@ msgstr "ローバー / ボート"
 
 msgid "Safe the servos"
 msgstr "サーボを無効にする"
+
+msgid "Send rate"
+msgstr "送信レート"
 
 msgctxt "value sent to the vehicle"
 msgid "Sent"
@@ -254,6 +286,18 @@ msgstr "接続中の機体の種類"
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
 msgstr "ジョイスティックで機体を操縦します(設定はジョイスティックパネル)"
 
+msgid "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)"
+msgstr "プロファイル「{profile}」を使い、ジョイスティックで機体を操縦します(設定はジョイスティックパネル)"
+
+msgid "The only profile can't be deleted"
+msgstr "唯一のプロファイルは削除できません"
+
+msgid "The profile's name"
+msgstr "プロファイルの名前"
+
+msgid "The setup shown below, and used when the joystick is turned on for this kind of vehicle"
+msgstr "下に表示されている設定です。この種類の機体でジョイスティックをオンにすると使われます"
+
 msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
 msgstr "機体はRCオーバーライドを無視します: RC_OPTIONSの「Ignore MAVLink Overrides」(ビット1)が有効です。"
 
@@ -274,6 +318,9 @@ msgstr "続けて、この行で使うスティック、レバー、ペダルを
 
 msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
 msgstr "続けて機器のボタンを押し(または新しい行で選び)、動作を選んでください"
+
+msgid "There is already a profile \"{name}\""
+msgstr "プロファイル「{name}」はすでにあります"
 
 msgid "Turn joystick on"
 msgstr "ジョイスティックをオンにする"
@@ -393,3 +440,6 @@ msgstr "{name}: 実行しませんでした。ジョイスティックは選択�
 
 msgid "{name}: not done, {a}"
 msgstr "{name}: 実行しませんでした。{a}"
+
+msgid "{rate} Hz is too slow for this vehicle: it takes the sticks as lost after {time} s ({param}), between two messages. Raise the send rate."
+msgstr "{rate} Hzはこの機体には遅すぎます。メッセージの間隔が{time}秒({param})を超えるため、機体はスティック入力が途絶えたと判断します。送信レートを上げてください。"

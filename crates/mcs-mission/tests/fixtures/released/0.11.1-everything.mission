@@ -1,0 +1,834 @@
+{
+  "format": "mcs-mission",
+  "version": 1,
+  "generator": "MCS 0.11.1",
+  "name": "Everything",
+  "notes": "Every optional field and stored name",
+  "home": {
+    "command": 16,
+    "frame": 0,
+    "param1": 0.0,
+    "param2": 0.0,
+    "param3": 0.0,
+    "param4": 0.0,
+    "x": -35.3632621,
+    "y": 149.1652374,
+    "z": 584.0,
+    "autocontinue": true,
+    "locks": [
+      "bearing"
+    ]
+  },
+  "mission": [
+    {
+      "command": 22,
+      "frame": 3,
+      "param1": 15.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 50.0,
+      "autocontinue": true
+    },
+    {
+      "command": 16,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true,
+      "locks": [
+        "pos",
+        "alt",
+        "dist",
+        "bearing",
+        "aoc"
+      ],
+      "survey": 1
+    },
+    {
+      "command": 16,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true,
+      "runway": 1
+    },
+    {
+      "command": 16,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": null,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true
+    },
+    {
+      "command": 16,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true,
+      "entryPoint": true
+    },
+    {
+      "command": 18,
+      "frame": 3,
+      "param1": 0.5,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 100.0,
+      "autocontinue": true,
+      "tangentEntry": true
+    }
+  ],
+  "fence": [
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.36,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    },
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.359,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    },
+    {
+      "command": 5001,
+      "frame": 0,
+      "param1": 3.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.358,
+      "y": 149.16,
+      "z": 0.0,
+      "autocontinue": true
+    }
+  ],
+  "rally": [
+    {
+      "command": 5100,
+      "frame": 3,
+      "param1": 0.0,
+      "param2": 0.0,
+      "param3": 0.0,
+      "param4": 0.0,
+      "x": -35.37,
+      "y": 149.17,
+      "z": 80.0,
+      "autocontinue": true
+    }
+  ],
+  "surveys": [
+    {
+      "id": 1,
+      "name": "lines",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "lines",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": "auto",
+        "skip": 2,
+        "sectors": 5,
+        "rings": "inward",
+        "turn": "cw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      }
+    },
+    {
+      "id": 2,
+      "name": "crosshatch",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "crosshatch",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 1,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "outward",
+        "turn": "ccw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      }
+    },
+    {
+      "id": 3,
+      "name": "zigzag",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "zigzag",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 2,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "inward",
+        "turn": "cw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      }
+    },
+    {
+      "id": 4,
+      "name": "concentric",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "concentric",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 3,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "outward",
+        "turn": "ccw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      }
+    },
+    {
+      "id": 5,
+      "name": "spiral",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "spiral",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 0,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "inward",
+        "turn": "cw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      }
+    },
+    {
+      "id": 6,
+      "name": "sector",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "sector",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 1,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "outward",
+        "turn": "ccw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      },
+      "circle": {
+        "lat": -35.36,
+        "lon": 149.16,
+        "radius": 250.0
+      }
+    },
+    {
+      "id": 7,
+      "name": "square",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "square",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 2,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "inward",
+        "turn": "cw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      },
+      "circle": {
+        "lat": -35.36,
+        "lon": 149.16,
+        "radius": 250.0
+      }
+    },
+    {
+      "id": 8,
+      "name": "loops",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "loops",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 3,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "outward",
+        "turn": "ccw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      },
+      "line": {
+        "points": [
+          [
+            -35.36,
+            149.16
+          ],
+          [
+            -35.37,
+            149.17
+          ]
+        ],
+        "width": 120.0
+      }
+    },
+    {
+      "id": 9,
+      "name": "racetrack",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "racetrack",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 0,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "inward",
+        "turn": "cw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      },
+      "line": {
+        "points": [
+          [
+            -35.36,
+            149.16
+          ],
+          [
+            -35.37,
+            149.17
+          ]
+        ],
+        "width": 120.0
+      }
+    },
+    {
+      "id": 10,
+      "name": "figure8",
+      "area": [
+        [
+          -35.36,
+          149.16
+        ],
+        [
+          -35.361,
+          149.16
+        ],
+        [
+          -35.361,
+          149.161
+        ]
+      ],
+      "settings": {
+        "pattern": "figure8",
+        "spacing": 45.0,
+        "angle": 30.0,
+        "overshoot": 20.0,
+        "margin": 5.0,
+        "start": 1,
+        "skip": 2,
+        "sectors": 5,
+        "rings": "outward",
+        "turn": "ccw",
+        "speed": 12.0,
+        "driftSpeed": 1.5,
+        "driftDir": 90.0,
+        "alt": 120.0,
+        "frame": 10,
+        "camDist": 25.0,
+        "laps": -1,
+        "tangentEntry": true,
+        "loiterTurns": true,
+        "turnRadius": 80.0
+      },
+      "line": {
+        "points": [
+          [
+            -35.36,
+            149.16
+          ],
+          [
+            -35.37,
+            149.17
+          ]
+        ],
+        "width": 120.0
+      },
+      "hidden": true
+    }
+  ],
+  "overlays": [
+    {
+      "id": 1,
+      "name": "Boundary",
+      "file": "field3.kml",
+      "color": "#00e5ff",
+      "visible": false,
+      "shapes": [
+        {
+          "type": "line",
+          "name": "edge",
+          "points": [
+            [
+              -35.0,
+              149.0
+            ],
+            [
+              -35.1,
+              149.1
+            ]
+          ]
+        },
+        {
+          "type": "point",
+          "name": "gate",
+          "lat": -35.0,
+          "lon": 149.0,
+          "alt": 10.0
+        },
+        {
+          "type": "polygon",
+          "name": "zone",
+          "outer": [
+            [
+              -35.0,
+              149.0
+            ],
+            [
+              -35.1,
+              149.0
+            ],
+            [
+              -35.1,
+              149.1
+            ]
+          ],
+          "holes": [
+            [
+              [
+                -35.05,
+                149.02
+              ],
+              [
+                -35.06,
+                149.02
+              ],
+              [
+                -35.06,
+                149.03
+              ]
+            ]
+          ],
+          "outerAlts": [
+            10.0,
+            11.0,
+            12.0
+          ],
+          "holeAlts": [
+            [
+              1.0,
+              2.0,
+              3.0
+            ]
+          ],
+          "altitudeMode": "absolute"
+        },
+        {
+          "type": "line",
+          "name": "wire",
+          "points": [
+            [
+              -35.0,
+              149.0
+            ],
+            [
+              -35.1,
+              149.1
+            ]
+          ],
+          "alts": [
+            30.0,
+            31.0
+          ],
+          "altitudeMode": "relativeToGround"
+        }
+      ]
+    }
+  ],
+  "gcs": {
+    "home": false,
+    "homeHeight": 2.0,
+    "points": [
+      {
+        "id": 1,
+        "name": "Ridge",
+        "lat": -35.35,
+        "lon": 149.17,
+        "height": 3.5,
+        "color": "#a44fd8",
+        "enabled": true,
+        "hidden": true
+      }
+    ],
+    "criterion": "custom",
+    "customMhz": 915.0,
+    "customPct": 80.0,
+    "curvature": false,
+    "kFactor": 1.5,
+    "cruise": 22.0
+  },
+  "runways": [
+    {
+      "id": 1,
+      "name": "start",
+      "lat": -35.36,
+      "lon": 149.16,
+      "endLat": -35.36,
+      "endLon": 149.17,
+      "angle": 3.0,
+      "aim": "start",
+      "height": 15.0,
+      "heightFrame": 10,
+      "ground": 584.0,
+      "far": {
+        "angle": 4.5,
+        "aim": "third",
+        "height": 5.0,
+        "heightFrame": 0,
+        "ground": 580.0
+      }
+    },
+    {
+      "id": 2,
+      "name": "quarter",
+      "lat": -35.36,
+      "lon": 149.16,
+      "endLat": -35.36,
+      "endLon": 149.17,
+      "angle": 3.0,
+      "aim": "quarter",
+      "height": 15.0,
+      "heightFrame": 10,
+      "ground": 584.0,
+      "far": {
+        "angle": 4.5,
+        "aim": "third",
+        "height": 5.0,
+        "heightFrame": 0,
+        "ground": 580.0
+      }
+    },
+    {
+      "id": 3,
+      "name": "third",
+      "lat": -35.36,
+      "lon": 149.16,
+      "endLat": -35.36,
+      "endLon": 149.17,
+      "angle": 3.0,
+      "aim": "third",
+      "height": 15.0,
+      "heightFrame": 10,
+      "ground": 584.0,
+      "far": {
+        "angle": 4.5,
+        "aim": "third",
+        "height": 5.0,
+        "heightFrame": 0,
+        "ground": 580.0
+      }
+    },
+    {
+      "id": 4,
+      "name": "half",
+      "lat": -35.36,
+      "lon": 149.16,
+      "endLat": -35.36,
+      "endLon": 149.17,
+      "angle": 3.0,
+      "aim": "half",
+      "height": 15.0,
+      "heightFrame": 10,
+      "ground": 584.0,
+      "far": {
+        "angle": 4.5,
+        "aim": "third",
+        "height": 5.0,
+        "heightFrame": 0,
+        "ground": 580.0
+      }
+    },
+    {
+      "id": 5,
+      "name": "end",
+      "lat": -35.36,
+      "lon": 149.16,
+      "endLat": -35.36,
+      "endLon": 149.17,
+      "angle": 3.0,
+      "aim": "end",
+      "height": 15.0,
+      "heightFrame": 10,
+      "ground": 584.0,
+      "far": {
+        "angle": 4.5,
+        "aim": "third",
+        "height": 5.0,
+        "heightFrame": 0,
+        "ground": 580.0
+      },
+      "hidden": true
+    }
+  ]
+}

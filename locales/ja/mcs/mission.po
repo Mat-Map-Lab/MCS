@@ -965,6 +965,9 @@ msgstr "未確認: マップの「レイヤー」でアンテナLOSをオンに�
 msgid "Not known"
 msgstr "不明"
 
+msgid "Not known: choose one"
+msgstr "不明: 選択してください"
+
 msgid "Nowhere along the path"
 msgstr "経路上に該当なし"
 

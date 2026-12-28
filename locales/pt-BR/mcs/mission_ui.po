@@ -29,6 +29,12 @@ msgstr "Altitude dada a novos pontos de rally. Os existentes não são alterados
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Altitude dada a novos waypoints e comandos. Os existentes não são alterados."
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "Visada da antena: nada aparece como livre até você escolher um critério (selecione Home ou uma estação de solo em Elementos)"
+
+msgid "Check the mission before you fly it."
+msgstr "Confira a missão antes de voar."
+
 msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "Limpar"
@@ -126,8 +132,15 @@ msgstr "Nada na missão"
 msgid "None in the mission: writing clears the vehicle's"
 msgstr "Nada na missão: gravar limpa o que há no veículo"
 
+msgctxt "button: a message was read"
+msgid "OK"
+msgstr "OK"
+
 msgid "Open mission"
 msgstr "Abrir missão"
+
+msgid "Opened in part"
+msgstr "Aberta em parte"
 
 msgctxt "plan mode tab: map overlays"
 msgid "Overlay"
@@ -205,6 +218,9 @@ msgstr "Substitui o que está no veículo."
 msgid "Runways, ground\nstations, overlays"
 msgstr "Pistas, estações de\nsolo, sobreposições"
 
+msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+msgstr "Salvar cria uma cópia sem essas partes, com outro nome. O arquivo original fica como está. Para usar tudo, atualize o MCS e abra o arquivo novamente."
+
 msgid "Saved {names}"
 msgstr "Salvo: {names}"
 
@@ -219,6 +235,9 @@ msgstr "Os comandos: os waypoints e o que é feito pelo caminho"
 
 msgid "The fence on the vehicle is identical: no changes"
 msgstr "A cerca no veículo é idêntica: sem alterações"
+
+msgid "The file has parts this version of MCS doesn't know. Save makes a copy without them."
+msgstr "O arquivo tem partes que esta versão do MCS não conhece. Salvar cria uma cópia sem elas."
 
 msgid "The geofence: inclusion / exclusion polygons and circles, return point"
 msgstr "A geocerca: polígonos e círculos de inclusão / exclusão, ponto de retorno"
@@ -349,6 +368,9 @@ msgstr "pontos de rally ({count})"
 msgid "return point"
 msgstr "ponto de retorno"
 
+msgid "the file has parts this version of MCS doesn't know, which would be lost. Save under another name"
+msgstr "o arquivo tem partes que esta versão do MCS não conhece e que seriam perdidas. Salve com outro nome"
+
 msgid "{count} in the file · {have} in the mission"
 msgstr "{count} no arquivo · {have} na missão"
 
@@ -361,6 +383,9 @@ msgstr "{names} já existem. Substituí-los?"
 msgid "{names} already exists. Replace it?"
 msgstr "{names} já existe. Substituí-lo?"
 
+msgid "{name} has parts this version of MCS doesn't know:"
+msgstr "{name} tem partes que esta versão do MCS não conhece:"
+
 msgid "{name} has unsaved changes."
 msgstr "{name} tem alterações não salvas."
 
@@ -372,6 +397,9 @@ msgstr "{name} não aberto: {error}"
 
 msgid "{name} not saved: {error}"
 msgstr "{name} não salvo: {error}"
+
+msgid "{name} was written by {by}. It has parts this version of MCS doesn't know:"
+msgstr "{name} foi escrito pelo {by}. Ele tem partes que esta versão do MCS não conhece:"
 
 msgid "{n} command"
 msgid_plural "{n} commands"
@@ -408,6 +436,21 @@ msgid_plural "{n} items"
 msgstr[0] "{n} item"
 msgstr[1] "{n} itens"
 
+msgid "{n} lock"
+msgid_plural "{n} locks"
+msgstr[0] "{n} bloqueio"
+msgstr[1] "{n} bloqueios"
+
+msgid "{n} other setting"
+msgid_plural "{n} other settings"
+msgstr[0] "{n} outra configuração"
+msgstr[1] "{n} outras configurações"
+
+msgid "{n} overlay shape"
+msgid_plural "{n} overlay shapes"
+msgstr[0] "{n} forma de sobreposição"
+msgstr[1] "{n} formas de sobreposição"
+
 msgid "{n} polygon has fewer than 3 corners"
 msgid_plural "{n} polygons have fewer than 3 corners"
 msgstr[0] "{n} polígono tem menos de 3 vértices"
@@ -417,3 +460,16 @@ msgid "{n} rally point"
 msgid_plural "{n} rally points"
 msgstr[0] "{n} ponto de rally"
 msgstr[1] "{n} pontos de rally"
+
+msgid "{n} runway: waypoints held on it are held no longer"
+msgid_plural "{n} runways: waypoints held on them are held no longer"
+msgstr[0] "{n} pista: os waypoints presos a ela deixam de ficar presos"
+msgstr[1] "{n} pistas: os waypoints presos a elas deixam de ficar presos"
+
+msgid "{n} survey: its waypoints are kept, as plain ones"
+msgid_plural "{n} surveys: their waypoints are kept, as plain ones"
+msgstr[0] "{n} mapeamento: seus waypoints são mantidos como waypoints comuns"
+msgstr[1] "{n} mapeamentos: seus waypoints são mantidos como waypoints comuns"
+
+msgid "⚠ Not all of this mission could be read"
+msgstr "⚠ Não foi possível ler toda esta missão"

@@ -156,3 +156,28 @@ fn refuses_to_overwrite_and_explains_bad_input() {
     assert!(o.status.success() && text(&o.stdout).contains("Usage:"));
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn a_newer_files_unknown_parts_are_said_and_never_written_over() {
+    let d = scratch("newer");
+    assert!(run(&d, &["all.waypoints", "a.mission"]).status.success());
+    let newer = std::fs::read_to_string(d.join("a.mission"))
+        .unwrap()
+        .replacen('{', "{\"weather\":{\"wind\":5},", 1);
+    std::fs::write(d.join("a.mission"), &newer).unwrap();
+    let o = run(&d, &["a.mission", "a.mission", "--force"]);
+    assert!(!o.status.success() && text(&o.stderr).contains("another file"), "{}", text(&o.stderr));
+    assert_eq!(std::fs::read_to_string(d.join("a.mission")).unwrap(), newer);
+    // Nor with a byte that isn't text in it, or a byte order mark.
+    let mut bad = newer.replacen("\"name\": \"", "\"name\": \"~", 1).into_bytes();
+    bad.iter_mut().filter(|b| **b == b'~').for_each(|b| *b = 0xff);
+    for odd in [bad, format!("\u{feff}{newer}").into_bytes()] {
+        std::fs::write(d.join("odd.mission"), &odd).unwrap();
+        let o = run(&d, &["odd.mission", "odd.mission", "--force"]);
+        assert!(!o.status.success() && text(&o.stderr).contains("another file"), "{}", text(&o.stderr));
+        assert_eq!(std::fs::read(d.join("odd.mission")).unwrap(), odd);
+    }
+    let o = run(&d, &["a.mission", "b.mission"]);
+    assert!(o.status.success() && text(&o.stderr).contains("weather"), "{}", text(&o.stderr));
+    let _ = std::fs::remove_dir_all(d);
+}

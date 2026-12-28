@@ -222,6 +222,9 @@ pub struct Plan {
     pub revision: u64,
     /// The .mission file Save writes to.
     pub path: Option<PathBuf>,
+    /// That file has parts this build doesn't know (`mcs_mission::newer`), which aren't in here: Save
+    /// must not write over it. Set after opening it.
+    pub partial: bool,
     /// Not all of it is in that file.
     unsaved: bool,
     /// Counts the changes, to tell after a save whether there were more meanwhile.
@@ -269,6 +272,7 @@ impl Default for Plan {
             notes: String::new(),
             revision: 0,
             path: None,
+            partial: false,
             unsaved: false,
             edits: 0,
             home_needs_ground: false,
@@ -663,6 +667,7 @@ impl Plan {
     /// Saved there as it was at `edits`.
     pub fn saved(&mut self, edits: u64, path: PathBuf) {
         self.path = Some(path);
+        self.partial = false;
         if self.edits == edits {
             self.unsaved = false;
             KINDS.into_iter().for_each(|k| self.doc_mut(k).dirty = false);
@@ -959,6 +964,7 @@ impl Plan {
                 name: std::mem::replace(&mut self.name, file.name),
                 notes: std::mem::replace(&mut self.notes, file.notes),
                 path: std::mem::replace(&mut self.path, path),
+                partial: std::mem::take(&mut self.partial),
                 unsaved: std::mem::take(&mut self.unsaved),
             }),
             ..Step::default()
