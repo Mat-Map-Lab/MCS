@@ -15,7 +15,7 @@ each change straight away; this one waits for **Write Params**.
 
 ## Read the parameters
 
-With **Pull params on connect** ticked (top right, on by default), MCS reads every parameter when it
+With **Pull params** ticked (top right, on by default), MCS reads every parameter when it
 connects. Otherwise press **⟳ Refresh Params**.
 
 The line under the toolbar tells you how many parameters were read, from which vehicle, and how. If

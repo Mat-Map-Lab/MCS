@@ -43,9 +43,9 @@ UDP 14550. Close the other program, or use a different port.
 The link's settings are locked while it is open. **DISCONNECT** closes it. While the vehicle is
 armed it asks for a second click; you can change that in **SETTINGS › Confirmations**.
 
-### Pull params on connect
+### Pull params
 
-With **Pull params on connect** ticked (the default), MCS reads every parameter from the vehicle
+With **Pull params** ticked (the default), MCS reads every parameter from the vehicle
 after it connects. If the vehicle is armed, MCS waits until it disarms.
 
 Untick it on a slow radio. Parameters are then read only when you press **Refresh Params** on
@@ -54,7 +54,7 @@ VEHICLE. A change to the box counts from the next connection. See [Parameters](/
 ## Several vehicles on one link
 
 One connection can carry several vehicles, for example a radio network. Each needs its own MAVLink
-system id. The list beside the port shows what is heard on the link as _system id - type_: the vehicles, and other
+system id. The list under the link shows what is heard on the link as _system id - type_: the vehicles, and other
 devices such as an ADS-B receiver, a gimbal or a MAVLink radio.
 
 - **Pick a vehicle** to show it on the HUD and the panels. Clicking a vehicle on the Flight Map does

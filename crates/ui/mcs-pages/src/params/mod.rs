@@ -19,8 +19,8 @@
 //! params.problem("why it failed");          // a toast
 //! ```
 //!
-//! The full list is read only by `ask_refresh` (Refresh Params), on connect when "Pull params on
-//! connect" is ticked, and after an `*_ENABLE` was written; never on MCS's own account.
+//! The full list is read only by `ask_refresh` (Refresh Params), on connect when "Pull params"
+//! is ticked, and after an `*_ENABLE` was written; never on MCS's own account.
 //! Values are the vehicle's own numbers, never converted to display units.
 
 mod ask;

@@ -21,8 +21,8 @@ msgstr "ホスト"
 msgid "Listen port"
 msgstr "待ち受けポート"
 
-msgid "Pull params on connect"
-msgstr "接続時にパラメータを読み込む"
+msgid "Pull params"
+msgstr "パラメータを読み込む"
 
 msgid "RECONNECTING"
 msgstr "再接続中"

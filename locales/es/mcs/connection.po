@@ -21,8 +21,8 @@ msgstr "Host"
 msgid "Listen port"
 msgstr "Puerto de escucha"
 
-msgid "Pull params on connect"
-msgstr "Leer parámetros al conectar"
+msgid "Pull params"
+msgstr "Leer parámetros"
 
 msgid "RECONNECTING"
 msgstr "RECONECTANDO"

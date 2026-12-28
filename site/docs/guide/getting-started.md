@@ -34,7 +34,7 @@ Take the propellers off while you set up and learn. MCS is experimental software
 
 The connection controls are at the top right.
 
-![The connection controls: no vehicle yet, TCP to 127.0.0.1 port 5760, Pull params on connect, and the CONNECT button](./images/getting-started/connect.webp)
+![The connection controls: no vehicle yet, TCP to 127.0.0.1 port 5760, Pull params, and the CONNECT button](./images/getting-started/connect.webp)
 
 1. Pick the kind of link in the first list.
 2. Fill in the baud rate, or the address and port.
@@ -51,7 +51,7 @@ Plugged something in and don't see its port? Open the list again: MCS looks for 
 
 With **UDP**, Windows Firewall may ask about MCS the first time. Allow it if the vehicle is on your network, such as one on Wi-Fi.
 
-**Pull params on connect** reads every parameter from the vehicle once it is connected. It is on to begin with. If the vehicle is armed, MCS waits until it disarms. On a slow radio you can turn it off and read them later with **Refresh Params** on the [VEHICLE screen](/guide/parameters).
+**Pull params** reads every parameter from the vehicle once it is connected. It is on to begin with. If the vehicle is armed, MCS waits until it disarms. On a slow radio you can turn it off and read them later with **Refresh Params** on the [VEHICLE screen](/guide/parameters).
 
 ### What a good connection looks like
 

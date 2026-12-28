@@ -61,6 +61,31 @@ fn fit(ui: &mut egui::Ui, label: &str, wide: f32) {
     ui.style_mut().text_styles.insert(egui::TextStyle::Button, font);
 }
 
+/// The columns of the grid in the top bar: the vehicle's, and what is between it and the next.
+pub const LEFT: f32 = 140.0;
+pub const SPACE: f32 = 6.0;
+const PULL_SIZE: f32 = 11.0;
+
+/// How wide [`pull`] is in the language shown.
+pub fn pull_width(ui: &egui::Ui) -> f32 {
+    let font = egui::FontId::proportional(PULL_SIZE);
+    let text = ui.painter().layout_no_wrap(tr!("Pull params").into(), font, egui::Color32::PLACEHOLDER);
+    let s = ui.spacing();
+    (s.icon_width + s.icon_spacing + text.size().x).ceil()
+}
+
+/// Whether connecting reads the parameters.
+pub fn pull(ui: &mut egui::Ui, t: theme::Theme) {
+    let mut pull = PULL_ON_CONNECT.get();
+    let hint = tr!(
+        "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+    );
+    let label = egui::RichText::new(tr!("Pull params")).size(PULL_SIZE).color(t.text_muted);
+    if ui.checkbox(&mut pull, label).on_hover_text(hint).clicked() {
+        PULL_ON_CONNECT.set(&pull);
+    }
+}
+
 const BAUDS: [u32; 11] = [9600, 19200, 38400, 57600, 111_100, 115_200, 230_400, 460_800, 500_000, 921_600, 1_500_000];
 
 impl Chosen {
@@ -172,8 +197,8 @@ impl Connection {
         }
     }
 
-    /// From right to left.
-    pub fn ui(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &mut Chosen) {
+    /// CONNECT, or what ends the link.
+    pub fn button(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &Chosen) {
         let t = theme::of(ui.ctx());
         let status = hub.link_status();
         let (on, waiting) = (linked(hub, &status), status.reconnecting);
@@ -223,25 +248,10 @@ impl Connection {
                 }
             }
         });
-        // The link above, what connecting does below.
-        let at = ui.available_rect_before_wrap();
-        let wide = if matches!(link.kind, Kind::UdpClient | Kind::Tcp) { 256.0 } else { 178.0 };
-        let at = egui::Rect::from_min_max(egui::pos2(at.right() - wide, at.top()), at.max);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            ui.spacing_mut().interact_size.y = 22.0;
-            ui.add_enabled_ui(!on && !waiting && self.job.is_none(), |ui| ui.horizontal(|ui| self.fields(ui, link)));
-            let mut pull = PULL_ON_CONNECT.get();
-            let r = ui.checkbox(&mut pull, egui::RichText::new(tr!("Pull params on connect")).size(11.0).color(t.text_muted))
-                .on_hover_text(tr!("Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."));
-            if r.clicked() {
-                PULL_ON_CONNECT.set(&pull);
-            }
-        });
     }
 
     /// What the plain top bar has ([`crate::guard`]): connecting by the link chosen, and ending it.
-    /// Nothing here is shared with [`Self::ui`]'s drawing, which may be what broke.
+    /// Nothing here is shared with [`Self::button`]'s drawing, which may be what broke.
     pub fn plain(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &Chosen) {
         let status = hub.link_status();
         let asking = Id::unique("plain disconnect");
@@ -275,41 +285,57 @@ impl Connection {
         }
     }
 
-    fn fields(&mut self, ui: &mut egui::Ui, link: &mut Chosen) {
-        let list = egui::ComboBox::from_id_salt("link").selected_text(link.name()).width(84.0).show_ui(ui, |ui| {
-            for kind in [Kind::Udp, Kind::UdpClient, Kind::Tcp] {
-                let name = Chosen {
-                    kind: kind.clone(),
-                    ..link.clone()
-                };
-                ui.selectable_value(&mut link.kind, kind, name.name());
-            }
-            if let Kind::Serial(name) = &link.kind
-                && self.listed.is_some()
-                && self.listing.is_none()
-                && !self.ports.iter().any(|p| p.name == *name)
-            {
-                let _ = ui.selectable_label(true, tr!("{port} (not found)", port = name));
-            }
-            for p in &self.ports {
-                ui.selectable_value(&mut link.kind, Kind::Serial(p.name.clone()), format!("{} {}", p.name, p.description));
-            }
-        });
+    /// Which link, in one row: [`LEFT`], [`SPACE`] and `right` wide. Locked while there is one.
+    pub fn fields(&mut self, ui: &mut egui::Ui, hub: &Hub, link: &mut Chosen, right: f32) {
+        let status = hub.link_status();
+        let free = !linked(hub, &status) && !status.reconnecting && self.job.is_none();
+        ui.add_enabled_ui(free, |ui| ui.horizontal(|ui| self.row(ui, link, right)));
+    }
+
+    fn row(&mut self, ui: &mut egui::Ui, link: &mut Chosen, right: f32) {
+        // An address goes between the kind and the port.
+        let hosted = matches!(link.kind, Kind::UdpClient | Kind::Tcp);
+        let (kind, port_width) = if hosted { (72.0, 56.0) } else { (LEFT, right) };
+        let high = ui.spacing().interact_size.y;
+        let list = egui::ComboBox::from_id_salt("link")
+            .selected_text(link.name())
+            .width(kind)
+            .truncate()
+            .show_ui(ui, |ui| {
+                for kind in [Kind::Udp, Kind::UdpClient, Kind::Tcp] {
+                    let name = Chosen {
+                        kind: kind.clone(),
+                        ..link.clone()
+                    };
+                    ui.selectable_value(&mut link.kind, kind, name.name());
+                }
+                if let Kind::Serial(name) = &link.kind
+                    && self.listed.is_some()
+                    && self.listing.is_none()
+                    && !self.ports.iter().any(|p| p.name == *name)
+                {
+                    let _ = ui.selectable_label(true, tr!("{port} (not found)", port = name));
+                }
+                for p in &self.ports {
+                    ui.selectable_value(&mut link.kind, Kind::Serial(p.name.clone()), format!("{} {}", p.name, p.description));
+                }
+            });
         if list.inner.is_some() {
             self.list_ports(ui.ctx());
         }
         if matches!(link.kind, Kind::Serial(_)) {
             egui::ComboBox::from_id_salt("baud")
                 .selected_text(link.baud.to_string())
-                .width(84.0)
+                .width(right)
                 .show_ui(ui, |ui| {
                     for b in BAUDS {
                         ui.selectable_value(&mut link.baud, b, b.to_string());
                     }
                 });
         } else {
-            if link.kind != Kind::Udp {
-                ui.add(egui::TextEdit::singleline(&mut link.host).desired_width(96.0))
+            if hosted {
+                let host = LEFT + right - kind - port_width - SPACE;
+                ui.add_sized([host, high], egui::TextEdit::singleline(&mut link.host).align(egui::Align2::LEFT_CENTER))
                     .on_hover_text(tr!("Host"));
             }
             let (port, hint) = match link.kind {
@@ -317,7 +343,8 @@ impl Connection {
                 Kind::Udp => (&mut link.port, tr!("Listen port")),
                 _ => (&mut link.port, tr!("Port")),
             };
-            ui.add(egui::DragValue::new(port).range(1..=65535).speed(0.0)).on_hover_text(hint);
+            ui.add_sized([port_width, high], egui::DragValue::new(port).range(1..=65535).speed(0.0))
+                .on_hover_text(hint);
         }
     }
 }

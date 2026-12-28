@@ -21,8 +21,8 @@ msgstr "主机"
 msgid "Listen port"
 msgstr "监听端口"
 
-msgid "Pull params on connect"
-msgstr "连接时拉取参数"
+msgid "Pull params"
+msgstr "拉取参数"
 
 msgid "RECONNECTING"
 msgstr "正在重连"

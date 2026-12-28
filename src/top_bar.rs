@@ -17,12 +17,14 @@ use crate::dock::{Dock, Screen};
 use crate::platform::{DESKTOP, Edition, edition};
 use crate::screens::{ICONS, NAME, Start};
 use crate::theme::{self, Theme};
-use crate::{App, about, selected, units};
+use crate::{App, about, connection, selected, units};
 
 pub(crate) const HEIGHT: f32 = 62.0;
 /// The network status and what is under it.
 const TOOL: egui::Vec2 = vec2(132.0, 25.0);
 const RESET: f32 = 118.0;
+/// Between the tools and the vehicle.
+const GAP: f32 = 24.0;
 
 /// A screen to show in view, with its menu open to name it.
 fn new_screen() -> Id {
@@ -38,18 +40,19 @@ impl App {
         let inside = egui::UiBuilder::new().max_rect(rect.shrink2(vec2(8.0, 4.0)));
         ui.scope_builder(inside.layout(Layout::right_to_left(Align::Center)), |ui| {
             match edition() {
-                Edition::Desktop => self.connection.ui(ui, &self.commands.hub, &mut self.dock.kept.link),
+                Edition::Desktop => {
+                    self.connection.button(ui, &self.commands.hub, &self.dock.kept.link);
+                    self.link_and_vehicle(ui, t);
+                }
                 Edition::Remote => remote_link(ui, t),
                 e => about_page(ui, t, e),
             }
-            if edition() != Edition::Planner {
+            // On the desktop it is in the grid with the link.
+            if !matches!(edition(), Edition::Desktop | Edition::Planner) {
                 self.vehicle_select(ui);
             }
+            ui.add_space(GAP);
             self.tools(ui, t);
-            ui.add_space(8.0);
-            if ui.available_width() > 620.0 {
-                ui.label(RichText::new("M C S").font(theme::bold(16.0)).color(t.text_muted));
-            }
             let rest = ui.available_rect_before_wrap().with_min_x(rect.left()).with_max_x(ui.min_rect().left() - 8.0);
             let rest = egui::UiBuilder::new().max_rect(rest.with_min_y(rect.top()).with_max_y(rect.bottom() - 1.0));
             ui.scope_builder(rest.layout(Layout::left_to_right(Align::Center)), |ui| {
@@ -58,6 +61,24 @@ impl App {
             });
         });
         self.title(ui.ctx());
+    }
+
+    /// Two by two: the link over the vehicle heard on it and whether its parameters are read. As wide
+    /// for every kind of link, so that nothing beside it moves.
+    fn link_and_vehicle(&mut self, ui: &mut Ui, t: Theme) {
+        let right = connection::pull_width(ui).max(92.0);
+        let width = connection::LEFT + connection::SPACE + right;
+        let at = ui.available_rect_before_wrap();
+        let at = Rect::from_min_max(pos2(at.right() - width, at.top()), at.max);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at).layout(Layout::top_down(Align::Min)), |ui| {
+            ui.spacing_mut().item_spacing = vec2(connection::SPACE, 3.0);
+            ui.spacing_mut().interact_size.y = TOOL.y;
+            self.connection.fields(ui, &self.commands.hub, &mut self.dock.kept.link, right);
+            ui.horizontal(|ui| {
+                self.vehicle_select(ui);
+                connection::pull(ui, t);
+            });
+        });
     }
 
     /// Two by two, as in the app: the network status and ⚙ over the log open and the lock.
@@ -395,7 +416,7 @@ impl App {
         };
         let mut pick = None;
         ui.add_enabled_ui(!parts.is_empty(), |ui| {
-            let list = egui::ComboBox::from_id_salt("vehicle").selected_text(shown).width(140.0).show_ui(ui, |ui| {
+            let list = egui::ComboBox::from_id_salt("vehicle").selected_text(shown).width(connection::LEFT).truncate().show_ui(ui, |ui| {
                 for c in parts {
                     let hint = tr!("System {sysid}, component {compid}", sysid = c.sysid, compid = c.compid);
                     if ui.selectable_label(is_shown(c), label(c)).on_hover_text(hint).clicked() {
