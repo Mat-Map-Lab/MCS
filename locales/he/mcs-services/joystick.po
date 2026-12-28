@@ -9,14 +9,23 @@ msgstr "+ הוספת ציר"
 msgid "+ Add button"
 msgstr "+ הוספת לחצן"
 
+msgid "+ New profile"
+msgstr "+ פרופיל חדש"
+
 msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
 msgstr "-100 עד 100: 0 ליניארי, 100 עדין באמצע ומהיר בקצוות"
+
+msgid "A new profile, starting as a copy of this one"
+msgstr "פרופיל חדש, שמתחיל כעותק של הפרופיל הזה"
 
 msgid "Actions tab buttons (their confirmation applies)"
 msgstr "לחצני לשונית הפעולות (האישור שלהם חל)"
 
 msgid "Arm?"
 msgstr "לחמש?"
+
+msgid "At {rate} Hz, one or two lost messages are enough for the vehicle to take the sticks as lost: it waits only {time} s ({param})."
+msgstr "ב-{rate} Hz, די בהודעה אחת או שתיים שאבדו כדי שהכלי יחשיב את המקלות כאבודים: הוא ממתין רק {time} s ({param})."
 
 msgid "Axis {n}"
 msgstr "ציר {n}"
@@ -38,6 +47,16 @@ msgstr "חבר כלי מסוג זה"
 
 msgid "Deadzone %"
 msgstr "שטח מת %"
+
+msgctxt "the joystick profile there is from the start"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "Delete this profile"
+msgstr "מחיקת הפרופיל הזה"
 
 msgid "Detect"
 msgstr "זיהוי"
@@ -93,6 +112,9 @@ msgstr "החזרת המקלות לשלט ה-RC (בלי לשאול)"
 
 msgid "Held now: {heldNow}"
 msgstr "מוחזקים כעת: {heldNow}"
+
+msgid "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags."
+msgstr "כמה פעמים בשנייה המקלות נשלחים, מ-{min} עד {max}. יש להפחית אם קישור טלמטריה איטי מפגר."
 
 msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
 msgstr "אם MCS מפסיק לשלוח, הכלי חוזר לשלט ה-RC שלו לאחר {time} s (RC_OVERRIDE_TIME); MCS מחזיר את הערוצים מיד כשהוא יכול."
@@ -198,6 +220,13 @@ msgstr "חבר התקן עם לחצנים"
 msgid "Press a button on any device to pick it"
 msgstr "לחץ על לחצן בכל התקן כדי לבחור אותו"
 
+msgctxt "a joystick setup with a name"
+msgid "Profile"
+msgstr "פרופיל"
+
+msgid "Profile {n}"
+msgstr "פרופיל {n}"
+
 msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
 msgstr "RC_OVERRIDE_TIME הוא -1: העקיפות אף פעם לא פגות. אם הקישור נופל, הכלי שומר על מיקומי המקלות האחרונים עד שהקישור חוזר."
 
@@ -225,6 +254,9 @@ msgstr "Rover / סירה"
 
 msgid "Safe the servos"
 msgstr "העברת הסרוואים למצב בטוח"
+
+msgid "Send rate"
+msgstr "קצב שליחה"
 
 msgctxt "value sent to the vehicle"
 msgid "Sent"
@@ -254,6 +286,18 @@ msgstr "סוג הכלי המחובר"
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
 msgstr "הג'ויסטיק מפעיל את הכלי (הגדר אותו בחלונית הג'ויסטיק)"
 
+msgid "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)"
+msgstr "הג'ויסטיק מפעיל את הכלי עם הפרופיל \"{profile}\" (ההגדרה בחלונית הג'ויסטיק)"
+
+msgid "The only profile can't be deleted"
+msgstr "לא ניתן למחוק את הפרופיל היחיד"
+
+msgid "The profile's name"
+msgstr "שם הפרופיל"
+
+msgid "The setup shown below, and used when the joystick is turned on for this kind of vehicle"
+msgstr "ההגדרה המוצגת למטה, שבה משתמשים כשהג'ויסטיק מופעל עבור סוג הכלי הזה"
+
 msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
 msgstr "הכלי מתעלם מעקיפות RC: ב-RC_OPTIONS מסומן \"Ignore MAVLink Overrides\" (ביט 1)."
 
@@ -274,6 +318,9 @@ msgstr "אחר כך הזז את המקל, הידית או הדוושה שהשו�
 
 msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
 msgstr "אחר כך לחץ על הלחצן בכל התקן (או בחר אותו בשורה החדשה) ובחר מה הוא עושה"
+
+msgid "There is already a profile \"{name}\""
+msgstr "כבר קיים פרופיל \"{name}\""
 
 msgid "Turn joystick on"
 msgstr "הפעלת הג'ויסטיק"
@@ -393,3 +440,6 @@ msgstr "{name}: לא בוצע, הג'ויסטיק מפעיל את כלי {active}
 
 msgid "{name}: not done, {a}"
 msgstr "{name}: לא בוצע, {a}"
+
+msgid "{rate} Hz is too slow for this vehicle: it takes the sticks as lost after {time} s ({param}), between two messages. Raise the send rate."
+msgstr "{rate} Hz איטי מדי לכלי הזה: הוא מחשיב את המקלות כאבודים אחרי {time} s ({param}), בין שתי הודעות. יש להעלות את קצב השליחה."

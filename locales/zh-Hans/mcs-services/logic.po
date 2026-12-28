@@ -269,9 +269,6 @@ msgstr "深绿色（舵机已激活）"
 msgid "Dark red (Arm)"
 msgstr "深红色（解锁）"
 
-msgid "Delete"
-msgstr "删除"
-
 msgid "Delete this button"
 msgstr "删除此按钮"
 

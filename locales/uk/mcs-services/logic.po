@@ -269,9 +269,6 @@ msgstr "Темно-зелений (Серво активні)"
 msgid "Dark red (Arm)"
 msgstr "Темно-червоний (Армінг)"
 
-msgid "Delete"
-msgstr "Видалити"
-
 msgid "Delete this button"
 msgstr "Видалити цю кнопку"
 

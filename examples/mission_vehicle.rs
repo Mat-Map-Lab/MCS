@@ -38,7 +38,7 @@ fn main() {
     let plain: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
     let target = plain.first().expect("where to send: 127.0.0.1:PORT");
     let plan = match plain.get(1).map(|f| parse_any(&std::fs::read_to_string(f).expect("the plan"))) {
-        Some(Ok(LoadedFile::Plan { plan })) => plan,
+        Some(Ok(LoadedFile::Plan { plan, .. })) => plan,
         None => PlanFile::default(),
         _ => panic!("not a .mission file"),
     };

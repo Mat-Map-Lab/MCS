@@ -13,6 +13,7 @@ pub(super) struct Origin {
     pub name: String,
     pub notes: String,
     pub path: Option<PathBuf>,
+    pub partial: bool,
     pub unsaved: bool,
 }
 
@@ -165,6 +166,7 @@ impl Plan {
             std::mem::swap(&mut self.name, &mut o.name);
             std::mem::swap(&mut self.notes, &mut o.notes);
             std::mem::swap(&mut self.path, &mut o.path);
+            std::mem::swap(&mut self.partial, &mut o.partial);
             std::mem::swap(&mut self.unsaved, &mut o.unsaved);
         }
         if let Some(f) = &mut s.family {
@@ -441,12 +443,17 @@ mod tests {
         assert_eq!((p.rows().len(), p.doc(R).rows().len()), (1, 1));
         p.saved(p.edits(), "mine.mission".into());
         p.open(PlanFile::default(), Some("harbor.mission".into()));
+        p.partial = true;
         assert_eq!(p.steps().0.last(), Some(&"Open harbor.mission"));
         assert!(p.rows().is_empty() && p.gcs().points.is_empty() && !p.is_unsaved());
         p.undo();
         assert_eq!((p.rows().len(), p.doc(R).rows().len(), p.gcs().points.len()), (1, 1, 1));
         assert_eq!(p.path, Some("mine.mission".into()), "Save must not write it over the other file");
-        assert!(!p.is_unsaved());
+        assert!(!p.is_unsaved() && !p.partial);
+        p.redo();
+        assert!(p.partial, "goes with its file");
+        p.saved(p.edits(), "copy.mission".into());
+        assert!(!p.partial);
     }
 
     #[test]

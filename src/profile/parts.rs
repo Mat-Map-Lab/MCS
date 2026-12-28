@@ -460,7 +460,7 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 26] = [
+pub const NOT_IN_PROFILES: [&str; 27] = [
     "ui.language.v1",
     "oldApp.broughtOver",
     "system.page",
@@ -477,6 +477,7 @@ pub const NOT_IN_PROFILES: [&str; 26] = [
     "plan.defaultFenceRadius",
     "plan.family",
     "plan.file",
+    "plan.partial",
     "plan.unsaved",
     "profiles.presets.v1",
     "terrain.memoryMb",

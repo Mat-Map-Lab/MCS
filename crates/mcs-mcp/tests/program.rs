@@ -175,6 +175,39 @@ fn what_a_conversion_loses() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// A file a newer MCS wrote is read, never changed; a copy is.
+#[test]
+fn a_newer_file_is_never_written_over() {
+    let dir = folder("newer");
+    let (file, copy) = (dir.join("a.mission"), dir.join("copy.mission"));
+    let mut a = Assistant::start(&dir.join("none.json"));
+    a.call("create_mission", json!({ "path": file })).unwrap();
+    let newer = std::fs::read_to_string(&file).unwrap().replacen('{', "{\"weather\":{\"wind\":5},", 1);
+    std::fs::write(&file, &newer).unwrap();
+    let read = a.call("get_mission", json!({ "mission": file, "vehicle": "copter" })).unwrap();
+    assert!(read["warning"].to_string().contains("weather"), "{read}");
+    let items = json!([{ "command": "WAYPOINT", "lat": 41, "lon": -87, "alt": 40 }]);
+    let add = |to: &Path| json!({ "mission": to, "vehicle": "copter", "items": items });
+    assert!(a.call("add_items", add(&file)).unwrap_err().contains("convert_mission"));
+    let over = json!({ "from": file, "to": file, "overwrite": true });
+    assert!(a.call("convert_mission", over).unwrap_err().contains("another name"));
+    let made = a.call("convert_mission", json!({ "from": file, "to": copy })).unwrap();
+    assert!(made["lost"].to_string().contains("weather"), "{made}");
+    a.call("add_items", add(&copy)).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), newer);
+    // Nor with a byte order mark before it, or a byte that isn't text in it.
+    let marked = format!("\u{feff}{newer}").into_bytes();
+    let bad = [newer.trim_end().trim_end_matches('}').as_bytes(), b",\"by\":\"\xff\"}"].concat();
+    for odd in [marked, bad] {
+        std::fs::write(&file, &odd).unwrap();
+        let over = json!({ "from": copy, "to": file, "overwrite": true });
+        assert!(a.call("convert_mission", over).unwrap_err().contains("another name"));
+        assert_eq!(std::fs::read(&file).unwrap(), odd);
+    }
+    drop(a);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn the_mission_open_in_mcs() {
     let dir = folder("live");

@@ -10,6 +10,7 @@ pub mod convert;
 pub mod kml;
 pub mod mission_commands;
 pub mod missionfile;
+pub mod newer;
 pub mod qgcplan;
 pub mod wpfile;
 
@@ -127,7 +128,11 @@ mod tests {
 
     #[test]
     fn px4_jump_targets_are_renumbered_both_ways() {
-        let jump = |p1: f64| MissionItem { command: DO_JUMP, param1: p1, ..MissionItem::home(0.0, 0.0, 0.0) };
+        let jump = |p1: f64| MissionItem {
+            command: DO_JUMP,
+            param1: p1,
+            ..MissionItem::home(0.0, 0.0, 0.0)
+        };
         let mut items = vec![MissionItem::home(1.0, 2.0, 3.0), jump(0.0)];
         jumps_from_px4(&mut items);
         assert_eq!(items[0].param1, 0.0, "only DO_JUMP's param 1 moves");

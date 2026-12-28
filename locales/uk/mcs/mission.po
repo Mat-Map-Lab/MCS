@@ -965,6 +965,9 @@ msgstr "Не перевірено: увімкніть «Видимість ан�
 msgid "Not known"
 msgstr "Невідомо"
 
+msgid "Not known: choose one"
+msgstr "Невідомо: виберіть"
+
 msgid "Nowhere along the path"
 msgstr "Ніде на шляху"
 

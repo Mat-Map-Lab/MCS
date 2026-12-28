@@ -965,6 +965,9 @@ msgstr "未检查：请在地图的“图层”中开启天线视线"
 msgid "Not known"
 msgstr "未知"
 
+msgid "Not known: choose one"
+msgstr "未知：请选择"
+
 msgid "Nowhere along the path"
 msgstr "路径上无此情况"
 

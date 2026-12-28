@@ -9,14 +9,23 @@ msgstr "+ 添加轴"
 msgid "+ Add button"
 msgstr "+ 添加按钮"
 
+msgid "+ New profile"
+msgstr "+ 新建配置文件"
+
 msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
 msgstr "-100 至 100：0 为线性，100 为中间平缓、两端快速"
+
+msgid "A new profile, starting as a copy of this one"
+msgstr "新的配置文件，以当前配置文件的副本开始"
 
 msgid "Actions tab buttons (their confirmation applies)"
 msgstr "动作标签页按钮（其确认方式适用）"
 
 msgid "Arm?"
 msgstr "解锁？"
+
+msgid "At {rate} Hz, one or two lost messages are enough for the vehicle to take the sticks as lost: it waits only {time} s ({param})."
+msgstr "在 {rate} Hz 下，只要丢失一两条消息，载具就会认为摇杆输入已中断：它只等待 {time} s（{param}）。"
 
 msgid "Axis {n}"
 msgstr "轴 {n}"
@@ -38,6 +47,16 @@ msgstr "连接此类载具"
 
 msgid "Deadzone %"
 msgstr "死区 %"
+
+msgctxt "the joystick profile there is from the start"
+msgid "Default"
+msgstr "默认"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete this profile"
+msgstr "删除此配置文件"
 
 msgid "Detect"
 msgstr "检测"
@@ -93,6 +112,9 @@ msgstr "将摇杆控制交还给 RC 遥控器（不询问）"
 
 msgid "Held now: {heldNow}"
 msgstr "当前按住：{heldNow}"
+
+msgid "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags."
+msgstr "每秒发送摇杆量的次数，{min} 到 {max}。如果慢速数传电台出现延迟，请调低。"
 
 msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
 msgstr "如果 MCS 停止发送，载具将在 {time} s 后交还给其 RC 遥控器（RC_OVERRIDE_TIME）；MCS 在可以时会立即交还通道。"
@@ -198,6 +220,13 @@ msgstr "插入带按钮的设备"
 msgid "Press a button on any device to pick it"
 msgstr "按任一设备上的按钮来选择"
 
+msgctxt "a joystick setup with a name"
+msgid "Profile"
+msgstr "配置文件"
+
+msgid "Profile {n}"
+msgstr "配置文件 {n}"
+
 msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
 msgstr "RC_OVERRIDE_TIME 为 -1：覆盖永不超时。如果链路中断，载具会保持最后的摇杆位置，直到链路恢复。"
 
@@ -225,6 +254,9 @@ msgstr "无人车 / 船"
 
 msgid "Safe the servos"
 msgstr "保护舵机"
+
+msgid "Send rate"
+msgstr "发送频率"
 
 msgctxt "value sent to the vehicle"
 msgid "Sent"
@@ -254,6 +286,18 @@ msgstr "已连接载具的类型"
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
 msgstr "摇杆操控载具（在摇杆面板中设置）"
 
+msgid "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)"
+msgstr "摇杆使用配置文件“{profile}”操控载具（在摇杆面板中设置）"
+
+msgid "The only profile can't be deleted"
+msgstr "无法删除唯一的配置文件"
+
+msgid "The profile's name"
+msgstr "配置文件的名称"
+
+msgid "The setup shown below, and used when the joystick is turned on for this kind of vehicle"
+msgstr "下方显示的设置，为此类载具开启摇杆时使用"
+
 msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
 msgstr "载具忽略 RC 覆盖：RC_OPTIONS 设置了“Ignore MAVLink Overrides”（bit 1）。"
 
@@ -274,6 +318,9 @@ msgstr "然后在任一设备上移动此行要使用的摇杆、拨杆或踏板
 
 msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
 msgstr "然后按下任一设备上的按钮（或在新行中选择）并选择其功能"
+
+msgid "There is already a profile \"{name}\""
+msgstr "已存在配置文件“{name}”"
 
 msgid "Turn joystick on"
 msgstr "开启摇杆"
@@ -393,3 +440,6 @@ msgstr "{name}：未执行，摇杆控制的是载具 {active}，而不是选中
 
 msgid "{name}: not done, {a}"
 msgstr "{name}：未执行，{a}"
+
+msgid "{rate} Hz is too slow for this vehicle: it takes the sticks as lost after {time} s ({param}), between two messages. Raise the send rate."
+msgstr "{rate} Hz 对此载具来说太慢：两条消息的间隔超过 {time} s（{param}），载具会认为摇杆输入已中断。请提高发送频率。"

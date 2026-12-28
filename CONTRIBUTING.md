@@ -121,8 +121,9 @@ UI → `Hub` → link.
      the user chose (SETTINGS > Confirmations).
    - The Actions tab is arranged only on SETTINGS > Actions tab, never on the tab itself.
    - Anything that changes the layout respects the layout lock; colors come from the theme.
-   - Texts are plain American English in `tr!("…")`. A code change never edits `locales/`: a text
-     without a translation shows in English until somebody translates it (`node scripts/i18n.mjs`).
+   - Texts are plain American English in `tr!("…")`. You needn't translate them: a text
+     without a translation shows in English until somebody does (`node scripts/i18n.mjs`). AI agents
+     translate what they add.
 6. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
    on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads
    or writes ask first while the vehicle is armed. Logic functions ask before sending a command

@@ -9,15 +9,25 @@
 //! that flew, even if the survey generator changes later. Fence vertices are kept as the flat run
 //! the vehicle stores (P1 = vertex count); the editor rebuilds the polygons on load.
 //!
-//! Versions: [`VERSION`] goes up when a stored field changes shape or meaning (a new optional
-//! field doesn't change it). Before MCS 1.0 a reader accepts only its own version and says so
-//! plainly for any other; from 1.0 on, every version shipped stays readable (an upgrade step per
-//! version, a fixture per version in `tests/fixtures/`). Unknown fields are ignored on read.
+//! Compatibility: people keep and share these files, so every file a released MCS wrote (0.6.0 was
+//! the first) must go on opening with nothing lost, before 1.0 too:
+//! - Add, don't change: a new field is optional, and its default means what files without it meant.
+//!   A field or a stored name is never renamed, removed, or given another meaning or unit.
+//! - A new field isn't written while it has its default (`skip_serializing_if`): an older MCS warns
+//!   about every field it doesn't know, and should only where something is lost.
+//! - An addition leaves [`VERSION`] alone, so an older MCS opens the file too, without what it doesn't
+//!   know, says so and never writes over it ([`crate::newer`], from 0.12.0). Earlier ones drop a field
+//!   they don't know, and refuse the whole file over a name (a survey pattern, a lock).
+//! - [`VERSION`] goes up only when an older MCS would misread the file, as it then can't open it.
+//!   That change comes with an upgrade step in [`parse`] from every earlier version.
+//!
+//! `tests/fixtures/released/` has files as releases wrote them: add to them, never edit one.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::MissionItem;
 use crate::kml::Shape;
+use crate::newer::{self, Unknown};
 
 /// The value of the `format` field: what makes a JSON file a `.mission` file.
 pub const FORMAT: &str = "mcs-mission";
@@ -126,6 +136,10 @@ pub struct GroundStations {
     pub points: Vec<GcsPoint>,
     /// What must be clear of the terrain.
     pub criterion: LosCriterion,
+    /// The file it is from said it in a way this build doesn't know (`crate::newer`): nothing passes
+    /// for clear until one is chosen.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub criterion_unknown: bool,
     /// The custom Fresnel zone: frequency (MHz, as radios are labeled) and % of its radius clear.
     pub custom_mhz: f64,
     pub custom_pct: f64,
@@ -145,6 +159,7 @@ impl Default for GroundStations {
             home_height: 1.524,
             points: Vec::new(),
             criterion: LosCriterion::Geometric,
+            criterion_unknown: false,
             custom_mhz: 2400.0,
             custom_pct: 60.0,
             curvature: true,
@@ -481,32 +496,66 @@ struct Header {
     generator: Option<String>,
 }
 
-/// A `.mission` file's text (the caller reads the file: this crate does no I/O).
-pub fn parse(text: &str) -> Result<PlanFile, String> {
-    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("not a .mission file: {e}"))?;
+/// A `.mission` file's text (the caller reads the file: this crate does no I/O), and what in it this
+/// build doesn't know. If there is any, the file must not be written over ([`has_more`]).
+pub fn open(text: &str) -> Result<(PlanFile, Unknown), String> {
+    let text = without_bom(text);
+    let mut value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("not a .mission file: {e}"))?;
     let header = Header::deserialize(&value).map_err(|_| "not a .mission file".to_string())?;
     if header.format.as_deref() != Some(FORMAT) {
         return Err("not a .mission file".into());
     }
-    let by = header.generator.map(|g| format!(" (written by {g})")).unwrap_or_default();
+    let by = header.generator.as_ref().map(|g| format!(" (written by {g})")).unwrap_or_default();
     match header.version.as_ref().and_then(|v| v.as_u64()) {
         Some(v) if v == VERSION as u64 => {}
-        Some(v) => {
+        Some(v) if v > VERSION as u64 => {
             return Err(format!(
-                ".mission file version {v}{by}: this MCS reads version {VERSION}; open it in the MCS that wrote it and export a .waypoints file"
+                ".mission file version {v}{by}: this MCS reads version {VERSION}; update MCS to open it"
             ));
         }
-        None => return Err(format!(".mission file without a version number{by}")),
+        _ => return Err(format!(".mission file without a version number{by}")),
     }
-    PlanFile::deserialize(&value).map_err(|e| format!("damaged .mission file: {e}"))
+    let mut unknown = Unknown {
+        by: header.generator,
+        ..Default::default()
+    };
+    if let Some(all) = value.as_object_mut() {
+        ["format", "version", "generator"].iter().for_each(|h| _ = all.remove(*h));
+    }
+    newer::leave_out(&mut value, &mut unknown);
+    let plan = PlanFile::deserialize(&value).map_err(|e| format!("damaged .mission file: {e}"))?;
+    let read = serde_json::to_value(&plan).map_err(|e| e.to_string())?;
+    newer::unread("", &value, &read, &mut unknown.fields);
+    Ok((plan, unknown))
+}
+
+/// [`open`] for a file that is only looked at: what this build doesn't know isn't said.
+pub fn parse(text: &str) -> Result<PlanFile, String> {
+    open(text).map(|(plan, _)| plan)
+}
+
+fn without_bom(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
+}
+
+/// Whether a file has something this build can't read, which writing over it would lose. Of its bytes:
+/// one that isn't quite text may have more in it too.
+pub fn has_more(file: impl AsRef<[u8]>) -> bool {
+    let text = String::from_utf8_lossy(file.as_ref());
+    let text = without_bom(&text);
+    match open(text) {
+        Ok((_, unknown)) => !unknown.is_empty(),
+        Err(_) => serde_json::from_str::<Header>(text)
+            .is_ok_and(|h| h.format.as_deref() == Some(FORMAT) && h.version.and_then(|v| v.as_u64()).is_some_and(|v| v > VERSION as u64)),
+    }
 }
 
 /// What a plan file the user opened turned out to be (`parse_any`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LoadedFile {
-    /// A `.mission` file: the whole plan.
-    Plan { plan: PlanFile },
+    /// A `.mission` file: the whole plan, and what of it this build doesn't know.
+    Plan { plan: PlanFile, unknown: Unknown },
     /// A `.waypoints` (QGC WPL 110) file, whatever its extension (Mission Planner saves missions,
     /// fences and rally points alike in it): one or more of the lists.
     Waypoints { mission: crate::Mission },
@@ -551,12 +600,12 @@ pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate:
 /// A file opened as a plan, told apart by its contents (not its name): JSON is a `.mission` or a
 /// QGroundControl `.plan` file (`"fileType": "Plan"`), anything else is read as `.waypoints`.
 pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let text = without_bom(text);
     if text.trim_start().starts_with('{') {
         if serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| crate::qgcplan::is_qgc_plan(&v)) {
             return crate::qgcplan::parse(text).map(|(plan, warnings)| LoadedFile::Qgc { plan, warnings });
         }
-        parse(text).map(|plan| LoadedFile::Plan { plan })
+        open(text).map(|(plan, unknown)| LoadedFile::Plan { plan, unknown })
     } else {
         crate::wpfile::parse(text).map(|mission| LoadedFile::Waypoints { mission })
     }
@@ -682,11 +731,49 @@ mod tests {
 
     #[test]
     fn the_v1_fixture_reads_as_written() {
-        // The file a version-1 MCS writes. Once 1.0 ships, this file never changes: a newer
-        // version must still read it (through an upgrade step) as the same plan.
+        // It stays as it is: a new field isn't written while it has its default, or every new file
+        // would look to an older MCS as if it lost something.
         let text = include_str!("../tests/fixtures/v1.mission");
         assert_eq!(parse(text).unwrap(), sample());
         assert_eq!(write(&sample(), "MCS test").unwrap(), text.replace("\r\n", "\n"));
+    }
+
+    /// Everything in `old` that `new` lacks or has another value for, by its path.
+    fn lost(old: &serde_json::Value, new: &serde_json::Value, path: &str, out: &mut Vec<String>) {
+        use serde_json::Value::{Array, Object};
+        match (old, new) {
+            (Object(a), Object(b)) => {
+                for (k, v) in a {
+                    lost(v, b.get(k).unwrap_or(&serde_json::Value::Null), &format!("{path}/{k}"), out);
+                }
+            }
+            (Array(a), Array(b)) if a.len() == b.len() => {
+                for (i, (v, w)) in a.iter().zip(b).enumerate() {
+                    lost(v, w, &format!("{path}/{i}"), out);
+                }
+            }
+            _ if old == new => {}
+            _ => out.push(format!("{path}: {old} became {new}")),
+        }
+    }
+
+    #[test]
+    fn files_of_every_release_open_with_nothing_lost() {
+        // If this fails, the change breaks files people have: change it, never the fixture.
+        for (release, text) in [
+            ("0.6.0", include_str!("../tests/fixtures/released/0.6.0.mission")),
+            ("0.8.0", include_str!("../tests/fixtures/released/0.8.0.mission")),
+            ("0.10.0", include_str!("../tests/fixtures/released/0.10.0.mission")),
+            ("0.11.0", include_str!("../tests/fixtures/released/0.11.0.mission")),
+            ("0.11.1", include_str!("../tests/fixtures/released/0.11.1-everything.mission")),
+        ] {
+            let plan = parse(text).unwrap_or_else(|e| panic!("{release}: {e}"));
+            let old: serde_json::Value = serde_json::from_str(text).unwrap();
+            let new = serde_json::from_str(&write(&plan, old["generator"].as_str().unwrap()).unwrap()).unwrap();
+            let mut out = Vec::new();
+            lost(&old, &new, "", &mut out);
+            assert!(out.is_empty(), "{release}: {out:#?}");
+        }
     }
 
     #[test]
@@ -902,8 +989,15 @@ mod tests {
     #[test]
     fn opened_files_are_told_apart_by_contents() {
         let plan = write(&sample(), "MCS test").unwrap();
-        assert_eq!(parse_any(&plan).unwrap(), LoadedFile::Plan { plan: sample() });
-        assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), LoadedFile::Plan { plan: sample() });
+        let read = LoadedFile::Plan {
+            plan: sample(),
+            unknown: Unknown {
+                by: Some("MCS test".into()),
+                ..Default::default()
+            },
+        };
+        assert_eq!(parse_any(&plan).unwrap(), read);
+        assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), read);
         let wpl = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t1.0\t2.0\t3.0\t1\n";
         assert!(matches!(parse_any(wpl).unwrap(), LoadedFile::Waypoints { mission } if mission.home.is_some()));
         assert!(matches!(parse_any("{\"fileType\":\"Plan\"}").unwrap(), LoadedFile::Qgc { plan, .. } if plan == PlanFile::default()));

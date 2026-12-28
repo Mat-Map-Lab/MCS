@@ -37,8 +37,9 @@ plus the elements (surveys, runways, ground stations, overlays) and one undo his
   `crates/ui/mcs-pages/src/transfer.rs`.
 
 ## Files (`mcs-mission`, no I/O; `src/mission/files.rs`)
-- `.mission` (`missionfile.rs`): MCS's own, versioned JSON; `crates/mcs-mission/tests/fixtures/` has a file
-  per version, which must go on opening. What this version doesn't know (a survey kind) is kept.
+- `.mission` (`missionfile.rs`, rules at its top): **every release's files must go on opening, before 1.0
+  too (user requirement)**: add optional fields, never rename or redefine. Tests:
+  `crates/mcs-mission/tests/fixtures/released/`: frozen.
 - `.waypoints`: byte-identical to Mission Planner's; `.plan` from QGC's format docs; KML.
 - `mcs-convert` turns one into another on the command line; `mcs-mcp` edits them for AI assistants: a new
   survey setting is offered there too (`crates/mcs-mcp/src/tools.rs`, tested).

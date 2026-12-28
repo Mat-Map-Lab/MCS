@@ -269,9 +269,6 @@ msgstr "ירוק כהה (סרוו פעילים)"
 msgid "Dark red (Arm)"
 msgstr "אדום כהה (חימוש)"
 
-msgid "Delete"
-msgstr "מחיקה"
-
 msgid "Delete this button"
 msgstr "מחיקת הלחצן הזה"
 

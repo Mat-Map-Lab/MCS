@@ -29,6 +29,12 @@ msgstr "新しいラリーポイントに設定する高度。既存のものは
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新しいウェイポイントとコマンドに設定する高度。既存のものは変更されません。"
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "アンテナLOS: 判定基準を選ぶまで、どこも「良好」とは表示されません(要素パネルでホームまたは地上局を選択)"
+
+msgid "Check the mission before you fly it."
+msgstr "飛行前にミッションを確認してください。"
+
 msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "クリア"
@@ -126,8 +132,15 @@ msgstr "ミッションになし"
 msgid "None in the mission: writing clears the vehicle's"
 msgstr "ミッションになし: 書き込むと機体側のものが消去されます"
 
+msgctxt "button: a message was read"
+msgid "OK"
+msgstr "OK"
+
 msgid "Open mission"
 msgstr "ミッションを開く"
+
+msgid "Opened in part"
+msgstr "一部のみ読み込み"
 
 msgctxt "plan mode tab: map overlays"
 msgid "Overlay"
@@ -205,6 +218,9 @@ msgstr "機体にある内容を置き換えます。"
 msgid "Runways, ground\nstations, overlays"
 msgstr "滑走路、地上局、\nオーバーレイ"
 
+msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+msgstr "保存すると、これらの部分を除いたコピーを別の名前で作成します。元のファイルは変更されません。すべてを使用するには、MCSを更新してからもう一度開いてください。"
+
 msgid "Saved {names}"
 msgstr "{names}を保存しました"
 
@@ -219,6 +235,9 @@ msgstr "コマンド: ウェイポイントと、途中で行う動作"
 
 msgid "The fence on the vehicle is identical: no changes"
 msgstr "機体のフェンスは同一です: 変更なし"
+
+msgid "The file has parts this version of MCS doesn't know. Save makes a copy without them."
+msgstr "このファイルには、このバージョンのMCSが認識できない部分があります。保存すると、その部分を除いたコピーを作成します。"
 
 msgid "The geofence: inclusion / exclusion polygons and circles, return point"
 msgstr "ジオフェンス: 包含 / 除外のポリゴンと円、帰還地点"
@@ -349,6 +368,9 @@ msgstr "ラリーポイント({count})"
 msgid "return point"
 msgstr "帰還地点"
 
+msgid "the file has parts this version of MCS doesn't know, which would be lost. Save under another name"
+msgstr "このファイルには、このバージョンのMCSが認識できない部分があり、保存すると失われます。別の名前で保存してください"
+
 msgid "{count} in the file · {have} in the mission"
 msgstr "ファイル内: {count} · ミッション内: {have}"
 
@@ -361,6 +383,9 @@ msgstr "{names}はすでに存在します。置き換えますか?"
 msgid "{names} already exists. Replace it?"
 msgstr "{names}はすでに存在します。置き換えますか?"
 
+msgid "{name} has parts this version of MCS doesn't know:"
+msgstr "{name}には、このバージョンのMCSが認識できない部分があります:"
+
 msgid "{name} has unsaved changes."
 msgstr "{name}に未保存の変更があります。"
 
@@ -372,6 +397,9 @@ msgstr "{name}を開けませんでした: {error}"
 
 msgid "{name} not saved: {error}"
 msgstr "{name}を保存できませんでした: {error}"
+
+msgid "{name} was written by {by}. It has parts this version of MCS doesn't know:"
+msgstr "{name}は{by}で作成されました。このバージョンのMCSが認識できない部分があります:"
 
 msgid "{n} command"
 msgid_plural "{n} commands"
@@ -401,6 +429,18 @@ msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] "{n}項目"
 
+msgid "{n} lock"
+msgid_plural "{n} locks"
+msgstr[0] "ロック{n}件"
+
+msgid "{n} other setting"
+msgid_plural "{n} other settings"
+msgstr[0] "その他の設定{n}件"
+
+msgid "{n} overlay shape"
+msgid_plural "{n} overlay shapes"
+msgstr[0] "オーバーレイの図形{n}個"
+
 msgid "{n} polygon has fewer than 3 corners"
 msgid_plural "{n} polygons have fewer than 3 corners"
 msgstr[0] "角が3個未満のポリゴンが{n}個あります"
@@ -408,3 +448,14 @@ msgstr[0] "角が3個未満のポリゴンが{n}個あります"
 msgid "{n} rally point"
 msgid_plural "{n} rally points"
 msgstr[0] "ラリーポイント{n}個"
+
+msgid "{n} runway: waypoints held on it are held no longer"
+msgid_plural "{n} runways: waypoints held on them are held no longer"
+msgstr[0] "滑走路{n}本: 固定されていたウェイポイントは固定が外れます"
+
+msgid "{n} survey: its waypoints are kept, as plain ones"
+msgid_plural "{n} surveys: their waypoints are kept, as plain ones"
+msgstr[0] "サーベイ{n}件: ウェイポイントは通常のウェイポイントとして残ります"
+
+msgid "⚠ Not all of this mission could be read"
+msgstr "⚠ このミッションの一部を読み込めませんでした"

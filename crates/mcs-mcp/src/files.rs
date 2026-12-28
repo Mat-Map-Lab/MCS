@@ -149,7 +149,14 @@ pub fn run(path: &Path, call: &Call) -> Result<Value, String> {
     // From the reading to the writing.
     let _changing = if only_reads(&call.tool) { None } else { Some(changing(path)?) };
     let was = text(path)?;
-    let file = missionfile::parse(&was).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (file, unknown) = missionfile::open(&was).map_err(|e| format!("{}: {e}", path.display()))?;
+    let warning = unknown.warning();
+    if let Some(w) = warning.as_ref().filter(|_| !only_reads(&call.tool)) {
+        return Err(format!(
+            "{}: {w} So the file is not changed: tell the user, who can update MCS, or have you make a copy without those parts with convert_mission and work on that.",
+            path.display()
+        ));
+    }
     let mut plan = Plan::default();
     plan.family = family;
     plan.restore(file, Some(path.into()), false);
@@ -164,6 +171,9 @@ pub fn run(path: &Path, call: &Call) -> Result<Value, String> {
         now = revision(&new);
     }
     crate::put(&mut out, "revision", json!(now));
+    if let Some(w) = warning {
+        crate::put(&mut out, "warning", json!(w));
+    }
     Ok(out)
 }
 
@@ -236,6 +246,16 @@ pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
             std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         }
         let _changing = changing(&a.to)?;
+        match std::fs::read(&a.to) {
+            Ok(there) if a.overwrite && missionfile::has_more(&there) => {
+                return Err(format!(
+                    "{} has parts this version doesn't know, which would be lost: give another name.",
+                    a.to.display()
+                ));
+            }
+            Err(e) if a.overwrite && e.kind() != ErrorKind::NotFound => return Err(format!("{}: {e}", a.to.display())),
+            _ => {}
+        }
         write(&a.to, &text, a.overwrite)?;
     }
     lost.extend(more);

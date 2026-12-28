@@ -269,9 +269,6 @@ msgstr "濃い緑(サーボ有効)"
 msgid "Dark red (Arm)"
 msgstr "濃い赤(アーム)"
 
-msgid "Delete"
-msgstr "削除"
-
 msgid "Delete this button"
 msgstr "このボタンを削除"
 

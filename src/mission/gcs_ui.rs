@@ -232,17 +232,20 @@ fn settings(ui: &mut Ui, g: &mut GroundStations, report: Option<&LosReport>, uni
     {
         egui::Grid::new("radio").num_columns(2).spacing(vec2(8.0, 4.0)).show(ui, |ui| {
             ui.weak(tr!("Criterion"));
-            let now = CRITERIA.iter().find(|c| c.0 == g.criterion).map_or("", |c| c.1.tr());
+            let now = CRITERIA.iter().find(|c| c.0 == g.criterion && !g.criterion_unknown);
+            let now = now.map_or(tr!("Not known: choose one"), |c| c.1.tr());
             let r = egui::ComboBox::from_id_salt("criterion").width(wide).selected_text(now).show_ui(ui, |ui| {
                 for (c, name) in CRITERIA {
-                    ui.selectable_value(&mut g.criterion, c, name.tr());
+                    if ui.selectable_label(g.criterion == c && !g.criterion_unknown, name.tr()).clicked() {
+                        (g.criterion, g.criterion_unknown) = (c, false);
+                    }
                 }
             });
             r.response.on_hover_text(tr!(
                 "What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone"
             ));
             ui.end_row();
-            if g.criterion == LosCriterion::Custom {
+            if g.criterion == LosCriterion::Custom && !g.criterion_unknown {
                 let field = || Input::plain().decimals(2).width(80.0);
                 ui.weak("MHz");
                 let r = field().range(1.0, f64::INFINITY).ui(ui, "mhz", &mut g.custom_mhz);

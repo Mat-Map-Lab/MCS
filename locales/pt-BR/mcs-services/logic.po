@@ -269,9 +269,6 @@ msgstr "Verde-escuro (Servos ativos)"
 msgid "Dark red (Arm)"
 msgstr "Vermelho-escuro (Armar)"
 
-msgid "Delete"
-msgstr "Excluir"
-
 msgid "Delete this button"
 msgstr "Excluir este botão"
 

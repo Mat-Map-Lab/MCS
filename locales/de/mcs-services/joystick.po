@@ -9,14 +9,23 @@ msgstr "+ Achse hinzufügen"
 msgid "+ Add button"
 msgstr "+ Taste hinzufügen"
 
+msgid "+ New profile"
+msgstr "+ Neues Profil"
+
 msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
 msgstr "-100 bis 100: 0 linear, 100 in der Mitte sanft und an den Rändern schnell"
+
+msgid "A new profile, starting as a copy of this one"
+msgstr "Ein neues Profil, zunächst eine Kopie von diesem"
 
 msgid "Actions tab buttons (their confirmation applies)"
 msgstr "Buttons des Aktionen-Tabs (ihre Bestätigung gilt)"
 
 msgid "Arm?"
 msgstr "Scharfschalten?"
+
+msgid "At {rate} Hz, one or two lost messages are enough for the vehicle to take the sticks as lost: it waits only {time} s ({param})."
+msgstr "Bei {rate} Hz genügen ein oder zwei verlorene Nachrichten, damit das Fahrzeug die Knüppelwerte als ausgefallen wertet: Es wartet nur {time} s ({param})."
 
 msgid "Axis {n}"
 msgstr "Achse {n}"
@@ -38,6 +47,16 @@ msgstr "Verbinden Sie ein Fahrzeug dieser Art"
 
 msgid "Deadzone %"
 msgstr "Totzone %"
+
+msgctxt "the joystick profile there is from the start"
+msgid "Default"
+msgstr "Standard"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete this profile"
+msgstr "Dieses Profil löschen"
 
 msgid "Detect"
 msgstr "Erkennen"
@@ -93,6 +112,9 @@ msgstr "Die Knüppel an die RC-Fernsteuerung zurückgeben (fragt nie)"
 
 msgid "Held now: {heldNow}"
 msgstr "Jetzt gehalten: {heldNow}"
+
+msgid "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags."
+msgstr "Wie oft pro Sekunde die Knüppelwerte gesendet werden, {min} bis {max}. Verringern, wenn eine langsame Telemetrieverbindung nicht nachkommt."
 
 msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
 msgstr "Wenn MCS nicht mehr sendet, kehrt das Fahrzeug nach {time} s zu seiner RC-Fernsteuerung zurück (RC_OVERRIDE_TIME); wenn möglich, gibt MCS die Kanäle sofort zurück."
@@ -198,6 +220,13 @@ msgstr "Schließen Sie ein Gerät mit Tasten an"
 msgid "Press a button on any device to pick it"
 msgstr "Drücken Sie eine Taste an einem beliebigen Gerät, um sie zu wählen"
 
+msgctxt "a joystick setup with a name"
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Profile {n}"
+msgstr "Profil {n}"
+
 msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
 msgstr "RC_OVERRIDE_TIME ist -1: Overrides laufen nie ab. Bricht die Verbindung ab, behält das Fahrzeug die letzten Knüppelstellungen bei, bis sie wieder da ist."
 
@@ -225,6 +254,9 @@ msgstr "Rover / Boot"
 
 msgid "Safe the servos"
 msgstr "Servos sichern"
+
+msgid "Send rate"
+msgstr "Senderate"
 
 msgctxt "value sent to the vehicle"
 msgid "Sent"
@@ -254,6 +286,18 @@ msgstr "Die Art des verbundenen Fahrzeugs"
 msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
 msgstr "Der Joystick steuert das Fahrzeug (Einrichtung im Panel „Joystick“)"
 
+msgid "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)"
+msgstr "Der Joystick steuert das Fahrzeug mit dem Profil „{profile}“ (Einrichtung im Panel „Joystick“)"
+
+msgid "The only profile can't be deleted"
+msgstr "Das einzige Profil kann nicht gelöscht werden"
+
+msgid "The profile's name"
+msgstr "Der Name des Profils"
+
+msgid "The setup shown below, and used when the joystick is turned on for this kind of vehicle"
+msgstr "Die unten gezeigte Einrichtung; sie gilt, wenn der Joystick für diese Fahrzeugart eingeschaltet wird"
+
 msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
 msgstr "Das Fahrzeug ignoriert RC-Overrides: In RC_OPTIONS ist „Ignore MAVLink Overrides“ gesetzt (Bit 1)."
 
@@ -274,6 +318,9 @@ msgstr "Bewegen Sie dann den Knüppel, Hebel oder das Pedal für diese Zeile, an
 
 msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
 msgstr "Drücken Sie dann die Taste an einem beliebigen Gerät (oder wählen Sie sie in der neuen Zeile) und wählen Sie, was sie tut"
+
+msgid "There is already a profile \"{name}\""
+msgstr "Es gibt bereits ein Profil „{name}“"
 
 msgid "Turn joystick on"
 msgstr "Joystick einschalten"
@@ -393,3 +440,6 @@ msgstr "{name}: nicht ausgeführt, der Joystick steuert Fahrzeug {active}, nicht
 
 msgid "{name}: not done, {a}"
 msgstr "{name}: nicht ausgeführt, {a}"
+
+msgid "{rate} Hz is too slow for this vehicle: it takes the sticks as lost after {time} s ({param}), between two messages. Raise the send rate."
+msgstr "{rate} Hz sind zu langsam für dieses Fahrzeug: Es wertet die Knüppelwerte nach {time} s ({param}) als ausgefallen, also schon zwischen zwei Nachrichten. Die Senderate erhöhen."
