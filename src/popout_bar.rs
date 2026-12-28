@@ -85,6 +85,11 @@ pub fn main(ui: &mut Ui, rect: Rect, text: &str, menus: impl FnOnce(&mut Ui, Rec
     close
 }
 
+/// Where the X of a window with these bounds is.
+pub fn close_button(window: Rect) -> Rect {
+    Rect::from_min_max(pos2(window.right() - WIDE, window.top()), pos2(window.right(), window.top() + HEIGHT))
+}
+
 /// Dragging the bar moves the window, a double click maximizes it.
 fn moves(ui: &mut Ui, rect: Rect) -> Response {
     let bar = ui.interact(rect, ui.scope_id().with("title bar"), Sense::click_and_drag());

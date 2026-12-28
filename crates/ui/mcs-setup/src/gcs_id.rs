@@ -99,6 +99,14 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
         ui.colored_label(t.accent, tr!("Vehicle {vehicle}: {param} is {value}, the same.", vehicle, param = name, value));
         return;
     }
+    if let Some(high) = highest(p).filter(|h| (theirs.value..=*h).contains(&f64::from(id))) {
+        let high = number(high, true);
+        ui.colored_label(
+            t.accent,
+            tr!("Vehicle {vehicle}: it takes the GCS ids {value} to {high}, this one too.", vehicle, value, high),
+        );
+        return;
+    }
     let mut text = tr!(
         "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats.",
         vehicle,
@@ -106,12 +114,59 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
         value,
         id
     );
-    if p.param("SYSID_ENFORCE").is_some_and(|e| e.value != 0.0) {
+    if let Some(param) = enforced_by(p) {
         text.push(' ');
         text += &tr!(
-            "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.",
+            "Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.",
+            param,
             value
         );
     }
     ui.colored_label(t.warn, text);
+}
+
+/// ArduPilot 4.7 and newer takes a range of ids when MAV_GCS_SYSID_HI is above MAV_GCS_SYSID
+/// (libraries/GCS_MAVLink/GCS.cpp, `sysid_is_gcs`).
+fn highest(p: &View) -> Option<f64> {
+    p.param("MAV_GCS_SYSID_HI").map(|h| h.value)
+}
+
+/// The parameter that makes the vehicle take MAVLink from its own GCS id only: SYSID_ENFORCE, in ArduPilot
+/// 4.7 and newer bit 0 of MAV_OPTIONS (GCS.h, `Option::GCS_SYSID_ENFORCE`).
+fn enforced_by(p: &View) -> Option<&'static str> {
+    let is = |name: &str, on: fn(f64) -> bool| p.param(name).is_some_and(|e| on(e.value));
+    if is("SYSID_ENFORCE", |v| v != 0.0) {
+        return Some("SYSID_ENFORCE");
+    }
+    is("MAV_OPTIONS", |v| v as i64 & 1 != 0).then_some("MAV_OPTIONS")
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::setup::bench::Bench;
+
+    /// Whether the page says exactly this of a vehicle with these parameters.
+    fn says(params: &str, text: &str) -> bool {
+        let b = Bench::new(true, params);
+        let p = b.params.view();
+        let mut hand = mcs_ui::draw::testing::Hand::new(3000.0, 400.0);
+        hand.frame(Vec::new(), &mut |ui| super::ui(ui, &p, false));
+        hand.shows(text)
+    }
+
+    #[test]
+    fn warns_when_the_vehicle_ignores_this_gcs() {
+        let not = |param: &str| {
+            format!("Vehicle 1: {param} is 200, not 255. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats.")
+        };
+        let all =
+            |param: &str| format!(" Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to 200 to change them.");
+        let old = "SYSID_MYGCS 200\nSYSID_ENFORCE 1\n";
+        assert!(says(old, &(not("SYSID_MYGCS") + &all("SYSID_ENFORCE"))));
+        let new = "MAV_GCS_SYSID 200\nMAV_GCS_SYSID_HI 0\nMAV_OPTIONS 1\n";
+        assert!(says(new, &(not("MAV_GCS_SYSID") + &all("MAV_OPTIONS"))));
+        assert!(says("MAV_GCS_SYSID 200\nMAV_OPTIONS 2\n", &not("MAV_GCS_SYSID")), "another option");
+        let range = "MAV_GCS_SYSID 200\nMAV_GCS_SYSID_HI 255\nMAV_OPTIONS 1\n";
+        assert!(says(range, "Vehicle 1: it takes the GCS ids 200 to 255, this one too."));
+    }
 }

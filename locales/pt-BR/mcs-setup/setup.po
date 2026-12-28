@@ -1216,8 +1216,8 @@ msgstr "Acelerador manual parado"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "Acelerador manual parado: a página dele deixou de ser mostrada."
 
-msgid "Manual throttle stopped: see the log."
-msgstr "Acelerador manual parado: veja o log."
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "Acelerador manual parado: veja o painel Log do sistema."
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "Acelerador manual parado: a conexão mudou."

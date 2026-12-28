@@ -132,7 +132,13 @@ impl Sight {
                 let r = tag(p, &site.name, site_color(site), tags);
                 stations.push(r);
                 if tags {
-                    titles.push((r, tr!("{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)", name = site.name)));
+                    titles.push((
+                        r,
+                        tr!(
+                            "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)",
+                            name = site.name
+                        ),
+                    ));
                 }
             }
         }

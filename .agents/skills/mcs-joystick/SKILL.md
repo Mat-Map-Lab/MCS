@@ -27,7 +27,8 @@ the code.
   every device plugged in and heard, every bound axis read (an unread one isn't centered:
   `PadState::unread`), RC ranges known, sticks centered and levers at idle, by what
   they would send too (`not_at_rest`: expo below 0 makes much of a little).
-- Off by itself when a device, the link or the vehicle goes, the setup changes, a "Joystick off"
+- Off by itself when a device, the link or the vehicle goes, another vehicle is selected (its
+  setup may be the same: two subs), the setup changes, a "Joystick off"
   button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub: neutral) a
   few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME. Closing the
   link or the window releases first, within a bounded time.

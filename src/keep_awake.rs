@@ -12,6 +12,9 @@ use crate::settings::Key;
 
 pub const KEEP_AWAKE: Key<bool> = Key::new("system.keepAwake", || true);
 
+/// Whether MCS can hold off sleep on this system.
+pub const WORKS: bool = cfg!(windows);
+
 /// The vehicles heard from now.
 pub fn connected(s: &Snapshot) -> usize {
     s.vehicles.iter().filter(|v| v.connected).count()
@@ -20,6 +23,9 @@ pub fn connected(s: &Snapshot) -> usize {
 /// Look once a second, on a thread of its own: a minimized window draws no frames. Ends with the
 /// hub, and with it the request.
 pub fn start(hub: &Arc<Hub>) {
+    if !WORKS {
+        return;
+    }
     let hub = Arc::downgrade(hub);
     let spawned = std::thread::Builder::new().name("keep-awake".into()).spawn(move || {
         let mut held = None;

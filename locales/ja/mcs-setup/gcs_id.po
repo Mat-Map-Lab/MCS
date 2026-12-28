@@ -15,6 +15,9 @@ msgstr "適用"
 msgid "Back to 255"
 msgstr "255に戻す"
 
+msgid "Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "{param}の設定により、パラメータの書き込みを含め、このGCSが送るものをすべて無視します。変更するには、このIDを{value}に戻してください。"
+
 msgid "Change id?"
 msgstr "IDを変更しますか?"
 
@@ -31,11 +34,11 @@ msgstr "今後はこのIDで送信します"
 msgid "Send with this id from now on: the open link switches at once"
 msgstr "今後はこのIDで送信します。開いているリンクはすぐに切り替わります"
 
+msgid "Vehicle {vehicle}: it takes the GCS ids {value} to {high}, this one too."
+msgstr "機体{vehicle}: GCS IDの{value}～{high}を受け付けます。このIDも含まれます。"
+
 msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
 msgstr "機体{vehicle}: {param}は{id}ではなく{value}です。このGCSのRCオーバーライドを無視し、GCSフェイルセーフもこのGCSのハートビートを数えません。"
 
 msgid "Vehicle {vehicle}: {param} is {value}, the same."
 msgstr "機体{vehicle}: {param}は{value}で、一致しています。"
-
-msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
-msgstr "SYSID_ENFORCEがオンの間は、パラメータの書き込みを含め、このGCSが送るものをすべて無視します。変更するには、このIDを{value}に戻してください。"

@@ -430,8 +430,8 @@ msgstr "Warnung bei schwachem Akku"
 msgid "MCS logic functions"
 msgstr "MCS-Logikfunktionen"
 
-msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
-msgstr "MISSION_START: ab dem ersten Element (Copter / Rover in Auto, nach dem Scharfschalten)"
+msgid "MISSION_START (ArduPilot): switches to Auto, so an armed vehicle can take off or drive away at once. The mission goes on from its current item, or starts over if MIS_RESTART is 1."
+msgstr "MISSION_START (ArduPilot): schaltet auf Auto, ein scharfes Fahrzeug kann also sofort abheben oder losfahren. Die Mission geht ab ihrem aktuellen Element weiter oder beginnt von vorn, wenn MIS_RESTART 1 ist."
 
 msgid "Make MCS react to what the vehicle is doing"
 msgstr "MCS darauf reagieren lassen, was das Fahrzeug tut"

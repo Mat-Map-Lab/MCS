@@ -100,6 +100,9 @@ msgstr "Новий екран"
 msgid "Not paired"
 msgstr "Не спарено"
 
+msgid "Pick a vehicle"
+msgstr "Виберіть апарат"
+
 msgid "Plan, open and save missions in your browser"
 msgstr "Плануйте, відкривайте й зберігайте місії у браузері"
 
@@ -120,6 +123,9 @@ msgstr "Екрани заблоковано (🔒): розблокуйте, що
 
 msgid "Simulated plane, made-up data, not every feature"
 msgstr "Симульований літак, вигадані дані, не всі функції"
+
+msgid "System {sysid}, component {compid}"
+msgstr "Система {sysid}, компонент {compid}"
 
 msgid "Take it off the top menu; + shows it again"
 msgstr "Прибрати з верхнього меню; + показує його знову"
@@ -144,6 +150,9 @@ msgstr "До MCS на ПК під’єднано забагато браузер
 
 msgid "Units…"
 msgstr "Одиниці…"
+
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "Апарат / компонент на цьому з’єднанні (системний ID - тип). Після вибору HUD і панелі показують цей апарат, а екран АПАРАТ читає й записує його параметри (приймач ADS-B, радіомодем MAVLink, як-от mLRS…). Команди польоту завжди надсилаються автопілоту апарата."
 
 msgid "Web demo"
 msgstr "Вебдемо"

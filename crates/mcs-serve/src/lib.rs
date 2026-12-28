@@ -1,5 +1,5 @@
 //! MCS serve: a web server for a browser build of MCS, small enough for a container image of its
-//! own (none is built now). It serves one folder of static files over plain HTTP and does nothing
+//! own (.github/workflows/planner-image.yml). It serves one folder of static files over plain HTTP and does nothing
 //! else: GET and HEAD, no uploads, no directory listings, nothing outside the folder. TLS, if
 //! wanted, is the job of whatever is in front of it (a reverse proxy).
 //!

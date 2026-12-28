@@ -6,14 +6,8 @@ msgstr ""
 msgid "A window of its own stopped working: its panels are back in MCS."
 msgstr "Uma janela própria parou de funcionar: os painéis dela estão de volta no MCS."
 
-msgid "Close without saving"
-msgstr "Fechar sem salvar"
-
 msgid "Idle"
 msgstr "Ocioso"
-
-msgid "The mission has unsaved changes."
-msgstr "A missão tem alterações não salvas."
 
 msgid "The {panel} panel"
 msgstr "O painel {panel}"

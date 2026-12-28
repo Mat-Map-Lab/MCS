@@ -11,6 +11,8 @@ use std::sync::mpsc::{Receiver, channel};
 
 use eframe::egui::{self, Button, Context, Id, Label, Margin, OpenUrl, RichText, ScrollArea, TextEdit, Ui, vec2};
 
+use mcs_pages::links::{self, Blocked};
+
 use super::log_panel::line_text;
 use super::syslog;
 use crate::about;
@@ -45,7 +47,7 @@ pub struct Report {
     /// The end of the run before this one, when it panicked.
     crash: Option<Vec<String>>,
     reading: Option<Receiver<Option<Vec<String>>>>,
-    note: &'static str,
+    note: String,
 }
 
 impl Default for Report {
@@ -60,7 +62,7 @@ impl Default for Report {
             log: Vec::new(),
             crash: None,
             reading: None,
-            note: "",
+            note: String::new(),
         }
     }
 }
@@ -72,7 +74,7 @@ impl Report {
         let lines: Vec<Arc<syslog::Line>> = syslog::after(0);
         let last = lines.iter().skip(lines.len().saturating_sub(LINES));
         self.log = last.map(|l| clean(&line_text(l), &names)).collect();
-        (self.open, self.note) = (true, "");
+        (self.open, self.note) = (true, String::new());
         let Some(file) = syslog::file().filter(|_| self.crash.is_none()) else {
             return;
         };
@@ -174,18 +176,18 @@ impl Report {
             ui.horizontal(|ui| {
                 if ui.button(tr!("Copy report")).clicked() {
                     ui.ctx().copy_text(text);
-                    self.note = tr!("Report copied.");
+                    self.note = tr!("Report copied.").into();
                 }
                 let ready = !self.summary.trim().is_empty();
                 let open = ui.add_enabled(ready, Button::new(tr!("Open on GitHub")));
                 let hint = tr!("New issue on {repo}", repo = about::REPO);
                 if open.on_hover_text(hint).on_disabled_hover_text(tr!("Write a summary first")).clicked() {
-                    self.note = self.to_github(ui.ctx(), now);
+                    self.note = self.to_github(ui.ctx(), now, links::blocked());
                 }
                 let close = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let close = ui.button(tr!("Close")).clicked();
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.add(Label::new(RichText::new(self.note).size(11.0).color(t.text_muted)).truncate());
+                        ui.add(Label::new(RichText::new(&self.note).size(11.0).color(t.text_muted)).truncate());
                     });
                     close
                 });
@@ -198,16 +200,25 @@ impl Report {
         }
     }
 
-    fn to_github(&self, ctx: &Context, now: &Now<'_>) -> &'static str {
+    fn to_github(&self, ctx: &Context, now: &Now<'_>, blocked: Option<Blocked>) -> String {
+        if blocked.is_some() {
+            // The report rather than the link's address: one fits on the clipboard.
+            ctx.copy_text(self.text(now, true));
+            let page = format!("{}/issues/new", about::REPO);
+            return tr!(
+                "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}",
+                page
+            );
+        }
         let (url, full) = self.link(now);
         if !full {
             ctx.copy_text(self.text(now, true));
         }
         ctx.open_url(OpenUrl::new_tab(url));
         if full {
-            tr!("GitHub opens in your browser: check the report there and submit it.")
+            tr!("GitHub opens in your browser: check the report there and submit it.").into()
         } else {
-            tr!("GitHub opens in your browser; the full report is on the clipboard: paste it in the description.")
+            tr!("GitHub opens in your browser; the full report is on the clipboard: paste it in the description.").into()
         }
     }
 
@@ -567,9 +578,13 @@ mod tests {
         }
         r.summary = "Broken".into();
         let c = Context::default();
-        assert!(r.to_github(&c, &NOW).starts_with("GitHub opens"));
+        assert!(r.to_github(&c, &NOW, None).starts_with("GitHub opens"));
         let asked = c.output(|o| o.commands.clone());
         assert!(matches!(&asked[..], [OutputCommand::OpenUrl(u)] if u.url == r.link(&NOW).0), "{asked:?}");
+        let c = Context::default();
+        assert!(r.to_github(&c, &NOW, Some(Blocked::Offline)).contains("was copied"));
+        let asked = c.output(|o| o.commands.clone());
+        assert!(matches!(&asked[..], [OutputCommand::CopyText(t)] if *t == r.text(&NOW, true)), "{asked:?}");
         let key = Event::Key {
             key: Key::Escape,
             physical_key: None,

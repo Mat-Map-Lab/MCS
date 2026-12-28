@@ -6,14 +6,8 @@ msgstr ""
 msgid "A window of its own stopped working: its panels are back in MCS."
 msgstr "В окремому вікні стався збій: його панелі повернуто до MCS."
 
-msgid "Close without saving"
-msgstr "Закрити без збереження"
-
 msgid "Idle"
 msgstr "Спокій"
-
-msgid "The mission has unsaved changes."
-msgstr "У місії є незбережені зміни."
 
 msgid "The {panel} panel"
 msgstr "Панель «{panel}»"

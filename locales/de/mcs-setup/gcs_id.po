@@ -15,6 +15,9 @@ msgstr "Anwenden"
 msgid "Back to 255"
 msgstr "Zurück auf 255"
 
+msgid "Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "Wegen {param} ignoriert das Fahrzeug alles, was diese GCS sendet, auch das Schreiben von Parametern: Setzen Sie diese ID auf {value} zurück, um sie zu ändern."
+
 msgid "Change id?"
 msgstr "ID ändern?"
 
@@ -31,11 +34,11 @@ msgstr "Ab jetzt mit dieser ID senden"
 msgid "Send with this id from now on: the open link switches at once"
 msgstr "Ab jetzt mit dieser ID senden: Die offene Verbindung wechselt sofort"
 
+msgid "Vehicle {vehicle}: it takes the GCS ids {value} to {high}, this one too."
+msgstr "Fahrzeug {vehicle}: Es akzeptiert die GCS-IDs {value} bis {high}, auch diese."
+
 msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
 msgstr "Fahrzeug {vehicle}: {param} ist {value}, nicht {id}. Es ignoriert die RC-Overrides dieser GCS, und sein GCS-Failsafe zählt die Heartbeats dieser GCS nicht."
 
 msgid "Vehicle {vehicle}: {param} is {value}, the same."
 msgstr "Fahrzeug {vehicle}: {param} ist {value}, stimmt überein."
-
-msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
-msgstr "Mit eingeschaltetem SYSID_ENFORCE ignoriert das Fahrzeug alles, was diese GCS sendet, auch das Schreiben von Parametern: Setzen Sie diese ID auf {value} zurück, um sie zu ändern."

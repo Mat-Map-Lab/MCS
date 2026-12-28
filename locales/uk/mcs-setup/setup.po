@@ -1225,8 +1225,8 @@ msgstr "Ручний газ зупинено"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "Ручний газ зупинено: його сторінка більше не відкрита."
 
-msgid "Manual throttle stopped: see the log."
-msgstr "Ручний газ зупинено: див. журнал."
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "Ручний газ зупинено: див. панель «Системний журнал»."
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "Ручний газ зупинено: з’єднання змінилося."

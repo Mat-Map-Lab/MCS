@@ -7,7 +7,7 @@ use mcs_ui::{msg, tr};
 use mcs_vehicle::readouts::Quantity;
 
 use super::general::row;
-use crate::setup_screen::{check, section_with};
+use crate::setup_screen::{Level, check, section, section_with, status};
 use crate::speech::{self, Source};
 use crate::spoken::{self, ALERTS, Alerts, VOICE};
 use crate::theme;
@@ -62,6 +62,12 @@ pub fn ui(ui: &mut Ui) {
             speech::say_translated(tr!("Mode Loiter. Battery low, 20 percent"), english, Source::Other);
         }
     };
+    if !speech::WORKS {
+        return section(ui, tr!("Spoken alerts"), |ui| {
+            let text = tr!("Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead.");
+            status(ui, Level::Warn, text);
+        });
+    }
     section_with(ui, tr!("Spoken alerts"), test, |ui| {
         let old = ALERTS.get();
         let mut s = old.clone();

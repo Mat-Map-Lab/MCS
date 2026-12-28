@@ -185,8 +185,8 @@ msgstr "Falha ao ler os pontos de rally: {error}"
 msgid "Reading commands {done}/{total}"
 msgstr "Lendo comandos {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "Falha na leitura: veja o log"
+msgid "Reading failed: see the System Log panel"
+msgstr "Falha na leitura: veja o painel Log do sistema"
 
 msgid "Reading fence {done}/{total}"
 msgstr "Lendo cerca {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "Arquivos de waypoints"
 msgid "Waypoint files (Mission Planner)"
 msgstr "Arquivos de waypoints (Mission Planner)"
 
-msgid "Work with a file failed: see the log"
-msgstr "O trabalho com um arquivo falhou: veja o log"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "O trabalho com um arquivo falhou: veja o painel Log do sistema"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "Gravar no veículo"
 msgid "Writing commands {done}/{total}"
 msgstr "Gravando comandos {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "Falha na gravação: veja o log"
+msgid "Writing failed: see the System Log panel"
+msgstr "Falha na gravação: veja o painel Log do sistema"
 
 msgid "Writing fence {done}/{total}"
 msgstr "Gravando cerca {done}/{total}"

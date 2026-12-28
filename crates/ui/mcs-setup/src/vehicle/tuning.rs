@@ -10,7 +10,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use egui::{self, Align, FontId, Frame, Layout, Margin, OpenUrl, RichText, Sense, Stroke, Ui, UiBuilder, vec2};
+use egui::{self, Align, FontId, Frame, Layout, Margin, RichText, Sense, Stroke, Ui, UiBuilder, vec2};
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::modes::Firmware;
 
@@ -320,7 +320,7 @@ fn guide(ui: &mut Ui, s: &Section) {
         .on_hover_text(tr!("ArduPilot's guide: {doc}", doc = s.doc))
         .clicked()
     {
-        ui.ctx().open_url(OpenUrl::new_tab(&s.doc));
+        mcs_pages::links::open(ui.ctx(), &s.doc);
     }
 }
 

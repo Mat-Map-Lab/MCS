@@ -95,6 +95,7 @@ impl Plugins {
     pub fn poll(&mut self, _env: Env<'_>, ctx: &egui::Context) {
         if let Some(h) = self.host.get() {
             for url in std::mem::take(&mut *lock(&h.to_open)) {
+                // On this PC: not an outside link (mcs_pages::links).
                 ctx.open_url(egui::OpenUrl::new_tab(url));
             }
         }

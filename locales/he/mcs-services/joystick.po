@@ -358,6 +358,9 @@ msgstr "כבר בפריט האחרון"
 msgid "another vehicle is selected now: confirm again"
 msgstr "כלי אחר נבחר כעת: אשר שוב"
 
+msgid "another vehicle was selected"
+msgstr "נבחר כלי אחר"
+
 msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
 msgstr "הלחצן / המתג שלו נמחק (הגדרות > לחצנים ומתגים)"
 

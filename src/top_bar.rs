@@ -6,7 +6,9 @@ use eframe::egui::{
     self, Align, Align2, Button, Color32, FontId, Id, Layout, Popup, PopupCloseBehavior, Rect, RichText, ScrollArea, Sense, SetOpenCommand, Stroke, TextEdit,
     Ui, pos2, vec2,
 };
+use mcs_pages::params::Component;
 use mcs_ui::tr;
+use mcs_vehicle::hub::LinkComponent;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -378,22 +380,44 @@ impl App {
     }
 
     fn vehicle_select(&mut self, ui: &mut Ui) {
-        let s = self.snapshot.as_ref();
-        let name = |id: u8| {
-            let part = s.and_then(|s| s.components.iter().find(|c| c.sysid == id && c.autopilot));
-            part.map_or_else(|| id.to_string(), |c| format!("{id}-{}", c.name))
+        let parts = self.snapshot.as_ref().map_or(&[][..], |s| &s.components);
+        let label = |c: &LinkComponent| format!("{}-{}", c.sysid, c.name);
+        let picked = self.params.view().picked;
+        let is_shown = |c: &LinkComponent| match &picked {
+            Some((p, _)) => (p.sysid, p.compid) == (c.sysid, c.compid),
+            None => c.autopilot && self.selected == Some(c.sysid),
         };
-        let shown = self.selected.map_or(tr!("No vehicle").into(), name);
-        ui.add_enabled_ui(self.selected.is_some(), |ui| {
-            egui::ComboBox::from_id_salt("vehicle").selected_text(shown).width(140.0).show_ui(ui, |ui| {
-                for v in s.map_or(&[][..], |s| &s.vehicles) {
-                    if ui.selectable_label(self.selected == Some(v.sysid), name(v.sysid)).clicked() {
-                        self.selected = Some(v.sysid);
-                        self.maps.world.selected = self.selected;
+        let shown = match (parts.iter().find(|c| is_shown(c)), self.selected) {
+            (Some(c), _) => label(c),
+            (None, Some(id)) => id.to_string(),
+            (None, None) if parts.is_empty() => tr!("No vehicle").into(),
+            (None, None) => tr!("Pick a vehicle").into(),
+        };
+        let mut pick = None;
+        ui.add_enabled_ui(!parts.is_empty(), |ui| {
+            let list = egui::ComboBox::from_id_salt("vehicle").selected_text(shown).width(140.0).show_ui(ui, |ui| {
+                for c in parts {
+                    let hint = tr!("System {sysid}, component {compid}", sysid = c.sysid, compid = c.compid);
+                    if ui.selectable_label(is_shown(c), label(c)).on_hover_text(hint).clicked() {
+                        pick = Some(c);
                     }
                 }
             });
+            list.response.on_hover_text(tr!(
+                "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+            ));
         });
+        let Some(c) = pick else { return };
+        let of = Component {
+            sysid: c.sysid,
+            compid: c.compid,
+        };
+        self.params.pick((!c.autopilot).then(|| (of, label(c))));
+        // A radio with a system id of its own is no vehicle: the one shown stays.
+        if self.snapshot.as_ref().is_some_and(|s| s.vehicles.iter().any(|v| v.sysid == of.sysid)) {
+            self.selected = Some(of.sysid);
+            self.maps.world.selected = self.selected;
+        }
     }
 
     fn lock_button(&mut self, ui: &mut Ui, t: Theme) {

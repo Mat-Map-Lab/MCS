@@ -185,8 +185,8 @@ msgstr "קריאת נקודות ההתכנסות נכשלה: {error}"
 msgid "Reading commands {done}/{total}"
 msgstr "קורא פקודות {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "הקריאה נכשלה: ראה ביומן"
+msgid "Reading failed: see the System Log panel"
+msgstr "הקריאה נכשלה: ראה בחלונית יומן מערכת"
 
 msgid "Reading fence {done}/{total}"
 msgstr "קורא גדר {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "קובצי נקודות ציון"
 msgid "Waypoint files (Mission Planner)"
 msgstr "קובצי נקודות ציון (Mission Planner)"
 
-msgid "Work with a file failed: see the log"
-msgstr "העבודה עם קובץ נכשלה: ראה ביומן"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "העבודה עם קובץ נכשלה: ראה בחלונית יומן מערכת"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "כתיבה לכלי"
 msgid "Writing commands {done}/{total}"
 msgstr "כותב פקודות {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "הכתיבה נכשלה: ראה ביומן"
+msgid "Writing failed: see the System Log panel"
+msgstr "הכתיבה נכשלה: ראה בחלונית יומן מערכת"
 
 msgid "Writing fence {done}/{total}"
 msgstr "כותב גדר {done}/{total}"

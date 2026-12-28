@@ -79,6 +79,7 @@ pub enum Run {
     Mode(u32),
     /// The vehicle's own numbering.
     SetCurrent(u16),
+    RestartMission,
     Press(String),
     Toggle(String),
 }
@@ -242,7 +243,7 @@ fn waypoint(item: &str, v: &VehicleState, command: &dyn Fn(u16) -> Option<u16>) 
     let name = mission_commands::command(id).map_or_else(|| format!("CMD {id}"), |c| c.name.into());
     let n = to - first + 1;
     Ok(if item == "restartMission" {
-        action(msg!("Restart Mission"), tr!("Restart from 1?"), How::Now, Run::SetCurrent(to))
+        action(msg!("Restart Mission"), tr!("Restart from 1?"), How::Now, Run::RestartMission)
     } else {
         let what = Said::new(format!("Set current to {n} - {name}"), tr!("Set current to {n} - {command}", n, command = name));
         let question = tr!("Set current to {n} - {command}?", n, command = name);
@@ -478,7 +479,7 @@ mod tests {
         assert_eq!(at("wpPrev", 2), Ok(Run::SetCurrent(1)));
         assert_eq!(at("wpPrev", 1), Err("already at the first item".into()));
         assert_eq!(at("wpNext", 3), Err("already at the last item".into()));
-        assert_eq!(at("restartMission", 3), Ok(Run::SetCurrent(1)));
+        assert_eq!(at("restartMission", 3), Ok(Run::RestartMission));
         assert!(action_for("wpNext", &plane(), &NOTHING).unwrap_err().english.contains("no mission"));
     }
 }

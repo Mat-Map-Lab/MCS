@@ -157,6 +157,8 @@ pub struct View {
     pub picked: Option<(Component, String)>,
     /// Everything that can be read: the parts of vehicles on the link.
     on_link: Arc<Vec<Component>>,
+    /// The vehicles on the link that are armed.
+    armed_ids: Arc<Vec<u8>>,
 }
 
 impl View {
@@ -182,6 +184,12 @@ impl View {
 
     pub fn armed(&self) -> bool {
         self.shown.as_ref().is_some_and(|v| v.armed)
+    }
+
+    /// The vehicle shown is armed, or the one the list is from: a list stays when another vehicle
+    /// is selected, and its edits still go to its own.
+    pub fn list_armed(&self) -> bool {
+        self.armed() || self.list.of.is_some_and(|c| self.on_this_link() && self.armed_ids.contains(&c.sysid))
     }
 
     /// The connected vehicle's, else the list's.

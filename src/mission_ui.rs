@@ -373,9 +373,9 @@ impl MissionPanel {
                 Err(TryRecvError::Empty) => continue,
                 Err(TryRecvError::Disconnected) => {
                     self.messages.push(Message::Problem(match j.name {
-                        "Read" => tr!("Reading failed: see the log").into(),
-                        "Write" | "Write Fast" => tr!("Writing failed: see the log").into(),
-                        _ => tr!("Work with a file failed: see the log").into(),
+                        "Read" => tr!("Reading failed: see the System Log panel").into(),
+                        "Write" | "Write Fast" => tr!("Writing failed: see the System Log panel").into(),
+                        _ => tr!("Work with a file failed: see the System Log panel").into(),
                     }));
                     *job = None;
                     continue;
@@ -655,7 +655,7 @@ impl MissionPanel {
         }
     }
 
-    pub fn open_path(&mut self, path: PathBuf, ctx: &egui::Context) {
+    fn open_path(&mut self, path: PathBuf, ctx: &egui::Context) {
         let job = start("Open", ctx, move |_| {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("mission")) {
                 let r = files::read_mission(&path);

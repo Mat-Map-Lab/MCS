@@ -82,6 +82,9 @@ msgstr "Niedrigste angezeigte Stufe: diese und alles Schwerwiegendere"
 msgid "MCS (sent)"
 msgstr "MCS (gesendet)"
 
+msgid "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}"
+msgstr "MCS öffnet zurzeit keine Webseiten (Netzwerkeinstellungen). Der Bericht wurde kopiert: Fügen Sie ihn hier ein: {page}"
+
 msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
 msgstr "Nachrichten von Bodenstationen: was MCS sendet und jede andere GCS auf der Verbindung"
 

@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Close MCS"
+msgstr "Cerrar MCS"
+
+msgid "Close MCS?"
+msgstr "¿Cerrar MCS?"
+
+msgid "Close without saving"
+msgstr "Cerrar sin guardar"
+
+msgid "The mission has unsaved changes."
+msgstr "La misión tiene cambios sin guardar."
+
+msgid "⚠ A vehicle is ARMED. MCS closes the link to it: no telemetry, no commands and no joystick from here."
+msgstr "⚠ Hay un vehículo ARMADO. MCS cierra el enlace con él: sin telemetría, sin comandos y sin joystick desde aquí."

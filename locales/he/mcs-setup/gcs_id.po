@@ -15,6 +15,9 @@ msgstr "החלה"
 msgid "Back to 255"
 msgstr "חזרה ל-255"
 
+msgid "Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "בגלל {param} הוא מתעלם מכל מה שה-GCS הזה שולח, גם מכתיבת פרמטרים: החזר את המזהה הזה ל-{value} כדי לשנות אותם."
+
 msgid "Change id?"
 msgstr "לשנות מזהה?"
 
@@ -31,11 +34,11 @@ msgstr "שליחה עם המזהה הזה מעכשיו"
 msgid "Send with this id from now on: the open link switches at once"
 msgstr "שליחה עם המזהה הזה מעכשיו: הקישור הפתוח מתחלף מיד"
 
+msgid "Vehicle {vehicle}: it takes the GCS ids {value} to {high}, this one too."
+msgstr "כלי {vehicle}: הוא מקבל את מזהי ה-GCS מ-{value} עד {high}, גם את זה."
+
 msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
 msgstr "כלי {vehicle}: {param} הוא {value}, לא {id}. הוא מתעלם מעקיפות ה-RC של GCS זה, ומצב הכשל הבטוח GCS שלו אינו סופר את פעימות הלב של GCS זה."
 
 msgid "Vehicle {vehicle}: {param} is {value}, the same."
 msgstr "כלי {vehicle}: {param} הוא {value}, אותו ערך."
-
-msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
-msgstr "כש-SYSID_ENFORCE פעיל הוא מתעלם מכל מה שה-GCS הזה שולח, גם מכתיבת פרמטרים: החזר את המזהה הזה ל-{value} כדי לשנות אותם."

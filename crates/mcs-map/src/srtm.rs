@@ -1,6 +1,6 @@
 //! Terrain elevation from SRTM `.hgt` tiles: by default Mission Planner's cache
 //! (`%ProgramData%\Mission Planner\srtm`, the same files MPDataFetcher packages), or a folder
-//! the user picks on SYSTEM > Settings.
+//! the user picks on SETTINGS > General.
 //!
 //! Tiles are named after their south-west corner (`S36E149.hgt`), hold 1201×1201 (3")
 //! or 3601×3601 (1") big-endian i16 samples in meters, rows north → south.
@@ -58,7 +58,7 @@ pub enum Terrain {
 type Square = (i32, i32);
 
 /// Terrain lookups from one folder of `.hgt` tiles; the folder can be changed at run time
-/// (SYSTEM > Settings), which forgets every tile loaded from the old one.
+/// (SETTINGS > General), which forgets every tile loaded from the old one.
 pub struct Srtm {
     inner: Mutex<Inner>,
     fetch: Arc<Fetcher>,

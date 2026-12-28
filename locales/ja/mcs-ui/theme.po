@@ -120,8 +120,8 @@ msgstr "接続ボタン(未接続)"
 msgid "The DISCONNECT button (connected)"
 msgstr "切断ボタン(接続中)"
 
-msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
-msgstr "2つ以上の地上局から機体が見えるミッション経路(アンテナLOS、3Dマップ)"
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS)"
+msgstr "2つ以上の地上局から機体が見えるミッション経路(アンテナLOS)"
 
 msgid "Top menu (bottom)"
 msgstr "トップメニュー(下)"

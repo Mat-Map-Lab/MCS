@@ -16,6 +16,8 @@ User requirements that hold on every panel and page.
   (`confirm_styles.rs`), with its default: click twice, hold or a window. Its id names the vehicle and the command, so an answer is never for
   something else than was asked. The conditions (same vehicle and link, disarmed) are checked again
   just before the command is sent. Setup pages: `kit::ask` (`crates/ui/mcs-setup/src/setup/kit.rs`).
+- **Closing the window** asks in one window for all there is to lose (`src/closing.rs`), noticed in
+  `App::logic`, which also runs while minimized; closing again always closes.
 - **Questions from work on a thread:** `Params::ask`; logic functions and plugins ask through
   `crates/ui/mcs-services/src/logic/asks.rs`. Arm / disarm always ask.
 - **Force** (arm / disarm) is for one command: sending it clears the box.

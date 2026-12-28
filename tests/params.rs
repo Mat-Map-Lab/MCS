@@ -9,9 +9,10 @@ use std::time::{Duration, Instant};
 use eframe::egui::Context;
 use fake::{FEW, Fake, parse};
 use mcs::messages::Inbox;
-use mcs::params::{Params, View};
-use mcs_vehicle::hub::Hub;
+use mcs::params::{Component, Params, View};
+use mcs_vehicle::hub::{Hub, LinkComponent, Snapshot};
 use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::vehicle::VehicleState;
 
 fn connect(armed: bool, slow: bool) -> (Arc<Hub>, Params) {
     // Docs only from an empty folder and never from the network.
@@ -98,6 +99,7 @@ fn read_on_connect_and_written_values_confirmed() {
     until(&hub, &p, true, |v| {
         v.pending.is_empty() && v.writing.is_none() && v.get("BATT_MONITOR") == Some(3.0)
     });
+    assert!(p.view().reboot_needed().iter().any(|n| n == "BATT_MONITOR"), "with no docs to say so");
 
     hub.disconnect();
     let v = until(&hub, &p, true, |v| !v.connected());
@@ -149,4 +151,40 @@ fn the_next_vehicle_is_read_after_a_disconnect_during_a_read() {
         "{:?}",
         v.error
     );
+}
+
+/// The vehicle list's rules (#45): what is picked stays while its vehicle is shown; a radio with a system
+/// id of its own stays whichever vehicle is; what left the link doesn't.
+#[test]
+fn a_picked_component_follows_the_vehicle_shown() {
+    let part = |sysid, compid, name: &str, autopilot| LinkComponent {
+        sysid,
+        compid,
+        name: name.into(),
+        autopilot,
+    };
+    let on_link = |more: &[LinkComponent]| Snapshot {
+        version: 1,
+        link: 1,
+        vehicles: vec![VehicleState::new(1, 1), VehicleState::new(2, 1)],
+        components: [&[part(1, 1, "FIXED_WING", true), part(2, 1, "QUADROTOR", true)], more].concat(),
+        playback_ms: None,
+    };
+    let (adsb, radio) = (part(1, 156, "ADSB", false), part(51, 68, "TELEMETRY_RADIO", false));
+    let all = on_link(&[adsb, radio]);
+    let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &Context::default());
+    let pick = |sysid, compid| p.pick(Some((Component { sysid, compid }, String::new())));
+    let picked = |s: &Snapshot, shown| {
+        p.follow(s, Some(shown), false);
+        p.view().picked.map(|(c, _)| (c.sysid, c.compid))
+    };
+    assert_eq!(picked(&all, 2), None);
+    // Of the other vehicle, which is shown with it.
+    pick(1, 156);
+    assert_eq!((picked(&all, 1), picked(&all, 1)), (Some((1, 156)), Some((1, 156))));
+    assert!(p.view().can_read());
+    assert_eq!(picked(&all, 2), None, "another vehicle clicked on the map: its autopilot");
+    pick(51, 68);
+    assert_eq!((picked(&all, 2), picked(&all, 1)), (Some((51, 68)), Some((51, 68))));
+    assert_eq!(picked(&on_link(&[]), 1), None, "it left the link");
 }

@@ -430,8 +430,8 @@ msgstr "Попередження про низький заряд"
 msgid "MCS logic functions"
 msgstr "Логічні функції MCS"
 
-msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
-msgstr "MISSION_START: з першого елемента (Copter / Rover у режимі Auto, після армінгу)"
+msgid "MISSION_START (ArduPilot): switches to Auto, so an armed vehicle can take off or drive away at once. The mission goes on from its current item, or starts over if MIS_RESTART is 1."
+msgstr "MISSION_START (ArduPilot): перемикає в Auto, тож заармлений апарат може одразу злетіти або поїхати. Місія продовжується з поточного елемента або починається спочатку, якщо MIS_RESTART дорівнює 1."
 
 msgid "Make MCS react to what the vehicle is doing"
 msgstr "Нехай MCS реагує на те, що робить апарат"

@@ -3,6 +3,7 @@
 //! own file: what isn't in that still isn't at the next start. Also the last home (lastHome.ts), for when the plan
 //! has none.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
@@ -47,10 +48,13 @@ pub fn last_home() -> Option<LatLon> {
 /// `MCS_PLAN_FILE` names another file. A trial run with a layout of its own keeps its plan beside
 /// that, never the user's.
 pub fn file() -> Option<PathBuf> {
-    let var = |n: &str| std::env::var_os(n).filter(|v| !v.is_empty()).map(PathBuf::from);
+    find(|n| std::env::var_os(n), mcs_util::app_dir::app_dir())
+}
+
+fn find(var: impl Fn(&str) -> Option<OsString>, own: Option<PathBuf>) -> Option<PathBuf> {
+    let var = |n: &str| var(n).filter(|v| !v.is_empty()).map(PathBuf::from);
     let trial = || Some(var("MCS_NATIVE_LAYOUT")?.with_file_name("plan.mission"));
-    let own = || Some(var("LOCALAPPDATA")?.join("MCS").join("plan.mission"));
-    var("MCS_PLAN_FILE").or_else(trial).or_else(own)
+    var("MCS_PLAN_FILE").or_else(trial).or_else(|| Some(own?.join("plan.mission")))
 }
 
 /// What was found at start.
@@ -405,6 +409,18 @@ mod tests {
         let (p, _, problem) = open(&file);
         assert!(p.rows().len() == 2 && problem.is_none(), "said once");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Beside MCS's other files, on Linux and macOS too, where LOCALAPPDATA isn't set.
+    #[test]
+    fn kept_in_the_apps_folder_a_trial_runs_beside_its_layout() {
+        let of = |vars: &[(&str, &str)], own: Option<&str>| find(|n| vars.iter().find(|v| v.0 == n).map(|v| v.1.into()), own.map(PathBuf::from));
+        let own = Some("share/MCS");
+        assert_eq!(of(&[], own), Some(Path::new("share/MCS").join("plan.mission")));
+        assert_eq!(of(&[("MCS_PLAN_FILE", "")], None), None);
+        let trial = ("MCS_NATIVE_LAYOUT", "trial/layout.json");
+        assert_eq!(of(&[trial], own), Some(Path::new("trial").join("plan.mission")));
+        assert_eq!(of(&[trial, ("MCS_PLAN_FILE", "my.mission")], own), Some(PathBuf::from("my.mission")));
     }
 
     #[test]

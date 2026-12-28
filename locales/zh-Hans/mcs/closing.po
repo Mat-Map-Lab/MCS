@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Close MCS"
+msgstr "关闭 MCS"
+
+msgid "Close MCS?"
+msgstr "关闭 MCS？"
+
+msgid "Close without saving"
+msgstr "不保存并关闭"
+
+msgid "The mission has unsaved changes."
+msgstr "任务有未保存的更改。"
+
+msgid "⚠ A vehicle is ARMED. MCS closes the link to it: no telemetry, no commands and no joystick from here."
+msgstr "⚠ 有载具已解锁。MCS 将关闭与它的链路：此处不再有遥测、命令和摇杆控制。"

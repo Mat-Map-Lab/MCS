@@ -153,8 +153,17 @@ pub struct Confirmable {
 
 const NOTHING: Msg = Msg::as_is("");
 
+/// Closing the window: no button of MCS's that could ask in its place (Alt+F4, the taskbar), so
+/// it asks in a window or not at all.
+pub const CLOSE_ARMED: &str = "closeArmed";
+
+/// The ways this button can ask.
+pub fn modes(id: &str) -> &'static [Mode] {
+    if id == CLOSE_ARMED { &[Mode::Dialog, Mode::None] } else { &Mode::ALL }
+}
+
 /// In the order of the page.
-pub const CONFIRMABLE: [Confirmable; 40] = [
+pub const CONFIRMABLE: [Confirmable; 41] = [
     Confirmable {
         id: "arm",
         label: msg!("button: arm the vehicle" => "Arm"),
@@ -289,6 +298,15 @@ pub const CONFIRMABLE: [Confirmable; 40] = [
         def: Style { only_armed: true, ..TWICE },
         always: true,
         sample: Sample::Danger(msg!("DISCONNECT"), msg!("DISCONNECT?")),
+    },
+    Confirmable {
+        id: CLOSE_ARMED,
+        label: msg!("Close MCS while a vehicle is armed"),
+        place: Place::Connection,
+        hint: msg!("Closes the link to the vehicle too. Closing it a second time never asks"),
+        def: style(Mode::Dialog),
+        always: true,
+        sample: Sample::Danger(msg!("Close MCS"), msg!("Close MCS?")),
     },
     Confirmable {
         id: "resetScreens",
@@ -561,6 +579,9 @@ fn clean(id: &str, v: &Value) -> Style {
 fn allowed(id: &str, mut s: Style) -> Style {
     s.allow_armed |= confirmable(id).is_some_and(|c| c.always);
     s.only_armed &= default_of(id).only_armed;
+    if !modes(id).contains(&s.mode) {
+        s.mode = default_of(id).mode;
+    }
     s
 }
 
@@ -619,11 +640,12 @@ mod tests {
                 ("servosSafe", Mode::Hold),
                 ("rebootVehicle", Mode::Dialog),
                 ("flyToHereAlt", Mode::None),
-                ("disconnect", Mode::Double)
+                ("disconnect", Mode::Double),
+                (CLOSE_ARMED, Mode::Dialog)
             ]
         );
         let always: Vec<_> = CONFIRMABLE.iter().filter(|c| c.always).map(|c| c.id).collect();
-        assert_eq!(always, ["arm", "disarm", "disconnect"]);
+        assert_eq!(always, ["arm", "disarm", "disconnect", CLOSE_ARMED]);
     }
 
     #[test]
@@ -651,6 +673,9 @@ mod tests {
         assert!(!s.get("disconnect").only_armed && default_of("disconnect").only_armed);
         assert_eq!(s.get("servosSafe").mode, Mode::Hold);
         assert_eq!(s.get("not known"), TWICE);
+        let close = |mode: &str| read(&format!(r#"{{"closeArmed":{{"mode":"{mode}","allowArmed":false}}}}"#)).get(CLOSE_ARMED);
+        assert_eq!(close("hold").mode, Mode::Dialog, "there is no button to hold");
+        assert_eq!(close("none"), style(Mode::None), "never refused");
         assert_eq!(read(&serde_json::to_string(&s).unwrap()), s);
     }
 }

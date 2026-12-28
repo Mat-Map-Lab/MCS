@@ -765,6 +765,9 @@ mod tests {
                 group: ServiceGroup::ArduPilotDownloads
             })
         );
+        let radar = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/x/8/64/95.png";
+        let asks = decide_in(&c, Service::IemRadar, radar, || true);
+        assert_eq!(asks, Err(Refusal::Metered { group: ServiceGroup::Iem }), "a radar loop is many frames");
         // Small ones don't ask (and don't look).
         assert!(decide_in(&c, Service::ParamDocs, "https://autotest.ardupilot.org/Parameters/x", || panic!("not asked")).is_ok());
         c.session.metered_ok.insert(ServiceGroup::ArduPilotDownloads);

@@ -1225,8 +1225,8 @@ msgstr "המצערת הידנית נעצרה"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "המצערת הידנית נעצרה: הדף שלה כבר לא הוצג."
 
-msgid "Manual throttle stopped: see the log."
-msgstr "המצערת הידנית נעצרה: ראה ביומן."
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "המצערת הידנית נעצרה: ראה בחלונית יומן מערכת."
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "המצערת הידנית נעצרה: החיבור השתנה."
