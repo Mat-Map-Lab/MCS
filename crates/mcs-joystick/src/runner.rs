@@ -13,8 +13,9 @@
 //!   override until RC_OVERRIDE_TIME (default 3 s; -1 never) runs out, so MCS sends the release
 //!   ([`JoystickConfig::release`]) [`RELEASE_SENDS`] times, then nothing (the vehicle's own
 //!   failsafes take it from there).
-//! - Sends at [`SEND_PERIOD`] (25 Hz). The docs give no rate; this is well inside
-//!   RC_OVERRIDE_TIME and FS_PILOT_TIMEOUT (0.1 to 3 s).
+//! - Sends at the setup's rate ([`JoystickConfig::rate_hz`], 25 Hz unless changed). The docs give
+//!   none; the UI refuses one too slow for the vehicle's timeouts (RC_OVERRIDE_TIME,
+//!   RC_FS_TIMEOUT, FS_PILOT_TIMEOUT).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,10 +27,10 @@ use serde::Serialize;
 use crate::mapping::{AxisBinding, ButtonAction, JoystickConfig, Output, OutputKind, Readings};
 use crate::pad::{PadInfo, PadSource, device_name};
 
-/// How often the device is read.
+/// How often the device is read, at least (also just before each send).
 pub const POLL_PERIOD: Duration = Duration::from_millis(20);
-/// How often the vehicle is sent the sticks while on.
-pub const SEND_PERIOD: Duration = Duration::from_millis(40);
+/// The time between the releases sent when the joystick stops, whatever the setup's rate.
+pub const RELEASE_PERIOD: Duration = Duration::from_millis(40);
 /// How often devices plugged in or out are looked for.
 pub const SCAN_PERIOD: Duration = Duration::from_secs(1);
 /// How many times the release is sent when the joystick stops (a lost packet doesn't matter).
@@ -113,7 +114,8 @@ pub struct JoystickSnapshot {
 struct Active {
     target: Target,
     config: JoystickConfig,
-    last_send: Option<Instant>,
+    /// When the sticks are due next (None: now).
+    next_send: Option<Instant>,
 }
 
 struct Releasing {
@@ -261,8 +263,12 @@ impl Core {
         let out = active.config.output(&self.latest);
         self.last_output = Some(out);
         let Some(active) = self.active.as_mut() else { return events };
-        if active.last_send.is_none_or(|t| now.duration_since(t) >= SEND_PERIOD) {
-            active.last_send = Some(now);
+        if active.next_send.is_none_or(|due| now >= due) {
+            // Counted from when it was due, so that a late turn doesn't slow the rate; a turn missed
+            // altogether is not made up for.
+            let period = active.config.send_period();
+            let next = active.next_send.map(|due| due + period).filter(|next| *next > now);
+            active.next_send = Some(next.unwrap_or(now + period));
             let target = active.target;
             if let Err(e) = (self.sender)(target, &out, false) {
                 events.extend(self.stop(StopReason::SendFailed, e, now));
@@ -271,11 +277,18 @@ impl Core {
         events
     }
 
+    /// When to call [`tick`](Self::tick) again, after the one at `now`.
+    fn next_tick(&self, now: Instant) -> Instant {
+        let poll = now + POLL_PERIOD;
+        let send = self.active.as_ref().and_then(|a| a.next_send);
+        send.map_or(poll, |due| due.min(poll))
+    }
+
     /// The release, until it has been sent [`RELEASE_SENDS`] times (failures ignored: the link
     /// may be what went).
     fn send_release(&mut self, now: Instant) {
         let Some(r) = &mut self.releasing else { return };
-        if r.left == RELEASE_SENDS || now.duration_since(r.last) >= SEND_PERIOD {
+        if r.left == RELEASE_SENDS || now.duration_since(r.last) >= RELEASE_PERIOD {
             let _ = (self.sender)(r.target, &r.output, true);
             r.last = now;
             r.left -= 1;
@@ -391,7 +404,7 @@ impl Core {
         self.active = Some(Active {
             target,
             config,
-            last_send: None,
+            next_send: None,
         });
         self.last_stop = None;
         events.push(JoystickEvent::Started { sysid: target.sysid });
@@ -508,7 +521,7 @@ impl Joystick {
         let started = std::thread::Builder::new().name("joystick".into()).spawn(move || {
             while !q.load(Ordering::Relaxed) {
                 let started = Instant::now();
-                hh.with(|core, _| {
+                let next = hh.with(|core, _| {
                     let events = match catch_unwind(AssertUnwindSafe(|| core.tick(started))) {
                         Ok(events) => events,
                         Err(_) => {
@@ -516,9 +529,9 @@ impl Joystick {
                             core.stop(StopReason::Fault, "MCS's joystick loop failed (see the system log)".into(), started)
                         }
                     };
-                    ((), events)
+                    (core.next_tick(started), events)
                 });
-                std::thread::sleep(POLL_PERIOD.saturating_sub(started.elapsed()));
+                std::thread::sleep(next.saturating_duration_since(Instant::now()));
             }
         });
         if let Err(e) = started {
@@ -681,6 +694,31 @@ mod tests {
         assert!(sent.lock().unwrap().is_empty());
         // The panel still sees what would be sent.
         assert_eq!(channels(&c.snapshot().output.unwrap())[2], 1900);
+    }
+
+    #[test]
+    fn the_setups_rate_is_kept() {
+        for rate_hz in [5, 25, 30, 50] {
+            let (mut c, _, sent, _) = core();
+            let t0 = Instant::now();
+            c.set_config(Some(JoystickConfig { rate_hz, ..rover() }), t0);
+            c.start(T, OutputKind::RcOverride, t0).unwrap();
+            let mut now = t0;
+            while now < t0 + Duration::from_secs(2) {
+                c.tick(now);
+                let next = c.next_tick(now);
+                assert!(next > now && next <= now + POLL_PERIOD, "read often enough at {rate_hz} Hz");
+                // The thread wakes a little late.
+                now = next + Duration::from_micros(700);
+            }
+            let n = sent.lock().unwrap().len() as i32;
+            assert!((n - 2 * i32::from(rate_hz)).abs() <= 1, "{n} sent in 2 s at {rate_hz} Hz");
+            // A pause (the PC was busy) is not made up for in a burst.
+            now += Duration::from_secs(1);
+            c.tick(now);
+            c.tick(now + Duration::from_millis(1));
+            assert_eq!(sent.lock().unwrap().len() as i32, n + 1);
+        }
     }
 
     #[test]

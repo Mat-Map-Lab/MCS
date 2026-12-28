@@ -15,8 +15,8 @@ the code.
   MANUAL_CONTROL), `runner.rs` (the thread; `Core` with a passed-in clock). No MAVLink: the Hub builds
   the messages (`Hub::rc_override`, `Hub::manual_control`).
   `cargo run -p mcs-joystick --example pads` lists what MCS sees on this PC.
-- `crates/ui/mcs-services/src/joystick/`: `engine.rs` (owns it, beside the window), `setups.rs` (one setup per kind of
-  vehicle, setting `joystick.setups.v3`), `checks.rs` (what the vehicle's parameters say against it),
+- `crates/ui/mcs-services/src/joystick/`: `engine.rs` (owns it, beside the window), `setups.rs` (named profiles per kind of
+  vehicle, one selected, setting `joystick.setups.v3`), `checks.rs` (what the vehicle's parameters say against it),
   `buttons.rs` (device buttons), `panel.rs`.
 
 ## Safety rules (user requirement)
@@ -32,6 +32,8 @@ the code.
   few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME. Closing the
   link or the window releases first, within a bounded time.
 - Turning off never asks; turning on asks, and is refused on an error from `checks.rs`.
+- The send rate is the setup's (`rate_hz`, 5 to 50 Hz); `checks.rs` refuses one too slow for the vehicle's
+  timeouts. The release keeps its own pace.
 - RC ranges come from RCn_MIN / TRIM / MAX read by name (never the full list: `mcs-params`); saved
   setups never keep them.
 - Device buttons work only while it is on, and keep the confirmation of what they press: "Click

@@ -20,6 +20,7 @@
 //!   developers/pymavlink.html "Send Manual Control"; BTNn_FUNCTION in the Sub parameter list).
 
 use std::collections::{BTreeMap, HashSet};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -126,6 +127,20 @@ pub struct JoystickConfig {
     pub output: OutputKind,
     pub axes: Vec<AxisBinding>,
     pub buttons: Vec<ButtonBinding>,
+    /// How many times a second the vehicle is sent the sticks ([`MIN_RATE`] to [`MAX_RATE`]).
+    #[serde(default = "default_rate")]
+    pub rate_hz: u16,
+}
+
+/// Sends a second. ArduPilot's docs give no rate (common-joystick.html, mavlink-rcinput.html), only
+/// timeouts, which the UI checks the rate against; they say a link shared with telemetry lags, so a
+/// slow radio may need fewer.
+pub const DEFAULT_RATE: u16 = 25;
+pub const MIN_RATE: u16 = 5;
+pub const MAX_RATE: u16 = 50;
+
+fn default_rate() -> u16 {
+    DEFAULT_RATE
 }
 
 /// Every device's latest reading, by PadInfo.id (a device not there: no entry).
@@ -274,7 +289,13 @@ impl JoystickConfig {
             output,
             axes: axes.into_iter().flatten().collect(),
             buttons,
+            rate_hz: DEFAULT_RATE,
         }
+    }
+
+    /// The time from one send to the next.
+    pub fn send_period(&self) -> Duration {
+        Duration::from_secs(1) / u32::from(self.rate_hz.max(1))
     }
 
     /// The devices it uses, each once, in the order first bound.
@@ -301,6 +322,9 @@ impl JoystickConfig {
             .any(|d| d.is_empty())
         {
             return Err("a binding has no device".into());
+        }
+        if !(MIN_RATE..=MAX_RATE).contains(&self.rate_hz) {
+            return Err(format!("the send rate must be from {MIN_RATE} to {MAX_RATE} Hz"));
         }
         let mut channels = [false; 9];
         for b in &self.axes {
@@ -549,7 +573,12 @@ mod tests {
     }
 
     fn cfg(output: OutputKind, axes: Vec<AxisBinding>) -> JoystickConfig {
-        JoystickConfig { output, axes, buttons: vec![] }
+        JoystickConfig {
+            output,
+            axes,
+            buttons: vec![],
+            rate_hz: DEFAULT_RATE,
+        }
     }
 
     fn gp(sticks: [f32; 4], triggers: [f32; 2]) -> Readings {
@@ -852,6 +881,13 @@ mod tests {
         };
         assert!(bad_range.validate().is_err());
         assert!(cfg(OutputKind::RcOverride, vec![]).validate().unwrap_err().contains("nothing is bound"));
+        for (rate_hz, ok) in [(0, false), (4, false), (5, true), (50, true), (51, false)] {
+            let c = JoystickConfig {
+                rate_hz,
+                ..cfg(OutputKind::RcOverride, vec![rc(LY, 3)])
+            };
+            assert_eq!(c.validate().is_ok(), ok, "{rate_hz} Hz");
+        }
         let nameless = cfg(
             OutputKind::RcOverride,
             vec![AxisBinding {
