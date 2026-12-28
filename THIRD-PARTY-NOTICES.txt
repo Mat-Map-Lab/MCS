@@ -899,7 +899,7 @@ kurbo 0.13.2 (Rust crate)
   Source: https://github.com/linebender/kurbo
   License files: LICENSE-APACHE [T18], LICENSE-MIT [T102]
 
-libc 0.2.191 (Rust crate)
+libc 0.2.192 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/rust-lang/libc
   License files: LICENSE-APACHE [T1], LICENSE-MIT [T141]
@@ -1776,7 +1776,7 @@ tinystr 0.8.5 (Rust crate)
   Source: https://github.com/unicode-org/icu4x
   License files: LICENSE [T134]
 
-tokio 1.54.2 (Rust crate)
+tokio 1.55.0 (Rust crate)
   License: MIT
   Source: https://github.com/tokio-rs/tokio
   License files: LICENSE [T230]
