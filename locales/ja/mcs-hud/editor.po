@@ -413,8 +413,8 @@ msgstr "臨界迎え角: この角度以上は赤になります(ゲージの見
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "現在のレイアウトはプリセットに保存されておらず、置き換えられます。"
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "「設定 > HUDレイアウト」で編集するレイアウト"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "「設定 > AHRS / HUD」で編集するレイアウト"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "値は文字の後ろ、または{mark}と書いた位置に入ります。"

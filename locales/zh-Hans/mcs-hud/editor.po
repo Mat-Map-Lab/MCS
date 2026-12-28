@@ -413,8 +413,8 @@ msgstr "临界迎角：达到及超过时为红色（仪表标题也会变红）
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "当前布局未保存为预设，将被替换。"
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "“设置 > HUD 布局”所编辑的布局"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "“设置 > AHRS / HUD”所编辑的布局"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "数值跟在文字后，或放在你写 {mark} 的位置。"

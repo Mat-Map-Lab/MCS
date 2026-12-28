@@ -15,7 +15,7 @@ pub enum Service {
     UsgsMaps,
     GoogleMaps,
     BingMaps,
-    /// Tile servers the user added (SYSTEM > Settings), loop overlays included.
+    /// Tile servers the user added (SETTINGS > General), loop overlays included.
     UserTileServers,
     /// FAA VFR sectional tiles and the check of their edition.
     FaaChart,
@@ -23,7 +23,7 @@ pub enum Service {
     NoaaRadar,
     SrtmTerrain,
     /// The AWS Open Data "Terrain Tiles" (Mapzen's Terrarium elevation PNGs): the other terrain
-    /// source (SYSTEM > Settings > Map and terrain data).
+    /// source (SETTINGS > General > Map and terrain data).
     TerrainTiles,
     /// ArduPilot's parameter and log message docs.
     ParamDocs,
@@ -199,7 +199,7 @@ pub static SERVICES: &[ServiceInfo] = &[
         timeouts: MAP,
         reveals_location: true,
         commercial: false,
-        large_download: false,
+        large_download: true,
         refuses_with_403: true,
     },
     ServiceInfo {
@@ -210,7 +210,7 @@ pub static SERVICES: &[ServiceInfo] = &[
         timeouts: MAP,
         reveals_location: true,
         commercial: false,
-        large_download: false,
+        large_download: true,
         refuses_with_403: true,
     },
     ServiceInfo {

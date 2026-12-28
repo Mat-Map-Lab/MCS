@@ -100,6 +100,9 @@ msgstr "新屏幕"
 msgid "Not paired"
 msgstr "未配对"
 
+msgid "Pick a vehicle"
+msgstr "选择载具"
+
 msgid "Plan, open and save missions in your browser"
 msgstr "在浏览器中规划、打开和保存任务"
 
@@ -120,6 +123,9 @@ msgstr "屏幕已锁定（🔒）：解锁后才能重置布局。"
 
 msgid "Simulated plane, made-up data, not every feature"
 msgstr "模拟的飞机、虚构的数据，并非包含所有功能"
+
+msgid "System {sysid}, component {compid}"
+msgstr "系统 {sysid}，组件 {compid}"
 
 msgid "Take it off the top menu; + shows it again"
 msgstr "从顶部菜单移除；点击 + 可再次显示"
@@ -144,6 +150,9 @@ msgstr "连接到电脑上 MCS 的浏览器过多"
 
 msgid "Units…"
 msgstr "单位…"
+
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "此链路上的载具 / 组件（系统 ID - 类型）。选择后，HUD 和面板显示该载具，载具屏幕读写其参数（ADS-B 接收机、mLRS 等 MAVLink 电台…）。飞行命令始终发送到载具的飞控。"
 
 msgid "Web demo"
 msgstr "网页演示"

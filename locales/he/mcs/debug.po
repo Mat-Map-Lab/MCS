@@ -83,6 +83,9 @@ msgstr "הרמה הנמוכה ביותר המוצגת: היא וכל מה שחמ
 msgid "MCS (sent)"
 msgstr "MCS (נשלח)"
 
+msgid "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}"
+msgstr "MCS לא פותח כעת דפי אינטרנט (הגדרות הרשת). הדוח הועתק: הדבק אותו בכתובת {page}"
+
 msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
 msgstr "הודעות מתחנות קרקע: מה ש-MCS שולח, וכל GCS אחר על הקישור"
 

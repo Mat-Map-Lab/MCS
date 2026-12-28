@@ -318,7 +318,7 @@ pub struct VehicleState {
     pub aoa: Option<f32>,
     pub ssa: Option<f32>,
 
-    // --- for logic functions (SYSTEM > Logic Functions) ---
+    // --- for logic functions (SETTINGS > Logic Functions) ---
     /// RC inputs in µs (RC_CHANNELS), index 0 = channel 1; empty until reported, 0 = no channel.
     pub rc_channels: Vec<u16>,
     /// Servo outputs in µs (SERVO_OUTPUT_RAW: port 0 = outputs 1-16, port 1 = 17-32), index 0 =

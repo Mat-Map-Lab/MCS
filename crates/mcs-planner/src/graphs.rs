@@ -51,7 +51,7 @@ impl GraphKind {
     /// What it is for.
     pub fn title(self) -> &'static str {
         match self {
-            Self::Agl => "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close",
+            Self::Agl => "How high above the ground the vehicle flies along the route; the clearance line marks too close",
             Self::Alt => "The altitude flown (above mean sea level) over the ground below it",
             Self::Angle => "The path's slope along the route, against the plane's pitch limits (once its parameters are read)",
             Self::HomeDist => "How far the vehicle is from home along the route: radio and visual range",

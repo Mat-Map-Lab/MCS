@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
+msgstr "MCS 处于离线状态，因此未打开链接。其地址已复制：{url}"
+
+msgid "Your organization's policy sets the network, so the link wasn't opened. Its address was copied: {url}"
+msgstr "网络由您所在组织的策略设定，因此未打开链接。其地址已复制：{url}"

@@ -324,6 +324,9 @@ msgstr "Зараз у «{ownerName}»: позначка перенесе сюд�
 msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
 msgstr "Один режим польоту (швидкий режим для типу апарата або сталий режим)"
 
+msgid "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+msgstr "Лише ArduPlane приймає нову висоту в такий спосіб: цей апарат не набиратиме висоту й не знижуватиметься. ArduCopter: клацніть карту правою кнопкою, Летіти сюди на висоті…"
+
 msgid "Pick a mission item and make it the current one"
 msgstr "Вибрати елемент місії і зробити його поточним"
 

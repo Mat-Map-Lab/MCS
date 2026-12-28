@@ -1,4 +1,4 @@
-//! The plugins MCS knows: folders the user added in SYSTEM > Plugins, and every folder with a
+//! The plugins MCS knows: folders the user added in SETTINGS > Plugins, and every folder with a
 //! manifest in MCS's own plugins folder (installed ones). Each has on / off and the user's param
 //! values, kept in `plugins.json` beside the plugins folder. Manifests are read fresh each time,
 //! so a plugin being developed is picked up as it changes.
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::manifest::{self, MANIFEST_FILE, PluginManifest, PluginParamValue, PluginPermission};
 
-/// A plugin as SYSTEM > Plugins shows it.
+/// A plugin as SETTINGS > Plugins shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInfo {

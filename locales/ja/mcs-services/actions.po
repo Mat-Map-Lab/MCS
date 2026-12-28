@@ -324,6 +324,9 @@ msgstr "現在は{ownerName}で使用中: チェックするとここに移り�
 msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
 msgstr "フライトモード1つ(機体の種類ごとのクイックモード、または固定モード)"
 
+msgid "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+msgstr "この方法で新しい高度を受け付けるのはArduPlaneだけです。この機体は上昇も降下もしません。ArduCopter: 地図を右クリックし、「高度を指定してここへ飛行…」"
+
 msgid "Pick a mission item and make it the current one"
 msgstr "ミッション項目を選んで現在の項目にします"
 

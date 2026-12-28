@@ -413,8 +413,8 @@ msgstr "זווית ההתקפה הקריטית: אדום ממנה ומעלה (ג
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "הפריסה הנוכחית אינה שמורה בתבנית ותוחלף."
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "זו שנערכת בהגדרות > פריסת HUD"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "זו שנערכת בהגדרות > AHRS / HUD"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "הערך בא אחרי הטקסט, או היכן שתכתוב {mark}."

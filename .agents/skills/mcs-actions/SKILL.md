@@ -25,7 +25,8 @@ tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions
 - **Restart mission** goes to the first item: 1 on ArduPilot, 0 on PX4 (`first_item`).
 - **Do Action's list** is the logic functions': `COMMON` (`crates/ui/mcs-services/src/logic/common.rs`).
 - **Change Altitude** is MISSION_ITEM_INT with `current = 3` (ArduPilot's "altitude change only"),
-  answered by MISSION_ACK, so it takes the mission transfer lock (`Commands.transfer`).
+  only ArduPlane acts on it (others answer "accepted" and do nothing: `takes_altitude_change`).
+  Answered by MISSION_ACK, so it takes the mission transfer lock (`Commands.transfer`).
 - **Change Speed** is DO_CHANGE_SPEED; ArduPlane takes it only in Auto / Guided (FAILED otherwise).
 - **Loiter radius** writes WP_LOITER_RAD / LOIT_RADIUS and keeps its sign: negative = anticlockwise.
 - **Hardware safety switch** ("Servos Safed" / "Servos Active"): state = SYS_STATUS MOTOR_OUTPUTS

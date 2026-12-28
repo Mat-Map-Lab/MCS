@@ -1,4 +1,4 @@
-//! The ground station's own MAVLink system id (SYSTEM > Settings > Connection): 255 by default,
+//! The ground station's own MAVLink system id (SETTINGS > General > Connection): 255 by default,
 //! changed on an open link straight away, 0 refused. Its own test binary: the id is one per
 //! process, and the other tests expect 255.
 
@@ -39,16 +39,23 @@ fn heartbeats_carry_the_chosen_system_id() {
         });
     }
     // The hub listens (UDP in): it answers once the vehicle has spoken.
-    let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
     let beat = || {
-        let _ = vehicle.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
-            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
-            system_status: apm::MavState::MAV_STATE_STANDBY,
-            mavlink_version: 3,
-            ..Default::default()
-        }));
+        let _ = vehicle.send(
+            &h,
+            &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                system_status: apm::MavState::MAV_STATE_STANDBY,
+                mavlink_version: 3,
+                ..Default::default()
+            }),
+        );
     };
     let heard_from = |id: u32| {
         wait_for(Duration::from_secs(5), || {

@@ -324,6 +324,9 @@ msgstr "כעת ב-{ownerName}: סימון יעביר אותו לכאן"
 msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
 msgstr "מצב טיסה אחד (מצב מהיר לסוג הכלי, או מצב קבוע)"
 
+msgid "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+msgstr "רק ArduPlane מקבל גובה חדש בדרך זו: הכלי הזה לא יטפס ולא ינמיך. ArduCopter: לחיצה ימנית על המפה, טוס לכאן בגובה…"
+
 msgid "Pick a mission item and make it the current one"
 msgstr "בחר פריט משימה והפוך אותו לנוכחי"
 

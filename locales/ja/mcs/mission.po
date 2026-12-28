@@ -1685,8 +1685,8 @@ msgstr "{name}: 地上局(アンテナLOS)。ドラッグで移動、右クリ�
 msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
 msgstr "{name}: 地上局(アンテナLOS、確認対象外)。ドラッグで移動、右クリックでメニュー"
 
-msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
-msgstr "{name}: 地上局のアンテナ(アンテナLOS、ミッション > GCS)"
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
+msgstr "{name}: 地上局のアンテナ(アンテナLOS、ミッション画面の要素パネル)"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: 項目{first}–{last}"

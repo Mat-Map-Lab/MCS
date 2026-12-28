@@ -1,5 +1,5 @@
 //! Terrain elevation from the AWS Open Data "Terrain Tiles" (Mapzen's Terrarium PNGs): the other
-//! terrain source next to SRTM ([`crate::srtm`]), chosen on SYSTEM > Settings
+//! terrain source next to SRTM ([`crate::srtm`]), chosen on SETTINGS > General
 //! ([`crate::terrain_source`]).
 //!
 //! The tiles are 256 px Web Mercator PNGs, elevation in m = R·256 + G + B/256 − 32768 (Terrarium,

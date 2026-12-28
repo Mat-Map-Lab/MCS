@@ -1,6 +1,6 @@
 //! About MCS (src/shell/AboutDialog.tsx).
 
-use eframe::egui::{self, Context, Id, OpenUrl, RichText};
+use eframe::egui::{self, Context, Id, RichText};
 use mcs_ui::tr;
 
 use crate::job::Job;
@@ -26,7 +26,7 @@ pub fn open(ctx: &Context) {
 
 fn link(ui: &mut egui::Ui, text: &str, url: &str) {
     if ui.link(text).on_hover_text(url).clicked() {
-        ui.ctx().open_url(OpenUrl::new_tab(url));
+        mcs_pages::links::open(ui.ctx(), url);
     }
 }
 

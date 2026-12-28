@@ -11,7 +11,7 @@
 //!      cached in `%LOCALAPPDATA%\MCS\params\` and downloaded again after a week;
 //!   3. Mission Planner's installed copy (ParameterMetaData.xml / ParameterMetaDataBackup.xml), so
 //!      air-gapped PCs with Mission Planner still get descriptions.
-//! Offline, the best copy this PC has is used. SYSTEM > Settings downloads releases ahead of time,
+//! Offline, the best copy this PC has is used. SETTINGS > General downloads releases ahead of time,
 //! and UI profiles can carry the files to another PC (`export` / `import`). [`MetaSet`] says which
 //! documentation was used, so the UI can tell the user. Both XML formats are parsed here.
 
@@ -74,7 +74,7 @@ pub struct MetaSet {
     pub params: HashMap<String, ParamMeta>,
 }
 
-/// One vehicle type's documentation available for offline use (SYSTEM > Settings).
+/// One vehicle type's documentation available for offline use (SETTINGS > General).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DocsCatalog {
@@ -356,7 +356,7 @@ pub fn load(fw: Firmware, version: Option<&FirmwareVersion>, cache_dir: &Path, o
     Err("no parameter descriptions available (offline, and no Mission Planner installed)".into())
 }
 
-/// What is available for offline use, per vehicle type (SYSTEM > Settings). Reads the server's
+/// What is available for offline use, per vehicle type (SETTINGS > General). Reads the server's
 /// release lists when `online` (at most weekly, see `server_releases`).
 pub fn catalog(cache_dir: &Path, online: bool) -> Vec<DocsCatalog> {
     DOCUMENTED

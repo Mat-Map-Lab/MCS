@@ -413,8 +413,8 @@ msgstr "Критичний кут атаки: червоний від нього
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "Поточний макет не збережено в пресеті, його буде замінено."
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "Той, який змінює НАЛАШТУВАННЯ > Макет HUD"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "Той, який змінює НАЛАШТУВАННЯ > AHRS / HUD"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "Значення стоїть після тексту або там, де ви напишете {mark}."

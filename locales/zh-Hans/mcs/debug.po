@@ -81,6 +81,9 @@ msgstr "显示的最低级别：该级别及所有更严重的级别"
 msgid "MCS (sent)"
 msgstr "MCS（已发送）"
 
+msgid "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}"
+msgstr "MCS 目前不打开网页（网络设置）。报告已复制：请粘贴到 {page}"
+
 msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
 msgstr "来自地面站的消息：MCS 发送的内容，以及链路上其他 GCS 的消息"
 

@@ -13,13 +13,13 @@
 //! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
 //! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
-//! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]:
+//! only when the user turns that on (SETTINGS > General, [`TileStore::set_commercial_downloads`]:
 //! the gate's Google and Bing groups), and never when an administrator has locked it off for the
 //! PC (`mcs_net::policy`, registry `CommercialTileDownloads` = 0 as before).
 //! Requests go through the gate (`mcs-net`), which says who MCS is, as OpenStreetMap's
 //! tile policy requires; each layer names its service ([`Layer::service`]).
 //!
-//! Users can add their own tile servers ([`CustomTileServer`], SYSTEM > Settings), e.g. their
+//! Users can add their own tile servers ([`CustomTileServer`], SETTINGS > General), e.g. their
 //! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
@@ -244,7 +244,7 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
 }
 
-/// A tile server the user added (SYSTEM > Online services). Its name, attribution and whether it is a
+/// A tile server the user added (SETTINGS > Online services). Its name, attribution and whether it is a
 /// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -492,8 +492,8 @@ impl TileStore {
         net::config::set_policy(p);
     }
 
-    /// Google / Bing downloads: the gate's settings for their groups (SYSTEM > Online services
-    /// edits each; SYSTEM > Settings both).
+    /// Google / Bing downloads: the gate's settings for their groups (SETTINGS > Online services
+    /// edits each; SETTINGS > General both).
     pub fn tile_policy(&self) -> TilePolicy {
         let [g, b] = COMMERCIAL_GROUPS.map(net::config::group_setting);
         let off = |m: &net::Managed<net::GroupSetting>| m.value == net::GroupSetting::Off;
@@ -914,7 +914,7 @@ pub fn mission_planner_data_dir() -> PathBuf {
     program_data().join("Mission Planner")
 }
 
-/// The data folder used unless the user picks another on SYSTEM > Settings: `MCS_DATA_DIR` (a
+/// The data folder used unless the user picks another on SETTINGS > General: `MCS_DATA_DIR` (a
 /// test or script run, so the user's own tile cache and terrain are never touched), else the one
 /// chosen in the installer (registry `Software\MCS` `DataFolder`, per user first, then all
 /// users), else Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).

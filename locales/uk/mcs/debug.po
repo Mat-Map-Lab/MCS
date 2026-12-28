@@ -83,6 +83,9 @@ msgstr "Найнижчий показуваний рівень: він і все
 msgid "MCS (sent)"
 msgstr "MCS (надіслано)"
 
+msgid "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}"
+msgstr "MCS зараз не відкриває вебсторінки (налаштування мережі). Звіт скопійовано: вставте його на сторінці {page}"
+
 msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
 msgstr "Повідомлення наземних станцій: те, що надсилає MCS, і будь-яка інша GCS на каналі зв’язку"
 

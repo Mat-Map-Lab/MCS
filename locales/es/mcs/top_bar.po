@@ -100,6 +100,9 @@ msgstr "Nueva pantalla"
 msgid "Not paired"
 msgstr "Sin emparejar"
 
+msgid "Pick a vehicle"
+msgstr "Elegir un vehículo"
+
 msgid "Plan, open and save missions in your browser"
 msgstr "Planifica, abre y guarda misiones en tu navegador"
 
@@ -120,6 +123,9 @@ msgstr "Las pantallas están bloqueadas (🔒): desbloquéalas para restablecer 
 
 msgid "Simulated plane, made-up data, not every feature"
 msgstr "Avión simulado, datos inventados, no están todas las funciones"
+
+msgid "System {sysid}, component {compid}"
+msgstr "Sistema {sysid}, componente {compid}"
 
 msgid "Take it off the top menu; + shows it again"
 msgstr "Quitarla del menú superior; + la vuelve a mostrar"
@@ -144,6 +150,9 @@ msgstr "Hay demasiados navegadores conectados a MCS en el PC"
 
 msgid "Units…"
 msgstr "Unidades…"
+
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "Vehículo / componente en este enlace (id de sistema - tipo). Elegir uno muestra su vehículo en el HUD y los paneles, y VEHÍCULO lee y escribe sus parámetros (un receptor ADS-B, una radio MAVLink como mLRS…). Los comandos de vuelo siempre van al autopiloto del vehículo."
 
 msgid "Web demo"
 msgstr "Demo web"

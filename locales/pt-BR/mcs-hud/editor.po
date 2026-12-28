@@ -413,8 +413,8 @@ msgstr "O ângulo de ataque crítico: vermelho nele e acima dele (a legenda do i
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "O layout atual não está salvo em um preset e será substituído."
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "O que CONFIGURAÇÕES > Layout do HUD edita"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "O que CONFIGURAÇÕES > AHRS / HUD edita"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "O valor vem depois do texto, ou vai onde você escrever {mark}."

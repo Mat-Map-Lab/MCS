@@ -1,5 +1,5 @@
 //! What a logic function is, as stored (`%LOCALAPPDATA%\MCS\logic.json`), edited by the UI
-//! (SYSTEM > Logic Functions) and exported (`.json`, format "mcs-logic-functions"): a rule that
+//! (SETTINGS > Logic Functions) and exported (`.json`, format "mcs-logic-functions"): a rule that
 //! reads like a sentence, "When ALL / ANY of these are true: <conditions> → <actions>".
 //!
 //! Numbers are SI like everything else in MCS (the editor converts for display).
@@ -43,7 +43,11 @@ impl Scalar {
 
 /// A number written as JS writes it (1, 1.5, not 1.0).
 pub fn js_number_text(n: f64) -> String {
-    if n.is_finite() && n == n.trunc() && n.abs() < 1e15 { format!("{}", n as i64) } else { n.to_string() }
+    if n.is_finite() && n == n.trunc() && n.abs() < 1e15 {
+        format!("{}", n as i64)
+    } else {
+        n.to_string()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -112,7 +116,7 @@ pub enum PressConfirm {
     None,
 }
 
-/// A button or switch the user makes (SYSTEM > Buttons & Switches) and presses in the Logic
+/// A button or switch the user makes (SETTINGS > Buttons & Switches) and presses in the Logic
 /// Controls panel or on the Actions tab. Pressing it runs its own actions (and logic functions
 /// can watch it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -155,7 +159,18 @@ fn default_hold_ms() -> u32 {
 impl LogicControl {
     /// A control with no actions of its own.
     pub fn new(id: impl Into<String>, name: impl Into<String>, kind: ControlType) -> Self {
-        Self { id: id.into(), name: name.into(), kind, actions: Vec::new(), off_actions: Vec::new(), confirm: PressConfirm::default(), hold_ms: default_hold_ms(), revert_on_refusal: false, allow_armed: true, color: None }
+        Self {
+            id: id.into(),
+            name: name.into(),
+            kind,
+            actions: Vec::new(),
+            off_actions: Vec::new(),
+            confirm: PressConfirm::default(),
+            hold_ms: default_hold_ms(),
+            revert_on_refusal: false,
+            allow_armed: true,
+            color: None,
+        }
     }
 }
 

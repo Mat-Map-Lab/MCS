@@ -1685,8 +1685,8 @@ msgstr "{name}：地面站（天线视线）；拖动可移动，右键单击打
 msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
 msgstr "{name}：地面站（天线视线，不检查）；拖动可移动，右键单击打开菜单"
 
-msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
-msgstr "{name}：地面站天线（天线视线；任务 > GCS）"
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
+msgstr "{name}：地面站天线（天线视线；任务屏幕的元素面板）"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}：第 {first}–{last} 项"

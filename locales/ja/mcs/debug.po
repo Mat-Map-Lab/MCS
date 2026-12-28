@@ -81,6 +81,9 @@ msgstr "表示する最低レベル: これより重大なものもすべて表�
 msgid "MCS (sent)"
 msgstr "MCS(送信)"
 
+msgid "MCS doesn't open web pages now (network settings). The report was copied: paste it at {page}"
+msgstr "MCSは現在ウェブページを開きません(ネットワーク設定)。レポートをコピーしました。次のページに貼り付けてください: {page}"
+
 msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
 msgstr "地上局からのメッセージ: MCSが送るものと、リンク上のほかのGCSが送るもの"
 

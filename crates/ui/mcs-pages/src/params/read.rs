@@ -255,7 +255,13 @@ impl Params {
         if shown.as_ref().map(|v| v.sysid) != s.view.shown.as_ref().map(|v| v.sysid) {
             // Read by name again when it is shown again.
             s.asked.clear();
-            s.view.picked = None;
+        }
+        // Until it leaves the link or another vehicle is shown (a click on the map). A radio with a
+        // system id of its own belongs to no vehicle: it stays.
+        let others = |c: &Component| Some(c.sysid) != selected && snapshot.vehicles.iter().any(|v| v.sysid == c.sysid);
+        let on_link = s.view.on_link.clone();
+        if s.view.picked.take_if(|(c, _)| others(c) || !on_link.contains(c)).is_some() {
+            s.view.revision += 1;
         }
         s.view.shown = shown;
 

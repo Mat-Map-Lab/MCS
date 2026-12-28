@@ -324,6 +324,9 @@ msgstr "当前在 {ownerName}：勾选会将其移到此处"
 msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
 msgstr "单个飞行模式（载具类型的快捷模式，或固定模式）"
 
+msgid "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+msgstr "只有 ArduPlane 能以这种方式接受新高度：此载具不会爬升或下降。ArduCopter：右键单击地图，选择“飞到这里（指定高度）…”"
+
 msgid "Pick a mission item and make it the current one"
 msgstr "选择一个任务项并将其设为当前项"
 

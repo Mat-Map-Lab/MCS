@@ -4,7 +4,7 @@
 
 pub mod accel;
 #[cfg(test)]
-mod bench;
+pub(crate) mod bench;
 pub mod compass;
 pub mod dronecan;
 mod dronecan_host;
