@@ -1,15 +1,24 @@
-//! The user's setups, one per kind of vehicle (setting `joystick.setups.v3`, as in the app: each
-//! axis and button names its device), and what a setup needs of the vehicle.
+//! The user's setups (setting `joystick.setups.v3`, as in the app: each axis and button names its
+//! device), and what a setup needs of the vehicle.
+//!
+//! A kind of vehicle has one or more profiles, each a setup with a name, one of them selected. The
+//! selected one's setup is kept where the only setup was before there were profiles (`"plane"`), the
+//! names and the other profiles beside it (`"profiles"`): older settings and exported UI profiles
+//! are read as they are.
 
-use mcs_joystick::mapping::{AxisTarget, ChannelRange, JoystickConfig, JoystickPreset, ManualAxis, OutputKind};
+use mcs_joystick::mapping::{AxisTarget, ChannelRange, DEFAULT_RATE, JoystickConfig, JoystickPreset, ManualAxis, OutputKind};
 use mcs_joystick::pad::PadInfo;
 use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::store;
 
 pub const KEY: &str = "joystick.setups.v3";
+
+/// The longest profile name, in characters.
+const MAX_NAME: usize = 40;
 
 pub const PRESETS: [JoystickPreset; 4] = [JoystickPreset::Plane, JoystickPreset::Copter, JoystickPreset::Rover, JoystickPreset::Sub];
 pub const MANUAL_AXES: [ManualAxis; 4] = [ManualAxis::X, ManualAxis::Y, ManualAxis::Z, ManualAxis::R];
@@ -69,6 +78,35 @@ fn key(p: JoystickPreset) -> &'static str {
     }
 }
 
+/// Where [`Setups`] keeps what isn't a selected setup.
+const PROFILES: &str = "profiles";
+
+/// A profile that isn't selected. Its setup is as saved, even if it can't be read (null: MCS's default).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+struct Profile {
+    name: String,
+    #[serde(default)]
+    setup: Value,
+}
+
+/// The profiles of a kind of vehicle.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Profiles {
+    /// The selected one's name.
+    name: String,
+    others: Vec<Profile>,
+}
+
+/// A profile's name as shown: the one every kind of vehicle starts with has none.
+pub fn profile_label(name: &str) -> &str {
+    if name.is_empty() {
+        tr!("the joystick profile there is from the start" => "Default")
+    } else {
+        name
+    }
+}
+
 /// As saved: one that can't be read is left alone, and MCS's default used.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Setups(Map<String, Value>);
@@ -99,8 +137,101 @@ impl Setups {
         }
     }
 
+    /// The selected profile back to MCS's default.
     pub fn reset(&mut self, p: JoystickPreset) {
         self.0.remove(key(p));
+    }
+
+    fn profiles_of(&self, p: JoystickPreset) -> Profiles {
+        let saved = self.0.get(PROFILES).and_then(|all| all.get(key(p)));
+        saved.and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default()
+    }
+
+    fn keep_profiles(&mut self, p: JoystickPreset, now: &Profiles) {
+        let Ok(v) = serde_json::to_value(now) else { return };
+        let all = self.0.entry(PROFILES).or_insert_with(|| Map::new().into());
+        if !all.is_object() {
+            *all = Map::new().into();
+        }
+        if let Some(all) = all.as_object_mut() {
+            all.insert(key(p).into(), v);
+        }
+    }
+
+    /// The selected profile's name (empty: see [`profile_label`]).
+    pub fn profile(&self, p: JoystickPreset) -> String {
+        self.profiles_of(p).name
+    }
+
+    /// Every profile's name, the selected one's too, in the order shown.
+    pub fn profiles(&self, p: JoystickPreset) -> Vec<String> {
+        let now = self.profiles_of(p);
+        let mut names: Vec<String> = now.others.into_iter().map(|o| o.name).chain([now.name]).collect();
+        names.sort_by_cached_key(|n| (n.to_lowercase(), n.clone()));
+        names
+    }
+
+    /// Whether a profile is shown by this name (upper and lower case are the same).
+    fn is_taken(&self, p: JoystickPreset, name: &str) -> bool {
+        self.profiles(p).iter().any(|n| profile_label(n).to_lowercase() == name.to_lowercase())
+    }
+
+    pub fn select_profile(&mut self, p: JoystickPreset, name: &str) {
+        let mut now = self.profiles_of(p);
+        let Some(i) = now.others.iter().position(|o| o.name == name) else { return };
+        let to = now.others.swap_remove(i);
+        now.others.push(Profile {
+            name: std::mem::replace(&mut now.name, to.name),
+            setup: self.0.remove(key(p)).unwrap_or_default(),
+        });
+        if !to.setup.is_null() {
+            self.0.insert(key(p).into(), to.setup);
+        }
+        self.keep_profiles(p, &now);
+    }
+
+    /// A new profile, a copy of the selected one, and selected.
+    pub fn add_profile(&mut self, p: JoystickPreset) {
+        let mut n = self.profiles(p).len() + 1;
+        let mut name = tr!("Profile {n}", n);
+        while self.is_taken(p, &name) {
+            n += 1;
+            name = tr!("Profile {n}", n);
+        }
+        let mut now = self.profiles_of(p);
+        now.others.push(Profile {
+            name: std::mem::replace(&mut now.name, name),
+            setup: self.0.get(key(p)).cloned().unwrap_or_default(),
+        });
+        self.keep_profiles(p, &now);
+    }
+
+    /// Rename the selected profile; false: another one has that name.
+    pub fn rename_profile(&mut self, p: JoystickPreset, name: &str) -> bool {
+        let name: String = name.trim().chars().take(MAX_NAME).collect();
+        let mut now = self.profiles_of(p);
+        if name.is_empty() || name == profile_label(&now.name) {
+            return true;
+        }
+        let same = profile_label(&now.name).to_lowercase() == name.to_lowercase();
+        if !same && self.is_taken(p, &name) {
+            return false;
+        }
+        now.name = name;
+        self.keep_profiles(p, &now);
+        true
+    }
+
+    /// Delete the selected profile and select the first of the others (the only one stays).
+    pub fn delete_profile(&mut self, p: JoystickPreset) {
+        let gone = self.profile(p);
+        let Some(next) = self.profiles(p).into_iter().find(|n| *n != gone) else {
+            return;
+        };
+        self.select_profile(p, &next);
+        let mut now = self.profiles_of(p);
+        now.others.retain(|o| o.name != gone);
+        self.keep_profiles(p, &now);
     }
 }
 
@@ -134,6 +265,11 @@ pub fn params_needed(p: JoystickPreset, c: &JoystickConfig) -> Vec<String> {
     match mode_channel_param(p) {
         Some(n) => names.push(n.into()),
         None => names.extend(["FS_PILOT_INPUT", "FS_PILOT_TIMEOUT"].map(String::from)),
+    }
+    // Its shortest is 0.1 s: only a slow rate can be too slow for it. Firmware without it doesn't
+    // answer, which holds up turning on, so it isn't asked for otherwise.
+    if p != JoystickPreset::Sub && c.rate_hz < DEFAULT_RATE {
+        names.push("RC_FS_TIMEOUT".into());
     }
     names
 }
@@ -180,6 +316,60 @@ mod tests {
         assert_eq!(all.0["plane"]["buttons"][0]["action"]["kind"], "joystickOff");
         all.reset(JoystickPreset::Plane);
         assert!(all.saved(JoystickPreset::Plane).is_none());
+    }
+
+    #[test]
+    fn profiles_are_named_setups_of_a_kind_of_vehicle() {
+        const P: JoystickPreset = JoystickPreset::Plane;
+        let mut all = Setups::default();
+        assert_eq!((all.profile(P), all.profiles(P)), (String::new(), vec![String::new()]));
+        let mut c = JoystickConfig::preset(P, &[gamepad_info(0)]);
+        all.set(P, &c);
+        all.add_profile(P);
+        assert_eq!(all.profile(P), "Profile 2");
+        assert_eq!(all.saved(P), Some(c.clone()), "starts as a copy");
+        c.rate_hz = 10;
+        all.set(P, &c);
+        assert!(all.rename_profile(P, "  Long range "));
+        assert!(!all.rename_profile(P, "default"), "another one is shown so");
+        assert!(all.rename_profile(P, "Long Range"), "its own name, written another way");
+        assert_eq!(all.profiles(P), ["", "Long Range"]);
+        assert_eq!(all.profiles(JoystickPreset::Copter), [""], "each kind of vehicle has its own");
+
+        // Kept through the settings file.
+        let mut all: Setups = Setups(serde_json::from_str(&serde_json::to_string(&all.0).unwrap()).unwrap());
+        all.select_profile(P, "");
+        assert_eq!(all.saved(P).map(|c| c.rate_hz), Some(25));
+        all.reset(P);
+        all.select_profile(P, "Long Range");
+        assert_eq!(all.saved(P).map(|c| c.rate_hz), Some(10), "resetting one leaves the others");
+        all.select_profile(P, "not there");
+        assert_eq!(all.profile(P), "Long Range");
+        all.delete_profile(P);
+        assert_eq!((all.profile(P), all.saved(P)), (String::new(), None));
+        all.delete_profile(P);
+        assert_eq!(all.profiles(P), [""], "the only one stays");
+    }
+
+    #[test]
+    fn a_profile_that_cant_be_read_is_kept() {
+        const P: JoystickPreset = JoystickPreset::Plane;
+        let mut all = Setups(serde_json::from_str(r#"{"plane":{"axes":5}}"#).unwrap());
+        all.add_profile(P);
+        all.set(P, &JoystickConfig::preset(P, &[]));
+        all.select_profile(P, "");
+        assert_eq!(all.0["plane"]["axes"], 5);
+    }
+
+    #[test]
+    fn setups_saved_before_there_was_a_rate_send_at_25_hz() {
+        let all = Setups(serde_json::from_str(r#"{"rover":{"output":"rcOverride","axes":[],"buttons":[]}}"#).unwrap());
+        let mut c = all.saved(JoystickPreset::Rover).unwrap();
+        assert_eq!(c.rate_hz, 25);
+        let asks = |c: &JoystickConfig| params_needed(JoystickPreset::Rover, c).contains(&"RC_FS_TIMEOUT".into());
+        assert!(!asks(&c));
+        c.rate_hz = 5;
+        assert!(asks(&c));
     }
 
     #[test]

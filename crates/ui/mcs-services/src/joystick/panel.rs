@@ -1,4 +1,5 @@
-//! The Joystick panel (src/panels/joystick/JoystickPanel.tsx): each axis row picks its device and
+//! The Joystick panel (src/panels/joystick/JoystickPanel.tsx): the profile (one of several setups for
+//! this kind of vehicle) and its send rate; each axis row picks its device and
 //! axis (or Detect, then move it), its job, stick or lever, reverse, expo and deadzone; each
 //! button row a device's button and its job; then what the vehicle says about it, and On / Off.
 //! While on, the setup can't be edited (a change would turn it off).
@@ -7,7 +8,9 @@ use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, ComboBox, Id, Rect, RichText, Sense, Stroke, Ui, vec2};
-use mcs_joystick::mapping::{AxisBinding, AxisTarget, ButtonAction, ButtonBinding, JoystickConfig, JoystickPreset, Output, OutputKind, Readings};
+use mcs_joystick::mapping::{
+    AxisBinding, AxisTarget, ButtonAction, ButtonBinding, JoystickConfig, JoystickPreset, MAX_RATE, MIN_RATE, Output, OutputKind, Readings,
+};
 use mcs_joystick::pad::{PadInfo, device_name};
 use mcs_joystick::runner::StopReason;
 use mcs_vehicle::link::gcs_sysid;
@@ -17,10 +20,11 @@ use mcs_vehicle::vehicle::VehicleState;
 use super::buttons::{Key, fixed_mode, items};
 use super::checks::{Level, vehicle_checks};
 use super::engine::{Handle, View, stop_text};
-use super::setups::{MANUAL_AXES, PRESETS, firmware_of, manual_label, preset_label, preset_of, with_ranges};
-use crate::widgets::{choose, muted, number, small};
+use super::setups::{MANUAL_AXES, PRESETS, firmware_of, manual_label, preset_label, preset_of, profile_label, with_ranges};
+use crate::widgets::{choose, draft, muted, number, small};
 use mcs_ui::confirm::{Confirm, How};
 use mcs_ui::theme::{self, Theme};
+use mcs_ui::toast;
 
 /// How far (of the -1..1 range) an axis must move from where it was for Detect to take it.
 const DETECT_TRAVEL: f32 = 0.5;
@@ -42,6 +46,14 @@ pub fn turn_on_button(ui: &mut Ui, sysid: u8, label: &str, hint: &str, look: (eg
     b.ui(ui, hint)
 }
 
+/// What the user does with the profiles.
+enum Change {
+    Select(String),
+    Add,
+    Rename(String),
+    Delete,
+}
+
 struct Detecting {
     row: usize,
     since: Instant,
@@ -59,7 +71,8 @@ struct Adding {
 pub struct Panel {
     /// The kind set up while no vehicle says.
     picked: JoystickPreset,
-    shown: JoystickPreset,
+    /// The kind and profile drawn last.
+    shown: (JoystickPreset, String),
     detecting: Option<Detecting>,
     adding: Option<Adding>,
 }
@@ -68,7 +81,7 @@ impl Default for Panel {
     fn default() -> Self {
         Self {
             picked: JoystickPreset::Rover,
-            shown: JoystickPreset::Rover,
+            shown: (JoystickPreset::Rover, String::new()),
             detecting: None,
             adding: None,
         }
@@ -300,11 +313,13 @@ impl Panel {
     pub fn ui(&mut self, ui: &mut Ui, js: &Handle, v: Option<&VehicleState>) {
         let of_vehicle = v.and_then(|v| preset_of(v.firmware));
         let preset = of_vehicle.unwrap_or(self.picked);
-        if std::mem::replace(&mut self.shown, preset) != preset {
-            (self.detecting, self.adding) = (None, None);
-        }
         js.read_for_panel();
         let view = js.view(preset);
+        let shown = (preset, view.profile.clone());
+        if self.shown != shown {
+            // What waits for a move or a button was for another setup.
+            (self.shown, self.detecting, self.adding) = (shown, None, None);
+        }
         // The live values are read only while the panel says it is shown.
         ui.ctx().request_repaint_after(Duration::from_millis(700));
         let width = ui.available_width() - 12.0;
@@ -453,6 +468,7 @@ impl Panel {
             (self.detecting, self.adding) = (None, None);
         }
         let mut c = view.setup.clone();
+        let change = profile(ui, &rows, &mut c);
         self.detect(ui, &rows, &mut c);
         self.axes(ui, &rows, &mut c, vehicle);
         let mut reset = false;
@@ -484,6 +500,20 @@ impl Panel {
             js.set_setup(preset, None);
         } else if rows.editable && c != view.setup {
             js.set_setup(preset, Some(&c));
+        }
+        // Last: what was edited above belongs to the profile drawn.
+        let Some(change) = change.filter(|_| rows.editable) else { return };
+        let done = js.change(|all| {
+            match &change {
+                Change::Select(name) => all.select_profile(preset, name),
+                Change::Add => all.add_profile(preset),
+                Change::Rename(name) => return all.rename_profile(preset, name),
+                Change::Delete => all.delete_profile(preset),
+            }
+            true
+        });
+        if let (false, Change::Rename(name)) = (done, change) {
+            toast::warn(ui.ctx(), tr!("There is already a profile \"{name}\"", name = name.trim()));
         }
     }
 
@@ -756,6 +786,69 @@ impl Panel {
             self.adding = None;
         }
     }
+}
+
+/// The profile: which one, its name, new and delete; under it how often it sends.
+fn profile(ui: &mut Ui, rows: &Rows<'_>, c: &mut JoystickConfig) -> Option<Change> {
+    let (t, view) = (rows.t, rows.view);
+    let mut change = None;
+    let kind = preset_label(rows.preset);
+    ui.horizontal(|ui| {
+        heading(ui, t, tr!("a joystick setup with a name" => "Profile"), "");
+        ui.add_enabled_ui(rows.editable, |ui| {
+            let r = list(ui, "profile", 130.0, profile_label(&view.profile), |ui| {
+                for name in &view.profiles {
+                    let on = *name == view.profile;
+                    if ui.selectable_label(on, profile_label(name)).clicked() && !on {
+                        change = Some(Change::Select(name.clone()));
+                    }
+                }
+            });
+            r.on_hover_text(tr!("The setup shown below, and used when the joystick is turned on for this kind of vehicle"));
+            let (r, name) = draft(ui, ("profile name", kind, &view.profile), profile_label(&view.profile), 120.0, "");
+            r.on_hover_text(tr!("The profile's name"));
+            if let Some(name) = name {
+                change = Some(Change::Rename(name));
+            }
+            let new = ui.button(tr!("+ New profile"));
+            if new.on_hover_text(tr!("A new profile, starting as a copy of this one")).clicked() {
+                change = Some(Change::Add);
+            }
+            let several = view.profiles.len() > 1;
+            let r = ui.add_enabled_ui(several, |ui| {
+                let b = Confirm {
+                    id: Id::unique("joystick profile delete").with((kind, &view.profile)),
+                    label: tr!("Delete"),
+                    question: tr!("Delete it?"),
+                    how: How::As("delete"),
+                    fill: t.bg_raised,
+                    border: t.danger_dim,
+                    size: vec2(84.0, 24.0),
+                };
+                if b.ui(ui, tr!("Delete this profile")) {
+                    change = Some(Change::Delete);
+                }
+            });
+            r.response.on_disabled_hover_text(tr!("The only profile can't be deleted"));
+        });
+    });
+    ui.horizontal(|ui| {
+        heading(ui, t, tr!("Send rate"), "");
+        ui.add_enabled_ui(rows.editable, |ui| {
+            let typed = number(ui, ("rate", kind, &view.profile), f64::from(c.rate_hz), 36.0);
+            if let Some(n) = typed.map(f64::round).filter(|n| (f64::from(MIN_RATE)..=f64::from(MAX_RATE)).contains(n)) {
+                c.rate_hz = n as u16;
+            }
+        })
+        .response
+        .on_hover_text(tr!(
+            "How many times a second the sticks are sent, {min} to {max}. Lower it if a slow telemetry radio lags.",
+            min = MIN_RATE,
+            max = MAX_RATE
+        ));
+        ui.label("Hz");
+    });
+    change
 }
 
 fn free_buttons(rows: &Rows<'_>, c: &JoystickConfig) -> Vec<Key> {

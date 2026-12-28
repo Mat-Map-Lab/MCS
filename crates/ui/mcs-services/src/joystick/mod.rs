@@ -119,7 +119,13 @@ impl Handle {
             return;
         }
         let ok = Self::can_drive(v);
-        let hint = if ok {
+        let profile = setups::preset_of(v.firmware).and_then(|p| self.profile_shown(p));
+        let hint = if let Some(profile) = profile.filter(|_| ok) {
+            tr!(
+                "The joystick drives the vehicle, with profile \"{profile}\" (set it up in the Joystick panel)",
+                profile
+            )
+        } else if ok {
             tr!("The joystick drives the vehicle (set it up in the Joystick panel)").into()
         } else {
             tr!("No joystick for {firmware}", firmware = format!("{:?}", v.firmware))

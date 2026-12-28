@@ -29,7 +29,7 @@ use mcs_vehicle::vehicle::VehicleState;
 
 use super::buttons::{Action, Key, Known, Presses, Run, Said, Step, action_for, disarmed_only};
 use super::checks::{Level, vehicle_checks};
-use super::setups::{Setups, mode_channel_param, output_for, params_needed, preset_of, range_params, with_ranges};
+use super::setups::{Setups, mode_channel_param, output_for, params_needed, preset_of, profile_label, range_params, with_ranges};
 use mcs_pages::Commands;
 use mcs_pages::messages::Inbox;
 use mcs_ui::toast::{self, Severity as Kind};
@@ -151,6 +151,9 @@ pub struct View {
     pub controls: Arc<Vec<LogicControl>>,
     pub setup: JoystickConfig,
     pub saved: bool,
+    /// The selected profile, and all there are (names as kept: `setups::profile_label` shows them).
+    pub profile: String,
+    pub profiles: Vec<String>,
     pub params: HashMap<String, f64>,
 }
 
@@ -354,6 +357,8 @@ impl Handle {
             controls: m.controls.clone(),
             setup: m.setup(p),
             saved: m.setups.saved(p).is_some(),
+            profile: m.setups.profile(p),
+            profiles: m.setups.profiles(p),
             params: m.params.clone(),
         };
         drop(m);
@@ -371,14 +376,26 @@ impl Handle {
 
     /// Change the setup of a kind of vehicle (None: back to MCS's default).
     pub fn set_setup(&self, p: JoystickPreset, c: Option<&JoystickConfig>) {
+        self.change(|all| match c {
+            Some(c) => all.set(p, c),
+            None => all.reset(p),
+        });
+    }
+
+    /// Change the setups, such as which profile is selected.
+    pub fn change<T>(&self, how: impl FnOnce(&mut Setups) -> T) -> T {
         let mut m = self.lock();
-        match c {
-            Some(c) => m.setups.set(p, c),
-            None => m.setups.reset(p),
-        }
+        let out = how(&mut m.setups);
         (self.0.save)(&m.setups);
         drop(m);
         self.order(Order::Look);
+        out
+    }
+
+    /// The profile it is turned on with for this kind of vehicle, as shown (None: there is only one).
+    pub fn profile_shown(&self, p: JoystickPreset) -> Option<String> {
+        let m = self.lock();
+        (m.setups.profiles(p).len() > 1).then(|| profile_label(&m.setups.profile(p)).to_string())
     }
 
     /// The panel is shown for the selected vehicle: read the parameters it shows, by name. The RC
