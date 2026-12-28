@@ -331,7 +331,7 @@ impl Params {
             if enabled {
                 let component = v.list.component.clone();
                 let read = move |p: &Params| p.refresh(of, component);
-                if me.view().list_armed() {
+                if me.view().armed_or(of.sysid) {
                     let text = tr!("New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?");
                     me.ask(tr!("Refresh Params"), text, read);
                 } else {
