@@ -64,7 +64,9 @@ impl TileIndex {
         own[0] = 1;
         for up in 1..=DEPTH.min(z) {
             let a = z - up;
-            self.cells.entry((a as u8, x >> up, y >> up)).or_default()[up as usize] += 1;
+            if let Some(n) = self.cells.entry((a as u8, x >> up, y >> up)).or_default().get_mut(up as usize) {
+                *n += 1;
+            }
         }
         self.tiles += 1;
         self.generation += 1;
