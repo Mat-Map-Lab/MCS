@@ -17,7 +17,7 @@ use wgpu::util::DeviceExt as _;
 use crate::camera::Camera;
 use crate::gpu::{MapGpu, in_eguis_pass};
 
-/// Packed; what is in it: scripts/stars.mjs.
+/// Compressed with Brotli; what is in it: scripts/stars.mjs.
 static STARS: &[u8] = include_bytes!("../stars/stars.bin");
 const COLORS: usize = 32;
 
@@ -35,7 +35,7 @@ struct Star {
 /// The stars in the file; none if it can't be read.
 fn unpack() -> Vec<Star> {
     let mut all = Vec::new();
-    if let Err(e) = flate2::read::DeflateDecoder::new(STARS).read_to_end(&mut all) {
+    if let Err(e) = brotli_decompressor::Decompressor::new(STARS, 4096).read_to_end(&mut all) {
         log::error!("The stars can't be read: {e}");
         return Vec::new();
     }

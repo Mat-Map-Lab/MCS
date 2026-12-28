@@ -3,7 +3,7 @@
 //
 //   node scripts/stars.mjs [hyg_v44.csv.gz]   (downloaded when not given)
 //
-// Small rather than simple, deflated (raw). First 32 colors of 3 bytes (sRGB). Then the stars, sorted
+// Small rather than simple, compressed with Brotli. First 32 colors of 3 bytes (sRGB). Then the stars, sorted
 // by u, each of these for all of them before the next, a byte each:
 //   how much further u is than the last one's; v, its low byte; v, its high byte;
 //   (magnitude + 1.5) * 20; which color
@@ -11,7 +11,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { deflateRawSync, gunzipSync } from "node:zlib";
+import { brotliCompressSync, constants, gunzipSync } from "node:zlib";
 
 const COMMIT = "53e3df311869e813ace5f1ad2ec4ce909f13256c";
 const SHA256 = "00b349893b9a53106dd488d8371e8d2fa586043e500bb3cdb8bff3931682197d";
@@ -73,6 +73,6 @@ const steps = stars.map((s, i) => s.u - (stars[i - 1]?.u ?? 0));
 const columns = [steps, stars.map((s) => s.v & 255), stars.map((s) => s.v >> 8), stars.map((s) => s.mag), stars.map((s) => s.color)];
 if (columns.flat().some((v) => !(v >= 0 && v <= 255))) throw new Error("doesn't fit in a byte");
 const palette = Array.from({ length: 32 }, (_, i) => color(BLUEST + i * STEP)).flat();
-const out = deflateRawSync(Buffer.from([...palette, ...columns.flat()]), { level: 9 });
+const out = brotliCompressSync(Buffer.from([...palette, ...columns.flat()]), { params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY } });
 fs.writeFileSync(OUT, out);
 console.log(`${stars.length} stars, ${out.length} bytes`);
