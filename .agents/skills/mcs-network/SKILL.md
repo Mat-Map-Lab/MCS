@@ -8,7 +8,8 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
 ## One gate
 - Every request that leaves the PC goes through `mcs-net` (`crates/mcs-net/src/lib.rs`): `get` (a
   `Request`: size limit, text, bytes or a stream, back-off key), `exists`, `check`, `connect_tcp`
-  (NTRIP). No other crate, nor the app, depends on or names an HTTP client:
+  (NTRIP), `check_stream` (asked before a library connects by itself: RTSP, WebRTC media). No other
+  crate, nor the app, depends on or names an HTTP client:
   `crates/mcs-net/tests/one_gate.rs`.
 - Never on the UI thread (`mcs-ui`).
 - Certificates are checked against the system's store, never a bundled list. The OS's own

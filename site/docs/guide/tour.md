@@ -32,7 +32,7 @@ From left to right:
 - **LOG** names the flight log that is open, or says **No log**.
 - **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** and **About MCS…**
 - **The padlock** locks screens and panels, so nothing can be moved or closed by accident in the field.
-- **The vehicle list** picks which vehicle, or which device on the link, MCS shows.
+- **The vehicle list** picks which vehicle MCS shows.
 - **The connection controls** and **CONNECT** / **DISCONNECT**. See [Getting started](/guide/getting-started#connect-to-a-vehicle).
 
 **DISCONNECT** asks for a second click while the vehicle is armed.
@@ -104,7 +104,7 @@ How MCS itself looks and works.
 | Controls    | Buttons & Switches, Logic Functions, Actions tab, Confirmations | [Buttons and logic functions](/guide/logic), [Actions and modes](/guide/actions)                                               |
 | Display     | AHRS / HUD, ADS-B traffic                                       | [HUD](/guide/hud), [Maps and layers](/guide/maps)                                                                              |
 | Connections | GCS Relay, RTK / GPS Inject, Video streams, Online services     | [Connections, relay and RTK](/guide/connections), [Video](/guide/video), [Online, offline and map data](/guide/online-offline) |
-| Program     | General, Profiles, Plugins                                      | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins)                                                            |
+| Program     | General, Profiles, Plugins, AI assistants                       | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins), [AI assistants](/guide/ai-assistants)                     |
 
 ## Moving things around
 

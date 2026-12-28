@@ -22,8 +22,8 @@ A correction of the live guide waits for a release too.
 - A tip that works around a bug names its issue in an HTML comment, so it goes when the bug does.
 
 ## Pictures
-- The guide's pictures are still the earlier app's; the scripts that took them are gone with it. New
-  ones: `drive-mcs`, the page's own name for the file, in
+- Nearly all of the guide's pictures are still the earlier app's; the scripts that took them are
+  gone with it. New ones: `drive-mcs`, the page's own name for the file, in
   `site/docs/guide/images/<page>/`.
 - Open map sources only; `--fake-tiles` has no place in a guide.
 - **Nothing private.** Look at every picture for user names, computer names, paths, network

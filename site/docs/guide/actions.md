@@ -120,6 +120,10 @@ Type the value, then click the button. It stays gray until the box holds a value
 
 The gray number in the speed and altitude boxes is the present value. **Terrain** needs terrain data on the vehicle.
 
+::: warning Change Altitude doesn't move a copter
+With ArduPilot, only planes act on it. Copters, rovers and submarines accept it but keep their altitude. For a copter, use [**Fly To Here Alt…**](#fly-to-here) instead.
+:::
+
 ## Jump to a mission item
 
 These need a mission on the vehicle. The heading shows the current item.
@@ -142,4 +146,4 @@ The list includes **Flight termination**, **Engine stop**, **Parachute: release*
 
 ## Arrange the tab
 
-**SETTINGS > Actions tab** changes which buttons are there, their places and their colors, with a different set for each vehicle type if you like. You can add buttons of your own from [Buttons and logic functions](/guide/logic).
+**SETTINGS > Actions tab** changes which buttons are there, their places and their colors, with a different set for each vehicle type if you like. Right-click the **Actions** tab and open **Buttons shown** to pick one set for that tab. You can add buttons of your own from [Buttons and logic functions](/guide/logic).

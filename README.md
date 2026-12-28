@@ -10,6 +10,7 @@ Mission Planner so it feels familiar.
   serial / UDP / TCP connections, multiple vehicles.
 - **MISSION:** mission, fence and rally editor with read/write to the vehicle; missions are saved as
   `.mission` files.
+- **REVIEW:** a flight log (`.bin`, `.ulg`, `.tlog`): graphs, map, messages, parameters, playback.
 - **VEHICLE:** the aircraft: a preflight check, calibrations, servo output, failsafes, battery
   monitor, motor test, full parameter tree, parameter groups, MAVFTP file browser.
 - **SETTINGS:** this program: buttons and switches, logic functions, HUD (with your own text and
@@ -43,7 +44,8 @@ npm run dev
 
 ## Trying it
 
-Needs only [Rust](https://rustup.rs) (on Windows with the Visual Studio C++ build tools):
+Needs only [Rust](https://rustup.rs) (on Windows with the Visual Studio C++ build tools, on Linux with
+the packages in [`.github/actions/linux-deps/action.yml`](.github/actions/linux-deps/action.yml)):
 
 ```
 cargo run --release
@@ -78,17 +80,17 @@ cargo run -p mcs-dronecan --example sim_vehicle
 ## Planning missions (MISSION)
 
 - **Home** (map toolbar): click the map to put the mission's home there, on the ground.
-- **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
-  move them; **right-click** for add / insert / set home / delete / clear.
+- **Waypoint** (map toolbar): each click on the map adds a waypoint at the end; **drag** markers (or the
+  **H**ome marker) to move them; **right-click** for add / insert / set home / delete.
 - **3D** (top right) edits the same mission over the terrain, with the same tools, Fit and right-click
-  menu. There a waypoint goes after the selected one, and **Shift+drag** changes a marker's altitude.
+  menu. There **Shift+drag** changes a marker's altitude.
 - The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
   Jump to #, Repeat, Option… A column shows only while some row's command uses it (Yaw,
   Accept radius, Throttle, Servo channel… appear with the commands that have them); one that
   doesn't apply to a row's command shows "–". The padlock in the Lat / Lon, Alt, Dist,
   Bearing and Angle headers locks or unlocks the whole column; right-click a header for widths.
-- A **+n** badge on a row means it holds values its command doesn't use on this vehicle (hover
-  to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
+- A yellow dot beside a row's number means it holds values its command doesn't use on this vehicle
+  (hover the number to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
   armed). The **File** menu opens and saves `.mission` files, which hold the whole mission, imports
   parts of others (Mission Planner, QGroundControl, KML, flight logs), and exports them.
@@ -115,13 +117,13 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
   reference, never sent to the vehicle.
 - **Read / Write** act on the list being edited, the **File** menu on the whole mission. **Export** can
   write one list in Mission Planner's `.waypoints` format.
+- The vehicle's fence and rally points are read on connect and drawn on the FLIGHT map. The vehicle
+  only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
 
 ### Elements
 
 The **Elements** panel lists the surveys, runways, ground stations and overlays, each with show / hide,
 delete and its settings. **+ Add** or the map's tools make new ones.
-- The vehicle's fence and rally points are read on connect and drawn on the FLIGHT map. The vehicle
-  only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
 
 ## Simulator (SIMULATE)
 
@@ -141,24 +143,24 @@ simulator program; "Cancel" is fine because MCS connects to it on this PC.
 ## Logic functions (SETTINGS > Logic Functions)
 
 "When all / any of these conditions are true → do these actions", e.g. "airspeed below 12 m/s for
-5 s → write ARSPD_AUTOCAL". Buttons and switches made there are pressed in the **Logic Controls**
-tab, which also shows a light for every function that is on.
+5 s → write ARSPD_AUTOCAL". Buttons and switches, made on **SETTINGS > Buttons & Switches**, are pressed
+in the **Logic Controls** tab, which also shows a light for every enabled function: green while it is
+active.
 
 How often they are checked, and what that costs:
 
-- **Checked up to ~14 times a second.** A burst of telemetry (it arrives 30 times a second)
-  schedules one check 100 ms later, so telemetry triggers at most ~10 checks a second. A 250 ms
-  timer adds a check even with no new data, so hold times ("for 5 s") and "time since armed"
+- **Checked 20 times a second,** on a thread of their own beside the link, and at once when a button
+  is pressed. The checks go on with no new data, so hold times ("for 5 s") and "time since armed"
   keep counting if the link goes quiet. Each check evaluates every function in one pass.
 - **No extra traffic to the vehicle.** Conditions only read telemetry MCS already has. The vehicle
   is only sent something when a function's actions run: once when it becomes active (vehicle
   commands don't repeat within 30 s).
 - **Cheap per check.** Each condition is a lookup and a comparison; "message contains …" only
-  looks at the last few seconds of vehicle messages. The screen only updates when a function
-  turns on or off, not on every check.
+  looks at the last 2 seconds of vehicle messages. The screen gets new values at most 5 times a
+  second, and at once when a function turns on or off.
 - **Many functions are fine.** Two dozen functions with ~3 conditions each is ~70 comparisons per
-  check: well under 0.1 ms, about 1 ms of work per second (~0.1 % of one CPU core), far less than
-  drawing the HUD and map. These figures are estimates from the code, not a measurement.
+  check, ~1,400 a second: far less work than drawing the HUD and map. This is an estimate from the
+  code, not a measurement.
 
 ## Plugins (SETTINGS > Plugins)
 
@@ -178,10 +180,11 @@ examples in [examples/plugins/](examples/plugins/).
 
 - Drag panel tabs to rearrange the FLIGHT screen, as in VS Code: drop in the middle of a panel to add
   a tab, near an edge to split it. **⇱** pops a panel out into its own window. The layout is saved
-  automatically. **Reset layout** (top bar, click twice) closes pop-out windows and restores
-  the default arrangement on every screen.
+  automatically. **RESET SCREENS** (top bar, click twice) puts all built-in screens back to their
+  default names, order and layouts and closes their pop-out windows; your own screens stay as they are.
+  The **⚙** menu can reset just one screen's layout.
 - **Quick** tab: click ✎ to choose which values are shown and how many columns.
-- **⚙ → Units**: metric, aviation (ft, kt) or imperial.
+- **⚙ → Units…** (SETTINGS > General): a unit for each kind of value (altitude in ft, speed in kts…).
 
 ## Maps offline
 
@@ -193,8 +196,8 @@ installer asks which folder to use, and **SETTINGS > General** can change it lat
 online (see below), missing tiles are downloaded and saved into that folder. No map or terrain data ships
 with MCS (map providers' terms don't allow redistributing their tiles).
 
-The map toolbar picks the kind of map (satellite, street map, topographic, FAA VFR sectional…)
-and its source. The default sources are open data that may be downloaded freely: Sentinel-2
+The map's **Layers** button picks the kind of map (satellite, street map, topographic, FAA VFR
+sectional…) and its source. The default sources are open data that may be downloaded freely: Sentinel-2
 cloudless (EOX, CC BY 4.0) and USGS imagery, OpenStreetMap, USGS topo and the FAA charts; each
 map shows its attribution. Google and Bing tiles already in the folder are shown, but MCS
 downloads new ones only if you turn that on in **SETTINGS > Online services** after reading why
@@ -202,13 +205,13 @@ downloads new ones only if you turn that on in **SETTINGS > Online services** af
 with the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). The same page adds your own tile
 servers (your organization's imagery, a server on a closed network).
 
-The overlay menu next to the map type lays the FAA VFR sectional, a weather radar or one of your own
-overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD
+**Overlay**, also under **Layers**, lays the FAA VFR sectional, a weather radar, the terrain in elevation
+colors or one of your own overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD
 base reflectivity mosaic of the continental US from the Iowa Environmental Mesonet (Iowa State
 University, from National Weather Service radars), a frame every 5 minutes; **NOAA Radar** is the
 National Weather Service's own quality-controlled radar (MRMS) of the continental US, Alaska,
 Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. Play / pause and a slider loop the last
-hour, and the note under the map menus says how old the latest frame is (a caution from 15
+hour, and a note on the map says how old the latest frame is (a caution from 15
 minutes on). Radar is kept in memory only, never saved in the data folder. It is for situational
 awareness, not a weather briefing. If a radar service refuses requests (too many), MCS leaves
 it alone for a few minutes and the note says so. A tile server added in **SETTINGS > Online services** as "Overlay
@@ -224,6 +227,7 @@ out the readout says "zoom in for terrain".
 Squares with no tile on the server are ocean (0 m). Downloads follow the same network switch as
 map tiles, and pause for 30 s after a network failure. The server's file lists are cached in the
 `srtm` folder for a week (the `SRTM1`, `SRTM3`, `North_America`… files, shared with Mission Planner).
+**SETTINGS > General** can choose Terrain Tiles (AWS) instead of SRTM.
 
 ## Online and offline (SETTINGS > Online services)
 
@@ -231,7 +235,8 @@ Everything MCS fetches from outside the PC (map tiles, weather radar, terrain, A
 parameter docs, simulators and firmware) goes through one switch, shown at the top right:
 **Online**, **Mirrors only** (only your own copies of those services and your own tile servers)
 or **Offline** (nothing leaves the PC; maps and terrain come from what is already on it). Vehicle links (serial, UDP, TCP, the GCS relay) never
-depend on it, and a camera on your local network still plays in the Video panel while offline. While offline, links to web pages aren't opened: their address is copied instead.
+depend on it, and a camera on your local network still plays in the Video panel while offline.
+Links to web pages open in your browser, which goes online even while MCS is offline.
 
 **SETTINGS > Online services** lists each service with its hosts, what was sent since MCS started,
 and its setting: **On**, **Ask first** or **Off**, by who runs it. A service can have a mirror (your
@@ -257,12 +262,15 @@ node scripts/fetch-sitl.mjs --update
 node scripts/package.mjs nsis
 ```
 
-The installer is written to `target/package/nsis/MCS_<version>_x64-setup.exe`. The build also writes
-the other packages for this PC: `node scripts/package.mjs` with no kind makes the Windows installer
-and portable zip, or `node scripts/package.mjs nsis portable` to choose both. Running the installer asks:
+This also needs Node.js and, for the browser page MCS serves, `rustup target add wasm32-unknown-unknown`
+and `cargo install --locked "wasm-bindgen-cli@$(node scripts/wasm-bindgen-version.mjs)"`.
+
+The installer is written to `target/package/nsis/MCS_<version>_x64-setup.exe`.
+`node scripts/package.mjs` with no kind makes the portable zip too. Running the installer asks:
 
 1. **Just me or all users.** "Just me" needs no administrator rights and installs into
-   `%LOCALAPPDATA%\MCS`; "all users" installs into `C:\Program Files\MCS`.
+   `%LOCALAPPDATA%\Programs\MCS`; "all users" installs into `C:\Program Files\MCS`. An installed MCS is
+   updated where it is.
 2. The program folder.
 3. After installing, the **map and terrain data folder** (see above). Silent installs (`/S`) use
    the default.

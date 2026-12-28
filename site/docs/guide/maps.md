@@ -50,9 +50,9 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Base map**    | The kind of map, its source, and one overlay with its opacity. **Globe** shows [the Earth as a globe](#show-the-earth-as-a-globe). |
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
-| **Editing**     | The same three lists as you are editing them in MCS.                                                                    |
-| **Elements**    | Survey areas, runways, ground stations and overlays.                                                                    |
-| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
+| **In MCS**, or **Editing** | The same three lists as you have them in MCS. It says **Editing** on the map where you edit them.            |
+| **Elements**    | Survey areas, runways, ground stations and overlays. Only on a map where you edit.                                      |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). Each map lists the ones it can draw. |
 
 When your mission and the vehicle hold the same thing, it is drawn once and the map says **Mission matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and yours dashed.
@@ -198,7 +198,8 @@ judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) 
 
 To draw a field boundary or a site plan from a KML or KMZ file, use **+ Add** > **Overlay from a
 file…** in the **Elements** panel on MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
-Hide them with **Overlays** in Layers. To turn shapes into waypoints or fences instead, see
+Click the eye on its row in **Elements** to hide one on every map. **Overlays** in Layers hides them all on the
+Mission Map or in the 3D view; the 2D Flight Map doesn't have that switch. To turn shapes into waypoints or fences instead, see
 [Missions](/guide/missions) and [Fence and rally points](/guide/fence-rally).
 
 ## Vehicle track
@@ -224,7 +225,7 @@ The line stays on the map until you right-click and choose **Clear measurement**
 ## Wind
 
 The dial at the top right shows the autopilot's own estimate of the wind. The arrow points the way the wind
-is **blowing**; the number under it is the direction it comes **from**. Hover it for the headwind and
+is **blowing**; under it are the speed and the direction it comes **from**. Hover it for the headwind and
 crosswind on the present heading. The dial appears once the vehicle reports wind.
 
 It is an estimate made at the vehicle's altitude, and can be wrong until the vehicle has flown for a while.
@@ -261,13 +262,13 @@ mission at their altitudes. Press it again to go back; you stay at the same plac
 | **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                           |
 
 In 3D, **Layers** also has a **Terrain** section. **Ground** switches between colors by elevation and the base
-map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, see
-[3D view](/guide/view-3d).
+map, and **Exaggeration** makes hills look taller than they are: 3× to begin with, 1× for their true shape.
+To plan in 3D, see [3D view](/guide/view-3d).
 
 ### Synthetic Vision
 
 **Synthetic Vision** puts the terrain, as seen from the vehicle, behind the HUD. Right-click the **HUD** tab and pick it
-under **Tab settings › Background**. To keep the plain HUD too, add another HUD first: each has its own background.
+under **Background**. To keep the plain HUD too, add another HUD first: each has its own background.
 
 Click the **i** in the bottom left corner to see whose maps and terrain are shown; click it again to fold them away.
 

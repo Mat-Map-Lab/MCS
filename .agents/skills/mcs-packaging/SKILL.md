@@ -32,8 +32,8 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
   never own that file. `packaging/linux/test.sh` tries an installed one in CI.
 - **What a package shows** is checked in CI by `scripts/try-screens.mjs` (texts, not pixels): a screen, title
   or default panel renamed in the app is renamed there too. It also runs on a local build.
-- **macOS** (a .dmg per CPU, ad hoc signed): builds are paused for now. Neither has simulators, so
-  no source packages.
+- **macOS** (a .dmg per CPU, ad hoc signed): builds are paused for now.
+- Linux and macOS packages have no simulators, so no source packages.
 
 ## Bundled SITL (Windows)
 - Stable ArduPlane / ArduCopter / ArduRover, fetched by `scripts/fetch-sitl.mjs` into
@@ -46,7 +46,7 @@ by `.github/workflows/build.yml`. The version is `Cargo.toml`'s (`scripts/set-ve
   **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases
-`RELEASING.md` (still describes the Tauri build in places); the workflows are the truth:
+`RELEASING.md` has the steps; where they differ, the workflows are the truth:
 `.github/workflows/release.yml` (one Run workflow) uses `build.yml`; `nightly.yml` keeps one rolling
 prerelease. Both attest the packages. Two repository variables hold back the browser build:
 `WEB_RELEASE` (a tag or `latest`; unset, the website keeps 0.10.0's planner and demo, `pages.yml`) and

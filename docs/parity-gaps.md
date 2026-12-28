@@ -86,7 +86,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | Id | | Gap | Where |
 |---|---|---|---|
 | MIS-2 | different | Rust keeps every tool the same size, but shrinks a long name to fit one line; React wrapped it to two lines | `src/mission/tools.rs:41-65`; `src/map_ui/controls.rs:35-67` |
-| MIS-3 | different | Rust adds at the end in 2D and 3D; React added after the selected item in 3D (the guide still says so) | `src/mission/tools.rs:368-370` |
+| MIS-3 | different | Rust adds at the end in 2D and 3D; React added after the selected item in 3D | `src/mission/tools.rs:368-370` |
 | MIS-17 | partial | The view holds still while home is dragged, but doesn't glide to the new home after it: only the Home key goes there | `src/map_view.rs:632-646` |
 | MIS-51 | different | Hidden values are marked by a yellow dot without a number (hover lists them); React showed "+n" | `crates/mcs-planner/src/plan.rs:390-403`; `src/mission/table/draw.rs:384-388` |
 | MIS-53 | different | Same functions, other names: "Fit this column" / "Fit all columns" for React's "Fit to content" / "Reset column widths" | `src/mission/table/draw.rs:752-786`; `src/mission/table/draw.rs:810-831` |
@@ -109,7 +109,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | TERR-5 | partial | All but the italic: the text is drawn like any other leg cell (React: react/src/styles.css:4018) | `src/mission/table.rs:593`; `src/mission/table/draw.rs:376` |
 | TERR-13 | partial | The faint text while terrain loads is missing: terrain_angle() works out "faint" but nothing draws it, so the Angle cell looks the same and only its tooltip says "looking up the terrain…" (React: react/src/panels/plan/WaypointTablePanel.tsx:1149, react/src/styles.css:4022). The no-data and partly known cases are there | `src/mission/table.rs:593`; `src/mission/table.rs:606` |
 | TERR-14 | missing | Ground::retry_missing() is called only by its own unit test (map_world.rs:198 is the map tiles' own). Back online, the check doesn't run again until the plan changes or other heights arrive, so "MCS has no terrain data" stays. React: react/src/mission/terrainLegs.ts:997,1056 | `crates/mcs-planner/src/ground_check.rs:198`; `crates/mcs-planner/src/ground_check.rs:70` |
-| TERR-43 | partial | The hint in the tab no longer does, but the GCS tab's own tooltip and the theme color's description still say "a map in 3D" | `src/mission/gcs_ui.rs:371`; `src/mission_ui.rs:950` |
+| TERR-43 | partial | The hint in the ground station's settings no longer does, but the theme color's description still says "a map in 3D" | `crates/ui/mcs-ui/src/theme.rs` (`los_overlap`) |
 
 ## Fence, rally, ground stations
 
@@ -164,7 +164,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| NET-3 | missing | Links open in the browser in every state, also Offline or under a policy that locks the network; React copied the address with a note. The user guide still says so | `src/about.rs:24`; `src/debug/report.rs:205` |
+| NET-3 | missing | Links open in the browser in every state, also Offline or under a policy that locks the network; React copied the address with a note | `src/about.rs:24`; `src/debug/report.rs:205` |
 | NET-11 | partial | Off is red in text only; React's border was red too | `src/settings_ui/online.rs:152` |
 
 ## Web planner and demo

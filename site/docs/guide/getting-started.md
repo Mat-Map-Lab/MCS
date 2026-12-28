@@ -20,7 +20,7 @@ Get MCS from the [Download page](/download). For Windows 10 and 11 there are two
 
 The installer asks for the folder that holds map tiles and terrain. If you have Mission Planner, it offers Mission Planner's folder, so areas you have already viewed there show up in MCS. You can change the folder later in **SETTINGS > General**.
 
-The Linux and macOS versions, also on the Download page, are less tested and don't include the simulator.
+The Linux version, also on the Download page, is less tested and doesn't include the simulator. There are no new macOS versions for now.
 
 With the portable version, click **Offline** in the top bar and choose **Online** to let MCS download maps and terrain. See [Online, offline and map data](/guide/online-offline).
 

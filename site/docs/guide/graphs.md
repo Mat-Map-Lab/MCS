@@ -20,7 +20,7 @@ doing. For graphs of a recorded flight, see [Logs and playback](/guide/logs).
 ## Open a graph panel
 
 FLIGHT already has **Data Graph** and **Gyro / Accel** tabs, and MISSION has a **Mission Graph**. If a tab
-doesn't fit, it is in the list at the end of the tab bar. To add a panel to any screen:
+doesn't fit, use the arrows on the tab bar to reach it. To add a panel to any screen:
 
 1. Press **▾** at the right end of a window's tab bar.
 2. Click the panel under **Add panel here**.

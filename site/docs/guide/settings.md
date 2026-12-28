@@ -1,5 +1,5 @@
 ---
-description: Units, theme, spoken alerts, logs, ADS-B traffic, profiles and the joystick.
+description: Language, units, theme, spoken alerts, logs, ADS-B traffic, profiles and the joystick.
 ---
 
 # Settings and profiles
@@ -7,7 +7,7 @@ description: Units, theme, spoken alerts, logs, ADS-B traffic, profiles and the 
 **SETTINGS** holds everything about MCS on this PC. Settings of the vehicle itself are on **VEHICLE**.
 Type in **Find a page…** to search. Changes are saved as you make them.
 
-![SETTINGS, General: the list of pages on the left, with Units at the top of the page](./images/settings/overview.webp)
+![SETTINGS, General: the list of pages on the left, with Language and Units at the top of the page](./images/settings/overview.webp)
 
 | Page                                                                            | Described in                                          |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -22,6 +22,11 @@ Type in **Find a page…** to search. Changes are saved as you make them.
 | **AI assistants**                                                               | [AI assistants](/guide/ai-assistants)                 |
 
 ## General
+
+### Language
+
+English by default. Pick another language, or **Same as Windows**. Texts without a translation, the log and
+MCS's own messages stay in English.
 
 ### Units
 
@@ -70,7 +75,10 @@ minute. It doesn't apply to UDP or TCP, or after you press **DISCONNECT**.
 
 This ground station's MAVLink system id, 255 by default. Change it only if you know why: type the new id and
 press **Apply**. ArduPilot compares it with its own `MAV_GCS_SYSID` parameter (`SYSID_MYGCS` on older firmware)
-before it accepts [joystick control](https://ardupilot.org/copter/docs/common-joystick.html).
+before it accepts [joystick control](https://ardupilot.org/copter/docs/common-joystick.html), and to decide
+[whose heartbeats count](https://ardupilot.org/copter/docs/parameters.html#mav-gcs-sysid) for its GCS failsafe.
+Keep the two the same: if the id changes in flight, that failsafe can trip although the link is fine, and if they
+never matched, it [stays inactive](https://ardupilot.org/copter/docs/gcs-failsafe.html).
 
 ### Sleep and screen lock
 
@@ -155,7 +163,8 @@ The parts under **This computer** are off by default, because they rarely suit a
 3. Press **Apply**. The setup changes at once, and the vehicle stays connected.
 
 MCS lists anything it couldn't use. Your own screens are never deleted. **Load…** beside **MCS
-defaults** brings back the original setup.
+defaults** puts the parts you tick back to how MCS comes. Your own screens, logic functions, presets, tile
+servers, parameter groups and **This computer** settings stay as they are.
 
 ::: warning
 Loading logic functions **replaces** the ones you have, and they can command the vehicle. Save your
@@ -223,4 +232,5 @@ change its setup while it is on.
 
 If the device is unplugged or the link closes, the joystick turns off, and MCS hands the channels back to
 the RC transmitter when it still can. Otherwise ArduPilot does so after `RC_OVERRIDE_TIME`,
-[3 seconds by default](https://ardupilot.org/copter/docs/common-joystick.html).
+[3 seconds by default](https://ardupilot.org/copter/docs/common-joystick.html). At -1 it never does. A sub
+instead does what [`FS_PILOT_INPUT`](https://ardupilot.org/sub/docs/parameters.html#fs-pilot-input) says.

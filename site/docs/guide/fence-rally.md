@@ -68,6 +68,7 @@ on **VEHICLE** > **Failsafes**, under **Geofence**:
 | **Max altitude**, **Min altitude** | `FENCE_ALT_MAX`, `FENCE_ALT_MIN` | The ceiling and floor. Tick them under **Fences** too                                               |
 | **Circle radius**                  | `FENCE_RADIUS`                   | The simple circle around home, if ticked                                                            |
 | **Margin**                         | `FENCE_MARGIN`                   | How far from the fence the vehicle tries to stay                                                    |
+| **Return altitude**                | `FENCE_RET_ALT`                  | Planes: the height to fly at to the fence return point. 0 is midway between the altitude limits     |
 | **Return to**                      | `FENCE_RET_RALLY`                | Planes: go to the fence return point, or to a rally point                                           |
 | **Options**                        | `FENCE_OPTIONS`                  | **Allow union of inclusion areas** lets the vehicle be in any inclusion area instead of all of them |
 
@@ -84,7 +85,8 @@ needs a GPS position before it arms.
 ### Where a plane goes after a breach
 
 The yellow return point is used only when **Action on breach** is one of the two **Guided** choices. The
-plane then flies to that point, or to a rally point if **Return to** says so. With **RTL**, it returns
+plane then flies to that point, or to a rally point if **Return to** says so. If you drew no return point,
+it flies to the center of your inclusion polygon, or home if there is none. With **RTL**, it returns
 as it does for any other RTL, and the return point does nothing. Copters and rovers don't use it.
 
 ::: tip
@@ -117,7 +119,7 @@ The defaults differ between vehicles: see ArduPilot's
 
 ::: warning
 The vehicle flies straight to the rally point and holds or lands there, depending on its settings. Pick
-places with clear air on the way in, and set a height that clears everything around.
+places inside your fence, with clear air on the way in, and set a height that clears everything around.
 :::
 
 ## Import a KML file

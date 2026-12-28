@@ -104,7 +104,7 @@ amount.
 | Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
 | Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |
 | Delete                       | **✕** on the row, the Delete key for everything selected, or right-click the marker    |
-| Reverse part of a route      | Select two or more rows, right-click them, **Reverse selected**                        |
+| Reverse part of a route      | Select three or more rows, right-click them, **Reverse selected**                      |
 | Swap two items               | Select exactly two, right-click them, **Swap selected**                                |
 | Shorten a route              | Select three or more waypoints in a row, right-click them, **Shortest route**          |
 | Undo, redo                   | Ctrl+Z and Ctrl+Y, or the **Edit** menu, which names the step                          |
@@ -152,7 +152,7 @@ row holds. A column shows only while some item uses it, and **–** means the co
 | Pass radius (m)      | Fly past the point by this much                                                                                       |
 | Exit tangent         | 1 leaves the loiter where the circle points at the next waypoint, so the leg starts straight                          |
 | Entry tangent        | Flies into the loiter along its circle. See [Fly into a loiter along its circle](#fly-into-a-loiter-along-its-circle) |
-| Takeoff pitch (°)    | Lowest pitch during takeoff                                                                                           |
+| Takeoff pitch (°)    | Climb angle during takeoff: the lowest with an airspeed sensor, the highest without one                               |
 | Abort alt (m)        | Height to climb to if a landing is aborted                                                                            |
 | Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                                                     |
 | Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                                              |
@@ -198,8 +198,8 @@ Changing the frame keeps the number. An altitude of 100 stays 100, but now means
 **Frame** list in the header changes every item at once.
 :::
 
-**Ter** needs terrain following on in the vehicle, and terrain data for the area. MCS warns you if the
-vehicle's parameters say it's off. See ArduPilot's
+**Ter** needs terrain data for the area, and `TERRAIN_ENABLE` set to 1 in the vehicle (a copter can use a
+rangefinder instead). MCS warns you if the vehicle's parameters say it's off. See ArduPilot's
 [Terrain Following](https://ardupilot.org/plane/docs/common-terrain-following.html).
 
 ## Set legs exactly, and lock them
@@ -346,8 +346,9 @@ The caution distance is 30 m until you change **Terrain caution distance** in **
 **General**.
 
 ::: warning
-The ground heights come from SRTM radar data. Towers, wires, cranes and new buildings aren't checked, and
-the heights themselves have errors. Look at the site, and keep a margin.
+The ground heights are stored elevation data, from the source chosen under **Terrain heights** in
+**SETTINGS** > **General**. Towers, wires, cranes and new buildings aren't checked, and the heights
+themselves have errors. Look at the site, and keep a margin.
 :::
 
 The **Mission Graph** follows the whole route as flown, with each jump taken once. Pick what it shows from
@@ -359,7 +360,7 @@ it to see that place on the map; click to select the nearest waypoint.
 
 **⇩ Read** and **⇧ Write** work on the list whose tab is open: the commands, the fence or the rally
 points. To do several at once, choose **File** > **Write to vehicle…** or **Read from vehicle…** and tick the
-lists. The ones you changed are ticked already.
+lists. For Write, the ones you changed are ticked already, except an empty one; for Read, all three are.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.
 - Read replaces the list on the screen. Undo brings back what was there.
@@ -393,7 +394,7 @@ Do this at the takeoff spot, once the vehicle has a GPS fix.
 | **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of yours, and 5 m in height                          |
 | **…but the vehicle's home is 220 m from this mission's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
 | **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
-| **Mission read: 12 items**                                             | The vehicle's mission was different, and has replaced yours. Undo brings yours back, so you can write it    |
+| **Commands read: 12 items**                                            | The vehicle's mission was different, and has replaced yours. Undo brings yours back, so you can write it    |
 | **The vehicle has no home yet: the mission keeps its own.**               | The vehicle's mission was different, and has replaced yours, except its home. Wait for a GPS fix, then read again |
 
 3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the

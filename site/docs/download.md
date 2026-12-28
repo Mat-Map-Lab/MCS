@@ -23,10 +23,10 @@ to copy):
 Get-FileHash .\MCS_<version>_x64-setup.exe -Algorithm SHA256
 ```
 
-On macOS or Linux, in Terminal, from the folder you saved it to (`cd ~/Downloads`):
+On Linux, in a terminal, from the folder you saved it to (`cd ~/Downloads`):
 
 ```sh
-shasum -a 256 MCS_<version>_aarch64.dmg
+sha256sum MCS_<version>_amd64.deb
 ```
 
 **That it was built by this repository's GitHub Actions**, from a commit you can look up: check
@@ -37,10 +37,10 @@ the workflow that built the file, and fails if the file was changed or built any
 gh attestation verify .\MCS_<version>_x64-setup.exe --repo Mat-Map-Lab/MCS
 ```
 
-On macOS or Linux:
+On Linux:
 
 ```sh
-gh attestation verify MCS_<version>_aarch64.dmg --repo Mat-Map-Lab/MCS
+gh attestation verify MCS_<version>_amd64.deb --repo Mat-Map-Lab/MCS
 ```
 
 In each command, put the name of the file you downloaded.
@@ -54,10 +54,6 @@ The installer isn't code-signed yet, so Windows may show "Windows protected your
 file as above first, then choose **More info** → **Run anyway**.
 :::
 
-::: info macOS: "Apple could not verify…"
-The macOS app isn't signed by Apple or notarized yet, so macOS won't open it the first time.
-Pick the `aarch64` file for Apple Silicon (M1 and newer), `x64` for Intel (Apple menu > **About
-This Mac** says which). Check the file as above first (its SHA-256 and its attestation), then
-drag MCS into Applications and open it once; when macOS refuses, open **System Settings** →
-**Privacy & Security** and choose **Open Anyway**.
+::: info macOS
+There are no new macOS versions for now: building them is paused.
 :::

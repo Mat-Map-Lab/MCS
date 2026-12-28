@@ -100,7 +100,7 @@ and MCS shows the flight.
 1. In RealFlight, turn on **RealFlight Link**. In RealFlight 9 it is in Settings > Physics; in
    Evolution, Settings > Physics > Quality. RealFlight 8 needs version 8.00.055 or newer, where the
    link is always on.
-2. In RealFlight, set both "Pause Sim…" options to No.
+2. In RealFlight, set both "Pause Sim…" options to No, then restart RealFlight.
 3. In MCS, press **RealFlight** beside **Extra arguments**. If RealFlight runs on another PC, replace
    127.0.0.1 with that PC's IP address.
 4. Pick the aircraft's `.parm` file under **Parameter file**, and tick **Reset parameters** for the first
@@ -126,7 +126,7 @@ These two options are for people who build ArduPilot themselves.
 ## If it doesn't start
 
 Read the **Simulator Log** panel. It lists each step, the exact command MCS ran, and the
-simulator's last lines if it stopped.
+simulator's last lines if it stopped while starting.
 
 - **TCP port 5760 is already used by another program.** Often this is another simulator, such as one
   started from Mission Planner. Close it, or set the **TCP port** the message suggests and press

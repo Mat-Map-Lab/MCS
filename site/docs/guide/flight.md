@@ -120,8 +120,6 @@ MCS shows every vehicle on the link on the map. The HUD, the tabs and the comman
 - The selected vehicle is red. The others are yellow. One that MCS no longer hears is gray.
 - Each needs its own system ID, the number at the start of its name in the list.
 
-The list can also hold other devices on the link, such as an ADS-B receiver. Picking one lets VEHICLE read its parameters. Flight commands still go to the autopilot.
-
 ::: warning Check which vehicle is selected
 **Arm**, mode buttons and every other command go to the selected vehicle. Look at the list before you click.
 :::

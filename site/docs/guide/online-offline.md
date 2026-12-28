@@ -24,8 +24,8 @@ Links to vehicles (serial, UDP, TCP and the GCS relay) work the same in all thre
 refused while MCS is **Offline**. A camera on your own network
 [plays in the Video panel](/guide/video#offline) in all three.
 
-**No connection** means MCS may go online but its requests are failing. While MCS is offline, links to web pages
-aren't opened: their address is copied instead.
+**No connection** means MCS may go online but its requests are failing. Links to web pages open in your browser,
+which goes online even while MCS is offline.
 
 The installed version starts **Online**. The portable version starts **Offline**.
 
@@ -48,7 +48,8 @@ phone's hotspot.
 Everything is **On** at first except Google Maps and Bing Maps. Their terms don't allow other
 programs to download their tiles, so read the notice before you turn them on.
 
-MCS uses the proxy set in Windows, or the one in `HTTPS_PROXY`. The page shows which.
+MCS uses the proxy in the `ALL_PROXY`, `HTTPS_PROXY` or `HTTP_PROXY` environment variable. If none is set, it
+uses the one set in Windows. The page shows which.
 
 ## Mirrors
 

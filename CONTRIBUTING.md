@@ -11,12 +11,12 @@ a Windows desktop app in Rust, with egui and wgpu.
 
 Help is welcome, whether that's a one-line fix or owning a whole area. This page covers how to
 build it, how the code is laid out, the rules that aren't negotiable, and how to send a change.
-Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md); security problems are
-reported privately ([SECURITY.md](SECURITY.md)).
+Security problems are reported privately ([SECURITY.md](SECURITY.md)).
 
 ## Get it running
 
-Needs Rust (rustup, with the Visual Studio C++ build tools); rustup fetches the version in
+Needs Rust (rustup, with the Visual Studio C++ build tools; on Linux the packages in
+`.github/actions/linux-deps/action.yml`); rustup fetches the version in
 `rust-toolchain.toml`, the one CI uses. The scripts need Node.js LTS, but no
 packages. Commands run from the repository root.
 
@@ -44,14 +44,17 @@ Environment variables for development:
 
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1`: the fake vehicle's destination; start it
   flying.
-- `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat`: start real SITL on launch.
+- `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat`: start real SITL on launch
+  (`saved`: with the options last used on SIMULATE).
 - `MCS_LOG=error|warn|info|debug|trace`: how much goes to the system log (System Log panel; default
   info).
 - `MCS_QUIET=1`: no sounds and no speech.
 - For trying things without touching your own files, each another place for: `MCS_NATIVE_SETTINGS`
-  (settings), `MCS_NATIVE_LAYOUT` (where the panels are), `MCS_LOGIC_FILE` (logic functions),
+  (settings), `MCS_NATIVE_LAYOUT` (where the panels are; the settings and the plan are then beside it),
+  `MCS_PLAN_FILE` (the plan kept between runs), `MCS_LOGIC_FILE` (logic functions),
   `MCS_SERVICES_DIR` (NTRIP password), `MCS_NETWORK_FILE` (online services), `MCS_NATIVE_LOG` (the
-  system log), `MCS_PLUGIN_HOME` (plugins), `MCS_DATA_DIR` (map tiles, terrain) and `MCS_TLOG_DIR`
+  system log), `MCS_PARAM_DOCS_DIR` (parameter docs), `MCS_MCP_FILE` (how AI assistants reach MCS),
+  `MCS_PLUGIN_HOME` (plugins), `MCS_DATA_DIR` (map tiles, terrain) and `MCS_TLOG_DIR`
   (telemetry logs). Unset, they are in `%LOCALAPPDATA%\MCS`, except the last two: the data folder
   chosen in the installer, and `Documents\MCS\logs`.
 

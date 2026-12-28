@@ -14,6 +14,8 @@ route clears the hills and whether your antenna can see the vehicle all the way.
 Press **3D** on the right of the map, on **FLIGHT** or **MISSION**. Press it again for the flat map. MCS
 remembers your choice.
 
+The mouse and the Home key move the view in the **Orbit** camera only:
+
 | To do this             | Do this                   |
 | ---------------------- | ------------------------- |
 | Move                   | Drag                      |
@@ -53,11 +55,10 @@ judge clearance from terrain or obstacles.
 
 ## Plan in 3D
 
-On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Three things differ:
+On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Two things differ:
 
 - **Changing altitude.** Hold Shift and drag a waypoint or rally point up or down. The new altitude shows
   as you drag. A plain drag moves it over the ground.
-- **Adding waypoints.** A new waypoint goes in after the selected one, not at the end.
 - **The vehicle's track.** The selected vehicle's track, heading and target bearing are drawn too.
   **Clear track**, among the tools and in the right-click menu, empties the track.
 

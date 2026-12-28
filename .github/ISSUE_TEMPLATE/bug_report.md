@@ -17,7 +17,8 @@ labels: bug
 - Connection (serial / UDP / TCP):
 
 **Logs**
-Attach `%LOCALAPPDATA%\MCS\crash.log` if MCS crashed. Check it and any screenshot for anything
+⚙ menu > Report an issue… fills in the version, the system and the latest log lines. If MCS crashed,
+attach `%LOCALAPPDATA%\MCS\mcs.log`. Check it and any screenshot for anything
 you don't want public (locations, names) before posting.
 
 For security problems, don't open an issue: see SECURITY.md.
