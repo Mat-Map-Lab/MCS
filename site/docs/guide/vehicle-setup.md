@@ -181,7 +181,7 @@ A motor test spins the motors for real, and **skips the arming checks**. Take ev
 ![Motor Test: the frame from above with motor A spinning, its letter, output and direction beside each motor, and the Spin and Stop buttons](./images/vehicle-setup/motor-test.webp)
 
 1. **Take all the propellers off.**
-2. Check that **Frame** names your frame. If it doesn't, stop, and correct the frame in the parameters first.
+2. Check that **Frame** names your frame. If it doesn't, stop, and [set the frame](/guide/calibration#set-the-frame) first.
 3. Leave **Throttle** at 5 % and **Duration** at 2 s.
 4. Connect the flight battery.
 5. Click **Spin A**, then click again when it asks **Spin A? Props off?** The button also names the motor's output, such as **Motor 1**.

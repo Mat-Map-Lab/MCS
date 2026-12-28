@@ -22,6 +22,16 @@ The line under the toolbar tells you how many parameters were read, from which v
 it says the values may be stale, the connection has changed since they were read: refresh before you
 rely on them.
 
+### Another device on the link
+
+An ADS-B receiver, a gimbal or a MAVLink radio can have parameters of its own.
+
+1. Pick it in the vehicle list at the top right.
+2. Press **⟳ Refresh Params**. The list now shows that device's parameters, and changes go to it.
+3. Pick the vehicle again when you are done, and refresh.
+
+Flight commands always go to the vehicle's autopilot, whichever device is picked.
+
 ## Find a parameter
 
 - Type in **Search name or description…**. It looks in the names and in the descriptions, so "return"

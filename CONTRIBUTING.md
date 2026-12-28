@@ -58,6 +58,20 @@ Environment variables for development:
   (telemetry logs). Unset, they are in `%LOCALAPPDATA%\MCS`, except the last two: the data folder
   chosen in the installer, and `Documents\MCS\logs`.
 
+To try a part of MCS without hardware, run one of these beside it. The fake vehicles send to a UDP port
+of this PC: connect MCS with UDP on the port you name, or start it with `--connect udp:14760`. The
+comment at the top of each file lists its other options.
+
+| Command | What it stands in for |
+|---|---|
+| `cargo run --example param_vehicle -- 127.0.0.1:14760 copter` | A vehicle with parameters, for the VEHICLE pages; also health, batteries and servo outputs |
+| `cargo run --example setup_vehicle -- 127.0.0.1:14780 copter` | A vehicle that calibrates its accelerometers and compasses, tests motors and sends RC input |
+| `cargo run --example mission_vehicle -- 127.0.0.1:14770` | A plane that stores a mission, fence and rally points; name a `.mission` file after the port to start with its lists |
+| `cargo run --example fake_log -- out.bin 6 50` | A flight log for REVIEW, here 6 minutes at 50 Hz; also `out.tlog` and `out.ulg` |
+| `cargo run -p mcs-rtk --example fake_base` | An RTK base on 127.0.0.1:2101, over TCP or NTRIP |
+| `cargo run -p mcs-joystick --example pads` | Nothing: prints what MCS sees of your game controllers |
+| `cargo run -p mcs-vehicle --example vehicle_lists` | Nothing: prints the mission, fence and rally points a vehicle really holds, over a second connection (127.0.0.1:5762, SITL's second port) |
+
 `cargo run -- --help` lists the options: what to connect to, which screen to open, a screenshot.
 
 Mission Planner often holds UDP 14550: use another port (e.g. 14560) when it is open. Windows

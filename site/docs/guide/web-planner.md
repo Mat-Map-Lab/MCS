@@ -17,6 +17,7 @@ mission, or to fly it, use the [desktop app](/download).
 - **Missions, fences and rally points:** click the map to add items, drag them, and edit them
   in the table. Columns have fixed meanings, as in the desktop app. See [Missions](/guide/missions) and
   [Fence and rally points](/guide/fence-rally).
+- **Vehicle type:** [choose it first](/guide/missions#choose-the-vehicle-type). It decides which commands you can pick.
 - **Files:** **File** > **Save mission** keeps the whole mission (commands, fence and rally points) in a `.mission` file, MCS's
   own format. The browser downloads it. **Open mission…** opens one.
   **Import into mission…** adds parts of Mission Planner's `.waypoints` files, QGroundControl's `.plan`

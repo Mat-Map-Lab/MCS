@@ -16,6 +16,8 @@ It commands real aircraft and vehicles:
   before you send a command.
 - Give other ground stations and [plugins](/guide/plugins) control only when they need it. The
   [GCS relay](/guide/connections#what-it-opens-on-your-network) has no password, except for its **Web browser** endpoint.
+- Know what to do [when part of MCS stops working](/guide/troubleshooting#when-part-of-mcs-stops-working) or
+  [MCS closes in flight](/guide/troubleshooting#if-mcs-closes-in-flight).
 - Follow the rules where you operate.
 
 **You are responsible for the safe operation of your vehicle.**

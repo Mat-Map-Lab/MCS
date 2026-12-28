@@ -54,10 +54,13 @@ VEHICLE. A change to the box counts from the next connection. See [Parameters](/
 ## Several vehicles on one link
 
 One connection can carry several vehicles, for example a radio network. Each needs its own MAVLink
-system id. The list beside the port shows the vehicles heard on the link as _system id - type_.
+system id. The list beside the port shows what is heard on the link as _system id - type_: the vehicles, and other
+devices such as an ADS-B receiver, a gimbal or a MAVLink radio.
 
-- **Pick one** to show it on the HUD and the panels. Clicking a vehicle on the Flight Map does
+- **Pick a vehicle** to show it on the HUD and the panels. Clicking a vehicle on the Flight Map does
   the same.
+- **Pick another device** to [read and write its parameters](/guide/parameters#another-device-on-the-link). Commands still
+  go to the vehicle's autopilot.
 - On the map, the selected vehicle is red, the others are yellow, and one that is no longer heard is gray.
 
 ::: warning Check which vehicle is selected
@@ -78,7 +81,8 @@ serial link drops**.
 
 What the vehicle does when it loses its ground station is set on the vehicle, not in MCS. See
 [Outputs, failsafes and battery](/guide/vehicle-setup) and ArduPilot's
-[GCS failsafe](https://ardupilot.org/copter/docs/gcs-failsafe.html) page.
+[GCS failsafe](https://ardupilot.org/copter/docs/gcs-failsafe.html) page. Closing MCS ends the link too: see
+[If MCS closes in flight](/guide/troubleshooting#if-mcs-closes-in-flight).
 
 ## This ground station's id
 

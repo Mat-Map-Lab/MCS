@@ -24,8 +24,9 @@ Links to vehicles (serial, UDP, TCP and the GCS relay) work the same in all thre
 refused while MCS is **Offline**. A camera on your own network
 [plays in the Video panel](/guide/video#offline) in all three.
 
-**No connection** means MCS may go online but its requests are failing. Links to web pages open in your browser,
-which goes online even while MCS is offline.
+**No connection** means MCS may go online but its requests are failing. While MCS
+is **Offline**, or a [policy](#set-by-an-administrator) sets the network, links to web pages aren't opened. Their address
+is copied instead, so you can open it elsewhere.
 
 The installed version starts **Online**. The portable version starts **Offline**.
 
@@ -85,7 +86,7 @@ frames such as radar. Loop frames are never kept. See [Maps and layers](/guide/m
 ![The Map and terrain data settings: the default or a custom folder, what is in it, and the source of terrain heights](./images/online-offline/data-folder.webp)
 
 - **Default folder** is the one chosen when MCS was installed. Otherwise it is Mission Planner's folder
-  if there is one, else `C:\ProgramData\MCS`. In Mission Planner's folder, every area you have already
+  if there is one, else `C:\ProgramData\MCS`. On Linux it is `~/.local/share/MCS/data`. In Mission Planner's folder, every area you have already
   viewed there works in MCS too.
 - **Custom folder** can be anywhere, such as an external drive. Pick the folder that _contains_
   `gmapcache` and `srtm`, not one of those two.
@@ -119,12 +120,14 @@ the area while online, and it is there offline.
 4. Hold the mouse over the site, zoomed in to level 9 or more, until **Ground** shows a height. SRTM comes in
    squares of 1° by 1°: if the site is near an edge, do it on both sides.
 5. If you use the 3D view, open it there too.
-6. In **SETTINGS › Online services › Parameter dictionaries**, download the firmware releases your
+6. Turn on **Offline coverage** in Layers and look over the site again. Dark blue is full detail, and the terrain
+   there should be inside the pink line. See [Check what is on this PC](/guide/maps#check-what-is-on-this-pc).
+7. In **SETTINGS › Online services › Parameter dictionaries**, download the firmware releases your
    vehicles run. Without them, parameters have no descriptions offline.
-7. To simulate in the field, start each vehicle once on [SIMULATE](/guide/simulator). The installer includes the
+8. To simulate in the field, start each vehicle once on [SIMULATE](/guide/simulator). The installer includes the
    stable Plane, QuadPlane, Copter, Rover and Boat simulators. Heli, Beta and Latest are downloaded
    on their first start.
-8. Set MCS to **Offline** and go over the site, the mission and the parameters again. What is missing
+9. Set MCS to **Offline** and go over the site, the mission and the parameters again. What is missing
    now will be missing in the field.
 
 ![The Parameter dictionaries table: the releases on this PC, others to download, and Export and Import](./images/online-offline/dictionaries.webp)
@@ -215,7 +218,7 @@ Where both the file and the registry set something, the registry wins.
 
 ::: warning A mistake in the registry can lock nothing
 An unknown group or service id, an unknown group value or a mirror address that isn't `http://` or
-`https://` is ignored. Only MCS's log mentions it. Check for 🔒 after each change.
+`https://` is ignored. Only [MCS's log](/guide/troubleshooting#mcs-s-own-log) mentions it. Check for 🔒 after each change.
 :::
 
 These lock MCS **Offline** instead:
@@ -225,6 +228,36 @@ These lock MCS **Offline** instead:
 - a file that can't be read, or that has an unknown id or value in it.
 
 While a policy locks MCS **Offline**, cameras on the local network don't play either, except UDP streams.
+
+### Install it on many PCs
+
+The Windows installer can run without questions, for example from a deployment tool. Run it as administrator:
+
+```bat
+MCS_<version>_x64-setup.exe /S /AllUsers
+```
+
+::: warning It closes MCS without asking
+A silent install or uninstall closes MCS if it is running, and a vehicle in the air loses its ground station. Do it
+when nobody is flying.
+:::
+
+| Option         | What it does                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `/S`           | Silent: no windows, no questions                                                                   |
+| `/AllUsers`    | Installs for every user of the PC, into `C:\Program Files\MCS`                                     |
+| `/CurrentUser` | Instead: only for the user who runs it, into `%LOCALAPPDATA%\Programs\MCS`. Needs no administrator |
+| `/NS`          | Makes no shortcuts                                                                                 |
+| `/D=<folder>`  | Installs into another folder. It must come last, without quotes, even if it has spaces             |
+
+An MCS that is already installed for the same users is updated where it is.
+
+To choose the [map and terrain folder](#the-map-and-terrain-folder) for everyone, set the **String** value
+`DataFolder` under `HKEY_LOCAL_MACHINE\Software\MCS` before you install. The installer keeps it. Without it, a silent
+install picks the default folder.
+
+To uninstall, run `uninstall.exe /S` from the program's folder, as administrator. Add `/DELETEAPPDATA` to also delete
+the settings and layouts of the user who runs it. Other users' settings stay.
 
 ### Group and service ids
 

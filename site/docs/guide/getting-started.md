@@ -18,9 +18,11 @@ Get MCS from the [Download page](/download). For Windows 10 and 11 there are two
 | Network     | Starts **Online**                | Starts **Offline**: maps show only what is already on the PC |
 | Good for    | Your usual computer              | A field laptop, or a PC where you can't install programs     |
 
+Both keep your settings in the same place on the PC: see [Where MCS keeps your files](/guide/settings#where-mcs-keeps-your-files).
+
 The installer asks for the folder that holds map tiles and terrain. If you have Mission Planner, it offers Mission Planner's folder, so areas you have already viewed there show up in MCS. You can change the folder later in **SETTINGS > General**.
 
-The Linux version, also on the Download page, is less tested and doesn't include the simulator. There are no new macOS versions for now.
+The Linux version, also on the Download page, is less tested and lacks some features: see [On Linux](#on-linux). There are no new macOS versions for now.
 
 With the portable version, click **Offline** in the top bar and choose **Online** to let MCS download maps and terrain. See [Online, offline and map data](/guide/online-offline).
 
@@ -72,7 +74,7 @@ Within a few seconds:
 | **LINK LOST** on the HUD                   | Nothing has been heard from the vehicle for more than 3 seconds. Check power, range and antennas                                                   |
 | **RECONNECTING**                           | A USB or serial link dropped, for example because the autopilot restarted. MCS waits up to a minute for the port to come back. Click it to stop    |
 
-UDP and TCP links are not reconnected for you: press **CONNECT** again. More kinds of link, sharing one with other ground stations, and RTK are in [Connections, relay and RTK](/guide/connections).
+UDP and TCP links are not reconnected for you: press **CONNECT** again. For a board with two COM ports, a silent radio and other problems, see [Troubleshooting](/guide/troubleshooting). More kinds of link, sharing one with other ground stations, and RTK are in [Connections, relay and RTK](/guide/connections).
 
 ## Your first simulated flight
 
@@ -89,6 +91,60 @@ MCS comes with ArduPilot's simulator. It is the same flight code as on the vehic
 
 Windows Firewall may ask about the simulator the first time. **Cancel** is fine: MCS and the simulator talk inside your PC. More vehicles and options are in [Simulator](/guide/simulator).
 
+## With a PX4 vehicle
+
+MCS does more with ArduPilot than with PX4. Set a PX4 vehicle up in QGroundControl first, as in
+[PX4's guide](https://docs.px4.io/main/en/config/). Then use MCS to plan, fly and look at logs.
+
+These work with PX4:
+
+- Connecting, the HUD, maps and messages.
+- Arming and flight modes. Some names differ from [PX4's](https://docs.px4.io/main/en/flight_modes/): **Auto** is
+  Mission, **Loiter** is Hold and **RTL** is Return.
+- Reading and writing [missions](/guide/missions).
+- Reading and writing [parameters](/guide/parameters), but without descriptions. Look each one up in PX4's guide.
+- [Install Firmware](/guide/vehicle-files#install-firmware) with a `.px4` file. The list to download from has only
+  ArduPilot.
+- PX4's `.ulg` files, and telemetry logs, on [REVIEW](/guide/logs).
+
+These are for ArduPilot only:
+
+- **Fly To Here**, the [joystick](/guide/joystick) and the **Expected path** on the maps
+- on VEHICLE: the calibration pages, **Servo Output**, **Failsafes**, **Battery Monitor**, **OSD**, **Tuning**,
+  **Motor Test**, **Hardware ID** and **Passthrough**
+- the simulator
+
+Where this guide names a parameter, it is ArduPilot's. PX4 has its own, for example for the
+[geofence](https://docs.px4.io/main/en/flying/geofence).
+
+## On Linux
+
+The packages are for 64-bit PCs. Installing and starting them is tested on Ubuntu 22.04 and Fedora 43.
+
+1. In a terminal, go to the folder you saved the [download](/download) to, and put its name in one of these:
+
+   ```sh
+   sudo apt install ./MCS_<version>_amd64.deb
+   sudo dnf install ./MCS-<version>-1.x86_64.rpm
+   ```
+
+2. Start **MCS** from your applications menu, or with `mcs-gcs` in a terminal. The command `mcs` is another program.
+3. If a serial port doesn't open, your user may not have access to it. This usually means joining the `dialout` group
+   with `sudo usermod -aG dialout $USER`, then logging out and back in, as
+   [ArduPilot describes](https://ardupilot.org/planner/docs/mission-planner-installation.html#mission-planner-on-linux).
+
+::: warning Not on Linux
+Some settings are shown on Linux but do nothing there. Don't count on them in flight.
+
+- **Spoken alerts and sounds:** MCS is silent. Watch the HUD and the **Messages** tab.
+- **Keeping the PC awake:** the PC can sleep or lock while you fly. Turn that off in the system's own power settings.
+- **The joystick:** MCS finds no gamepad or joystick.
+- **SIMULATE:** its simulators are Windows programs. Run
+  [ArduPilot's simulator](https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) yourself, and
+  [connect to it](#connect-to-a-vehicle).
+- **Video:** only [MJPEG streams](/guide/video) play.
+:::
+
 ## Where to go next
 
 - [A tour of MCS](/guide/tour): what each screen is for.
@@ -96,3 +152,4 @@ Windows Firewall may ask about the simulator the first time. **Cancel** is fine:
 - [Missions](/guide/missions): plan a flight and send it to the vehicle.
 - [Actions and modes](/guide/actions): fly from the ground station.
 - [Settings and profiles](/guide/settings): units and colors.
+- [Update or remove MCS](/download#update-or-remove-mcs).

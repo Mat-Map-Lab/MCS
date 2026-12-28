@@ -30,9 +30,9 @@ From left to right:
 - **RESET SCREENS** puts the built-in screens and their panels back as they came. Click it twice. Screens you made are not changed. Use it when a panel has gone missing.
 - **The network state**: **Online**, **Mirrors only** or **Offline**. See [below](#the-network-state).
 - **LOG** names the flight log that is open, or says **No log**.
-- **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** and **About MCS…**
+- **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** ([how to report a bug](/guide/troubleshooting#report-a-bug)) and **About MCS…**
 - **The padlock** locks screens and panels, so nothing can be moved or closed by accident in the field.
-- **The vehicle list** picks which vehicle MCS shows.
+- **The vehicle list** picks which vehicle MCS shows, or which other device on the link to read parameters from.
 - **The connection controls** and **CONNECT** / **DISCONNECT**. See [Getting started](/guide/getting-started#connect-to-a-vehicle).
 
 **DISCONNECT** asks for a second click while the vehicle is armed.

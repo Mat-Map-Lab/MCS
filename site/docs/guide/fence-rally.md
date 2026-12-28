@@ -139,8 +139,7 @@ MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth.
 Lines and points can only become an overlay. A fence you import is added to the list like one you drew, so
 press **⇧ Write** on the **Fence** tab to send it.
 
-The **Elements** panel lists your overlays. There you can hide each one, change its color and name, zoom to it,
-start a survey from it, or remove it. See [Surveys](/guide/surveys).
+To change, hide or remove an overlay, see [Overlays](/guide/overlays).
 
 ## Read, write and save
 

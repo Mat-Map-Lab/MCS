@@ -28,6 +28,8 @@ A risky button doesn't act on the first click. It turns red and asks, and it goe
 Mode buttons other than **RTL**, **Set Mode**, **Execute**, **Execute Previous WP**, **Execute Next WP**, **Change Speed**, **Change Altitude** and **Set Loiter Radius** don't ask.
 :::
 
+Closing MCS asks too, in a window, while a vehicle is armed.
+
 To change this, open **SETTINGS > Confirmations**. Each button can use **Click twice**, **Click, then hold**, **Confirm window** or **No confirmation**. Untick **Allow while armed** to make a button work only on the ground; **Arm**, **Disarm** and **DISCONNECT** don't have that box. **Try it** lets you test the choice without sending anything.
 
 ![The Confirmations page in SETTINGS: one row for each risky button, with its way of asking](./images/actions/confirmations.webp)
@@ -79,7 +81,11 @@ It stops the motors and servos. That is why this button must be held.
 
 ::: tip Taking off a plane
 Choose **Takeoff** in the list, press **Set Mode**, then arm. The plane climbs to the altitude in `TKOFF_ALT` and circles until you change the mode. See ArduPilot's [Takeoff mode](https://ardupilot.org/plane/docs/takeoff-mode.html).
+
+To take off and fly a mission with a plane or a copter, see [Fly the mission](/guide/missions#fly-the-mission).
 :::
+
+To fly by hand with a gamepad or joystick, see [Joystick](/guide/joystick).
 
 ::: warning RTL doesn't always land
 By default, a plane returns home and [circles there](https://ardupilot.org/plane/docs/rtl-mode.html) until you act. What yours does depends on its parameters: try it before you need it.
@@ -120,9 +126,7 @@ Type the value, then click the button. It stays gray until the box holds a value
 
 The gray number in the speed and altitude boxes is the present value. **Terrain** needs terrain data on the vehicle.
 
-::: warning Change Altitude doesn't move a copter
-With ArduPilot, only planes act on it. Copters, rovers and submarines accept it but keep their altitude. For a copter, use [**Fly To Here Alt…**](#fly-to-here) instead.
-:::
+**Change Altitude** works only with ArduPlane, QuadPlanes included. For other vehicles it's disabled, because they would accept it and keep their altitude. For a copter, use [**Fly To Here Alt…**](#fly-to-here) instead.
 
 ## Jump to a mission item
 
@@ -130,7 +134,7 @@ These need a mission on the vehicle. The heading shows the current item.
 
 - Pick an item in the list and press **Execute** to make it the current one.
 - **Execute Previous WP** and **Execute Next WP** move one item back or ahead.
-- **Restart Mission** goes back to item 1.
+- **Restart Mission** goes back to item 1 and starts the counts of the DO_JUMP items over. The flight mode stays.
 
 In **Auto**, the vehicle heads for the new item at once. In any other mode nothing moves until you switch to **Auto**. Items count every command, not only waypoints, as in the [mission table](/guide/missions).
 
@@ -141,7 +145,7 @@ In **Auto**, the vehicle heads for the new item at once. In any other mode nothi
 **Do Action** sends one ready-made command from a list: calibrate the gyros, start the mission, set home, turn the geofence on or off, use a gripper, reset the battery level, and more. Pick it in the list, then click **Do Action** twice.
 
 ::: danger Read the choice before you confirm
-The list includes **Flight termination**, **Engine stop**, **Parachute: release** and **Format the SD card**. Each does what it says. Flight termination stops the motors in flight.
+The list includes **Flight termination**, **Engine stop**, **Parachute: release** and **Format the SD card**. Each does what it says. Flight termination stops the motors in flight. **Start mission** switches to Auto, and an armed vehicle can [take off or drive off at once](/guide/missions#fly-the-mission).
 :::
 
 ## Arrange the tab

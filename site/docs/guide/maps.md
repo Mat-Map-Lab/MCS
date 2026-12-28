@@ -52,7 +52,7 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
 | **In MCS**, or **Editing** | The same three lists as you have them in MCS. It says **Editing** on the map where you edit them.            |
 | **Elements**    | Survey areas, runways, ground stations and overlays. Only on a map where you edit.                                      |
-| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). Each map lists the ones it can draw. |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/ground-stations#check-the-antenna-s-line-of-sight). Each map lists the ones it can draw. |
 
 When your mission and the vehicle hold the same thing, it is drawn once and the map says **Mission matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and yours dashed.
@@ -151,6 +151,18 @@ only** note at the bottom right names it; hover the note to see why. Before a da
 the area at the zoom levels you will use. More in
 [Online, offline and map data](/guide/online-offline).
 
+#### Check what is on this PC
+
+**Offline coverage** in Layers shows what this PC holds for working offline. It works on the flat Flight Map and
+Mission Map, for the base map you have chosen.
+
+- **Colors** show how far in you can zoom on tiles already downloaded: red for none, then orange and yellow, to
+  dark blue for full detail. The scale at the bottom right gives the zoom levels.
+- **A thick pink line** goes around the terrain on this PC. Larger squares without it say **No terrain data**.
+
+Point at a place to read its zoom level and whether its terrain is there. It doesn't cover overlays, such as the
+sectional chart.
+
 ## Overlays
 
 An overlay is laid over the base map. Pick one under **Overlay** in Layers and set how see-through it is
@@ -196,11 +208,7 @@ judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) 
 
 ### KML files
 
-To draw a field boundary or a site plan from a KML or KMZ file, use **+ Add** > **Overlay from a
-file…** in the **Elements** panel on MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
-Click the eye on its row in **Elements** to hide one on every map. **Overlays** in Layers hides them all on the
-Mission Map or in the 3D view; the 2D Flight Map doesn't have that switch. To turn shapes into waypoints or fences instead, see
-[Missions](/guide/missions) and [Fence and rally points](/guide/fence-rally).
+To draw a field boundary, airspace or a site plan from a KML or KMZ file, see [Overlays](/guide/overlays).
 
 ## Vehicle track
 

@@ -21,7 +21,9 @@ The simulator is part of the Windows version of MCS. To try MCS without installi
 3. Wait for the GPS fix and the attitude estimate to settle. This can take up to a minute. The HUD
    shows **Ready to Arm** when the vehicle will accept arming.
 4. Fly it like a real one: arm and change modes in the **Actions** tab, write a mission from the
-   **Mission** tab, or fly by hand with the **Joystick** tab.
+   **Mission** tab, or fly by hand with the **Joystick** tab
+   (see [Joystick](/guide/joystick)). A copter needs a few more steps to
+   [start a mission](/guide/missions#copter).
 
 Everything else in MCS works with the simulated vehicle too: [FLIGHT](/guide/flight),
 [missions](/guide/missions), [parameters](/guide/parameters), [tuning](/guide/tuning) and

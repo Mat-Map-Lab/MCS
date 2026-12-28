@@ -90,6 +90,7 @@ field of view, the height, and the overlap you want.
 
 Under the settings you see the result: the number of waypoints, lines or rings, the length, and the time
 once a search speed is set. A survey can have up to 2,000 waypoints; if it needs more, MCS tells you.
+Your vehicle may hold fewer: see [If a write fails](/guide/missions#if-a-write-fails).
 
 ::: warning
 The path doesn't go around notches in an area. If the outline bends inward, the vehicle flies straight

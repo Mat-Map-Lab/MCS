@@ -193,6 +193,9 @@ elsewhere. What each button does is described in [Actions and modes](/guide/acti
 - **Try it** shows how it feels and does nothing.
 - **All to defaults** puts back every row except your own buttons and switches.
 
+A [joystick button](/guide/joystick#set-up-the-buttons) for one of these asks the same way: **Click twice** means press it
+twice. Most flight modes have no row, on the joystick or the screen, and change on one press.
+
 ::: warning
 Think twice before you choose **No confirmation** for anything that stops the motors or servos. One
 wrong click in flight can lose the aircraft.

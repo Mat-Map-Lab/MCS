@@ -185,6 +185,8 @@ examples in [examples/plugins/](examples/plugins/).
   The **⚙** menu can reset just one screen's layout.
 - **Quick** tab: click ✎ to choose which values are shown and how many columns.
 - **⚙ → Units…** (SETTINGS > General): a unit for each kind of value (altitude in ft, speed in kts…).
+- **SETTINGS > General > Language:** English, German, Spanish, Hebrew, Japanese, Brazilian Portuguese,
+  Ukrainian or Simplified Chinese.
 
 ## Maps offline
 
@@ -194,7 +196,9 @@ MCS reads map tiles and terrain from a data folder laid out like Mission Planner
 with MPDataFetcher, works offline. Without Mission Planner it is `C:\ProgramData\MCS`. The
 installer asks which folder to use, and **SETTINGS > General** can change it later. While MCS is
 online (see below), missing tiles are downloaded and saved into that folder. No map or terrain data ships
-with MCS (map providers' terms don't allow redistributing their tiles).
+with MCS (map providers' terms don't allow redistributing their tiles). Before you go to the field,
+**Offline coverage** (the map's **Layers**) shows how far in the downloaded tiles reach and which
+terrain is on this PC.
 
 The map's **Layers** button picks the kind of map (satellite, street map, topographic, FAA VFR
 sectional…) and its source. The default sources are open data that may be downloaded freely: Sentinel-2
@@ -236,7 +240,8 @@ parameter docs, simulators and firmware) goes through one switch, shown at the t
 **Online**, **Mirrors only** (only your own copies of those services and your own tile servers)
 or **Offline** (nothing leaves the PC; maps and terrain come from what is already on it). Vehicle links (serial, UDP, TCP, the GCS relay) never
 depend on it, and a camera on your local network still plays in the Video panel while offline.
-Links to web pages open in your browser, which goes online even while MCS is offline.
+While MCS is offline, or a policy sets the network, links to web pages aren't opened: their address is
+copied instead.
 
 **SETTINGS > Online services** lists each service with its hosts, what was sent since MCS started,
 and its setting: **On**, **Ask first** or **Off**, by who runs it. A service can have a mirror (your

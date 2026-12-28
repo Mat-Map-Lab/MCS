@@ -12,6 +12,9 @@ the simulator first, and keep a way to take control that doesn't depend on MCS.
 
 <Downloads />
 
+New to MCS? [Getting started](/guide/getting-started) takes you from here to a connected vehicle. For the `.deb` and
+`.rpm` files, see [On Linux](/guide/getting-started#on-linux).
+
 ## Checking your download
 
 Every file is served by GitHub Releases; this site hosts none.
@@ -57,3 +60,36 @@ file as above first, then choose **More info** → **Run anyway**.
 ::: info macOS
 There are no new macOS versions for now: building them is paused.
 :::
+
+## Update or remove MCS
+
+MCS doesn't tell you about new versions. Compare the version in **⚙ › About MCS…** with the one on this page.
+
+### Update
+
+Do it on the ground, with time to check the setup before you fly.
+
+1. [Back up your setup](/guide/settings#make-a-full-backup). An older MCS may not read what a newer one saved, so the
+   backup is your way back.
+2. Disconnect from the vehicle and close MCS.
+3. Install the new version:
+   - **Installer:** run the new one. It replaces the old version and keeps your settings, missions, logs and maps.
+   - **Portable:** unzip the new version into a new folder. Your settings aren't in the program's folder, so they carry
+     over. If you edited `mcs-policy.json`, copy it to the new folder.
+   - **Linux:** install the new package [the same way](/guide/getting-started#on-linux) as the first.
+
+The first start after version 0.10 or older brings your screens and settings over, on Windows only.
+
+### Remove
+
+On Windows, uninstall **MCS** in **Settings › Apps**. **Delete the application data** also removes your settings,
+screen layouts and RTK settings. It leaves these:
+
+- the map and terrain folder, because Mission Planner may use it too
+- your telemetry logs
+- the mission you were editing, logic functions, plugins and downloaded simulators, in `%LOCALAPPDATA%\MCS`
+
+For the portable version, delete its folder. Your settings stay in `%LOCALAPPDATA%\MCS`: on a borrowed PC, delete that
+folder too.
+
+On Linux, use `sudo apt remove mcs` or `sudo dnf remove mcs`. Your settings stay in `~/.local/share/MCS`.

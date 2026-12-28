@@ -1,5 +1,5 @@
 ---
-description: Language, units, theme, spoken alerts, logs, ADS-B traffic, profiles and the joystick.
+description: Language, units, theme, spoken alerts, logs, ADS-B traffic, profiles, and where MCS keeps your files.
 ---
 
 # Settings and profiles
@@ -25,8 +25,13 @@ Type in **Find a page…** to search. Changes are saved as you make them.
 
 ### Language
 
-English by default. Pick another language, or **Same as Windows**. Texts without a translation, the log and
-MCS's own messages stay in English.
+MCS starts in English. It also comes in German, Spanish, Hebrew, Japanese, Brazilian Portuguese, Ukrainian and
+Simplified Chinese. Pick one, or **Same as Windows** (**Same as the system** on Linux). It changes at once.
+
+- Texts without a translation, the log and MCS's own messages stay in English. So does what the vehicle sends:
+  parameter names, flight modes and its messages.
+- [Spoken alerts](#spoken-alerts) use the language too, if the voice speaks it. Otherwise they are in English.
+- The language isn't part of a profile, so a profile from someone else doesn't change yours.
 
 ### Units
 
@@ -83,11 +88,12 @@ never matched, it [stays inactive](https://ardupilot.org/copter/docs/gcs-failsaf
 ### Sleep and screen lock
 
 While this is on (the default), MCS keeps the PC awake and the screen on as long as a vehicle is connected.
-Leave it on when you fly.
+Leave it on when you fly. [On Linux](/guide/getting-started#on-linux) it does nothing.
 
 ### Spoken alerts
 
-Tick **Read out vehicle alerts** to hear about the vehicle without looking at the screen. It is off by default.
+Tick **Read out vehicle alerts** to hear about the vehicle without looking at the screen. It is off by default, and
+MCS doesn't speak [on Linux](/guide/getting-started#on-linux).
 
 ![The spoken alerts settings, with a check box for each kind of alert](./images/settings/spoken-alerts.webp)
 
@@ -95,7 +101,8 @@ Tick **Read out vehicle alerts** to hear about the vehicle without looking at th
   messages that are critical or worse.
 - Off until you tick them: waypoints, and altitude and distance callouts.
 - The low battery alert starts at 20%. You can set a voltage too.
-- Choose the **Voice** and its speed, then press **Test voice**.
+- Choose the **Voice** and its speed, then press **Test voice**. For alerts in another
+  [language](#language), Windows needs a voice that speaks it.
 
 [Logic functions](/guide/logic) that speak do so even when spoken alerts are off.
 
@@ -171,66 +178,41 @@ Loading logic functions **replaces** the ones you have, and they can command the
 own setup first, and read the new functions before you fly.
 :::
 
-## Joystick
+## Where MCS keeps your files
 
-Fly with a gamepad or joystick on this PC. Add the **Joystick** panel to a screen from a tab bar's
-**▾** menu, in the **Settings** column.
+| What                                                                                                     | Where                                                  |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Settings, screens, presets, the open mission, logic functions, simulators, plugins, parameter descriptions, the system log | `%LOCALAPPDATA%\MCS`. On Linux, `~/.local/share/MCS`   |
+| Telemetry logs                                                                                           | `Documents\MCS\logs`, or the folder set in **General** |
+| Maps and terrain                                                                                         | The folder shown in **General**                        |
 
-![The Joystick panel with no device plugged in: four axes with their channels, and a button that turns the joystick off](./images/settings/joystick.webp)
+To open the first folder on Windows, paste `%LOCALAPPDATA%\MCS` into File Explorer's address bar.
 
-::: warning
-Joystick control depends on the telemetry link and this PC. Keep an RC transmitter bound and ready as a
-backup, as [ArduPilot advises](https://ardupilot.org/copter/docs/common-joystick.html). Test every axis
-in the [simulator](/guide/simulator), then on the bench with propellers off.
+**The portable version uses the same places**, not its own folder. On a USB stick, it doesn't bring your setup
+along, and it leaves files on each PC you use it on.
+
+### Move to another PC
+
+Export a [profile](#save-or-share-your-setup) and load it there. A profile doesn't hold:
+
+- video streams and GCS Relay endpoints
+- **RTK / GPS Inject** settings, such as the caster and its login. Only saved base positions can go in
+- plugins, and your choices in **Online services**
+- the language and the frame rate limit
+- presets of your whole setup: export each one you want
+- your mission: save it as a [file](/guide/missions)
+
+### Make a full backup
+
+1. Close MCS.
+2. Copy the whole `MCS` folder from the first row of the table.
+3. Copy your telemetry logs too, if you want them.
+
+::: warning The folder can hold passwords
+It holds the password of your RTK caster and those of your cameras, if you typed any. Keep the copy private. On
+a borrowed PC, close MCS and delete the folder when you are done. Your telemetry logs are in the other folder.
 :::
 
-It works with ArduPilot planes, copters, rovers, boats and subs, but not with PX4. Any Xbox-style gamepad
-works, and so does any joystick, throttle or pedals that Windows lists as a game controller. Each kind of
-vehicle has its own setup.
+## Joystick
 
-### Keep several profiles
-
-A profile is a setup with a name: its axes, buttons and send rate. Make one for each controller, or a
-gentle one for a new pilot.
-
-1. Press **+ New profile**. It starts as a copy of the one you see.
-2. Type its name in the field beside the list, and press **Enter**.
-3. Change its axes and buttons.
-
-Pick a profile from the **Profile** list before you turn the joystick on. MCS keeps your choice for each
-kind of vehicle.
-
-### Change the send rate
-
-**Send rate** is how many times a second MCS sends the sticks, from 5 to 50 Hz. The default, 25 Hz, suits
-most links. Lower it if a slow telemetry radio lags. If the rate is too slow for the vehicle's own timeouts,
-the panel warns you, or doesn't let you turn the joystick on.
-
-### Set up the axes
-
-1. Connect to the vehicle and plug in the device.
-2. On an axis, press **Detect** and move the stick you want. **Esc** cancels.
-3. Pick the channel it **Drives**.
-4. Move the stick and watch **Preview**. If it goes the wrong way, tick **Reverse**.
-5. Tick **Lever** for a throttle that stays where you put it.
-
-**Expo** softens the middle of the travel. **Deadzone %** ignores small movements around the center.
-
-### Set up the buttons
-
-Press **+ Add button** to give a device button a job: a flight mode, a button of the Actions tab, or
-**Joystick off**. Keep one button for **Joystick off**.
-
-### Turn it on and off
-
-1. Center the sticks and put the throttle at idle.
-2. Press **Turn joystick on** and confirm. If it can't turn on, the panel says why.
-3. To stop, press the same button, or your **Joystick off** button. Turning off never asks.
-
-The joystick is always off when MCS starts. It keeps working while another window is in front. You can't
-change its setup while it is on.
-
-If the device is unplugged or the link closes, the joystick turns off, and MCS hands the channels back to
-the RC transmitter when it still can. Otherwise ArduPilot does so after `RC_OVERRIDE_TIME`,
-[3 seconds by default](https://ardupilot.org/copter/docs/common-joystick.html). At -1 it never does. A sub
-instead does what [`FS_PILOT_INPUT`](https://ardupilot.org/sub/docs/parameters.html#fs-pilot-input) says.
+Flying with a gamepad or joystick has its own page: [Joystick](/guide/joystick).
