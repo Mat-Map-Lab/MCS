@@ -13,6 +13,7 @@ use mcs_planner::analysis::Analysis;
 use mcs_planner::plan::Plan;
 use mcs_platform::settings::Key;
 use mcs_ui::job::Job;
+use mcs_ui::tr;
 
 use super::Env;
 
@@ -91,38 +92,54 @@ impl Mcp {
     fn page(&mut self, ui: &mut Ui) {
         note(
             ui,
-            "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and \
-             surveys. It can't send anything to a vehicle: look the mission over, then write it yourself.",
+            tr!(
+                "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and \
+             surveys. It can't send anything to a vehicle: look the mission over, then write it yourself."
+            ),
         );
         ui.add_space(12.0);
-        section(ui, "The mission open here", |ui| {
+        section(ui, tr!("The mission open here"), |ui| {
             let mut on = LIVE.get();
-            let about = "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". \
-                 Off: they can only work on mission files.";
-            if check(ui, &mut on, "Let AI assistants read and change the open mission", about) {
+            let about = tr!(
+                "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". \
+                 Off: they can only work on mission files."
+            );
+            if check(ui, &mut on, tr!("Let AI assistants read and change the open mission"), about) {
                 LIVE.set(&on);
                 ui.ctx().request_repaint();
             }
             match (&self.failed, &self.server) {
-                (Some(e), _) if on => status(ui, Level::Warn, &format!("Could not open it: {e}")),
-                (_, Some(_)) if on => status(ui, Level::Ok, "Open to assistants on this PC"),
-                _ => status(ui, Level::Off, if on { "Opening…" } else { "Off" }),
+                (Some(e), _) if on => status(ui, Level::Warn, &tr!("Could not open it: {error}", error = e)),
+                (_, Some(_)) if on => status(ui, Level::Ok, tr!("Open to assistants on this PC")),
+                _ => status(
+                    ui,
+                    Level::Off,
+                    if on {
+                        tr!("Opening…")
+                    } else {
+                        tr!("AI assistants can't reach the open mission" => "Off")
+                    },
+                ),
             }
             if let Some((when, what)) = &self.last {
-                let ago = when.elapsed().as_secs() / 60;
-                let ago = if ago == 0 { "just now".into() } else { format!("{ago} min ago") };
-                note(ui, &format!("Last change: {}, {ago}", what.trim_start_matches("MCP: ")));
+                let (minutes, what) = (when.elapsed().as_secs() / 60, what.trim_start_matches("MCP: "));
+                let text = if minutes == 0 {
+                    tr!("Last change: {what}, just now", what)
+                } else {
+                    tr!("Last change: {what}, {minutes} min ago", what, minutes)
+                };
+                note(ui, &text);
             }
         });
-        section(ui, "Set up an assistant", |ui| {
-            note(ui, "Add MCS to the assistant's MCP servers. Most take this in their settings file:");
+        section(ui, tr!("Set up an assistant"), |ui| {
+            note(ui, tr!("Add MCS to the assistant's MCP servers. Most take this in their settings file:"));
             let program = self.program.get_or_insert_with(program);
             let door = std::env::var("MCS_MCP_FILE").ok();
             let config = config(program, door.as_deref());
             ui.add_space(4.0);
             ui.label(egui::RichText::new(&config).monospace());
             ui.add_space(4.0);
-            if ui.button("Copy").clicked() {
+            if ui.button(tr!("Copy")).clicked() {
                 ui.ctx().copy_text(config);
             }
         });
