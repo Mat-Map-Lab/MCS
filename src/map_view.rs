@@ -16,6 +16,7 @@ use crate::globe::{self, CAP};
 use crate::gpu::{TileInstance, Tiles, ViewGpu};
 use crate::log_map::LogLayers;
 use crate::map_edit::{Above, MissionLayer, Space, View};
+use crate::map_ui::coverage::{self, Coverage};
 use crate::map_ui::loops::Feed;
 use crate::map_ui::overlays::{self, Choice, Loop, Overlay, What};
 use crate::map_ui::relief::{self, Relief};
@@ -52,6 +53,8 @@ pub struct MapView {
     relief: Option<Relief>,
     /// Its tiles among `instances`.
     relief_tiles: std::ops::Range<usize>,
+    /// While its Offline coverage layer shows (2D).
+    coverage: Option<Coverage>,
     gpu: ViewGpu,
     stars: ViewStars,
     pub mission: MissionLayer,
@@ -405,6 +408,7 @@ impl MapView {
             map_type,
             look: Pictures::default(),
             relief: None,
+            coverage: None,
             relief_tiles: 0..0,
             gpu: ViewGpu::new(&w.gpu),
             stars: ViewStars::default(),
@@ -568,6 +572,9 @@ impl MapView {
             notes::ui(ui, &w.source, &mut w.facts, &mut w.loops, map, over);
         });
         let mut corner = rect.right_bottom() - egui::vec2(8.0, 8.0);
+        if let Some(c) = self.coverage.as_ref().filter(|_| self.three_d.is_none()) {
+            corner.y = c.legend(ui, corner).top() - 4.0;
+        }
         if let Some(r) = &self.relief {
             corner.y = r.legend(ui, corner).top() - 4.0;
         }
@@ -1179,6 +1186,12 @@ impl MapView {
         };
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, tiles, std::iter::empty()));
         map_ui::globe::edge(&painter, rect, &self.camera, ppp);
+        if live && coverage::LAYER.shown(&hidden) && crate::platform::DESKTOP {
+            let base = self.look.map_type.as_ref().map_or(&[][..], |m| &m.layers);
+            self.coverage.get_or_insert_default().paint(ui, &painter, &view, base);
+        } else {
+            self.coverage = None;
+        }
         if plugins {
             w.plugins.under(&painter, flat, |at| view.screen(at));
         }
@@ -1254,6 +1267,8 @@ impl MapView {
         self.over.measure.paint(&painter, place);
         if let Some(a) = &aircraft {
             adsb::tip(&painter, rect, a);
+        } else if let Some(tip) = self.coverage.as_ref().zip(pointer).and_then(|(c, p)| c.tip(&view, p)) {
+            response.clone().on_hover_text_at_pointer(tip);
         }
         if moving {
             crate::motion::draw_on(ui.ctx());
