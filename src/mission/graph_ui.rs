@@ -744,20 +744,32 @@ impl GraphPanel {
         let mut bottom = all.bottom();
         let small = FontId::proportional(t.font_size * 0.85);
         let inside = all.x_range().shrink(6.0);
-        if let Some(s) = &shown {
-            let height = small.size * 1.35;
+        // In a low panel the graph needs the room more than the texts under it, except for a warning.
+        const LOWEST: f32 = 60.0;
+        let mut lowest = LOWEST;
+        let assumed = terrain_assumption(kind, has_terrain_waypoint(plan.rows()), a.terrain_off.as_ref()).map(|(text, warn)| {
+            let color = if warn {
+                lowest = LOWEST / 2.0;
+                t.warn
+            } else {
+                t.text_muted
+            };
+            ui.painter().layout(text.into(), small.clone(), color, inside.span().max(1.0))
+        });
+        let assumed = assumed.filter(|g| g.size().y + 2.0 <= all.height() - lowest);
+        let height = small.size * 1.35;
+        let left = all.height() - LOWEST - assumed.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+        if let Some(s) = shown.as_ref().filter(|_| height + 6.0 <= left) {
             let r = Rect::from_x_y_ranges(inside, bottom - 4.0 - height..=bottom - 4.0);
             bottom = r.top() - 2.0;
             let note = RichText::new(&s.graph.note).font(small.clone()).color(t.text_muted);
             ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| ui.add(Label::new(note).truncate()));
         }
-        if let Some((text, warn)) = terrain_assumption(kind, has_terrain_waypoint(plan.rows()), a.terrain_off.as_ref()) {
-            let color = if warn { t.warn } else { t.text_muted };
-            let galley = ui.painter().layout(text.into(), small, color, inside.span().max(1.0));
+        if let Some(galley) = assumed {
             bottom -= galley.size().y + 2.0;
-            ui.painter().galley(pos2(inside.min, bottom + 2.0), galley, color);
+            ui.painter().galley(pos2(inside.min, bottom + 2.0), galley, t.text_muted);
         }
-        let plot = Rect::from_min_max(all.min, pos2(all.right(), bottom.max(all.top() + 60.0)));
+        let plot = Rect::from_min_max(all.min, pos2(all.right(), bottom.max(all.top() + lowest)));
 
         let empty = if home_set(plan.home()).is_none() {
             Some(tr!("Set home to draw the mission along its route."))

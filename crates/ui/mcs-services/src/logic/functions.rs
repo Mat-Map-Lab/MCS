@@ -437,7 +437,10 @@ fn vehicle(ui: &mut Ui, r: &mut LogicRule, around: &Around<'_>, watching: Option
         let (before, after) = around_field(&text);
         ui.label(before).on_hover_text(hint);
         select(ui, "kind", &mut r.vehicle_kind, &model::kinds());
-        ui.label(after);
+        // An empty label puts what follows back at the start of the row.
+        if !after.is_empty() {
+            ui.label(after);
+        }
         ui.add_space(8.0);
         if let Some((note, idle)) = model::watching_note(r, watching, around.vehicles.len()) {
             let color = if idle { t.warn } else { t.text_muted };

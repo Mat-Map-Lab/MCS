@@ -316,7 +316,8 @@ fn row(ui: &mut Ui, cx: &Cx<'_>, slots: &[Slot], i: usize, c: &Slot, t: &Theme) 
     });
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        ui.label(describe_compass(c.dev_id));
+        // A grid gives a column its heading's width: the name would wrap in it.
+        ui.add(egui::Label::new(describe_compass(c.dev_id)).extend());
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr!("id {id}", id = c.dev_id)).size(11.0).color(t.text_muted));
             if c.detected == Some(false) {

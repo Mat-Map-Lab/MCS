@@ -306,14 +306,15 @@ impl Num {
 
 // ---------------------------------------------------------------- the editor
 
-/// A drop-down as wide as its widest choice. The one chosen now.
-fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], hint: &str) -> Option<T> {
+/// A drop-down as wide as its widest choice, up to the panel's edge (`right`). The one chosen now.
+fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], right: f32, hint: &str) -> Option<T> {
     let font = FontId::proportional(FONT);
     let wide = |s: &String| ui.painter().layout_no_wrap(s.clone(), font.clone(), Color32::WHITE).size().x;
     let width = all.iter().map(|(_, s)| wide(s)).fold(0.0, f32::max) + 34.0;
+    let width = width.min((right - ui.cursor().left()).max(80.0));
     let text = all.iter().find(|(v, _)| *v == now).map_or("", |(_, s)| s.as_str());
     let mut chosen = None;
-    let r = ComboBox::from_id_salt(id).width(width).selected_text(text).show_ui(ui, |ui| {
+    let r = ComboBox::from_id_salt(id).width(width).truncate().selected_text(text).show_ui(ui, |ui| {
         for (v, name) in all {
             if ui.selectable_label(*v == now, name).clicked() && *v != now {
                 chosen = Some(*v);
@@ -418,9 +419,9 @@ fn editor(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f32) {
             }
             ui.end_row();
             loiter_rows(ui, plan, v);
-            pattern_rows(ui, plan, v, facts);
-            start_rows(ui, plan, v, facts);
-            height_rows(ui, plan, v);
+            pattern_rows(ui, plan, v, facts, right);
+            start_rows(ui, plan, v, facts, right);
+            height_rows(ui, plan, v, right);
         });
     });
 }
@@ -609,7 +610,7 @@ fn loiter_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
     }
 }
 
-fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
+fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f32) {
     use SurveyPattern as P;
 
     let units = units::of(ui.ctx());
@@ -663,7 +664,7 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
     if p == P::Sector {
         ui.weak(tr!("survey sector search" => "Passes"));
         let hint = tr!("Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)");
-        if let Some(n) = choice(ui, "passes", s.sectors, &SECTOR_PASSES.map(|n| (n, n.to_string())), hint) {
+        if let Some(n) = choice(ui, "passes", s.sectors, &SECTOR_PASSES.map(|n| (n, n.to_string())), right, hint) {
             set(plan, v.id, |s| s.sectors = n);
         }
         ui.end_row();
@@ -746,7 +747,7 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
 }
 
 /// Where it starts, and which way round it goes.
-fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
+fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f32) {
     use SurveyStart::{Auto, Corner};
     let s = &v.settings;
     let (lines, rings) = (is_grid(s.pattern), is_rings(s.pattern));
@@ -774,7 +775,7 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
             start => start,
         };
         let hint = tr!("Which end of the line is flown first, and on which side of it (as seen from its first point)");
-        if let Some(start) = choice(ui, "line start", now, &all, hint) {
+        if let Some(start) = choice(ui, "line start", now, &all, right, hint) {
             set(plan, v.id, |s| s.start = start);
         }
         ui.end_row();
@@ -791,7 +792,7 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 (Corner(i as u8), text)
             };
             let all: Vec<_> = std::iter::once(nearest()).chain(facts.corners.iter().enumerate().map(corner)).collect();
-            if let Some(start) = choice(ui, "start", s.start, &all, tr!("Where the first line starts")) {
+            if let Some(start) = choice(ui, "start", s.start, &all, right, tr!("Where the first line starts")) {
                 set(plan, v.id, |s| s.start = start);
             }
             ui.end_row();
@@ -810,7 +811,7 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
                 (RingOrder::Outward, tr!("Inside to outside").into()),
             ];
             let hint = tr!("Fly the rings from the boundary in, or from the middle out");
-            if let Some(order) = choice(ui, "rings", s.rings, &all, hint) {
+            if let Some(order) = choice(ui, "rings", s.rings, &all, right, hint) {
                 set(plan, v.id, |s| s.rings = order);
             }
         }
@@ -821,14 +822,14 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
             _ => tr!("Direction around the center, as seen on the map (clockwise = right turns, the standard)"),
         };
         let all = [(RingTurn::Cw, tr!("Clockwise").into()), (RingTurn::Ccw, tr!("Counterclockwise").into())];
-        if let Some(turn) = choice(ui, "turn", s.turn, &all, hint) {
+        if let Some(turn) = choice(ui, "turn", s.turn, &all, right, hint) {
             set(plan, v.id, |s| s.turn = turn);
         }
     });
     ui.end_row();
 }
 
-fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
+fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, right: f32) {
     let units = units::of(ui.ctx());
     let s = &v.settings;
     ui.weak(tr!("Altitude ({altUnit})", altUnit = units.label(Quantity::Alt)));
@@ -836,7 +837,7 @@ fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
         let hint = tr!("Altitude of every survey waypoint, in the frame next to it");
         Num::altitude().ui(ui, plan, v.id, ("alt", s.alt), hint, |s, m| s.settings.alt = m);
         let all = FRAMES.map(|(f, name)| (f, name.tr().to_string()));
-        if let Some(frame) = choice(ui, "frame", s.frame, &all, tr!("Altitude frame of the survey's waypoints")) {
+        if let Some(frame) = choice(ui, "frame", s.frame, &all, right, tr!("Altitude frame of the survey's waypoints")) {
             set(plan, v.id, |s| s.frame = frame);
         }
     });

@@ -205,6 +205,9 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let here: Vec<Panel> = group.and_then(|g| self.groups.get(&g)).into_iter().flatten().map(|p| p.1).collect();
         // A panel's window can be smaller than the menu.
         let most = ui.ctx().content_rect().size() - vec2(40.0, 60.0);
+        // egui makes a menu no wider than 600 on its own.
+        let columns = Group::columns().len() as f32;
+        ui.set_max_width((columns * (COLUMN + COLUMN_GAP) - COLUMN_GAP).min(most.x));
         egui::ScrollArea::both()
             .max_width(most.x)
             .max_height(most.y)
@@ -221,16 +224,16 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
 
     fn panel_columns(&mut self, ui: &mut Ui, group: Option<TileId>, here: &[Panel]) {
         let t = self.theme;
-        ui.spacing_mut().item_spacing.x = 14.0;
+        ui.spacing_mut().item_spacing.x = COLUMN_GAP;
         ui.horizontal_top(|ui| {
             for column in Group::columns() {
                 ui.vertical(|ui| {
-                    ui.set_width(150.0);
+                    ui.set_width(COLUMN);
                     ui.spacing_mut().item_spacing.y = 1.0;
                     for g in column {
                         let title = RichText::new(g.title().to_uppercase()).font(theme::bold(11.0));
                         ui.label(title.color(g.color(&t)));
-                        let line = ui.allocate_exact_size(vec2(150.0, 3.0), egui::Sense::hover()).0;
+                        let line = ui.allocate_exact_size(vec2(COLUMN, 3.0), egui::Sense::hover()).0;
                         ui.painter().hline(line.x_range(), line.top() + 1.0, Stroke::new(1.0, t.border));
                         for p in g.panels() {
                             self.panel_row(ui, p, group, here.contains(&p));
@@ -258,7 +261,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             _ if here => tr!("{title} is in this group: show it", title),
             _ => tr!("Move {title} here (only one per screen)", title),
         };
-        let r = ui.add(Button::new(title).min_size(vec2(150.0, 0.0)).right_text("")).on_hover_text(hint);
+        let r = ui.add(Button::new(title).min_size(vec2(COLUMN, 0.0)).right_text("")).on_hover_text(hint);
         if !badge.is_empty() {
             let (fill, text) = if here { (t.accent, Color32::BLACK) } else { (t.bg_raised, t.text_muted) };
             let g = ui.painter().layout_no_wrap(badge, egui::FontId::proportional(10.0), text);
@@ -374,6 +377,11 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
 
 /// egui_tiles' own, in points per second.
 const SCROLL_SPEED: f32 = 500.0;
+/// Frames a tab is brought into view for ([`Scrolled::reveal`]).
+const REVEAL: u8 = 4;
+/// The add-panel menu's columns, and the room between them.
+const COLUMN: f32 = 150.0;
+const COLUMN_GAP: f32 = 14.0;
 pub const TAB_BAR: f32 = 34.0;
 
 /// How far a tab bar was scrolled when last drawn.
@@ -384,6 +392,11 @@ struct Scrolled {
     /// How far the tabs have moved, whether or not the left arrow takes room.
     moved: f32,
     left_arrow: bool,
+    /// The tab in front.
+    front: Option<TileId>,
+    /// It came to the front, perhaps from elsewhere (the HUD opens panels): for how many more frames
+    /// it is brought into view. More than one: an arrow that comes takes room.
+    reveal: u8,
 }
 
 impl Scrolled {
@@ -403,6 +416,26 @@ impl Scrolled {
             moved,
             left_arrow: has_left(*scroll),
             ..self
+        }
+    }
+}
+
+impl<F> Behavior<'_, F> {
+    /// Bring the tab just come to the front into view.
+    fn reveal(&self, id: TileId, tab: &egui::Response) {
+        let Some(bar) = self.bar else { return };
+        let ctx = &tab.ctx;
+        let left = ctx.data_mut(|d| {
+            let s = d.get_temp_mut_or_default::<Scrolled>(bar);
+            if s.front != Some(id) || s.reveal == 0 {
+                return false;
+            }
+            s.reveal -= 1;
+            true
+        });
+        if left {
+            tab.scroll_to_me_animation(None, egui::style::ScrollAnimation::none());
+            ctx.request_repaint();
         }
     }
 }
@@ -434,6 +467,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
     }
 
     fn on_tab_button(&mut self, tiles: &mut Tiles<Pane>, id: TileId, r: egui::Response) -> egui::Response {
+        self.reveal(id, &r);
         if self.locked {
             return r;
         }
@@ -450,14 +484,17 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
         r
     }
 
-    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, _tabs: &Tabs, scroll: &mut f32) {
+    fn top_bar_right_ui(&mut self, _tiles: &Tiles<Pane>, ui: &mut Ui, id: TileId, tabs: &Tabs, scroll: &mut f32) {
         // The tabs scroll in this `ui`. egui_tiles moves them along as an arrow comes or goes; egui would
         // take that for a pull past the end, spring back, and leave the last tab under the arrow.
         ui.spacing_mut().scroll.kinetic.rubber_band = false;
         self.window_buttons(ui, id);
         let bar = ui.make_persistent_id((id, "scrolled"));
         self.bar = Some(bar);
-        let before = ui.data(|d| d.get_temp::<Scrolled>(bar)).unwrap_or_default();
+        let mut before = ui.data(|d| d.get_temp::<Scrolled>(bar)).unwrap_or_default();
+        if before.front != tabs.active {
+            (before.front, before.reveal) = (tabs.active, REVEAL);
+        }
         let step = ui.input(|i| i.stable_dt).min(0.1) * SCROLL_SPEED;
         let arrow = TAB_BAR + ui.spacing().item_spacing.x;
         let now = before.arrive(scroll, ui.available_width(), arrow, step);

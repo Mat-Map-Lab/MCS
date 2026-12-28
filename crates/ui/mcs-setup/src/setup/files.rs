@@ -1315,10 +1315,6 @@ impl Files {
             ),
         };
         ui.scope(|ui| {
-            let w = &mut ui.visuals_mut().widgets;
-            for v in [&mut w.inactive, &mut w.hovered] {
-                v.fg_stroke.color = DANGER_ITEM;
-            }
             let delete = Confirm {
                 id: Id::unique("ftp menu delete").with(self.delete_key(s)),
                 label: &label,
@@ -1329,7 +1325,7 @@ impl Files {
                 size: vec2(ui.available_width(), ui.spacing().interact_size.y),
             };
             let hint = tr!("Delete from the vehicle (folders only when empty)");
-            if ui.add_enabled_ui(!s.busy, |ui| delete.ui(ui, hint)).inner {
+            if ui.add_enabled_ui(!s.busy, |ui| delete.menu_item(ui, DANGER_ITEM, hint)).inner {
                 act = Some(Act::Delete(s.sel.clone()));
             }
         });

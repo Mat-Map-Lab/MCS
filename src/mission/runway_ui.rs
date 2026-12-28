@@ -6,7 +6,7 @@ use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use eframe::egui::{self, Align, ComboBox, Grid, Layout, RichText, Ui, vec2};
+use eframe::egui::{self, Align, Color32, ComboBox, FontId, Grid, Layout, RichText, Ui, vec2};
 use mcs_mission::missionfile::{Runway, RunwayAim};
 
 use super::elements_ui::shared;
@@ -45,7 +45,7 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32, right: f32) {
     let place = |ui: &mut Ui| {
         editor(ui, plan, &shown);
         ui.add_space(16.0);
-        approaches(ui, plan, &shown);
+        approaches(ui, plan, &shown, right);
     };
     if right - ui.cursor().left() >= 680.0 {
         ui.with_layout(Layout::left_to_right(Align::Min), place);
@@ -138,11 +138,22 @@ fn editor(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
 }
 
 /// The two landing directions, each with its own approach.
-fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
+fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway, right: f32) {
+    const GAP: f32 = 12.0;
+    const FRAME: f32 = 52.0;
     let units = units::of(ui.ctx());
+    let angle = tr!("runway: its approach angle" => "Approach angle (°)");
+    let aim = tr!("runway: where on it the approach angle leads to" => "Aim point");
+    let elevation = tr!("runway: its aim point's elevation, with the unit" => "Elevation ({altUnit})", altUnit = units.label(Quantity::Alt));
+    let held_on = tr!("runway: the waypoints held on its approach" => "On approach");
+    // Both directions in view: narrower in a narrow panel.
+    let wide = |s: &str| ui.painter().layout_no_wrap(s.into(), FontId::proportional(FONT), Color32::WHITE).size().x;
+    let labels = [angle, aim, &elevation, held_on].map(wide).into_iter().fold(0.0, f32::max);
+    let each = ((right - ui.cursor().left() - labels - 2.0 * GAP) / 2.0).clamp(FRAME + 4.0 + 44.0, FRAME + 4.0 + 80.0);
+    let number = each - FRAME - 4.0;
     let ends: [End; 2] = [0, 1];
     let of = ends.map(|end| runway::approach(r, end));
-    Grid::new(("approaches", r.id)).num_columns(3).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
+    Grid::new(("approaches", r.id)).num_columns(3).spacing(vec2(GAP, 6.0)).show(ui, |ui| {
         let head = |ui: &mut Ui, s: String| ui.label(RichText::new(s).font(theme::semibold(FONT)));
         head(ui, tr!("runway: a landing direction, as 09 or 27" => "Direction").into()).on_hover_text(tr!("The runway's two landing directions, each with its own approach"));
         for name in runway::direction_names(r) {
@@ -151,7 +162,7 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         ui.end_row();
         label(
             ui,
-            tr!("runway: its approach angle" => "Approach angle (°)"),
+            angle,
             tr!("The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
@@ -166,13 +177,13 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         ui.end_row();
         label(
             ui,
-            tr!("runway: where on it the approach angle leads to" => "Aim point"),
+            aim,
             tr!("Where on the runway the approach angle leads to, counted from the end landed over"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
             let now = a.aim.unwrap_or(RunwayAim::Start);
             let text = AIMS.iter().find(|a| a.0 == now).map_or("", |a| a.1.tr());
-            ComboBox::from_id_salt((r.id, end, "aim")).width(110.0).selected_text(text).show_ui(ui, |ui| {
+            ComboBox::from_id_salt((r.id, end, "aim")).width(each.min(110.0)).truncate().selected_text(text).show_ui(ui, |ui| {
                 for (aim, name) in AIMS {
                     if ui.selectable_label(aim == now, name.tr()).clicked() && aim != now {
                         plan.set_runway_aim(r.id, end, aim);
@@ -183,14 +194,14 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
         ui.end_row();
         label(
             ui,
-            tr!("runway: its aim point's elevation, with the unit" => "Elevation ({altUnit})", altUnit = units.label(Quantity::Alt)),
+            &elevation,
             tr!("How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"),
         );
         for (end, a) in ends.into_iter().zip(&of) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let mut height = a.height.or(Some(0.0));
-                let f = Input::new(Quantity::Alt).width(80.0).wheel(1.0, true);
+                let f = Input::new(Quantity::Alt).width(number).wheel(1.0, true);
                 let f = f.ui_or_empty(ui, (r.id, end, "height"), &mut height);
                 if f.changed() {
                     let live = step(ui, plan, f.id);
@@ -198,7 +209,7 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
                 }
                 let now = height_frame(a);
                 let short = FRAMES.iter().find(|f| f.0 == now).map_or("", |f| f.1.tr());
-                let r2 = ComboBox::from_id_salt((r.id, end, "frame")).width(52.0).selected_text(short).show_ui(ui, |ui| {
+                let r2 = ComboBox::from_id_salt((r.id, end, "frame")).width(FRAME).selected_text(short).show_ui(ui, |ui| {
                     for (frame, short, name) in FRAMES {
                         if ui.selectable_label(frame == now, short.tr()).on_hover_text(name.tr()).clicked() && frame != now {
                             plan.set_runway_height_frame(r.id, end, frame);
@@ -211,7 +222,7 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, r: &Runway) {
             });
         }
         ui.end_row();
-        label(ui, tr!("runway: the waypoints held on its approach" => "On approach"), tr!("Mission waypoints held on its approach (the Command list's Runway column)"));
+        label(ui, held_on, tr!("Mission waypoints held on its approach (the Command list's Runway column)"));
         let held = plan.held_on(r);
         for end in ends {
             let numbers: Vec<String> = held.iter().filter(|p| p.end == end).map(|p| p.n.to_string()).collect();
