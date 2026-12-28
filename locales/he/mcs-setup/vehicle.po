@@ -1,0 +1,1987 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "\"{name}\" ריקה: לחץ לחיצה ימנית על פרמטר בכל רשימת פרמטרים ובחר \"הוספה אל {name}\"."
+
+msgid "(edit below)"
+msgstr "(עריכה למטה)"
+
+msgid "+ Another battery monitor…"
+msgstr "+ מנטר סוללה נוסף…"
+
+msgid "+ New group"
+msgstr "+ קבוצה חדשה"
+
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "מספר שלם, 1 … {MAX_STEP}"
+
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "תאוצה"
+
+msgid "Accel filter"
+msgstr "מסנן תאוצה"
+
+msgid "Accel max"
+msgstr "תאוצה מרבית"
+
+msgid "Acceleration limit"
+msgstr "מגבלת תאוצה"
+
+msgid "Accelerometer"
+msgstr "מד תאוצה"
+
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "מושג"
+
+msgid "Acro pitch rate"
+msgstr "קצב עלרוד Acro"
+
+msgid "Acro r/p time const"
+msgstr "קבוע זמן גלגול/עלרוד ב-Acro"
+
+msgid "Acro roll rate"
+msgstr "קצב גלגול ב-Acro"
+
+msgid "Acro roll/pitch expo"
+msgstr "Expo גלגול/עלרוד ב-Acro"
+
+msgid "Acro roll/pitch rate"
+msgstr "קצב גלגול/עלרוד Acro"
+
+msgid "Acro trainer"
+msgstr "מאמן Acro"
+
+msgid "Acro turn rate"
+msgstr "קצב פנייה Acro"
+
+msgid "Acro yaw expo"
+msgstr "Expo סבסוב ב-Acro"
+
+msgid "Acro yaw rate"
+msgstr "קצב סבסוב Acro"
+
+msgid "Acro yaw time const"
+msgstr "קבוע זמן סבסוב Acro"
+
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "פעולה"
+
+msgid "Action on breach"
+msgstr "פעולה בחריגה"
+
+msgid "Add an empty group and name it"
+msgstr "הוסף קבוצה ריקה ותן לה שם"
+
+msgid "Add to favorites"
+msgstr "הוספה למועדפים"
+
+msgid "Add to {group}"
+msgstr "הוספה אל {group}"
+
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "לאחר"
+
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "לאחר טיסה: ה-mAh שהמטען החזיר לסוללה זו, מול ה-mAh שהכלי ספר"
+
+msgid "Airspeed and throttle"
+msgstr "מהירות אוויר ומצערת"
+
+msgid "Airspeed max"
+msgstr "מהירות אוויר מרבית"
+
+msgid "Airspeed min"
+msgstr "מהירות אוויר מינימלית"
+
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "הצג גם את D_FF, PDMX, אינדקסי מסנן ה-notch ו-ILMI ברשתות ה-PID"
+
+msgid "Amps per volt"
+msgstr "אמפר לוולט"
+
+msgid "Angle P"
+msgstr "P זווית"
+
+msgid "Angle boost"
+msgstr "הגברת זווית"
+
+msgid "Angle error to rate gain"
+msgstr "הגבר משגיאת זווית לקצב"
+
+msgid "Angle limit time const"
+msgstr "קבוע זמן מגבלת זווית"
+
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "הגברי זווית לקצב, מגבלות התאוצה והקצב ש-AUTOTUNE מגדיר, ואיך קלט המקלות מוחלק (התחושה)."
+
+msgid "Approach sink max"
+msgstr "שקיעה מרבית בגישה"
+
+msgid "ArduPilot docs ↗"
+msgstr "תיעוד ArduPilot ↗"
+
+msgid "ArduPilot's guide: {doc}"
+msgstr "המדריך של ArduPilot: {doc}"
+
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "הקושחה שפרסמה ArduPilot, או קובץ .apj / .px4, לבקר הטיסה דרך USB"
+
+msgid "Arm only above"
+msgstr "חימוש רק מעל"
+
+msgid "Arrow step"
+msgstr "צעד חץ"
+
+msgid "At most {maxGroups} groups"
+msgstr "לכל היותר {maxGroups} קבוצות"
+
+msgid "Attitude and input shaping"
+msgstr "מצב מרחבי ועיצוב קלט"
+
+msgid "Attitude and limits"
+msgstr "מצב מרחבי ומגבלות"
+
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "הפעלה אוטומטית"
+
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "כוונון אוטומטי"
+
+msgid "Back to 1 / 5 / 10 / 100"
+msgstr "חזרה ל-1 / 5 / 10 / 100"
+
+msgid "Back to the live view"
+msgstr "חזרה לתצוגה החיה"
+
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "חזרה לערך של הכלי ({vehicleValue})"
+
+msgid "Balance (pitch)"
+msgstr "איזון (עלרוד)"
+
+msgid "Bank limit"
+msgstr "מגבלת הטיה"
+
+msgid "Barometer"
+msgstr "ברומטר"
+
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "סוללה"
+
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "סוללה"
+
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "לסוללה 1 אין מנטר: מצב הכשל הבטוח של הסוללה לא יכול לפעול. הגדר אותו בניטור סוללה."
+
+msgid "Battery Monitor"
+msgstr "ניטור סוללה"
+
+msgid "Battery Monitor ›"
+msgstr "ניטור סוללה ›"
+
+msgid "Battery monitor"
+msgstr "מנטר סוללה"
+
+msgid "Battery monitor setup"
+msgstr "הגדרת מנטר סוללה"
+
+msgid "Battery voltage max"
+msgstr "מתח סוללה מרבי"
+
+msgid "Battery voltage min"
+msgstr "מתח סוללה מינימלי"
+
+msgid "Battery {n}"
+msgstr "סוללה {n}"
+
+msgid "Battery {n} ({prefix}_)"
+msgstr "סוללה {n} ({prefix}_)"
+
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "בלימה"
+
+msgid "Brake accel"
+msgstr "תאוצת בלימה"
+
+msgid "Brake delay"
+msgstr "השהיית בלימה"
+
+msgid "Brake jerk"
+msgstr "ג'רק בלימה"
+
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "אפיק"
+
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "התקני CAN: רשימת צמתים, פרמטרים, עדכוני קושחה, בודק"
+
+msgid "Calibrate"
+msgstr "כיול"
+
+msgid "Calibrate from a measurement"
+msgstr "כיול לפי מדידה"
+
+msgid "Calibrated"
+msgstr "מכויל"
+
+msgid "Calibrates at next start"
+msgstr "יכויל בהפעלה הבאה"
+
+msgid "Calibration left on"
+msgstr "הכיול נשאר פעיל"
+
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "קיבולת"
+
+msgid "Cell count (for the per-cell voltages)"
+msgstr "מספר תאים (למתח לכל תא)"
+
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "תאים"
+
+msgid "Changes are written to the vehicle straight away."
+msgstr "שינויים נכתבים לכלי מיד."
+
+msgid "Charger put back"
+msgstr "המטען החזיר"
+
+msgid "Chip"
+msgstr "שבב"
+
+msgid "Circle radius"
+msgstr "רדיוס עיגול"
+
+msgid "Climb max"
+msgstr "טיפוס מרבי"
+
+msgid "Climb speed"
+msgstr "מהירות טיפוס"
+
+msgid "Collapse all"
+msgstr "כיווץ הכול"
+
+msgid "Compare Params"
+msgstr "השוואת פרמטרים"
+
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "שונויות המצפן והמהירות, או המיקום ואחת מהן, ב-{threshold} ומעלה (מהירות לבדה ב-{velocityAlone} ללא זרימה אופטית)"
+
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "מצפן {compass}, מהירות {velocity}, מיקום {position}"
+
+msgid "Compasses off"
+msgstr "מצפנים כבויים"
+
+msgid "Configure"
+msgstr "תצורה"
+
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "חבר כלי כדי לקרוא את הפרמטרים שלו, או טען מקובץ כדי להציג אותם במצב לא מקוון."
+
+msgid "Connect a vehicle to see its {what}."
+msgstr "חבר כלי כדי לראות את {what} שלו."
+
+msgid "Copy name"
+msgstr "העתקת שם"
+
+msgid "Copy table"
+msgstr "העתקת טבלה"
+
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "העתק את הטבלה כטקסט מופרד בטאבים, לפוסט בפורום או לגיליון אלקטרוני"
+
+msgid "Corner accel"
+msgstr "תאוצה בפנייה"
+
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "בדיקות התרסקות ורעידות, אפשרויות מצב כשל בטוח, ו-(Sub) דליפות, לחץ וטמפרטורה."
+
+msgid "Crash check"
+msgstr "בדיקת התרסקות"
+
+msgctxt "battery failsafe level"
+msgid "Critical"
+msgstr "קריטי"
+
+msgid "Critical action"
+msgstr "פעולה במצב קריטי"
+
+msgid "Critical remaining"
+msgstr "נותר קריטי"
+
+msgid "Critical voltage"
+msgstr "מתח קריטי"
+
+msgid "Crosstrack integrator"
+msgstr "אינטגרטור סטייה צידית מהמסלול"
+
+msgid "Cruise airspeed"
+msgstr "מהירות אוויר בשיוט"
+
+msgid "Cruise speed"
+msgstr "מהירות שיוט"
+
+msgid "Cruise throttle"
+msgstr "מצערת שיוט"
+
+msgid "Current offset"
+msgstr "היסט זרם"
+
+msgid "Current pin"
+msgstr "פין זרם"
+
+msgid "D-term filter (Hz)"
+msgstr "מסנן רכיב D (Hz)"
+
+msgid "Dead reckon for"
+msgstr "ניווט היסק למשך"
+
+msgid "Dead reckoning action"
+msgstr "פעולת ניווט היסק"
+
+msgid "Decel max"
+msgstr "האטה מרבית"
+
+msgid "Default: {defaultValue}"
+msgstr "ברירת מחדל: {defaultValue}"
+
+msgid "Delete \"{name}\"?"
+msgstr "למחוק את \"{name}\"?"
+
+msgid "Delete group"
+msgstr "מחיקת קבוצה"
+
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "מחק את הקבוצה \"{name}\" (הפרמטרים שלה וערכיהם אינם משתנים)"
+
+msgid "Derate factor"
+msgstr "מקדם הפחתה"
+
+msgid "Derate speed"
+msgstr "מהירות הפחתה"
+
+msgid "Derivative feed-forward gain"
+msgstr "הגבר הזנה קדמית של הנגזרת"
+
+msgid "Derivative gain"
+msgstr "הגבר נגזרת"
+
+msgid "Descent speed"
+msgstr "מהירות ירידה"
+
+msgid "Description"
+msgstr "תיאור"
+
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "רצוי"
+
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "רצוי ומושג ב-{unit}; P, I, D ו-FF כפי שהכלי שולח אותם (PID_TUNING)."
+
+msgid "Detected and reported only: no failsafe action."
+msgstr "מזוהה ומדווח בלבד: אין פעולת מצב כשל בטוח."
+
+msgid "Device ID"
+msgstr "מזהה התקן"
+
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "נטרל קודם את החימוש: הטייס האוטומטי מכייל רק כשאינו חמוש"
+
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "נטרל קודם את החימוש: הטייס האוטומטי מסרב לאתחל כשהוא חמוש"
+
+msgid "Discard group changes"
+msgstr "ביטול שינויי הקבוצה"
+
+msgid "Double-click to rename"
+msgstr "לחץ פעמיים לשינוי שם"
+
+msgid "Drag to resize · double-click to fit the names"
+msgstr "גרור לשינוי גודל · לחיצה כפולה להתאמה לשמות"
+
+msgid "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"
+msgstr "גרור כדי להגדיר את הטרים (800 … 2200 µs, הסקאלה של פס המיקום); נכתב בעת השחרור"
+
+msgid "Drag trim"
+msgstr "גרירת טרים"
+
+msgid "EKF (position estimate)"
+msgstr "EKF (הערכת מיקום)"
+
+msgid "EKF bad"
+msgstr "EKF לקוי"
+
+msgid "ESC Calibration"
+msgstr "כיול ESC"
+
+msgid "Each cell (the monitor measures them)"
+msgstr "כל תא (המנטר מודד אותם)"
+
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "הרמות הנמוכה והקריטית של כל מנטר ומה הכלי עושה בכל אחת (אותן הגדרות כמו בניטור סוללה)."
+
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "הפונקציה של כל יציאה, היפוך, מינ' / מרכז / מקס', מיקום חי"
+
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "כל לחיצה על ▲ ▼, שנת גלגלת או מקש Up / Down משנה את הערך ב-{m} µs"
+
+msgid "Edit the four amounts"
+msgstr "עריכת ארבע הכמויות"
+
+msgid "Enabled, but no fence type is ticked."
+msgstr "מופעל, אך לא סומן אף סוג גדר."
+
+msgid "Equidistant"
+msgstr "שווה מרחק"
+
+msgid "Error filter (Hz)"
+msgstr "מסנן שגיאה (Hz)"
+
+msgid "Error notch filter index"
+msgstr "אינדקס מסנן notch לשגיאה"
+
+msgid "Every parameter, grouped by prefix"
+msgstr "כל הפרמטרים, מקובצים לפי קידומת"
+
+msgid "Expand all"
+msgstr "הרחבת הכול"
+
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "מצב כשל בטוח"
+
+msgid "Failsafe flow"
+msgstr "זרימת מצבי כשל בטוח"
+
+msgid "Failsafe setup"
+msgstr "הגדרת מצבי כשל בטוח"
+
+msgid "Failsafes"
+msgstr "מצבי כשל בטוח"
+
+msgid "Favorites"
+msgstr "מועדפים"
+
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "ההזנה הקדמית עושה את רוב העבודה: הגדר FF, אחר כך I שווה ל-FF, אחר כך הגדל את P עד לחריגת יתר והורד מעט, ואז D בצעדים קטנים. AUTOTUNE היא הדרך המומלצת. שינוי SCALING_SPEED אחרי כוונון מחייב כוונון חדש."
+
+msgid "Feed-forward gain"
+msgstr "הגבר הזנה קדמית"
+
+msgid "Feed-forward speed"
+msgstr "מהירות הזנה קדמית"
+
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "גדר"
+
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "גדרות"
+
+msgctxt "value in the file"
+msgid "File"
+msgstr "קובץ"
+
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "קבצים בכלי: יומנים, סקריפטים, דוחות מערכת"
+
+msgid "Filter (Hz)"
+msgstr "מסנן (Hz)"
+
+msgid "Flare height"
+msgstr "גובה יישור"
+
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "קפל כל מקטע לכותרת שלו: פתח את אלה שאתה מכוונן"
+
+msgid "Fold this section to its title"
+msgstr "קפל מקטע זה לכותרת שלו"
+
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "שכח את השינויים שלא נכתבו לפרמטרים של קבוצה זו"
+
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "מפרמטרי מזהה ההתקן של הטייס האוטומטי (לקריאה בלבד). הכתובת היא כתובת ה-I2C, או מזהה הצומת ב-DroneCAN."
+
+msgid "Full Parameter Tree"
+msgstr "עץ פרמטרים מלא"
+
+msgid "GCS failsafe"
+msgstr "מצב כשל בטוח GCS"
+
+msgid "GCS lost"
+msgstr "GCS אבד"
+
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK: הלולאות שהכלי שולח עבורן PID_TUNING"
+
+msgid "Gain scaling speed"
+msgstr "מהירות לקנה מידה של הגבר"
+
+msgid "Geofence"
+msgstr "גדר גאוגרפית"
+
+msgid "Go to its settings"
+msgstr "מעבר להגדרות שלו"
+
+msgid "Ground station (GCS)"
+msgstr "תחנת קרקע (GCS)"
+
+msgid "Ground steering"
+msgstr "היגוי קרקעי"
+
+msgid "Guessed from the voltage: type the real count"
+msgstr "הערכה לפי המתח: הקלד את המספר האמיתי"
+
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "מסנני מעביר-נמוכים של ג'ירוסקופ ומד תאוצה: מדחפים קטנים יותר מאפשרים מסנן ג'ירוסקופ גבוה יותר. מסנני הקצב (FLTT, FLTD) מתחילים בחצי ממסנן הג'ירוסקופ."
+
+msgid "Gyro filter"
+msgstr "מסנן ג'ירוסקופ"
+
+msgid "Hardware & files"
+msgstr "חומרה וקבצים"
+
+msgid "Hardware ID"
+msgstr "מזהה חומרה"
+
+msgid "Hardware ids copied (tab-separated)"
+msgstr "מזהי החומרה הועתקו (מופרדים בטאבים)"
+
+msgid "Height demand filter"
+msgstr "מסנן דרישת גובה"
+
+msgid "Height filter"
+msgstr "מסנן גובה"
+
+msgid "Hide the live graph"
+msgstr "הסתרת הגרף החי"
+
+msgid "Highest PWM the output sends (µs)"
+msgstr "ה-PWM הגבוה ביותר שהיציאה שולחת (µs)"
+
+msgid "Horizontal accel"
+msgstr "תאוצה אופקית"
+
+msgid "Horizontal jerk"
+msgstr "ג'רק אופקי"
+
+msgid "Horizontal position"
+msgstr "מיקום אופקי"
+
+msgid "Horizontal speed"
+msgstr "מהירות אופקית"
+
+msgid "Hover roll trim"
+msgstr "קיזוז גלגול בריחוף"
+
+msgid "Hover thrust"
+msgstr "דחף ריחוף"
+
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "איך Loiter מגיב למקלות: מהירות, תאוצה, הטיה ובלימה."
+
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "כמה מהר המטוס מגיע להטיה ולעלרוד המבוקשים, מגבלות הקצב שלו, ומגבלות ההטיה והעלרוד שבתוכן נשארים הניווט ו-TECS."
+
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "איך המקלות ממופים לקצבים ולמהירויות טיפוס (עיצוב קלט), במצבים המיוצבים וב-Acro."
+
+msgid "I-term leak minimum"
+msgstr "מינימום דליפת איבר I"
+
+msgid "In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "במצבי VTOL אלה ערכי ה-PID של הקצב של ה-quadplane (Q_A_RAT_*), מוצגים כפי שנשלחו."
+
+msgid "Increment: {increment}"
+msgstr "מרווח: {increment}"
+
+msgid "Input time constant"
+msgstr "קבוע זמן קלט"
+
+msgid "Inside the fence"
+msgstr "בתוך הגדר"
+
+msgid "Install Firmware"
+msgstr "התקנת קושחה"
+
+msgid "Integral gain"
+msgstr "הגבר אינטגרלי"
+
+msgid "Integrator gain"
+msgstr "הגבר אינטגרטור"
+
+msgid "Integrator limit"
+msgstr "מגבלת אינטגרטור"
+
+msgid "Internal pressure"
+msgstr "לחץ פנימי"
+
+msgid "Internal temperature"
+msgstr "טמפרטורה פנימית"
+
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "הבקר שלו פועל במצבים האוטונומיים (Auto, Guided, RTL, SmartRTL)."
+
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "ג'רק"
+
+msgid "Keep the amounts as they were (Esc)"
+msgstr "השאר את הכמויות כפי שהיו (Esc)"
+
+msgid "L1 damping"
+msgstr "ריסון L1"
+
+msgid "L1 period"
+msgstr "מחזור L1"
+
+msgid "Landed pitch gain ×"
+msgstr "הגבר עלרוד על הקרקע ×"
+
+msgid "Landed roll gain ×"
+msgstr "הגבר גלגול על הקרקע ×"
+
+msgid "Landed yaw gain ×"
+msgstr "הגבר סבסוב על הקרקע ×"
+
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "נחיתה"
+
+msgid "Large offsets"
+msgstr "היסטים גדולים"
+
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "דליפה"
+
+msgid "Lean angle max"
+msgstr "זווית הטיה מרבית"
+
+msgid "Learn hover thrust"
+msgstr "לימוד דחף ריחוף"
+
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "למד קודם את מהירות השיוט. מהירות: P (החשוב ביותר), ואז I (נמוך מ-P), D יכול להישאר 0, השאר את FF על 0. קצב היגוי: FF קודם (החשוב ביותר), ואז P כ-20 % מ-FF ו-I בערך כמו P, שניהם מתחת ל-FF; D בדרך כלל 0."
+
+msgid "Left wheel rate"
+msgstr "קצב גלגל שמאלי"
+
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "חי"
+
+msgid "Live response"
+msgstr "תגובה חיה"
+
+msgid "Live response: {loop_name}"
+msgstr "תגובה חיה: {loop_name}"
+
+msgid "Load a .param file (its values become changes to write)"
+msgstr "טעינת קובץ .param (ערכיו הופכים לשינויים לכתיבה)"
+
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "שיוט במעגל (Loiter)"
+
+msgid "Loiter bank limit"
+msgstr "מגבלת הטיה ב-Loiter"
+
+msgid "Loiter speed gain"
+msgstr "הגבר מהירות Loiter"
+
+msgid "Loiter type"
+msgstr "סוג Loiter"
+
+msgid "Long action"
+msgstr "פעולה ארוכה"
+
+msgid "Long after"
+msgstr "ארוך לאחר"
+
+msgctxt "battery failsafe level"
+msgid "Low"
+msgstr "נמוך"
+
+msgid "Low action"
+msgstr "פעולה במצב נמוך"
+
+msgid "Low remaining"
+msgstr "נותר נמוך"
+
+msgid "Low voltage"
+msgstr "מתח נמוך"
+
+msgid "Lowest PWM the output sends (µs)"
+msgstr "ה-PWM הנמוך ביותר שהיציאה שולחת (µs)"
+
+msgid "MAVLink options"
+msgstr "אפשרויות MAVLink"
+
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCS שמע את הכלי לפני {seconds} שנ'"
+
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "מרווח"
+
+msgid "Max accel"
+msgstr "תאוצה מרבית"
+
+msgid "Max altitude"
+msgstr "גובה מרבי"
+
+msgid "Max rate"
+msgstr "קצב מרבי"
+
+msgid "Measured current"
+msgstr "זרם נמדד"
+
+msgid "Measured voltage"
+msgstr "מתח נמדד"
+
+msgid "Messages from the vehicle"
+msgstr "הודעות מהכלי"
+
+msgid "Min altitude"
+msgstr "גובה מינימלי"
+
+msgid "Min must be below Max"
+msgstr "המינימום חייב להיות קטן מהמקסימום"
+
+msgid "Min speed"
+msgstr "מהירות מינימלית"
+
+msgid "Min wheel angle"
+msgstr "זווית גלגל מינימלית"
+
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "מנטר"
+
+msgid "Monitor off"
+msgstr "ניטור כבוי"
+
+msgid "Monitor on"
+msgstr "ניטור מופעל"
+
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "סוג מנטר, קנה מידה של החיישן וכיול"
+
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "סוג ניטור, קנה מידה וכיול של החיישן, מצבי כשל בטוח"
+
+msgid "Monitors that are off: pick one to set it up"
+msgstr "מנטרים כבויים: בחר אחד כדי להגדיר אותו"
+
+msgid "More PID terms"
+msgstr "רכיבי PID נוספים"
+
+msgid "Motor Test"
+msgstr "בדיקת מנועים"
+
+msgid "Motors and thrust"
+msgstr "מנועים ודחף"
+
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "ניווט"
+
+msgid "Navigation (L1)"
+msgstr "ניווט (L1)"
+
+msgid "Needs a live reading."
+msgstr "דורש קריאה חיה."
+
+msgid "No EKF status reported"
+msgstr "לא דווח מצב EKF"
+
+msgid "No GCS for"
+msgstr "אין GCS למשך"
+
+msgid "No GCS heartbeat"
+msgstr "אין פעימת לב GCS"
+
+msgid "No RC"
+msgstr "אין RC"
+
+msgid "No RC channels reported"
+msgstr "לא דווחו ערוצי RC"
+
+msgid "No RC for"
+msgstr "אין RC למשך"
+
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "אין RC, או מצערת מעל {value} µs (הפוך)"
+
+msgid "No RC, or throttle below {value} µs"
+msgstr "אין RC, או מצערת מתחת ל-{value} µs"
+
+msgid "No battery data received from the vehicle yet."
+msgstr "טרם התקבלו נתוני סוללה מהכלי."
+
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "אין פרמטרים של מנטר סוללה (BATT_MONITOR)."
+
+msgid "No description available."
+msgstr "אין תיאור זמין."
+
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "אין פרמטרים של מצב כשל בטוח ברשימה של כלי זה."
+
+msgid "No fence status reported"
+msgstr "לא דווח מצב גדר"
+
+msgid "No groups (Param Groups → + New group)"
+msgstr "אין קבוצות (קבוצות פרמטרים → + קבוצה חדשה)"
+
+msgid "No groups: press + New group."
+msgstr "אין קבוצות: לחץ על + קבוצה חדשה."
+
+msgid "No joystick input from the GCS"
+msgstr "אין קלט ג'ויסטיק מה-GCS"
+
+msgid "No output reported"
+msgstr "לא דווחה יציאה"
+
+msgid "No parameters match."
+msgstr "אין פרמטרים תואמים."
+
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "טרם נקראו פרמטרים (רענון פרמטרים בכלי > עץ פרמטרים מלא, או חבר כלי)."
+
+msgid "No parameters read yet: Refresh Params."
+msgstr "טרם נקראו פרמטרים: רענון פרמטרים."
+
+msgid "No radio or GCS failsafe is on"
+msgstr "אין מצב כשל בטוח פעיל לרדיו או ל-GCS"
+
+msgid "No reading"
+msgstr "אין קריאה"
+
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "אין קריאה ממנטר זה (מחובר, ואותחל מאז שהוגדר?)."
+
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "אין מזהי חיישנים בפרמטרים (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+
+msgid "No tuning parameters in this vehicle's list."
+msgstr "אין פרמטרי כוונון ברשימה של כלי זה."
+
+msgid "No tuning sections"
+msgstr "אין מקטעי כוונון"
+
+msgid "None of this group's parameters are on this vehicle."
+msgstr "אף אחד מהפרמטרים של קבוצה זו אינו בכלי זה."
+
+msgid "None yet."
+msgstr "עדיין אין."
+
+msgid "Not calibrated (defaults)"
+msgstr "לא מכויל (ברירות מחדל)"
+
+msgid "Not calibrated: IMU {list}"
+msgstr "לא מכויל: IMU {list}"
+
+msgid "Not in the {dictionary} dictionary"
+msgstr "לא במילון {dictionary}"
+
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "לא נמצא במילון הפרמטרים של {docs}: ייתכן שהפרמטר מגיע מקושחה חדשה או ישנה יותר, ממנהל התקן ייעודי ללוח, או מסקריפט Lua."
+
+msgid "Not on this vehicle: {missingList}"
+msgstr "לא בכלי זה: {missingList}"
+
+msgid "Not this vehicle's parameters"
+msgstr "לא הפרמטרים של כלי זה"
+
+msgid "Nothing happens"
+msgstr "לא קורה דבר"
+
+msgid "Nothing received yet for {name}. {when}"
+msgstr "טרם התקבל דבר עבור {name}. {when}"
+
+msgid "Nothing to check in these parameters."
+msgstr "אין מה לבדוק בפרמטרים אלה."
+
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "כבוי. בחר את סוג המנטר כדי להגדיר אותו; ההגדרות שלו מופיעות לאחר אתחול ולחיצה על רענון פרמטרים."
+
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "כבוי: מחוון טרים מזיז רק את הטרים. הפעל כדי לשמור על מינ׳ ומקס׳ באותו מרחק משני צדדיו"
+
+msgid "Off: {list}"
+msgstr "כבויים: {list}"
+
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "ברב-רוטור סימטרי, כתיבת הגבר גלגול כותבת גם את אותו הגבר עלרוד (ולהפך). ArduPilot מכוונן גלגול ועלרוד יחד רק כשהשלדה סימטרית."
+
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "תצוגה על גבי וידאו ה-FPV: מה מציג כל מסך והיכן"
+
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "מופעל: גרירת מחוון טרים קובעת גם את מינ׳ ומקס׳ באותו מרחק משני צדי הטרים (חצי מטווח מינ׳ … מקס׳ הנוכחי)"
+
+msgid "Only favorites (★)"
+msgstr "רק מועדפים (★)"
+
+msgid "Only parameters that differ from the firmware default"
+msgstr "רק פרמטרים השונים מברירת המחדל של הקושחה"
+
+msgid "Only this GCS"
+msgstr "רק GCS זה"
+
+msgid "Open every section"
+msgstr "פתיחת כל המקטעים"
+
+msgid "Open this section"
+msgstr "פתיחת מקטע זה"
+
+msgid "Open {label}"
+msgstr "פתיחת {label}"
+
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "פתיחה ›"
+
+msgid "Options"
+msgstr "אפשרויות"
+
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "אפשרויות"
+
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "אפשרויות"
+
+msgid "Other failsafes"
+msgstr "מצבי כשל בטוח אחרים"
+
+msgid "Outside the fence"
+msgstr "מחוץ לגדר"
+
+msgid "Outside {min} … {max}"
+msgstr "מחוץ לטווח {min} … {max}"
+
+msgid "Overshoot"
+msgstr "חריגת יתר"
+
+msgid "PD sum maximum"
+msgstr "סכום PD מרבי"
+
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "לולאות PID, מצב מרחבי, ניווט (L1), מהירות וגובה (TECS), בקרת מיקום, תחושת טייס"
+
+msgid "PWM at the center / neutral position (µs)"
+msgstr "PWM במיקום המרכז / הנייטרלי (µs)"
+
+msgid "Pack voltage or capacity runs low"
+msgstr "מתח או קיבולת הסוללה יורדים"
+
+msgid "Parameter"
+msgstr "פרמטר"
+
+msgid "Parameter dictionary: {error}"
+msgstr "מילון פרמטרים: {error}"
+
+msgid "Pilot feel"
+msgstr "תחושת טייס"
+
+msgid "Pilot input lost"
+msgstr "קלט הטייס אבד"
+
+msgid "Pilot steering"
+msgstr "היגוי טייס"
+
+msgid "Piro compensation"
+msgstr "פיצוי פירואט"
+
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "עלרוד"
+
+msgid "Pitch (balance bot)"
+msgstr "עלרוד (רובוט מתאזן)"
+
+msgid "Pitch damping"
+msgstr "ריסון עלרוד"
+
+msgid "Pitch feed-forward"
+msgstr "הזנה קדמית עלרוד"
+
+msgid "Pitch limit down"
+msgstr "מגבלת עלרוד למטה"
+
+msgid "Pitch limit up"
+msgstr "מגבלת עלרוד למעלה"
+
+msgid "Pitch max"
+msgstr "עלרוד מרבי"
+
+msgid "Pitch min"
+msgstr "עלרוד מזערי"
+
+msgid "Pitch rate"
+msgstr "קצב עלרוד"
+
+msgid "Pitch rate max down"
+msgstr "קצב עלרוד מרבי למטה"
+
+msgid "Pitch rate max up"
+msgstr "קצב עלרוד מרבי למעלה"
+
+msgid "Pitch time constant"
+msgstr "קבוע זמן עלרוד"
+
+msgid "Pitch trim"
+msgstr "טרים עלרוד"
+
+msgid "Pivot angle"
+msgstr "זווית סיבוב במקום"
+
+msgid "Pivot delay"
+msgstr "השהיית סיבוב במקום"
+
+msgid "Pivot rate"
+msgstr "קצב סיבוב במקום"
+
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane: קצר, ואז ארוך (מצב הכשל הבטוח של GCS משתמש רק בשלב הארוך)."
+
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane: השלב הארוך בלבד ({action})."
+
+msgid "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "הדמיית אובדן קישור במהירות 4×: ראה איזו פעולה מפעילים מצבי הכשל הבטוח של הרדיו וה-GCS, ומתי"
+
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "מיקום"
+
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "מיקום"
+
+msgid "Position controller"
+msgstr "בקר מיקום"
+
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "שגיאת מיקום למהירות, מהירות לתאוצה, ותאוצה (אנכית) למצערת. בדרך כלל דורש מעט כוונון אחרי שגלגול ועלרוד כווננו. שמור על יחס P : I של התאוצה האנכית על 1 : 2."
+
+msgid "Pre-arm checks not run"
+msgstr "בדיקות לפני חימוש לא הורצו"
+
+msgid "Pre-arm checks pass"
+msgstr "בדיקות לפני חימוש עוברות"
+
+msgid "Preflight"
+msgstr "לפני טיסה"
+
+msgid "Preflight check"
+msgstr "בדיקה לפני טיסה"
+
+msgid "Pressure above"
+msgstr "לחץ מעל"
+
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "עדיפויות, כיוון התקנה, כיול מובנה וכיול לכלים גדולים"
+
+msgid "Priority {priority}"
+msgstr "עדיפות {priority}"
+
+msgid "Priority {priority}: not found at the last boot"
+msgstr "עדיפות {priority}: לא נמצא באתחול האחרון"
+
+msgid "Proportional gain"
+msgstr "הגבר יחסי"
+
+msgid "Protocol"
+msgstr "פרוטוקול"
+
+msgid "Put {param} back to {value}, the value it had before you changed it here"
+msgstr "החזרת {param} ל-{value}, הערך שהיה לו לפני ששינית אותו כאן"
+
+msgid "RTL speed"
+msgstr "מהירות RTL"
+
+msgid "Radio (RC)"
+msgstr "רדיו (RC)"
+
+msgid "Radio Calibration"
+msgstr "כיול רדיו"
+
+msgid "Radio lost"
+msgstr "הרדיו אבד"
+
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "רדיו, GCS, EKF, סוללה וגדר גאוגרפית: מה מפעיל כל אחד ומה קורה"
+
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "העלה את המרסן בצעדים של 0.05 עד שהזנב מכשכש, ואז חלק אותו בחצי. כוונן את אינטגרטור ההחלקה הצידית רק אחרי המרסן."
+
+msgid "Range: {min} … {max}"
+msgstr "טווח: {min} … {max}"
+
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "בקרי קצב (גלגול, עלרוד, סבסוב)"
+
+msgid "Rate feed-forward"
+msgstr "הזנה קדמית של קצב"
+
+msgid "Rate limit"
+msgstr "מגבלת קצב"
+
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "גישה מתוכנה במחשב הזה אל רדיו טלמטריה או GPS המחוברים לטייס האוטומטי"
+
+msgid "Read all parameters from the vehicle"
+msgstr "קריאת כל הפרמטרים מהכלי"
+
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "קרא את כל הפרמטרים מ-{pickedName} (נבחר ברשימת הכלים, בפינה הימנית העליונה)"
+
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "קרא את הפרמטרים (כלי > כוונון) כדי להציג לולאת PID בגרף."
+
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "קרא את הפרמטרים (כלי > כוונון) כדי לראות את הכוונון."
+
+msgid "Read the parameters to check the setup."
+msgstr "קרא את הפרמטרים כדי לבדוק את ההגדרה."
+
+msgid "Read the parameters to see the battery monitors."
+msgstr "קרא את הפרמטרים כדי לראות את מנטרי הסוללה."
+
+msgid "Read the parameters to see the failsafes."
+msgstr "קרא את הפרמטרים כדי לראות את מצבי הכשל הבטוח."
+
+msgid "Read the parameters to see the sensors."
+msgstr "קרא את הפרמטרים כדי לראות את החיישנים."
+
+msgid "Read the parameters to see the tuning."
+msgstr "קרא את הפרמטרים כדי לראות את הכוונון."
+
+msgid "Read-only"
+msgstr "לקריאה בלבד"
+
+msgid "Read-only, from the parameters ({source})."
+msgstr "לקריאה בלבד, מהפרמטרים ({source})."
+
+msgid "Reading parameters…"
+msgstr "קורא פרמטרים…"
+
+msgid "Reading parameters… {loadPercent}%"
+msgstr "קורא פרמטרים… {loadPercent}%"
+
+msgid "Reading parameters… {progress}"
+msgstr "קורא פרמטרים… {progress}"
+
+msgid "Ready to arm"
+msgstr "מוכן לחימוש"
+
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "אתחול"
+
+msgid "Reboot needed:"
+msgstr "נדרש אתחול:"
+
+msgid "Reboot needed: {names} (VEHICLE > Tuning)."
+msgstr "נדרש אתחול: {names} (כלי > כוונון)."
+
+msgid "Reboot required"
+msgstr "נדרש אתחול"
+
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "תרגול: הרדיו וקישור ה-GCS אבדו ב-T+0. מואר: מה שהכלי היה עושה כעת (חמוש ובטיסה)."
+
+msgid "Remove from favorites"
+msgstr "הסרה מהמועדפים"
+
+msgid "Rename \"{name}\""
+msgstr "שינוי שם \"{name}\""
+
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "אתחל את הטייס האוטומטי (הקישור נופל לכמה שניות)"
+
+msgid "Restore ({old})"
+msgstr "שחזור ({old})"
+
+msgid "Return altitude"
+msgstr "גובה חזרה"
+
+msgid "Return to"
+msgstr "חזרה אל"
+
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "היפוך"
+
+msgid "Right wheel rate"
+msgstr "קצב גלגל ימני"
+
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "גלגול"
+
+msgid "Roll and pitch together"
+msgstr "גלגול ועלרוד יחד"
+
+msgid "Roll compensation"
+msgstr "פיצוי גלגול"
+
+msgid "Roll rate"
+msgstr "קצב גלגול"
+
+msgid "Roll rate max"
+msgstr "קצב גלגול מרבי"
+
+msgid "Roll time constant"
+msgstr "קבוע זמן גלגול"
+
+msgid "Roll, pitch and yaw rate"
+msgstr "קצב גלגול, עלרוד וסבסוב"
+
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Rudder mix"
+msgstr "ערבוב הגה כיוון"
+
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "מפרש"
+
+msgid "Sail angles, heel and tacking."
+msgstr "זוויות מפרש, הטיה וחציית רוח."
+
+msgid "Sail heel"
+msgstr "הטיית מפרש"
+
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "סירת מפרש"
+
+msgid "Save the shown values to a .param file"
+msgstr "שמור את הערכים המוצגים לקובץ .param"
+
+msgid "Save these amounts (Enter)"
+msgstr "שמירת כמויות אלה (Enter)"
+
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "שמירה בזיכרון הקבוע של הטייס האוטומטי (ArduPilot עושה זאת כבר בכל כתיבה)"
+
+msgid "Search name or description…"
+msgstr "חיפוש שם או תיאור…"
+
+msgid "Seconds since the link was lost"
+msgstr "שניות מאז שהקישור אבד"
+
+msgid "Select a parameter to see its description and options."
+msgstr "בחר פרמטר כדי לראות את התיאור והאפשרויות שלו."
+
+msgid "Sensor"
+msgstr "חיישן"
+
+msgid "Sensor filters"
+msgstr "מסנני חיישנים"
+
+msgid "Sensors found at the last boot"
+msgstr "חיישנים שנמצאו באתחול האחרון"
+
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "חיישנים שנמצאו: שבב, פרוטוקול, אפיק, כתובת, מזהה התקן"
+
+msgid "Sent in every mode but MANUAL."
+msgstr "נשלח בכל מצב מלבד MANUAL."
+
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "נשלח רק בשלב הנחיתה של נחיתה אוטומטית."
+
+msgid "Sent only in VTOL modes."
+msgstr "נשלח רק במצבי VTOL."
+
+msgid "Servo Output"
+msgstr "יציאות סרוו"
+
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "יציאות סרוו מיועד לכלים של ArduPilot. PX4 מקצה את היציאות שלו בפרמטרי המפעילים שלו (PWM_MAIN_…, PWM_AUX_…): ראה כלי › עץ פרמטרים מלא."
+
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "הגדר את ACRO_TURN_RATE לערך קרוב לקצב הפנייה המרבי של הכלי, ואת ATC_STR_RAT_MAX לאותו ערך. הגדר את מגבלות התאוצה למה שהכלי מסוגל."
+
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "יש להגדיר לפני טיסת הכוונון הראשונה: עקומת דחף שאינה מלוכסנת לא ניתנת לכוונון טוב. אל תגדיר את ה-expo מעל 0.75 ללא נתוני מתקן מדידת דחף."
+
+msgid "Set {param} = {value}"
+msgstr "הגדרת {param} = {value}"
+
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "הגדרה"
+
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "ההגדרה לא נבדקה: חבר את הכלי שממנו הגיעו פרמטרים אלה."
+
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "ההגדרה לא נבדקה: פרמטרים אלה לא נקראו מהכלי המחובר. רענון פרמטרים קורא אותם."
+
+msgid "Short action"
+msgstr "פעולה קצרה"
+
+msgid "Short after"
+msgstr "קצר לאחר"
+
+msgid "Show the live graph"
+msgstr "הצגת הגרף החי"
+
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "תצוגה בלבד: פרמטרים אלה לא נקראו מהכלי המחובר"
+
+msgid "Sideslip gain"
+msgstr "הגבר החלקה צידית"
+
+msgid "Sideslip integrator"
+msgstr "אינטגרטור החלקה צידית"
+
+msgid "Sink max"
+msgstr "שקיעה מרבית"
+
+msgid "Sink min"
+msgstr "שקיעה מזערית"
+
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "כיול בשש תנוחות, יישור, ג'ירוסקופים, ברומטר"
+
+msgid "Slew rate limit"
+msgstr "מגבלת קצב שינוי"
+
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "מהירות"
+
+msgid "Speed (throttle)"
+msgstr "מהירות (מצערת)"
+
+msgid "Speed and height (TECS)"
+msgstr "מהירות וגובה (TECS)"
+
+msgid "Speed and steering rate"
+msgstr "מהירות וקצב היגוי"
+
+msgid "Speed filter"
+msgstr "מסנן מהירות"
+
+msgid "Speed weight"
+msgstr "משקל מהירות"
+
+msgid "Speed, turn rate and acceleration"
+msgstr "מהירות, קצב פנייה ותאוצה"
+
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "מהירויות, תאוצות ופינות ב-Auto, Guided ו-RTL."
+
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "סובב כל מנוע: סדר וכיוון, עם תרשים המסגרת"
+
+msgid "Spin max"
+msgstr "סיבוב מרבי"
+
+msgid "Spin min"
+msgstr "סיבוב מינימלי"
+
+msgid "Stall airspeed"
+msgstr "מהירות הזדקרות"
+
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "היגוי"
+
+msgid "Steering angle P"
+msgstr "P זווית היגוי"
+
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "היגוי על הקרקע (גלגול בהמראה ובנחיתה, הסעה) כשהיגוי קרקעי מוגדר."
+
+msgid "Steering rate"
+msgstr "קצב היגוי"
+
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "טווחי מקלות ומתגים, היפוך, מתג מצבים, אפשרויות ערוץ"
+
+msgid "Sticks come from the GCS's joystick"
+msgstr "המקלות מגיעים מהג'ויסטיק של ה-GCS"
+
+msgid "Stop reading; the parameters shown stay as they are"
+msgstr "עצירת הקריאה; הפרמטרים המוצגים נשארים כפי שהם"
+
+msgid "Stop speed"
+msgstr "מהירות עצירה"
+
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "הזרמה"
+
+msgid "Synthetic airspeed"
+msgstr "מהירות אוויר סינתטית"
+
+msgid "TECS landing"
+msgstr "נחיתת TECS"
+
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "TECS בגישה וביישור של נחיתה אוטומטית."
+
+msgid "Take {param} out of {group}"
+msgstr "הוצא את {param} מ-{group}"
+
+msgid "Takeoff integrator"
+msgstr "אינטגרטור המראה"
+
+msgid "Target filter (Hz)"
+msgstr "מסנן יעד (Hz)"
+
+msgid "Target notch filter index"
+msgstr "אינדקס מסנן notch ליעד"
+
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "לימוד טווח המצערת לבקרי ESC מסוג PWM:‏ Copter,‏ QuadPlane, מנוע של מטוס"
+
+msgid "Temperature above"
+msgstr "טמפרטורה מעל"
+
+msgid "Terrain data lost"
+msgstr "נתוני פני השטח אבדו"
+
+msgid "Terrain margin"
+msgstr "מרווח מפני שטח"
+
+msgid "The PID graph is for ArduPilot vehicles."
+msgstr "גרף ה-PID מיועד לכלי ArduPilot."
+
+msgid "The PID loop graphed"
+msgstr "לולאת ה-PID המוצגת בגרף"
+
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "הטייס האוטומטי מפסיק לשמוע את פעימות הלב של תחנת קרקע (רק לאחר ששמע אחת)."
+
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "הלולאות הפנימיות. הסדר של ArduPilot: הגדר את המנועים והמסננים, השג ריחוף יציב, הגדר את מסנני ה-notch, כוונן גלגול ועלרוד ידנית (הגדל את D עד לתנודה וחזור מעט אחורה, אחר כך P, עם I שווה ל-P), אחר כך AUTOTUNE, ואחר כך עיצוב קלט. שנה ערכים על הקרקע."
+
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "המגבלות שבתוכן TECS פועל: הגדר אותן לפני כוונון TECS. AIRSPEED_MAX לפחות 50 % מעל AIRSPEED_MIN; AIRSPEED_MIN מאפשר לו לפנות במגבלת ההטיה בלי להזדקר."
+
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "ה-mAh שהכלי ספר בטיסה זו (מהקריאה הנוכחית שלו, או הקלד מהיומן / OSD)"
+
+msgid "The parameter list changed: compare the file again."
+msgstr "רשימת הפרמטרים השתנתה: השווה את הקובץ שוב."
+
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "הערכת המיקום הופכת לבלתי אמינה: השונויות שלה נשארות מעל הסף."
+
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "המקלט מאבד את המשדר, או שערוץ המצערת יורד מתחת לערך מצב הכשל הבטוח שהמקלט מוגדר לשלוח."
+
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "הכלי חוצה את הגדר: גובה, מעגל סביב הבית, או הפוליגונים שהועלו במשימה › גדר."
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "הכלי סופר רק פעימות לב של GCS {id} ({name}); MCS שולח כ-{ours}"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "הכלי סופר רק פעימות לב של GCS {id} ({name}); MCS שולח כ-{ours}. הוא מדווח שמצב הכשל הבטוח של GCS פעיל"
+
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "הכלי מדווח שמצב הכשל הבטוח של GCS פעיל: \"{message}\""
+
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "בקר קצב הסבסוב פועל רק כש-YAW_RATE_ENABLE מופעל, ב-ACRO."
+
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "פרמטרים אלה אינם של הכלי המחובר: אין בדיקות חיות."
+
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "פרמטרים אלה לא נקראו מהכלי המחובר בחיבור זה ({source}): לתצוגה בלבד, לא נכתבים. רענון פרמטרים קורא אותם."
+
+msgid "This GCS ID"
+msgstr "מזהה GCS זה"
+
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "ההגדרות של מנטר זה עדיין לא ברשימת הפרמטרים: אתחל את הטייס האוטומטי, ואז לחץ על רענון פרמטרים."
+
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "לרשימת פרמטרים זו אין יציאות סרוו (SERVO1_FUNCTION …)."
+
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "כלי זה לא מציין לולאות PID להזרמה (GCS_PID_MASK)."
+
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "מצערת (ערוץ {ch}) {pwm} µs"
+
+msgid "Throttle (speed)"
+msgstr "מצערת (מהירות)"
+
+msgid "Throttle below"
+msgstr "מצערת מתחת"
+
+msgid "Throttle damping"
+msgstr "ריסון מצערת"
+
+msgid "Throttle failsafe"
+msgstr "מצב כשל בטוח מצערת"
+
+msgid "Throttle filter"
+msgstr "מסנן מצערת"
+
+msgid "Throttle gain boost"
+msgstr "הגברת הגבר מצערת"
+
+msgid "Throttle in turns"
+msgstr "מצערת בפניות"
+
+msgid "Throttle limit slew"
+msgstr "קצב שינוי מגבלת מצערת"
+
+msgid "Throttle max"
+msgstr "מצערת מרבית"
+
+msgid "Throttle min"
+msgstr "מצערת מזערית"
+
+msgid "Throttle mix manual"
+msgstr "ערבוב מצערת ידני"
+
+msgid "Throttle mix max"
+msgstr "ערבוב מצערת מרבי"
+
+msgid "Throttle mix min"
+msgstr "ערבוב מצערת מינימלי"
+
+msgid "Throttle slew rate"
+msgstr "קצב שינוי מצערת"
+
+msgid "Throttle to pitch"
+msgstr "מצערת לעלרוד"
+
+msgid "Thrust expo"
+msgstr "Expo דחף"
+
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "סמן את {name} תחת הזרמה כדי שהכלי ישלח אותו."
+
+msgid "Time constant"
+msgstr "קבוע זמן"
+
+msgid "Trim must be between Min and Max"
+msgstr "הטרים חייב להיות בין המינימום למקסימום"
+
+msgid "Tune"
+msgstr "כוונון"
+
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "כוונן קודם גלגול ועלרוד. NAVL1_PERIOD נמוך יותר פונה בחדות רבה יותר; אם המטוס מתנדנד אחרי פנייה, העלה אותו ב-1 או 2. שמור את NAVL1_DAMPING מעל כ-0.6. ערך התחלתי ל-WP_RADIUS הוא רדיוס הפנייה של המטוס."
+
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "כוונן קודם מהירות והיגוי. PSC_VEL_I על 0, ואז 20 % מ-P; הגדל את PSC_VEL_P עד שהפניות נעקבות ללא תנודות בקטעים הישרים; PSC_VEL_D לכל היותר 10 % מ-P. השאר את PSC_POS_P על 0.2, את PSC_VEL_FF על 0 ואת PSC_VEL_IMAX על 1."
+
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "כוונן קודם את לולאת העלרוד: TECS לא יכול לתקן אותה. אם הגובה מתנודד, הגדל את TECS_TIME_CONST בצעדים של 1 (לא מעל 10), ואז את TECS_PTCH_DAMP בצעדים של 0.1. הגדר את TECS_CLMB_MAX לכ-80 % מהטיפוס הטוב ביותר שנמדד."
+
+msgid "Tuning"
+msgstr "כוונון"
+
+msgid "Tuning is for ArduPilot vehicles."
+msgstr "הכוונון מיועד לכלי ArduPilot."
+
+msgid "Turn accel max"
+msgstr "תאוצה מרבית בפנייה"
+
+msgid "Turn decel max"
+msgstr "האטה מרבית בפנייה"
+
+msgid "Turn lateral g max"
+msgstr "g רוחבי מרבי בפנייה"
+
+msgid "Turn radius"
+msgstr "רדיוס פנייה"
+
+msgid "Turn rate max"
+msgstr "קצב פנייה מרבי"
+
+msgid "Turns on by itself ({autoLabel})."
+msgstr "מופעל אוטומטית ({autoLabel})."
+
+msgid "Undo"
+msgstr "ביטול פעולה"
+
+msgid "Units: {units}"
+msgstr "יחידות: {units}"
+
+msgid "VTOL vertical acceleration"
+msgstr "תאוצה אנכית VTOL"
+
+msgid "VTOL {title}"
+msgstr "VTOL {title}"
+
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "ערכים כפי שהכלי שולח אותם (PID_TUNING)."
+
+msgid "Values at −{seconds} s"
+msgstr "ערכים ב-−{seconds} s"
+
+msgid "Variance above"
+msgstr "שונות מעל"
+
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "סוג הכלי עבור מילון הפרמטרים של קובץ זה"
+
+msgid "Vehicle type…"
+msgstr "סוג כלי…"
+
+msgid "Vehicle {sysid} is picked: Refresh Params reads its parameters"
+msgstr "כלי {sysid} נבחר: רענון פרמטרים קורא את הפרמטרים שלו"
+
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "כלי {waitingFor} חמוש: הפרמטרים שלו ייקראו כשינוטרל החימוש (רענון פרמטרים קורא אותם עכשיו)"
+
+msgid "Vehicle's GCS id"
+msgstr "מזהה ה-GCS של הכלי"
+
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "מהירות"
+
+msgid "Velocity east"
+msgstr "מהירות מזרחה"
+
+msgid "Velocity north"
+msgstr "מהירות צפונה"
+
+msgid "Vertical accel"
+msgstr "תאוצה אנכית"
+
+msgid "Vertical acceleration"
+msgstr "תאוצה אנכית"
+
+msgid "Vertical jerk"
+msgstr "טלטלה אנכית"
+
+msgid "Vertical position"
+msgstr "מיקום אנכי"
+
+msgid "Vibration failsafe"
+msgstr "מצב כשל בטוח רעידות"
+
+msgid "Voltage multiplier"
+msgstr "מכפיל מתח"
+
+msgid "Voltage pin"
+msgstr "פין מתח"
+
+msgid "Voltage used"
+msgstr "מתח בשימוש"
+
+msgid "Warn only"
+msgstr "אזהרה בלבד"
+
+msgid "Waypoint navigation"
+msgstr "ניווט בין נקודות ציון"
+
+msgid "Waypoint radius"
+msgstr "רדיוס נקודת ציון"
+
+msgid "Waypoint radius max"
+msgstr "רדיוס נקודת ציון מרבי"
+
+msgid "Waypoint speed"
+msgstr "מהירות בין נקודות ציון"
+
+msgid "Waypoint speed min"
+msgstr "מהירות נקודת ציון מינימלית"
+
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "מה AUTOTUNE מכוונן ובאיזו עוצמה. QuadPlane: כעת מומלץ QUICKTUNE על פני QAUTOTUNE."
+
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "מה שמד צבת / מד הספק מראה כעת, עם עומס שצורך לפחות {MIN_AMPS} A (המנטר מראה {monitorAmps} A)"
+
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "מה שמד מתח מראה כעת על הסוללה (המנטר מראה {monitorVolts} V)"
+
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "מה מונע חימוש ומה לבדוק לפני טיסה, עם הדף שמתקן זאת"
+
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "מה מפעיל כל מצב כשל בטוח, ומה הכלי עושה אז. נתיב מקווקו הוא פער: לא קורה דבר. לחץ על מצב כשל בטוח כדי לעבור להגדרות שלו."
+
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "כתוב לכלי את כל השינויים המסומנים (גם שינויים שנעשו מחוץ לקבוצה זו)"
+
+msgid "Write the highlighted changes to the vehicle"
+msgstr "כתוב את השינויים המסומנים לכלי"
+
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "כותב לכלי: הזרימה מציגה את הערכים שלו עד שהוא מאשר את החדשים."
+
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "סבסוב"
+
+msgid "Yaw (Acro)"
+msgstr "סבסוב (Acro)"
+
+msgid "Yaw damper"
+msgstr "מרסן סבסוב"
+
+msgid "Yaw damper and turn coordination"
+msgstr "מרסן סבסוב ותיאום פנייה"
+
+msgid "Yaw expo"
+msgstr "Expo סבסוב"
+
+msgid "Yaw in turns"
+msgstr "סבסוב בפניות"
+
+msgid "Yaw rate"
+msgstr "קצב סבסוב"
+
+msgid "Yaw rate controller"
+msgstr "בקר קצב סבסוב"
+
+msgid "Yaw slew rate"
+msgstr "קצב שינוי סבסוב"
+
+msgid "Yaw target slew rate"
+msgstr "קצב שינוי יעד סבסוב"
+
+msgid "Yaw time constant"
+msgstr "קבוע זמן סבסוב"
+
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "לא תהיה לך שליטה בכלי הטיס לאחר חריגה מהגדר: כשהערך הזה הוא {value}, כל שינוי מצב נדחה עד שכלי הטיס חוזר לתוך הגדר. מומלץ מאוד להגדיר אותו ל-{safe}."
+
+msgid "Your favorite parameters (★)"
+msgstr "הפרמטרים המועדפים שלך (★)"
+
+msgid "Your own parameter groups, to tune together"
+msgstr "קבוצות הפרמטרים שלך, לכוונון יחד"
+
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "קבוצת הפרמטרים שלך (לחץ לחיצה ימנית על פרמטר כדי להוסיף אותו). לחץ פעמיים כדי לשנות שם."
+
+msgid "after {seconds} s"
+msgstr "לאחר {seconds} s"
+
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "מיד"
+
+msgid "battery monitors"
+msgstr "מנטרי סוללה"
+
+msgid "below {volts} V"
+msgstr "מתחת ל-{volts} V"
+
+msgid "below {volts} V or {charge} mAh left"
+msgstr "מתחת ל-{volts} V או כשנותרו {charge} mAh"
+
+msgid "bit {bit} ({value})"
+msgstr "ביט {bit} ({value})"
+
+msgid "failsafes"
+msgstr "מצבי כשל בטוח"
+
+msgid "for 1 s"
+msgstr "למשך 1 שנ'"
+
+msgid "loading / not available"
+msgstr "בטעינה / לא זמין"
+
+msgid "lost at T+0"
+msgstr "אבד ב-T+0"
+
+msgid "node {node}"
+msgstr "צומת {node}"
+
+msgctxt "no bits set"
+msgid "none"
+msgstr "אין"
+
+msgctxt "no sensor"
+msgid "none"
+msgstr "אין"
+
+msgid "none for this component"
+msgstr "אין לרכיב זה"
+
+msgid "not available for PX4"
+msgstr "לא זמין ל-PX4"
+
+msgid "not connected (values may be stale)"
+msgstr "לא מחובר (הערכים עשויים להיות לא עדכניים)"
+
+msgid "not on vehicle"
+msgstr "לא בכלי"
+
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "כבוי"
+
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "בחריגה"
+
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "נקרא בחיבור קודם: רענון פרמטרים (ייתכן שהערכים אינם עדכניים)"
+
+msgid "reading too small to calibrate from"
+msgstr "הקריאה קטנה מכדי לכייל ממנה"
+
+msgid "sensors"
+msgstr "חיישנים"
+
+msgid "servo outputs"
+msgstr "יציאות סרוו"
+
+msgid "setup checks"
+msgstr "בדיקות הגדרה"
+
+msgid "still flying as before…"
+msgstr "ממשיך לטוס כקודם…"
+
+msgid "tuning"
+msgstr "כוונון"
+
+msgid "vehicle {sysid} via {source}"
+msgstr "כלי {sysid} דרך {source}"
+
+msgid "{cells}S (guess)"
+msgstr "{cells}S (הערכה)"
+
+msgid "{cells}S (measured)"
+msgstr "{cells}S (נמדד)"
+
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S: {lowest} V (3.0 V/תא) עד {highest} V (4.35 V/תא)"
+
+msgid "{charge} mAh left"
+msgstr "נותרו {charge} mAh"
+
+msgid "{component} via {source}"
+msgstr "{component} דרך {source}"
+
+msgid "{count} on"
+msgstr "{count} פעילים"
+
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}; הכלי ניקה את מצב הכשל הבטוח של GCS"
+
+msgid "{mah} mAh used"
+msgstr "{mah} mAh נוצלו"
+
+msgid "{mah} mAh used of {capacity}"
+msgstr "{mah} mAh נוצלו מתוך {capacity}"
+
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}, צעד {step}"
+
+msgid "{names} take effect after the autopilot restarts."
+msgstr "{names} ייכנסו לתוקף לאחר הפעלה מחדש של הטייס האוטומטי."
+
+msgid "{name} is picked: Refresh Params reads its parameters"
+msgstr "{name} נבחר: רענון פרמטרים קורא את הפרמטרים שלו"
+
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name} אינו ברשימת הפרמטרים של כלי זה"
+
+msgid "{name} takes effect after the autopilot restarts."
+msgstr "{name} ייכנס לתוקף לאחר הפעלה מחדש של הטייס האוטומטי."
+
+msgid "{n} parameter"
+msgid_plural "{n} parameters"
+msgstr[0] "פרמטר אחד"
+msgstr[1] "{n} פרמטרים"
+msgstr[2] "{n} פרמטרים"
+
+msgid "{n} to check"
+msgstr "{n} לבדיקה"
+
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / תא"
+
+msgid "{remaining} % left"
+msgstr "נותרו {remaining} %"
+
+msgid "{shown} (not a listed option)"
+msgstr "{shown} (לא אפשרות ברשימה)"
+
+msgid "{trim} µs: Min and Max move with it (Equidistant)"
+msgstr "{trim} µs: המינימום והמקסימום זזים איתו (שווה מרחק)"
+
+msgid "{volts} V now"
+msgstr "{volts} V כעת"
+
+msgid "{volts} V/cell"
+msgstr "{volts} V/תא"
+
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what} מיועד לכלים של ArduPilot. ב-PX4 השתמש בדפי Sensors / Radio / Power של QGroundControl, או בכלי › עץ פרמטרים מלא."
+
+msgid "…the vehicle counted"
+msgstr "…שהכלי ספר"
+
+msgid "⇪ Write Params"
+msgstr "⇪ כתיבת פרמטרים"
+
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ כתיבת פרמטרים ({pendingCount})"
+
+msgid "■ Pause"
+msgstr "■ השהיה"
+
+msgid "▶ Rehearse lost link"
+msgstr "▶ תרגול אובדן קישור"
+
+msgid "● on the graph"
+msgstr "● בגרף"
+
+msgid "★ Remove from favorites"
+msgstr "★ הסרה מהמועדפים"
+
+msgid "☆ Add to favorites"
+msgstr "☆ הוספה למועדפים"
+
+msgid "✓ In {group}: remove"
+msgstr "✓ ב-{group}: הסרה"
+
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ אתחול הטייס האוטומטי"
+
+msgid "⟳ Refresh Params"
+msgstr "⟳ רענון פרמטרים"

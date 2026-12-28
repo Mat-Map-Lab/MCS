@@ -2,6 +2,7 @@
 //! vehicle has with its live reading, its calibration from a measurement, and its failsafe (also
 //! on Failsafes).
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 
 use egui::{self, Color32, ComboBox, RichText, Sense, Stroke, Ui, vec2};
@@ -37,7 +38,7 @@ pub struct Monitor {
 
 impl Monitor {
     pub fn name(&self) -> String {
-        format!("Battery {} ({}_)", self.index + 1, self.prefix)
+        tr!("Battery {n} ({prefix}_)", n = self.index + 1, prefix = self.prefix)
     }
 }
 
@@ -135,7 +136,7 @@ impl Body for BatteryPage {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Battery monitor setup") {
+        if kit::px4_note(ui, cx, tr!("Battery monitor setup")) {
             return;
         }
         let p = cx.p;
@@ -146,7 +147,7 @@ impl Body for BatteryPage {
             if hidden.is_empty() {
                 return;
             }
-            let list = ComboBox::from_id_salt("another").selected_text("+ Another battery monitor…").width(190.0);
+            let list = ComboBox::from_id_salt("another").selected_text(tr!("+ Another battery monitor…")).width(190.0);
             let r = list.show_ui(ui, |ui| {
                 for m in &hidden {
                     if ui.selectable_label(false, m.name()).clicked() {
@@ -154,17 +155,17 @@ impl Body for BatteryPage {
                     }
                 }
             });
-            r.response.on_hover_text("Monitors that are off: pick one to set it up");
+            r.response.on_hover_text(tr!("Monitors that are off: pick one to set it up"));
         };
-        kit::bar(ui, cx, "battery monitors", kit::Writes::AtOnce, tools);
+        kit::bar(ui, cx, tr!("battery monitors"), kit::Writes::AtOnce, tools);
         self.shown.extend(pick);
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             if all.is_empty() {
                 ui.weak(if p.list.params.is_empty() {
-                    "Read the parameters to see the battery monitors."
+                    tr!("Read the parameters to see the battery monitors.")
                 } else {
-                    "No battery monitor parameters (BATT_MONITOR)."
+                    tr!("No battery monitor parameters (BATT_MONITOR).")
                 });
             }
             for m in all.iter().filter(|m| m.kind != 0.0 || m.index == 0 || self.shown.contains(&m.index)) {
@@ -180,10 +181,12 @@ fn card(ui: &mut Ui, cx: &Cx<'_>, m: &Monitor, typed: &mut Typed) {
     let pre = &m.prefix;
     let has = |what: &str| p.param(&format!("{pre}_{what}")).is_some();
     let monitor = format!("{pre}_MONITOR");
-    let kind = |ui: &mut Ui| Field::new(&monitor).label("Monitor").ui(ui, params, p);
+    let kind = |ui: &mut Ui| Field::new(&monitor).label(tr!("battery monitor type field" => "Monitor")).ui(ui, params, p);
     kit::section_with(ui, &m.name(), kind, |ui| {
         if m.kind == 0.0 {
-            ui.weak("Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params.");
+            ui.weak(tr!(
+                "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+            ));
             return;
         }
         let b = reading(cx.vehicle, m.index);
@@ -191,20 +194,20 @@ fn card(ui: &mut Ui, cx: &Cx<'_>, m: &Monitor, typed: &mut Typed) {
         live(ui, p, pre, b.as_ref(), cells);
         if !["VOLT_PIN", "VOLT_MULT", "CAPACITY"].into_iter().any(has) {
             let t = theme::of(ui.ctx());
-            let text = "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.";
+            let text = tr!("This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.");
             ui.colored_label(t.warn, text);
         }
         let amps = per_volt(p, pre);
         kit::columns(ui, 330.0, 3, |ui, i| match i {
             0 => {
-                kit::heading(ui, "Sensor");
+                kit::heading(ui, tr!("Sensor"));
                 let fields = [
-                    (format!("{pre}_VOLT_PIN"), "Voltage pin"),
-                    (format!("{pre}_CURR_PIN"), "Current pin"),
-                    (format!("{pre}_VOLT_MULT"), "Voltage multiplier"),
-                    (amps.clone(), "Amps per volt"),
-                    (format!("{pre}_AMP_OFFSET"), "Current offset"),
-                    (format!("{pre}_CAPACITY"), "Capacity"),
+                    (format!("{pre}_VOLT_PIN"), tr!("Voltage pin")),
+                    (format!("{pre}_CURR_PIN"), tr!("Current pin")),
+                    (format!("{pre}_VOLT_MULT"), tr!("Voltage multiplier")),
+                    (amps.clone(), tr!("Amps per volt")),
+                    (format!("{pre}_AMP_OFFSET"), tr!("Current offset")),
+                    (format!("{pre}_CAPACITY"), tr!("battery capacity field" => "Capacity")),
                 ];
                 for (name, label) in &fields {
                     Field::new(name).label(label).label_width(LABEL).ui(ui, params, p);
@@ -231,7 +234,7 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         let Some(b) = b else {
-            ui.weak("No reading from this monitor (connected, and rebooted since it was set up?).");
+            ui.weak(tr!("No reading from this monitor (connected, and rebooted since it was set up?)."));
             return;
         };
         ui.horizontal_wrapped(|ui| {
@@ -239,16 +242,19 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
             let big = |ui: &mut Ui, text: String| ui.label(RichText::new(text).font(theme::bold(18.0)));
             big(ui, format!("{:.2} V", b.voltage));
             if let Some((n, _)) = cells {
-                ui.weak(format!("{:.2} V / cell", b.voltage / n as f32));
+                ui.weak(tr!("{perCell} V / cell", perCell = format!("{:.2}", b.voltage / n as f32)));
             }
             big(ui, b.current.map_or("– A".into(), |a| format!("{a:.1} A")));
             if let Some(used) = b.consumed {
                 let of = p.value(&format!("{pre}_CAPACITY")).filter(|c| *c > 0.0);
-                let of = of.map_or(String::new(), |c| format!(" of {}", number(c, false)));
-                ui.label(format!("{:.0} mAh used{of}", mah(used)));
+                let mah = format!("{:.0}", mah(used));
+                ui.label(match of {
+                    Some(c) => tr!("{mah} mAh used of {capacity}", mah, capacity = number(c, false)),
+                    None => tr!("{mah} mAh used", mah),
+                });
             }
             if let Some(left) = b.remaining {
-                ui.label(format!("{left} % left"));
+                ui.label(tr!("{remaining} % left", remaining = left));
             }
             if let Some(k) = b.temperature {
                 ui.label(format!("{:.0} °C", k - 273.15));
@@ -256,8 +262,8 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
             crate::setup::kit::wrap(ui, 150.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
-                ui.weak("Cells");
-                let guess = cells.map_or("?".into(), |(n, _)| format!("{n}S (guess)"));
+                ui.weak(tr!("battery cell count" => "Cells"));
+                let guess = cells.map_or("?".into(), |(n, _)| tr!("{cells}S (guess)", cells = n));
                 let typed = CELLS.get().get(pre).copied();
                 let shown = match cells {
                     Some((n, false)) => format!("{n}S"),
@@ -266,7 +272,7 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
                 let list = ComboBox::from_id_salt("cells").selected_text(shown).width(96.0);
                 let r = list.show_ui(ui, |ui| {
                     let measured = b.cells.len();
-                    let none = if measured > 0 { format!("{measured}S (measured)") } else { guess };
+                    let none = if measured > 0 { tr!("{cells}S (measured)", cells = measured) } else { guess };
                     if ui.selectable_label(typed.is_none(), none).clicked() {
                         let mut all = CELLS.get();
                         all.remove(pre);
@@ -281,9 +287,9 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
                     }
                 });
                 r.response.on_hover_text(if cells.is_some_and(|c| !c.1) {
-                    "Cell count (for the per-cell voltages)"
+                    tr!("Cell count (for the per-cell voltages)")
                 } else {
-                    "Guessed from the voltage: type the real count"
+                    tr!("Guessed from the voltage: type the real count")
                 });
             });
             let best = b.cells.iter().copied().fold(0.0, f32::max);
@@ -291,7 +297,7 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
             for c in &b.cells {
                 let low = best - c > 0.1;
                 let r = kit::chip(ui, &format!("{c:.2}"), low.then_some(t.warn));
-                r.on_hover_text("Each cell (the monitor measures them)");
+                r.on_hover_text(tr!("Each cell (the monitor measures them)"));
             }
         });
     });
@@ -300,10 +306,10 @@ fn live(ui: &mut Ui, p: &View, pre: &str, b: Option<&Battery>, cells: Option<(u3
 
 /// The scaling, from what a meter or the charger says.
 fn calibrate(ui: &mut Ui, cx: &Cx<'_>, pre: &str, amps_name: &str, b: Option<&Battery>, typed: &mut Typed) {
-    kit::heading(ui, "Calibrate from a measurement");
+    kit::heading(ui, tr!("Calibrate from a measurement"));
     let p = cx.p;
     if b.is_none() {
-        ui.weak("Needs a live reading.");
+        ui.weak(tr!("Needs a live reading."));
     }
     let volts_name = format!("{pre}_VOLT_MULT");
     let row = |ui: &mut Ui, label: &str, unit: &str, m: &mut Measured, name: &str, reported: Option<f64>, least: f64, hint: &str| {
@@ -322,37 +328,41 @@ fn calibrate(ui: &mut Ui, cx: &Cx<'_>, pre: &str, amps_name: &str, b: Option<&Ba
             let t = theme::of(ui.ctx());
             if let Some(next) = next {
                 let what = name.strip_prefix(pre).unwrap_or(name).trim_start_matches('_');
-                let text = format!("Set {what} = {}", number(next, false));
+                let text = tr!("Set {param} = {value}", param = what, value = number(next, false));
                 let b = theme::colored(&text, t.accent_dim, t.accent);
                 if ui.add_enabled(p.editable(), b).clicked() {
                     cx.params.write(name, next);
                     m.sent = Some(next);
                 }
             } else if !m.text.trim().is_empty() && reported.is_none_or(|r| r < least) {
-                ui.weak("reading too small to calibrate from");
+                ui.weak(tr!("reading too small to calibrate from"));
             }
         });
     };
     let (volts, amps) = (b.map(|b| f64::from(b.voltage)), b.and_then(|b| b.current).map(f64::from));
     let said = |v: Option<f64>| v.map_or("–".into(), |v| format!("{v:.2}"));
-    let hint = format!("What a voltmeter reads across the battery now (the monitor says {} V)", said(volts));
-    row(ui, "Measured voltage", "V", &mut typed.volts, &volts_name, volts, MIN_VOLTS, &hint);
+    let hint = tr!(
+        "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)",
+        monitorVolts = said(volts)
+    );
+    row(ui, tr!("Measured voltage"), "V", &mut typed.volts, &volts_name, volts, MIN_VOLTS, &hint);
     if amps.is_some() {
-        let hint = format!(
-            "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {} A)",
-            said(amps)
+        let hint = tr!(
+            "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)",
+            MIN_AMPS,
+            monitorAmps = said(amps)
         );
-        row(ui, "Measured current", "A", &mut typed.amps, amps_name, amps, MIN_AMPS, &hint);
+        row(ui, tr!("Measured current"), "A", &mut typed.amps, amps_name, amps, MIN_AMPS, &hint);
     }
     let counted = b.and_then(|b| b.consumed).map(mah);
     let used = if typed.used.trim().is_empty() { counted } else { parse_number(&typed.used) };
-    let hint = "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted";
-    row(ui, "Charger put back", "mAh", &mut typed.charged, amps_name, used, MIN_MAH, hint);
+    let hint = tr!("After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted");
+    row(ui, tr!("Charger put back"), "mAh", &mut typed.charged, amps_name, used, MIN_MAH, hint);
     if p.value(amps_name).is_some() {
-        let hint = "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)";
+        let hint = tr!("The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)");
         let now = counted.map_or(String::new(), |c| format!("{c:.0}"));
         ui.add_enabled_ui(p.editable(), |ui| {
-            kit::typed(ui, "…the vehicle counted", "mAh", &mut typed.used, &now, hint);
+            kit::typed(ui, tr!("…the vehicle counted"), "mAh", &mut typed.used, &now, hint);
         });
     }
 }
@@ -361,24 +371,28 @@ fn calibrate(ui: &mut Ui, cx: &Cx<'_>, pre: &str, amps_name: &str, b: Option<&Ba
 /// one editor of a monitor's failsafe: here and on Failsafes.
 pub fn failsafe(ui: &mut Ui, params: &Params, p: &View, pre: &str, b: Option<&Battery>, cells: Option<u32>) {
     let t = theme::of(ui.ctx());
-    kit::heading(ui, "Failsafe");
+    kit::heading(ui, tr!("battery failsafe settings heading" => "Failsafe"));
     let value = |what: &str| p.value(&format!("{pre}_{what}")).filter(|v| *v > 0.0);
     let (low, crit) = (value("LOW_VOLT"), value("CRT_VOLT"));
     let cells = cells.map(f64::from);
     for (what, label) in [
-        ("LOW_VOLT", "Low voltage"),
-        ("CRT_VOLT", "Critical voltage"),
-        ("LOW_MAH", "Low remaining"),
-        ("CRT_MAH", "Critical remaining"),
-        ("FS_LOW_ACT", "Low action"),
-        ("FS_CRT_ACT", "Critical action"),
-        ("FS_VOLTSRC", "Voltage used"),
-        ("ARM_VOLT", "Arm only above"),
+        ("LOW_VOLT", tr!("Low voltage")),
+        ("CRT_VOLT", tr!("Critical voltage")),
+        ("LOW_MAH", tr!("Low remaining")),
+        ("CRT_MAH", tr!("Critical remaining")),
+        ("FS_LOW_ACT", tr!("Low action")),
+        ("FS_CRT_ACT", tr!("Critical action")),
+        ("FS_VOLTSRC", tr!("Voltage used")),
+        ("ARM_VOLT", tr!("Arm only above")),
     ] {
         ui.horizontal(|ui| {
             Field::new(&format!("{pre}_{what}")).label(label).label_width(LABEL).ui(ui, params, p);
             if let (Some(v), Some(n), true) = (value(what), cells, matches!(what, "LOW_VOLT" | "CRT_VOLT")) {
-                ui.label(RichText::new(format!("{:.2} V/cell", v / n)).size(11.0).color(t.text_muted));
+                ui.label(
+                    RichText::new(tr!("{volts} V/cell", volts = format!("{:.2}", v / n)))
+                        .size(11.0)
+                        .color(t.text_muted),
+                );
             }
         });
     }
@@ -405,8 +419,15 @@ pub fn failsafe(ui: &mut Ui, params: &Params, p: &View, pre: &str, b: Option<&Ba
         paint.vline(at(v), r.y_range(), Stroke::new(3.0, t.text));
     }
     paint.rect_stroke(r, 3.0, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-    let scale = cells.map(|n| format!("{n}S: {bottom:.1} V (3.0 V/cell) to {top:.1} V (4.35 V/cell)"));
-    let now = now.map(|v| format!("{v:.2} V now"));
+    let scale = cells.map(|n| {
+        tr!(
+            "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)",
+            cells = n,
+            lowest = format!("{:.1}", bottom),
+            highest = format!("{:.1}", top)
+        )
+    });
+    let now = now.map(|v| tr!("{volts} V now", volts = format!("{:.2}", v)));
     gauge.on_hover_text(scale.into_iter().chain(now).collect::<Vec<_>>().join("\n"));
 }
 

@@ -114,7 +114,7 @@ real vehicle; the user guide doesn't have it yet.
 | The window, its menus and keys | Done (`src/window.rs`, `src/edit_menu.rs`, `src/top_bar.rs`): starts maximized, the taskbar id of the installer's shortcuts, the shortcuts, a `mcs file` opens the plan or log, Cut / Copy / Paste on a right-click in every text field, arrows at the screen strip. New: the window opens where it was left (Windows; elsewhere only its size), and by the system's choice if that monitor is gone; closing asks only if the plan can't be kept. As before, a second `mcs` is a second window, and pop-outs aren't reopened at start. Not tried: several monitors, mixed scaling, grouping in the taskbar | `src/shell/editMenu.ts`, `src/shell/Workspace.tsx`, `src-tauri/tauri.conf.json` |
 | Report an issue | Done (`src/debug/report.rs`). New: file paths, user and computer names, addresses and logins are left out of what MCS adds, and what plugins wrote. In place of crash.log: the end of the last run's log, if it crashed. Not tried: opening the browser | `src/debug/ReportIssueDialog.tsx`, #16 |
 | Recovery after a crash | Done for 0.11.0 (`src/guard.rs`): a panic in any part of a frame is caught, the part tried again at once, after 2 s and 5 s, then left off with a line that names it; nothing is sent or written twice, a layout is never lost, a pop-out window's panels go back. Panels and the pages of VEHICLE and SETTINGS are tried again the same way (`crates/ui/mcs-ui/src/tries.rs`), then show **Start again**. In place of a broken top bar: a plain one with the screens, CONNECT / DISCONNECT, armed state, mode and the way to the Actions (RTL). Each part tried with a made-up panic (`MCS_BREAK`). Left for 0.12.0 on purpose, if at all: a new window after the GPU or the window itself fails, and the recovery page (#311); until then that ends MCS | #293, #311 |
-| Translations | Left for a later release, on purpose | - |
+| Translations | Done (`crates/ui/mcs-ui/src/i18n/`, `locales/`): the same seven languages. **Differs:** MCS's own lines in Messages, and texts from the crates without UI (ground check, command names, readouts, the logic catalog), are in English; spoken alerts are in English where Windows has no voice for the language; Hebrew reads right to left, but the page isn't mirrored. New texts are translated by machine and not yet read by native speakers | `src/core/i18n.ts` |
 | The web planner on a phone | Left for a later release, on purpose | `src/web/PhoneApp.tsx`, #119 |
 
 ## Saved data
@@ -135,7 +135,7 @@ real vehicle; the user guide doesn't have it yet.
   - Layouts in a format older than 0.10.0's: the new default, as 0.10.0 itself did.
   - The 3D choice, camera and antenna view of a map, and Synthetic Vision's options where nothing reads them yet: their keys
     are kept, for when it does.
-  - The page, tab or function last selected, the language, the name of the plan's file: trifles.
+  - The page, tab or function last selected, the name of the plan's file: trifles.
   - Windows a layout had popped out: their panels are back in the main window.
   - Linux and macOS: their web views keep the storage in other formats, each needing a reader of its own.
 - Tried with storage a real WebView2 made from made-up settings (it is the tests' `src/old_app/fixture/`), never

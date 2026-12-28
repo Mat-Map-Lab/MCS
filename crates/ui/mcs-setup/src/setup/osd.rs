@@ -3,6 +3,8 @@
 //! list of every item the vehicle has beside it, then the settings all screens share. The samples
 //! in the preview are MCS's own, not the OSD's font: right place, rough look.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -30,7 +32,7 @@ const CHAR_RATIO: f32 = 1.5;
 /// The list beside it, at least this wide.
 const LIST: f32 = 380.0;
 const LABEL: f32 = 170.0;
-const ANOTHER: &str = "Another vehicle or parameter list is shown now: not written";
+const ANOTHER: Msg = msg!("Another vehicle or parameter list is shown now: not written");
 
 const ARROWS: [(Key, i32, i32); 4] = [(Key::ArrowLeft, -1, 0), (Key::ArrowRight, 1, 0), (Key::ArrowUp, 0, -1), (Key::ArrowDown, 0, 1)];
 
@@ -114,38 +116,38 @@ impl Osd {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        if kit::px4_note(ui, cx, "OSD setup") {
+        if kit::px4_note(ui, cx, tr!("OSD setup")) {
             return;
         }
         self.drawn = true;
         let p = cx.p;
         let has = |n: &str| p.param(n).is_some();
-        kit::bar(ui, cx, "OSD settings", Writes::AtOnce, |_| {});
+        kit::bar(ui, cx, tr!("OSD settings"), Writes::AtOnce, |_| {});
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             let Some(kind) = p.param("OSD_TYPE").and_then(|_| p.value("OSD_TYPE")) else {
                 ui.weak(if p.list.params.is_empty() {
-                    "Read the parameters to see the OSD settings."
+                    tr!("Read the parameters to see the OSD settings.")
                 } else {
-                    "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+                    tr!("No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support.")
                 });
                 return;
             };
             let screens: Vec<u8> = SCREENS.filter(|n| has(&format!("OSD{n}_ENABLE"))).collect();
-            kit::section(ui, "OSD type", |ui| {
-                let all = [("OSD_TYPE".into(), "Type"), ("OSD_TYPE2".into(), "Second OSD")];
+            kit::section(ui, tr!("OSD type"), |ui| {
+                let all = [("OSD_TYPE".into(), tr!("Type")), ("OSD_TYPE2".into(), tr!("Second OSD"))];
                 fields(ui, cx, &all);
                 let warn = theme::of(ui.ctx()).warn;
                 if kind == 0.0 {
-                    ui.colored_label(warn, "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42).");
+                    ui.colored_label(warn, tr!("The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."));
                 } else if screens.is_empty() {
                     ui.colored_label(
                         warn,
-                        "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params.",
+                        tr!("The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."),
                     );
                 }
                 if same_type_twice(&|n| p.value(n)) {
-                    ui.colored_label(warn, "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that.");
+                    ui.colored_label(warn, tr!("Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."));
                 }
             });
             if kind == 0.0 {
@@ -158,9 +160,9 @@ impl Osd {
                 self.editor(ui, cx, &screens);
             }
             for (title, all) in SHARED {
-                let there: Vec<_> = all.iter().filter(|f| has(f.0)).map(|f| (f.0.to_string(), f.1)).collect();
+                let there: Vec<_> = all.iter().filter(|f| has(f.0)).map(|f| (f.0.to_string(), f.1.tr())).collect();
                 if !there.is_empty() {
-                    kit::section(ui, title, |ui| fields(ui, cx, &there));
+                    kit::section(ui, title.tr(), |ui| fields(ui, cx, &there));
                 }
             }
         });
@@ -207,23 +209,26 @@ impl Osd {
                 }
             }
         };
-        kit::framed(ui, "OSD screens", head, |ui| {
+        kit::framed(ui, tr!("OSD screens"), head, |ui| {
             ui.add_space(4.0);
             let own = [
-                ("ENABLE", "Use this screen"),
-                ("CHAN_MIN", "Shown from (switch PWM)"),
-                ("CHAN_MAX", "Shown up to (switch PWM)"),
-                ("TXT_RES", "Text resolution (DisplayPort)"),
-                ("FONT", "Font (DisplayPort)"),
-                ("ESC_IDX", "ESC shown"),
+                ("ENABLE", tr!("Use this screen")),
+                ("CHAN_MIN", tr!("Shown from (switch PWM)")),
+                ("CHAN_MAX", tr!("Shown up to (switch PWM)")),
+                ("TXT_RES", tr!("Text resolution (DisplayPort)")),
+                ("FONT", tr!("Font (DisplayPort)")),
+                ("ESC_IDX", tr!("ESC shown")),
             ];
             fields(ui, cx, &own.map(|(n, label)| (format!("OSD{screen}_{n}"), label)));
             if all.is_empty() {
                 let t = theme::of(ui.ctx());
                 if enabled {
-                    ui.colored_label(t.warn, "This screen's items aren't in the parameter list yet: Refresh Params.");
+                    ui.colored_label(t.warn, tr!("This screen's items aren't in the parameter list yet: Refresh Params."));
                 } else {
-                    kit::help(ui, "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params.");
+                    kit::help(
+                        ui,
+                        tr!("This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."),
+                    );
                 }
                 return;
             }
@@ -272,14 +277,15 @@ impl Osd {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
                     ui.label(RichText::new(&i.id).font(theme::bold(t.font_size)));
-                    ui.label(format!(": column {}, row {}", i.x, i.y));
+                    ui.label(format!(": {}", tr!("column {column}, row {row}", column = i.x, row = i.y)));
                 });
             }
-            None => _ = ui.label("Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."),
+            None => _ = ui.label(tr!("Drag an item, or click it and use the arrow keys (Shift: 5 at a time).")),
         }
-        let mut about = "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.".to_string();
+        let mut about = tr!("An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge.").to_string();
         if grid.cols == 30 {
-            about += " An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16.";
+            about.push(' ');
+            about += tr!("An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16.");
         }
         kit::help(ui, &about);
     }
@@ -463,7 +469,7 @@ impl Osd {
         let list = m.list;
         if !cx.p.editable() || cx.p.list.generation != list {
             self.moving = None;
-            cx.params.problem(ANOTHER);
+            cx.params.problem(ANOTHER.tr());
             return;
         }
         let writes = [("X", m.x), ("Y", m.y)].map(|(f, v)| (param(m.screen, &m.id, f), f64::from(v)));
@@ -476,7 +482,7 @@ impl Osd {
         }
         let running = Arc::new(());
         m.how = How::Written(Arc::downgrade(&running));
-        let said: Vec<_> = differs.iter().map(|(n, v)| format!("{n} to {v}")).collect();
+        let said: Vec<_> = differs.iter().map(|(n, v)| tr!("{name} to {value}", name = n, value = v)).collect();
         let writer = self.writer.clone();
         let work = move |params: &Params| {
             let _running = running;
@@ -489,8 +495,7 @@ impl Osd {
             }
         };
         if cx.p.armed() && !said.is_empty() {
-            let text = format!("Set {}?\n\nThe vehicle is ARMED.", said.join(" and "));
-            cx.params.ask("Write Params", text, move |p| p.away("osd", work));
+            cx.params.ask(tr!("Write Params"), super::armed_question(said), move |p| p.away("osd", work));
         } else {
             cx.params.away("osd", work);
         }
@@ -500,20 +505,20 @@ impl Osd {
     fn list(&mut self, ui: &mut Ui, cx: &Cx<'_>, grid: Grid, all: &[Item], over: &BTreeMap<String, Vec<String>>) {
         let t = theme::of(ui.ctx());
         let get = |n: &str| cx.p.value(n);
-        let find = TextEdit::singleline(&mut self.filter).hint_text("Find an item…").margin(vec2(6.0, 4.0));
+        let find = TextEdit::singleline(&mut self.filter).hint_text(tr!("Find an item…")).margin(vec2(6.0, 4.0));
         ui.add(find.desired_width(f32::INFINITY));
         ui.add_space(2.0);
         let problem = |i: &Item| {
             if !i.on {
                 None
             } else if !drawable(&i.id, &get) {
-                Some("Not drawn: only an MSP OSD shows it (not DisplayPort)".to_string())
+                Some(tr!("Not drawn: only an MSP OSD shows it (not DisplayPort)").to_string())
             } else if grid.is_off(i) {
-                Some("Outside the screen: not drawn".into())
+                Some(tr!("Outside the screen: not drawn").into())
             } else if let Some(note) = telemetry_note(&i.id, &get) {
                 Some(note.into())
             } else {
-                over.get(&i.id).map(|o| format!("Overlaps {}", o.join(", ")))
+                over.get(&i.id).map(|o| tr!("Overlaps {others}", others = o.join(", ")))
             }
         };
         let q = self.filter.trim().to_lowercase();
@@ -527,7 +532,10 @@ impl Osd {
             let width = ui.available_width() - ui.spacing().scroll.allocated_width();
             let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
             ui.painter().rect_filled(head, 0.0, t.bg_raised);
-            for (cell, name) in columns(head).into_iter().zip(["Show", "Item", "X", "Y"]) {
+            for (cell, name) in columns(head)
+                .into_iter()
+                .zip([tr!("Show"), tr!("OSD item column: the item's name" => "Item"), "X", "Y"])
+            {
                 let at = cell.left_center();
                 ui.painter().text(at, Align2::LEFT_CENTER, name, theme::bold(12.0), t.text);
             }
@@ -560,62 +568,70 @@ impl Osd {
         let targets: Vec<u8> = screens.iter().filter(there).copied().collect();
         let to = targets.iter().find(|n| **n == self.copy_to).or(targets.first()).copied();
         let base = if armed {
-            Some("Disarm first: this writes many parameters")
+            Some(tr!("Disarm first: this writes many parameters"))
         } else {
             (!p.editable() || busy).then_some("")
         };
         if let Some(to) = to {
             super::kit::wrap(ui, 260.0);
-            ui.label("Copy layout to");
+            ui.label(tr!("Copy layout to"));
             ui.add_enabled_ui(!busy, |ui| {
-                let list = ComboBox::from_id_salt("copy to").width(80.0).selected_text(format!("Screen {to}"));
+                let list = ComboBox::from_id_salt("copy to").width(80.0).selected_text(tr!("Screen {n}", n = to));
                 list.show_ui(ui, |ui| {
                     for n in &targets {
-                        ui.selectable_value(&mut self.copy_to, *n, format!("Screen {n}"));
+                        ui.selectable_value(&mut self.copy_to, *n, tr!("Screen {n}", n));
                     }
                 });
             });
-            let hint = format!("Give screen {to} the same items at the same positions");
+            let hint = tr!("Give screen {to} the same items at the same positions", to);
             // The question is about these two screens of this vehicle.
             let id = (p.list.generation, screen, to);
             if ask_as(
                 ui,
                 "osdCopy",
                 id,
-                "Copy",
-                "Overwrite?",
+                tr!("Copy"),
+                tr!("Overwrite?"),
                 Look::Plain,
                 base.map(|b| if b.is_empty() { hint.as_str() } else { b }),
                 &hint,
             ) {
                 self.write_layout(ui, cx, copy_writes(screen, to, names, &get), move |done, of| {
                     if done == of {
-                        Ok(format!("Screen {screen} copied to screen {to}"))
+                        Ok(tr!("Screen {from} copied to screen {to}", from = screen, to))
                     } else {
-                        Err(format!("Copying to screen {to} stopped: {done} of {of} settings written"))
+                        Err(tr!("Copying to screen {to} stopped: {done} of {total} settings written", to, done, total = of))
                     }
                 });
             }
         }
         let default = |n: &str| p.param(n).and_then(|x| x.default);
         let writes = reset_writes(screen, names, &get, &default);
-        let hint = format!("Show screen {screen}'s default items at their default positions; its other settings stay");
+        let hint = tr!(
+            "Show screen {screen}'s default items at their default positions; its other settings stay",
+            screen
+        );
         let why = if !p.list.has_defaults {
-            Some("Defaults are only known when read over MAVFTP (ArduPilot)")
+            Some(tr!("Defaults are only known when read over MAVFTP (ArduPilot)"))
         } else if armed {
             base
         } else if writes.is_empty() {
-            Some("This screen already has its default layout")
+            Some(tr!("This screen already has its default layout"))
         } else {
             base.map(|_| hint.as_str())
         };
         let id = (p.list.generation, screen);
-        if ask_as(ui, "osdReset", id, "Reset to defaults", "Overwrite?", Look::Plain, why, &hint) {
+        if ask_as(ui, "osdReset", id, tr!("Reset to defaults"), tr!("Overwrite?"), Look::Plain, why, &hint) {
             self.write_layout(ui, cx, writes, move |done, of| {
                 if done == of {
-                    Ok(format!("Screen {screen} reset to its default layout"))
+                    Ok(tr!("Screen {screen} reset to its default layout", screen))
                 } else {
-                    Err(format!("Resetting screen {screen} stopped: {done} of {of} settings written"))
+                    Err(tr!(
+                        "Resetting screen {screen} stopped: {done} of {total} settings written",
+                        screen,
+                        done,
+                        total = of
+                    ))
                 }
             });
         }
@@ -670,9 +686,13 @@ fn tab(ui: &mut Ui, n: u8, active: bool, on: bool) -> bool {
     let t = theme::of(ui.ctx());
     let mut text = egui::text::LayoutJob::default();
     let part = |font, color| egui::TextFormat::simple(font, color);
-    text.append(&format!("Screen {n}"), 0.0, part(theme::bold(t.font_size), t.text));
+    text.append(&tr!("Screen {n}", n), 0.0, part(theme::bold(t.font_size), t.text));
     if !on {
-        text.append(" (off)", 0.0, part(FontId::proportional(t.font_size), t.text_muted));
+        text.append(
+            &format!(" ({})", tr!("OSD screen" => "off")),
+            0.0,
+            part(FontId::proportional(t.font_size), t.text_muted),
+        );
     }
     let (fill, line) = if active { (t.bg_raised, t.accent) } else { (Color32::TRANSPARENT, t.border) };
     let b = egui::Button::new(text).fill(fill).stroke(Stroke::new(1.0, line));
@@ -815,7 +835,7 @@ mod tests {
         b.until(|b| b.params.view().list.generation != old && b.params.view().editable());
         press(&mut b, to, false);
         b.wait(200);
-        assert!(b.said(ANOTHER) && writes(&b).is_empty());
+        assert!(b.said(ANOTHER.tr()) && writes(&b).is_empty());
     }
 
     #[test]

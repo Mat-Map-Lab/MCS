@@ -2,6 +2,7 @@
 //! lowest to the highest point in view. The GPU colors the height tiles (relief.wgsl); here is what
 //! they are colored by, asked for anew once the map rests, and the legend.
 
+use mcs_ui::tr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -131,10 +132,10 @@ impl Relief {
         let font = FontId::monospace(11.0);
         let line = 14.0;
         let note = match (self.near, self.known, self.downloading) {
-            (false, ..) => format!("Terrain: zoom in to level {MIN_LEVEL}"),
-            (_, false, true) => "Terrain: downloading…".into(),
-            (_, false, false) => "Terrain: no data here".into(),
-            (_, true, true) => "downloading…".into(),
+            (false, ..) => tr!("Terrain: zoom in to level {level}", level = MIN_LEVEL),
+            (_, false, true) => tr!("Terrain: downloading…").into(),
+            (_, false, false) => tr!("Terrain: no data here").into(),
+            (_, true, true) => tr!("downloading…").into(),
             _ => String::new(),
         };
         let bar = self.near && self.known;
@@ -165,8 +166,9 @@ impl Relief {
         }
         let at = pos2(r.center().x - note.size().x / 2.0, y);
         p.galley(at, note, Color32::WHITE);
-        ui.interact(r, ui.scope_id().with("terrain legend"), Sense::hover())
-            .on_hover_text("Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving.");
+        ui.interact(r, ui.scope_id().with("terrain legend"), Sense::hover()).on_hover_text(tr!(
+            "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+        ));
         r
     }
 }

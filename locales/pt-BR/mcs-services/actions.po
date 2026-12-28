@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "\"{name}\" está no caminho: mova-o ou remova-o primeiro."
+
+msgid "(current)"
+msgstr "(atual)"
+
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(todo tipo de veículo não marcado em outro preset)"
+
+msgid "(grid locked)"
+msgstr "(grade bloqueada)"
+
+msgid "(on the grid: click to select it)"
+msgstr "(na grade: clique para selecionar)"
+
+msgid "(unnamed)"
+msgstr "(sem nome)"
+
+msgid "+ New preset"
+msgstr "+ Novo preset"
+
+msgid "A button or switch made on SETTINGS > Buttons & Switches"
+msgstr "Um botão ou chave criado em CONFIGURAÇÕES > Botões e chaves"
+
+msgid "A new preset, starting as a copy of this one"
+msgstr "Um novo preset, que começa como cópia deste"
+
+msgid "A section heading (its text, optionally the current mode / mission item)"
+msgstr "Um título de seção (o texto dele e, opcionalmente, o modo / item da missão atual)"
+
+msgid "ARMED / DISARMED"
+msgstr "ARMADO / DESARMADO"
+
+msgid "Above mean sea level"
+msgstr "Acima do nível médio do mar"
+
+msgid "Above the ground below (needs terrain data on the vehicle)"
+msgstr "Acima do solo logo abaixo (precisa de dados de terreno no veículo)"
+
+msgid "Above the home position"
+msgstr "Acima da posição home"
+
+msgid "Airspeed"
+msgstr "Velocidade do ar"
+
+msgid "Already at the first item"
+msgstr "Já está no primeiro item"
+
+msgid "Already at the last item"
+msgstr "Já está no último item"
+
+msgid "Also show"
+msgstr "Mostrar também"
+
+msgid "Altitude"
+msgstr "Altitude"
+
+msgid "Always this mode: {firmware}"
+msgstr "Sempre este modo: {firmware}"
+
+msgid "ArduPlane only changes speed in Auto or Guided; in other modes it refuses"
+msgstr "O ArduPlane só muda a velocidade em Auto ou Guided; nos outros modos ele recusa"
+
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "Armar"
+
+msgid "Arm / Disarm"
+msgstr "Armar / Desarmar"
+
+msgid "Arm, or Disarm when armed"
+msgstr "Armar, ou desarmar quando armado"
+
+msgid "Armed indicator"
+msgstr "Indicador de armado"
+
+msgctxt "Actions tab button group"
+msgid "Arming"
+msgstr "Armamento"
+
+msgid "Back to mission item 1 (asks first)"
+msgstr "Voltar ao item 1 da missão (pergunta antes)"
+
+msgid "Back to the previous mission item"
+msgstr "Voltar ao item anterior da missão"
+
+msgctxt "kind of vehicle"
+msgid "Boat"
+msgstr "Barco"
+
+msgid "Button bank"
+msgstr "Banco de botões"
+
+msgid "Buttons shown"
+msgstr "Botões mostrados"
+
+msgid "By vehicle type"
+msgstr "Por tipo de veículo"
+
+msgid "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"
+msgstr "Ignorar verificações pré-armamento / desarmar em voo (usado por Armar / Desarmar)"
+
+msgid "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care."
+msgstr "Ignorar verificações pré-armamento / desarmar em voo, só para o próximo Armar / Desarmar (o envio desmarca isto). Use com cuidado."
+
+msgid "Change Altitude"
+msgstr "Mudar altitude"
+
+msgid "Change Speed"
+msgstr "Mudar velocidade"
+
+msgid "Choose an action…"
+msgstr "Escolha uma ação…"
+
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "Clique em um bloco para escolher as opções dele ou removê-lo. Arraste um botão do banco para adicioná-lo (ou clique duas vezes nele: vai para o primeiro lugar livre)."
+
+msgid "Confirm?"
+msgstr "Confirmar?"
+
+msgid "Confirmations"
+msgstr "Confirmações"
+
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Current flight mode"
+msgstr "Modo de voo atual"
+
+msgid "Current mode"
+msgstr "Modo atual"
+
+msgid "Current mode: {modeName}"
+msgstr "Modo atual: {modeName}"
+
+msgid "Current: {current}"
+msgstr "Atual: {current}"
+
+msgid "Default grid"
+msgstr "Grade padrão"
+
+msgid "Delete preset"
+msgstr "Excluir preset"
+
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "Excluir {name}; os tipos de veículo dele voltam para {mainName}"
+
+msgid "Deleted button"
+msgstr "Botão excluído"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Desarmar"
+
+msgid "Do Action"
+msgstr "Executar ação"
+
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "Arraste para a grade ou clique duas vezes para adicionar"
+
+msgid "Drag to change the size"
+msgstr "Arraste para mudar o tamanho"
+
+msgid "Drop to remove it from the grid"
+msgstr "Solte para remover da grade"
+
+msgid "Every button is on the grid."
+msgstr "Todos os botões estão na grade."
+
+msgid "Every mode of the vehicle"
+msgstr "Todos os modos do veículo"
+
+msgid "Execute"
+msgstr "Executar"
+
+msgid "Execute Next WP"
+msgstr "Executar próximo WP"
+
+msgid "Execute Next WP ▶"
+msgstr "Executar próximo WP ▶"
+
+msgid "Execute Previous WP"
+msgstr "Executar WP anterior"
+
+msgid "Fixed wing"
+msgstr "Asa fixa"
+
+msgctxt "Actions tab button group"
+msgid "Flight mode"
+msgstr "Modo de voo"
+
+msgctxt "checkbox: force arm / disarm"
+msgid "Force"
+msgstr "Forçar"
+
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "Congelar todos os presets: nada de mover, redimensionar, adicionar ou remover blocos, nem mudar presets, até desbloquear"
+
+msgid "Go to {target}"
+msgstr "Ir para {target}"
+
+msgctxt "a section heading on the Actions tab"
+msgid "Heading"
+msgstr "Título"
+
+msgid "Heading: {heading}"
+msgstr "Título: {heading}"
+
+msgid "Helicopter"
+msgstr "Helicóptero"
+
+msgid "Hide used"
+msgstr "Ocultar usados"
+
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "Como os botões de risco da aba perguntam antes de agir. Todos os botões do MCS que perguntam estão em CONFIGURAÇÕES › Confirmações."
+
+msgid "Its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "O botão / a chave foi excluído (CONFIGURAÇÕES > Botões e chaves)"
+
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "A cor mostra o estado do veículo, por isso não pode ser alterada."
+
+msgctxt "Actions tab button group"
+msgid "Joystick"
+msgstr "Joystick"
+
+msgid "Joystick Off"
+msgstr "Joystick desligado"
+
+msgid "Joystick On"
+msgstr "Joystick ligado"
+
+msgid "Joystick On / Off"
+msgstr "Joystick ligado / desligado"
+
+msgctxt "Actions tab button group"
+msgid "Layout"
+msgstr "Layout"
+
+msgid "Leave out the buttons already on the grid"
+msgstr "Omitir os botões que já estão na grade"
+
+msgid "Lock grid"
+msgstr "Bloquear grade"
+
+msgid "Loiter Radius"
+msgstr "Raio de loiter"
+
+msgid "Loiter radius"
+msgstr "Raio de loiter"
+
+msgctxt "altitude frame: mean sea level"
+msgid "MSL"
+msgstr "MSL"
+
+msgctxt "the main Actions tab preset"
+msgid "Main"
+msgstr "Principal"
+
+msgid "Make servos live?"
+msgstr "Ativar os servos?"
+
+msgid "Make the selected item the current one (the vehicle goes to it in AUTO)"
+msgstr "Tornar o item selecionado o atual (o veículo vai até ele em AUTO)"
+
+msgid "Make {firstItem} the current item (the vehicle goes there in AUTO)"
+msgstr "Tornar {firstItem} o item atual (o veículo vai para lá em AUTO)"
+
+msgctxt "Actions tab button group"
+msgid "Mission"
+msgstr "Missão"
+
+msgid "Mission item + Execute"
+msgstr "Item da missão + Executar"
+
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "Modo"
+
+msgid "Mode button"
+msgstr "Botão de modo"
+
+msgid "Mode list + Set Mode"
+msgstr "Lista de modos + Definir modo"
+
+msgid "Multicopter"
+msgstr "Multicóptero"
+
+msgid "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+msgstr "Precisa dos parâmetros do veículo (WP_LOITER_RAD em aviões)"
+
+msgid "New target altitude; where the vehicle is going stays the same"
+msgstr "Nova altitude alvo; o destino do veículo continua o mesmo"
+
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "Nenhuma célula livre: adicione uma linha ou coluna, ou remova um bloco."
+
+msgid "No mission on the vehicle"
+msgstr "Nenhuma missão no veículo"
+
+msgid "No mission read from the vehicle"
+msgstr "Nenhuma missão lida do veículo"
+
+msgid "No safety switch"
+msgstr "Sem chave de segurança"
+
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "Nada"
+
+msgid "Now on {mainName}"
+msgstr "Agora em {mainName}"
+
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "Agora em {ownerName}: marcar traz para cá"
+
+msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
+msgstr "Um modo de voo (um modo rápido do tipo do veículo ou um modo fixo)"
+
+msgid "Pick a mission item and make it the current one"
+msgstr "Escolha um item da missão e torne-o o atual"
+
+msgid "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"
+msgstr "Escolha um comando pronto (calibrar, iniciar a missão, redefinir uma bateria…) e envie-o"
+
+msgid "Pick an action to send to the vehicle"
+msgstr "Escolha uma ação para enviar ao veículo"
+
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "Plane"
+
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "Preset"
+
+msgid "Quick mode (follows the vehicle type)"
+msgstr "Modo rápido (segue o tipo de veículo)"
+
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "Os botões de modo rápido mostram os modos usuais do tipo de veículo (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). Uma célula fica vazia quando o veículo não tem o modo. Para um botão que seja sempre um só modo, adicione um botão de modo rápido e escolha o modo nas opções dele."
+
+msgid "Quick mode {n}"
+msgstr "Modo rápido {n}"
+
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "Rápido {n} ({plane} / {copter})"
+
+msgid "Reboot Vehicle"
+msgstr "Reiniciar veículo"
+
+msgid "Reboot now?"
+msgstr "Reiniciar agora?"
+
+msgctxt "altitude frame"
+msgid "Relative"
+msgstr "Relativa"
+
+msgid "Remove it?"
+msgstr "Remover?"
+
+msgid "Remove tile"
+msgstr "Remover bloco"
+
+msgid "Replace this preset's grid with the built-in one"
+msgstr "Substituir a grade deste preset pela integrada"
+
+msgid "Replace with the default?"
+msgstr "Substituir pelo padrão?"
+
+msgid "Restart Mission"
+msgstr "Reiniciar missão"
+
+msgid "Restart from 1?"
+msgstr "Reiniciar do 1?"
+
+msgid "Restart the autopilot (it refuses while armed)"
+msgstr "Reiniciar o piloto automático (ele recusa quando armado)"
+
+msgid "Restart the autopilot (the link drops for a few seconds). It refuses while armed."
+msgstr "Reiniciar o piloto automático (o link cai por alguns segundos). Ele recusa quando armado."
+
+msgctxt "kind of vehicle"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Safe the servos?"
+msgstr "Bloquear os servos?"
+
+msgid "Safety switch"
+msgstr "Chave de segurança"
+
+msgid "Servos Active"
+msgstr "Servos ativos"
+
+msgid "Servos Safed"
+msgstr "Servos bloqueados"
+
+msgid "Servos Safed / Servos Active"
+msgstr "Servos bloqueados / Servos ativos"
+
+msgid "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+msgstr "Servos e motores estão ativos (chave de segurança desligada). Clique e depois confirme para bloqueá-los (segurança ligada)."
+
+msgid "Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+msgstr "Servos e motores estão bloqueados (chave de segurança ligada). Confirme para ativá-los (segurança desligada)."
+
+msgid "Set Loiter Radius"
+msgstr "Definir raio de loiter"
+
+msgid "Set Mode"
+msgstr "Definir modo"
+
+msgid "Sets {name}"
+msgstr "Define {name}"
+
+msgid "Sets {name} (whole meters)"
+msgstr "Define {name} (metros inteiros)"
+
+msgid "Sets {name} (whole meters); anticlockwise kept"
+msgstr "Define {name} (metros inteiros); sentido anti-horário mantido"
+
+msgid "Sets {name}; anticlockwise kept"
+msgstr "Define {name}; sentido anti-horário mantido"
+
+msgid "Shows the flight mode"
+msgstr "Mostra o modo de voo"
+
+msgid "Skip ahead to the next mission item"
+msgstr "Avançar para o próximo item da missão"
+
+msgctxt "Actions tab button group"
+msgid "Speed, altitude & loiter"
+msgstr "Velocidade, altitude e loiter"
+
+msgid "Speed, altitude & loiter radius"
+msgstr "Velocidade, altitude e raio de loiter"
+
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Target airspeed"
+msgstr "Velocidade do ar alvo"
+
+msgid "Target airspeed / ground speed"
+msgstr "Velocidade do ar / de solo alvo"
+
+msgid "Target altitude, with its frame"
+msgstr "Altitude alvo, com a referência dela"
+
+msgid "Target ground speed"
+msgstr "Velocidade de solo alvo"
+
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "Terreno"
+
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "Texto"
+
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+msgstr "A aba Ações é uma grade de blocos, organizada somente aqui. Cada preset é uma grade própria, usada automaticamente para os tipos de veículo marcados nele; {mainName} é usado para todos os outros tipos. As alterações vão direto para o preset mostrado. Arraste um botão do banco para uma célula livre para adicioná-lo, arraste um bloco para movê-lo e arraste o canto dele para que ocupe mais células; ele só pode ficar em células livres. Arraste um bloco de volta para o banco para removê-lo. Na aba, a grade sempre cabe no painel: os blocos e o texto deles diminuem junto com ele, então nunca há barra de rolagem."
+
+msgid "The current flight mode"
+msgstr "O modo de voo atual"
+
+msgid "The current mission item"
+msgstr "O item atual da missão"
+
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "A grade está bloqueada. Desmarque Bloquear grade para alterá-la."
+
+msgid "The preset made for the type of the vehicle selected"
+msgstr "O preset feito para o tipo do veículo selecionado"
+
+msgid "The preset shown below (and changed)"
+msgstr "O preset mostrado abaixo (e alterado)"
+
+msgid "The preset's name"
+msgstr "O nome do preset"
+
+msgid "The vehicle doesn't report a safety switch"
+msgstr "O veículo não informa uma chave de segurança"
+
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "O modo rápido {n} do tipo de veículo (para um modo fixo, escolha-o nas opções do bloco)"
+
+msgid "There can be {most} presets at most"
+msgstr "Pode haver no máximo {most} presets"
+
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "Essas células estão ocupadas: um bloco só pode ficar em células livres."
+
+msgid "Turn joystick / gamepad control on or off (set up in the Joystick panel)"
+msgstr "Ligar ou desligar o controle por joystick / gamepad (configurado no painel Joystick)"
+
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "Desmarcar: {label} volta para {mainName}"
+
+msgid "Used for"
+msgstr "Usado para"
+
+msgid "VTOL / QuadPlane"
+msgstr "VTOL / QuadPlane"
+
+msgid "WP_LOITER_RAD / LOIT_RADIUS"
+msgstr "WP_LOITER_RAD / LOIT_RADIUS"
+
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "Seu botão (CONFIGURAÇÕES > Botões e chaves)"
+
+msgid "Your button / switch"
+msgstr "Seu botão / sua chave"
+
+msgctxt "Actions tab button group"
+msgid "Your buttons & switches"
+msgstr "Seus botões e chaves"
+
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "Sua chave (CONFIGURAÇÕES > Botões e chaves)"
+
+msgid "no mission read"
+msgstr "nenhuma missão lida"
+
+msgid "no vehicle type"
+msgstr "nenhum tipo de veículo"
+
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "{mainName} não pode ser excluído: é usado para todo tipo de veículo que nenhum outro preset tem"
+
+msgid "{name} (grid locked)"
+msgstr "{name} (grade bloqueada)"
+
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: arraste para mover, ou para o banco de botões para remover"
+
+msgid "{w} × {h} cell, column {column}, row {row}"
+msgstr "{w} × {h} célula, coluna {column}, linha {row}"
+
+msgid "{w} × {h} cells, column {column}, row {row}"
+msgstr "{w} × {h} células, coluna {column}, linha {row}"
+
+msgid "— current: {info}"
+msgstr "— atual: {info}"
+
+msgid "◀ Execute Previous WP"
+msgstr "◀ Executar WP anterior"
+
+msgid "● On the Actions tab now"
+msgstr "● Na aba Ações agora"
+
+msgid "🔒 Grid locked"
+msgstr "🔒 Grade bloqueada"

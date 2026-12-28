@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "הכול"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "בהתחלה"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "ניקוי הבחירה (או לחץ על הגרף)"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "לחץ על שדה משמאל כדי להציגו בציר השמאלי, לחיצה ימנית לציר הימני."
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "לחיצה: מעבר לשם · גרירה: בחירה · Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הכול"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "גרירה: בחירה · Shift+גרירה: הזזה · גלגלת: זום · לחיצה כפולה: הכול"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "שדה"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "שדות"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "התאמת קו ישר לכל שדה מוצג לאורך הבחירה (ריבועים פחותים): מינ', מקס', ממוצע, שיפוע"
+
+msgid "Fit line"
+msgstr "התאמת קו"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "עד כמה הקו מתאים: 1 פירושו שכל דגימה עליו"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "מקס'"
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "ממוצע"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "הודעות"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "מינ'"
+
+msgid "On the left axis: click for the right"
+msgstr "בציר השמאלי: לחץ לימני"
+
+msgid "On the right axis: click for the left"
+msgstr "בציר הימני: לחץ לשמאלי"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "דגימות"
+
+msgid "Selection ({selLength})"
+msgstr "בחירה ({selLength})"
+
+msgid "Show only the stretch selected"
+msgstr "הצגת הקטע הנבחר בלבד"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "הצג או הסתר את שדות היומן: לחץ על שדה כדי להציגו (ציר שמאלי), לחיצה ימנית לציר הימני"
+
+msgid "Show the whole log"
+msgstr "הצגת כל היומן"
+
+msgid "Show twice as much"
+msgstr "הצגה פי שניים"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "שיפוע (/s)"
+
+msgid "Take it off the graph"
+msgstr "הסרה מהגרף"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "פריטי המשימה כשהתחילו (.bin) או כשהושגו (.ulg, .tlog), בגרף זה"
+
+msgid "The vehicle's messages on this graph"
+msgstr "הודעות הכלי בגרף זה"
+
+msgid "Waypoints ({eventCount})"
+msgstr "נקודות ציון ({eventCount})"
+
+msgid "Which messages this graph shows"
+msgstr "אילו הודעות הגרף הזה מציג"
+
+msgid "Zoom out"
+msgstr "הקטנת זום"
+
+msgid "Zoom to selection"
+msgstr "זום לבחירה"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "מקס׳"
+
+msgctxt "average"
+msgid "mean"
+msgstr "ממוצע"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "מינ׳"
+
+msgid "no samples"
+msgstr "אין דגימות"

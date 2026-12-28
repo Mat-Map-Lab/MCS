@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "סרגל פשוט מוצג במקומו."
+
+msgid "A window of its own"
+msgstr "חלון נפרד"
+
+msgid "About MCS"
+msgstr "אודות MCS"
+
+msgid "Actions (RTL…)"
+msgstr "פעולות (RTL…)"
+
+msgid "Asking before MCS closes"
+msgstr "השאלה לפני סגירת MCS"
+
+msgid "Following the vehicle's parameters"
+msgstr "מעקב אחר הפרמטרים של הכלי"
+
+msgid "Go to the Actions panel"
+msgstr "מעבר לחלונית הפעולות"
+
+msgid "Keeping the mission for the next start"
+msgstr "שמירת המשימה להפעלה הבאה"
+
+msgid "Keeping the window's layout"
+msgstr "שמירת פריסת החלון"
+
+msgid "Loading a profile"
+msgstr "טעינת פרופיל"
+
+msgid "Log playback"
+msgstr "ניגון יומן"
+
+msgid "NO DATA"
+msgstr "אין נתונים"
+
+msgid "No vehicle"
+msgstr "אין כלי"
+
+msgid "Questions about downloads"
+msgstr "שאלות על הורדות"
+
+msgid "Questions about missions and files"
+msgstr "שאלות על משימות וקבצים"
+
+msgid "Questions about parameters"
+msgstr "שאלות על פרמטרים"
+
+msgid "Questions of logic functions"
+msgstr "שאלות של פונקציות לוגיות"
+
+msgid "Reading and writing missions"
+msgstr "קריאה וכתיבה של משימות"
+
+msgid "Restart MCS to use it again."
+msgstr "הפעל מחדש את MCS כדי להשתמש בו שוב."
+
+msgid "Restart MCS to use them again."
+msgstr "הפעל מחדש את MCS כדי להשתמש בהם שוב."
+
+msgid "Save the mission to a file."
+msgstr "שמור את המשימה לקובץ."
+
+msgid "Short messages like this one"
+msgstr "הודעות קצרות כמו זו"
+
+msgid "The HUD's data"
+msgstr "נתוני ה-HUD"
+
+msgid "The colors and units"
+msgstr "הצבעים והיחידות"
+
+msgid "The connection's messages"
+msgstr "הודעות החיבור"
+
+msgid "The debug bar"
+msgstr "סרגל ניפוי הבאגים"
+
+msgid "The layout of the {screen} screen"
+msgstr "הפריסה של מסך {screen}"
+
+msgid "The list of messages"
+msgstr "רשימת ההודעות"
+
+msgid "The mission's lines and checks"
+msgstr "הקווים והבדיקות של המשימה"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "שאר המסכים עדיין עובדים, וייתכן שאיפוס מסכים יחזיר אותה."
+
+msgid "The other screens still work."
+msgstr "שאר המסכים עדיין עובדים."
+
+msgid "The panels"
+msgstr "החלוניות"
+
+msgid "The planning keys (undo, delete)"
+msgstr "מקשי התכנון (ביטול פעולה, מחיקה)"
+
+msgid "The right-click menu of text fields"
+msgstr "תפריט הלחיצה הימנית של שדות טקסט"
+
+msgid "The title bar"
+msgstr "סרגל הכותרת"
+
+msgid "The top bar"
+msgstr "הסרגל העליון"
+
+msgid "The vehicle's data on screen"
+msgstr "נתוני הכלי על המסך"
+
+msgid "The vehicle's mission on the maps"
+msgstr "משימת הכלי במפות"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "החלק של החלון בפונקציות לוגיות, ג'ויסטיק, RTK ותוספים"
+
+msgid "The work of the VEHICLE pages"
+msgstr "העבודה של דפי מסך כלי"
+
+msgid "The {screen} screen"
+msgstr "מסך {screen}"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "הם ממשיכים לפעול בעצמם; שאלות מהג'ויסטיק אינן מוצגות."
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "כלי {sysid}: {state}, {mode}"
+
+msgid "What asks first can't be written."
+msgstr "לא ניתן לכתוב פרמטרים ש-MCS מבקש אישור לפני כתיבתם."
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "מה שהחלוניות מציגות על הכלי הוא ישן ואינו עדכני."
+
+msgid "{name} stopped working and are off."
+msgstr "{name}: אירעה תקלה, והרכיבים האלה כבויים."
+
+msgid "{name} stopped working and is off."
+msgstr "{name}: אירעה תקלה, והרכיב הזה כבוי."

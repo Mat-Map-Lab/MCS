@@ -1,0 +1,494 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(not set)"
+msgstr "(не задано)"
+
+msgid "(the minimum is used)"
+msgstr "(використано мінімальну)"
+
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "Файл .png або .jpg замість кольорів: його середина — це горизонт (небо вгорі, земля внизу). Він нахиляється за креном і тангажем апарата; шкалу тангажа й усі елементи HUD намальовано поверх."
+
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL, AIRSPEED_MIN і AIRSPEED_MAX, показано всі смуги, типова ширина"
+
+msgid "Above terrain (AGL)"
+msgstr "Над рельєфом (AGL)"
+
+msgid "Absolute (MSL)"
+msgstr "Абсолютна (MSL)"
+
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "Додайте рядок власного тексту з поточним значенням: будь-який показник апарата, датчики, акумулятори, серво…"
+
+msgid "Add user item"
+msgstr "Додати власний елемент"
+
+msgid "Airspeed colors"
+msgstr "Кольори повітряної швидкості"
+
+msgid "Airspeed parameters"
+msgstr "Параметри повітряної швидкості"
+
+msgid "Airspeed shown"
+msgstr "Показувана повітряна швидкість"
+
+msgid "Align"
+msgstr "Вирівнювання"
+
+msgid "Altitude shown"
+msgstr "Показувана висота"
+
+msgid "Altitude tape"
+msgstr "Шкала висоти"
+
+msgid "Angle of attack gauge"
+msgstr "Індикатор кута атаки"
+
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "Автоматично"
+
+msgid "Autopilot's airspeed"
+msgstr "Повітряна швидкість автопілота"
+
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "Повернути кути Mission Planner (0°, 15.6°, 25°)"
+
+msgid "Back to the default colors"
+msgstr "Повернути типові кольори"
+
+msgid "Background image"
+msgstr "Фонове зображення"
+
+msgid "Bar width"
+msgstr "Ширина смуги"
+
+msgid "Blue below"
+msgstr "Синій нижче"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "Центрувати"
+
+msgctxt "text alignment"
+msgid "Center"
+msgstr "По центру"
+
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "Центр"
+
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "Центр по горизонталі, у % від HUD (50 = центр)"
+
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "Центрувати за вертикальною середньою лінією HUD (по горизонталі)"
+
+msgid "Center on the horizon line (up-down)"
+msgstr "Центрувати за лінією горизонту (по вертикалі)"
+
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "Центр по вертикалі, у % від HUD (50 = центр)"
+
+msgid "Change image…"
+msgstr "Змінити зображення…"
+
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "Шеврон"
+
+msgid "Choose the value this item shows"
+msgstr "Виберіть значення, яке показує цей елемент"
+
+msgid "Color"
+msgstr "Колір"
+
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "Кольорові смуги на внутрішньому краю (літаки й VTOL). Кожна межа — це параметр апарата або введена вами швидкість."
+
+msgid "Custom layout (not saved)"
+msgstr "Власний макет (не збережено)"
+
+msgid "Decimals"
+msgstr "Десяткові знаки"
+
+msgid "Default (system)"
+msgstr "Типовий (системний)"
+
+msgid "Default airspeed colors"
+msgstr "Типові кольори повітряної швидкості"
+
+msgid "Default airspeed target marker"
+msgstr "Типовий маркер цільової повітряної швидкості"
+
+msgid "Default altitude target marker"
+msgstr "Типовий маркер цільової висоти"
+
+msgid "Default angles"
+msgstr "Типові кути"
+
+msgid "Default colors"
+msgstr "Типові кольори"
+
+msgid "Delete it?"
+msgstr "Видалити?"
+
+msgid "Delete item"
+msgstr "Видалити елемент"
+
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "Видалити цей елемент («Сховати» збереже його на потім)"
+
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "Перетягування — переміщення (Alt: без прилипання) · прокручування — розмір · стрілки — зсув (Shift ×10)"
+
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "Елементи в середній третині HUD; їхні параметри показано в правому стовпці"
+
+msgid "Enter a speed"
+msgstr "Введіть швидкість"
+
+msgid "Green"
+msgstr "Зелений"
+
+msgid "Green from"
+msgstr "Зелений від"
+
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "Зелений від цього кута до жовтого; нижче — синій"
+
+msgid "Green from this speed up to the maximum"
+msgstr "Зелений від цієї швидкості до максимальної"
+
+msgid "Green, minimum to maximum"
+msgstr "Зелений, від мінімальної до максимальної"
+
+msgid "Grid"
+msgstr "Сітка"
+
+msgid "Ground (bottom)"
+msgstr "Земля (низ)"
+
+msgid "Ground (horizon)"
+msgstr "Земля (горизонт)"
+
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "Шляхова швидкість мінус оцінка вітру автопілота; MCS обчислює її так, як ArduPilot обчислює свою синтетичну повітряну швидкість (близько, але не тотожно). «---», доки немає оцінки вітру; тьмяна, коли автопілот не використовує її для польоту."
+
+msgid "Height"
+msgstr "Висота"
+
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "Висота над середнім рівнем моря, яку повідомляє автопілот. Після одиниці показано «MSL»."
+
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "Висота над землею під апаратом за його власною базою рельєфу (ArduPilot TERRAIN_ENABLE). Після одиниці показано «AGL»; «---», коли апарат не повідомляє там висоту рельєфу; жовта, коли звітів про рельєф немає понад 3 s (остання надіслана висота). Смуга цілі й далі показує, скільки лишилося набрати чи знизитися."
+
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "Висота над домашньою точкою, яку повідомляє автопілот. Показується лише з одиницею."
+
+msgid "Hide"
+msgstr "Сховати"
+
+msgid "Horizon (AHI)"
+msgstr "Горизонт (AHI)"
+
+msgid "Horizon line"
+msgstr "Лінія горизонту"
+
+msgid "Images"
+msgstr "Зображення"
+
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "У px за типового розміру HUD; збільшується й зменшується разом зі шкалою"
+
+msgid "Layout"
+msgstr "Макет"
+
+msgid "Layout in use"
+msgstr "Використовуваний макет"
+
+msgctxt "text alignment"
+msgid "Left"
+msgstr "Ліворуч"
+
+msgid "Left side"
+msgstr "Ліва частина"
+
+msgid "Live vehicle"
+msgstr "Реальний апарат"
+
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "Завантажити збережений макет HUD. «Типовий (системний)» — це вбудований макет."
+
+msgctxt "button: load a preset"
+msgid "Load {name}"
+msgstr "Завантажити {name}"
+
+msgctxt "target marker"
+msgid "Marker"
+msgstr "Маркер"
+
+msgid "Marker size"
+msgstr "Розмір маркера"
+
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "Як HUD на ПОЛІТ (один раз відкрийте ПОЛІТ)"
+
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "Як HUD на ПОЛІТ ({hudW}×{hudH})"
+
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "«Як HUD на ПОЛІТ» показує HUD точно в тому розмірі, що й на екрані ПОЛІТ (що бачите, те й отримаєте); інші форми дають змогу перевірити, як пристосовується макет"
+
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "Максимальна"
+
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "Мінімальна"
+
+msgid "None (text only)"
+msgstr "Немає (лише текст)"
+
+msgid "Not read from a vehicle"
+msgstr "Не прочитано з апарата"
+
+msgid "Nothing here: drag an element over."
+msgstr "Тут нічого немає: перетягніть сюди елемент."
+
+msgctxt "no grid"
+msgid "Off"
+msgstr "Вимк."
+
+msgid "Other speeds (m/s)"
+msgstr "Інші швидкості (m/s)"
+
+msgid "Overwrite?"
+msgstr "Перезаписати?"
+
+msgid "Position"
+msgstr "Позиція"
+
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "Пресет {id}"
+
+msgid "Presets"
+msgstr "Пресети"
+
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "Повернути кожному елементу типове місце й розмір; ваші власні елементи буде сховано, а не видалено"
+
+msgid "Red"
+msgstr "Червоний"
+
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "Червоний ({red}°) має бути більшим за жовтий ({yellow}°)."
+
+msgid "Red below stall"
+msgstr "Червоний нижче звалювання"
+
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "Червоний нижче цієї швидкості, жовтий від неї до мінімальної. 0 або немає: червоний нижче мінімальної, бо тоді ArduPilot вважає мінімальну швидкістю звалювання"
+
+msgid "Red from"
+msgstr "Червоний від"
+
+msgid "Relative (above home)"
+msgstr "Відносна (над домашньою точкою)"
+
+msgid "Remove image"
+msgstr "Прибрати зображення"
+
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "Замінити «{name}» (збережено {saved}) поточним макетом"
+
+msgid "Reported airspeed"
+msgstr "Повідомлена повітряна швидкість"
+
+msgid "Reset HUD"
+msgstr "Скинути HUD"
+
+msgid "Reset element"
+msgstr "Скинути елемент"
+
+msgctxt "text alignment"
+msgid "Right"
+msgstr "Праворуч"
+
+msgid "Right side"
+msgstr "Права частина"
+
+msgid "Sample data"
+msgstr "Зразкові дані"
+
+msgid "Save as"
+msgstr "Зберегти як"
+
+msgid "Save the current layout as {name}"
+msgstr "Зберегти поточний макет як «{name}»"
+
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "Екрани й панелі заблоковано (🔓 на верхній панелі розблоковує їх)"
+
+msgid "Shape"
+msgstr "Форма"
+
+msgid "Show"
+msgstr "Показати"
+
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "Показати сітку, що ділить HUD на рівні частини (середні лінії є на ній завжди). З увімкненим прилипанням елементи прилипають і до неї."
+
+msgid "Show bar"
+msgstr "Показувати смугу"
+
+msgid "Show marker"
+msgstr "Показувати маркер"
+
+msgid "Show the unit"
+msgstr "Показувати одиницю"
+
+msgid "Size"
+msgstr "Розмір"
+
+msgid "Sky (horizon)"
+msgstr "Небо (горизонт)"
+
+msgid "Sky (top)"
+msgstr "Небо (верх)"
+
+msgid "Snap"
+msgstr "Прилипання"
+
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "Джерело"
+
+msgid "Speed tape"
+msgstr "Шкала швидкості"
+
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "Квадрат"
+
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "Звалювання"
+
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "Сама перемикається на ту повітряну швидкість, яку автопілот використовує для польоту: датчик (AIR), синтетична оцінка (SYN; її обчислює MCS, якщо невикористовуваний датчик усе ще передає дані) або тьмяна повідомлена швидкість, коли він не використовує жодної (NO SRC). PX4 та інші: повідомлена повітряна швидкість."
+
+msgid "Synthetic estimate"
+msgstr "Синтетична оцінка"
+
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "Високий"
+
+msgid "Target marker"
+msgstr "Маркер цілі"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "Повітряна швидкість, яку надсилає автопілот (VFR_HUD): показ датчика, коли працює будь-який датчик, навіть той, який автопілот уже не використовує. Тьмяна, коли автопілот не використовує її для польоту."
+
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "Критичний кут атаки: червоний від нього й вище (підпис індикатора теж стає червоним)"
+
+msgid "The current layout isn't saved in a preset and will be replaced."
+msgstr "Поточний макет не збережено в пресеті, його буде замінено."
+
+msgid "The one SETTINGS > HUD layout edits"
+msgstr "Той, який змінює НАЛАШТУВАННЯ > Макет HUD"
+
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "Значення стоїть після тексту або там, де ви напишете {mark}."
+
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "Ці швидкості не зростають від звалювання до мінімальної й максимальної, тому деяких смуг немає."
+
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "Риска"
+
+msgid "Upload image…"
+msgstr "Вибрати зображення…"
+
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "До чого летить автопілот: зелена смуга від поточного значення й маркер на цільовому."
+
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "Що пише елемент. Значення стоїть після тексту або там, де ви напишете {mark}"
+
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "Де починається кожен колір на індикаторі AOA. Типові значення — як у Mission Planner (зелений 0°, жовтий 15.6°, червоний 25°)."
+
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "Який край лишається на місці, коли текст довшає чи коротшає"
+
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "Під час перетягування вирівнювати елементи за центром HUD (горизонтом), краями, іншими елементами та їхнім дзеркальним відбиттям. Утримуйте Alt, щоб перетягувати вільно."
+
+msgid "Width"
+msgstr "Ширина"
+
+msgid "Yellow"
+msgstr "Жовтий"
+
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "Жовтий ({yellow}°) має бути більшим за зелений ({green}°)."
+
+msgid "Yellow above maximum"
+msgstr "Жовтий вище максимальної"
+
+msgid "Yellow above this speed"
+msgstr "Жовтий вище цієї швидкості"
+
+msgid "Yellow from"
+msgstr "Жовтий від"
+
+msgid "Yellow from this angle up to red"
+msgstr "Жовтий від цього кута до червоного"
+
+msgid "Yellow, stall to minimum"
+msgstr "Жовтий, від звалювання до мінімальної"
+
+msgid "Your text"
+msgstr "Ваш текст"
+
+msgid "left third of the HUD"
+msgstr "ліва третина HUD"
+
+msgid "right third of the HUD"
+msgstr "права третина HUD"
+
+msgid "uses {uses}°"
+msgstr "використовує {uses}°"
+
+msgid "{activeName} (modified)"
+msgstr "{activeName} (змінено)"
+
+msgid "{name} (default)"
+msgstr "{name} (типовий)"
+
+msgctxt "a preset slot"
+msgid "{name} (empty)"
+msgstr "{name} (порожній)"
+
+msgid "{name}: enter a number of degrees."
+msgstr "{name}: введіть кількість градусів."

@@ -2,6 +2,8 @@
 
 use eframe::egui::{self, Color32, Ui};
 use mcs_map::antenna_los::LosStatus;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::draw::{EXPECTED, PLAN, VEHICLE};
 use super::gcs_ui::los_color;
@@ -11,7 +13,7 @@ use crate::plan::{KINDS, Tool};
 use crate::theme;
 use mcs_mission::MissionKind;
 
-const fn list(id: &'static str, label: &'static str, color: Option<Color32>, hint: &'static str) -> Layer {
+const fn list(id: &'static str, label: Msg, color: Option<Color32>, hint: Msg) -> Layer {
     Layer {
         id,
         label,
@@ -23,32 +25,62 @@ const fn list(id: &'static str, label: &'static str, color: Option<Color32>, hin
 
 /// By `KINDS`.
 const ON_VEHICLE: [Layer; 3] = [
-    list("vmission", "Mission", Some(VEHICLE), "The selected vehicle's mission, as read from it"),
-    list("vfence", "Geofence", None, "The selected vehicle's geofence, as read from it"),
-    list("vrally", "Rally points", None, "The selected vehicle's rally points, as read from it"),
+    list(
+        "vmission",
+        msg!("map layer: mission path" => "Mission"),
+        Some(VEHICLE),
+        msg!("The selected vehicle's mission, as read from it"),
+    ),
+    list("vfence", msg!("Geofence"), None, msg!("The selected vehicle's geofence, as read from it")),
+    list(
+        "vrally",
+        msg!("Rally points"),
+        None,
+        msg!("The selected vehicle's rally points, as read from it"),
+    ),
 ];
 const OF_PLAN: [Layer; 3] = [
     list(
         "pmission",
-        "Mission",
+        msg!("map layer: mission path" => "Mission"),
         Some(PLAN),
-        "The path of the mission being edited (MISSION, the Mission panel)",
+        msg!("The path of the mission being edited (MISSION, the Mission panel)"),
     ),
-    list("pfence", "Geofence", None, "The mission's geofence (MISSION, the Mission panel)"),
-    list("prally", "Rally points", None, "The mission's rally points (MISSION, the Mission panel)"),
+    list("pfence", msg!("Geofence"), None, msg!("The mission's geofence (MISSION, the Mission panel)")),
+    list(
+        "prally",
+        msg!("Rally points"),
+        None,
+        msg!("The mission's rally points (MISSION, the Mission panel)"),
+    ),
 ];
 /// Of the mission's elements: each can also be hidden by itself (the Elements panel).
-const SURVEYS: Layer = list("survey", "Surveys", None, "The surveys' areas; their tracks are part of the mission");
-const RUNWAYS: Layer = list("runway", "Runways", None, "The runways and their approaches");
-const STATIONS: Layer = list("gcs", "Ground stations", None, "The ground stations for Antenna LOS; home's is home");
-const OVERLAYS: Layer = list("kml", "Overlays", None, "Lines from KML files, for reference");
+const SURVEYS: Layer = list(
+    "survey",
+    msg!("Surveys"),
+    None,
+    msg!("The surveys' areas; their tracks are part of the mission"),
+);
+const RUNWAYS: Layer = list("runway", msg!("Runways"), None, msg!("The runways and their approaches"));
+const STATIONS: Layer = list(
+    "gcs",
+    msg!("Ground stations"),
+    None,
+    msg!("The ground stations for Antenna LOS; home's is home"),
+);
+const OVERLAYS: Layer = list(
+    "kml",
+    msg!("map layer: KML overlays" => "Overlays"),
+    None,
+    msg!("Lines from KML files, for reference"),
+);
 const PLUGINS: Layer = list(
     "plugins",
-    "Plugin drawings",
+    msg!("Plugin drawings"),
     None,
-    "What plugins with the map permission draw (SETTINGS > Plugins)",
+    msg!("What plugins with the map permission draw (SETTINGS > Plugins)"),
 );
-const EDITED: &str = "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one";
+const EDITED: Msg = msg!("Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one");
 
 /// The layer of the list the Mission panel shows.
 fn edited(k: MissionKind) -> &'static str {
@@ -160,25 +192,32 @@ impl Drawn {
 const IN_3D: [Layer; 3] = [
     list(
         "mission",
-        "Mission",
+        msg!("map layer: mission path" => "Mission"),
         Some(VEHICLE),
-        "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs",
+        msg!("The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs"),
     ),
     list(
         "fence",
-        "Fence",
+        msg!("map layer: geofence" => "Fence"),
         Some(Color32::from_rgb(0x3d, 0xdc, 0x84)),
-        "The geofence on the ground: inclusion areas green, exclusion areas red",
+        msg!("The geofence on the ground: inclusion areas green, exclusion areas red"),
     ),
-    list("rally", "Rally points", None, "The rally points"),
+    list("rally", msg!("Rally points"), None, msg!("The rally points")),
 ];
 const WARNINGS: Layer = list(
     "groundCheck",
-    "Terrain warnings",
+    msg!("Terrain warnings"),
     None,
-    "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why.",
+    msg!(
+        "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why."
+    ),
 );
-const OVERLAYS_3D: Layer = list("kml", "Overlays", None, "Lines from KML files, for reference");
+const OVERLAYS_3D: Layer = list(
+    "kml",
+    msg!("map layer: KML overlays" => "Overlays"),
+    None,
+    msg!("Lines from KML files, for reference"),
+);
 
 /// What the 3D view draws. `hidden`: its own setting.
 pub fn shown_3d(role: Role, mode: MissionKind, hidden: &[String], waypoints: bool) -> Drawn {
@@ -212,16 +251,16 @@ pub fn ui_3d(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String
         let color = if role == Role::Plan { plan.color.or(l.color) } else { l.color };
         let mut on = locked || l.shown(hidden);
         ui.add_enabled_ui(!locked, |ui| {
-            if layers::switch(ui, &mut on, l.label, Swatch::of(color), l.hint)
-                .on_disabled_hover_text(EDITED)
+            if layers::switch(ui, &mut on, l.label.tr(), Swatch::of(color), l.hint.tr())
+                .on_disabled_hover_text(EDITED.tr())
                 .changed()
             {
                 l.show(hidden, on);
             }
         });
         if l.id == "mission" {
-            let hint = "Numbered markers at the waypoints, each on a line down to the ground";
-            changed = layers::switch(ui, waypoints, "Waypoints", Swatch::Blank, hint).changed();
+            let hint = tr!("Numbered markers at the waypoints, each on a line down to the ground");
+            changed = layers::switch(ui, waypoints, tr!("Waypoints"), Swatch::Blank, hint).changed();
             WARNINGS.ui(ui, hidden);
         }
     }
@@ -230,12 +269,14 @@ pub fn ui_3d(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String
 
 /// `off`: why there can't be an expected path.
 pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
-    const HELP: &str = "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
+    let help = tr!(
+        "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+    );
     let mut shown = *on && off.is_none();
     let changed = ui.add_enabled_ui(off.is_none(), |ui| {
-        let r = layers::switch(ui, &mut shown, "Expected path", Swatch::Color(EXPECTED), HELP);
+        let r = layers::switch(ui, &mut shown, tr!("Expected path"), Swatch::Color(EXPECTED), help);
         match off {
-            Some(why) => r.on_disabled_hover_text(format!("{why} {HELP}")),
+            Some(why) => r.on_disabled_hover_text(format!("{why} {help}")),
             None => r,
         }
         .changed()
@@ -248,7 +289,9 @@ pub fn expected_path(ui: &mut Ui, on: &mut bool, off: Option<&str>) -> bool {
 
 /// `note`: what is to be said of it while it is on; true: an error.
 pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) -> bool {
-    const HELP: &str = "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there.";
+    let help = tr!(
+        "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there."
+    );
     let t = theme::of(ui.ctx());
     let scale = [
         t.los_overlap,
@@ -256,7 +299,7 @@ pub fn antenna_los(ui: &mut Ui, on: &mut bool, note: Option<&(String, bool)>) ->
         los_color(LosStatus::Fresnel),
         los_color(LosStatus::Blocked),
     ];
-    let changed = layers::switch(ui, on, "Antenna LOS", Swatch::Scale(scale), HELP).changed();
+    let changed = layers::switch(ui, on, tr!("Antenna LOS"), Swatch::Scale(scale), help).changed();
     if let Some((text, error)) = note.filter(|_| *on) {
         ui.horizontal(|ui| {
             ui.add_space(20.0);
@@ -319,7 +362,10 @@ fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: MissionKind, hidden: &mut Vec
     };
     ui.add_enabled_ui(!locked, |ui| {
         let mut on = locked || is_on(l, flight, hidden);
-        if layers::switch(ui, &mut on, l.label, swatch, l.hint).on_disabled_hover_text(EDITED).changed() {
+        if layers::switch(ui, &mut on, l.label.tr(), swatch, l.hint.tr())
+            .on_disabled_hover_text(EDITED.tr())
+            .changed()
+        {
             switch(l, flight, on, hidden);
             ui.ctx().request_repaint();
         }
@@ -330,21 +376,21 @@ fn row(ui: &mut Ui, l: &Layer, flight: bool, mode: MissionKind, hidden: &mut Vec
 pub fn ui(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>) {
     let flight = role != Role::Plan;
     let sections = if flight {
-        [("On vehicle", &ON_VEHICLE[..]), ("In MCS", &OF_PLAN[..])]
+        [(tr!("On vehicle"), &ON_VEHICLE[..]), (tr!("In MCS"), &OF_PLAN[..])]
     } else {
-        [("Editing", &OF_PLAN[..]), ("On vehicle", &ON_VEHICLE[..])]
+        [(tr!("Editing"), &OF_PLAN[..]), (tr!("On vehicle"), &ON_VEHICLE[..])]
     };
     for (i, (name, layers)) in sections.into_iter().enumerate() {
         section(ui, name);
         layers.iter().for_each(|l| row(ui, l, flight, mode, hidden));
         if !flight && i == 0 {
-            section(ui, "Elements");
+            section(ui, tr!("Elements"));
             for l in [&SURVEYS, &RUNWAYS, &STATIONS, &OVERLAYS] {
                 row(ui, l, flight, mode, hidden);
             }
         }
     }
-    section(ui, "On this map");
+    section(ui, tr!("On this map"));
     if !flight {
         row(ui, &PLUGINS, flight, mode, hidden);
     }

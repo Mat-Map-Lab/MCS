@@ -107,6 +107,9 @@ jobs:
           echo "main is at $current; releasing $version (prerelease: $prerelease) from ${GITHUB_SHA::8}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      # Between releases a text without a translation is fine: it shows in English.
+      - name: Is everything translated?
+        run: node scripts/i18n.mjs --check
       # Every push to main runs check.yml, so main's head has usually passed it already: then it
       # isn't run again. Still running (a merge just before): wait for it.
       - name: Has main's head passed `check`?

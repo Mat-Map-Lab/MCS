@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "Cualquier color"
+
+msgid "Change color…"
+msgstr "Cambiar color…"
+
+msgid "Choose readouts"
+msgstr "Elegir lecturas"
+
+msgid "Columns"
+msgstr "Columnas"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "Personalizado"
+
+msgctxt "color"
+msgid "Default"
+msgstr "Por defecto"
+
+msgid "Fewer columns"
+msgstr "Menos columnas"
+
+msgid "Fewer rows"
+msgstr "Menos filas"
+
+msgid "Larger text"
+msgstr "Texto más grande"
+
+msgid "More columns"
+msgstr "Más columnas"
+
+msgid "More rows"
+msgstr "Más filas"
+
+msgid "No vehicle connected."
+msgstr "No hay ningún vehículo conectado."
+
+msgid "Reset readouts"
+msgstr "Restablecer lecturas"
+
+msgid "Rows"
+msgstr "Filas"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Set view count…"
+msgstr "Número de vistas…"
+
+msgid "Smaller text"
+msgstr "Texto más pequeño"
+
+msgid "Text size %"
+msgstr "Tamaño del texto %"
+
+msgid "Text size…"
+msgstr "Tamaño del texto…"

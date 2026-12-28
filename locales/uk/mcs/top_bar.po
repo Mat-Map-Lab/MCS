@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "Звіт про помилку з версією MCS і останніми записами журналу, для GitHub"
+
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "Вбудована сторінка: її поки що не можна перейменувати, змінити чи видалити."
+
+msgid "About MCS…"
+msgstr "Про MCS…"
+
+msgid "Add a screen"
+msgstr "Додати екран"
+
+msgid "All screens"
+msgstr "Усі екрани"
+
+msgid "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "Повернути вбудовані екрани до типових: усі показано, у звичному порядку, з типовими назвами й макетами (окремі вікна закриваються). Ваші власні екрани не змінюються. (Клацніть двічі)"
+
+msgid "Built-in: can be hidden, not deleted."
+msgstr "Вбудований: можна сховати, але не видалити."
+
+msgid "CONFIRM"
+msgstr "ПІДТВЕРДИТИ"
+
+msgid "Connect again"
+msgstr "Під’єднатися знову"
+
+msgid "Connection lost"
+msgstr "З’єднання втрачено"
+
+msgid "Copy of {currentName}"
+msgstr "Копія: {currentName}"
+
+msgid "Debug bar"
+msgstr "Панель налагодження"
+
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "Видалити всі створені вами екрани й повернути вбудовані екрани та їхні макети до типових (окремі вікна закриваються). Одиниці, макет HUD, логічні функції та групи параметрів зберігаються."
+
+msgid "Delete this screen and its layout"
+msgstr "Видалити цей екран і його макет"
+
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "Завантажте MCS для Windows, щоб керувати справжнім апаратом"
+
+msgid "Download MCS for Windows to fly the mission"
+msgstr "Завантажте MCS для Windows, щоб виконати місію"
+
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "Порожній"
+
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+msgstr "Усе тут працює у вашому браузері. Апарат симульований: нічого нікуди не надсилається. Для справжніх апаратів, симулятора ArduPilot, калібрувань, логів телеметрії, логічних функцій, плагінів, карт Google / Bing і метеорадара потрібна настільна програма."
+
+msgid "Firmware on {board}"
+msgstr "Прошивка на {board}"
+
+msgid "Frame rate and map numbers at the bottom"
+msgstr "Частота кадрів і показники карти внизу"
+
+msgid "From the {screen} layout"
+msgstr "З макета «{screen}»"
+
+msgid "Get MCS"
+msgstr "Отримати MCS"
+
+msgid "Get MCS to fly it"
+msgstr "Отримати MCS для польоту"
+
+msgid "Hidden screens"
+msgstr "Приховані екрани"
+
+msgid "Hide {shownName}"
+msgstr "Сховати {shownName}"
+
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "Заблокувати екрани й панелі: не можна переміщувати, закривати, виносити в окреме вікно чи додавати панелі й змінювати екрани (перемикання екранів і вкладок працює)"
+
+msgid "MCS on the PC doesn't answer. Trying again…"
+msgstr "MCS на ПК не відповідає. Нова спроба…"
+
+msgid "MCS on the PC ended this browser's session"
+msgstr "MCS на ПК завершила сеанс цього браузера"
+
+msgid "MCS site"
+msgstr "Сайт MCS"
+
+msgid "More screens"
+msgstr "Більше екранів"
+
+msgid "New screen"
+msgstr "Новий екран"
+
+msgid "Not paired"
+msgstr "Не спарено"
+
+msgid "Plan, open and save missions in your browser"
+msgstr "Плануйте, відкривайте й зберігайте місії у браузері"
+
+msgid "Report an issue…"
+msgstr "Повідомити про проблему…"
+
+msgid "SETTINGS › General"
+msgstr "НАЛАШТУВАННЯ › Загальні"
+
+msgid "Screens"
+msgstr "Екрани"
+
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "Екрани й панелі заблоковано. Клацніть, щоб розблокувати."
+
+msgid "Screens are locked (🔒): unlock to reset layouts."
+msgstr "Екрани заблоковано (🔒): розблокуйте, щоб скинути макети."
+
+msgid "Simulated plane, made-up data, not every feature"
+msgstr "Симульований літак, вигадані дані, не всі функції"
+
+msgid "Take it off the top menu; + shows it again"
+msgstr "Прибрати з верхнього меню; + показує його знову"
+
+msgid "The MCS website"
+msgstr "Вебсайт MCS"
+
+msgid "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."
+msgstr "Місія зберігається в цьому браузері та у файлах. Щоб читати з апарата й записувати в нього, потрібна настільна програма MCS."
+
+msgid "This browser may command the vehicle of MCS on the PC"
+msgstr "Цей браузер може керувати апаратом, під’єднаним до MCS на ПК"
+
+msgid "This browser watches the vehicle of MCS on the PC"
+msgstr "Цей браузер стежить за апаратом, під’єднаним до MCS на ПК"
+
+msgid "To MCS on the PC"
+msgstr "До MCS на ПК"
+
+msgid "Too many browsers are connected to MCS on the PC"
+msgstr "До MCS на ПК під’єднано забагато браузерів"
+
+msgid "Units…"
+msgstr "Одиниці…"
+
+msgid "Web demo"
+msgstr "Вебдемо"
+
+msgid "Web planner"
+msgstr "Вебпланувальник"
+
+msgid "{shown} on {board}"
+msgstr "{shown} на {board}"

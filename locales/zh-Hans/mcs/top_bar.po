@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "包含 MCS 版本和近期日志的错误报告，用于 GitHub"
+
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "内置页面：暂时无法重命名、更改或删除。"
+
+msgid "About MCS…"
+msgstr "关于 MCS…"
+
+msgid "Add a screen"
+msgstr "添加屏幕"
+
+msgid "All screens"
+msgstr "所有屏幕"
+
+msgid "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "将内置屏幕恢复为默认：全部显示，按通常顺序排列，使用默认名称和布局（弹出窗口会关闭）。你自己的屏幕不会更改。（点击两次）"
+
+msgid "Built-in: can be hidden, not deleted."
+msgstr "内置：可隐藏，不可删除。"
+
+msgid "CONFIRM"
+msgstr "确认"
+
+msgid "Connect again"
+msgstr "重新连接"
+
+msgid "Connection lost"
+msgstr "连接丢失"
+
+msgid "Copy of {currentName}"
+msgstr "{currentName} 的副本"
+
+msgid "Debug bar"
+msgstr "调试栏"
+
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "删除你创建的所有屏幕，并将内置屏幕及其布局恢复为默认（弹出窗口会关闭）。单位、HUD 布局、逻辑功能和参数组会保留。"
+
+msgid "Delete this screen and its layout"
+msgstr "删除此屏幕及其布局"
+
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "下载 Windows 版 MCS，驾驶真实载具"
+
+msgid "Download MCS for Windows to fly the mission"
+msgstr "下载 Windows 版 MCS 来执行此任务"
+
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "空白"
+
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+msgstr "这里的一切都在你的浏览器中运行。载具是模拟的：不会向任何地方发送任何内容。真实载具、ArduPilot 自己的模拟器、校准、遥测日志、逻辑功能、插件、Google / Bing 地图和气象雷达需要桌面应用。"
+
+msgid "Firmware on {board}"
+msgstr "{board} 上的固件"
+
+msgid "Frame rate and map numbers at the bottom"
+msgstr "在底部显示帧率和地图数据"
+
+msgid "From the {screen} layout"
+msgstr "来自{screen}布局"
+
+msgid "Get MCS"
+msgstr "获取 MCS"
+
+msgid "Get MCS to fly it"
+msgstr "获取 MCS 来执行"
+
+msgid "Hidden screens"
+msgstr "隐藏的屏幕"
+
+msgid "Hide {shownName}"
+msgstr "隐藏 {shownName}"
+
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "锁定屏幕和面板：不能移动、关闭、弹出或添加面板，也不能更改屏幕（仍可切换屏幕和标签页）"
+
+msgid "MCS on the PC doesn't answer. Trying again…"
+msgstr "电脑上的 MCS 没有应答。正在重试…"
+
+msgid "MCS on the PC ended this browser's session"
+msgstr "电脑上的 MCS 结束了此浏览器的会话"
+
+msgid "MCS site"
+msgstr "MCS 网站"
+
+msgid "More screens"
+msgstr "更多屏幕"
+
+msgid "New screen"
+msgstr "新屏幕"
+
+msgid "Not paired"
+msgstr "未配对"
+
+msgid "Plan, open and save missions in your browser"
+msgstr "在浏览器中规划、打开和保存任务"
+
+msgid "Report an issue…"
+msgstr "报告问题…"
+
+msgid "SETTINGS › General"
+msgstr "设置 › 常规"
+
+msgid "Screens"
+msgstr "屏幕"
+
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "屏幕和面板已锁定。点击解锁。"
+
+msgid "Screens are locked (🔒): unlock to reset layouts."
+msgstr "屏幕已锁定（🔒）：解锁后才能重置布局。"
+
+msgid "Simulated plane, made-up data, not every feature"
+msgstr "模拟的飞机、虚构的数据，并非包含所有功能"
+
+msgid "Take it off the top menu; + shows it again"
+msgstr "从顶部菜单移除；点击 + 可再次显示"
+
+msgid "The MCS website"
+msgstr "MCS 网站"
+
+msgid "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."
+msgstr "任务保存在此浏览器中，并可保存到文件。从载具读取和写入载具需要 MCS 桌面应用。"
+
+msgid "This browser may command the vehicle of MCS on the PC"
+msgstr "此浏览器可以控制电脑上 MCS 的载具"
+
+msgid "This browser watches the vehicle of MCS on the PC"
+msgstr "此浏览器监视电脑上 MCS 的载具"
+
+msgid "To MCS on the PC"
+msgstr "到电脑上的 MCS"
+
+msgid "Too many browsers are connected to MCS on the PC"
+msgstr "连接到电脑上 MCS 的浏览器过多"
+
+msgid "Units…"
+msgstr "单位…"
+
+msgid "Web demo"
+msgstr "网页演示"
+
+msgid "Web planner"
+msgstr "网页规划器"
+
+msgid "{shown} on {board}"
+msgstr "{shown}，运行于 {board}"

@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click for the left axis, right-click for the right"
+msgstr "点击用左轴，右键用右轴"
+
+msgid "Click: left axis · right-click: right axis"
+msgstr "点击：左轴 · 右键：右轴"
+
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "名称、单位及各字段含义；拼写错误和缩写也可以"
+
+msgid "No field matches."
+msgstr "没有匹配的字段。"
+
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "搜索（GPS.Alt、高度、升降舵…）"

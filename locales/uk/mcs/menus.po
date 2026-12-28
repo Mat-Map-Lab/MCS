@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Commands"
+msgstr "Команди"
+
+msgctxt "button: export the plan"
+msgid "Export"
+msgstr "Експортувати"
+
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "Геозона"
+
+msgid "For the mission: on MISSION, or where one of its panels is"
+msgstr "Для місії: на екрані МІСІЯ або там, де є одна з її панелей"
+
+msgid "Google Earth (.kml)…"
+msgstr "Google Earth (.kml)…"
+
+msgid "Import into mission…"
+msgstr "Імпортувати в місію…"
+
+msgid "Mission Planner set (3 files)…"
+msgstr "Набір Mission Planner (3 файли)…"
+
+msgid "New mission"
+msgstr "Нова місія"
+
+msgid "Not saved in a file yet"
+msgstr "Ще не збережено у файл"
+
+msgid "Open mission…"
+msgstr "Відкрити місію…"
+
+msgid "QGroundControl plan (.plan)…"
+msgstr "План QGroundControl (.plan)…"
+
+msgid "Rally points"
+msgstr "Точки збору"
+
+msgid "Read from vehicle…"
+msgstr "Прочитати з апарата…"
+
+msgid "Redo"
+msgstr "Повторити дію"
+
+msgid "Save mission"
+msgstr "Зберегти місію"
+
+msgid "Save mission as…"
+msgstr "Зберегти місію як…"
+
+msgctxt "undo history: before the first step"
+msgid "Start"
+msgstr "Початок"
+
+msgid "Write to vehicle…"
+msgstr "Записати в апарат…"
+
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "порожньо"
+
+msgid "unsaved changes"
+msgstr "незбережені зміни"

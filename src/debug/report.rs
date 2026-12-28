@@ -3,6 +3,7 @@
 //! on the clipboard, "Open on GitHub" opens a new issue in the browser with it filled in. Nothing is
 //! sent before the user submits it there. What MCS adds holds no paths, names, addresses or logins.
 
+use mcs_ui::tr;
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 use std::sync::Arc;
@@ -144,7 +145,7 @@ impl Report {
         let t = theme::of(ctx);
         let shown = egui::Modal::new(Id::unique("report an issue")).show(ctx, |ui| {
             ui.set_width(size.x);
-            ui.label(RichText::new("Report an issue").font(theme::bold(15.0)));
+            ui.label(RichText::new(tr!("Report an issue")).font(theme::bold(15.0)));
             ui.add_space(8.0);
             let text = self.text(now, true);
             ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Min), |ui| {
@@ -156,7 +157,7 @@ impl Report {
                 });
                 ui.allocate_ui_with_layout(vec2(half, size.y), egui::Layout::top_down(egui::Align::Min), |ui| {
                     ui.set_width(half);
-                    ui.label(RichText::new("Report").size(11.0).color(t.text_muted));
+                    ui.label(RichText::new(tr!("issue report" => "Report")).size(11.0).color(t.text_muted));
                     egui::Frame::new()
                         .fill(t.bg_input)
                         .corner_radius(3.0)
@@ -171,18 +172,18 @@ impl Report {
             });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Copy report").clicked() {
+                if ui.button(tr!("Copy report")).clicked() {
                     ui.ctx().copy_text(text);
-                    self.note = "Report copied.";
+                    self.note = tr!("Report copied.");
                 }
                 let ready = !self.summary.trim().is_empty();
-                let open = ui.add_enabled(ready, Button::new("Open on GitHub"));
-                let hint = format!("New issue on {}", about::REPO);
-                if open.on_hover_text(hint).on_disabled_hover_text("Write a summary first").clicked() {
+                let open = ui.add_enabled(ready, Button::new(tr!("Open on GitHub")));
+                let hint = tr!("New issue on {repo}", repo = about::REPO);
+                if open.on_hover_text(hint).on_disabled_hover_text(tr!("Write a summary first")).clicked() {
                     self.note = self.to_github(ui.ctx(), now);
                 }
                 let close = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let close = ui.button("Close").clicked();
+                    let close = ui.button(tr!("Close")).clicked();
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                         ui.add(Label::new(RichText::new(self.note).size(11.0).color(t.text_muted)).truncate());
                     });
@@ -204,9 +205,9 @@ impl Report {
         }
         ctx.open_url(OpenUrl::new_tab(url));
         if full {
-            "GitHub opens in your browser: check the report there and submit it."
+            tr!("GitHub opens in your browser: check the report there and submit it.")
         } else {
-            "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+            tr!("GitHub opens in your browser; the full report is on the clipboard: paste it in the description.")
         }
     }
 
@@ -220,16 +221,22 @@ impl Report {
                 .labelled_by(label.id);
             ui.add_space(4.0);
         };
-        field(ui, "Summary", "One line: what went wrong", &mut self.summary, 1);
-        field(ui, "What happened", "What you expected, and what MCS did instead", &mut self.happened, 4);
-        field(ui, "Steps to reproduce", "1. Connect to …\n2. Click …", &mut self.steps, 4);
-        ui.checkbox(&mut self.with_log, format!("Last {LINES} system log lines"));
+        field(ui, tr!("Summary"), tr!("One line: what went wrong"), &mut self.summary, 1);
+        field(
+            ui,
+            tr!("What happened"),
+            tr!("What you expected, and what MCS did instead"),
+            &mut self.happened,
+            4,
+        );
+        field(ui, tr!("Steps to reproduce"), tr!("1. Connect to …\n2. Click …"), &mut self.steps, 4);
+        ui.checkbox(&mut self.with_log, tr!("Last {REPORT_LINES} system log lines", REPORT_LINES = LINES));
         let none = self.crash.is_none();
         ui.add_enabled_ui(!none, |ui| {
             let text = if none {
-                "End of the last run's log, if it crashed (none)"
+                tr!("End of the last run's log, if it crashed (none)")
             } else {
-                "End of the last run's log, which crashed"
+                tr!("End of the last run's log, which crashed")
             };
             let mut on = self.with_crash && !none;
             if ui.checkbox(&mut on, text).changed() {
@@ -237,7 +244,9 @@ impl Report {
             }
         });
         ui.add_space(6.0);
-        let about = "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub.";
+        let about = tr!(
+            "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+        );
         ui.add(Label::new(muted(about)).wrap());
     }
 }

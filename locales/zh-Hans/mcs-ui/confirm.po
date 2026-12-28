@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Confirm {labelText}?"
+msgstr "确认 {labelText}？"
+
+msgid "Hold {holdSecs} s"
+msgstr "按住 {holdSecs} s"
+
+msgid "Press and hold for {holdSecs} s (letting go cancels)"
+msgstr "按住 {holdSecs} s（松开即取消）"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "仅在载具已上锁时可用（设置 › 确认）"

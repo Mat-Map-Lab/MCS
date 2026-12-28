@@ -1,0 +1,89 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "Altitud {length}"
+
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "Armado"
+
+msgid "Battery low, {percent} percent"
+msgstr "Batería baja, {percent} por ciento"
+
+msgid "Battery low, {volts} volts"
+msgstr "Batería baja, {volts} voltios"
+
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "Desarmado"
+
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "Distancia {length}"
+
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "Emergencia"
+
+msgid "Failsafe"
+msgstr "Failsafe"
+
+msgid "Fence breached"
+msgstr "Geovalla traspasada"
+
+msgid "Link lost"
+msgstr "Enlace perdido"
+
+msgid "Link regained"
+msgstr "Enlace recuperado"
+
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "Modo {mode}"
+
+msgid "Vehicle {sysid}, {line}"
+msgstr "Vehículo {sysid}, {line}"
+
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "Waypoint {wp}"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} feet"
+msgstr "{length} pies"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} meters"
+msgstr "{length} metros"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} miles"
+msgstr "{length} millas"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} nautical miles"
+msgstr "{length} millas náuticas"
+
+msgid "{n} foot"
+msgid_plural "{n} feet"
+msgstr[0] "{n} pie"
+msgstr[1] "{n} pies"
+
+msgid "{n} meter"
+msgid_plural "{n} meters"
+msgstr[0] "{n} metro"
+msgstr[1] "{n} metros"
+
+msgid "{n} mile"
+msgid_plural "{n} miles"
+msgstr[0] "{n} milla"
+msgstr[1] "{n} millas"
+
+msgid "{n} nautical mile"
+msgid_plural "{n} nautical miles"
+msgstr[0] "{n} milla náutica"
+msgstr[1] "{n} millas náuticas"

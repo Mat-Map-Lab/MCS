@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mcs_map::srtm::Terrain;
 use mcs_sitl::{SitlEvent, SitlOptions};
+use mcs_ui::tr;
 use mcs_vehicle::demo::{self, Start};
 use mcs_vehicle::link::LinkConfig;
 
@@ -23,14 +24,25 @@ pub fn start_and_connect(me: &Arc<Shared>, _turn: u64, o: &SitlOptions, _port: u
         speedup: o.speedup.into(),
         wipe: o.wipe,
     });
-    let command = format!(
-        "Demo plane at {:.6}, {:.6}, {alt:.0} m, heading {}°, {}× speed{}",
-        o.home_lat,
-        o.home_lon,
-        o.heading,
-        o.speedup,
-        if o.wipe { ", parameters reset" } else { "" }
-    );
+    let position = format!("{:.6}, {:.6}", o.home_lat, o.home_lon);
+    let alt = format!("{alt:.0}");
+    let command = if o.wipe {
+        tr!(
+            "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed, parameters reset",
+            position,
+            alt,
+            heading = o.heading,
+            speed = o.speedup
+        )
+    } else {
+        tr!(
+            "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed",
+            position,
+            alt,
+            heading = o.heading,
+            speed = o.speedup
+        )
+    };
     me.take(SitlEvent::Started { pid: 1, command });
     me.hub.connect(LinkConfig::Demo)
 }

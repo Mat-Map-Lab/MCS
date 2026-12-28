@@ -1,5 +1,7 @@
 //! VEHICLE > DroneCAN > Stats, Debug log, Filter.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -11,7 +13,7 @@ use mcs_dronecan::session::{CanLogEntry, CanLogLevel, CanNode, CanStatsRow, Sess
 use super::dronecan_host::{Host, MessageType, message_types};
 use super::dronecan_inspect::due;
 use super::dronecan_look::{self as look, SMALL, button, head, head_right};
-use super::dronecan_text::{count, node_label, number};
+use super::dronecan_text::{node_label, number};
 use super::kit::{Look, toolbar};
 use mcs_ui::job::Job;
 use mcs_ui::theme;
@@ -38,9 +40,9 @@ impl Stats {
             return look::nothing(
                 ui,
                 if connected {
-                    "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+                    tr!("No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds).")
                 } else {
-                    "Connect to see the bus counters."
+                    tr!("Connect to see the bus counters.")
                 },
             );
         }
@@ -61,9 +63,9 @@ impl Stats {
                     }
                 }
                 let interface = kind == "CanStats";
-                let mut heads = vec![head("Node", Column::auto().at_least(120.0))];
+                let mut heads = vec![head(tr!("Node"), Column::auto().at_least(120.0))];
                 if interface {
-                    heads.push(head("Interface", Column::auto()));
+                    heads.push(head(tr!("Interface"), Column::auto()));
                 }
                 heads.extend(columns.iter().map(|c| head(*c, Column::auto())));
                 look::table(ui, kind, heads, rows.len(), false, |mut row| {
@@ -88,12 +90,12 @@ pub struct DebugLog {
     cleared: Option<f64>,
 }
 
-fn level(l: CanLogLevel) -> &'static str {
+fn level(l: CanLogLevel) -> Msg {
     match l {
-        CanLogLevel::Debug => "debug",
-        CanLogLevel::Info => "info",
-        CanLogLevel::Warning => "warning",
-        CanLogLevel::Error => "error",
+        CanLogLevel::Debug => msg!("log level" => "debug"),
+        CanLogLevel::Info => msg!("log level" => "info"),
+        CanLogLevel::Warning => msg!("log level" => "warning"),
+        CanLogLevel::Error => msg!("log level" => "error"),
     }
 }
 
@@ -104,24 +106,24 @@ impl DebugLog {
         let shown: Vec<_> = log.iter().filter(|e| self.cleared.is_none_or(|c| e.at > c)).collect();
         toolbar(ui, |ui| {
             let any = !shown.is_empty();
-            if button(ui, "Clear", Look::Plain, any, "Hide the messages shown so far") {
+            if button(ui, tr!("clear the list" => "Clear"), Look::Plain, any, tr!("Hide the messages shown so far")) {
                 self.cleared = log.first().map(|e| e.at);
             }
-            if button(ui, "Copy", Look::Plain, any, "Copy the messages as text") {
-                let line = |e: &&CanLogEntry| format!("{:.1}\t{}\t{}\t{}\t{}", e.at, e.node, level(e.level), e.source, e.text);
+            if button(ui, tr!("Copy"), Look::Plain, any, tr!("Copy the messages as text")) {
+                let line = |e: &&CanLogEntry| format!("{:.1}\t{}\t{}\t{}\t{}", e.at, e.node, level(e.level).english(), e.source, e.text);
                 ui.ctx().copy_text(shown.iter().map(line).collect::<Vec<_>>().join("\n"));
             }
-            ui.weak("The last 100 messages, newest first");
+            ui.weak(tr!("The last 100 messages, newest first"));
         });
         if shown.is_empty() {
-            return look::nothing(ui, "No messages.");
+            return look::nothing(ui, tr!("No messages."));
         }
         let heads = vec![
-            head_right("Time (s)", Column::exact(64.0)),
-            head("Node", Column::auto().at_least(120.0)),
-            head("Level", Column::exact(60.0)),
-            head("Source", Column::auto().at_least(80.0)),
-            head("Text", Column::remainder().at_least(300.0)),
+            head_right(tr!("Time (s)"), Column::exact(64.0)),
+            head(tr!("Node"), Column::auto().at_least(120.0)),
+            head(tr!("log level" => "Level"), Column::exact(60.0)),
+            head(tr!("log source" => "Source"), Column::auto().at_least(80.0)),
+            head(tr!("Text"), Column::remainder().at_least(300.0)),
         ];
         look::table(ui, "dronecan log", heads, shown.len(), true, |mut row| {
             let Some(e) = shown.get(row.index()) else { return };
@@ -132,7 +134,7 @@ impl DebugLog {
                 CanLogLevel::Warning => look::tone(t, look::WARN),
                 _ => t.text,
             };
-            look::cell(&mut row, RichText::new(level(e.level)).color(color));
+            look::cell(&mut row, RichText::new(level(e.level).tr()).color(color));
             look::cell(&mut row, e.source.as_str());
             row.col(|ui| {
                 ui.add(egui::Label::new(&e.text).selectable(true).extend());
@@ -163,9 +165,12 @@ impl Filter {
         }
         match self.job.take() {
             None => {}
-            Some(Ok(None)) => toast::info(ctx, "The autopilot now forwards everything"),
-            Some(Ok(Some(n))) => toast::info(ctx, format!("The autopilot now forwards {}", count(n, "message type"))),
-            Some(Err(e)) => toast::bad(ctx, format!("Filter: {e}")),
+            Some(Ok(None)) => toast::info(ctx, tr!("The autopilot now forwards everything")),
+            Some(Ok(Some(n))) => toast::info(
+                ctx,
+                tr!("The autopilot now forwards {n} message type" | "The autopilot now forwards {n} message types" % n),
+            ),
+            Some(Err(e)) => toast::bad(ctx, tr!("Filter: {error}", error = e)),
         }
     }
 
@@ -184,19 +189,23 @@ impl Filter {
         }
         toolbar(ui, |ui| {
             let on = connected && !self.job.busy();
-            let hint = "Forward only the ticked message types (and service calls), to save link bandwidth";
-            if button(ui, "Forward ticked only", Look::Primary, on && !self.chosen.is_empty(), hint) {
+            let hint = tr!("Forward only the ticked message types (and service calls), to save link bandwidth");
+            if button(ui, tr!("Forward ticked only"), Look::Primary, on && !self.chosen.is_empty(), hint) {
                 self.apply(&ctx, host, Some(self.chosen.iter().copied().collect()));
             }
-            if button(ui, "Forward everything", Look::Plain, on, "Forward every frame") {
+            if button(ui, tr!("Forward everything"), Look::Plain, on, tr!("Forward every frame")) {
                 self.chosen.clear();
                 self.apply(&ctx, host, None);
             }
             ui.separator();
-            ui.add(TextEdit::singleline(&mut self.search).hint_text("Search message types…").desired_width(232.0));
+            ui.add(
+                TextEdit::singleline(&mut self.search)
+                    .hint_text(tr!("Search message types…"))
+                    .desired_width(232.0),
+            );
             ui.weak(match filter {
-                Some(ids) => format!("Filter on: {}", count(ids.len(), "type")),
-                None => "No filter: everything is forwarded".into(),
+                Some(ids) => tr!("Filter on: {n} type" | "Filter on: {n} types" % ids.len()),
+                None => tr!("No filter: everything is forwarded").into(),
             });
         });
         let q = self.search.trim().to_lowercase();

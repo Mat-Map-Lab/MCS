@@ -1,0 +1,3241 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(empty)"
+msgstr "(порожньо)"
+
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "(має образ для зовнішньої флешпам’яті: MCS поки не може записувати такі)"
+
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "(крен {roll}°, тангаж {pitch}°)"
+
+msgid "+ New folder"
+msgstr "+ Нова папка"
+
+msgid "/ (root)"
+msgstr "/ (корінь)"
+
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS: логи польотів"
+
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts: скрипти Lua"
+
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain: дані рельєфу"
+
+msgid "0 (false)"
+msgstr "0 (false)"
+
+msgid "1 (true)"
+msgstr "1 (true)"
+
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · Переведіть усе до обох крайніх положень"
+
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · Поставте стіки в центр"
+
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM: упаковані параметри"
+
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS: файли прошивки"
+
+msgid "@SYS: system reports"
+msgstr "@SYS: системні звіти"
+
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "CAN-адаптер або власний USB-порт автопілота, перемкнений на SLCAN на одній із його шин CAN (MAVLink на цьому порту не працює, доки DroneCAN не від’єднається)"
+
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "GPS на шині CAN доступний на сторінці DroneCAN. MCS залишається під’єднаною."
+
+msgid "A firmware update is already running."
+msgstr "Оновлення прошивки вже виконується."
+
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "Папка на апараті: введіть її та натисніть Enter"
+
+msgid "A log is playing: close it first."
+msgstr "Відтворюється лог: спершу закрийте його."
+
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "Тест моторів справді обертає мотор, навіть коли апарат на столі, і не зважає на перевірки перед армінгом."
+
+msgid "A node's parameters"
+msgstr "Параметри вузла"
+
+msgid "A passthrough is already on: finish it first."
+msgstr "Наскрізний доступ уже ввімкнено: спершу завершіть його."
+
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "Програма на цьому ПК (інструменти RFD900, u-center) спілкується з пристроєм на одному з послідовних портів автопілота через USB-кабель автопілота. MCS встановлює параметри, звільняє COM-порт і повідомляє, коли відкрити його в програмі. «Завершити» знову під’єднує MCS і повертає параметри."
+
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "Тест триває: зупиніть його або дочекайтеся завершення"
+
+msgid "Above 600 mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "Понад 600 mG: біля цього компаса метал, магніти чи дроти зі струмом?"
+
+msgid "Accelerometer calibration"
+msgstr "Калібрування акселерометрів"
+
+msgid "Accelerometer calibration (6 positions)"
+msgstr "Калібрування акселерометрів (6 положень)"
+
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "Прийняти"
+
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "Прийняти"
+
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "Після успішного калібрування, яке не збереглося автоматично"
+
+msgctxt "select all"
+msgid "All"
+msgstr "Усі"
+
+msgid "All motors (together)"
+msgstr "Усі мотори (разом)"
+
+msgid "Already set"
+msgstr "Уже встановлено"
+
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "Також знайдено, але не використовується (ArduPilot використовує три): {unusedList}. Щоб підняти компас вище, змініть пріоритети в АПАРАТ › Повне дерево параметрів (COMPASS_PRIOn_ID)."
+
+msgid "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "Файл ArduPilot .apj або PX4 .px4, зібраний для цієї плати. Перш ніж щось стирати, MCS перевіряє, що файл призначено для під’єднаної плати і що він уміщується в її флешпам’ять."
+
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "Аналогове зображення NTSC показує лише рядки над пунктирною лінією; PAL показує всі 16."
+
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "Приблизний перегляд: позиції справжні, але текст є зразком, а символи та шрифт OSD виглядають інакше. Тьмяні елементи виходять за край екрана."
+
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "Налаштування попереднього наскрізного доступу досі на апараті"
+
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "Антенний трекер"
+
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "В ArduPilot немає калібрування ESC для гелікоптерів: дотримуйтеся інструкції до ESC."
+
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilot зберігає свої параметри під час оновлення прошивки, але нова основна версія може змінити деякі з них."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilot не публікує прошивки ({vehicleLabel}) для бета-випуску: виберіть інший випуск."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilot не публікує прошивки ({vehicleLabel}) для випуску для розробників: виберіть інший випуск."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilot не публікує прошивки ({vehicleLabel}) для стабільного випуску: виберіть інший випуск."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilot не публікує прошивки ({vehicleLabel}) для версії {chosenVersion}: виберіть інший випуск."
+
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilot чекає на кожне положення скільки завгодно, і зупинити його не можна: щоб перервати калібрування, перезавантажте автопілот."
+
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr "ArduPilot {version} (до 4.7.4) після наскрізного доступу перестає читати свій USB-порт, доки не перезапуститься. Приготуйтеся від’єднати потім USB і батарею; «Завершити» тоді поверне налаштування."
+
+msgid "ArduPilot's for the board"
+msgstr "Від ArduPilot для цієї плати"
+
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "Заарміть апарат. Якщо він відмовить, причина (PreArm: …) з’явиться нижче."
+
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "Коли апарат заармлено в QSTABILIZE, кожен мотор VTOL напряму слідує за стіком газу, без стабілізації."
+
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "Коли апарат заармлено в QSTABILIZE, кожен мотор VTOL працює на повному газі."
+
+msgid "Ask the vehicle for its logs again"
+msgstr "Знову запитати в апарата його логи"
+
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "Запит логів в апарата… (якщо картка повна, це триває кілька секунд)"
+
+msgid "Autopilot USB, CAN1"
+msgstr "USB автопілота, CAN1"
+
+msgid "Autopilot USB, CAN2"
+msgstr "USB автопілота, CAN2"
+
+msgid "Battery cells"
+msgstr "Банки батареї"
+
+msgid "Battery voltage"
+msgstr "Напруга батареї"
+
+msgid "Baud rate"
+msgstr "Швидкість (бод)"
+
+msgid "Beeps heard"
+msgstr "Сигнали почуто"
+
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "Бета"
+
+msgid "Bind DSM2"
+msgstr "Прив’язати DSM2"
+
+msgid "Bind DSM8"
+msgstr "Прив’язати DSM8"
+
+msgid "Bind DSMX"
+msgstr "Прив’язати DSMX"
+
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "Режим прив’язки для DSMX з 8 каналами (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "Режим прив’язки для передавача DSM2"
+
+msgid "Bind mode for a DSMX transmitter"
+msgstr "Режим прив’язки для передавача DSMX"
+
+msgid "Bind now?"
+msgstr "Прив’язати зараз?"
+
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "Дирижабль"
+
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "Плата"
+
+msgid "Board list not available"
+msgstr "Список плат недоступний"
+
+msgid "Bootloader"
+msgstr "Завантажувач"
+
+msgid "Bootloader file: {error}"
+msgstr "Файл завантажувача: {error}"
+
+msgid "Bootloader for"
+msgstr "Завантажувач для"
+
+msgid "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."
+msgstr "Обидва OSD одного типу: перевірка перед армінгом автопілота цього не дозволяє."
+
+msgid "Bus counters the nodes report"
+msgstr "Лічильники шини, про які повідомляють вузли"
+
+msgid "CAN adapter"
+msgstr "CAN-адаптер"
+
+msgid "CAN device: Here3, Here4…"
+msgstr "Пристрій CAN: Here3, Here4…"
+
+msgid "CRC32 of {name}"
+msgstr "CRC32 для {name}"
+
+msgid "CRC32 of {name}: {value}"
+msgstr "CRC32 для {name}: {value}"
+
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "Калібрувати"
+
+msgid "Calibrate Accel"
+msgstr "Калібрувати акселерометри"
+
+msgid "Calibrate Baro"
+msgstr "Калібрувати барометр"
+
+msgid "Calibrate Gyros"
+msgstr "Калібрувати гіроскопи"
+
+msgid "Calibrate Level"
+msgstr "Калібрувати рівень"
+
+msgid "Calibrate Radio"
+msgstr "Калібрувати радіо"
+
+msgid "Calibrate accelerometers"
+msgstr "Калібрувати акселерометри"
+
+msgid "Calibrate again"
+msgstr "Калібрувати знову"
+
+msgid "Calibrate at next start"
+msgstr "Калібрувати під час наступного запуску"
+
+msgid "Calibrate barometer"
+msgstr "Калібрувати барометр"
+
+msgid "Calibrate every compass from this heading"
+msgstr "Калібрувати всі компаси за цим курсом"
+
+msgid "Calibrate from heading"
+msgstr "Калібрувати за курсом"
+
+msgid "Calibrate level"
+msgstr "Калібрувати рівень"
+
+msgid "Calibrated {n} channel ({list})."
+msgid_plural "Calibrated {n} channels ({list})."
+msgstr[0] "Відкалібровано {n} канал ({list})."
+msgstr[1] "Відкалібровано {n} канали ({list})."
+msgstr[2] "Відкалібровано {n} каналів ({list})."
+
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "Калібрує всі акселерометри: автопілот по черзі просить шість положень. У кожному тримайте апарат нерухомо, потім клацніть «Готово» (або дозвольте продовжувати автоматично). Робіть це, коли автопілот встановлено в апараті."
+
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "Калібрування подає на мотори повний газ. ESC, який не увійшов у калібрування, обертає мотор на повній швидкості."
+
+msgid "Calibration"
+msgstr "Калібрування"
+
+msgid "Calibration finished."
+msgstr "Калібрування завершено."
+
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "Калібрувальні зміщення (COMPASS_OFS*), мілігаус"
+
+msgid "Cancel calibration"
+msgstr "Скасувати калібрування"
+
+msgid "Cancelled."
+msgstr "Скасовано."
+
+msgid "Cancelled. Nothing was written."
+msgstr "Скасовано. Нічого не записано."
+
+msgid "Cell voltage"
+msgstr "Напруга банки"
+
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "Поставте крен, тангаж і рискання в центр, газ — до упору вниз, а перемикачі — у звичайне положення. Потім збережіть."
+
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "Кан."
+
+msgid "Changed for the passthrough"
+msgstr "Змінено для наскрізного доступу"
+
+msgid "Channels"
+msgstr "Канали"
+
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "Перевірте, що кожен мотор обертається так, як показано на схемі. Мотор не на своєму місці: поміняйте його вихід або задайте функції виходів на сторінці «Виходи серво». Мотор обертається не в той бік: поміняйте місцями два з трьох його проводів (або ввімкніть реверс у налаштуваннях ESC)."
+
+msgid "Check for updates"
+msgstr "Перевірити оновлення"
+
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "Перевірка оновлень прошивок DroneCAN: {error}"
+
+msgid "Checking the board on {port}…"
+msgstr "Перевірка плати на {port}…"
+
+msgid "Checking the board…"
+msgstr "Перевірка плати…"
+
+msgid "Checking the chip…"
+msgstr "Перевірка чипа…"
+
+msgid "Choose a bootloader file first"
+msgstr "Спершу виберіть файл завантажувача"
+
+msgid "Choose a firmware file first"
+msgstr "Спершу виберіть файл прошивки"
+
+msgid "Choose bootloader file…"
+msgstr "Вибрати файл завантажувача…"
+
+msgid "Choose file…"
+msgstr "Вибрати файл…"
+
+msgid "Choose the board"
+msgstr "Виберіть плату"
+
+msgid "Choose the board…"
+msgstr "Вибрати плату…"
+
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Close graph"
+msgstr "Закрити графік"
+
+msgid "Close the view"
+msgstr "Закрити перегляд"
+
+msgid "Collecting (step 1)"
+msgstr "Збирання даних (крок 1)"
+
+msgid "Collecting (step 2)"
+msgstr "Збирання даних (крок 2)"
+
+msgid "Commit to flash"
+msgstr "Зафіксувати у флешпам’ять"
+
+msgid "Compare"
+msgstr "Порівняти"
+
+msgid "Compare Params: {n} difference"
+msgid_plural "Compare Params: {n} differences"
+msgstr[0] "Порівняти параметри: {n} відмінність"
+msgstr[1] "Порівняти параметри: {n} відмінності"
+msgstr[2] "Порівняти параметри: {n} відмінностей"
+
+msgid "Compare with a .param file and pick values to take"
+msgstr "Порівняти з файлом .param і вибрати, які значення взяти"
+
+msgid "Compass calibration"
+msgstr "Калібрування компаса"
+
+msgid "Compass heading now: {heading}°"
+msgstr "Курс компаса зараз: {heading}°"
+
+msgid "Compass {n}"
+msgstr "Компас {n}"
+
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "Компаси"
+
+msgid "Compasses (in priority order)"
+msgstr "Компаси (за пріоритетом)"
+
+msgid "Confidence {confidence}"
+msgstr "Достовірність {confidence}"
+
+msgid "Confirm Arm?"
+msgstr "Підтвердити армінг?"
+
+msgid "Confirm Disarm?"
+msgstr "Підтвердити дизармінг?"
+
+msgid "Connect DroneCAN"
+msgstr "Під’єднати DroneCAN"
+
+msgid "Connect a vehicle first"
+msgstr "Спершу під’єднайте апарат"
+
+msgid "Connect a vehicle to see its files."
+msgstr "Під’єднайте апарат, щоб побачити його файли."
+
+msgid "Connect the autopilot first (top bar)"
+msgstr "Спершу під’єднайте автопілот (верхня панель)"
+
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "Під’єднайте батарею (не USB). Якщо є запобіжник, натискайте його, доки індикатор не засвітиться постійно."
+
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "Під’єднайте батарею й дочекайтеся сигналів, які означають, що повний газ запам’ятовано."
+
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "Під’єднайте батарею. ESC подає два-три звукові сигнали, а мотор не обертається."
+
+msgid "Connect the vehicle first"
+msgstr "Спершу під’єднайте апарат"
+
+msgid "Connect the vehicle first (system id {sysid})."
+msgstr "Спершу під’єднайте апарат (системний ID {sysid})."
+
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "Під’єднайте апарат через USB: кожен крок позначатиметься сам за даними від апарата."
+
+msgid "Connect to see the bus counters."
+msgstr "Під’єднайтеся, щоб побачити лічильники шини."
+
+msgid "Connect to see the bus."
+msgstr "Під’єднайтеся, щоб побачити шину."
+
+msgid "Connect to see the nodes on the bus."
+msgstr "Під’єднайтеся, щоб побачити вузли на шині."
+
+msgid "Connect to the CAN bus"
+msgstr "Під’єднатися до шини CAN"
+
+msgid "Connect to the vehicle first"
+msgstr "Спершу під’єднайтеся до апарата"
+
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "Під’єднайте апарат {sysid}, потім поверніть їх."
+
+msgid "Connecting to the vehicle again…"
+msgstr "Повторне під’єднання до апарата…"
+
+msgid "Continue by itself when in position and still"
+msgstr "Продовжувати автоматично, коли апарат у положенні й нерухомий"
+
+msgid "Continues by itself once in position and still for 2 s."
+msgstr "Продовжиться автоматично, коли апарат буде в потрібному положенні й нерухомий протягом 2 s."
+
+msgid "Copied {n} path"
+msgid_plural "Copied {n} paths"
+msgstr[0] "Скопійовано {n} шлях"
+msgstr[1] "Скопійовано {n} шляхи"
+msgstr[2] "Скопійовано {n} шляхів"
+
+msgid "Copied {text}"
+msgstr "Скопійовано {text}"
+
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Copter motors: all ESCs at once"
+msgstr "Мотори Copter: усі ESC одразу"
+
+msgid "Copy"
+msgstr "Копіювати"
+
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "Копіювати файли з цього ПК у цю папку (кожен перевіряється за CRC32 апарата)"
+
+msgid "Copy folder path"
+msgstr "Копіювати шлях до папки"
+
+msgid "Copy layout to"
+msgstr "Копіювати розкладку на"
+
+msgid "Copy path"
+msgstr "Копіювати шлях"
+
+msgid "Copy paths"
+msgstr "Копіювати шляхи"
+
+msgid "Copy the messages as text"
+msgstr "Копіювати повідомлення як текст"
+
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "Копіювати вибране на цей ПК (папки з усім вмістом)"
+
+msgid "Copy the text"
+msgstr "Копіювати текст"
+
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "Копіювання на екран {to} зупинено: записано {done} з {total} налаштувань"
+
+msgid "Could not list the logs: {error}"
+msgstr "Не вдалося отримати список логів: {error}"
+
+msgid "Could not show {path}"
+msgstr "Не вдалося показати {path}"
+
+msgid "Create a folder here"
+msgstr "Створити тут папку"
+
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "Критичний"
+
+msgctxt "current value"
+msgid "Current"
+msgstr "Поточне"
+
+msgid "DNA server"
+msgstr "Сервер DNA"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Debug log"
+msgstr "Лог налагодження"
+
+msgid "Deca X (clockwise)"
+msgstr "Deca X (за год. стрілкою)"
+
+msgctxt "default value"
+msgid "Default"
+msgstr "Типове"
+
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "Типові значення відомі, лише якщо параметри прочитано через MAVFTP (ArduPilot)"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "Видалити з апарата (папки лише порожні)"
+
+msgid "Delete it? Click again"
+msgstr "Видалити? Клацніть ще раз"
+
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "Видалити вибране з апарата (папки лише порожні)"
+
+msgid "Delete {n} item"
+msgid_plural "Delete {n} items"
+msgstr[0] "Видалити {n} елемент"
+msgstr[1] "Видалити {n} елементи"
+msgstr[2] "Видалити {n} елементів"
+
+msgid "Delete {n} item? Click again"
+msgid_plural "Delete {n} items? Click again"
+msgstr[0] "Видалити {n} елемент? Клацніть ще раз"
+msgstr[1] "Видалити {n} елементи? Клацніть ще раз"
+msgstr[2] "Видалити {n} елементів? Клацніть ще раз"
+
+msgid "Delete {selCount}?"
+msgstr "Видалити {selCount}?"
+
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "Для розробників (найновіша)"
+
+msgid "Disarm first"
+msgstr "Спершу дизармінг"
+
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "Спершу виконайте дизармінг: апарат надсилає логи, лише коли його дизармлено"
+
+msgid "Disarm first: this writes many parameters"
+msgstr "Спершу виконайте дизармінг: це записує багато параметрів"
+
+msgid "Disarm the vehicle first"
+msgstr "Спершу виконайте дизармінг апарата"
+
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "Відкинути"
+
+msgid "Disconnect DroneCAN"
+msgstr "Від’єднати DroneCAN"
+
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "Від’єднайте батарею, потім увімкніть живлення як звичайно й натисніть «Оновити параметри»: ESC_CALIBRATION знову 0."
+
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "Відображення"
+
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "Тим часом не під’єднуйте MCS до {com}: її повідомлення потраплять до пристрою."
+
+msgid "Done: propeller off, battery out"
+msgstr "Готово: пропелер знято, батарею від’єднано"
+
+msgid "Done: vehicle is {lower}"
+msgstr "Готово, положення апарата: {lower}"
+
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "Готово, записано, зчитано назад і звірено: {name}. Від’єднайте плату й під’єднайте її знову, не утримуючи BOOT, а потім скористайтеся «Записати прошивку» вище."
+
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "Готово, записано, перевірено й запущено: {name} ({port}). Під’єднайтеся до апарата знову."
+
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "Готово, записано, перевірено й запущено: {name}. Під’єднайтеся до апарата знову."
+
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "Готово? Закрийте порт у програмі, потім натисніть «Завершити»."
+
+msgid "Download failed: {error}. Nothing was written."
+msgstr "Не вдалося завантажити: {error}. Нічого не записано."
+
+msgid "Download logs from the vehicle"
+msgstr "Зберегти логи апарата на ПК"
+
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "Зберегти бортові логи апарата на ПК через з’єднання MAVLink (у кілька разів швидше, ніж через MAVFTP)"
+
+msgid "Download via MAVLink…"
+msgstr "Зберегти на ПК через MAVLink…"
+
+msgid "Download with folder contents…"
+msgstr "Зберегти на ПК з вмістом папок…"
+
+msgid "Download {first}"
+msgstr "Зберегти на ПК: {first}"
+
+msgid "Download {n} file…"
+msgid_plural "Download {n} files…"
+msgstr[0] "Зберегти на ПК {n} файл…"
+msgstr[1] "Зберегти на ПК {n} файли…"
+msgstr[2] "Зберегти на ПК {n} файлів…"
+
+msgid "Downloaded {name}"
+msgstr "Збережено на ПК: {name}"
+
+msgid "Downloaded {name} ({size})"
+msgstr "Збережено на ПК: {name} ({size})"
+
+msgid "Downloaded {n} file ({size})"
+msgid_plural "Downloaded {n} files ({size})"
+msgstr[0] "Збережено на ПК: {n} файл ({size})"
+msgstr[1] "Збережено на ПК: {n} файли ({size})"
+msgstr[2] "Збережено на ПК: {n} файлів ({size})"
+
+msgid "Downloaded {n} log"
+msgid_plural "Downloaded {n} logs"
+msgstr[0] "Збережено на ПК: {n} лог"
+msgstr[1] "Збережено на ПК: {n} логи"
+msgstr[2] "Збережено на ПК: {n} логів"
+
+msgid "Downloading log {id}: {pct}%"
+msgstr "Отримання логу {id}: {pct}%"
+
+msgid "Downloading {file}…"
+msgstr "Завантаження {file} з мережі…"
+
+msgid "Download…"
+msgstr "Зберегти на ПК…"
+
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "Перетягніть елемент або клацніть його та користуйтеся клавішами зі стрілками (Shift: по 5)."
+
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "Керуйте моторами самостійно, скільки потрібно: усіма разом, щоб побачити, чи вони стартують одночасно, або по одному. Для ESC із власним калібруванням: повний газ, поки на нього подається живлення, потім нуль. Мотори зупиняються через {MANUAL_TIMEOUT_S} s після того, як MCS перестає надсилати команди."
+
+msgid "Drive {motorLabel}? Props off?"
+msgstr "Запустити {motorLabel}? Пропелери знято?"
+
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCAN під’єднано: {description}"
+
+msgid "DroneCAN is already connected: disconnect first"
+msgstr "DroneCAN уже під’єднано: спершу від’єднайте"
+
+msgid "DroneCAN is not connected"
+msgstr "DroneCAN не під’єднано"
+
+msgid "DroneCAN node {node}"
+msgstr "Вузол DroneCAN {node}"
+
+msgid "DroneCAN node {node}, {chip}"
+msgstr "Вузол DroneCAN {node}, {chip}"
+
+msgid "DroneCAN was connected again since"
+msgstr "DroneCAN відтоді під’єднали знову"
+
+msgid "Duration"
+msgstr "Тривалість"
+
+msgid "Duration is above 0 and at most 30 s on a QuadPlane"
+msgstr "Тривалість на QuadPlane має бути більшою за 0 і не більшою за 30 s"
+
+msgid "Duration is above 0 and at most 600 s"
+msgstr "Тривалість має бути більшою за 0 і не більшою за 600 s"
+
+msgid "ESC calibration"
+msgstr "Калібрування ESC"
+
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "Калібрування ESC увімкнено (Q_ESC_CAL = {set}): не літайте."
+
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "Калібрування ESC встановлено (ESC_CALIBRATION = {pending}): воно виконається під час наступного запуску автопілота."
+
+msgid "ESC settings"
+msgstr "налаштування ESC"
+
+msgid "ESC shown"
+msgstr "Показуваний ESC"
+
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION дорівнює 9 (вимкнено, також для запуску з піднятим стіком газу). Калібрування залишає значення 0: якщо хочете, щоб воно було вимкнене, потім знову встановіть 9."
+
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "Кожен мотор по черзі, починаючи з A, по {duration} s (автопілот обертає мотори по одному)"
+
+msgid "Empty folder"
+msgstr "Порожня папка"
+
+msgid "Ends after"
+msgstr "Закінчується після"
+
+msgid "Enter the heading, 0 to 359°"
+msgstr "Введіть курс, від 0 до 359°"
+
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "Стерти прошивку плати й записати прошивку з цього файлу: плата не працюватиме, доки процес не завершиться"
+
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "Стерти збережені параметри вузла: після перезапуску він працюватиме з типовими значеннями"
+
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "Стерти початок флешпам’яті чипа й записати цей завантажувач зі зворотним читанням і порівнянням"
+
+msgid "Erase them?"
+msgstr "Стерти їх?"
+
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "Стирання старої прошивки (до 30 s)…"
+
+msgid "Erasing the start of the chip's flash…"
+msgstr "Стирання початку флешпам’яті чипа…"
+
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "Усі повідомлення на шині в декодованому вигляді; графік поля"
+
+msgid "Every node on the bus"
+msgstr "Усі вузли на шині"
+
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "Зовнішній"
+
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "Невдача"
+
+msgid "Failed: field strength far from expected here"
+msgstr "Невдача: напруженість поля сильно відрізняється від очікуваної тут"
+
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "Невдача: надто погана підгонка (завади або недостатнє обертання)"
+
+msgid "Failed: offsets too large (interference)"
+msgstr "Невдача: завеликі зміщення (завади)"
+
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "Невдача: орієнтація (COMPASS_ORIENT, схоже, неправильний)"
+
+msgid "Failed: scaling out of range"
+msgstr "Невдача: масштаб поза допустимими межами"
+
+msgid "Field now"
+msgstr "Поле зараз"
+
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "Напруженість поля зараз (поле Землі: приблизно 250-650 mG)"
+
+msgid "File"
+msgstr "Файл"
+
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "Фільтр"
+
+msgid "Filter names…"
+msgstr "Фільтрувати назви…"
+
+msgid "Filter on: {n} type"
+msgid_plural "Filter on: {n} types"
+msgstr[0] "Фільтр увімкнено: {n} тип"
+msgstr[1] "Фільтр увімкнено: {n} типи"
+msgstr[2] "Фільтр увімкнено: {n} типів"
+
+msgid "Filter: {error}"
+msgstr "Фільтр: {error}"
+
+msgid "Find an item…"
+msgstr "Знайти елемент…"
+
+msgid "Find beta firmware"
+msgstr "Знайти бета-прошивку"
+
+msgid "Find firmware"
+msgstr "Знайти прошивку"
+
+msgid "Finish"
+msgstr "Завершити"
+
+msgid "Finish passthrough"
+msgstr "Завершити наскрізний доступ"
+
+msgid "Finishing failed inside MCS: try again."
+msgstr "Не вдалося завершити через збій у MCS: спробуйте ще раз."
+
+msgid "Firmware"
+msgstr "Прошивка"
+
+msgid "Firmware file"
+msgstr "Файл прошивки"
+
+msgid "Firmware file: {error}"
+msgstr "Файл прошивки: {error}"
+
+msgid "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in."
+msgstr "Прошивка записується через USB-кабель плати: під’єднайтеся до апарата через USB або від’єднайтеся й під’єднайте плату кабелем."
+
+msgid "Firmware list not available"
+msgstr "Список прошивок недоступний"
+
+msgid "Firmware update"
+msgstr "Оновлення прошивки"
+
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "Гранична похибка"
+
+msgid "Fitness {fitness}"
+msgstr "Похибка {fitness}"
+
+msgid "Fix orientation"
+msgstr "Виправляти орієнтацію"
+
+msgid "Flight modes"
+msgstr "Режими польоту"
+
+msgid "Folder name"
+msgstr "Назва папки"
+
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "Папки, які має апарат з ArduPilot (папок SD-картки немає на апараті без неї)"
+
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "Шрифт"
+
+msgid "Font (DisplayPort)"
+msgstr "Шрифт (DisplayPort)"
+
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "Для супутникового приймача Spektrum на порту SPKT / DSM автопілота: переводить його в режим прив’язки, після чого прив’яжіть передавач як зазвичай за тим самим протоколом."
+
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "Для плати без завантажувача або з пошкодженим завантажувачем. Утримуйте кнопку BOOT на платі (або замкніть її контакти BOOT0), під’єднуючи USB-кабель: чип запустить власний режим DFU («STM32 BOOTLOADER», вбудований у чип, тож це завжди можна зробити знову). MCS записує завантажувач на початок флешпам’яті, зчитує його назад і порівнює, перш ніж плата запуститься."
+
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "Для апаратів, завеликих, щоб їх перевертати: апарат стоїть рівно, лише одне положення (менш точно)."
+
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "Для апаратів, завеликих, щоб їх обертати: спрямуйте апарат на відомий істинний курс (не магнітний), введіть його й клацніть. Використовується поле, очікуване в позиції за GPS, тому потрібна 3D-фіксація. Менш ретельно, ніж з обертанням апарата."
+
+msgid "Forget all unwritten changes"
+msgstr "Забути всі незаписані зміни"
+
+msgid "Forget the old values?"
+msgstr "Забути старі значення?"
+
+msgid "Forward every frame"
+msgstr "Пересилати кожен кадр"
+
+msgid "Forward everything"
+msgstr "Пересилати все"
+
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "Пересилати лише позначені типи повідомлень (і виклики сервісів), щоб заощадити пропускну здатність каналу"
+
+msgid "Forward ticked only"
+msgstr "Пересилати лише позначені"
+
+msgid "Frame: unknown"
+msgstr "Рама: невідома"
+
+msgid "Frame: {className}, type {type}"
+msgstr "Рама: {className}, тип {type}"
+
+msgid "Frame: {frameName}"
+msgstr "Рама: {frameName}"
+
+msgid "From a .bin file"
+msgstr "З файлу .bin"
+
+msgid "From a file"
+msgstr "З файлу"
+
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "За оцінкою просторового положення апарата: це лише підказка, автопілот перевіряє сам"
+
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "Перед"
+
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "Повний газ"
+
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "Функція"
+
+msgid "GPS passthrough"
+msgstr "Наскрізний доступ до GPS"
+
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "Тунель GPS до вузла {ptNode} на 127.0.0.1:{ptPort}"
+
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS: передавання RTCM (TCP 5791)"
+
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS: тунель u-center (TCP 5792)"
+
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "Видавати id вузлів пристроям, які їх запитують (динамічне призначення id вузлів). Лишіть вимкненим, якщо це вже робить автопілот (на власних шинах CAN він робить це сам)"
+
+msgid "Give screen {to} the same items at the same positions"
+msgstr "Надати екрану {to} ті самі елементи на тих самих позиціях"
+
+msgid "Go to…"
+msgstr "Перейти до…"
+
+msgid "Graph this field"
+msgstr "Побудувати графік цього поля"
+
+msgctxt "hardware version"
+msgid "HW"
+msgstr "HW"
+
+msgid "Hand the port over?"
+msgstr "Передати порт?"
+
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "Стан"
+
+msgid "Height above terrain"
+msgstr "Висота над рельєфом"
+
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "Гелікоптер"
+
+msgid "Hexa X (clockwise)"
+msgstr "Hexa X (за год. стрілкою)"
+
+msgid "Hide the messages shown so far"
+msgstr "Приховати вже показані повідомлення"
+
+msgid "Higher priority (reboot to apply)"
+msgstr "Вищий пріоритет (застосується після перезавантаження)"
+
+msgid "Hold still: the autopilot is measuring…"
+msgstr "Тримайте нерухомо: автопілот вимірює…"
+
+msgid "Horizontal offset"
+msgstr "Горизонтальний зсув"
+
+msgid "How MCS reaches the CAN bus"
+msgstr "Як MCS під’єднується до шини CAN"
+
+msgctxt "node id"
+msgid "ID"
+msgstr "ID"
+
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "Якщо ESC не можна відкалібрувати: підлаштуйте вихід під нього"
+
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "Якщо мотор натомість обертається, ESC не увійшов у калібрування: опустіть стік, задизарміть апарат і від’єднайте батарею."
+
+msgid "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."
+msgstr "В u-center додайте мережеве з’єднання (TCP client) до 127.0.0.1:5792. Поправки RTCM надсилайте на 127.0.0.1:5791."
+
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "Ініціалізація"
+
+msgid "Input now"
+msgstr "Вхід зараз"
+
+msgid "Inspector"
+msgstr "Інспектор"
+
+msgid "Install a bootloader through DFU mode"
+msgstr "Встановлення завантажувача через режим DFU"
+
+msgid "Install bootloader"
+msgstr "Встановити завантажувач"
+
+msgid "Install it?"
+msgstr "Встановити?"
+
+msgid "Interface"
+msgstr "Інтерфейс"
+
+msgid "Interface IP (default)"
+msgstr "IP інтерфейсу (типово)"
+
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "Елемент"
+
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "Тримайте апарат цілком нерухомо. ArduPilot робить це також під час кожного запуску (INS_GYR_CAL)."
+
+msgid "Large vehicle calibration"
+msgstr "Калібрування великого апарата"
+
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "Калібрування великого апарата (за відомим курсом)"
+
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "Більший за {viewMaxKb} KB: збережіть його на ПК"
+
+msgid "Leave the CAN bus"
+msgstr "Від’єднатися від шини CAN"
+
+msgid "Leave them as they are"
+msgstr "Залишити їх як є"
+
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "Рівно"
+
+msgctxt "log level"
+msgid "Level"
+msgstr "Рівень"
+
+msgid "Level (board orientation)"
+msgstr "Рівень (орієнтація плати)"
+
+msgid "Link SNR (RC_SNR)"
+msgstr "SNR каналу (RC_SNR)"
+
+msgid "Link quality (RC_LQ)"
+msgstr "Якість зв’язку (RC_LQ)"
+
+msgid "Listing {path}…"
+msgstr "Отримання списку {path}…"
+
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "Запис прошивки"
+
+msgid "Load a .param file: its values become changes to write"
+msgstr "Завантажити файл .param: його значення стануть змінами для запису"
+
+msgid "Load firmware"
+msgstr "Записати прошивку"
+
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "Записати прошивку: поки вибирався файл, змінилося з’єднання або список параметрів. Нічого не збережено й не записано: почніть знову."
+
+msgid "Load firmware: {error}"
+msgstr "Записати прошивку: {error}"
+
+msgid "Load it?"
+msgstr "Записати?"
+
+msgctxt "onboard log"
+msgid "Log"
+msgstr "Лог"
+
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "Лог"
+
+msgid "Log {id}: {error}"
+msgstr "Лог {id}: {error}"
+
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "Лог {log} ({index} з {count}): {pct}% з {size}"
+
+msgid "Log {log}: {pct}% of {size}"
+msgstr "Лог {log}: {pct}% з {size}"
+
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "Шукати новіші опубліковані прошивки для кожного вузла (список прошивок ArduPilot, завантажується раз на день)"
+
+msgid "Looking for the autopilot's USB port…"
+msgstr "Пошук USB-порту автопілота…"
+
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "Пошук плати: під’єднайте її USB-кабель…"
+
+msgid "Lower priority (reboot to apply)"
+msgstr "Нижчий пріоритет (застосується після перезавантаження)"
+
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "Швидко опустіть стік газу до нуля. ESC подає сигнал: діапазон запам’ятовано."
+
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "Опустіть стік газу до нуля й задизарміть апарат. ESC знову подають сигнали: готово."
+
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN: які повідомлення пересилає автопілот"
+
+msgid "MCS could not start the update ({error}). Nothing was written."
+msgstr "MCS не вдалося почати оновлення ({error}). Нічого не записано."
+
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCS від’єднується й залишає {com} іншій програмі"
+
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCS забуде старі значення, наведені нижче, і нічого не змінить на апараті"
+
+msgid "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."
+msgstr "У MCS сталася внутрішня помилка (див. системний журнал). Режим DFU вбудовано в чип: знову переведіть плату в режим DFU і повторіть встановлення."
+
+msgid "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."
+msgstr "Під час оновлення в MCS сталася внутрішня помилка (див. системний журнал). Якщо плата не запускається, запишіть прошивку ще раз."
+
+msgid "MCS is connected to something else: disconnect first."
+msgstr "MCS під’єднано до чогось іншого: спершу від’єднайтеся."
+
+msgid "MCS is connected to the autopilot on {current}, not {port}"
+msgstr "MCS під’єднано до автопілота через {current}, а не {port}"
+
+msgid "MCS is node {localNode}"
+msgstr "MCS — вузол {localNode}"
+
+msgid "MCS looks for a board in DFU mode after you press Install bootloader."
+msgstr "MCS шукає плату в режимі DFU після натискання «Встановити завантажувач»."
+
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "MCS шукає плату, коли ви натискаєте «Записати прошивку»: порт вибирати не потрібно. Під’єднайте її USB-кабель до або після цього. Плата з ArduPilot або PX4 перезапускається в завантажувач (лише коли її дизармлено); плата, яка вже в завантажувачі, використовується як є."
+
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCS перезапускає під’єднаний автопілот у завантажувач, від’єднується й записує прошивку тим самим USB-кабелем."
+
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCS чекає, доки наскрізний доступ напевно закінчиться, під’єднується до апарата {sysid} через {com} і повертає їх. Або спершу під’єднайте його самостійно."
+
+msgid "MCS was connected to something else meanwhile."
+msgstr "Тим часом MCS під’єднали до чогось іншого."
+
+msgid "MCS {error}. Nothing was written."
+msgstr "MCS: {error}. Нічого не записано."
+
+msgid "MCS's node id must be 1-127"
+msgstr "Id вузла MCS має бути 1-127"
+
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "Власний id вузла MCS на шині (1-127): виберіть той, якого не використовує жоден пристрій"
+
+msgid "MSP OSD: airspeed is shown at GSPEED's position, in its place"
+msgstr "MSP OSD: повітряна швидкість показується замість GSPEED, на його місці"
+
+msgid "MSP OSD: wind is shown within MESSAGE"
+msgstr "MSP OSD: вітер показується всередині MESSAGE"
+
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "Обслуговування"
+
+msgid "Manual throttle"
+msgstr "Ручний газ"
+
+msgid "Manual throttle stopped"
+msgstr "Ручний газ зупинено"
+
+msgid "Manual throttle stopped: its page was no longer shown."
+msgstr "Ручний газ зупинено: його сторінка більше не відкрита."
+
+msgid "Manual throttle stopped: see the log."
+msgstr "Ручний газ зупинено: див. журнал."
+
+msgid "Manual throttle stopped: the connection changed."
+msgstr "Ручний газ зупинено: з’єднання змінилося."
+
+msgid "Manual throttle: {error}"
+msgstr "Ручний газ: {error}"
+
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "Макс."
+
+msgctxt "maximum value"
+msgid "Max"
+msgstr "Макс."
+
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "Макс."
+
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "Макс."
+
+msgid "Maximum: {rangeMax} µs"
+msgstr "Максимум: {rangeMax} µs"
+
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "Виміряти зміщення гіроскопів: тримайте апарат нерухомо"
+
+msgid "Message time"
+msgstr "Час показу повідомлення"
+
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "Повідомлення, які вузли пишуть у лог (debug.LogMessage)"
+
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "Мін."
+
+msgctxt "minimum value"
+msgid "Min"
+msgstr "Мін."
+
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "Мін."
+
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "Мін."
+
+msgid "Minimum: {rangeMin} µs"
+msgstr "Мінімум: {rangeMin} µs"
+
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "Режим"
+
+msgid "Mode now: {mode}"
+msgstr "Поточний режим: {mode}"
+
+msgid "Mode switch"
+msgstr "Перемикач режимів"
+
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "Режим {m}"
+
+msgid "Mode: {mode}"
+msgstr "Режим: {mode}"
+
+msgid "Modified"
+msgstr "Змінені"
+
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "Мотор"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "Тест моторів призначено для мультикоптерів і QuadPlane з ArduPilot."
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "Тест моторів призначено для мультикоптерів і QuadPlane з ArduPilot. Для PX4 скористайтеся сторінкою Actuators у QGroundControl."
+
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "Тест моторів призначено для мультикоптерів і QuadPlane: цей літак не має моторів VTOL (Q_ENABLE дорівнює 0). Його виходи показано на сторінці «Виходи серво»."
+
+msgid "Motor Test ›"
+msgstr "Тест моторів ›"
+
+msgid "Motor test (all in sequence)"
+msgstr "Тест моторів (усі по черзі)"
+
+msgid "Motor test stopped"
+msgstr "Тест моторів зупинено"
+
+msgid "Motor test {letter}"
+msgstr "Тест мотора {letter}"
+
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "Мотори все одно тестуються за літерами: A — перший мотор за годинниковою стрілкою від передньої частини."
+
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "Встановлено поза автопілотом (напр. у модулі GPS)"
+
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "Кілька разів проведіть обидва стіки по всьому краю їхнього ходу, а кожен перемикач і регулятор — до обох крайніх положень. Діапазони заповняться нижче."
+
+msgid "Move the throttle stick to maximum."
+msgstr "Переведіть стік газу на максимум."
+
+msgid "Multicast CAN1 (SITL)"
+msgstr "Мультикаст CAN1 (SITL)"
+
+msgid "Multicast CAN2 (SITL)"
+msgstr "Мультикаст CAN2 (SITL)"
+
+msgid "Needs a 3D GPS fix"
+msgstr "Потрібна 3D-фіксація GPS"
+
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "Зараз у жодному разі не перезапускайте автопілот із під’єднаною батареєю: мотори можуть запрацювати на повному газі. Якщо калібрування вже виконано, «Оновити параметри» покаже, що параметр знову 0."
+
+msgid "New folder"
+msgstr "Нова папка"
+
+msgid "New folder {name}"
+msgstr "Нова папка {name}"
+
+msgid "New offsets (milligauss)"
+msgstr "Нові зміщення (мілігаус)"
+
+msgid "Next motor…"
+msgstr "Наступний мотор…"
+
+msgid "Next: center the sticks"
+msgstr "Далі: стіки в центр"
+
+msgid "No / or \\ in a name"
+msgstr "В імені не може бути / або \\"
+
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "У цих параметрах немає ESC для калібрування: жодному виходу не призначено функцію газу або мотора."
+
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "У списку цього апарата немає параметрів OSD (OSD_TYPE): його прошивку зібрано без підтримки OSD."
+
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "Немає параметрів каналів RC (RC1_MIN …)."
+
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "Немає сигналу RC: чи ввімкнено передавач і чи прив’язано приймач?"
+
+msgid "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+msgstr "Плата в режимі DFU не з’явилася. Утримуйте кнопку BOOT на платі, під’єднуючи її USB-кабель, потім спробуйте ще раз. Нічого не записано."
+
+msgid "No compass in the parameter list."
+msgstr "У списку параметрів немає компаса."
+
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "Для цієї рами немає схеми ({clsParam} {clsValue}, {typeParam} {typeValue})."
+
+msgid "No file chosen"
+msgstr "Файл не вибрано"
+
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "Файл не вибрано (_bl.bin для цієї плати)"
+
+msgid "No filter: everything is forwarded"
+msgstr "Без фільтра: пересилається все"
+
+msgid "No logs on the vehicle."
+msgstr "На апараті немає логів."
+
+msgid "No names match the filter."
+msgstr "Жодна назва не відповідає фільтру."
+
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "Жоден вузол ще не надіслав dronecan.protocol.CanStats або Stats (периферія ArduPilot надсилає їх що кілька секунд)."
+
+msgid "No nodes heard yet."
+msgstr "Вузлів ще не виявлено."
+
+msgid "No passthrough is on."
+msgstr "Наскрізний доступ не ввімкнено."
+
+msgid "No published beta firmware for node {node}"
+msgstr "Для вузла {node} немає опублікованої бета-прошивки"
+
+msgid "No published firmware for node {node}"
+msgstr "Для вузла {node} немає опублікованої прошивки"
+
+msgid "No signal"
+msgstr "Немає сигналу"
+
+msgid "Node"
+msgstr "Вузол"
+
+msgid "Node id"
+msgstr "Id вузла"
+
+msgid "Node {id}"
+msgstr "Вузол {id}"
+
+msgid "Node {node} (gone)"
+msgstr "Вузол {node} (зник)"
+
+msgid "Node {node} restarting"
+msgstr "Вузол {node} перезапускається"
+
+msgid "Node {node}: already runs {file}"
+msgstr "Вузол {node}: уже працює на {file}"
+
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "Вузол {node}: запит на оновлення з {file}…"
+
+msgid "Node {node}: downloading {file}…"
+msgstr "Вузол {node}: завантаження {file}…"
+
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "Вузол {node}: образ надіслано, очікування перезапуску…"
+
+msgid "Node {node}: update cancelled"
+msgstr "Вузол {node}: оновлення скасовано"
+
+msgid "Node {node}: update failed"
+msgstr "Вузол {node}: не вдалося оновити"
+
+msgid "Node {node}: update failed: {message}"
+msgstr "Вузол {node}: не вдалося оновити: {message}"
+
+msgid "Node {node}: updated from {file}"
+msgstr "Вузол {node}: оновлено з {file}"
+
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "Вузол {node}: оновлення з {file}, {pct}% ({sent} з {total})"
+
+msgid "Nodes"
+msgstr "Вузли"
+
+msgid "Node…"
+msgstr "Вузол…"
+
+msgid "Non-default"
+msgstr "Нетипові"
+
+msgctxt "select none"
+msgid "None"
+msgstr "Жодного"
+
+msgid "Nose down"
+msgstr "Носом униз"
+
+msgid "Nose up"
+msgstr "Носом угору"
+
+msgid "Not a name"
+msgstr "Неприпустиме ім’я"
+
+msgid "Not calibrated"
+msgstr "Не відкалібровано"
+
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "Не під’єднано: виберіть, як MCS під’єднується до шини CAN, і натисніть «Під’єднати»."
+
+msgid "Not deleted:"
+msgstr "Не видалено:"
+
+msgid "Not downloaded:"
+msgstr "Не збережено на ПК:"
+
+msgid "Not drawn: only an MSP OSD shows it (not DisplayPort)"
+msgstr "Не намальовано: це показує лише MSP OSD (не DisplayPort)"
+
+msgid "Not heard for more than 3 s"
+msgstr "Не чути понад 3 s"
+
+msgid "Not in this position yet"
+msgstr "Ще не в цьому положенні"
+
+msgid "Not saved yet: Accept"
+msgstr "Ще не збережено: «Прийняти»"
+
+msgid "Not shown by an OSD on a port set to MSP (32)"
+msgstr "Не показується OSD на порту, для якого задано MSP (32)"
+
+msgid "Not started"
+msgstr "Не розпочато"
+
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "Ще не користувалися? Автопілот завершує наскрізний доступ через {timeoutS} s після останніх даних від програми (щонайраніше через {left} s)."
+
+msgid "Nothing heard yet."
+msgstr "Ще нічого не отримано."
+
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "Для цього способу тут нічого не встановлюється: усе робить стік газу, а ESC має живитися окремо від автопілота. Кожен крок нижче позначається сам, коли апарат показує, що його виконано."
+
+msgid "Nothing was written."
+msgstr "Нічого не записано."
+
+msgid "Now"
+msgstr "Зараз"
+
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "Зараз: крен {roll}°, тангаж {pitch}°"
+
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "OK"
+
+msgid "OSD screens"
+msgstr "Екрани OSD"
+
+msgid "OSD settings"
+msgstr "налаштування OSD"
+
+msgid "OSD setup"
+msgstr "Налаштування OSD"
+
+msgid "OSD type"
+msgstr "Тип OSD"
+
+msgid "Octa X (clockwise)"
+msgstr "Octa X (за год. стрілкою)"
+
+msgid "OctaQuad X (Betaflight, reversed)"
+msgstr "OctaQuad X (Betaflight, реверс)"
+
+msgid "OctaQuad X (clockwise)"
+msgstr "OctaQuad X (за год. стрілкою)"
+
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "Офлайн"
+
+msgid "Offsets"
+msgstr "Зміщення"
+
+msgid "Offsets {offsets}"
+msgstr "Зміщення {offsets}"
+
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "На сторінці DroneCAN виберіть MAVLink CAN1 (або CAN2) і натисніть «Під’єднати»."
+
+msgid "Onboard calibration"
+msgstr "Бортове калібрування"
+
+msgid "One position only: for vehicles too large to turn over"
+msgstr "Лише одне положення: для апаратів, завеликих, щоб їх перевертати"
+
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "Лише ArduPilot оновлює власний завантажувач"
+
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "Калібруються лише ESC, керовані PWM (звичайний, OneShot, OneShot125); ESC з DShot і CAN цього не потребують. Спершу відкалібруйте радіо. Сигнали різних ESC відрізняються: якщо в інструкції до вашого ESC вказано інше, дотримуйтеся її."
+
+msgid "Only parameters that differ from the node's default"
+msgstr "Лише параметри, що відрізняються від типових значень вузла"
+
+msgid "Only parameters with unwritten changes"
+msgstr "Лише параметри з незаписаними змінами"
+
+msgid "Open DroneCAN"
+msgstr "Відкрити DroneCAN"
+
+msgid "Open on REVIEW: {saved}"
+msgstr "Відкрити на екрані АНАЛІЗ: {saved}"
+
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "Працює"
+
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "Опція"
+
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "Опції"
+
+msgid "Or press the safety switch on the vehicle"
+msgstr "Або натисніть запобіжник на апараті"
+
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr "Або позначте другий USB-порт плати: MCS залишиться під’єднаною через цей."
+
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "Порядок"
+
+msgid "Orientation"
+msgstr "Орієнтація"
+
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "Орієнтація {oldOrientation} → {newOrientation}"
+
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "Інші пристрої (радіомодем телеметрії, джойстик, GPS) MCS лише слухає й ніколи нічого їм не надсилає, а порт на адаптері USB-serial (радіомодема телеметрії) ніколи не перезапускає: апарат на іншому кінці може бути далеко."
+
+msgid "Other sensors"
+msgstr "Інші датчики"
+
+msgid "Output type"
+msgstr "Тип виходу"
+
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "Вихід {n} передається через DroneCAN: його ESC не потребує калібрування."
+
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "Вихід {n} використовує DShot: його ESC не потребує калібрування."
+
+msgid "Output {n}: {pwm}"
+msgstr "Вихід {n}: {pwm}"
+
+msgid "Outside the screen: not drawn"
+msgstr "Поза екраном: не малюється"
+
+msgid "Overlaps {others}"
+msgstr "Перекривається з {others}"
+
+msgid "PWM maximum"
+msgstr "Максимум PWM"
+
+msgid "PWM minimum"
+msgstr "Мінімум PWM"
+
+msgid "Passthrough"
+msgstr "Наскрізний доступ"
+
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "Наскрізний доступ закінчився сам ({timeoutS} s без даних). «Завершити» поверне налаштування."
+
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "Наскрізний доступ триває, доки автопілот не перезапуститься: від’єднайте його USB і батарею, перш ніж натиснути «Завершити»."
+
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "Наскрізний доступ на 127.0.0.1:{tcpPort}: спрямуйте туди u-center (TCP-клієнт)"
+
+msgid "Passthrough on {com}"
+msgstr "Наскрізний доступ через {com}"
+
+msgid "Passthrough to SERIAL{port}"
+msgstr "Наскрізний доступ до SERIAL{port}"
+
+msgid "Pick a message on the left to see its fields."
+msgstr "Виберіть повідомлення ліворуч, щоб побачити його поля."
+
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "Виберіть вузол (або двічі клацніть його на вкладці «Вузли»)."
+
+msgid "Pick a port"
+msgstr "Виберіть порт"
+
+msgid "Pick the device's baud rate"
+msgstr "Виберіть швидкість пристрою (бод)"
+
+msgid "Pick the port the device is on"
+msgstr "Виберіть порт, до якого під’єднано пристрій"
+
+msgid "Pick the serial port"
+msgstr "Вибрати послідовний порт"
+
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "Тангаж"
+
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "Стік тангажа вперед (від себе) → PWM ЗМЕНШУЄТЬСЯ"
+
+msgid "Pitch ↕ · Roll ↔"
+msgstr "Тангаж ↕ · Крен ↔"
+
+msgid "Pitch ↕ · Yaw ↔"
+msgstr "Тангаж ↕ · Рискання ↔"
+
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane (і QuadPlane)"
+
+msgid "Port…"
+msgstr "Порт…"
+
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "Натисніть «Калібрувати під час наступного запуску». Це лише встановлює ESC_CALIBRATION на 3: поки нічого не рухається."
+
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "Зніміть пропелер. Живіть автопілот лише від USB: батарея (живлення ESC) залишається від’єднаною."
+
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "Пропелери знято, батарею від’єднано: автопілот працює лише від USB."
+
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "Зніміть пропелери. Живіть лише автопілот (USB), а не ESC: батарею від’єднано."
+
+msgid "Props off?"
+msgstr "Пропелери знято?"
+
+msgid "Props off? Set it?"
+msgstr "Пропелери знято? Встановити?"
+
+msgid "Published by ArduPilot"
+msgstr "Опубліковано ArduPilot"
+
+msgid "Put the settings back"
+msgstr "Повернути налаштування"
+
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "Поставте апарат рівно на пласку поверхню, верхом угору."
+
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "Покладіть апарат на ЛІВИЙ бік (лівим крилом / променями вниз)."
+
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "Покладіть апарат на ПРАВИЙ бік (правим крилом / променями вниз)."
+
+msgid "Putting the settings back…"
+msgstr "Повернення налаштувань…"
+
+msgid "Quad + (no yaw torque)"
+msgstr "Quad + (без моменту рискання)"
+
+msgid "Quad + (reversed)"
+msgstr "Quad + (реверс)"
+
+msgid "Quad X (Betaflight, reversed)"
+msgstr "Quad X (Betaflight, реверс)"
+
+msgid "Quad X (clockwise)"
+msgstr "Quad X (за год. стрілкою)"
+
+msgid "Quad X (no yaw torque)"
+msgstr "Quad X (без моменту рискання)"
+
+msgid "QuadPlane VTOL motors"
+msgstr "Мотори VTOL у QuadPlane"
+
+msgid "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane: не більше ніж 30 s на мотор і 8 моторів у послідовності. ArduPlane 4.5 і старіші відмовляються виконувати «Зупинити», поки триває тест: задавайте малу тривалість."
+
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM: центр / положення спокою"
+
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "Середньоквадратична похибка підгонки, що менша, то краще; межа автопілота — {limit} (COMPASS_CAL_FIT)"
+
+msgid "RSSI"
+msgstr "RSSI"
+
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "Поправки RTCM, надіслані на TCP 127.0.0.1:5791, передаються GPS на шині (Here3)"
+
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "Передавання RTCM на 127.0.0.1:{ptPort}"
+
+msgid "Radio Calibration ›"
+msgstr "Калібрування радіо ›"
+
+msgid "Radio calibration"
+msgstr "Калібрування радіо"
+
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "Збільшуйте Мін. виходу, доки він не буде трохи нижче точки, де мотор стартує (приблизно на 20 µs нижче), потім за повного газу на стіку встановіть Макс. там, де мотор досягає найвищої швидкості. Реверсивні та колекторні ESC часто мають фіксований діапазон: встановіть Мін. і Макс. за ним, а тример — там, де мотор зупиняється. Це ті самі налаштування, що й на сторінці «Виходи серво»."
+
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "Повільно додавайте газ і перевірте, чи мотор слідує за ним, потім задизарміть апарат."
+
+msgid "Read and edit the selected node's parameters"
+msgstr "Прочитати й редагувати параметри вибраного вузла"
+
+msgid "Read every parameter of the node"
+msgstr "Прочитати всі параметри вузла"
+
+msgid "Read every parameter of {label}"
+msgstr "Прочитати всі параметри: {label}"
+
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "Прочитайте параметри, щоб побачити, як калібруються ESC цього апарата."
+
+msgid "Read the parameters to see the OSD settings."
+msgstr "Прочитайте параметри, щоб побачити налаштування OSD."
+
+msgid "Read the parameters to see the channels."
+msgstr "Прочитайте параметри, щоб побачити канали."
+
+msgid "Read the parameters to see the compasses."
+msgstr "Прочитайте параметри, щоб побачити компаси."
+
+msgid "Read the parameters to see the frame."
+msgstr "Прочитайте параметри, щоб побачити раму."
+
+msgid "Read this folder again (F5)"
+msgstr "Прочитати цю папку ще раз (F5)"
+
+msgid "Read this vehicle's parameters first"
+msgstr "Спершу прочитайте параметри цього апарата"
+
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "Спершу прочитайте параметри цього апарата («Оновити параметри»)"
+
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "Спершу прочитайте параметри цього апарата («Оновити параметри»): раму визначають за ними"
+
+msgid "Read {name}"
+msgstr "Прочитати {name}"
+
+msgid "Reading ArduPilot's firmware list…"
+msgstr "Читання списку прошивок ArduPilot…"
+
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "Зворотне читання: порівняння флешпам’яті чипа з файлом… {pct}%"
+
+msgid "Reading {label}'s parameters: {error}"
+msgstr "Читання параметрів, {label}: {error}"
+
+msgid "Reading {label}…"
+msgstr "Читання: {label}…"
+
+msgid "Reading {label}… {n} parameter"
+msgid_plural "Reading {label}… {n} parameters"
+msgstr[0] "Читання: {label}… {n} параметр"
+msgstr[1] "Читання: {label}… {n} параметри"
+msgstr[2] "Читання: {label}… {n} параметрів"
+
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "Читання {name} ({index} з {count})… {done}"
+
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "Читання {name} ({index} з {count})… {done} з {total}"
+
+msgid "Reading {name}… {done}"
+msgstr "Читання {name}… {done}"
+
+msgid "Reading {name}… {done} of {total}"
+msgstr "Читання {name}… {done} з {total}"
+
+msgid "Ready: open {com} in your program"
+msgstr "Готово: відкрийте {com} у своїй програмі"
+
+msgid "Recent ({count})"
+msgstr "Останні ({count})"
+
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "Записувати кожен кадр CAN у файл .can у папці логів (текстові рядки SLCAN)"
+
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "Записує найменше й найбільше значення PWM кожного стіка й перемикача, а потім центр кожного. Зніміть пропелери: мотори можуть реагувати на стіки."
+
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "Спершу натисніть «Оновити параметри»: список портів береться з параметрів апарата"
+
+msgid "Refresh to read its parameters."
+msgstr "Оновіть, щоб прочитати його параметри."
+
+msgid "Release"
+msgstr "Скинути"
+
+msgid "Rename"
+msgstr "Перейменувати"
+
+msgid "Rename the selected file or folder (F2)"
+msgstr "Перейменувати вибраний файл або папку (F2)"
+
+msgid "Rename {from}"
+msgstr "Перейменувати {from}"
+
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "Замінити {names} у {folder} на апараті?"
+
+msgid "Reset to defaults"
+msgstr "Скинути до типових"
+
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "Скидає тиск барометра на землі (тут висота 0). Захистіть плату від вітру й сонця."
+
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "Скидання екрана {screen} зупинено: записано {done} з {total} налаштувань"
+
+msgid "Restart"
+msgstr "Перезапустити"
+
+msgid "Restart it? Click again"
+msgstr "Перезапустити? Клацніть ще раз"
+
+msgid "Restart node {node}"
+msgstr "Перезапустити вузол {node}"
+
+msgid "Restart the selected node"
+msgstr "Перезапустити вибраний вузол"
+
+msgid "Restart this node"
+msgstr "Перезапустити цей вузол"
+
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "Перезапуск автопілота в завантажувач…"
+
+msgid "Resting cell voltage"
+msgstr "Напруга банки у спокої"
+
+msgid "Resting voltage"
+msgstr "Напруга у спокої"
+
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "Рев."
+
+msgid "Reverse channel {ch}"
+msgstr "Реверс каналу {ch}"
+
+msgid "Reverse output {n}"
+msgstr "Реверс виходу {n}"
+
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "Реверс цього входу (RCn_REVERSED)"
+
+msgid "Right-click a node for more"
+msgstr "Клацніть вузол правою кнопкою, щоб побачити більше"
+
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "Клацніть правою кнопкою GPS у списку вузлів. Here3+ / Here4: «GPS: тунель u-center». Поправки RTCM для Here3: «GPS: передавання RTCM»."
+
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "Крен"
+
+msgid "Roll stick right → PWM goes up"
+msgstr "Стік крену праворуч → PWM зростає"
+
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "Rover / Boat"
+
+msgid "Rover motors: by hand"
+msgstr "Мотори Rover: вручну"
+
+msgid "SITL (simulated)"
+msgstr "SITL (симульовано)"
+
+msgid "SLCAN (serial)"
+msgstr "SLCAN (послідовний порт)"
+
+msgid "SLCAN through the autopilot needs MCS connected to it on a serial (USB) port"
+msgstr "Для SLCAN через автопілот потрібно, щоб MCS було під’єднано до нього через послідовний (USB) порт"
+
+msgctxt "software version"
+msgid "SW"
+msgstr "SW"
+
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "SW CRC"
+
+msgid "Safety switch: not reported"
+msgstr "Запобіжник: немає даних"
+
+msgid "Safety switch: off (outputs live)"
+msgstr "Запобіжник: вимкнено (виходи активні)"
+
+msgid "Safety switch: on (press it)"
+msgstr "Запобіжник: увімкнено (натисніть його)"
+
+msgid "Save a successful result without Accept"
+msgstr "Зберігати успішний результат без «Прийняти»"
+
+msgid "Save automatically when done"
+msgstr "Зберігати автоматично після завершення"
+
+msgid "Save calibration"
+msgstr "Зберегти калібрування"
+
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "Зберегти параметри вузла у його флешпам’ять («Записати» теж це робить)"
+
+msgid "Save the parameters before loading firmware"
+msgstr "Зберегти параметри перед записом прошивки"
+
+msgid "Save the parameters to a file first"
+msgstr "Спершу зберегти параметри у файл"
+
+msgid "Save the result"
+msgstr "Зберегти результат"
+
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "Зберегти показані значення у файл .param (без текстових параметрів)"
+
+msgid "Save to file"
+msgstr "Зберегти у файл"
+
+msgid "Saved"
+msgstr "Збережено"
+
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "Зберігається в папці логів, у власній папці цього апарата. Поки триває отримання, це вікно можна закрити."
+
+msgid "Saved {label}'s parameters"
+msgstr "Параметри збережено: {label}"
+
+msgid "Scale {scale}"
+msgstr "Масштаб {scale}"
+
+msgid "Screen on arming"
+msgstr "Екран при армінгу"
+
+msgid "Screen on disarming"
+msgstr "Екран при дизармінгу"
+
+msgid "Screen on failsafe"
+msgstr "Екран при фейлсейфі"
+
+msgid "Screen {from} copied to screen {to}"
+msgstr "Екран {from} скопійовано на екран {to}"
+
+msgid "Screen {n}"
+msgstr "Екран {n}"
+
+msgid "Screen {screen} reset to its default layout"
+msgstr "Екран {screen} скинуто до типової розкладки"
+
+msgid "Search message types…"
+msgstr "Пошук типів повідомлень…"
+
+msgid "Search names…"
+msgstr "Пошук назв…"
+
+msgid "Second OSD"
+msgstr "Другий OSD"
+
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+msgstr "Вигляд згори, носом угору. Для кожного мотора показано літеру тесту, вихід (мотор n = вихід, у якого SERVOx_FUNCTION — «Motor n») і напрямок, у якому має обертатися його пропелер:"
+
+msgid "Select all"
+msgstr "Вибрати все"
+
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s"
+msgstr "Автоматично надсилати «готово», коли апарат пробув у потрібному положенні нерухомо 2 s"
+
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "Надіслати прошивку вузлу: він не працюватиме, доки не перезапуститься"
+
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "Послідовна"
+
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "Послідовний пристрій: радіомодем телеметрії, GPS…"
+
+msgid "Serial passthrough"
+msgstr "Наскрізний доступ до послідовного порту"
+
+msgid "Servo Output ›"
+msgstr "Виходи серво ›"
+
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "Повернути ESC_CALIBRATION на 0: наступний запуск буде звичайним"
+
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "Встановити ESC_CALIBRATION на 3; калібрування виконається, коли ви вимкнете й увімкнете живлення автопілота"
+
+msgid "Set Q_ESC_CAL to 0"
+msgstr "Встановити Q_ESC_CAL на 0"
+
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "Встановити Q_ESC_CAL на 1: мотори слідують за стіком газу, поки апарат заармлено в QSTABILIZE"
+
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "Встановити Q_ESC_CAL на 2: мотори працюють на повному газі, поки апарат заармлено в QSTABILIZE"
+
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "Налаштовано в ArduPilot як SERIAL{secondPort}"
+
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "Задає просторове положення, яке автопілот вважає рівним (AHRS_TRIM). Поставте апарат так, як він летить у горизонтальному польоті (літак — під крейсерським кутом атаки, мультикоптер — рівно), тримайте нерухомо, потім клацніть."
+
+msgid "Show file"
+msgstr "Показати файл"
+
+msgid "Show in its folder: {saved}"
+msgstr "Показати в папці: {saved}"
+
+msgid "Show only names containing this"
+msgstr "Показувати лише назви, що містять цей текст"
+
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Показати типові елементи екрана {screen} на типових позиціях; решта його налаштувань не зміниться"
+
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "Показати вибраний файл як текст (до {viewMaxKb} KB)"
+
+msgid "Shown from (switch PWM)"
+msgstr "Показувати від (PWM перемикача)"
+
+msgid "Shown up to (switch PWM)"
+msgstr "Показувати до (PWM перемикача)"
+
+msgid "Sidebar height"
+msgstr "Висота бічних шкал"
+
+msgid "Sidebar spacing"
+msgstr "Відстань між бічними шкалами"
+
+msgid "Simple Accel Cal"
+msgstr "Просте калібр. акселерометрів"
+
+msgid "Simple accel calibration"
+msgstr "Просте калібрування акселерометрів"
+
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "Деякі виходи передаються через DroneCAN (CAN_Dn_UC_ESC_BM): ці ESC не потребують калібрування."
+
+msgid "Sort by name"
+msgstr "Сортувати за назвою"
+
+msgid "Sort by size"
+msgstr "Сортувати за розміром"
+
+msgctxt "log source"
+msgid "Source"
+msgstr "Джерело"
+
+msgid "Spektrum bind"
+msgstr "Прив’язка Spektrum"
+
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "Сектори сфери з відліками: {filled} / 80 (кожен квадрат — один напрямок навколо апарата)"
+
+msgid "Spin all in sequence"
+msgstr "Прокрутити всі по черзі"
+
+msgid "Spin all? Props off?"
+msgstr "Прокрутити всі? Пропелери знято?"
+
+msgid "Spin maximum"
+msgstr "Максимальні оберти"
+
+msgid "Spin minimum"
+msgstr "Мінімальні оберти"
+
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "Прокрутити мотор {letter} на {throttle} % протягом {duration} s"
+
+msgid "Spin when armed"
+msgstr "Оберти після армінгу"
+
+msgid "Spin {letter}? Props off?"
+msgstr "Прокрутити {letter}? Пропелери знято?"
+
+msgid "Spin {motor}"
+msgstr "Прокрутити {motor}"
+
+msgid "Spinning {spinningLabel}…"
+msgstr "Обертається: {spinningLabel}…"
+
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "Стабільна"
+
+msgid "Stable versions"
+msgstr "Стабільні версії"
+
+msgid "Stable versions (reading…)"
+msgstr "Стабільні версії (читання…)"
+
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "Поставте апарат на ніс (ніс спрямовано прямо вниз)."
+
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "Поставте апарат на хвіст (ніс спрямовано прямо вгору)."
+
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "Почати"
+
+msgid "Start again"
+msgstr "Почати знову"
+
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "Починає з {rangeMin} µs; далі вихід мотора задає повзунок"
+
+msgid "Start calibrating every compass"
+msgstr "Почати калібрування всіх компасів"
+
+msgid "Start compass calibration"
+msgstr "Почати калібрування компаса"
+
+msgid "Start manual throttle"
+msgstr "Запустити ручний газ"
+
+msgid "Start passthrough"
+msgstr "Почати наскрізний доступ"
+
+msgid "Start recording"
+msgstr "Почати запис"
+
+msgid "Start the six-position calibration"
+msgstr "Почати калібрування в шести положеннях"
+
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "Почніть, потім повільно обертайте апарат через усі орієнтації (кожним боком униз, носом угору й униз, по колу), доки кожна смуга не заповниться. Подалі від металу, автомобілів і ліній електропередачі. Результат оцінює автопілот."
+
+msgid "Starting failed inside MCS: try again."
+msgstr "Не вдалося почати через збій у MCS: спробуйте ще раз."
+
+msgid "Starting the bootloader…"
+msgstr "Запуск завантажувача…"
+
+msgid "Starting the new firmware…"
+msgstr "Запуск нової прошивки…"
+
+msgid "Starting…"
+msgstr "Запуск…"
+
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "Початок… очікування, доки автопілот попросить перше положення."
+
+msgid "Stats"
+msgstr "Статистика"
+
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "Стіки"
+
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "Стіки 1-4: якій осі відповідає канал (RCMAP_*; вибір осі міняє два канали місцями). Інші: що робить канал (RCn_OPTION)"
+
+msgid "Still changed: {list}."
+msgstr "Досі змінено: {list}."
+
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "Усе ще без пропелерів перевірте на сторінці «Тест моторів», що всі мотори стартують за однакового газу."
+
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "Зупинити (ArduPlane 4.5 і старіші не можуть зупинити запущений тест: він завершиться сам, коли мине задана тривалість)"
+
+msgid "Stop graphing"
+msgstr "Зупинити графік"
+
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "Зупинку не підтверджено: апарат досі повідомляє, що його заармлено. Натисніть «Зупинити» ще раз."
+
+msgid "Stop the motor now"
+msgstr "Зупинити мотор зараз"
+
+msgid "Stop the motor test now"
+msgstr "Зупинити тест моторів зараз"
+
+msgid "Stop the passthrough"
+msgstr "Зупинити наскрізний доступ"
+
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "Зупинити оновлення (вузол збереже стару прошивку або чекатиме в завантажувачі)"
+
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "Зупинити це передавання (і решту пакета)"
+
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "Зупинити. До стирання плата зберігає свою прошивку; після нього вона чекає в завантажувачі, доки її не прошиють."
+
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "Зупинити. Режим DFU вбудовано в чип: встановлення можна виконати ще раз."
+
+msgid "Stopping…"
+msgstr "Зупинка…"
+
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch channel"
+msgstr "Канал перемикання"
+
+msgid "Switch method"
+msgstr "Спосіб перемикання"
+
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "Перемкнути USB-порт автопілота на SLCAN і під’єднатися (MAVLink на ньому не працюватиме до від’єднання)"
+
+msgid "Switch to MANUAL"
+msgstr "Перемкнути на MANUAL"
+
+msgid "Switch to MANUAL."
+msgstr "Перемкніть на MANUAL."
+
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "Перемкніть на QSTABILIZE, вимкніть запобіжник і заарміть апарат."
+
+msgid "Switch to SLCAN?"
+msgstr "Перемкнути на SLCAN?"
+
+msgid "Switching screens"
+msgstr "Перемикання екранів"
+
+msgid "Take the air pressure now as the ground's"
+msgstr "Прийняти поточний тиск повітря за тиск на землі"
+
+msgid "Take the attitude now as level"
+msgstr "Прийняти поточне просторове положення за рівне"
+
+msgid "Take {n} value from file"
+msgid_plural "Take {n} values from file"
+msgstr[0] "Узяти {n} значення з файлу"
+msgstr[1] "Узяти {n} значення з файлу"
+msgstr[2] "Узяти {n} значень із файлу"
+
+msgid "Test"
+msgstr "Тест"
+
+msgid "Test C moves the tail servo, not a motor."
+msgstr "Тест C рухає хвостове серво, а не мотор."
+
+msgid "Text resolution (DisplayPort)"
+msgstr "Роздільність тексту (DisplayPort)"
+
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "ESC відтворюють мелодію та два сигнали (повний газ запам’ятовано). За кілька секунд лунають сигнали за кількістю банок батареї й один довгий сигнал: готово."
+
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "IPv4-адреса мережевого інтерфейсу, на якому слід приєднатися до групи мультикасту (порожньо: типовий)"
+
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."
+msgstr "OSD вимкнено, і автопілот приховує решту його налаштувань. Щоб налаштувати: виберіть тип, перезавантажте автопілот, потім натисніть «Оновити параметри». OSD на послідовному порту також потребує SERIALn_PROTOCOL цього порту: MSP (32), DJI FPV (33) або DisplayPort (42)."
+
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Налаштувань OSD ще немає у списку параметрів: перезавантажте автопілот, потім натисніть «Оновити параметри»."
+
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "Швидкість послідовного порту адаптера (USB-адаптери її ігнорують)"
+
+msgid "The autopilot did not restart into its bootloader ({error}). Nothing was written."
+msgstr "Автопілот не перезапустився у завантажувач ({error}). Нічого не записано."
+
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "Автопілот не оновив свій завантажувач: {error}. Причину вказано в його повідомленнях."
+
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "Автопілот сам завершує наскрізний доступ, якщо програма нічого не надсилала протягом цього часу (SERIAL_PASSTIMO)"
+
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "Автопілот завершує наскрізний доступ через {timeoutS} s після останніх даних від програми. Якщо програма не отримує відповіді, доступ закінчився: натисніть «Завершити» й почніть знову."
+
+msgid "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again."
+msgstr "Автопілот не повернувся до MAVLink. Перезапустіть його (від’єднайте USB і батарею), потім спробуйте ще раз."
+
+msgid "The autopilot now forwards everything"
+msgstr "Тепер автопілот пересилає все"
+
+msgid "The autopilot now forwards {n} message type"
+msgid_plural "The autopilot now forwards {n} message types"
+msgstr[0] "Тепер автопілот пересилає {n} тип повідомлень"
+msgstr[1] "Тепер автопілот пересилає {n} типи повідомлень"
+msgstr[2] "Тепер автопілот пересилає {n} типів повідомлень"
+
+msgid "The autopilot on {port} is armed: disarm it to load firmware."
+msgstr "Автопілот на {port} заармлено: щоб записати прошивку, виконайте дизармінг."
+
+msgid "The autopilot on {port} refused to restart into its bootloader ({answer})."
+msgstr "Автопілот на {port} відмовився перезапускатися у завантажувач ({answer})."
+
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "Завантажувач автопілота актуальний (записано щойно або вже був таким)."
+
+msgid "The board's second USB port isn't there."
+msgstr "Другого USB-порту плати немає."
+
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "Завантажувач — це те, що записує прошивку через USB. Прошивка ArduPilot містить копію власного завантажувача; оновлювати його потрібно рідко (нові можливості плати або виправлення, якого вимагають примітки до випуску ArduPilot)."
+
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "Під’єднаний ArduPilot перезаписує свій завантажувач зі своєї прошивки (кілька секунд). Якщо під час запису зникне живлення, плату доведеться відновлювати через режим DFU (нижче)."
+
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "Під’єднаний ArduPilot записує завантажувач, вбудований у його прошивку; не вимикайте живлення, доки він не відповість"
+
+msgid "The connection changed after the vehicle was chosen: nothing was loaded. Start again."
+msgstr "З’єднання змінилося після вибору апарата: нічого не записано. Почніть знову."
+
+msgid "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written."
+msgstr "З’єднання змінилося, поки завантажувалася прошивка: знову під’єднайтеся до апарата й почніть спочатку. Нічого не записано."
+
+msgid "The connection changed: waiting for the vehicle"
+msgstr "З’єднання змінилося: очікування апарата"
+
+msgid "The device is on"
+msgstr "Пристрій під’єднано до"
+
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "Власна швидкість пристрою. Встановіть таку саму в програмі: автопілот передає її пристрою."
+
+msgid "The file dialog didn't open: {error}"
+msgstr "Не вдалося відкрити вікно вибору файлу: {error}"
+
+msgid "The file matches the shown values."
+msgstr "Файл збігається з показаними значеннями."
+
+msgid "The filter is for MAVLink CAN connections."
+msgstr "Фільтр призначено для з’єднань MAVLink CAN."
+
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "Перемикач режимів польоту (налаштовується вище, у розділі «Режими польоту»)"
+
+msgid "The folder above"
+msgstr "Батьківська папка"
+
+msgid "The folder above (Backspace)"
+msgstr "Батьківська папка (Backspace)"
+
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "Показана папка або апарат змінилися: нічого не зроблено"
+
+msgid "The folder shown changed: nothing was deleted"
+msgstr "Показана папка змінилася: нічого не видалено"
+
+msgid "The install failed."
+msgstr "Не вдалося встановити."
+
+msgid "The last 100 messages, newest first"
+msgstr "Останні 100 повідомлень, найновіші вгорі"
+
+msgid "The last passthrough's settings are still changed: put them back (or keep them) first."
+msgstr "Налаштування попереднього наскрізного доступу досі змінено: спершу поверніть їх (або залиште як є)."
+
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "Список надає ArduPilot (firmware.ardupilot.org, читається не частіше ніж раз на день). Файл завантажується до будь-яких дій із платою, і нічого не записується, якщо плата не повідомляє той самий id плати."
+
+msgid "The node whose parameters are shown"
+msgstr "Вузол, параметри якого показано"
+
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "Параметри змінюються під час запуску й повертаються після завершення."
+
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "Параметри не прочитано. Щоб мати копію, прочитайте їх (Повне дерево параметрів) і збережіть, перш ніж записувати прошивку."
+
+msgid "The port's own baud rate"
+msgstr "Власна швидкість порту (бод)"
+
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "Радіо не відкалібровано: тоді ArduCopter пропускає калібрування ESC."
+
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "Послідовний порт CAN-адаптера або автопілота"
+
+msgid "The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "Стік на максимумі, але вихід {n} не близько до свого «Макс.» ({max} µs): ESC не запам’ятає повний газ. Перевірте THR_MAX і «Макс.» цього виходу."
+
+msgid "The update failed."
+msgstr "Не вдалося оновити."
+
+msgid "The vehicle can't compute a CRC32"
+msgstr "Апарат не може обчислити CRC32"
+
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "Апарат задизармлено до того, як стік газу дійшов до нуля: можливо, ESC не запам’ятав свій діапазон. Від’єднайте батарею й почніть знову."
+
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "Апарат не повідомляє (віртуальний файл)"
+
+msgid "The vehicle ended the manual throttle test."
+msgstr "Апарат завершив тест ручного газу."
+
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "Апарат не мав часу GPS, коли записував цей лог"
+
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "Апарат ЗААРМЛЕНО. Усе одно виконати: {what}? Під час роботи це займає канал телеметрії."
+
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "Апарат заармлено (тест моторів теж виконує армінг): натисніть «Зупинити» або спершу виконайте дизармінг"
+
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "Апарат заармлено, і MAVLink CAN використовує його канал зв’язку. Усе одно виконати: {what}?"
+
+msgid "The vehicle is armed: disarm it before loading firmware."
+msgstr "Апарат заармлено: перед записом прошивки виконайте дизармінг."
+
+msgid "The vehicle is armed: disarm it first."
+msgstr "Апарат заармлено: спершу виконайте дизармінг."
+
+msgid "The vehicle is no longer connected."
+msgstr "Апарат більше не під’єднано."
+
+msgid "The vehicle is no longer heard: connect to it again."
+msgstr "Апарат більше не чути: під’єднайтеся до нього знову."
+
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "Апарат не під’єднано (немає heartbeat)"
+
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "CRC32 вибраного файлу, обчислений апаратом (для порівняння з копією)"
+
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "Ці мотори налаштовано як колекторні: діапазону ESC для калібрування немає."
+
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "Ці мотори використовують DShot, цифровий протокол: його ESC не потребують калібрування."
+
+msgid "This file has an external flash image: not supported yet"
+msgstr "Цей файл містить образ для зовнішньої флешпам’яті: поки не підтримується"
+
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "Цей тип виходу призначено для ESC, які не можна відкалібрувати: натомість задайте Мін. і Макс. кожного виходу на сторінці «Виходи серво»."
+
+msgid "This page stopped working. Restart MCS to use it again."
+msgstr "На цій сторінці стався збій. Щоб знову користуватися нею, перезапустіть MCS."
+
+msgid "This screen already has its default layout"
+msgstr "Цей екран уже має типову розкладку"
+
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "Цей екран вимкнено, і автопілот приховує його елементи. Увімкніть його, потім натисніть «Оновити параметри»."
+
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "Елементів цього екрана ще немає у списку параметрів: натисніть «Оновити параметри»."
+
+msgid "This vehicle doesn't report a safety switch."
+msgstr "Цей апарат не повідомляє про запобіжник."
+
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "Газ"
+
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "Газ"
+
+msgid "Throttle (forward motor): by hand"
+msgstr "Газ (маршовий мотор): вручну"
+
+msgid "Throttle and roll on the right stick"
+msgstr "Газ і крен на правому стіку"
+
+msgid "Throttle and yaw on the left stick"
+msgstr "Газ і рискання на лівому стіку"
+
+msgid "Throttle is 0 to 100 %"
+msgstr "Газ має бути від 0 до 100 %"
+
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "Газ задається у відсотках вихідного діапазону мотора: починайте з малого (5 %) і збільшуйте, лише якщо мотор не обертається. Автопілот сам зупиняє кожен тест, коли мине задана тривалість."
+
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "Мінімум газу {lo} µs не вищий за фейлсейф газу {fsThrottle} µs + 10: фейлсейф спрацьовував би на малому газі"
+
+msgid "Throttle stick"
+msgstr "Стік газу"
+
+msgid "Throttle stick (RC{ch}): {pwm}"
+msgstr "Стік газу (RC{ch}): {pwm}"
+
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "Тример газу {trim} не в нижньому положенні (чи був газ унизу?)"
+
+msgid "Throttle up → PWM goes up"
+msgstr "Газ угору → PWM зростає"
+
+msgid "Throttle ↕ · Roll ↔"
+msgstr "Газ ↕ · Крен ↔"
+
+msgid "Throttle ↕ · Yaw ↔"
+msgstr "Газ ↕ · Рискання ↔"
+
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "Тример"
+
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "Тример"
+
+msgid "Trim pitch"
+msgstr "Тример тангажа"
+
+msgid "Trim roll"
+msgstr "Тример крену"
+
+msgid "True heading"
+msgstr "Істинний курс"
+
+msgid "Turn calibration off"
+msgstr "Вимкнути калібрування"
+
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "Вимкніть калібрування (Q_ESC_CAL знову 0). Автопілот також робить це під час кожного запуску."
+
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "Увімкніть калібрування однією з кнопок нижче: «Стік газу» (ви рухаєте стік) або «Повний газ» (армінг подає повний газ, дизармінг — нуль)."
+
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "Вимкніть запобіжник: натискайте його, доки індикатор не засвітиться постійно."
+
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "Переверніть апарат догори дном (на спину)."
+
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "Два мотори в одному місці — це співвісна пара (один над одним)."
+
+msgid "Type a name"
+msgstr "Введіть ім’я"
+
+msgid "Unique id"
+msgstr "Унікальний id"
+
+msgid "Units"
+msgstr "Одиниці"
+
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "Невідома"
+
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "Від’єднайте й USB, щоб автопілот вимкнувся."
+
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "Незвично для поля Землі: завади або проблема з компасом"
+
+msgid "Update"
+msgstr "Оновити"
+
+msgid "Update (latest published)"
+msgstr "Оновити (найновіша опублікована)"
+
+msgid "Update beta"
+msgstr "Оновити до бети"
+
+msgid "Update bootloader"
+msgstr "Оновити завантажувач"
+
+msgid "Update from file…"
+msgstr "Оновити з файлу…"
+
+msgid "Update it?"
+msgstr "Оновити?"
+
+msgid "Update node {pickNode} ({pickName}) with"
+msgstr "Чим оновити вузол {pickNode} ({pickName})"
+
+msgid "Update the autopilot's bootloader"
+msgstr "Оновити завантажувач автопілота"
+
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "Оновити вибраний вузол із файлу .bin або .apj"
+
+msgid "Update the selected node with its latest published beta"
+msgstr "Оновити вибраний вузол до найновішої опублікованої бета-версії"
+
+msgid "Update the selected node with its latest published firmware"
+msgstr "Оновити вибраний вузол до найновішої опублікованої прошивки"
+
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "Оновлюється"
+
+msgid "Upload files here…"
+msgstr "Передати файли на апарат сюди…"
+
+msgid "Upload into {folder}"
+msgstr "Передати на апарат, у {folder}"
+
+msgid "Upload {name}"
+msgstr "Передати на апарат: {name}"
+
+msgid "Upload {n} file"
+msgid_plural "Upload {n} files"
+msgstr[0] "Передати на апарат {n} файл"
+msgstr[1] "Передати на апарат {n} файли"
+msgstr[2] "Передати на апарат {n} файлів"
+
+msgid "Uploaded {name} (checked)"
+msgstr "Передано на апарат: {name} (перевірено)"
+
+msgid "Uploaded {n} file ({size})"
+msgid_plural "Uploaded {n} files ({size})"
+msgstr[0] "Передано на апарат: {n} файл ({size})"
+msgstr[1] "Передано на апарат: {n} файли ({size})"
+msgstr[2] "Передано на апарат: {n} файлів ({size})"
+
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "Передавання на апарат: {name} ({index} з {count})… {done}"
+
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "Передавання на апарат: {name} ({index} з {count})… {done} з {total}"
+
+msgid "Uploading {name}… {done}"
+msgstr "Передавання на апарат: {name}… {done}"
+
+msgid "Uploading {name}… {done} of {total}"
+msgstr "Передавання на апарат: {name}… {done} з {total}"
+
+msgid "Upside down"
+msgstr "Догори дном"
+
+msgid "Uptime"
+msgstr "Час роботи"
+
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "Викор."
+
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "Використати другий USB-порт плати ({secondCom}): MCS залишиться під’єднаною"
+
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "Використовуйте в програмі власну швидкість пристрою: автопілот передає її далі."
+
+msgid "Use this compass for navigation"
+msgstr "Використовувати цей компас для навігації"
+
+msgid "Use this screen"
+msgstr "Використовувати цей екран"
+
+msgid "Value"
+msgstr "Значення"
+
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "Апарат {sysid} під’єднано: поверніть їх зараз."
+
+msgid "Vendor"
+msgstr "Виробник"
+
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "Перевірка: порівняння флешпам’яті плати з файлом…"
+
+msgid "Vertical offset"
+msgstr "Вертикальний зсув"
+
+msgctxt "view a file"
+msgid "View"
+msgstr "Переглянути"
+
+msgid "View as text"
+msgstr "Переглянути як текст"
+
+msgid "View {name}"
+msgstr "Переглянути {name}"
+
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "Очікування плати в режимі DFU: утримуйте її кнопку BOOT, під’єднуючи USB-кабель…"
+
+msgid "Waiting for the autopilot to end passthrough: {n} s"
+msgid_plural "Waiting for the autopilot to end passthrough: {n} s"
+msgstr[0] "Очікування, доки автопілот завершить наскрізний доступ: {n} s"
+msgstr[1] "Очікування, доки автопілот завершить наскрізний доступ: {n} s"
+msgstr[2] "Очікування, доки автопілот завершить наскрізний доступ: {n} s"
+
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "Очікування, доки автопілот повернеться до MAVLink…"
+
+msgid "Waiting to start"
+msgstr "Очікування початку"
+
+msgid "Waiting…"
+msgstr "Очікування…"
+
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "Warning levels (the item blinks)"
+msgstr "Пороги попереджень (елемент блимає)"
+
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "Зі «Стік газу»: переведіть стік газу на максимум."
+
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "Записати RCn_MIN, RCn_TRIM і RCn_MAX позначених каналів"
+
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "Записати виділені зміни (параметри ENABLE останніми), а потім зберегти їх у флешпам’ять вузла"
+
+msgid "Write this channel's new range and trim"
+msgstr "Записати новий діапазон і тример цього каналу"
+
+msgid "Write {n} parameter to {label}"
+msgid_plural "Write {n} parameters to {label}"
+msgstr[0] "Записати {n} параметр: {label}"
+msgstr[1] "Записати {n} параметри: {label}"
+msgstr[2] "Записати {n} параметрів: {label}"
+
+msgid "Writing 888 / 888"
+msgstr "Запис 888 / 888"
+
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "Запис {writtenSoFar} / {writeTotal}"
+
+msgid "Writing… keep the board powered."
+msgstr "Запис… не вимикайте живлення плати."
+
+msgid "Writing… {pct}%"
+msgstr "Запис… {pct}%"
+
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "Рискання"
+
+msgid "Yaw stick right → PWM goes up"
+msgstr "Стік рискання праворуч → PWM зростає"
+
+msgid "a firmware update is running"
+msgstr "виконується оновлення прошивки"
+
+msgid "a reserved name on Windows"
+msgstr "зарезервоване ім’я у Windows"
+
+msgid "a telemetry log is playing: MAVLink CAN needs a live vehicle"
+msgstr "відтворюється лог телеметрії: для MAVLink CAN потрібен реальний апарат"
+
+msgid "accelerometers"
+msgstr "акселерометри"
+
+msgid "all motors"
+msgstr "усі мотори"
+
+msgid "allocating node ids"
+msgstr "призначення id вузлів"
+
+msgid "asking…"
+msgstr "запит…"
+
+msgid "attempt {attempt}"
+msgstr "спроба {attempt}"
+
+msgid "board id {boardId}"
+msgstr "id плати {boardId}"
+
+msgid "calibrated"
+msgstr "відкалібровано"
+
+msgid "class {cls}"
+msgstr "клас {cls}"
+
+msgid "client connected"
+msgstr "клієнта під’єднано"
+
+msgid "column {column}, row {row}"
+msgstr "стовпець {column}, рядок {row}"
+
+msgid "compasses"
+msgstr "компаси"
+
+msgid "connect a vehicle first (MAVLink CAN goes through the autopilot)"
+msgstr "спершу під’єднайте апарат (MAVLink CAN працює через автопілот)"
+
+msgctxt "log level"
+msgid "debug"
+msgstr "налагодження"
+
+msgctxt "log with no data"
+msgid "empty"
+msgstr "порожній"
+
+msgctxt "log level"
+msgid "error"
+msgstr "помилка"
+
+msgid "frame"
+msgstr "рама"
+
+msgid "from {node} · {count} heard"
+msgstr "від {node} · отримано {count}"
+
+msgid "id {id}"
+msgstr "id {id}"
+
+msgid "id {id}, with node {peer}"
+msgstr "id {id}, з вузлом {peer}"
+
+msgctxt "log level"
+msgid "info"
+msgstr "інформація"
+
+msgid "last {seconds} s"
+msgstr "останні {seconds} s"
+
+msgid "logging to {logName}"
+msgstr "запис у {logName}"
+
+msgid "no 3D fix"
+msgstr "немає 3D-фіксації"
+
+msgid "no signal"
+msgstr "немає сигналу"
+
+msgid "node {node} has not told its name yet"
+msgstr "вузол {node} ще не повідомив своєї назви"
+
+msgid "node {node} is not on the bus"
+msgstr "вузла {node} немає на шині"
+
+msgid "not a name a file on this PC can have"
+msgstr "файл на цьому ПК не може мати таке ім’я"
+
+msgid "not calibrated"
+msgstr "не відкалібровано"
+
+msgid "not found at the last boot"
+msgstr "не знайдено під час останнього запуску"
+
+msgid "not moved: unchanged"
+msgstr "не рухався: без змін"
+
+msgid "not on node"
+msgstr "немає на вузлі"
+
+msgid "not on this node: {unknown}"
+msgstr "немає на цьому вузлі: {unknown}"
+
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "нічого"
+
+msgctxt "OSD screen"
+msgid "off"
+msgstr "вимк."
+
+msgid "on channel"
+msgstr "на каналі"
+
+msgid "other parameters were read meanwhile"
+msgstr "тим часом прочитано інші параметри"
+
+msgid "pick the SLCAN serial port"
+msgstr "виберіть послідовний порт SLCAN"
+
+msgid "radio channels"
+msgstr "канали радіо"
+
+msgid "reading…"
+msgstr "читання…"
+
+msgctxt "DroneCAN service message"
+msgid "request"
+msgstr "запит"
+
+msgctxt "DroneCAN service message"
+msgid "response"
+msgstr "відповідь"
+
+msgid "saving to flash ({error})"
+msgstr "збереження у флешпам’ять ({error})"
+
+msgid "sensor {sensor}"
+msgstr "датчик {sensor}"
+
+msgid "serial ports"
+msgstr "послідовні порти"
+
+msgid "the autopilot restarts"
+msgstr "перезапуску автопілота"
+
+msgid "the bootloader"
+msgstr "завантажувач"
+
+msgid "the filter is for MAVLink CAN only"
+msgstr "фільтр призначено лише для MAVLink CAN"
+
+msgid "the firmware"
+msgstr "прошивка"
+
+msgid "type {id}"
+msgstr "тип {id}"
+
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-center обмінюється даними з GPS цього вузла через TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "невідома"
+
+msgctxt "log date"
+msgid "unknown"
+msgstr "невідомо"
+
+msgid "waiting for a client"
+msgstr "очікування клієнта"
+
+msgctxt "log level"
+msgid "warning"
+msgstr "попередження"
+
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}: очікування апарата…"
+
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip} на шині {bus} {busNumber}"
+
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "вибрано: {chosenCount}, {chosenSize}"
+
+msgid "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written."
+msgstr "{error}. Під’єднайте USB-кабель плати (якщо він уже під’єднаний, від’єднайте й під’єднайте знову), поки MCS її шукає. Нічого не записано."
+
+msgid "{error}. Is the port still open in the other program? Close it there, then try again."
+msgstr "{error}. Чи порт досі відкритий в іншій програмі? Закрийте його там, потім спробуйте ще раз."
+
+msgid "{error}. Nothing was written."
+msgstr "{error}. Нічого не записано."
+
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "Не записано параметрів: {failed} з {total}. Див. помилку вище."
+
+msgid "{folder}: no free name for {name}"
+msgstr "{folder}: немає вільного імені для {name}"
+
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}. Якщо вибрати іншу вісь, канал поміняється нею з тим, який має її зараз (RCMAP_*, для застосування перезавантажте автопілот)."
+
+msgid "{label} has no parameters"
+msgstr "{label}: параметрів немає"
+
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}: параметри стерто; перезапустіть, щоб отримати типові значення"
+
+msgid "{label}: parameters saved to flash"
+msgstr "{label}: параметри збережено у флешпам’ять"
+
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}: автопілот почав режим прив’язки, але не підтвердив його ({answer}). Перевірте приймач, перш ніж прив’язувати передавач."
+
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}: приймач у режимі прив’язки. Прив’яжіть передавач зараз."
+
+msgid "{label}: wrote {n} parameter and saved it"
+msgid_plural "{label}: wrote {n} parameters and saved them"
+msgstr[0] "{label}: записано й збережено {n} параметр"
+msgstr[1] "{label}: записано й збережено {n} параметри"
+msgstr[2] "{label}: записано й збережено {n} параметрів"
+
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}: записано {wrote} з {total}. Не записано: {notWritten}"
+
+msgid "{letter} (Motor {n})"
+msgstr "{letter} (мотор {n})"
+
+msgid "{list} and {last}"
+msgstr "{list} і {last}"
+
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name} (канал {ch}): руху не було"
+
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name} (вузол залишив {keptValue})"
+
+msgid "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port."
+msgstr "{name} — це перехідник USB-serial (найімовірніше, радіомодем телеметрії), а не власний USB-порт плати."
+
+msgid "{name} is no longer there."
+msgstr "{name}: більше немає."
+
+msgid "{name} is not a USB port."
+msgstr "{name} — не USB-порт."
+
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}: немає сигналу на каналі {ch}"
+
+msgid "{name}: not empty"
+msgstr "{name}: не порожня"
+
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}: хід лише {travel} µs (кінцеві точки або рейти на передавачі менші за 100 %?)"
+
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}: тример {trim} далеко від центру (чи був стік у центрі?)"
+
+msgid "{n} already there, kept"
+msgid_plural "{n} already there, kept"
+msgstr[0] "{n} уже є, залишено"
+msgstr[1] "{n} уже є, залишено"
+msgstr[2] "{n} уже є, залишено"
+
+msgid "{n} failed:"
+msgid_plural "{n} failed:"
+msgstr[0] "не вдалося {n}:"
+msgstr[1] "не вдалося {n}:"
+msgstr[2] "не вдалося {n}:"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} файл"
+msgstr[1] "{n} файли"
+msgstr[2] "{n} файлів"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} папка"
+msgstr[1] "{n} папки"
+msgstr[2] "{n} папок"
+
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] "{n} вузол"
+msgstr[1] "{n} вузли"
+msgstr[2] "{n} вузлів"
+
+msgid "{n} parameter of {label}"
+msgid_plural "{n} parameters of {label}"
+msgstr[0] "{n} параметр: {label}"
+msgstr[1] "{n} параметри: {label}"
+msgstr[2] "{n} параметрів: {label}"
+
+msgid "{n} value differs and is ready to write (highlighted)"
+msgid_plural "{n} values differ and are ready to write (highlighted)"
+msgstr[0] "{n} значення відрізняється й готове до запису (виділено)"
+msgstr[1] "{n} значення відрізняються й готові до запису (виділено)"
+msgstr[2] "{n} значень відрізняються й готові до запису (виділено)"
+
+msgid "{path} is outside the folder picked"
+msgstr "{path} — поза вибраною папкою"
+
+msgid "{path} is too big to view (over {size} KiB): download it instead"
+msgstr "{path}: завеликий для перегляду (понад {size} KiB): натомість збережіть його на ПК"
+
+msgid "{path}: a link or a file, not a folder: nothing is saved through it"
+msgstr "{path}: це посилання або файл, а не папка: через нього нічого не зберігається"
+
+msgid "{platform}, version {version}, board id {boardId}:"
+msgstr "{platform}, версія {version}, id плати {boardId}:"
+
+msgid "{position} done"
+msgstr "{position}: готово"
+
+msgid "{release} (beta)"
+msgstr "{release} (бета)"
+
+msgid "{rxErrors} bad"
+msgstr "помилкових: {rxErrors}"
+
+msgid "{selRows} selected"
+msgstr "вибрано: {selRows}"
+
+msgid "{sensor}, address {address}"
+msgstr "{sensor}, адреса {address}"
+
+msgid "{shownCount} shown"
+msgstr "показано {shownCount}"
+
+msgid "{speed} · {left} left"
+msgstr "{speed} · залишилося {left}"
+
+msgid "{summary} (board id {boardId})"
+msgstr "{summary} (id плати {boardId})"
+
+msgid "{s} s without data from the program"
+msgstr "{s} s без даних від програми"
+
+msgid "{text} is not an IPv4 address"
+msgstr "{text} — не адреса IPv4"
+
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "{toBus} B прийнято, {fromBus} B надіслано"
+
+msgid "{what} into…"
+msgstr "{what}: куди…"
+
+msgid "{what}: cancelled"
+msgstr "{what}: скасовано"
+
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}: {error}. Можливо, тест розпочався: стежте за моторами й скористайтеся «Зупинити»"
+
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ Вгору"
+
+msgid "↺ counter-clockwise"
+msgstr "↺ проти годинникової стрілки"
+
+msgid "↻ clockwise"
+msgstr "↻ за годинниковою стрілкою"
+
+msgid "⇧ Upload…"
+msgstr "⇧ Передати на апарат…"
+
+msgid "⇩ Download…"
+msgstr "⇩ Зберегти на ПК…"
+
+msgid "⇪ Write"
+msgstr "⇪ Записати"
+
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ Записати ({pendingCount})"
+
+msgid "■ Stop"
+msgstr "■ Зупинити"
+
+msgid "⚠ Remove all propellers before calibrating ESCs."
+msgstr "⚠ Перед калібруванням ESC зніміть усі пропелери."
+
+msgid "⚠ Remove all propellers before testing motors."
+msgstr "⚠ Перед тестом моторів зніміть усі пропелери."
+
+msgid "✓ Accelerometer calibration successful."
+msgstr "✓ Калібрування акселерометрів успішне."
+
+msgid "✓ In position and still"
+msgstr "✓ У положенні й нерухомий"
+
+msgid "✓ In position: hold it still"
+msgstr "✓ У положенні: тримайте нерухомо"
+
+msgid "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "✗ Не вдалося відкалібрувати: див. повідомлення нижче, потім спробуйте ще раз (у кожному положенні тримайте апарат нерухомо)."
+
+msgid "⟳ Refresh"
+msgstr "⟳ Оновити"

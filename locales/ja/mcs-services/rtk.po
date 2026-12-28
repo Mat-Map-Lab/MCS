@@ -1,0 +1,336 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(network)"
+msgstr "(ネットワーク)"
+
+msgid "(none)"
+msgstr "(なし)"
+
+msgid "95% within"
+msgstr "95%の範囲"
+
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "RTCM 3を配信するTCPサーバー(ネットワーク上の基準局、別のプログラム)。"
+
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "精度({accuracyUnit})"
+
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "すべて"
+
+msgid "Ask the caster for its source table"
+msgstr "キャスターにソーステーブルを要求します"
+
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "問い合わせ中…"
+
+msgid "Base GPS (serial)"
+msgstr "基準局GPS(シリアル)"
+
+msgid "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}"
+msgstr "基準局のFix: 衛星数{satellites}、水平精度±{accuracy}"
+
+msgid "Caster"
+msgstr "キャスター"
+
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Connect"
+msgstr "接続"
+
+msgid "Connect the base GPS first"
+msgstr "先に基準局GPSを接続してください"
+
+msgid "Connect the base GPS to survey in."
+msgstr "サーベイインを行うには、基準局GPSを接続してください。"
+
+msgid "Connected to {source}"
+msgstr "{source}に接続しました"
+
+msgid "Connecting to {source}…"
+msgstr "{source}に接続しています…"
+
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "機体のRTK GPS用の補正データで、機体リンク経由で送信します(GPS_RTCM_DATA)。このPCに接続した基準局GPS、インターネット上のNTRIPキャスター、またはTCPかUDP経由の別のプログラムから取得します。機体にはまず3D Fixが必要で、その後RTK Float、RTK Fixへと進みます。"
+
+msgid "Couldn't connect: {error}"
+msgstr "接続できませんでした: {error}"
+
+msgid "Couldn't disconnect: {error}"
+msgstr "切断できませんでした: {error}"
+
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "マウントポイントを取得できませんでした: {error}"
+
+msgid "Couldn't set the base: {error}"
+msgstr "基準局を設定できませんでした: {error}"
+
+msgid "Couldn't start the survey-in: {error}"
+msgstr "サーベイインを開始できませんでした: {error}"
+
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "件数"
+
+msgid "Country"
+msgstr "国"
+
+msgid "Disconnect to change the source"
+msgstr "取得元を変更するには切断してください"
+
+msgid "Distance"
+msgstr "距離"
+
+msgid "Every position of the last minute"
+msgid_plural "Every position of the last {n} minutes"
+msgstr[0] "直近{n}分間のすべての位置"
+
+msgid "Field name"
+msgstr "飛行場名"
+
+msgid "Fix type, satellites: last minute"
+msgid_plural "Fix type, satellites: last {n} minutes"
+msgstr[0] "Fixの種類、衛星数: 直近{n}分間"
+
+msgid "Fixed base at {position}"
+msgstr "固定基準局の位置: {position}"
+
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "形式"
+
+msgid "Half within"
+msgstr "半数の範囲"
+
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "RTCM 3補正データ(基準局の位置、GPS、GLONASS、Galileo、BeiDouのMSM4)とサーベイインの進行状況を送るように基準局を設定し、サーベイインを開始します。オフ: 基準局は、設定済みの内容をそのまま送ります。"
+
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "最終受信"
+
+msgid "List mountpoints"
+msgstr "マウントポイントを一覧表示"
+
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "基準局をこの位置の固定局にします。補正データはすぐに始まります"
+
+msgid "Message"
+msgstr "メッセージ"
+
+msgid "Mount"
+msgstr "マウント"
+
+msgid "Mountpoint"
+msgstr "マウントポイント"
+
+msgid "NTRIP caster"
+msgstr "NTRIPキャスター"
+
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "ネットワーク型ストリーム(仮想基準点、最寄りの基準局)に必要です。位置がないと何も送られてきません。キャスターに機体の位置が伝わります。10秒ごとに送信します。"
+
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "機体の位置が必要です(ネットワーク型ストリーム)"
+
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "Fixなし"
+
+msgid "No fixes from the base yet."
+msgstr "基準局からのFixはまだありません。"
+
+msgid "No survey-in reported yet."
+msgstr "サーベイインの報告はまだありません。"
+
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "まだありません。サーベイインを行ってから「位置を保存」を押してください。保存した位置は、基準局のアンテナが正確にその場所にあるときだけ使ってください。"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "機体に送信していません(「補正データを機体に送信」がオフです)"
+
+msgid "Not surveying"
+msgstr "サーベイインを行っていません"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Paste"
+msgstr "貼り付け"
+
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "位置"
+
+msgid "Position is valid"
+msgstr "位置は有効です"
+
+msgid "RTCM 3 sent to this port."
+msgstr "このポートに送られるRTCM 3。"
+
+msgid "Restart it?"
+msgstr "再起動しますか?"
+
+msgid "Restart survey-in"
+msgstr "サーベイインをやり直す"
+
+msgid "Satellites"
+msgstr "衛星数"
+
+msgid "Save position"
+msgstr "位置を保存"
+
+msgid "Saved base positions"
+msgstr "保存した基準局の位置"
+
+msgid "Send corrections to the vehicle"
+msgstr "補正データを機体に送信"
+
+msgid "Send the vehicle's position to the caster"
+msgstr "機体の位置をキャスターに送信"
+
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "u-blox基準局(M8P、F9P)を接続時に設定する"
+
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "取得元"
+
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "グラフを最初からやり直します(機体を移動した後など)"
+
+msgid "Start the survey-in again with these limits"
+msgstr "この条件でサーベイインをやり直します"
+
+msgid "Starting the survey-in…"
+msgstr "サーベイインを開始中…"
+
+msgid "Survey-in"
+msgstr "サーベイイン"
+
+msgid "Surveying in…"
+msgstr "サーベイイン中…"
+
+msgid "Systems"
+msgstr "システム"
+
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "基準局は、精度の条件を満たし、かつ設定時間が経過するまで自分の位置を平均します。その後、補正データの送信が始まります。u-bloxの推奨は5 m以下で、一般的には2 mと60秒です。両方の条件を満たすと平均を終え、その位置を保持します。より良い位置を得るには、精度の値を小さくするか時間を長くして、やり直してください。位置を保存すると、同じ場所で待たずに再利用できます。"
+
+msgid "The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+msgid_plural "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)."
+msgstr[0] "基準局が{n}件の設定を拒否しました。一部のメッセージに対応していない可能性があります(M8PはGalileo非対応です)。"
+
+msgid "The caster listed no streams"
+msgstr "キャスターの一覧にストリームがありません"
+
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "キャスターが機体の位置を待っていますが、まだありません(機体を接続してください。GPSのFixが必要です)。"
+
+msgid "The positions since the fix type last changed"
+msgstr "Fixの種類が最後に変わってからの位置"
+
+msgid "The survey-in didn't start: {error}"
+msgstr "サーベイインを開始できませんでした: {error}"
+
+msgid "This fix"
+msgstr "現在のFix"
+
+msgid "Time (s)"
+msgstr "時間(秒)"
+
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "使用"
+
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "使用"
+
+msgid "Use it?"
+msgstr "使用しますか?"
+
+msgctxt "label: user name"
+msgid "User"
+msgstr "ユーザー"
+
+msgid "Vehicle GPS"
+msgstr "機体のGPS"
+
+msgid "Waiting for a position…"
+msgstr "位置情報を待っています…"
+
+msgid "What"
+msgstr "内容"
+
+msgid "Where"
+msgstr "場所"
+
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://ユーザー名:パスワード@キャスター:2101/MOUNT(各欄に入力されます)"
+
+msgid "last: {ago}"
+msgstr "最終: {ago}"
+
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "たった今"
+
+msgid "{error}: trying again…"
+msgstr "{error}: 再試行しています…"
+
+msgid "{min} min {sec} s ago"
+msgstr "{min}分{sec}秒前"
+
+msgid "{n} damaged"
+msgid_plural "{n} damaged"
+msgstr[0] "破損{n}件"
+
+msgid "{n} not sent"
+msgid_plural "{n} not sent"
+msgstr[0] "未送信{n}件"
+
+msgid "{n} observation"
+msgid_plural "{n} observations"
+msgstr[0] "観測{n}回"
+
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "位置{n}件"
+
+msgid "{n} sent to the vehicle"
+msgid_plural "{n} sent to the vehicle"
+msgstr[0] "機体に送信{n}件"
+
+msgid "{n} too long"
+msgid_plural "{n} too long"
+msgstr[0] "長すぎ{n}件"
+
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height}(楕円体高) · ±{accuracy}"
+
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "衛星数{sats}、HDOP {hdop}"
+
+msgid "{state} · {secs} s · {observations}"
+msgstr "{state} · {secs}秒 · {observations}"
+
+msgid "−{minutes} min"
+msgstr "−{minutes}分"

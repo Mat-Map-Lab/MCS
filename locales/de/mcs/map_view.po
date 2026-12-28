@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to Flight mode"
+msgstr "Zurück zum Flugmodus der Karte"
+
+msgid "Editing the mission"
+msgstr "Mission wird bearbeitet"
+
+msgid "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
+msgstr "⚠ Fahrzeug scharf: Sie bearbeiten die Mission. „Schreiben“ sendet sie an das Fahrzeug."

@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "Замість неї показано спрощену."
+
+msgid "A window of its own"
+msgstr "Окреме вікно"
+
+msgid "About MCS"
+msgstr "Про MCS"
+
+msgid "Actions (RTL…)"
+msgstr "Дії (RTL…)"
+
+msgid "Asking before MCS closes"
+msgstr "Запит перед закриттям MCS"
+
+msgid "Following the vehicle's parameters"
+msgstr "Відстеження параметрів апарата"
+
+msgid "Go to the Actions panel"
+msgstr "Перейти до панелі «Дії»"
+
+msgid "Keeping the mission for the next start"
+msgstr "Збереження місії до наступного запуску"
+
+msgid "Keeping the window's layout"
+msgstr "Збереження макета вікна"
+
+msgid "Loading a profile"
+msgstr "Завантаження профілю"
+
+msgid "Log playback"
+msgstr "Відтворення логу"
+
+msgid "NO DATA"
+msgstr "НЕМАЄ ДАНИХ"
+
+msgid "No vehicle"
+msgstr "Немає апарата"
+
+msgid "Questions about downloads"
+msgstr "Запитання про завантаження"
+
+msgid "Questions about missions and files"
+msgstr "Запитання про місії та файли"
+
+msgid "Questions about parameters"
+msgstr "Запитання про параметри"
+
+msgid "Questions of logic functions"
+msgstr "Запитання логічних функцій"
+
+msgid "Reading and writing missions"
+msgstr "Читання й запис місій"
+
+msgid "Restart MCS to use it again."
+msgstr "Щоб знову користуватися цим, перезапустіть MCS."
+
+msgid "Restart MCS to use them again."
+msgstr "Щоб знову користуватися цим, перезапустіть MCS."
+
+msgid "Save the mission to a file."
+msgstr "Збережіть місію у файл."
+
+msgid "Short messages like this one"
+msgstr "Короткі повідомлення, як це"
+
+msgid "The HUD's data"
+msgstr "Дані HUD"
+
+msgid "The colors and units"
+msgstr "Кольори й одиниці"
+
+msgid "The connection's messages"
+msgstr "Повідомлення з’єднання"
+
+msgid "The debug bar"
+msgstr "Панель налагодження"
+
+msgid "The layout of the {screen} screen"
+msgstr "Макет екрана «{screen}»"
+
+msgid "The list of messages"
+msgstr "Список повідомлень"
+
+msgid "The mission's lines and checks"
+msgstr "Лінії та перевірки місії"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "Інші екрани працюють, а «СКИНУТИ ЕКРАНИ» може повернути цей."
+
+msgid "The other screens still work."
+msgstr "Інші екрани працюють."
+
+msgid "The panels"
+msgstr "Панелі"
+
+msgid "The planning keys (undo, delete)"
+msgstr "Клавіші планування (скасування дії, видалення)"
+
+msgid "The right-click menu of text fields"
+msgstr "Контекстне меню текстових полів"
+
+msgid "The title bar"
+msgstr "Рядок заголовка"
+
+msgid "The top bar"
+msgstr "Верхня панель"
+
+msgid "The vehicle's data on screen"
+msgstr "Дані апарата на екрані"
+
+msgid "The vehicle's mission on the maps"
+msgstr "Місія апарата на картах"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "Віконна частина логічних функцій, джойстика, RTK і плагінів"
+
+msgid "The work of the VEHICLE pages"
+msgstr "Робота сторінок екрана АПАРАТ"
+
+msgid "The {screen} screen"
+msgstr "Екран «{screen}»"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "Самі вони працюють далі; запитання від джойстика не показуються."
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "Апарат {sysid}: {state}, {mode}"
+
+msgid "What asks first can't be written."
+msgstr "Параметри, запис яких потребує підтвердження, зараз записати неможливо."
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "Дані апарата на панелях ЗАСТАРІЛІ."
+
+msgid "{name} stopped working and are off."
+msgstr "{name}: стався збій, вимкнено."
+
+msgid "{name} stopped working and is off."
+msgstr "{name}: стався збій, вимкнено."

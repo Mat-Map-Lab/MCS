@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "Adicionar marcador aqui"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "Marcar este momento, para reproduzir a partir dele depois (mantido enquanto este log está aberto ou em reprodução)"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "Marcador {bookmarkN}, {bookmarkTime}"
+
+msgid "Play from here"
+msgstr "Reproduzir daqui"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "Reproduzir o log a partir deste momento: todos os painéis mostram o voo gravado. Não com um veículo conectado."
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "Remover marcador {bookmarkN}"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "Clique com o botão direito em um rastro ou ponto de mensagem: o momento dele"

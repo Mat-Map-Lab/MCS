@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "panel name"
+msgid "Actions"
+msgstr "アクション"
+
+msgid "Data Graph"
+msgstr "データグラフ"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "デバッグ"
+
+msgid "EKF status"
+msgstr "EKFステータス"
+
+msgid "Elements"
+msgstr "要素"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "フライト"
+
+msgid "Flight Map"
+msgstr "フライトマップ"
+
+msgid "Gyro / Accel"
+msgstr "ジャイロ / 加速度"
+
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Joystick"
+msgstr "ジョイスティック"
+
+msgid "Link Stats"
+msgstr "リンク統計"
+
+msgid "Log Graph"
+msgstr "ロググラフ"
+
+msgid "Log Map"
+msgstr "ログマップ"
+
+msgid "Log Messages"
+msgstr "ログメッセージ"
+
+msgid "Log Parameters"
+msgstr "ログパラメータ"
+
+msgid "Log Playback"
+msgstr "ログ再生"
+
+msgid "Logic Controls"
+msgstr "ロジック操作"
+
+msgid "MAVLink Inspector"
+msgstr "MAVLinkインスペクター"
+
+msgctxt "panel name"
+msgid "Messages"
+msgstr "メッセージ"
+
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "ミッション"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "ミッション"
+
+msgid "Mission Graph"
+msgstr "ミッショングラフ"
+
+msgid "Mission Map"
+msgstr "ミッションマップ"
+
+msgid "PID Graph"
+msgstr "PIDグラフ"
+
+msgid "PID Tuning"
+msgstr "PIDチューニング"
+
+msgid "Param Groups"
+msgstr "パラメータグループ"
+
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "プラグイン"
+
+msgid "Pre-arm checks"
+msgstr "アーム前チェック"
+
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "クイック"
+
+msgid "Review"
+msgstr "レビュー"
+
+msgid "Settings"
+msgstr "設定"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "シミュレーション"
+
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "シミュレーター"
+
+msgid "Simulator Log"
+msgstr "シミュレーターログ"
+
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "ステータス"
+
+msgid "System Log"
+msgstr "システムログ"
+
+msgid "Undo History"
+msgstr "「元に戻す」履歴"
+
+msgid "Vehicle"
+msgstr "機体"
+
+msgid "Vibration (m/s²)"
+msgstr "振動(m/s²)"
+
+msgctxt "panel name"
+msgid "Video"
+msgstr "映像"

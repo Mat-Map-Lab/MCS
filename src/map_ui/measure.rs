@@ -2,6 +2,7 @@
 //! and the total. A click adds a point; double-click or Enter ends it, Esc removes it.
 
 use eframe::egui::{self, Color32, Painter, Pos2, Shape, Stroke, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 
 use super::geo;
@@ -79,20 +80,23 @@ impl Measure {
             r.clicked()
         };
         if self.measuring {
-            if item("Finish measuring", "Stop measuring and keep the line on the map (or double-click / Enter)") {
+            if item(
+                tr!("Finish measuring"),
+                tr!("Stop measuring and keep the line on the map (or double-click / Enter)"),
+            ) {
                 self.finish();
             }
-            if item("Cancel measuring", "Remove the measurement (Esc)") {
+            if item(tr!("Cancel measuring"), tr!("Remove the measurement (Esc)")) {
                 self.clear();
             }
             return;
         }
         if item(
-            "Measure distance from here",
-            "Click to add points; double-click or Enter to finish, Esc to cancel",
+            tr!("Measure distance from here"),
+            tr!("Click to add points; double-click or Enter to finish, Esc to cancel"),
         ) {
             self.start(lat, lon);
-        } else if !self.points.is_empty() && item("Clear measurement", "") {
+        } else if !self.points.is_empty() && item(tr!("Clear measurement"), "") {
             self.clear();
         }
     }
@@ -152,7 +156,7 @@ impl Measure {
             && let Some(end) = place(b)
         {
             let text = if points.len() > 2 {
-                format!("Total {}", distance_text(total, &u))
+                tr!("measured distance: the whole line" => "Total {distance}", distance = distance_text(total, &u))
             } else {
                 leg(a, b)
             };

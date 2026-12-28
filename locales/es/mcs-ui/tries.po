@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{name} keeps failing and is off. The System Log says why."
+msgstr "{name} sigue fallando y está fuera de servicio. El Registro del sistema indica el motivo."
+
+msgid "{name} stopped working again. Next try in {seconds} s."
+msgstr "{name} dejó de funcionar otra vez. Próximo intento en {seconds} s."
+
+msgid "{name} stopped working and starts again in a moment."
+msgstr "{name} dejó de funcionar y se reinicia en un momento."
+
+msgid "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name} dejó de funcionar y se inició de nuevo. Si acabas de hacer clic en algo ahí, comprueba si se hizo: no se vuelve a hacer."
+
+msgid "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name} dejaron de funcionar y se iniciaron de nuevo. Si acabas de hacer clic en algo ahí, comprueba si se hizo: no se vuelve a hacer."

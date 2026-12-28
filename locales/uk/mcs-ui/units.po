@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Feet (ft)"
+msgstr "Фути (ft)"
+
+msgid "Feet per minute (ft/min)"
+msgstr "Фути на хвилину (ft/min)"
+
+msgid "Feet per second (ft/s)"
+msgstr "Фути на секунду (ft/s)"
+
+msgid "Kilometers per hour (kph)"
+msgstr "Кілометри на годину (kph)"
+
+msgid "Knots (kts)"
+msgstr "Вузли (kts)"
+
+msgid "Meters (m)"
+msgstr "Метри (m)"
+
+msgid "Meters per second (m/s)"
+msgstr "Метри на секунду (m/s)"
+
+msgid "Miles per hour (mph)"
+msgstr "Милі на годину (mph)"
+
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "Морські милі (nm, 1852 m)"
+
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "Сухопутні милі (mi, 5280 ft)"

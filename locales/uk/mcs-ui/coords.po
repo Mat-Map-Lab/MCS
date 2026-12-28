@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Decimal degrees (latitude, longitude)"
+msgstr "Десяткові градуси (широта, довгота)"
+
+msgid "Degrees, minutes, seconds (latitude, longitude)"
+msgstr "Градуси, мінути, секунди (широта, довгота)"
+
+msgid "MGRS (grid zone, 100 km square, 1 m)"
+msgstr "MGRS (зона сітки, квадрат 100 км, 1 м)"
+
+msgid "UTM (zone and band, easting, northing)"
+msgstr "UTM (зона й пояс, східне зміщення, північне зміщення)"

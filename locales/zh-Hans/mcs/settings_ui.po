@@ -1,0 +1,1160 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"Armed\", \"Disarmed\""
+msgstr "“已解锁”、“已上锁”"
+
+msgid "\"Mode Loiter\""
+msgstr "“模式 Loiter”"
+
+msgid "\"Waypoint 3\""
+msgstr "“航点 3”"
+
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "“{n}”是内置主题：请换一个名称。"
+
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "（除非勾选，否则不包含：它们可能不适合另一台电脑）"
+
+msgid "(over satellite)"
+msgstr "（叠加在卫星图上）"
+
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "（{frames} 帧，间隔 {step} 分钟，延迟 {delay} 分钟）"
+
+msgid "({n} now)"
+msgstr "（当前 {n} 架）"
+
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = 约等于载具自身图标的大小"
+
+msgid "1 is normal"
+msgstr "1 为正常"
+
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "来自 terrain.ardupilot.org 的 1° 方块，与 Mission Planner 使用的相同（保存在 {folder}）。雷达表面：包含建筑物和树木。"
+
+msgid "3D Flight Map"
+msgstr "3D 飞行地图"
+
+msgid "3D terrain radius"
+msgstr "3D 地形半径"
+
+msgid "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}."
+msgstr "与地形的距离小于此值的航段在任务表中标为黄色，撞入地形的标为红色；也是任务图表中的净空线。地形数据不含塔架或电线。0：仅标记撞入地形的航段。最大 {max}。"
+
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "配置文件就是你的 MCS 设置：屏幕及其面板、HUD、动作标签页、确认方式、主题、单位、逻辑功能、参数组等。可将其保存为此计算机上的预设，或导出为文件在另一台计算机上使用。你可以选择保存和加载哪些部分。由更新或更旧版本 MCS 创建的配置文件会加载此版本支持的内容，并列出无法加载的部分。"
+
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "接收机不再收到某飞行器时会停止报告；10 s 后将以淡色绘制"
+
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "叠加在开放卫星影像上的透明图层（标注、航图）"
+
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+msgid "Add a release"
+msgstr "添加版本"
+
+msgid "Add a tile server…"
+msgstr "添加瓦片服务器…"
+
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "从文件（或包含字典的 UI 配置文件）添加本机缺少的字典：选择要添加的字典"
+
+msgid "Add server"
+msgstr "添加服务器"
+
+msgid "Add these to this PC:"
+msgstr "将以下内容添加到本机："
+
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "空速和地速、风、任务速度变化"
+
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "载具的 ADS-B 接收机收到的飞行器（ArduPilot：已设置 ADSB_TYPE，以 MAVn_ADSB 速率发送，固件 4.6 及更早版本为 SRn_ADSB），绘制在飞行地图上并朝向其航向。将鼠标悬停在其上可查看详情。"
+
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "飞行地图上的飞行器：开 / 关、图标、范围、高度、类型"
+
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "未报告高度的飞行器始终显示。"
+
+msgid "Airliner"
+msgstr "客机"
+
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "飞机"
+
+msgid "Alert"
+msgstr "警报"
+
+msgid "Alert color"
+msgstr "警报颜色"
+
+msgid "Alerts"
+msgstr "警报"
+
+msgctxt "select all parts"
+msgid "All"
+msgstr "全部"
+
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "解锁期间相对家的高度（“高度 400 英尺”）；留空或 0：关闭"
+
+msgid "Altitude callout every"
+msgstr "高度播报间隔"
+
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "HUD 上的高度、读数、任务 / 集结点高度、SITL 地面"
+
+msgctxt "any altitude"
+msgid "Any"
+msgstr "任意"
+
+msgid "Apply these parts:"
+msgstr "应用这些部分："
+
+msgid "Apply this preset (you choose which parts)"
+msgstr "应用此预设（你选择应用哪些部分）"
+
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "无法访问 ArduPilot 的服务器：仅列出本机上的字典。"
+
+msgid "Armed / disarmed"
+msgstr "解锁 / 上锁"
+
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "箭头"
+
+msgid "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "“先询问”会在首次需要某项服务时询问（允许，或仅在 MCS 关闭前允许）。镜像是你自己的服务副本：请求会改为以相同路径发往镜像，在“在线”和“仅镜像”下均如此。计数从 MCS 启动时开始。"
+
+msgid "Asks first on a metered connection"
+msgstr "在按流量计费的连接上先询问"
+
+msgid "Attribution"
+msgstr "版权署名"
+
+msgid "Back to Documents\\MCS\\logs"
+msgstr "恢复为 Documents\\MCS\\logs"
+
+msgid "Back to the colors of \"{presetName}\""
+msgstr "恢复为“{presetName}”的颜色"
+
+msgid "Back to the default caution distance"
+msgstr "恢复为默认警戒距离"
+
+msgid "Back to the default radius"
+msgstr "恢复默认半径"
+
+msgid "Balloon"
+msgstr "气球"
+
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "介于"
+
+msgid "Bing Hybrid"
+msgstr "Bing 混合"
+
+msgid "Bing Satellite"
+msgstr "Bing 卫星"
+
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "内置 · 屏幕、布局、HUD、主题、设置均为 MCS 出厂状态"
+
+msgid "Built-in"
+msgstr "内置"
+
+msgid "Buttons & Switches"
+msgstr "按钮和开关"
+
+msgid "By aircraft type"
+msgstr "按飞行器类型"
+
+msgid "Callsign"
+msgstr "呼号"
+
+msgid "Callsign and altitude"
+msgstr "呼号和高度"
+
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "用于视频面板和 HUD 的摄像头、网络流、UDP 流和采集设备"
+
+msgid "Checking the folder…"
+msgstr "正在检查文件夹…"
+
+msgid "Checking which releases are available…"
+msgstr "正在检查可用的版本…"
+
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "安装 MCS 时选择；否则若已安装 Mission Planner 则使用其文件夹，否则为 %ProgramData%\\MCS。"
+
+msgid "Climb / descent rate"
+msgstr "爬升 / 下降率"
+
+msgid "Closer than"
+msgstr "近于"
+
+msgid "Connections"
+msgstr "连接"
+
+msgid "Controls"
+msgstr "控件"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter 和 Heli"
+
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "载具 RTK GPS 的改正数：基准站 GPS（survey-in）、NTRIP caster、TCP 或 UDP"
+
+msgid "Could not remove {what}: {error}"
+msgstr "无法删除 {what}：{error}"
+
+msgid "Critical and worse"
+msgstr "严重及以上"
+
+msgid "Custom folder"
+msgstr "自定义文件夹"
+
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "深色"
+
+msgid "Default ({fallback})"
+msgstr "默认（{fallback}）"
+
+msgid "Default folder"
+msgstr "默认文件夹"
+
+msgctxt "tile server: minutes until a frame is there"
+msgid "Delay"
+msgstr "延迟"
+
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "已删除预设“{name}”（在你选择其他主题之前，其颜色仍在使用）。"
+
+msgid "Display"
+msgstr "显示"
+
+msgid "Display on Flight Map"
+msgstr "在飞行地图上显示"
+
+msgid "Distance callout every"
+msgstr "距离播报间隔"
+
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "解锁期间与家的距离（“距离 500 米”）；留空或 0：关闭"
+
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "到航点 / 家的距离、任务航段和长度、地图测量"
+
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "圆点"
+
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "下载 ArduPilot 当前（master）的参数字典"
+
+msgid "Downloaded on this date"
+msgstr "下载日期"
+
+msgid "Downloads from {service}"
+msgstr "从 {service} 下载"
+
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "下载已关闭：{blocked}“导出…”和“导入…”仍可使用。"
+
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "以警报颜色绘制：在选中载具两个距离范围内的飞行器，以及应答码为 7500、7600 或 7700 的任何飞行器。"
+
+msgid "Drone"
+msgstr "无人机"
+
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "每个 1° 方格最多占用 25 MB。超出上限时，最久未使用的方格会被移除，需要时再从数据文件夹读取。如果任务或飞行跨越许多方格，请调高此值。"
+
+msgid "Error and worse"
+msgstr "错误及以上"
+
+msgctxt "tile server: minutes between frames"
+msgid "Every"
+msgstr "间隔"
+
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. QUADROTOR\\1\\) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on REVIEW > Log Playback. Applies from the next connection."
+msgstr "与载具往来的每条 MAVLink 消息，格式与 Mission Planner 的记录相同（两个程序可互相播放对方的日志）。每个连接有自己的文件，以开始时间命名；连接关闭时按载具类型和系统 ID 归档（例如 QUADROTOR\\1\\）；未收到任何载具消息的连接不会留下文件。可在“回放 > 日志播放”中播放。从下一次连接起生效。"
+
+msgid "Every choice on this page back to its default"
+msgstr "将本页所有选项恢复默认"
+
+msgid "Export current setup"
+msgstr "导出当前设置"
+
+msgid "Export current setup…"
+msgstr "导出当前设置…"
+
+msgid "Export parameter dictionaries"
+msgstr "导出参数字典"
+
+msgid "Exported {n} dictionary to {path}"
+msgid_plural "Exported {n} dictionaries to {path}"
+msgstr[0] "已将 {n} 个字典导出到 {path}"
+
+msgid "Exported {n} part to {path}"
+msgid_plural "Exported {n} parts to {path}"
+msgstr[0] "已将 {n} 个部分导出到 {path}"
+
+msgid "Export…"
+msgstr "导出…"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "Flight mode changes"
+msgstr "飞行模式变化"
+
+msgid "Folder for telemetry logs (empty: the default, Documents\\MCS\\logs)"
+msgstr "遥测日志文件夹（留空：默认的 Documents\\MCS\\logs）"
+
+msgid "Folder that holds gmapcache and srtm"
+msgstr "包含 gmapcache 和 srtm 的文件夹"
+
+msgid "Frame rate"
+msgstr "帧率"
+
+msgctxt "tile server: how many frames"
+msgid "Frames"
+msgstr "帧数"
+
+msgid "GCS Relay"
+msgstr "GCS 中继"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Give the server a name."
+msgstr "请为服务器命名。"
+
+msgid "Google Hybrid labels"
+msgstr "Google 混合标注"
+
+msgid "Google Map"
+msgstr "Google 地图"
+
+msgid "Google Satellite"
+msgstr "Google 卫星"
+
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+msgstr "Google 和 Microsoft 仅通过其付费且需要密钥的 API 向其他程序提供地图影像。MCS 会像 Mission Planner 一样，从它们自家地图所用的瓦片服务器下载；其服务条款不允许这样做。"
+
+msgid "Ground heights for the mission, home altitude"
+msgstr "任务的地面高度、家的高度"
+
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "载具的心跳中断或恢复"
+
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "发送到飞控地形数据库的高度（地形跟随）"
+
+msgid "Hide after"
+msgstr "隐藏时间"
+
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "每个高风险按钮如何确认：点击两次、按住、窗口…"
+
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "3D 视图在载具（或家）周围多远范围内显示地形，从 {min} 到 {max}；超出范围的地面是平的。半径越大，读取（在线时还会下载）的地形越多，填充所需时间也越长。"
+
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "某帧时间之后多久服务器才会有该帧：请求的最新帧至少已有这么久"
+
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "循环显示的帧数（2 到 48）"
+
+msgid "How the server writes a frame's time where {time} is in the address (UTC)"
+msgstr "地址中含 {time} 时，服务器书写帧时间的方式（UTC）"
+
+msgid "I understand, turn on"
+msgstr "我已了解，开启"
+
+msgid "Icon"
+msgstr "图标"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Import from file…"
+msgstr "从文件导入…"
+
+msgid "Import parameter dictionaries from {source}"
+msgstr "从 {source} 导入参数字典"
+
+msgid "Imported {n} dictionary."
+msgid_plural "Imported {n} dictionaries."
+msgstr[0] "已导入 {n} 个字典。"
+
+msgid "Info and worse"
+msgstr "信息及以上"
+
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "其请求会向提供商透露地图或载具所在位置"
+
+msgid "Joystick off by itself"
+msgstr "摇杆自行关闭"
+
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "以名称保留这些颜色，以便以后再次选择"
+
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "保持屏幕常亮、电脑不休眠，使其在飞行期间不会因无操作而睡眠或锁定（模拟器也算作载具）。当最后一个载具断开或 MCS 关闭时，Windows 恢复其通常的睡眠和锁定时间。你仍可自行锁定（Windows+L），由你的组织策略设定的锁定时间仍然适用。"
+
+msgid "Kept in this browser"
+msgstr "保存在此浏览器中"
+
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "类型"
+
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "标签"
+
+msgid "Language"
+msgstr "语言"
+
+msgctxt "color scheme"
+msgid "Light"
+msgstr "浅色"
+
+msgid "Limit the frame rate to the display's refresh rate"
+msgstr "将帧率限制为显示器的刷新率"
+
+msgid "Link lost / regained"
+msgstr "链路丢失 / 恢复"
+
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "加载配置文件（你选择应用哪些部分）"
+
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "从 .mcstheme 文件加载主题（也会添加到你的预设中）"
+
+msgid "Load profile from {source}"
+msgstr "从 {source} 加载配置文件"
+
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "已将“{name}”加载为“{imported}”（已有同名的内置主题）。"
+
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "已加载主题“{name}”并添加到你的预设中。"
+
+msgid "Loaded: {loaded}."
+msgstr "已加载：{loaded}。"
+
+msgid "Loading…"
+msgstr "加载中…"
+
+msgid "Load…"
+msgstr "加载…"
+
+msgid "Logic Functions"
+msgstr "逻辑功能"
+
+msgid "Logs go to {folder}"
+msgstr "日志保存到 {folder}"
+
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "盘旋、接受和围栏半径、偏航距误差、航点半径"
+
+msgid "Low battery"
+msgstr "低电量"
+
+msgid "Low battery at"
+msgstr "电池电量低于"
+
+msgid "MCS UI profile"
+msgstr "MCS 界面配置文件"
+
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "MCS UI 配置文件（含参数字典）"
+
+msgid "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+msgstr "MCS 每秒绘制的帧数不超过显示器所能显示的帧数（垂直同步）。取消勾选后，画面有变化时会以电脑能达到的最快速度绘制：延迟更低，但 GPU 负载、发热和耗电更高，且画面可能撕裂。"
+
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCS 处于离线状态（顶部的网络按钮）。"
+
+msgid "MCS parameter dictionary"
+msgstr "MCS 参数字典"
+
+msgid "MCS theme"
+msgstr "MCS 主题"
+
+msgid "Made by MCS {version} on {when}."
+msgstr "由 MCS {version} 于 {when} 创建。"
+
+msgid "Made by MCS {version}."
+msgstr "由 MCS {version} 创建。"
+
+msgid "Map and terrain data"
+msgstr "地图和地形数据"
+
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "来自你可以使用的任意瓦片服务器（你的组织的，或你自己网络上的）的地图影像：作为每张地图上你所选地图类型的来源，与其他来源一样缓存以供离线使用，或作为叠加层。请确保服务器的条款允许此用途。"
+
+msgid "Maps"
+msgstr "地图"
+
+msgid "Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})"
+msgstr "地图、任务表、飞到这里、模拟的起始位置（例如 {example}）"
+
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "AWS Open Data 上的 Mapzen 地形瓦片（保存在 {folder}）：SRTM 与各国高程模型混合，在美国等地为裸地（当地约 10 m）。"
+
+msgid "Max level"
+msgstr "最高级别"
+
+msgid "Measured from the selected vehicle"
+msgstr "从选中载具量起"
+
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "来自飞控的消息（与“消息”标签页相同），严重程度达到此级别或更高；同一消息每分钟最多一次"
+
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "按流量计费的连接：大型下载（模拟器、固件、雷达回放）会先询问。"
+
+msgid "Meters and meters per second everywhere"
+msgstr "所有地方均使用米和米每秒"
+
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "帧间隔分钟数（帧从 UTC 午夜起按此步长排列）"
+
+msgid "Mirror (optional): https://…"
+msgstr "镜像（可选）：https://…"
+
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "允许的镜像主机：{mirrorHosts}"
+
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "仅镜像，而 {service} 没有镜像（见上方）。"
+
+msgid "Mirror…"
+msgstr "镜像…"
+
+msgid "Mission checks"
+msgstr "任务检查"
+
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "模式 Loiter。电池电量低，20%"
+
+msgid "Motion smoothing"
+msgstr "运动平滑"
+
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "移动、调整大小、显示或隐藏 HUD 元素"
+
+msgid "No aircraft heard now."
+msgstr "当前未收到飞行器。"
+
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "无连接：请求失败（网络似乎已断开）。"
+
+msgid "No connection: the network seems down."
+msgstr "无连接：网络似乎已断开。"
+
+msgid "No presets yet."
+msgstr "尚无预设。"
+
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "无"
+
+msgctxt "select no parts"
+msgid "None"
+msgstr "无"
+
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "无"
+
+msgid "Not in this version of MCS"
+msgstr "此版本 MCS 中没有"
+
+msgid "Not loaded: {error}"
+msgstr "未加载：{error}"
+
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "不向其他程序提供：其缓存的瓦片（来自 Mission Planner 或 MPDataFetcher）始终显示，只有在缓存中有这些瓦片或已开启下载时，它们才会出现在地图菜单中。开启时会要求你接受其条款。"
+
+msgid "Not recording."
+msgstr "未在记录。"
+
+msgid "Not saved: {error}"
+msgstr "未保存：{error}"
+
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "本机上的任何内容都不会被删除或被较旧的副本替换。"
+
+msgid "Notice and worse"
+msgstr "通知及以上"
+
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "关"
+
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "关"
+
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "开"
+
+msgid "On now: a vehicle is connected"
+msgstr "当前开启：已连接载具"
+
+msgid "On now: {n} vehicle is connected"
+msgid_plural "On now: {n} vehicles are connected"
+msgstr[0] "当前开启：已连接 {n} 架载具"
+
+msgid "Online services"
+msgstr "在线服务"
+
+msgid "Only within"
+msgstr "仅限范围内"
+
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+msgid "Over satellite"
+msgstr "叠加于卫星图"
+
+msgid "Parameter dictionaries"
+msgstr "参数字典"
+
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "剩余百分比和 / 或电压；0 表示关闭该项"
+
+msgid "Plugins"
+msgstr "插件"
+
+msgid "Policy: {policy}"
+msgstr "策略：{policy}"
+
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "预设“{name}”已导出到 {path}"
+
+msgid "Preset \"{saved}\" saved"
+msgstr "预设“{saved}”已保存"
+
+msgid "Preset name"
+msgstr "预设名称"
+
+msgid "Presets on this computer"
+msgstr "此计算机上的预设"
+
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "载具连接期间阻止 Windows 睡眠/锁定"
+
+msgid "Profile \"{name}\" applied"
+msgstr "已应用配置文件“{name}”"
+
+msgid "Profiles"
+msgstr "配置文件"
+
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "扩展 MCS 的程序：添加其文件夹、进行设置并运行"
+
+msgid "Proxy: none"
+msgstr "代理：无"
+
+msgid "Proxy: {proxy} from {from}"
+msgstr "代理：{proxy}，来自 {from}"
+
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "将你选择的部分恢复为 MCS 的出厂状态：内置屏幕及其布局、HUD、动作标签页、确认方式、主题、单位、地图和其他设置。你自己的屏幕、逻辑功能、已保存的预设、瓦片服务器、参数组和“此计算机”设置不会更改。"
+
+msgid "Put these in the file:"
+msgstr "将以下内容放入文件："
+
+msgid "RTK / GPS Inject"
+msgstr "RTK / GPS 注入"
+
+msgid "Radius / short distance"
+msgstr "半径 / 短距离"
+
+msgid "Read out vehicle alerts"
+msgstr "朗读载具提醒"
+
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "USB / 串口链路断开后自动重新连接"
+
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "连接时记录遥测日志（.tlog）"
+
+msgid "Recording now: {recording}"
+msgstr "正在记录：{recording}"
+
+msgid "Releases on this PC"
+msgstr "本机上的版本"
+
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "从本机删除 {what} 参数字典"
+
+msgid "Remove the {what} parameter dictionary from this PC?"
+msgstr "从本机删除 {what} 参数字典？"
+
+msgid "Replace this preset with the current setup"
+msgstr "用当前设置替换此预设"
+
+msgid "Reset to metric"
+msgstr "重置为公制"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover 和 Boat"
+
+msgid "SRTM squares kept in memory"
+msgstr "保留在内存中的 SRTM 方格"
+
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "事件发生时播报，适用于每个已连接的载具（多于一个时为“载具 2，已解锁”）。回放遥测日志时不播报。逻辑功能的“Speak”动作在任何情况下都会播报。"
+
+msgid "Same as Windows"
+msgstr "与 Windows 相同"
+
+msgid "Same as the system"
+msgstr "与系统相同"
+
+msgid "Save as preset"
+msgstr "另存为预设"
+
+msgid "Save as preset…"
+msgstr "另存为预设…"
+
+msgid "Save current setup as preset…"
+msgstr "将当前设置保存为预设…"
+
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "将本机的字典保存到一个文件，供另一台电脑使用：选择要保存的字典"
+
+msgid "Save over \"{overName}\""
+msgstr "覆盖“{overName}”"
+
+msgid "Save over…"
+msgstr "覆盖…"
+
+msgid "Save preset"
+msgstr "保存预设"
+
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "将当前设置（你选择的部分）保存到文件"
+
+msgid "Save the current setup as a new preset"
+msgstr "将当前设置保存为新预设"
+
+msgid "Save the whole setup or parts of it, load one, MCS defaults"
+msgstr "保存整个设置或其中一部分、加载设置、MCS 默认值"
+
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "将这些颜色保存到 .mcstheme 文件，例如在另一台电脑上使用"
+
+msgid "Save these parts:"
+msgstr "保存这些部分："
+
+msgid "Save this preset to a file"
+msgstr "将此预设保存到文件"
+
+msgid "Saved the preset \"{name}\"."
+msgstr "已保存预设“{name}”。"
+
+msgid "Saved to {file}."
+msgstr "已保存到 {file}。"
+
+msgid "Saving failed: {why}"
+msgstr "保存失败：{why}"
+
+msgid "Say a sample line in the chosen voice"
+msgstr "用所选语音朗读一句示例"
+
+msgid "Send this service's requests to your own copy of it"
+msgstr "将此服务的请求发送到你自己的副本"
+
+msgid "Sent · failed · held back by MCS"
+msgstr "已发送 · 失败 · 被 MCS 拦截"
+
+msgid "Sentinel-2 satellite"
+msgstr "Sentinel-2 卫星"
+
+msgid "Services"
+msgstr "服务"
+
+msgid "Set by your organization's policy"
+msgstr "由你的组织策略设定"
+
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "与其他地面站共享载具链路，可带或不带控制权"
+
+msgid "Show ADS-B aircraft on every Flight Map"
+msgstr "在每个飞行地图上显示 ADS-B 飞行器"
+
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "显示在地图上，例如 © Example Imagery"
+
+msgid "Simulator home"
+msgstr "模拟器家位置"
+
+msgid "Sleep and screen lock"
+msgstr "睡眠和锁屏"
+
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "在遥测消息之间平滑载具运动"
+
+msgid "Speaking rate"
+msgstr "语速"
+
+msgid "Spoken alerts"
+msgstr "语音提醒"
+
+msgid "Takes effect when a vehicle connects."
+msgstr "在载具连接时生效。"
+
+msgid "Telemetry logs"
+msgstr "遥测日志"
+
+msgid "Terrain caution distance"
+msgstr "地形警戒距离"
+
+msgid "Terrain heights"
+msgstr "地形高度"
+
+msgid "Terrain memory"
+msgstr "地形内存"
+
+msgid "Test voice"
+msgstr "测试语音"
+
+msgid "Text size"
+msgstr "文字大小"
+
+msgid "Texts without a translation are in English, as are the log and MCS's own messages."
+msgstr "没有译文的文字显示为英文，日志和 MCS 自身的消息也是英文。"
+
+msgid "That file has no dictionaries."
+msgstr "该文件中没有字典。"
+
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "每个地图标签页的 3D 视图（其 3D 按钮）"
+
+msgid "The Ground readout under the mouse and the 3D view"
+msgstr "鼠标处的“地面”读数和 3D 视图"
+
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "飞控进入失控保护（严重或紧急状态）、越过围栏，以及任何关于失控保护的载具消息"
+
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors."
+msgstr "MCS 窗口、菜单和面板的颜色。更改立即显示并会保留。HUD 和地图使用各自的颜色。"
+
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "颜色已更改：保存为预设即可以名称保留"
+
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "每个参数的描述、选项和范围，来自 ArduPilot，每个固件版本一个字典。载具连接时，MCS 使用其运行版本对应的字典，首次使用时会下载。对于不联网使用的电脑，请在此下载你的载具所运行的版本，然后“导出…”到文件，再在另一台电脑上“导入…”（勾选“参数字典”导出的 UI 配置文件也包含字典）。已删除的字典会在运行该版本的载具于在线状态下连接时重新下载。"
+
+msgid "The folder doesn't exist yet (it is made with the first log)"
+msgstr "文件夹尚不存在（记录第一个日志时会创建）"
+
+msgid "The ground height the simulator starts at"
+msgstr "模拟器起始的地面高度"
+
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "服务器提供的最高瓦片级别；更高级别时地图会将其放大"
+
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "摇杆被拔出、链路丢失或其某个按钮将其关闭（摇杆面板）"
+
+msgid "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "配置文件立即应用；已连接的载具保持连接。未勾选的部分保持不变；配置文件中没有的屏幕会保留。比配置文件更新的设置（配置文件由较旧的 MCS 创建时）保留此处的值。"
+
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "选中的载具没有位置：在有位置之前，距离和相对高度不进行筛选。"
+
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "该标签页的按钮网格（可锁定）；其按钮如何确认"
+
+msgid "The voices installed in Windows"
+msgstr "Windows 中安装的语音"
+
+msgid "There are no dictionaries on this PC to export."
+msgstr "本机没有可导出的字典。"
+
+msgid "There are {most} presets: save over one or delete one"
+msgstr "已有 {most} 个预设：请覆盖或删除一个"
+
+msgid "These downloads may also stop working at any time."
+msgstr "这些下载也可能随时失效。"
+
+msgid "This GCS ID: it changes when MCS is started again, not while a vehicle is connected."
+msgstr "本 GCS ID：在 MCS 重新启动时更改，不会在连接载具期间更改。"
+
+msgid "This program on this PC, not the vehicle"
+msgstr "本机上的本程序，而非载具"
+
+msgctxt "tile server: how a frame's time is written"
+msgid "Time"
+msgstr "时间"
+
+msgid "Types"
+msgstr "类型"
+
+msgid "USGS Topo"
+msgstr "USGS 地形图"
+
+msgid "USGS imagery"
+msgstr "USGS 影像"
+
+msgid "Units, mission planning, 3D terrain, theme"
+msgstr "单位、任务规划、3D 地形、主题"
+
+msgid "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+msgstr "单位、任务规划、连接、语音提醒、遥测日志、地图和地形数据、主题"
+
+msgid "Unix milliseconds (1796442000000)"
+msgstr "Unix 毫秒（1796442000000）"
+
+msgid "Unix seconds (1796442000)"
+msgstr "Unix 秒（1796442000）"
+
+msgid "Updated the preset \"{name}\"."
+msgstr "已更新预设“{name}”。"
+
+msgid "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "用于 MCS 显示或接受数值的所有地方：飞行、任务、HUD 和地图。发送到载具的内容（任务、围栏、集结点、命令）始终使用载具自身的单位，即米和 m/s；参数从不换算。"
+
+msgid "Vehicle messages"
+msgstr "载具消息"
+
+msgid "Vehicle terrain data"
+msgstr "载具地形数据"
+
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+msgstr "地图（2D 和 3D）上的载具以及 HUD 的飞行路径标记平滑移动，两条消息之间的位置根据最后的速度和转弯率估算。取消勾选则按报告的值逐步显示。"
+
+msgid "Vertical speed"
+msgstr "垂直速度"
+
+msgid "Video streams"
+msgstr "视频流"
+
+msgid "Voice"
+msgstr "语音"
+
+msgid "Warning and worse"
+msgstr "警告及以上"
+
+msgid "Waypoint reached"
+msgstr "已到达航点"
+
+msgid "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"
+msgstr "MCS 可访问本机之外的哪些内容：在线、仅镜像或离线，以及各项服务"
+
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "MCS 可访问本机之外的哪些内容：地图瓦片、气象雷达、地形、ArduPilot 的参数文档、模拟器和固件。离线时，地图和地形来自本机已有的数据。"
+
+msgid "What the address may hold"
+msgstr "地址中可包含的内容"
+
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "降至下方设定的水平时；解锁期间每分钟重复"
+
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "当飞控重启或拔掉线缆时，MCS 最多等待一分钟让同一 COM 端口恢复并重新连接。按下“断开”后不会重新连接。网络链路（UDP、TCP）不包括在内。"
+
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "当 … 则 …：HUD 文字、语音、声音、命令"
+
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+msgstr "读取地图瓦片和地形高度的位置，也是“在线”时下载的地图瓦片的保存位置。自定义文件夹的结构必须与 Mission Planner 的相同，即 MPDataFetcher 打包的结构：地图瓦片为 gmapcache\\TileDBv3\\…，地形为 srtm\\*.hgt（MCS 将 AWS Terrain Tiles 保存在旁边的 terrarium\\ 中）。"
+
+msgid "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."
+msgstr "地面高度的来源：用于“地面”读数、任务的地面检查、载具请求的地形以及模拟器的家。"
+
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "在 {chosen} 无数据之处，以下用途改用 {other}："
+
+msgid "Which aircraft"
+msgstr "哪些飞行器"
+
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "它列在哪个地图菜单下（其名称即为来源），或作为叠加层：在地图的叠加层菜单中"
+
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows（设置 > 网络和 Internet > 代理）"
+
+msgid "Within ± of the vehicle"
+msgstr "与载具相差 ± 以内"
+
+msgid "You are responsible for complying with Google's and Microsoft's terms."
+msgstr "你有责任遵守 Google 和 Microsoft 的条款。"
+
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "你自己的按钮和开关：模式、命令、重启…"
+
+msgid "Your themes"
+msgstr "你的主题"
+
+msgid "above sea level"
+msgstr "海平面以上"
+
+msgid "all on this PC"
+msgstr "本机全部"
+
+msgid "already on this PC"
+msgstr "本机已有"
+
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "至"
+
+msgid "and within ±"
+msgstr "且在 ± 以内"
+
+msgid "can't be imported"
+msgstr "无法导入"
+
+msgid "downloaded {date}"
+msgstr "下载于 {date}"
+
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "已编辑"
+
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "日期 {date}；比本机的（{mine}）新"
+
+msgid "from {date}; not on this PC"
+msgstr "日期 {date}；本机没有"
+
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "日期 {date}；本机的同样新（{mine}）"
+
+msgid "horizontally"
+msgstr "水平"
+
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "大型"
+
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "位置"
+
+msgctxt "no releases"
+msgid "none"
+msgstr "无"
+
+msgid "none (direct)"
+msgstr "无（直连）"
+
+msgid "not heard"
+msgstr "未收到"
+
+msgid "not on this PC"
+msgstr "本机没有"
+
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "无"
+
+msgid "of its altitude"
+msgstr "其高度的"
+
+msgid "of the selected vehicle's altitude"
+msgstr "选中载具高度的"
+
+msgid "of the vehicle"
+msgstr "载具的"
+
+msgctxt "no distance limit"
+msgid "off"
+msgstr "关"
+
+msgid "offline"
+msgstr "离线"
+
+msgid "preset \"{name}\""
+msgstr "预设“{name}”"
+
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "HTTPS_PROXY / HTTP_PROXY 变量"
+
+msgid "the lower one is higher: nothing is shown"
+msgstr "下限高于上限：不显示任何内容"
+
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "此 UI 配置文件不含参数字典（导出时未包含）"
+
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "这不是参数字典文件（不是 JSON）"
+
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "这不是参数字典文件或 UI 配置文件"
+
+msgid "this isn't an MCS theme file"
+msgstr "这不是 MCS 主题文件"
+
+msgid "to level {level}"
+msgstr "至 {level} 级"
+
+msgid "your organization's policy"
+msgstr "你的组织策略"
+
+msgid "{mb} MB (default)"
+msgstr "{mb} MB（默认）"
+
+msgid "{n} aircraft heard now, {shownNow} shown with these choices."
+msgid_plural "{n} aircraft heard now, {shownNow} shown with these choices."
+msgstr[0] "当前收到 {n} 架飞行器，按这些选项显示 {shownNow} 架。"
+
+msgctxt "requests to a service"
+msgid "{n} failed"
+msgstr "{n} 次失败"
+
+msgctxt "requests to a service"
+msgid "{n} held back"
+msgstr "{n} 次被拦截"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} 个部分"
+
+msgid "{n} px (default)"
+msgstr "{n} px（默认）"
+
+msgctxt "requests to a service"
+msgid "{n} sent"
+msgstr "已发送 {n} 次"
+
+msgid "{n} thing could not be imported:"
+msgid_plural "{n} things could not be imported:"
+msgstr[0] "{n} 项无法导入："
+
+msgid "{service} is off (above)."
+msgstr "{service} 已关闭（见上方）。"
+
+msgid "{service} is off by your organization's policy."
+msgstr "{service} 已被你的组织策略关闭。"
+
+msgctxt "a firmware's parameter dictionary"
+msgid "{vehicle} latest"
+msgstr "{vehicle} 最新版"
+
+msgid "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "{z}、{x} 和 {y}（或 {quadkey}，或 {bbox}：瓦片在 Web 墨卡托投影下的范围，用于 WMS 类服务器）；{s} 会变为 a、b 或 c。“叠加层（循环）”服务器提供带时间戳的帧：其地址包含 {time}，地图会像雷达一样循环显示其最近的帧（仅保留在内存中，从不缓存）。"

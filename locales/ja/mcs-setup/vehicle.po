@@ -1,0 +1,1985 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "「{name}」は空です: パラメータ一覧でパラメータを右クリックし、「{name}に追加」を選んでください。"
+
+msgid "(edit below)"
+msgstr "(下で編集)"
+
+msgid "+ Another battery monitor…"
+msgstr "+ 別のバッテリーモニター…"
+
+msgid "+ New group"
+msgstr "+ 新規グループ"
+
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "1 … {MAX_STEP}の整数"
+
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "加速度"
+
+msgid "Accel filter"
+msgstr "加速度フィルター"
+
+msgid "Accel max"
+msgstr "最大加速度"
+
+msgid "Acceleration limit"
+msgstr "加速度制限"
+
+msgid "Accelerometer"
+msgstr "加速度センサー"
+
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "実際"
+
+msgid "Acro pitch rate"
+msgstr "Acroピッチレート"
+
+msgid "Acro r/p time const"
+msgstr "Acro R/P時定数"
+
+msgid "Acro roll rate"
+msgstr "Acroロールレート"
+
+msgid "Acro roll/pitch expo"
+msgstr "Acroロール/ピッチExpo"
+
+msgid "Acro roll/pitch rate"
+msgstr "Acroロール/ピッチレート"
+
+msgid "Acro trainer"
+msgstr "Acroトレーナー"
+
+msgid "Acro turn rate"
+msgstr "Acro旋回レート"
+
+msgid "Acro yaw expo"
+msgstr "AcroヨーExpo"
+
+msgid "Acro yaw rate"
+msgstr "Acroヨーレート"
+
+msgid "Acro yaw time const"
+msgstr "Acroヨー時定数"
+
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "動作"
+
+msgid "Action on breach"
+msgstr "逸脱時の動作"
+
+msgid "Add an empty group and name it"
+msgstr "空のグループを追加して名前を付けます"
+
+msgid "Add to favorites"
+msgstr "お気に入りに追加"
+
+msgid "Add to {group}"
+msgstr "{group}に追加"
+
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "作動までの時間"
+
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "飛行後: 充電器がこのバッテリーに充電したmAhと、機体が計測したmAhを比べます"
+
+msgid "Airspeed and throttle"
+msgstr "対気速度とスロットル"
+
+msgid "Airspeed max"
+msgstr "最大対気速度"
+
+msgid "Airspeed min"
+msgstr "最小対気速度"
+
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "PIDの表にD_FF、PDMX、ノッチフィルターのインデックス、ILMIも表示します"
+
+msgid "Amps per volt"
+msgstr "1ボルトあたりの電流(A)"
+
+msgid "Angle P"
+msgstr "角度P"
+
+msgid "Angle boost"
+msgstr "傾斜時推力補正"
+
+msgid "Angle error to rate gain"
+msgstr "角度誤差からレートへのゲイン"
+
+msgid "Angle limit time const"
+msgstr "角度制限の時定数"
+
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "角度からレートへのゲイン、AUTOTUNEが設定する加速度とレートの制限、スティック入力の平滑化(操縦感)。"
+
+msgid "Approach sink max"
+msgstr "進入時の最大沈下率"
+
+msgid "ArduPilot docs ↗"
+msgstr "ArduPilotドキュメント ↗"
+
+msgid "ArduPilot's guide: {doc}"
+msgstr "ArduPilotのガイド: {doc}"
+
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "ArduPilotの公開ファームウェア、または.apj / .px4ファイルを、USB経由でフライトコントローラーに書き込みます"
+
+msgid "Arm only above"
+msgstr "アームに必要な最低電圧"
+
+msgid "Arrow step"
+msgstr "矢印の増減量"
+
+msgid "At most {maxGroups} groups"
+msgstr "グループは最大{maxGroups}個です"
+
+msgid "Attitude and input shaping"
+msgstr "姿勢と入力整形"
+
+msgid "Attitude and limits"
+msgstr "姿勢と制限"
+
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "自動有効化"
+
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "オートチューン"
+
+msgid "Back to 1 / 5 / 10 / 100"
+msgstr "1 / 5 / 10 / 100に戻す"
+
+msgid "Back to the live view"
+msgstr "ライブ表示に戻ります"
+
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "機体の値({vehicleValue})に戻します"
+
+msgid "Balance (pitch)"
+msgstr "バランス(ピッチ)"
+
+msgid "Bank limit"
+msgstr "バンク制限"
+
+msgid "Barometer"
+msgstr "気圧計"
+
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "バッテリー"
+
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "バッテリー"
+
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "バッテリー1にモニターがないため、バッテリーフェイルセーフは機能しません。バッテリーモニターで設定してください。"
+
+msgid "Battery Monitor"
+msgstr "バッテリーモニター"
+
+msgid "Battery Monitor ›"
+msgstr "バッテリーモニター ›"
+
+msgid "Battery monitor"
+msgstr "バッテリーモニター"
+
+msgid "Battery monitor setup"
+msgstr "バッテリーモニターの設定"
+
+msgid "Battery voltage max"
+msgstr "最大バッテリー電圧"
+
+msgid "Battery voltage min"
+msgstr "最小バッテリー電圧"
+
+msgid "Battery {n}"
+msgstr "バッテリー{n}"
+
+msgid "Battery {n} ({prefix}_)"
+msgstr "バッテリー{n}({prefix}_)"
+
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "ブレーキ"
+
+msgid "Brake accel"
+msgstr "ブレーキ加速度"
+
+msgid "Brake delay"
+msgstr "ブレーキ遅延"
+
+msgid "Brake jerk"
+msgstr "ブレーキジャーク"
+
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "バス"
+
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "CANデバイス: ノード一覧、パラメータ、ファームウェア更新、インスペクター"
+
+msgid "Calibrate"
+msgstr "キャリブレーション"
+
+msgid "Calibrate from a measurement"
+msgstr "測定値からキャリブレーション"
+
+msgid "Calibrated"
+msgstr "キャリブレーション済み"
+
+msgid "Calibrates at next start"
+msgstr "次回起動時にキャリブレーションします"
+
+msgid "Calibration left on"
+msgstr "キャリブレーションがオンのままです"
+
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "容量"
+
+msgid "Cell count (for the per-cell voltages)"
+msgstr "セル数(セルあたりの電圧の計算用)"
+
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "セル数"
+
+msgid "Changes are written to the vehicle straight away."
+msgstr "変更はすぐに機体に書き込まれます。"
+
+msgid "Charger put back"
+msgstr "充電器の充電量"
+
+msgid "Chip"
+msgstr "チップ"
+
+msgid "Circle radius"
+msgstr "円の半径"
+
+msgid "Climb max"
+msgstr "最大上昇率"
+
+msgid "Climb speed"
+msgstr "上昇速度"
+
+msgid "Collapse all"
+msgstr "すべて折りたたむ"
+
+msgid "Compare Params"
+msgstr "パラメータを比較"
+
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "コンパスと速度の分散、または位置とそのどちらかの分散が{threshold}以上(オプティカルフローがない場合は速度単独で{velocityAlone}以上)"
+
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "コンパス{compass}、速度{velocity}、位置{position}"
+
+msgid "Compasses off"
+msgstr "コンパスオフ"
+
+msgid "Configure"
+msgstr "構成"
+
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "機体を接続してパラメータを読み込むか、「ファイルから読み込み」でオフライン表示します。"
+
+msgid "Connect a vehicle to see its {what}."
+msgstr "機体を接続すると、{what}が表示されます。"
+
+msgid "Copy name"
+msgstr "名前をコピー"
+
+msgid "Copy table"
+msgstr "表をコピー"
+
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "フォーラムへの投稿や表計算ソフト用に、表をタブ区切りテキストとしてコピーします"
+
+msgid "Corner accel"
+msgstr "コーナー加速度"
+
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "クラッシュ検出と振動チェック、フェイルセーフのオプション、(Subのみ)浸水、圧力、温度。"
+
+msgid "Crash check"
+msgstr "クラッシュ検出"
+
+msgctxt "battery failsafe level"
+msgid "Critical"
+msgstr "重大"
+
+msgid "Critical action"
+msgstr "危険時の動作"
+
+msgid "Critical remaining"
+msgstr "危険判定の残量"
+
+msgid "Critical voltage"
+msgstr "危険判定の電圧"
+
+msgid "Crosstrack integrator"
+msgstr "クロストラック積分器"
+
+msgid "Cruise airspeed"
+msgstr "巡航対気速度"
+
+msgid "Cruise speed"
+msgstr "巡航速度"
+
+msgid "Cruise throttle"
+msgstr "巡航スロットル"
+
+msgid "Current offset"
+msgstr "電流オフセット"
+
+msgid "Current pin"
+msgstr "電流ピン"
+
+msgid "D-term filter (Hz)"
+msgstr "D項フィルター(Hz)"
+
+msgid "Dead reckon for"
+msgstr "推測航法の継続時間"
+
+msgid "Dead reckoning action"
+msgstr "推測航法時の動作"
+
+msgid "Decel max"
+msgstr "最大減速度"
+
+msgid "Default: {defaultValue}"
+msgstr "デフォルト: {defaultValue}"
+
+msgid "Delete \"{name}\"?"
+msgstr "「{name}」を削除しますか?"
+
+msgid "Delete group"
+msgstr "グループを削除"
+
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "グループ「{name}」を削除します(含まれるパラメータとその値は変わりません)"
+
+msgid "Derate factor"
+msgstr "ゲイン低減係数"
+
+msgid "Derate speed"
+msgstr "ゲイン低減速度"
+
+msgid "Derivative feed-forward gain"
+msgstr "微分フィードフォワードゲイン"
+
+msgid "Derivative gain"
+msgstr "微分ゲイン"
+
+msgid "Descent speed"
+msgstr "降下速度"
+
+msgid "Description"
+msgstr "説明"
+
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "目標"
+
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "目標値と実際値の単位は{unit}です。P、I、D、FFは機体が送信した値です(PID_TUNING)。"
+
+msgid "Detected and reported only: no failsafe action."
+msgstr "検出と報告のみ: フェイルセーフ動作はありません。"
+
+msgid "Device ID"
+msgstr "デバイスID"
+
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "先にディスアームしてください: オートパイロットはディスアーム中のみキャリブレーションを行います"
+
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "先にディスアームしてください: アーム中はオートパイロットが再起動を拒否します"
+
+msgid "Discard group changes"
+msgstr "グループの変更を破棄"
+
+msgid "Double-click to rename"
+msgstr "ダブルクリックで名前を変更"
+
+msgid "Drag to resize · double-click to fit the names"
+msgstr "ドラッグでサイズ変更 · ダブルクリックで名前の幅に合わせる"
+
+msgid "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"
+msgstr "ドラッグしてトリムを設定します(800 … 2200 µs、位置バーと同じ目盛り)。離すと書き込みます"
+
+msgid "Drag trim"
+msgstr "ドラッグでトリムを設定"
+
+msgid "EKF (position estimate)"
+msgstr "EKF(位置推定)"
+
+msgid "EKF bad"
+msgstr "EKF異常"
+
+msgid "ESC Calibration"
+msgstr "ESCキャリブレーション"
+
+msgid "Each cell (the monitor measures them)"
+msgstr "各セル(モニターが測定)"
+
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "各モニターの低下レベルと危険レベル、およびそれぞれでの機体の動作(バッテリーモニターと同じ設定です)。"
+
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "各出力の機能、反転、最小 / トリム / 最大、現在の位置"
+
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "▲ ▼のクリック、ホイールの1目盛り、上 / 下キーのたびに、値が{m} µsずつ変わります"
+
+msgid "Edit the four amounts"
+msgstr "4つの増減量を編集します"
+
+msgid "Enabled, but no fence type is ticked."
+msgstr "有効ですが、フェンスの種類が1つもチェックされていません。"
+
+msgid "Equidistant"
+msgstr "等距離"
+
+msgid "Error filter (Hz)"
+msgstr "誤差フィルター(Hz)"
+
+msgid "Error notch filter index"
+msgstr "誤差ノッチフィルターのインデックス"
+
+msgid "Every parameter, grouped by prefix"
+msgstr "すべてのパラメータ、接頭辞ごとのグループ"
+
+msgid "Expand all"
+msgstr "すべて展開"
+
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "フェイルセーフ"
+
+msgid "Failsafe flow"
+msgstr "フェイルセーフの流れ"
+
+msgid "Failsafe setup"
+msgstr "フェイルセーフの設定"
+
+msgid "Failsafes"
+msgstr "フェイルセーフ"
+
+msgid "Favorites"
+msgstr "お気に入り"
+
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "制御の大部分はフィードフォワードが担います: FFを設定し、IをFFと同じ値にし、オーバーシュートするまでPを上げて少し戻し、その後Dを小刻みに上げます。AUTOTUNEの使用を推奨します。チューニング後にSCALING_SPEEDを変更した場合は、チューニングをやり直す必要があります。"
+
+msgid "Feed-forward gain"
+msgstr "フィードフォワードゲイン"
+
+msgid "Feed-forward speed"
+msgstr "フィードフォワード速度"
+
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "フェンス"
+
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "フェンスの種類"
+
+msgctxt "value in the file"
+msgid "File"
+msgstr "ファイル"
+
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "機体上のファイル: ログ、スクリプト、システムレポート"
+
+msgid "Filter (Hz)"
+msgstr "フィルター(Hz)"
+
+msgid "Flare height"
+msgstr "フレア高さ"
+
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "すべての区画を見出しだけに折りたたみます: チューニングする区画だけを開いてください"
+
+msgid "Fold this section to its title"
+msgstr "この区画を見出しだけに折りたたみます"
+
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "このグループのパラメータの、まだ書き込んでいない変更を破棄します"
+
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "オートパイロットのデバイスIDパラメータの値です(読み取り専用)。アドレスはI2Cアドレス、DroneCANではノードIDです。"
+
+msgid "Full Parameter Tree"
+msgstr "全パラメータツリー"
+
+msgid "GCS failsafe"
+msgstr "GCSフェイルセーフ"
+
+msgid "GCS lost"
+msgstr "GCS喪失"
+
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK: 機体がPID_TUNINGを送信するループ"
+
+msgid "Gain scaling speed"
+msgstr "ゲインスケーリング速度"
+
+msgid "Geofence"
+msgstr "ジオフェンス"
+
+msgid "Go to its settings"
+msgstr "設定に移動"
+
+msgid "Ground station (GCS)"
+msgstr "地上局(GCS)"
+
+msgid "Ground steering"
+msgstr "地上ステアリング"
+
+msgid "Guessed from the voltage: type the real count"
+msgstr "電圧からの推定です。実際のセル数を入力してください"
+
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "ジャイロと加速度センサーのローパスフィルター: プロペラが小さいほど、ジャイロフィルターを高くできます。レートフィルター(FLTT、FLTD)は、ジャイロフィルターの半分から始めます。"
+
+msgid "Gyro filter"
+msgstr "ジャイロフィルター"
+
+msgid "Hardware & files"
+msgstr "ハードウェアとファイル"
+
+msgid "Hardware ID"
+msgstr "ハードウェアID"
+
+msgid "Hardware ids copied (tab-separated)"
+msgstr "ハードウェアIDをコピーしました(タブ区切り)"
+
+msgid "Height demand filter"
+msgstr "高さ要求フィルター"
+
+msgid "Height filter"
+msgstr "高さフィルター"
+
+msgid "Hide the live graph"
+msgstr "ライブグラフを隠す"
+
+msgid "Highest PWM the output sends (µs)"
+msgstr "出力が送る最大PWM(µs)"
+
+msgid "Horizontal accel"
+msgstr "水平加速度"
+
+msgid "Horizontal jerk"
+msgstr "水平ジャーク"
+
+msgid "Horizontal position"
+msgstr "水平位置"
+
+msgid "Horizontal speed"
+msgstr "水平速度"
+
+msgid "Hover roll trim"
+msgstr "ホバー時のロールトリム"
+
+msgid "Hover thrust"
+msgstr "ホバー推力"
+
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "Loiterでのスティックへの応答: 速度、加速度、傾き、ブレーキ。"
+
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "指示されたバンクとピッチに達する速さ、そのレート制限、およびナビゲーションとTECSが守るバンクとピッチの制限。"
+
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "安定化モードとAcroで、スティックがレートと上昇率にどう対応するか(入力整形)。"
+
+msgid "I-term leak minimum"
+msgstr "I項リークの最小値"
+
+msgid "In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "VTOLモードではクアッドプレーンのレートPID(Q_A_RAT_*)になり、送信された値のまま表示します。"
+
+msgid "Increment: {increment}"
+msgstr "増分: {increment}"
+
+msgid "Input time constant"
+msgstr "入力時定数"
+
+msgid "Inside the fence"
+msgstr "フェンスの内側"
+
+msgid "Install Firmware"
+msgstr "ファームウェアのインストール"
+
+msgid "Integral gain"
+msgstr "積分ゲイン"
+
+msgid "Integrator gain"
+msgstr "積分器ゲイン"
+
+msgid "Integrator limit"
+msgstr "積分器の制限"
+
+msgid "Internal pressure"
+msgstr "内部圧力"
+
+msgid "Internal temperature"
+msgstr "内部温度"
+
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "このコントローラーは自律モード(Auto、Guided、RTL、SmartRTL)で動作します。"
+
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "ジャーク"
+
+msgid "Keep the amounts as they were (Esc)"
+msgstr "増減量を元のままにします(Esc)"
+
+msgid "L1 damping"
+msgstr "L1ダンピング"
+
+msgid "L1 period"
+msgstr "L1周期"
+
+msgid "Landed pitch gain ×"
+msgstr "接地時ピッチゲイン ×"
+
+msgid "Landed roll gain ×"
+msgstr "接地時ロールゲイン ×"
+
+msgid "Landed yaw gain ×"
+msgstr "接地時ヨーゲイン ×"
+
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "着陸"
+
+msgid "Large offsets"
+msgstr "オフセットが大きい"
+
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "浸水"
+
+msgid "Lean angle max"
+msgstr "最大傾斜角"
+
+msgid "Learn hover thrust"
+msgstr "ホバー推力の学習"
+
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "先に巡航速度を学習させます。速度: P(最も重要)、次にI(Pより小さく)。Dは0のままでよく、FFは0のままにします。ステアリングレート: 先にFF(最も重要)、次にPをFFの約20 %、IをPと同程度にし、どちらもFFより小さくします。Dは通常0です。"
+
+msgid "Left wheel rate"
+msgstr "左車輪の回転レート"
+
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "ライブ"
+
+msgid "Live response"
+msgstr "ライブ応答"
+
+msgid "Live response: {loop_name}"
+msgstr "ライブ応答: {loop_name}"
+
+msgid "Load a .param file (its values become changes to write)"
+msgstr ".paramファイルを読み込みます(値は書き込む変更になります)"
+
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "Loiter"
+
+msgid "Loiter bank limit"
+msgstr "旋回時バンク制限"
+
+msgid "Loiter speed gain"
+msgstr "Loiter速度ゲイン"
+
+msgid "Loiter type"
+msgstr "Loiterの種類"
+
+msgid "Long action"
+msgstr "ロング動作"
+
+msgid "Long after"
+msgstr "ロングまでの時間"
+
+msgctxt "battery failsafe level"
+msgid "Low"
+msgstr "低下"
+
+msgid "Low action"
+msgstr "低下時の動作"
+
+msgid "Low remaining"
+msgstr "低下判定の残量"
+
+msgid "Low voltage"
+msgstr "低下判定の電圧"
+
+msgid "Lowest PWM the output sends (µs)"
+msgstr "出力が送る最小PWM(µs)"
+
+msgid "MAVLink options"
+msgstr "MAVLinkオプション"
+
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCSは{seconds}秒前に機体から受信しました"
+
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "マージン"
+
+msgid "Max accel"
+msgstr "最大加速度"
+
+msgid "Max altitude"
+msgstr "最高高度"
+
+msgid "Max rate"
+msgstr "最大レート"
+
+msgid "Measured current"
+msgstr "測定した電流"
+
+msgid "Measured voltage"
+msgstr "測定した電圧"
+
+msgid "Messages from the vehicle"
+msgstr "機体からのメッセージ"
+
+msgid "Min altitude"
+msgstr "最低高度"
+
+msgid "Min must be below Max"
+msgstr "最小は最大より小さくしてください"
+
+msgid "Min speed"
+msgstr "最小速度"
+
+msgid "Min wheel angle"
+msgstr "最小車輪角度"
+
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "モニター"
+
+msgid "Monitor off"
+msgstr "モニターオフ"
+
+msgid "Monitor on"
+msgstr "モニターオン"
+
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "モニターの種類、センサーのスケールとキャリブレーション"
+
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "モニターの種類、センサーのスケーリングとキャリブレーション、フェイルセーフ"
+
+msgid "Monitors that are off: pick one to set it up"
+msgstr "オフのモニターです。選ぶと設定できます"
+
+msgid "More PID terms"
+msgstr "その他のPID項"
+
+msgid "Motor Test"
+msgstr "モーターテスト"
+
+msgid "Motors and thrust"
+msgstr "モーターと推力"
+
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "ナビゲーション"
+
+msgid "Navigation (L1)"
+msgstr "ナビゲーション(L1)"
+
+msgid "Needs a live reading."
+msgstr "現在の測定値が必要です。"
+
+msgid "No EKF status reported"
+msgstr "EKFステータスの報告なし"
+
+msgid "No GCS for"
+msgstr "GCS途絶時間"
+
+msgid "No GCS heartbeat"
+msgstr "GCSのハートビートなし"
+
+msgid "No RC"
+msgstr "RCなし"
+
+msgid "No RC channels reported"
+msgstr "RCチャンネルの報告なし"
+
+msgid "No RC for"
+msgstr "RC途絶時間"
+
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "RCなし、またはスロットルが{value} µs超(反転)"
+
+msgid "No RC, or throttle below {value} µs"
+msgstr "RCなし、またはスロットルが{value} µs未満"
+
+msgid "No battery data received from the vehicle yet."
+msgstr "機体からバッテリーデータをまだ受信していません。"
+
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "バッテリーモニターのパラメータ(BATT_MONITOR)がありません。"
+
+msgid "No description available."
+msgstr "説明はありません。"
+
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "この機体の一覧にフェイルセーフのパラメータはありません。"
+
+msgid "No fence status reported"
+msgstr "フェンスステータスの報告なし"
+
+msgid "No groups (Param Groups → + New group)"
+msgstr "グループがありません(パラメータグループ → + 新規グループ)"
+
+msgid "No groups: press + New group."
+msgstr "グループがありません: 「+ 新規グループ」を押してください。"
+
+msgid "No joystick input from the GCS"
+msgstr "GCSからのジョイスティック入力なし"
+
+msgid "No output reported"
+msgstr "出力の報告なし"
+
+msgid "No parameters match."
+msgstr "一致するパラメータがありません。"
+
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "パラメータはまだ読み込まれていません(「機体 > 全パラメータツリー」で「パラメータ再読み込み」を押すか、機体を接続してください)。"
+
+msgid "No parameters read yet: Refresh Params."
+msgstr "パラメータはまだ読み込まれていません: 「パラメータ再読み込み」を押してください。"
+
+msgid "No radio or GCS failsafe is on"
+msgstr "RCとGCSのフェイルセーフはどちらもオンになっていません"
+
+msgid "No reading"
+msgstr "測定値なし"
+
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "このモニターの測定値がありません(接続されていますか? 設定後に再起動しましたか?)。"
+
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "パラメータにセンサーIDがありません(COMPASS_DEV_ID、INS_ACC_ID、BARO1_DEVID…)。"
+
+msgid "No tuning parameters in this vehicle's list."
+msgstr "この機体の一覧にチューニングのパラメータはありません。"
+
+msgid "No tuning sections"
+msgstr "チューニングの区画がありません"
+
+msgid "None of this group's parameters are on this vehicle."
+msgstr "このグループのパラメータは、この機体に1つもありません。"
+
+msgid "None yet."
+msgstr "まだありません。"
+
+msgid "Not calibrated (defaults)"
+msgstr "未キャリブレーション(デフォルト)"
+
+msgid "Not calibrated: IMU {list}"
+msgstr "未キャリブレーション: IMU {list}"
+
+msgid "Not in the {dictionary} dictionary"
+msgstr "{dictionary}の辞書にありません"
+
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "{docs}のパラメータ辞書にありません: より新しいまたは古いファームウェア、ボード固有のドライバー、Luaスクリプトのパラメータの可能性があります。"
+
+msgid "Not on this vehicle: {missingList}"
+msgstr "この機体にないもの: {missingList}"
+
+msgid "Not this vehicle's parameters"
+msgstr "この機体のパラメータではありません"
+
+msgid "Nothing happens"
+msgstr "何も起きません"
+
+msgid "Nothing received yet for {name}. {when}"
+msgstr "{name}はまだ何も受信していません。{when}"
+
+msgid "Nothing to check in these parameters."
+msgstr "これらのパラメータに点検する項目はありません。"
+
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "オフです。設定するにはモニターの種類を選んでください。再起動して「パラメータ再読み込み」を行うと、設定が表示されます。"
+
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "オフ: トリムスライダーはトリムだけを動かします。オンにすると、最小と最大がトリムの両側で等距離に保たれます"
+
+msgid "Off: {list}"
+msgstr "オフ: {list}"
+
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "対称なマルチローターでは、ロールゲインを書き込むと同じ値がピッチゲインにも書き込まれます(逆も同様)。ArduPilotがロールとピッチをまとめてチューニングするのは、フレームが対称な場合だけです。"
+
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "FPV映像に重ねる表示: 各画面に何をどこに表示するか"
+
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "オン: トリムスライダーをドラッグすると、最小と最大もトリムの両側に等距離で設定されます(現在の最小 … 最大の幅の半分)"
+
+msgid "Only favorites (★)"
+msgstr "お気に入り(★)のみ"
+
+msgid "Only parameters that differ from the firmware default"
+msgstr "ファームウェアのデフォルトと異なるパラメータのみ"
+
+msgid "Only this GCS"
+msgstr "このGCSのみ"
+
+msgid "Open every section"
+msgstr "すべての区画を開きます"
+
+msgid "Open this section"
+msgstr "この区画を開きます"
+
+msgid "Open {label}"
+msgstr "{label}を開く"
+
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "開く ›"
+
+msgid "Options"
+msgstr "オプション"
+
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "オプション"
+
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "オプション"
+
+msgid "Other failsafes"
+msgstr "その他のフェイルセーフ"
+
+msgid "Outside the fence"
+msgstr "フェンスの外側"
+
+msgid "Outside {min} … {max}"
+msgstr "範囲外({min} … {max})"
+
+msgid "Overshoot"
+msgstr "オーバーシュート"
+
+msgid "PD sum maximum"
+msgstr "PD合計の最大値"
+
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "PIDループ、姿勢、ナビゲーション(L1)、速度と高さ(TECS)、位置制御、操縦感"
+
+msgid "PWM at the center / neutral position (µs)"
+msgstr "中央 / ニュートラル位置のPWM(µs)"
+
+msgid "Pack voltage or capacity runs low"
+msgstr "バッテリーの電圧または残容量が低下したとき"
+
+msgid "Parameter"
+msgstr "パラメータ"
+
+msgid "Parameter dictionary: {error}"
+msgstr "パラメータ辞書: {error}"
+
+msgid "Pilot feel"
+msgstr "操縦感"
+
+msgid "Pilot input lost"
+msgstr "操縦入力の喪失"
+
+msgid "Pilot steering"
+msgstr "操縦ステアリング"
+
+msgid "Piro compensation"
+msgstr "ピルエット補償"
+
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "ピッチ"
+
+msgid "Pitch (balance bot)"
+msgstr "ピッチ(バランスボット)"
+
+msgid "Pitch damping"
+msgstr "ピッチダンピング"
+
+msgid "Pitch feed-forward"
+msgstr "ピッチフィードフォワード"
+
+msgid "Pitch limit down"
+msgstr "ピッチ下限"
+
+msgid "Pitch limit up"
+msgstr "ピッチ上限"
+
+msgid "Pitch max"
+msgstr "最大ピッチ"
+
+msgid "Pitch min"
+msgstr "最小ピッチ"
+
+msgid "Pitch rate"
+msgstr "ピッチレート"
+
+msgid "Pitch rate max down"
+msgstr "最大ピッチレート(下)"
+
+msgid "Pitch rate max up"
+msgstr "最大ピッチレート(上)"
+
+msgid "Pitch time constant"
+msgstr "ピッチ時定数"
+
+msgid "Pitch trim"
+msgstr "ピッチトリム"
+
+msgid "Pivot angle"
+msgstr "ピボット角度"
+
+msgid "Pivot delay"
+msgstr "ピボット遅延"
+
+msgid "Pivot rate"
+msgstr "ピボットレート"
+
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane: ショート、次にロング(GCSフェイルセーフはロング段階のみ使用)。"
+
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane: ロング段階のみ({action})。"
+
+msgid "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "リンク喪失を4倍速で再生します: RCとGCSのフェイルセーフがどの動作をいつ行うかを確認できます"
+
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "位置"
+
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "位置"
+
+msgid "Position controller"
+msgstr "位置制御"
+
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "位置誤差から速度、速度から加速度、(垂直方向は)加速度からスロットルを求めます。ロールとピッチのチューニングが済んでいれば、通常はほとんど調整不要です。垂直加速度のP : Iは1 : 2に保ってください。"
+
+msgid "Pre-arm checks not run"
+msgstr "アーム前チェックは未実行です"
+
+msgid "Pre-arm checks pass"
+msgstr "アーム前チェックに合格しています"
+
+msgid "Preflight"
+msgstr "飛行前"
+
+msgid "Preflight check"
+msgstr "飛行前点検"
+
+msgid "Pressure above"
+msgstr "圧力しきい値(超過)"
+
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "優先順位、向き、オンボードおよび大型機のキャリブレーション"
+
+msgid "Priority {priority}"
+msgstr "優先順位{priority}"
+
+msgid "Priority {priority}: not found at the last boot"
+msgstr "優先順位{priority}: 前回の起動時に検出されませんでした"
+
+msgid "Proportional gain"
+msgstr "比例ゲイン"
+
+msgid "Protocol"
+msgstr "プロトコル"
+
+msgid "Put {param} back to {value}, the value it had before you changed it here"
+msgstr "{param}を、ここで変更する前の値{value}に戻します"
+
+msgid "RTL speed"
+msgstr "RTL速度"
+
+msgid "Radio (RC)"
+msgstr "RC送信機"
+
+msgid "Radio Calibration"
+msgstr "ラジオキャリブレーション"
+
+msgid "Radio lost"
+msgstr "RC喪失"
+
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "RC送信機、GCS、EKF、バッテリー、ジオフェンス: それぞれの作動条件と動作"
+
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "尾部が振れ始めるまでダンパーを0.05刻みで上げ、その値を半分にします。横滑り積分は、必ずダンパーの後にチューニングしてください。"
+
+msgid "Range: {min} … {max}"
+msgstr "範囲: {min} … {max}"
+
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "レート制御(ロール、ピッチ、ヨー)"
+
+msgid "Rate feed-forward"
+msgstr "レートフィードフォワード"
+
+msgid "Rate limit"
+msgstr "レート制限"
+
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "オートパイロットに配線されたテレメトリ無線機やGPSに、このPCのプログラムからアクセスします"
+
+msgid "Read all parameters from the vehicle"
+msgstr "機体からすべてのパラメータを読み込みます"
+
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "{pickedName}(右上の機体一覧で選択中)からすべてのパラメータを読み込みます"
+
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "パラメータを読み込むと(機体 > チューニング)、PIDループをグラフ表示できます。"
+
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "パラメータを読み込むと(機体 > チューニング)、チューニングが表示されます。"
+
+msgid "Read the parameters to check the setup."
+msgstr "パラメータを読み込むと、設定を点検できます。"
+
+msgid "Read the parameters to see the battery monitors."
+msgstr "バッテリーモニターを表示するには、パラメータを読み込んでください。"
+
+msgid "Read the parameters to see the failsafes."
+msgstr "パラメータを読み込むと、フェイルセーフが表示されます。"
+
+msgid "Read the parameters to see the sensors."
+msgstr "パラメータを読み込むと、センサーが表示されます。"
+
+msgid "Read the parameters to see the tuning."
+msgstr "パラメータを読み込むと、チューニングが表示されます。"
+
+msgid "Read-only"
+msgstr "読み取り専用"
+
+msgid "Read-only, from the parameters ({source})."
+msgstr "読み取り専用、パラメータの値です({source})。"
+
+msgid "Reading parameters…"
+msgstr "パラメータを読み込み中…"
+
+msgid "Reading parameters… {loadPercent}%"
+msgstr "パラメータを読み込み中… {loadPercent}%"
+
+msgid "Reading parameters… {progress}"
+msgstr "パラメータを読み込み中… {progress}"
+
+msgid "Ready to arm"
+msgstr "アーム可能"
+
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "再起動"
+
+msgid "Reboot needed:"
+msgstr "再起動が必要:"
+
+msgid "Reboot needed: {names} (VEHICLE > Tuning)."
+msgstr "再起動が必要: {names}(機体 > チューニング)。"
+
+msgid "Reboot required"
+msgstr "再起動が必要"
+
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "リハーサル: T+0でRCとGCSのリンクを喪失しました。点灯: 機体がいま行っているはずの動作(アーム中で飛行中の場合)。"
+
+msgid "Remove from favorites"
+msgstr "お気に入りから削除"
+
+msgid "Rename \"{name}\""
+msgstr "「{name}」の名前を変更"
+
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "オートパイロットを再起動します(リンクが数秒切れます)"
+
+msgid "Restore ({old})"
+msgstr "元に戻す({old})"
+
+msgid "Return altitude"
+msgstr "帰還高度"
+
+msgid "Return to"
+msgstr "帰還先"
+
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "反転"
+
+msgid "Right wheel rate"
+msgstr "右車輪の回転レート"
+
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "ロール"
+
+msgid "Roll and pitch together"
+msgstr "ロールとピッチをまとめて"
+
+msgid "Roll compensation"
+msgstr "ロール補償"
+
+msgid "Roll rate"
+msgstr "ロールレート"
+
+msgid "Roll rate max"
+msgstr "最大ロールレート"
+
+msgid "Roll time constant"
+msgstr "ロール時定数"
+
+msgid "Roll, pitch and yaw rate"
+msgstr "ロール、ピッチ、ヨーのレート"
+
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Rudder mix"
+msgstr "ラダーミックス"
+
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "セール"
+
+msgid "Sail angles, heel and tacking."
+msgstr "セールの角度、ヒール、タッキング。"
+
+msgid "Sail heel"
+msgstr "セールのヒール"
+
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "帆船"
+
+msgid "Save the shown values to a .param file"
+msgstr "表示中の値を.paramファイルに保存します"
+
+msgid "Save these amounts (Enter)"
+msgstr "増減量を保存します(Enter)"
+
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "オートパイロットの永続ストレージに保存します(ArduPilotでは書き込みのたびに自動で保存されます)"
+
+msgid "Search name or description…"
+msgstr "名前または説明を検索…"
+
+msgid "Seconds since the link was lost"
+msgstr "リンク喪失からの秒数"
+
+msgid "Select a parameter to see its description and options."
+msgstr "パラメータを選ぶと、説明とオプションが表示されます。"
+
+msgid "Sensor"
+msgstr "センサー"
+
+msgid "Sensor filters"
+msgstr "センサーフィルター"
+
+msgid "Sensors found at the last boot"
+msgstr "前回の起動時に検出されたセンサー"
+
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "検出されたセンサー: チップ、プロトコル、バス、アドレス、デバイスID"
+
+msgid "Sent in every mode but MANUAL."
+msgstr "MANUAL以外のすべてのモードで送信されます。"
+
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "自動着陸の着陸段階でのみ送信されます。"
+
+msgid "Sent only in VTOL modes."
+msgstr "VTOLモードでのみ送信されます。"
+
+msgid "Servo Output"
+msgstr "サーボ出力"
+
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "サーボ出力はArduPilotの機体用です。PX4は独自のアクチュエーターパラメータ(PWM_MAIN_…、PWM_AUX_…)で出力を割り当てます: 「機体 › 全パラメータツリー」を参照してください。"
+
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "ACRO_TURN_RATEを機体の最大旋回レート程度に設定し、ATC_STR_RAT_MAXも同じ値にします。加速度制限は機体の能力に合わせてください。"
+
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "最初のチューニング飛行の前に設定してください: 推力カーブが線形化されていないと、うまくチューニングできません。推力試験台のデータがない場合、Expoを0.75より大きくしないでください。"
+
+msgid "Set {param} = {value}"
+msgstr "{param} = {value}に設定"
+
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "セットアップ"
+
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "設定は点検していません: このパラメータの元の機体を接続してください。"
+
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "設定は点検していません: これらは接続中の機体から読み込んだパラメータではありません。「パラメータ再読み込み」で読み込みます。"
+
+msgid "Short action"
+msgstr "ショート動作"
+
+msgid "Short after"
+msgstr "ショートまでの時間"
+
+msgid "Show the live graph"
+msgstr "ライブグラフを表示"
+
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "表示のみ: これらは接続中の機体から読み込んだパラメータではありません"
+
+msgid "Sideslip gain"
+msgstr "横滑りゲイン"
+
+msgid "Sideslip integrator"
+msgstr "横滑り積分器"
+
+msgid "Sink max"
+msgstr "最大沈下率"
+
+msgid "Sink min"
+msgstr "最小沈下率"
+
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "6姿勢キャリブレーション、水平、ジャイロ、気圧計"
+
+msgid "Slew rate limit"
+msgstr "スルーレート制限"
+
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "速度"
+
+msgid "Speed (throttle)"
+msgstr "速度(スロットル)"
+
+msgid "Speed and height (TECS)"
+msgstr "速度と高さ(TECS)"
+
+msgid "Speed and steering rate"
+msgstr "速度とステアリングレート"
+
+msgid "Speed filter"
+msgstr "速度フィルター"
+
+msgid "Speed weight"
+msgstr "速度の重み"
+
+msgid "Speed, turn rate and acceleration"
+msgstr "速度、旋回レート、加速度"
+
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "Auto、Guided、RTLでの速度、加速度、コーナー。"
+
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "各モーターを回します: 順序と方向を、フレームの図とともに確認"
+
+msgid "Spin max"
+msgstr "最大回転"
+
+msgid "Spin min"
+msgstr "最小回転"
+
+msgid "Stall airspeed"
+msgstr "失速対気速度"
+
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "ステアリング"
+
+msgid "Steering angle P"
+msgstr "ステアリング角度P"
+
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "地上ステアリングを設定した場合の、地上での操舵(離着陸の滑走、タキシング)。"
+
+msgid "Steering rate"
+msgstr "ステアリングレート"
+
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "スティックとスイッチの範囲、反転、モードスイッチ、チャンネルオプション"
+
+msgid "Sticks come from the GCS's joystick"
+msgstr "スティック入力はGCSのジョイスティックから"
+
+msgid "Stop reading; the parameters shown stay as they are"
+msgstr "読み込みを停止します。表示中のパラメータはそのままです"
+
+msgid "Stop speed"
+msgstr "停止速度"
+
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "ストリーム"
+
+msgid "Synthetic airspeed"
+msgstr "合成対気速度"
+
+msgid "TECS landing"
+msgstr "TECS着陸"
+
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "自動着陸の進入とフレアでのTECS。"
+
+msgid "Take {param} out of {group}"
+msgstr "{param}を{group}から外します"
+
+msgid "Takeoff integrator"
+msgstr "離陸時の積分器"
+
+msgid "Target filter (Hz)"
+msgstr "目標フィルター(Hz)"
+
+msgid "Target notch filter index"
+msgstr "目標ノッチフィルターのインデックス"
+
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "PWM ESCにスロットル範囲を学習させます: Copter、QuadPlane、飛行機のモーター"
+
+msgid "Temperature above"
+msgstr "温度しきい値(超過)"
+
+msgid "Terrain data lost"
+msgstr "地形データの喪失"
+
+msgid "Terrain margin"
+msgstr "地形マージン"
+
+msgid "The PID graph is for ArduPilot vehicles."
+msgstr "PIDグラフはArduPilotの機体用です。"
+
+msgid "The PID loop graphed"
+msgstr "グラフ表示中のPIDループ"
+
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "オートパイロットが地上局のハートビートを受信できなくなったとき(一度受信した後のみ)。"
+
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "内側のループです。ArduPilotの手順: モーターとフィルターを設定し、安定したホバリングを確認し、ノッチフィルターを設定し、ロールとピッチを手動でチューニングします(振動するまでDを上げて少し戻し、次にP、IはPと同じ値)。その後AUTOTUNE、最後に入力整形を行います。値の変更は地上で行ってください。"
+
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "TECSが動作する範囲の制限です: TECSをチューニングする前に設定してください。AIRSPEED_MAXはAIRSPEED_MINより50 %以上高くします。AIRSPEED_MINは、バンク制限で旋回しても失速しない値にします。"
+
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "その飛行で機体が計測したmAh(現在の表示値から、またはログ / OSDの値を入力)"
+
+msgid "The parameter list changed: compare the file again."
+msgstr "パラメータ一覧が変わりました: もう一度ファイルと比較してください。"
+
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "位置推定が信頼できなくなったとき: 分散がしきい値を超えた状態が続きます。"
+
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "受信機が送信機の信号を失ったとき、またはスロットルチャンネルが、受信機がフェイルセーフ時に送る設定の値を下回ったとき。"
+
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "機体がフェンスを越えたとき: 高度、ホームを中心とする円、または「ミッション › フェンス」で書き込んだポリゴン。"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "機体はGCS {id}のハートビートだけを数えます({name})。MCSは{ours}として送信しています"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "機体はGCS {id}のハートビートだけを数えます({name})。MCSは{ours}として送信しています。機体はGCSフェイルセーフの作動を報告しています"
+
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "機体がGCSフェイルセーフの作動を報告しています: 「{message}」"
+
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "ヨーレートコントローラーは、YAW_RATE_ENABLEがオンのとき、ACROでのみ動作します。"
+
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "これらは接続中の機体のパラメータではないため、ライブのチェックは行いません。"
+
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "これらのパラメータは、この接続で接続中の機体から読み込んだものではありません({source}): 表示のみで、書き込みません。「パラメータ再読み込み」で読み込みます。"
+
+msgid "This GCS ID"
+msgstr "このGCSのID"
+
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "このモニターの設定はまだパラメータ一覧にありません。オートパイロットを再起動してから「パラメータ再読み込み」を行ってください。"
+
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "このパラメータ一覧にサーボ出力はありません(SERVO1_FUNCTION …)。"
+
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "この機体の一覧に、ストリームできるPIDループはありません(GCS_PID_MASK)。"
+
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "スロットル(ch {ch}) {pwm} µs"
+
+msgid "Throttle (speed)"
+msgstr "スロットル(速度)"
+
+msgid "Throttle below"
+msgstr "スロットルしきい値(未満)"
+
+msgid "Throttle damping"
+msgstr "スロットルダンピング"
+
+msgid "Throttle failsafe"
+msgstr "スロットルフェイルセーフ"
+
+msgid "Throttle filter"
+msgstr "スロットルフィルター"
+
+msgid "Throttle gain boost"
+msgstr "スロットルゲインブースト"
+
+msgid "Throttle in turns"
+msgstr "旋回時のスロットル"
+
+msgid "Throttle limit slew"
+msgstr "スロットル制限スルー"
+
+msgid "Throttle max"
+msgstr "最大スロットル"
+
+msgid "Throttle min"
+msgstr "最小スロットル"
+
+msgid "Throttle mix manual"
+msgstr "スロットルミックス手動"
+
+msgid "Throttle mix max"
+msgstr "スロットルミックス最大"
+
+msgid "Throttle mix min"
+msgstr "スロットルミックス最小"
+
+msgid "Throttle slew rate"
+msgstr "スロットルスルーレート"
+
+msgid "Throttle to pitch"
+msgstr "スロットルからピッチ"
+
+msgid "Thrust expo"
+msgstr "推力Expo"
+
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "機体から送信させるには、「ストリーム」で{name}にチェックを入れてください。"
+
+msgid "Time constant"
+msgstr "時定数"
+
+msgid "Trim must be between Min and Max"
+msgstr "トリムは最小と最大の間にしてください"
+
+msgid "Tune"
+msgstr "調整"
+
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "先にロールとピッチをチューニングしてください。NAVL1_PERIODを小さくすると旋回が急になります。旋回後に機体が蛇行する場合は、1か2上げてください。NAVL1_DAMPINGは約0.6より大きく保ちます。WP_RADIUSの初期値は飛行機の旋回半径が目安です。"
+
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "先に速度とステアリングをチューニングしてください。PSC_VEL_Iは0、その後Pの20 %にします。直線で振動せずにコーナーを追従できるまでPSC_VEL_Pを上げます。PSC_VEL_DはPの10 %以下にします。PSC_POS_Pは0.2、PSC_VEL_FFは0、PSC_VEL_IMAXは1のままにしてください。"
+
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "先にピッチループをチューニングしてください: TECSでは補えません。高さが振動する場合は、TECS_TIME_CONSTを1刻みで上げ(10を超えないこと)、次にTECS_PTCH_DAMPを0.1刻みで上げます。TECS_CLMB_MAXは、実測した最良上昇率の約80 %に設定します。"
+
+msgid "Tuning"
+msgstr "チューニング"
+
+msgid "Tuning is for ArduPilot vehicles."
+msgstr "チューニングはArduPilotの機体用です。"
+
+msgid "Turn accel max"
+msgstr "旋回時の最大加速度"
+
+msgid "Turn decel max"
+msgstr "旋回時の最大減速度"
+
+msgid "Turn lateral g max"
+msgstr "旋回時の最大横G"
+
+msgid "Turn radius"
+msgstr "旋回半径"
+
+msgid "Turn rate max"
+msgstr "最大旋回レート"
+
+msgid "Turns on by itself ({autoLabel})."
+msgstr "自動でオンになります({autoLabel})。"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Units: {units}"
+msgstr "単位: {units}"
+
+msgid "VTOL vertical acceleration"
+msgstr "VTOL垂直加速度"
+
+msgid "VTOL {title}"
+msgstr "VTOL {title}"
+
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "機体が送信した値です(PID_TUNING)。"
+
+msgid "Values at −{seconds} s"
+msgstr "−{seconds}秒の値"
+
+msgid "Variance above"
+msgstr "分散しきい値(超過)"
+
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "このファイルのパラメータ辞書に使う機体の種類"
+
+msgid "Vehicle type…"
+msgstr "機体の種類…"
+
+msgid "Vehicle {sysid} is picked: Refresh Params reads its parameters"
+msgstr "機体{sysid}を選択中: 「パラメータ再読み込み」でそのパラメータを読み込みます"
+
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "機体{waitingFor}はアーム中です: ディスアームするとパラメータを読み込みます(「パラメータ再読み込み」で今すぐ読み込みます)"
+
+msgid "Vehicle's GCS id"
+msgstr "機体側のGCS ID"
+
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "速度"
+
+msgid "Velocity east"
+msgstr "東方向の速度"
+
+msgid "Velocity north"
+msgstr "北方向の速度"
+
+msgid "Vertical accel"
+msgstr "垂直加速度"
+
+msgid "Vertical acceleration"
+msgstr "垂直加速度"
+
+msgid "Vertical jerk"
+msgstr "垂直ジャーク"
+
+msgid "Vertical position"
+msgstr "垂直位置"
+
+msgid "Vibration failsafe"
+msgstr "振動フェイルセーフ"
+
+msgid "Voltage multiplier"
+msgstr "電圧倍率"
+
+msgid "Voltage pin"
+msgstr "電圧ピン"
+
+msgid "Voltage used"
+msgstr "使用する電圧"
+
+msgid "Warn only"
+msgstr "警告のみ"
+
+msgid "Waypoint navigation"
+msgstr "ウェイポイントナビゲーション"
+
+msgid "Waypoint radius"
+msgstr "ウェイポイント半径"
+
+msgid "Waypoint radius max"
+msgstr "最大ウェイポイント半径"
+
+msgid "Waypoint speed"
+msgstr "ウェイポイント速度"
+
+msgid "Waypoint speed min"
+msgstr "最小ウェイポイント速度"
+
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "AUTOTUNEがチューニングする対象と強さ。QuadPlane: 現在はQAUTOTUNEよりQUICKTUNEが推奨されています。"
+
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "少なくとも{MIN_AMPS} Aを消費する負荷をかけたときの、クランプメーター / パワーメーターの現在の測定値(モニターの値は{monitorAmps} A)"
+
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "バッテリーの両端を電圧計で測った現在の値(モニターの値は{monitorVolts} V)"
+
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "アームを妨げている項目と飛行前に確認する項目、それを直せるページ"
+
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "各フェイルセーフが作動する条件と、そのときの機体の動作です。破線のレーンは抜けです: 何も起きません。フェイルセーフをクリックすると設定に移動します。"
+
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "ハイライト表示の変更をすべて機体に書き込みます(このグループ以外で行った変更も含みます)"
+
+msgid "Write the highlighted changes to the vehicle"
+msgstr "ハイライト表示の変更を機体に書き込みます"
+
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "機体に書き込み中: 機体が新しい値を確認するまで、流れには機体の現在の値を表示します。"
+
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "ヨー"
+
+msgid "Yaw (Acro)"
+msgstr "ヨー(Acro)"
+
+msgid "Yaw damper"
+msgstr "ヨーダンパー"
+
+msgid "Yaw damper and turn coordination"
+msgstr "ヨーダンパーと旋回協調"
+
+msgid "Yaw expo"
+msgstr "ヨーExpo"
+
+msgid "Yaw in turns"
+msgstr "旋回時のヨー"
+
+msgid "Yaw rate"
+msgstr "ヨーレート"
+
+msgid "Yaw rate controller"
+msgstr "ヨーレート制御"
+
+msgid "Yaw slew rate"
+msgstr "ヨースルーレート"
+
+msgid "Yaw target slew rate"
+msgstr "ヨー目標スルーレート"
+
+msgid "Yaw time constant"
+msgstr "ヨー時定数"
+
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "フェンス逸脱後は機体を操縦できなくなります。{value}に設定すると、機体がフェンス内に戻るまですべてのモード変更が拒否されます。{safe}に設定することを強く推奨します。"
+
+msgid "Your favorite parameters (★)"
+msgstr "お気に入りのパラメータ(★)"
+
+msgid "Your own parameter groups, to tune together"
+msgstr "まとめて調整するための自作パラメータグループ"
+
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "自作のパラメータグループです(パラメータを右クリックすると追加できます)。ダブルクリックで名前を変更します。"
+
+msgid "after {seconds} s"
+msgstr "{seconds}秒後"
+
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "すぐに"
+
+msgid "battery monitors"
+msgstr "バッテリーモニター"
+
+msgid "below {volts} V"
+msgstr "{volts} V未満"
+
+msgid "below {volts} V or {charge} mAh left"
+msgstr "{volts} V未満または残り{charge} mAh"
+
+msgid "bit {bit} ({value})"
+msgstr "ビット{bit}({value})"
+
+msgid "failsafes"
+msgstr "フェイルセーフ"
+
+msgid "for 1 s"
+msgstr "1秒継続"
+
+msgid "loading / not available"
+msgstr "読み込み中 / 利用不可"
+
+msgid "lost at T+0"
+msgstr "T+0で喪失"
+
+msgid "node {node}"
+msgstr "ノード{node}"
+
+msgctxt "no bits set"
+msgid "none"
+msgstr "なし"
+
+msgctxt "no sensor"
+msgid "none"
+msgstr "なし"
+
+msgid "none for this component"
+msgstr "このコンポーネントにはなし"
+
+msgid "not available for PX4"
+msgstr "PX4では利用できません"
+
+msgid "not connected (values may be stale)"
+msgstr "未接続(値が古い可能性があります)"
+
+msgid "not on vehicle"
+msgstr "機体になし"
+
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "オフ"
+
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "逸脱時"
+
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "以前の接続で読み込んだ値: 「パラメータ再読み込み」を押してください(値が古い可能性があります)"
+
+msgid "reading too small to calibrate from"
+msgstr "測定値が小さすぎてキャリブレーションできません"
+
+msgid "sensors"
+msgstr "センサー"
+
+msgid "servo outputs"
+msgstr "サーボ出力"
+
+msgid "setup checks"
+msgstr "設定の点検項目"
+
+msgid "still flying as before…"
+msgstr "それまでどおり飛行を継続…"
+
+msgid "tuning"
+msgstr "チューニング"
+
+msgid "vehicle {sysid} via {source}"
+msgstr "機体{sysid}({source}経由)"
+
+msgid "{cells}S (guess)"
+msgstr "{cells}S(推定)"
+
+msgid "{cells}S (measured)"
+msgstr "{cells}S(測定)"
+
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S: {lowest} V(3.0 V/セル)〜{highest} V(4.35 V/セル)"
+
+msgid "{charge} mAh left"
+msgstr "残り{charge} mAh"
+
+msgid "{component} via {source}"
+msgstr "{component}({source}経由)"
+
+msgid "{count} on"
+msgstr "{count}件オン"
+
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}。機体はGCSフェイルセーフを解除しました"
+
+msgid "{mah} mAh used"
+msgstr "{mah} mAh使用"
+
+msgid "{mah} mAh used of {capacity}"
+msgstr "{mah} mAh使用 / {capacity}"
+
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}、刻み{step}"
+
+msgid "{names} take effect after the autopilot restarts."
+msgstr "{names}はオートパイロットの再起動後に反映されます。"
+
+msgid "{name} is picked: Refresh Params reads its parameters"
+msgstr "{name}を選択中: 「パラメータ再読み込み」でそのパラメータを読み込みます"
+
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name}はこの機体のパラメータ一覧にありません"
+
+msgid "{name} takes effect after the autopilot restarts."
+msgstr "{name}はオートパイロットの再起動後に反映されます。"
+
+msgid "{n} parameter"
+msgid_plural "{n} parameters"
+msgstr[0] "パラメータ{n}個"
+
+msgid "{n} to check"
+msgstr "要確認{n}件"
+
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / セル"
+
+msgid "{remaining} % left"
+msgstr "残り{remaining} %"
+
+msgid "{shown} (not a listed option)"
+msgstr "{shown}(一覧にないオプション)"
+
+msgid "{trim} µs: Min and Max move with it (Equidistant)"
+msgstr "{trim} µs: 最小と最大も一緒に動きます(等距離)"
+
+msgid "{volts} V now"
+msgstr "現在{volts} V"
+
+msgid "{volts} V/cell"
+msgstr "{volts} V/セル"
+
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what}はArduPilotの機体用です。PX4ではQGroundControlのSensors / Radio / Powerページ、または「機体 › 全パラメータツリー」を使ってください。"
+
+msgid "…the vehicle counted"
+msgstr "…機体の計測値"
+
+msgid "⇪ Write Params"
+msgstr "⇪ パラメータ書き込み"
+
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ パラメータ書き込み({pendingCount})"
+
+msgid "■ Pause"
+msgstr "■ 一時停止"
+
+msgid "▶ Rehearse lost link"
+msgstr "▶ リンク喪失のリハーサル"
+
+msgid "● on the graph"
+msgstr "● グラフ表示中"
+
+msgid "★ Remove from favorites"
+msgstr "★ お気に入りから削除"
+
+msgid "☆ Add to favorites"
+msgstr "☆ お気に入りに追加"
+
+msgid "✓ In {group}: remove"
+msgstr "✓ {group}に登録済み: 外す"
+
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ オートパイロットを再起動"
+
+msgid "⟳ Refresh Params"
+msgstr "⟳ パラメータ再読み込み"

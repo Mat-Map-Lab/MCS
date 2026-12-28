@@ -3,6 +3,7 @@
 //!
 //! `toast::info(ctx, "Saved")`, `toast::warn(..)`, `toast::bad(..)`: from any thread.
 
+use crate::tr;
 use std::time::{Duration, Instant};
 
 use egui::{Color32, Context, Id, ViewportId};
@@ -124,7 +125,7 @@ pub fn ui(ctx: &Context) {
                         let text = egui::RichText::new(&toast.text).color(Color32::WHITE);
                         ui.add(egui::Label::new(text).selectable(false));
                     });
-                    let r = r.response.interact(egui::Sense::click()).on_hover_text("Click to close");
+                    let r = r.response.interact(egui::Sense::click()).on_hover_text(tr!("Click to close"));
                     if r.hovered() {
                         toast.until = toast.until.max(now + stays(toast.severity));
                     }

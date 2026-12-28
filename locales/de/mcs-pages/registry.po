@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "panel name"
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Data Graph"
+msgstr "Datendiagramm"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "Debug"
+
+msgid "EKF status"
+msgstr "EKF-Status"
+
+msgid "Elements"
+msgstr "Elemente"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "Flug"
+
+msgid "Flight Map"
+msgstr "Flugkarte"
+
+msgid "Gyro / Accel"
+msgstr "Gyro / Beschl."
+
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Joystick"
+msgstr "Joystick"
+
+msgid "Link Stats"
+msgstr "Verbindungsstatistik"
+
+msgid "Log Graph"
+msgstr "Log-Diagramm"
+
+msgid "Log Map"
+msgstr "Log-Karte"
+
+msgid "Log Messages"
+msgstr "Log-Meldungen"
+
+msgid "Log Parameters"
+msgstr "Log-Parameter"
+
+msgid "Log Playback"
+msgstr "Log-Wiedergabe"
+
+msgid "Logic Controls"
+msgstr "Logik-Bedienung"
+
+msgid "MAVLink Inspector"
+msgstr "MAVLink-Inspektor"
+
+msgctxt "panel name"
+msgid "Messages"
+msgstr "Meldungen"
+
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "Mission"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "Mission"
+
+msgid "Mission Graph"
+msgstr "Missionsdiagramm"
+
+msgid "Mission Map"
+msgstr "Missionskarte"
+
+msgid "PID Graph"
+msgstr "PID-Diagramm"
+
+msgid "PID Tuning"
+msgstr "PID-Tuning"
+
+msgid "Param Groups"
+msgstr "Parametergruppen"
+
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "Plugin"
+
+msgid "Pre-arm checks"
+msgstr "Pre-Arm-Prüfungen"
+
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "Schnellansicht"
+
+msgid "Review"
+msgstr "Analysieren"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "Simulation"
+
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "Simulator"
+
+msgid "Simulator Log"
+msgstr "Simulator-Log"
+
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "Status"
+
+msgid "System Log"
+msgstr "Systemlog"
+
+msgid "Undo History"
+msgstr "Rückgängig-Verlauf"
+
+msgid "Vehicle"
+msgstr "Fahrzeug"
+
+msgid "Vibration (m/s²)"
+msgstr "Vibration (m/s²)"
+
+msgctxt "panel name"
+msgid "Video"
+msgstr "Video"

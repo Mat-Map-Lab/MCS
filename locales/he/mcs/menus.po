@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Commands"
+msgstr "פקודות"
+
+msgctxt "button: export the plan"
+msgid "Export"
+msgstr "ייצוא"
+
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "גדר"
+
+msgid "For the mission: on MISSION, or where one of its panels is"
+msgstr "עבור המשימה: במסך משימה, או היכן שאחת החלוניות שלו נמצאת"
+
+msgid "Google Earth (.kml)…"
+msgstr "Google Earth (.kml)…"
+
+msgid "Import into mission…"
+msgstr "ייבוא למשימה…"
+
+msgid "Mission Planner set (3 files)…"
+msgstr "ערכת Mission Planner (3 קבצים)…"
+
+msgid "New mission"
+msgstr "משימה חדשה"
+
+msgid "Not saved in a file yet"
+msgstr "עדיין לא נשמרה בקובץ"
+
+msgid "Open mission…"
+msgstr "פתיחת משימה…"
+
+msgid "QGroundControl plan (.plan)…"
+msgstr "תוכנית QGroundControl (.plan)…"
+
+msgid "Rally points"
+msgstr "נקודות התכנסות"
+
+msgid "Read from vehicle…"
+msgstr "קריאה מהכלי…"
+
+msgid "Redo"
+msgstr "ביצוע מחדש"
+
+msgid "Save mission"
+msgstr "שמירת משימה"
+
+msgid "Save mission as…"
+msgstr "שמירת משימה בשם…"
+
+msgctxt "undo history: before the first step"
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Write to vehicle…"
+msgstr "כתיבה לכלי…"
+
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "ריקה"
+
+msgid "unsaved changes"
+msgstr "שינויים שלא נשמרו"

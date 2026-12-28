@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "Stream hinzufügen…"
+
+msgid "Choose a stream"
+msgstr "Stream wählen"
+
+msgid "Choose a stream above."
+msgstr "Oben einen Stream wählen."
+
+msgid "Connecting…"
+msgstr "Verbinden…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "Live"
+
+msgid "No video"
+msgstr "Kein Video"
+
+msgid "No video: trying again"
+msgstr "Kein Video: neuer Versuch"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "Angehalten"
+
+msgid "Watch"
+msgstr "Ansehen"

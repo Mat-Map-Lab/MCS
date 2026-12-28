@@ -1,6 +1,8 @@
 //! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells. Text
 //! is as large as fits its place, to be read in sunlight.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -26,9 +28,9 @@ use mcs_ui::units::{self, Quantity, trimmed};
 
 pub struct TileDef {
     pub kind: Kind,
-    pub label: &'static str,
-    pub hint: &'static str,
-    pub group: &'static str,
+    pub label: Msg,
+    pub hint: Msg,
+    pub group: Msg,
     /// Its usual size.
     pub w: usize,
     pub h: usize,
@@ -37,7 +39,7 @@ pub struct TileDef {
     pub color: bool,
 }
 
-const fn def(kind: Kind, label: &'static str, hint: &'static str, group: &'static str, w: usize, color: bool) -> TileDef {
+const fn def(kind: Kind, label: Msg, hint: Msg, group: Msg, w: usize, color: bool) -> TileDef {
     TileDef {
         kind,
         label,
@@ -49,85 +51,120 @@ const fn def(kind: Kind, label: &'static str, hint: &'static str, group: &'stati
     }
 }
 
-const ARMING: &str = "Arming";
-const MODES: &str = "Flight mode";
-const MISSION: &str = "Mission";
-const CHANGE: &str = "Speed, altitude & loiter";
+const ARMING: Msg = msg!("Actions tab button group" => "Arming");
+const MODES: Msg = msg!("Actions tab button group" => "Flight mode");
+const MISSION: Msg = msg!("Actions tab button group" => "Mission");
+const CHANGE: Msg = msg!("Actions tab button group" => "Speed, altitude & loiter");
 
 /// In the button bank's order.
 pub const TILE_DEFS: [TileDef; 19] = [
     def(
         Kind::Heading,
-        "Heading",
-        "A section heading (its text, optionally the current mode / mission item)",
-        "Layout",
+        msg!("a section heading on the Actions tab" => "Heading"),
+        msg!("A section heading (its text, optionally the current mode / mission item)"),
+        msg!("Actions tab button group" => "Layout"),
         4,
         false,
     ),
-    def(Kind::Arm, "Arm / Disarm", "Arm, or Disarm when armed", ARMING, 1, false),
+    def(Kind::Arm, msg!("Arm / Disarm"), msg!("Arm, or Disarm when armed"), ARMING, 1, false),
     def(
         Kind::Force,
-        "Force",
-        "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)",
+        msg!("checkbox: force arm / disarm" => "Force"),
+        msg!("Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"),
         ARMING,
         1,
         false,
     ),
-    def(Kind::ArmedState, "Armed indicator", "ARMED / DISARMED", ARMING, 1, false),
-    def(Kind::Safety, "Safety switch", "Servos Safed / Servos Active", ARMING, 1, false),
+    def(Kind::ArmedState, msg!("Armed indicator"), msg!("ARMED / DISARMED"), ARMING, 1, false),
+    def(Kind::Safety, msg!("Safety switch"), msg!("Servos Safed / Servos Active"), ARMING, 1, false),
     def(
         Kind::Reboot,
-        "Reboot Vehicle",
-        "Restart the autopilot (it refuses while armed)",
+        msg!("Reboot Vehicle"),
+        msg!("Restart the autopilot (it refuses while armed)"),
         ARMING,
         1,
         true,
     ),
     def(
         Kind::DoAction,
-        "Do Action",
-        "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it",
+        msg!("Do Action"),
+        msg!("Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"),
         ARMING,
         4,
         true,
     ),
     def(
         Kind::Mode,
-        "Mode button",
-        "One flight mode (a quick mode of the vehicle's type, or a fixed mode)",
+        msg!("Mode button"),
+        msg!("One flight mode (a quick mode of the vehicle's type, or a fixed mode)"),
         MODES,
         1,
         true,
     ),
-    def(Kind::ModeSelect, "Mode list + Set Mode", "Every mode of the vehicle", MODES, 2, true),
-    def(Kind::CurrentMode, "Current mode", "Shows the flight mode", MODES, 2, false),
+    def(
+        Kind::ModeSelect,
+        msg!("Mode list + Set Mode"),
+        msg!("Every mode of the vehicle"),
+        MODES,
+        2,
+        true,
+    ),
+    def(Kind::CurrentMode, msg!("Current mode"), msg!("Shows the flight mode"), MODES, 2, false),
     def(
         Kind::WpPick,
-        "Mission item + Execute",
-        "Pick a mission item and make it the current one",
+        msg!("Mission item + Execute"),
+        msg!("Pick a mission item and make it the current one"),
         MISSION,
         2,
         true,
     ),
-    def(Kind::WpPrev, "Execute Previous WP", "Back to the previous mission item", MISSION, 2, true),
-    def(Kind::WpNext, "Execute Next WP", "Skip ahead to the next mission item", MISSION, 2, true),
-    def(Kind::RestartMission, "Restart Mission", "Back to mission item 1 (asks first)", MISSION, 1, true),
-    def(Kind::Speed, "Change Speed", "Target airspeed / ground speed", CHANGE, 4, true),
-    def(Kind::Altitude, "Change Altitude", "Target altitude, with its frame", CHANGE, 4, true),
-    def(Kind::Loiter, "Loiter Radius", "WP_LOITER_RAD / LOIT_RADIUS", CHANGE, 4, true),
+    def(
+        Kind::WpPrev,
+        msg!("Execute Previous WP"),
+        msg!("Back to the previous mission item"),
+        MISSION,
+        2,
+        true,
+    ),
+    def(
+        Kind::WpNext,
+        msg!("Execute Next WP"),
+        msg!("Skip ahead to the next mission item"),
+        MISSION,
+        2,
+        true,
+    ),
+    def(
+        Kind::RestartMission,
+        msg!("Restart Mission"),
+        msg!("Back to mission item 1 (asks first)"),
+        MISSION,
+        1,
+        true,
+    ),
+    def(Kind::Speed, msg!("Change Speed"), msg!("Target airspeed / ground speed"), CHANGE, 4, true),
+    def(
+        Kind::Altitude,
+        msg!("Change Altitude"),
+        msg!("Target altitude, with its frame"),
+        CHANGE,
+        4,
+        true,
+    ),
+    def(Kind::Loiter, msg!("Loiter Radius"), msg!("WP_LOITER_RAD / LOIT_RADIUS"), CHANGE, 4, true),
     def(
         Kind::Joystick,
-        "Joystick On / Off",
-        "Turn joystick / gamepad control on or off (set up in the Joystick panel)",
-        "Joystick",
+        msg!("Joystick On / Off"),
+        msg!("Turn joystick / gamepad control on or off (set up in the Joystick panel)"),
+        msg!("Actions tab button group" => "Joystick"),
         1,
         false,
     ),
     def(
         Kind::Control,
-        "Your button / switch",
-        "A button or switch made on SETTINGS > Buttons & Switches",
-        "Your buttons & switches",
+        msg!("Your button / switch"),
+        msg!("A button or switch made on SETTINGS > Buttons & Switches"),
+        msg!("Actions tab button group" => "Your buttons & switches"),
         1,
         false,
     ),
@@ -150,16 +187,28 @@ pub fn default_color(kind: Kind) -> Option<&'static str> {
 /// A tile's name in the editor.
 pub fn tile_name(t: &GridTile, controls: &[LogicControl]) -> String {
     match t.kind {
-        Kind::Heading => format!("Heading: {}", t.text.as_deref().unwrap_or("Heading")),
+        Kind::Heading => tr!("Heading: {heading}", heading = heading_text(t)),
         Kind::Mode => match t.quick() {
-            Some(n) => format!("Quick mode {}", n + 1),
+            Some(n) => tr!("Quick mode {n}", n = n + 1),
             None => t.mode.clone().unwrap_or_default(),
         },
         Kind::Control => match control_of(t, controls) {
             Some(c) if !c.name.is_empty() => c.name.clone(),
-            _ => "Deleted button".into(),
+            _ => tr!("Deleted button").into(),
         },
-        kind => def_of(kind).label.into(),
+        kind => def_of(kind).label.tr().into(),
+    }
+}
+
+/// A heading's text: the built-in ones are kept in English.
+fn heading_text(t: &GridTile) -> &str {
+    match t.text.as_deref() {
+        None | Some("Heading") => tr!("a section heading on the Actions tab" => "Heading"),
+        Some("Arming") => ARMING.tr(),
+        Some("Mission") => MISSION.tr(),
+        Some("Flight mode") => MODES.tr(),
+        Some("Speed, altitude & loiter radius") => tr!("Speed, altitude & loiter radius"),
+        Some(own) => own,
     }
 }
 
@@ -250,10 +299,14 @@ fn short_name(command: u16) -> String {
     words.collect::<Vec<String>>().join(" ")
 }
 
-pub const FRAMES: [(u8, &str, &str); 3] = [
-    (3, "Relative", "Above the home position"),
-    (0, "MSL", "Above mean sea level"),
-    (10, "Terrain", "Above the ground below (needs terrain data on the vehicle)"),
+pub const FRAMES: [(u8, Msg, Msg); 3] = [
+    (3, msg!("altitude frame" => "Relative"), msg!("Above the home position")),
+    (0, msg!("altitude frame: mean sea level" => "MSL"), msg!("Above mean sea level")),
+    (
+        10,
+        msg!("altitude frame: above the ground" => "Terrain"),
+        msg!("Above the ground below (needs terrain data on the vehicle)"),
+    ),
 ];
 
 /// A normal button's height: rows never grow past it.
@@ -304,6 +357,7 @@ pub struct View<'a> {
 }
 
 impl View<'_> {
+    /// `what`: in English, for Messages.
     fn run(&self, what: impl Into<String>, send: impl FnOnce(&Hub) -> Result<(), String> + Send + 'static) {
         if self.live {
             self.commands.run(what, send);
@@ -358,7 +412,7 @@ impl View<'_> {
     fn current_item(&self) -> String {
         match self.current() {
             Some(i) => self.item(i),
-            None if self.items.is_empty() => "no mission read".into(),
+            None if self.items.is_empty() => tr!("no mission read").into(),
             None => "–".into(),
         }
     }
@@ -666,12 +720,13 @@ impl Tiles {
             Kind::Arm => {
                 // The color is the vehicle's state, not the action: armed is green.
                 let (key, label, look) = if v.armed {
-                    ("disarm", "Disarm", Look::primary(t))
+                    ("disarm", msg!("button: disarm the vehicle" => "Disarm"), Look::primary(t))
                 } else {
-                    ("arm", "Arm", Look::danger(t))
+                    ("arm", msg!("button: arm the vehicle" => "Arm"), Look::danger(t))
                 };
-                if at(ui, r, |ui| c.risky(ui, key, who, label, look, r).armed(v.armed).ui(ui, "")) {
+                if at(ui, r, |ui| c.risky(ui, key, who, label.tr(), look, r).armed(v.armed).ui(ui, "")) {
                     let (on, force) = (!v.armed, std::mem::take(&mut self.force));
+                    let label = label.english();
                     let what = if force { format!("Force {label}") } else { label.into() };
                     view.run(what, move |hub| hub.arm(sysid, on, force));
                 }
@@ -679,51 +734,58 @@ impl Tiles {
             Kind::Force => {
                 ui.painter().rect_stroke(r, 3.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
                 // The box is as large as the text.
-                let font = c.fitted(ui, "Force", FontId::proportional, r.with_max_x(r.right() - r.height()));
+                let font = c.fitted(
+                    ui,
+                    tr!("checkbox: force arm / disarm" => "Force"),
+                    FontId::proportional,
+                    r.with_max_x(r.right() - r.height()),
+                );
                 let size = font.size;
-                let w = c.width(ui, "Force", font.clone()) + 1.3 * size;
+                let w = c.width(ui, tr!("checkbox: force arm / disarm" => "Force"), font.clone()) + 1.3 * size;
                 let inner = Rect::from_center_size(r.center(), vec2(w.min(r.width()), r.height()));
-                let hint = "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.";
+                let hint = tr!("Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care.");
                 at(ui, inner, |ui| {
                     let s = ui.spacing_mut();
                     (s.icon_width, s.icon_width_inner, s.icon_spacing) = (size, 0.6 * size, 0.3 * size);
-                    ui.checkbox(&mut self.force, RichText::new("Force").font(font)).on_hover_text(hint).changed()
+                    ui.checkbox(&mut self.force, RichText::new(tr!("checkbox: force arm / disarm" => "Force")).font(font))
+                        .on_hover_text(hint)
+                        .changed()
                 });
             }
             Kind::ArmedState => {
                 let (text, fill, color) = if v.armed {
-                    ("ARMED", Color32::from_rgb(0x20, 0x50, 0x2a), Color32::from_rgb(0xb0, 0xff, 0xb8))
+                    (tr!("ARMED"), Color32::from_rgb(0x20, 0x50, 0x2a), Color32::from_rgb(0xb0, 0xff, 0xb8))
                 } else {
-                    ("DISARMED", Color32::from_rgb(0x5a, 0x20, 0x20), Color32::from_rgb(0xff, 0xb0, 0xb0))
+                    (tr!("DISARMED"), Color32::from_rgb(0x5a, 0x20, 0x20), Color32::from_rgb(0xff, 0xb0, 0xb0))
                 };
                 ui.painter().rect_filled(r, 6.0, fill);
                 c.text(ui, r, Align2::CENTER_CENTER, text, c.fitted(ui, text, theme::bold, r), color);
             }
             Kind::Reboot => {
                 let b = c
-                    .risky(ui, "rebootVehicle", who, "Reboot Vehicle", plain, r)
-                    .question("Reboot now?")
+                    .risky(ui, "rebootVehicle", who, tr!("Reboot Vehicle"), plain, r)
+                    .question(tr!("Reboot now?"))
                     .armed(v.armed);
-                let hint = "Restart the autopilot (the link drops for a few seconds). It refuses while armed.";
+                let hint = tr!("Restart the autopilot (the link drops for a few seconds). It refuses while armed.");
                 if at(ui, r, |ui| b.ui(ui, hint)) {
                     view.reboot_asked("rebootVehicle", "Reboot Vehicle");
                 }
             }
             Kind::Safety => safety(ui, &c, view),
             Kind::DoAction => {
-                let end = c.end(ui, "Do Action");
+                let end = c.end(ui, tr!("Do Action"));
                 let picked = input.action.and_then(|i| do_actions().nth(i));
-                let shown = picked.map_or("Choose an action…", |a| a.label);
-                let hint = picked.map_or("Pick an action to send to the vehicle", |a| a.hint);
+                let shown = picked.map_or(tr!("Choose an action…"), |a| a.label.tr());
+                let hint = picked.map_or(tr!("Pick an action to send to the vehicle"), |a| a.hint.tr());
                 c.list(ui, c.rect, shown, hint, true, |ui| {
                     for (n, a) in do_actions().enumerate() {
-                        ui.selectable_value(&mut input.action, Some(n), a.label).on_hover_text(a.hint);
+                        ui.selectable_value(&mut input.action, Some(n), a.label.tr()).on_hover_text(a.hint.tr());
                     }
                 });
                 // Another action is another button: an answer is never for one picked after the
                 // question.
-                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label)), "Do Action", plain, end);
-                let b = b.question("Confirm?").armed(v.armed);
+                let b = c.risky(ui, "doAction", (who, picked.map(|a| a.label.english())), tr!("Do Action"), plain, end);
+                let b = b.question(tr!("Confirm?")).armed(v.armed);
                 let sent = at(ui, end, |ui| {
                     enable(ui, picked.is_some());
                     b.ui(ui, "")
@@ -731,9 +793,9 @@ impl Tiles {
                 if let Some(a) = picked.filter(|_| sent) {
                     let (command, p) = (a.command, a.params.map(|n| n as f32));
                     if command == REBOOT && a.params[0] == 1.0 {
-                        view.reboot_asked("doAction", a.label);
+                        view.reboot_asked("doAction", a.label.english());
                     } else {
-                        view.run_asked("doAction", a.label, move |hub| hub.command_by_number(sysid, command, p));
+                        view.run_asked("doAction", a.label.english(), move |hub| hub.command_by_number(sysid, command, p));
                     }
                 }
             }
@@ -755,8 +817,8 @@ impl Tiles {
                 input.mode = input.mode.filter(|p| p.over == v.mode_num);
                 let number = input.mode.map_or(v.mode_num, |p| p.number);
                 let name = all.iter().find(|m| m.number == number).map(|m| m.name);
-                let clicked = c.end_button(ui, "Set Mode", plain, name.is_some(), "");
-                let hint = format!("Current mode: {}", v.mode_name);
+                let clicked = c.end_button(ui, tr!("Set Mode"), plain, name.is_some(), "");
+                let hint = tr!("Current mode: {modeName}", modeName = v.mode_name);
                 c.list(ui, c.rect, name.unwrap_or(&v.mode_name), &hint, !all.is_empty(), |ui| {
                     for m in all {
                         if ui.selectable_label(number == m.number, m.name).clicked() {
@@ -773,27 +835,30 @@ impl Tiles {
             }
             Kind::CurrentMode => {
                 let name = if v.mode_name.is_empty() { "–" } else { &v.mode_name };
-                let size = c.fitted(ui, &format!("Mode  {name}"), theme::bold, r).size;
+                let size = c.fitted(ui, &format!("{}  {name}", tr!("flight mode" => "Mode")), theme::bold, r).size;
                 let (small, bold) = (FontId::proportional(size), theme::bold(size));
-                let (a, b) = (c.width(ui, "Mode", small.clone()), c.width(ui, name, bold.clone()));
+                let (a, b) = (c.width(ui, tr!("flight mode" => "Mode"), small.clone()), c.width(ui, name, bold.clone()));
                 let gap = 0.5 * size;
                 let line = Rect::from_center_size(r.center(), vec2((a + gap + b).min(r.width()), r.height()));
-                c.text(ui, line, Align2::LEFT_CENTER, "Mode", small, t.text_muted);
+                c.text(ui, line, Align2::LEFT_CENTER, tr!("flight mode" => "Mode"), small, t.text_muted);
                 c.text(ui, line.with_min_x(line.left() + a + gap), Align2::LEFT_CENTER, name, bold, t.text);
                 ui.interact(r, ui.scope_id().with("mode"), egui::Sense::hover())
-                    .on_hover_text("Current flight mode");
+                    .on_hover_text(tr!("Current flight mode"));
             }
             Kind::WpPick => {
                 let (some, current) = (!view.items.is_empty(), view.current());
                 input.item = input.item.filter(|p| PickedItem::of(view.items, p.row) == Some(*p));
                 let shown = input.item.map(|p| p.row).or(current).unwrap_or(0);
-                let hint = "Make the selected item the current one (the vehicle goes to it in AUTO)";
-                let clicked = c.end_button(ui, "Execute", Look::primary(t), some, hint);
-                let text = if some { view.item(shown) } else { "No mission on the vehicle".into() };
-                c.list(ui, c.rect, &text, &format!("Current: {}", view.current_item()), some, |ui| {
+                let hint = tr!("Make the selected item the current one (the vehicle goes to it in AUTO)");
+                let clicked = c.end_button(ui, tr!("Execute"), Look::primary(t), some, hint);
+                let text = if some { view.item(shown) } else { tr!("No mission on the vehicle").into() };
+                c.list(ui, c.rect, &text, &tr!("Current: {current}", current = view.current_item()), some, |ui| {
                     for i in 0..view.items.len() {
-                        let now = if current == Some(i) { "  (current)" } else { "" };
-                        if ui.selectable_label(i == shown, view.item(i) + now).clicked() {
+                        let mut item = view.item(i);
+                        if current == Some(i) {
+                            item += &format!("  {}", tr!("(current)"));
+                        }
+                        if ui.selectable_label(i == shown, item).clicked() {
                             input.item = PickedItem::of(view.items, i);
                         }
                     }
@@ -815,10 +880,11 @@ impl Tiles {
                 };
                 let to = to.filter(|i| *i < view.items.len());
                 let hint = match to {
-                    Some(i) => format!("Go to {}", view.item(i)),
-                    None => format!("Already at the {} item", if back { "first" } else { "last" }),
+                    Some(i) => tr!("Go to {target}", target = view.item(i)),
+                    None if back => tr!("Already at the first item").into(),
+                    None => tr!("Already at the last item").into(),
                 };
-                let text = if back { "◀ Execute Previous WP" } else { "Execute Next WP ▶" };
+                let text = if back { tr!("◀ Execute Previous WP") } else { tr!("Execute Next WP ▶") };
                 let clicked = c.button(ui, r, text, plain, to.is_some(), &hint);
                 if let Some((what, send)) = to.filter(|_| clicked).and_then(|i| view.go(i)) {
                     view.run(what, send);
@@ -827,13 +893,13 @@ impl Tiles {
             Kind::RestartMission => {
                 let some = !view.items.is_empty();
                 let hint = if some {
-                    format!("Make {} the current item (the vehicle goes there in AUTO)", view.item(0))
+                    tr!("Make {firstItem} the current item (the vehicle goes there in AUTO)", firstItem = view.item(0))
                 } else {
-                    "No mission read from the vehicle".into()
+                    tr!("No mission read from the vehicle").into()
                 };
                 let b = c
-                    .risky(ui, "restartMission", who, "Restart Mission", plain, r)
-                    .question("Restart from 1?")
+                    .risky(ui, "restartMission", who, tr!("Restart Mission"), plain, r)
+                    .question(tr!("Restart from 1?"))
                     .armed(v.armed);
                 let sent = at(ui, r, |ui| {
                     enable(ui, some);
@@ -848,13 +914,13 @@ impl Tiles {
                 let refused = plane && v.firmware == Firmware::ArduPlane && !["auto", "guided"].contains(&v.mode_name.to_lowercase().as_str());
                 let text = input.text.get_or_insert_default();
                 let speed = u.parse(Quantity::Speed, text).filter(|s| *s > 0.0);
-                let clicked = c.end_button(ui, "Change Speed", plain, speed.is_some(), "");
-                let label = if plane { "Airspeed" } else { "Speed" };
+                let clicked = c.end_button(ui, tr!("Change Speed"), plain, speed.is_some(), "");
+                let label = if plane { tr!("Airspeed") } else { tr!("Speed") };
                 if refused {
-                    let hint = "ArduPlane only changes speed in Auto or Guided; in other modes it refuses";
+                    let hint = tr!("ArduPlane only changes speed in Auto or Guided; in other modes it refuses");
                     c.label(ui, &format!("{label} ⚠"), t.warn, hint);
                 } else {
-                    c.label(ui, label, t.text_muted, if plane { "Target airspeed" } else { "Target ground speed" });
+                    c.label(ui, label, t.text_muted, if plane { tr!("Target airspeed") } else { tr!("Target ground speed") });
                 }
                 c.unit(ui, u.label(Quantity::Speed));
                 let now = if plane { v.airspeed } else { v.groundspeed };
@@ -869,25 +935,30 @@ impl Tiles {
             Kind::Altitude => {
                 let text = input.text.get_or_insert_default();
                 let alt = u.parse(Quantity::Alt, text);
-                let clicked = c.end_button(ui, "Change Altitude", plain, alt.is_some(), "");
-                let (number, name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
-                let size = c.shared(ui, "Relative", FontId::proportional, LIST_SHARE);
-                let width = c.width(ui, "Relative", FontId::proportional(size)) + c.edge() + c.arrow();
+                let clicked = c.end_button(ui, tr!("Change Altitude"), plain, alt.is_some(), "");
+                let (number, frame_name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
+                let size = c.shared(ui, FRAMES[0].1.tr(), FontId::proportional, LIST_SHARE);
+                let width = c.width(ui, FRAMES[0].1.tr(), FontId::proportional(size)) + c.edge() + c.arrow();
                 let list = c.right(width.min(0.4 * c.rect.width()));
-                c.list(ui, list, name, hint, true, |ui| {
+                c.list(ui, list, frame_name.tr(), hint.tr(), true, |ui| {
                     for (n, name, hint) in FRAMES {
-                        if ui.selectable_label(n == number, name).on_hover_text(hint).clicked() {
+                        if ui.selectable_label(n == number, name.tr()).on_hover_text(hint.tr()).clicked() {
                             *frame = n;
                         }
                     }
                 });
-                c.label(ui, "Altitude", t.text_muted, "New target altitude; where the vehicle is going stays the same");
+                c.label(
+                    ui,
+                    tr!("Altitude"),
+                    t.text_muted,
+                    tr!("New target altitude; where the vehicle is going stays the same"),
+                );
                 c.unit(ui, u.label(Quantity::Alt));
                 c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), true);
                 if let Some(alt) = alt.filter(|_| clicked) {
                     let transfer = view.commands.transfer.clone();
                     view.run_async(
-                        format!("Change altitude to {} ({name})", u.format(Quantity::Alt, alt, 1)),
+                        format!("Change altitude to {} ({})", u.format(Quantity::Alt, alt, 1), frame_name.english()),
                         move |hub| async move {
                             // Now or not at all: an altitude sent minutes later would be a surprise.
                             let _one = transfer.try_lock().map_err(|_| "a mission is being read or written")?;
@@ -906,16 +977,20 @@ impl Tiles {
                     (input.text, input.sent) = (None, None);
                 }
                 let typed = input.text.as_deref().and_then(|s| u.parse(Quantity::Short, s)).filter(|r| *r > 0.0);
-                let clicked = c.end_button(ui, "Set Loiter Radius", plain, known.is_some() && typed.is_some(), "");
+                let clicked = c.end_button(ui, tr!("Set Loiter Radius"), plain, known.is_some() && typed.is_some(), "");
                 let hint = match &known {
                     Some(p) => {
-                        let whole = if is_integer(p) { " (whole meters)" } else { "" };
-                        let way = if p.value < 0.0 { "; anticlockwise kept" } else { "" };
-                        format!("Sets {}{whole}{way}", p.name)
+                        let name = &p.name;
+                        match (is_integer(p), p.value < 0.0) {
+                            (false, false) => tr!("Sets {name}", name),
+                            (true, false) => tr!("Sets {name} (whole meters)", name),
+                            (false, true) => tr!("Sets {name}; anticlockwise kept", name),
+                            (true, true) => tr!("Sets {name} (whole meters); anticlockwise kept", name),
+                        }
                     }
-                    None => "Needs the vehicle's parameters (WP_LOITER_RAD on planes)".into(),
+                    None => tr!("Needs the vehicle's parameters (WP_LOITER_RAD on planes)").into(),
                 };
-                c.label(ui, "Loiter radius", t.text_muted, &hint);
+                c.label(ui, tr!("Loiter radius"), t.text_muted, &hint);
                 c.unit(ui, u.label(Quantity::Short));
                 let now = || known.as_ref().map_or_else(String::new, |p| u.number(Quantity::Short, p.value.abs(), 0));
                 let mut text = input.text.clone().unwrap_or_else(now);
@@ -933,7 +1008,7 @@ impl Tiles {
             }
             Kind::Joystick => match view.joystick {
                 Some(js) => {
-                    let font = c.fitted(ui, "Joystick Off", theme::bold, r);
+                    let font = c.fitted(ui, tr!("Joystick Off"), theme::bold, r);
                     at(ui, r, |ui| {
                         ui.style_mut().text_styles.insert(TextStyle::Button, font);
                         js.tile(ui, v, r.size());
@@ -941,7 +1016,7 @@ impl Tiles {
                     });
                 }
                 None => {
-                    c.button(ui, r, "Joystick On", plain, false, "");
+                    c.button(ui, r, tr!("Joystick On"), plain, false, "");
                 }
             },
             Kind::Control => {
@@ -954,7 +1029,11 @@ impl Tiles {
                             false
                         });
                     }
-                    _ => c.empty(ui, "Deleted button", "Its button / switch was deleted (SETTINGS > Buttons & Switches)"),
+                    _ => c.empty(
+                        ui,
+                        tr!("Deleted button"),
+                        tr!("Its button / switch was deleted (SETTINGS > Buttons & Switches)"),
+                    ),
                 }
             }
         }
@@ -964,14 +1043,18 @@ impl Tiles {
 fn heading(ui: &Ui, c: &Cell, view: &View) {
     // At the bottom of its row, in capitals.
     let r = c.rect.with_max_y(c.rect.bottom() - 0.15 * c.font);
-    let text = c.tile.text.as_deref().unwrap_or("Heading").to_uppercase();
+    let text = heading_text(c.tile).to_uppercase();
     let now = match c.tile.info {
         Some(Info::Mission) => view.current_item(),
         Some(Info::Mode) if view.v.mode_name.is_empty() => "–".into(),
         Some(Info::Mode) => view.v.mode_name.clone(),
         None => String::new(),
     };
-    let now = if now.is_empty() { now } else { format!("— current: {now}").to_uppercase() };
+    let now = if now.is_empty() {
+        now
+    } else {
+        tr!("— current: {info}", info = now).to_uppercase()
+    };
     // Both in one line; a little smaller than the buttons under it.
     let size = c.fitted(ui, &format!("{text}  {now}"), theme::semibold, r.with_min_y(r.top() + 0.15 * r.height()));
     let size = size.size.max(0.92 * c.font);
@@ -984,22 +1067,22 @@ fn heading(ui: &Ui, c: &Cell, view: &View) {
 fn safety(ui: &mut Ui, c: &Cell, view: &View) {
     let (r, sysid) = (c.rect, view.v.sysid);
     let Some(live) = view.v.outputs_active else {
-        return c.empty(ui, "No safety switch", "The vehicle doesn't report a safety switch");
+        return c.empty(ui, tr!("No safety switch"), tr!("The vehicle doesn't report a safety switch"));
     };
     let (key, label, question, hint, what) = if live {
         (
             "servosSafe",
-            "Servos Active",
-            "Safe the servos?",
-            "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on).",
+            tr!("Servos Active"),
+            tr!("Safe the servos?"),
+            tr!("Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."),
             "Servos safed (safety on)",
         )
     } else {
         (
             "servosLive",
-            "Servos Safed",
-            "Make servos live?",
-            "Servos and motors are safed (safety switch on). Confirm to make them live (safety off).",
+            tr!("Servos Safed"),
+            tr!("Make servos live?"),
+            tr!("Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."),
             "Servos active (safety off)",
         )
     };

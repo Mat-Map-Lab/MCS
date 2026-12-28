@@ -5,6 +5,7 @@
 //! leads to VEHICLE > DroneCAN. The work: passthrough_host.rs.
 //! https://ardupilot.org/plane/docs/common-serial-passthrough.html
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -137,18 +138,18 @@ impl Passthrough {
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         let view = self.host.view(&cx.commands.hub);
         // PX4 has none; what an ArduPilot vehicle still has changed is shown all the same.
-        if view.phase == Phase::Idle && kit::px4_note(ui, cx, "Serial passthrough") {
+        if view.phase == Phase::Idle && kit::px4_note(ui, cx, tr!("Serial passthrough")) {
             return;
         }
         match view.reboot {
-            Some(sysid) if !self.noted => cx.params.note_reboot(sysid, "The port's own baud rate"),
+            Some(sysid) if !self.noted => cx.params.note_reboot(sysid, tr!("The port's own baud rate")),
             _ => {}
         }
         self.noted = view.reboot.is_some();
         // Seconds count down, and the ports are looked for again.
         ui.ctx().request_repaint_after(Duration::from_millis(500));
-        let note = "The parameters are changed on Start and put back on Finish.";
-        kit::bar(ui, cx, "serial ports", Writes::Else(note), |_| {});
+        let note = tr!("The parameters are changed on Start and put back on Finish.");
+        kit::bar(ui, cx, tr!("serial ports"), Writes::Else(note), |_| {});
         kit::scroll(ui, |ui| {
             self.reboot.banner(ui, cx);
             match &view.record {
@@ -193,34 +194,36 @@ impl Passthrough {
         let v = live(cx);
         let main = usb.as_ref().map(|u| &u.main);
         let why = if v.is_none() {
-            Some("Connect the vehicle first")
+            Some(tr!("Connect the vehicle first"))
         } else if p.armed() {
-            Some("Disarm first")
+            Some(tr!("Disarm first"))
         } else {
             match main {
-                None => Some("Looking for the autopilot's USB port…"),
+                None => Some(tr!("Looking for the autopilot's USB port…")),
                 Some(Err(e)) => Some(e.as_str()),
-                Some(Ok(_)) if !p.editable() => Some("Refresh Params first: the ports are listed from the vehicle's parameters"),
-                Some(Ok(_)) if chosen.is_none() => Some("Pick the port the device is on"),
-                Some(Ok(_)) if rate.is_none() => Some("Pick the device's baud rate"),
+                Some(Ok(_)) if !p.editable() => Some(tr!("Refresh Params first: the ports are listed from the vehicle's parameters")),
+                Some(Ok(_)) if chosen.is_none() => Some(tr!("Pick the port the device is on")),
+                Some(Ok(_)) if rate.is_none() => Some(tr!("Pick the device's baud rate")),
                 Some(Ok(_)) => None,
             }
         };
         let main_com = main.and_then(|m| m.as_ref().ok()).cloned().unwrap_or_default();
         let com = second.and(second_com.clone()).unwrap_or(main_com);
 
-        let title = "Serial device: telemetry radio, GPS…";
+        let title = tr!("Serial device: telemetry radio, GPS…");
         let mut go = false;
         kit::section(ui, title, |ui| {
             let t = theme::of(ui.ctx());
             kit::help(
                 ui,
-                "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back.",
+                tr!(
+                    "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+                ),
             );
             ui.spacing_mut().interact_size.y = 26.0;
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
-                ui.colored_label(t.text_muted, "The device is on");
+                ui.colored_label(t.text_muted, tr!("The device is on"));
                 let of = |n: u32| {
                     let parts = [
                         Some(format!("SERIAL{n}")),
@@ -230,7 +233,7 @@ impl Passthrough {
                     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
                 };
                 ui.add_enabled_ui(!offered.is_empty() && !starting, |ui| {
-                    let shown = chosen.map_or("Pick a port".to_string(), of);
+                    let shown = chosen.map_or(tr!("Pick a port").to_string(), of);
                     let list = ComboBox::from_id_salt("passthrough port").width(260.0).truncate().selected_text(shown);
                     list.show_ui(ui, |ui| {
                         for n in &offered {
@@ -242,8 +245,8 @@ impl Passthrough {
                 });
                 super::kit::wrap(ui, 230.0);
                 ui.add_space(8.0);
-                let hint = "The device's own rate. Set the same one in the program: the autopilot passes it on to the device.";
-                ui.colored_label(t.text_muted, "Baud rate").on_hover_text(hint);
+                let hint = tr!("The device's own rate. Set the same one in the program: the autopilot passes it on to the device.");
+                ui.colored_label(t.text_muted, tr!("Baud rate")).on_hover_text(hint);
                 ui.add_enabled_ui(chosen.is_some() && !starting, |ui| {
                     let name = |v: f64| rates.iter().find(|r| r.0 == v).map_or_else(|| number(v, true), |r| r.1.clone());
                     let shown = rate.map_or(String::new(), name);
@@ -259,11 +262,11 @@ impl Passthrough {
                 });
                 super::kit::wrap(ui, 330.0);
                 ui.add_space(8.0);
-                let hint = "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)";
-                ui.colored_label(t.text_muted, "Ends after").on_hover_text(hint);
+                let hint = tr!("The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)");
+                ui.colored_label(t.text_muted, tr!("Ends after")).on_hover_text(hint);
                 let name = |s: u8| match s {
-                    0 => "the autopilot restarts".to_string(),
-                    s => format!("{s} s without data from the program"),
+                    0 => tr!("the autopilot restarts").to_string(),
+                    s => tr!("{s} s without data from the program", s),
                 };
                 ui.add_enabled_ui(!starting, |ui| {
                     let list = ComboBox::from_id_salt("passthrough timeout").width(250.0).selected_text(name(c.timeout));
@@ -277,36 +280,37 @@ impl Passthrough {
             });
             ui.add_space(4.0);
             if let (Some(n), Some(com)) = (second_port, &second_com) {
-                let text = format!("Use the board's second USB port ({com}): MCS stays connected");
+                let text = tr!("Use the board's second USB port ({secondCom}): MCS stays connected", secondCom = com);
                 let r = ui.add_enabled(!starting, egui::Checkbox::new(&mut c.second, text));
-                r.on_hover_text(format!("Set up by ArduPilot as SERIAL{n}"));
+                r.on_hover_text(tr!("Set up by ArduPilot as SERIAL{secondPort}", secondPort = n));
                 ui.add_space(4.0);
             }
             let version = v.filter(|v| v.firmware != Firmware::Px4 && second.is_none());
             let version = version.and_then(|v| v.firmware_version.as_ref()).filter(|f| deaf_afterwards(f.triple()));
             if let Some(f) = version {
                 kit::banner(ui, |ui| {
-                    let mut text = format!(
-                        "ArduPilot {} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back.",
-                        f.number()
+                    let mut text = tr!(
+                        "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back.",
+                        version = f.number()
                     );
                     if second_port.is_some() {
-                        text += " Or tick the board's second USB port: MCS stays connected on this one.";
+                        text += " ";
+                        text += tr!("Or tick the board's second USB port: MCS stays connected on this one.");
                     }
                     ui.label(text);
                 });
             }
             ui.horizontal_wrapped(|ui| {
                 let hint = if second.is_some() {
-                    format!("Passthrough on {com}")
+                    tr!("Passthrough on {com}", com)
                 } else {
-                    format!("MCS disconnects and leaves {com} to the other program")
+                    tr!("MCS disconnects and leaves {com} to the other program", com)
                 };
                 let busy = starting || self.asked.busy();
-                let label = if starting { "Starting…" } else { "Start passthrough" };
+                let label = if starting { tr!("Starting…") } else { tr!("Start passthrough") };
                 let id = (v.map(|v| v.sysid), p.link, chosen, second);
                 let off = why.or(busy.then_some(""));
-                go = ask_as(ui, "serialPassthrough", id, label, "Hand the port over?", Look::Primary, off, &hint);
+                go = ask_as(ui, "serialPassthrough", id, label, tr!("Hand the port over?"), Look::Primary, off, &hint);
                 if let Some(why) = why {
                     ui.weak(why);
                 }
@@ -322,7 +326,7 @@ impl Passthrough {
                 timeout_s: self.choice.timeout,
                 second_usb: second.and_then(whole),
             };
-            self.run(ui, cx, "Passthrough", move |host, hub| host.start(hub, &options));
+            self.run(ui, cx, tr!("Passthrough"), move |host, hub| host.start(hub, &options));
         }
     }
 
@@ -333,7 +337,7 @@ impl Passthrough {
         let on = ready && !view.timed_out;
         let com = &r.com;
         let (mut finish, mut forget) = (false, false);
-        kit::section(ui, &format!("Passthrough to SERIAL{}", r.port), |ui| {
+        kit::section(ui, &tr!("Passthrough to SERIAL{port}", port = r.port), |ui| {
             let color = match (leftover, on) {
                 (true, _) => t.warn,
                 (_, true) => t.accent,
@@ -341,16 +345,18 @@ impl Passthrough {
             };
             let head = match view.phase {
                 Phase::Ready if view.timed_out => {
-                    format!(
-                        "Passthrough has ended by itself ({} s without data). Finish puts the settings back.",
-                        r.timeout_s
+                    tr!(
+                        "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back.",
+                        timeoutS = r.timeout_s
                     )
                 }
-                Phase::Ready => format!("Ready: open {com} in your program"),
-                Phase::Waiting if view.wait_s > 0 => format!("Waiting for the autopilot to end passthrough: {} s", view.wait_s),
-                Phase::Waiting | Phase::Reconnecting => "Connecting to the vehicle again…".into(),
-                Phase::Restoring => "Putting the settings back…".into(),
-                _ => "An earlier passthrough's settings are still on the vehicle".into(),
+                Phase::Ready => tr!("Ready: open {com} in your program", com),
+                Phase::Waiting if view.wait_s > 0 => {
+                    tr!("Waiting for the autopilot to end passthrough: {n} s" | "Waiting for the autopilot to end passthrough: {n} s" % view.wait_s)
+                }
+                Phase::Waiting | Phase::Reconnecting => tr!("Connecting to the vehicle again…").into(),
+                Phase::Restoring => tr!("Putting the settings back…").into(),
+                _ => tr!("An earlier passthrough's settings are still on the vehicle").into(),
             };
             colored(ui, color, |ui| {
                 let text = RichText::new(head);
@@ -365,13 +371,14 @@ impl Passthrough {
             }
             if leftover {
                 let text = if heard {
-                    format!("Vehicle {} is connected: put them back now.", r.sysid)
+                    tr!("Vehicle {sysid} is connected: put them back now.", sysid = r.sysid)
                 } else if r.second_usb {
-                    format!("Connect vehicle {}, then put them back.", r.sysid)
+                    tr!("Connect vehicle {sysid}, then put them back.", sysid = r.sysid)
                 } else {
-                    format!(
-                        "MCS waits until passthrough has surely ended, connects to vehicle {} on {com} and puts them back. Or connect it yourself first.",
-                        r.sysid
+                    tr!(
+                        "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first.",
+                        sysid = r.sysid,
+                        com
                     )
                 };
                 kit::help(ui, &text);
@@ -385,25 +392,25 @@ impl Passthrough {
                 let busy = self.asked.busy();
                 let working = !ready && !leftover;
                 let off = (working || busy || (leftover && r.second_usb && !heard)).then_some("");
-                let label = if leftover { "Put the settings back" } else { "Finish" };
+                let label = if leftover { tr!("Put the settings back") } else { tr!("Finish") };
                 finish = button(ui, label, Look::Primary, off, "");
                 if leftover {
-                    let hint = "MCS forgets the old values listed below and changes nothing on the vehicle";
+                    let hint = tr!("MCS forgets the old values listed below and changes nothing on the vehicle");
                     let off = busy.then_some(hint);
-                    let label = "Leave them as they are";
-                    forget = ask_as(ui, "passthroughKeep", r.sysid, label, "Forget the old values?", Look::Plain, off, hint);
+                    let label = tr!("Leave them as they are");
+                    forget = ask_as(ui, "passthroughKeep", r.sysid, label, tr!("Forget the old values?"), Look::Plain, off, hint);
                 }
             });
             ui.add_space(4.0);
-            kit::heading(ui, "Changed for the passthrough");
+            kit::heading(ui, tr!("Changed for the passthrough"));
             for c in &r.changes {
                 bullet(ui, &format!("{}: {} → {}", c.name, number(c.was, true), number(c.set, true)));
             }
         });
         if finish {
-            self.run(ui, cx, "Finish passthrough", |host, hub| host.finish(hub));
+            self.run(ui, cx, tr!("Finish passthrough"), |host, hub| host.finish(hub));
         } else if forget {
-            self.run(ui, cx, "Passthrough", |host, _| host.forget());
+            self.run(ui, cx, tr!("Passthrough"), |host, _| host.forget());
         }
     }
 }
@@ -414,15 +421,15 @@ fn advice(view: &View, r: &Record) -> Vec<String> {
     let (timeout, com) = (r.timeout_s, &r.com);
     let left = u32::from(timeout).saturating_sub(view.ready_s);
     all.push(match (timeout, left) {
-        (0, _) => "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish.".into(),
-        (_, 0) => format!("The autopilot ends passthrough {timeout} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."),
-        _ => format!("Not used yet? The autopilot ends passthrough {timeout} s after the last data from the program ({left} s from now at the earliest)."),
+        (0, _) => tr!("Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish.").into(),
+        (_, 0) => tr!("The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again.", timeoutS = timeout),
+        _ => tr!("Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest).", timeoutS = timeout, left),
     });
-    all.push("Use the device's own baud rate in the program: the autopilot passes it on.".into());
+    all.push(tr!("Use the device's own baud rate in the program: the autopilot passes it on.").into());
     if !r.second_usb {
-        all.push(format!("Don't connect MCS to {com} meanwhile: its messages would go to the device."));
+        all.push(tr!("Don't connect MCS to {com} meanwhile: its messages would go to the device.", com));
     }
-    all.push("Done? Close the port in the program, then press Finish.".into());
+    all.push(tr!("Done? Close the port in the program, then press Finish.").into());
     all
 }
 
@@ -448,13 +455,13 @@ fn marked(ui: &mut Ui, mark: &str, text: &str) {
 
 fn can(ui: &mut Ui, cx: &mut Cx<'_>) {
     let mut open = false;
-    let beside = |ui: &mut Ui| open = ui.button("Open DroneCAN").clicked();
-    kit::section_with(ui, "CAN device: Here3, Here4…", beside, |ui| {
-        kit::help(ui, "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected.");
+    let beside = |ui: &mut Ui| open = ui.button(tr!("Open DroneCAN")).clicked();
+    kit::section_with(ui, tr!("CAN device: Here3, Here4…"), beside, |ui| {
+        kit::help(ui, tr!("A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."));
         let steps = [
-            "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect.",
-            "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\".",
-            "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791.",
+            tr!("On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."),
+            tr!("Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."),
+            tr!("In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."),
         ];
         for (n, text) in (1..).zip(steps) {
             marked(ui, &format!("{n}."), text);

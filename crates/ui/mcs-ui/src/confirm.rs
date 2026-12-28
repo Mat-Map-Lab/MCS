@@ -6,6 +6,7 @@
 //! if asked.ui(ui, "Removes every item") { … }
 //! ```
 
+use crate::tr;
 use std::time::{Duration, Instant};
 
 use egui::{Color32, Event, FontId, Id, RichText, TextStyle, Ui, Vec2, vec2};
@@ -20,6 +21,7 @@ const ASK_HOLD: Duration = Duration::from_secs(5);
 /// Before the window's Confirm works: not by the second click of a double click.
 const SETTLE: Duration = Duration::from_millis(400);
 
+/// For Messages, which are in English.
 pub const DISARMED_ONLY: &str = "Works only while the vehicle is disarmed (SETTINGS › Confirmations)";
 
 /// A risky button that asks as chosen on SETTINGS > Confirmations.
@@ -109,7 +111,7 @@ impl<'a> Risky<'a> {
             question: match self.question {
                 Some(q) => q,
                 None => {
-                    usual = format!("Confirm {}?", self.label);
+                    usual = tr!("Confirm {labelText}?", labelText = self.label);
                     &usual
                 }
             },
@@ -238,7 +240,7 @@ impl Ask<'_> {
 
         let t = theme::of(ui.ctx());
         let secs = (self.hold.as_secs_f32() * 10.0).round() / 10.0;
-        let hold_text = format!("Hold {secs} s");
+        let hold_text = tr!("Hold {holdSecs} s", holdSecs = secs);
         let prompt = if self.mode == Mode::Hold { &hold_text } else { self.question };
         let width = |text: &str, font: &FontId| ui.painter().layout_no_wrap(text.into(), font.clone(), t.text).size().x;
         let bold = theme::bold(self.font.size);
@@ -250,7 +252,7 @@ impl Ask<'_> {
         // Smaller rather than cut off: what it does, and what it asks, must be read.
         let (shown, font) = if asking { (prompt, bold) } else { (self.label, self.font.clone()) };
         let font = draw::no_wider(ui, shown, font, size.x - edge);
-        let hold_hint = format!("Press and hold for {secs} s (letting go cancels)");
+        let hold_hint = tr!("Press and hold for {holdSecs} s (letting go cancels)", holdSecs = secs);
         let hint = if asking && self.mode == Mode::Hold { &hold_hint } else { hint };
         let r = ui
             .push_id(self.id, |ui| {
@@ -263,7 +265,11 @@ impl Ask<'_> {
                 let r = ui.add_sized(size, button);
                 look.draw_ring(ui, r.rect);
                 let r = if hint.is_empty() { r } else { r.on_hover_text(hint) };
-                r.on_disabled_hover_text(if self.off { DISARMED_ONLY } else { hint })
+                r.on_disabled_hover_text(if self.off {
+                    tr!("Works only while the vehicle is disarmed (SETTINGS › Confirmations)")
+                } else {
+                    hint
+                })
             })
             .inner;
         // A key held down is one press, not many.
@@ -335,12 +341,12 @@ impl Ask<'_> {
             ui.label(RichText::new(self.question).font(theme::bold(15.0)));
             ui.add_space(10.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let cancel = ui.button("Cancel");
+                let cancel = ui.button(tr!("Cancel"));
                 // Enter and Space cancel, unless the user moves on.
                 if !settled && ctx.memory(|m| m.focused()) != Some(cancel.id) {
                     cancel.request_focus();
                 }
-                let yes = theme::colored("Confirm", t.danger_dim, t.danger);
+                let yes = theme::colored(tr!("Confirm"), t.danger_dim, t.danger);
                 (ui.add_enabled(settled, yes).clicked(), cancel.clicked())
             })
             .inner

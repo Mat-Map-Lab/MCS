@@ -4,6 +4,8 @@
 
 use eframe::egui::{self, Color32, Key as Button, Modifiers, Rect, Ui, pos2, vec2};
 use mcs_mission::MissionKind;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::geo::LatLon;
 use super::survey::survey_handles;
@@ -49,106 +51,110 @@ const RED: Color32 = Color32::from_rgb(0xff, 0x45, 0x3a);
 const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
 
 /// Icon, name and hint; the groups the column has.
-type Row = (Tool, Icon, &'static str, &'static str);
+type Row = (Tool, Icon, Msg, Msg);
 const ADD: [Row; 5] = [
     (
         Tool::Home,
         icons::HOME,
-        "Home",
-        "Home tool: a click on the map puts the mission's home there, on the ground",
+        msg!("map tool: the plan's home" => "Home"),
+        msg!("Home tool: a click on the map puts the mission's home there, on the ground"),
     ),
     (
         Tool::Waypoint,
         icons::WAYPOINT,
-        "Waypoint",
-        "Waypoint tool: a click on the map adds a waypoint at the end of the mission",
+        msg!("map tool" => "Waypoint"),
+        msg!("Waypoint tool: a click on the map adds a waypoint at the end of the mission"),
     ),
     (
         Tool::Rally,
         icons::RALLY,
-        "Rally point",
-        "Rally point tool: a click on the map adds a rally point",
+        msg!("map tool" => "Rally point"),
+        msg!("Rally point tool: a click on the map adds a rally point"),
     ),
     (
         Tool::Gcs,
         icons::ANTENNA,
-        "GCS",
-        "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it",
+        msg!("map tool: ground station" => "GCS"),
+        msg!("Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"),
     ),
     (
         Tool::Runway,
         icons::RUNWAY,
-        "RWY",
-        "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach",
+        msg!("map tool: draw a runway, abbreviated" => "RWY"),
+        msg!("Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"),
     ),
 ];
 const SURVEY: [Row; 3] = [
     (
         Tool::Survey,
         icons::SURVEY,
-        "Survey polygon",
-        "Survey polygon: click the map for each corner, then Finish; a click on an area selects it",
+        msg!("map tool" => "Survey polygon"),
+        msg!("Survey polygon: click the map for each corner, then Finish; a click on an area selects it"),
     ),
     (
         Tool::SurveyCircle,
         icons::SURVEY_CIRCLE,
-        "Survey circle",
-        "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it",
+        msg!("map tool" => "Survey circle"),
+        msg!("Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"),
     ),
     (
         Tool::SurveyLine,
         icons::SURVEY_LINE,
-        "Survey line",
-        "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it",
+        msg!("map tool" => "Survey line"),
+        msg!("Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"),
     ),
 ];
 const FENCE: [Row; 5] = [
     (
         Tool::PolyIn,
         icons::POLYGON,
-        "Inclusion",
-        "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)",
+        msg!("fence tool: inclusion polygon" => "Inclusion"),
+        msg!("Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"),
     ),
     (
         Tool::PolyOut,
         icons::POLYGON_OUT,
-        "Exclusion",
-        "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)",
+        msg!("fence tool: exclusion polygon" => "Exclusion"),
+        msg!("Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"),
     ),
     (
         Tool::CircleIn,
         icons::CIRCLE,
-        "Incl. circle",
-        "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)",
+        msg!("fence tool: inclusion circle, abbreviated" => "Incl. circle"),
+        msg!("Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"),
     ),
     (
         Tool::CircleOut,
         icons::CIRCLE_OUT,
-        "Excl. circle",
-        "Circle the vehicle must stay out of: click the center",
+        msg!("fence tool: exclusion circle, abbreviated" => "Excl. circle"),
+        msg!("Circle the vehicle must stay out of: click the center"),
     ),
     (
         Tool::Return,
         icons::RETURN,
-        "Return",
-        "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0",
+        msg!("fence tool: the fence return point" => "Return"),
+        msg!(
+            "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+        ),
     ),
 ];
 /// Not a tool to pick: on a 3D map, which shows the vehicle's track while the plan is edited.
-const CLEAR: (Icon, &str, &str) = (icons::CLEAR, "Clear track", crate::map_ui::CLEAR_TRACK);
+const CLEAR: (Icon, Msg, Msg) = (icons::CLEAR, msg!("Clear track"), crate::map_ui::CLEAR_TRACK);
 
 const AREAS: [Row; 2] = [
     (
         Tool::Box,
         icons::BOX,
-        "Box",
-        "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool.",
+        msg!("map tool: box select" => "Box"),
+        msg!(
+            "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
+        ),
     ),
     (
         Tool::Lasso,
         icons::LASSO,
-        "Lasso",
-        "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection).",
+        msg!("map tool: lasso select" => "Lasso"),
+        msg!("Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection)."),
     ),
 ];
 
@@ -191,9 +197,9 @@ fn colors(tool: Tool, t: theme::Theme) -> Option<(Color32, Color32)> {
 
 pub fn kind_name(k: MissionKind) -> &'static str {
     match k {
-        MissionKind::Mission => "Waypoints",
-        MissionKind::Fence => "Fence",
-        MissionKind::Rally => "Rally",
+        MissionKind::Mission => tr!("Waypoints"),
+        MissionKind::Fence => tr!("plan list: the geofence" => "Fence"),
+        MissionKind::Rally => tr!("plan list: the rally points" => "Rally"),
     }
 }
 
@@ -329,8 +335,12 @@ impl MissionLayer {
         for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..], &AREAS[..]].into_iter().zip(&spots) {
             for ((tool, icon, name, hint), spot) in rows.iter().zip(spots) {
                 let on = picked == Some(*tool);
-                let hint = format!("{}. Click again, press Esc or click off the map to put it down.", hint.trim_end_matches('.'));
-                if tool_button(ui, place(*spot), icon, name, on, &hint, colors(*tool, t)) {
+                let hint = format!(
+                    "{}. {}",
+                    hint.tr().trim_end_matches('.'),
+                    tr!("Click again, press Esc or click off the map to put it down.")
+                );
+                if tool_button(ui, place(*spot), icon, name.tr(), on, &hint, colors(*tool, t)) {
                     if on {
                         plan.put_down();
                     } else {
@@ -341,7 +351,7 @@ impl MissionLayer {
         }
         if let Some((clear, spot)) = clear.zip(spots.get(4).and_then(|g| g.first())) {
             let (icon, name, hint) = CLEAR;
-            *clear = tool_button(ui, place(*spot), icon, name, false, hint, None);
+            *clear = tool_button(ui, place(*spot), icon, name.tr(), false, hint.tr(), None);
         }
         // Beside the tools of the area being drawn, so that no tool moves.
         let top = |group: usize| spots.get(group).and_then(|g| g.first()).map_or(back.top(), |s| place(*s).top());
@@ -352,14 +362,14 @@ impl MissionLayer {
             Some(Drawing::Survey(id)) => plan.survey_of(id).is_some_and(|v| {
                 let line = v.line.is_some();
                 let hint = if line {
-                    "Finish this survey line (Esc); drag its points to change it"
+                    tr!("Finish this survey line (Esc); drag its points to change it")
                 } else {
-                    "Finish this survey area (Esc); drag its corners to change it"
+                    tr!("Finish this survey area (Esc); drag its corners to change it")
                 };
                 status(ui, beside(1), survey_handles(v).len(), line, hint)
             }),
             Some(Drawing::Fence(_)) => {
-                let hint = "Finish this polygon (Esc); the next click starts a new one";
+                let hint = tr!("Finish this polygon (Esc); the next click starts a new one");
                 status(ui, beside(2), Self::corners(plan), false, hint)
             }
             None => false,
@@ -378,13 +388,17 @@ impl MissionLayer {
             if n.iter().filter(|n| **n > 0).count() >= 2 {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    let what = ["waypoints", "fence items", "rally points"];
-                    for ((k, n), what) in KINDS.into_iter().zip(n).zip(what).filter(|l| l.0.1 > 0) {
+                    for (k, n) in KINDS.into_iter().zip(n).filter(|l| l.1 > 0) {
+                        let hint = match k {
+                            MissionKind::Mission => tr!("Show the selected waypoints in the Mission panel"),
+                            MissionKind::Fence => tr!("Show the selected fence items in the Mission panel"),
+                            MissionKind::Rally => tr!("Show the selected rally points in the Mission panel"),
+                        };
                         let show = ui.button(format!("{} {n}", kind_name(k)));
-                        if show.on_hover_text(format!("Show the selected {what} in the Mission panel")).clicked() {
+                        if show.on_hover_text(hint).clicked() {
                             plan.show_list(k);
                         }
-                        if ui.small_button("✕").on_hover_text("Take these out of the selection").clicked() {
+                        if ui.small_button("✕").on_hover_text(tr!("Take these out of the selection")).clicked() {
                             plan.unselect(k);
                         }
                     }
@@ -404,8 +418,8 @@ impl MissionLayer {
 /// The runway being drawn has its threshold. Whether it is given up.
 fn runway_status(ui: &mut Ui, at: egui::Pos2) -> bool {
     beside(ui, at, |ui| {
-        ui.label("Click the runway's far end");
-        ui.button("Cancel").on_hover_text("Drop this runway (Esc)").clicked()
+        ui.label(tr!("Click the runway's far end"));
+        ui.button(tr!("Cancel")).on_hover_text(tr!("Drop this runway (Esc)")).clicked()
     })
 }
 
@@ -422,12 +436,16 @@ fn beside(ui: &mut Ui, at: egui::Pos2, add: impl FnOnce(&mut Ui) -> bool) -> boo
 
 /// How many corners the area being drawn has, and Finish.
 fn status(ui: &mut Ui, at: egui::Pos2, n: usize, line: bool, hint: &str) -> bool {
-    let (what, least) = if line { ("point", 2) } else { ("corner", 3) };
-    let s = if n == 1 { "" } else { "s" };
-    let needs = if n < least { format!(" (needs {least}+)") } else { String::new() };
+    let least = if line { 2 } else { 3 };
+    let text = match (line, n < least) {
+        (true, true) => tr!("{n} point (needs {least}+)" | "{n} points (needs {least}+)" % n, least),
+        (true, false) => tr!("{n} point" | "{n} points" % n),
+        (false, true) => tr!("{n} corner (needs {least}+)" | "{n} corners (needs {least}+)" % n, least),
+        (false, false) => tr!("{n} corner" | "{n} corners" % n),
+    };
     beside(ui, at, |ui| {
-        ui.label(format!("{n} {what}{s}{needs}"));
-        ui.button("Finish").on_hover_text(hint).clicked()
+        ui.label(text);
+        ui.button(tr!("Finish")).on_hover_text(hint).clicked()
     })
 }
 

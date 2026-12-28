@@ -3,6 +3,7 @@
 //! floods can't hold up the window: its lines are handled on its own thread and only stored; the
 //! pump looks ten times a second whether there is something new to draw.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -160,7 +161,7 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
     };
     host.drawings.clear(id);
     lock(&host.views).remove(id);
-    show(host, id, State::Running, "Starting");
+    show(host, id, State::Running, tr!("plugin run status" => "Starting"));
     running.insert(id.into(), Arc::new(r));
     Ok(())
 }
@@ -344,14 +345,21 @@ fn on_exit(host: &Host, id: &str, number: u64, exe: &Path, code: Option<i32>) {
     let asked = running.remove(id).is_some_and(|r| r.stopping.load(Ordering::SeqCst));
     let failed = !asked && code.is_some_and(|c| c != 0);
     let status = match code {
-        Some(c) if failed => manifest::explain_exit(exe, code).map_or_else(|| format!("Stopped with exit code {c}"), |why| format!("Stopped: {why}")),
-        _ => "Stopped".into(),
+        Some(c) if failed => match manifest::explain_exit(exe, code) {
+            Some(why) => {
+                log::warn!("plugin {id}: its service stopped: {why}");
+                tr!("Stopped: {error}", error = why)
+            }
+            None => {
+                log::warn!("plugin {id}: its service stopped with exit code {c}");
+                tr!("Stopped with exit code {code}", code = c)
+            }
+        },
+        _ => {
+            log::info!("plugin {id}: its service stopped");
+            tr!("service state" => "Stopped").into()
+        }
     };
-    if failed {
-        log::warn!("plugin {id}: its service {}", status.to_lowercase());
-    } else {
-        log::info!("plugin {id}: its service stopped");
-    }
     host.drawings.clear(id);
     lock(&host.views).remove(id);
     show(host, id, if failed { State::Failed } else { State::Stopped }, status);

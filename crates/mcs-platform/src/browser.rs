@@ -276,3 +276,9 @@ fn matches(media: &str) -> bool {
     let query = web_sys::window().and_then(|w| w.match_media(media).ok()?);
     query.is_some_and(|q| q.matches())
 }
+
+/// The browser's languages, the preferred one first ("de-DE").
+pub fn languages() -> Vec<String> {
+    let all = web_sys::window().map(|w| w.navigator().languages());
+    all.iter().flat_map(|l| l.iter()).filter_map(|l| l.as_string()).collect()
+}

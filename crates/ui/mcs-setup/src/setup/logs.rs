@@ -2,6 +2,8 @@
 //! window, the vehicle's onboard logs, the latest first. The button is on every log page and MAVFTP;
 //! they share one list and one window. A download goes on with the window closed.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::BufWriter;
@@ -31,7 +33,7 @@ use mcs_ui::toast;
 /// The folder of the last log opened or saved, REVIEW's too.
 pub const LAST_DIR: Key<String> = Key::new("logReview.lastDir", String::new);
 
-const LABEL: &str = "Download via MAVLink…";
+const LABEL: Msg = msg!("Download via MAVLink…");
 const WIDTH: f32 = 620.0;
 const ROW: f32 = 28.0;
 
@@ -79,7 +81,7 @@ fn asked_id() -> Id {
 /// How wide the button is.
 pub fn button_width(ui: &Ui) -> f32 {
     let font = egui::TextStyle::Button.resolve(ui.style());
-    let text = ui.painter().layout_no_wrap(LABEL.into(), font, Color32::WHITE).size().x;
+    let text = ui.painter().layout_no_wrap(LABEL.tr().into(), font, Color32::WHITE).size().x;
     text.ceil() + 2.0 * ui.spacing().button_padding.x
 }
 
@@ -88,13 +90,13 @@ pub fn button(ui: &mut Ui) -> bool {
     let State { blocked, transfer } = ui.data(|d| d.get_temp(state_id())).unwrap_or_default();
     let t = theme::of(ui.ctx());
     let hint = match (&transfer, blocked) {
-        (Some(tr), _) => format!("Downloading log {}: {}%", tr.id, percent(tr)),
+        (Some(tr), _) => tr!("Downloading log {id}: {pct}%", id = tr.id, pct = percent(tr)),
         (None, Some(why)) => why.into(),
-        _ => "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)".into(),
+        _ => tr!("Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)").into(),
     };
     // Painted under the text, once the button's place is known.
     let under = [ui.painter().add(Shape::Noop), ui.painter().add(Shape::Noop)];
-    let mut button = egui::Button::new(LABEL);
+    let mut button = egui::Button::new(LABEL.tr());
     if transfer.is_some() {
         button = button.fill(Color32::TRANSPARENT);
     }
@@ -142,8 +144,8 @@ fn blocked(cx: &Cx) -> Option<&'static str> {
         .live()
         .filter(|_| cx.snapshot.is_some_and(|s| s.playback_ms.is_none() && s.link == cx.commands.hub.link_id()));
     match live {
-        None => Some("Connect to the vehicle first"),
-        Some(v) => v.armed.then_some("Disarm first: the vehicle sends its logs only while disarmed"),
+        None => Some(tr!("Connect to the vehicle first")),
+        Some(v) => v.armed.then_some(tr!("Disarm first: the vehicle sends its logs only while disarmed")),
     }
 }
 
@@ -153,12 +155,19 @@ fn percent(t: &Transfer) -> u64 {
 
 /// "Log 12 (2 of 3): 45% of 1.2 MB"
 fn progress_text(t: &Transfer) -> String {
-    let batch = if t.count > 1 {
-        format!(" ({} of {})", t.index, t.count)
+    let (log, pct, size) = (t.id, percent(t), size(t.total as f64));
+    if t.count > 1 {
+        tr!(
+            "Log {log} ({index} of {count}): {pct}% of {size}",
+            log,
+            index = t.index,
+            count = t.count,
+            pct,
+            size
+        )
     } else {
-        String::new()
-    };
-    format!("Log {}{batch}: {}% of {}", t.id, percent(t), size(t.total as f64))
+        tr!("Log {log}: {pct}% of {size}", log, pct, size)
+    }
 }
 
 /// "12/8/2026, 2:03:22 PM", in this PC's time zone.
@@ -267,7 +276,7 @@ impl Logs {
                     }
                     Err(e) if e == "cancelled" => break,
                     Err(e) => {
-                        r.failed.push(format!("Log {}: {e}", log.id));
+                        r.failed.push(tr!("Log {id}: {error}", id = log.id, error = e));
                         // Armed, or the link gone: the others would fail alike.
                         if ["armed", "the link changed", "not connected"].iter().any(|w| e.contains(w)) {
                             break;
@@ -329,12 +338,12 @@ impl Logs {
             LAST_DIR.set(&dir.display().to_string());
         }
         match r {
-            Err(e) => toast::bad(ctx, format!("Not downloaded:\n{e}")),
-            Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("Not downloaded:\n{}", r.failed.join("\n"))),
+            Err(e) => toast::bad(ctx, format!("{}\n{e}", tr!("Not downloaded:"))),
+            Ok(r) if !r.failed.is_empty() => toast::bad(ctx, format!("{}\n{}", tr!("Not downloaded:"), r.failed.join("\n"))),
             Ok(r) => match r.saved.as_slice() {
                 [] => {}
-                [one] => toast::info(ctx, format!("Downloaded {}", file_name(one))),
-                many => toast::info(ctx, format!("Downloaded {} logs", many.len())),
+                [one] => toast::info(ctx, tr!("Downloaded {name}", name = file_name(one))),
+                many => toast::info(ctx, tr!("Downloaded {n} log" | "Downloaded {n} logs" % many.len())),
             },
         }
     }
@@ -359,10 +368,10 @@ impl Logs {
             };
             let head = egui::Frame::new().inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Download logs from the vehicle").font(theme::bold(13.0)));
+                    ui.label(RichText::new(tr!("Download logs from the vehicle")).font(theme::bold(13.0)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let off = (self.busy() || blocked.is_some()).then_some(blocked.unwrap_or_default());
-                        if kit::button(ui, "Refresh", Look::Plain, off, "Ask the vehicle for its logs again") {
+                        if kit::button(ui, tr!("Refresh"), Look::Plain, off, tr!("Ask the vehicle for its logs again")) {
                             self.list(ctx, cx);
                         }
                     });
@@ -396,7 +405,9 @@ impl Logs {
         let t = theme::of(ui.ctx());
         let font = FontId::proportional(12.0);
         let Some(tr) = transfer else {
-            let text = blocked.unwrap_or("Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads.");
+            let text = blocked.unwrap_or(tr!(
+                "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+            ));
             ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, font, t.text_muted);
             return;
         };
@@ -412,18 +423,22 @@ impl Logs {
 
     /// Right to left; whether to close.
     fn actions(&mut self, ui: &mut Ui, ctx: &Context, cx: &Cx, blocked: Option<&str>) -> bool {
-        let close = ui.button("Close").clicked();
-        if kit::button(ui, "Cancel", Look::Plain, (!self.busy()).then_some(""), "") {
+        let close = ui.button(tr!("Close")).clicked();
+        if kit::button(ui, tr!("Cancel"), Look::Plain, (!self.busy()).then_some(""), "") {
             self.cancel.store(true, Ordering::SeqCst);
         }
         let (n, bytes) = self.chosen().fold((0, 0.0), |(n, b), l| (n + 1, b + f64::from(l.size)));
         let off = (self.busy() || blocked.is_some() || n == 0).then_some(blocked.unwrap_or_default());
-        if kit::button(ui, "Download", Look::Primary, off, "") {
+        if kit::button(ui, tr!("Download"), Look::Primary, off, "") {
             self.download(ctx, cx);
         }
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             if n > 0 {
-                ui.label(RichText::new(format!("{n} selected, {}", size(bytes))).size(11.0).weak());
+                ui.label(
+                    RichText::new(tr!("{chosenCount} selected, {chosenSize}", chosenCount = n, chosenSize = size(bytes)))
+                        .size(11.0)
+                        .weak(),
+                );
             }
         });
         close
@@ -437,14 +452,14 @@ impl Logs {
             false
         };
         if self.listing.busy() {
-            return note(ui, "Asking the vehicle for its logs… (a full card takes a few seconds)".into());
+            return note(ui, tr!("Asking the vehicle for its logs… (a full card takes a few seconds)").into());
         }
         if let Some(e) = &self.error {
-            return note(ui, format!("Could not list the logs: {e}"));
+            return note(ui, tr!("Could not list the logs: {error}", error = e));
         }
         let logs = match &self.logs {
             None => return false,
-            Some(l) if l.is_empty() => return note(ui, "No logs on the vehicle.".into()),
+            Some(l) if l.is_empty() => return note(ui, tr!("No logs on the vehicle.").into()),
             Some(l) => l.clone(),
         };
         let saved = lock(&self.shared).saved.clone();
@@ -456,9 +471,9 @@ impl Logs {
         let (head, _) = ui.allocate_exact_size(vec2(width, 25.0), Sense::hover());
         let bold = theme::bold(12.0);
         for (at, align, text) in [
-            (x[1], Align2::LEFT_CENTER, "Log"),
-            (x[2], Align2::LEFT_CENTER, "Date"),
-            (x[3], Align2::RIGHT_CENTER, "Size"),
+            (x[1], Align2::LEFT_CENTER, tr!("onboard log" => "Log")),
+            (x[2], Align2::LEFT_CENTER, tr!("Date")),
+            (x[3], Align2::RIGHT_CENTER, tr!("Size")),
         ] {
             ui.painter().text(pos2(head.left() + at, head.center().y), align, text, bold.clone(), t.text);
         }
@@ -497,12 +512,16 @@ impl Logs {
                     match l.time_utc {
                         Some(s) => _ = text(x[2], Align2::LEFT_CENTER, date(s), color),
                         None => {
-                            text(x[2], Align2::LEFT_CENTER, "unknown".into(), t.text_muted);
-                            label = label.on_hover_text("The vehicle had no GPS time when it wrote this log");
+                            text(x[2], Align2::LEFT_CENTER, tr!("log date" => "unknown").into(), t.text_muted);
+                            label = label.on_hover_text(tr!("The vehicle had no GPS time when it wrote this log"));
                         }
                     }
                     _ = label;
-                    let bytes = if empty { "empty".into() } else { size(l.size.into()) };
+                    let bytes = if empty {
+                        tr!("log with no data" => "empty").into()
+                    } else {
+                        size(l.size.into())
+                    };
                     text(x[3], Align2::RIGHT_CENTER, bytes, color);
                     if let Some(path) = saved.get(&l.id) {
                         let place = Rect::from_min_max(pos2(r.left() + x[3] + 10.0, r.top() + 3.0), pos2(r.left() + x[4], r.bottom() - 3.0));
@@ -520,8 +539,8 @@ impl Logs {
         ui.spacing_mut().item_spacing.x = 4.0;
         ui.style_mut().override_font_id = Some(FontId::proportional(12.0));
         if ui
-            .button("Show file")
-            .on_hover_text(format!("Show in its folder: {}", path.display()))
+            .button(tr!("Show file"))
+            .on_hover_text(tr!("Show in its folder: {saved}", saved = path.display()))
             .clicked()
         {
             let (ctx, path) = (ui.ctx().clone(), path.to_path_buf());
@@ -535,7 +554,11 @@ impl Logs {
                 log::warn!("show file: {e}");
             }
         }
-        let review = can_open(path) && ui.button("Review").on_hover_text(format!("Open on REVIEW: {}", path.display())).clicked();
+        let review = can_open(path)
+            && ui
+                .button(tr!("Review"))
+                .on_hover_text(tr!("Open on REVIEW: {saved}", saved = path.display()))
+                .clicked();
         if review {
             self.open = Some(path.to_path_buf());
         }

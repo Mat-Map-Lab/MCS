@@ -3,6 +3,7 @@
 
 use egui::{self, Align, Align2, Color32, Id, Layout, RichText, Stroke, vec2};
 use mcs_logic::runner::{Ask, AskFrom};
+use mcs_ui::tr;
 
 use mcs_ui::theme;
 
@@ -37,19 +38,24 @@ fn one(ui: &mut egui::Ui, a: &Ask) -> Option<(u64, bool)> {
         .show(ui, |ui| {
             ui.set_width(WIDTH - 28.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            let who = match a.from {
-                AskFrom::Function => "Logic function",
-                AskFrom::Plugin => "Plugin",
+            let title = match a.from {
+                AskFrom::Function => tr!("Logic function \"{rule}\" wants to:", rule = a.rule),
+                AskFrom::Plugin => tr!("Plugin \"{rule}\" wants to:", rule = a.rule),
             };
-            let title = format!("{who} \"{}\" wants to:", a.rule);
             ui.label(RichText::new(title).size(12.0).color(Color32::from_gray(0xb8)));
             let what = capitalized(&a.what);
             ui.label(RichText::new(what).font(theme::semibold(15.0)).color(Color32::from_gray(0xf0)));
             ui.add_space(4.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let dont = egui::Button::new(format!("Don't send ({})", a.seconds_left)).min_size(vec2(118.0, 0.0));
+                let dont = egui::Button::new(tr!("Don't send ({left})", left = a.seconds_left)).min_size(vec2(118.0, 0.0));
                 let dont = ui.add(dont).clicked();
-                let send = ui.add(theme::colored("Send", t.accent_dim, t.accent)).clicked();
+                let send = ui
+                    .add(theme::colored(
+                        tr!("logic function question: send the command to the vehicle" => "Send"),
+                        t.accent_dim,
+                        t.accent,
+                    ))
+                    .clicked();
                 (dont || send).then_some((a.id, send))
             })
             .inner

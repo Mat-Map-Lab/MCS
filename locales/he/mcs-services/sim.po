@@ -1,0 +1,243 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(optional)"
+msgstr "(אופציונלי)"
+
+msgid "(or right-click the map)"
+msgstr "(או לחיצה ימנית על המפה)"
+
+msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+msgstr "נוסף לסוף שורת הפקודה של הסימולטור, כמו 'Extra command line' של Mission Planner. השתמש במירכאות כפולות סביב ערכים עם רווחים."
+
+msgctxt "ArduPilot release channel"
+msgid "Beta"
+msgstr "בטא"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Boat"
+msgstr "סירה"
+
+msgid "Browse…"
+msgstr "עיון…"
+
+msgid "Connected to simulator"
+msgstr "מחובר לסימולטור"
+
+msgid "Copy as {format}"
+msgstr "העתקה כ-{format}"
+
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "מותאם אישית"
+
+msgid "Custom SITL program"
+msgstr "תוכנית SITL מותאמת אישית"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed"
+msgstr "מטוס הדגמה ב-{position}, {alt} m, כיוון {heading}°, מהירות {speed}×"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed, parameters reset"
+msgstr "מטוס הדגמה ב-{position}, {alt} m, כיוון {heading}°, מהירות {speed}×, הפרמטרים אופסו"
+
+msgid "Download the simulator again even if it is already cached"
+msgstr "הורד את הסימולטור שוב גם אם הוא כבר במטמון"
+
+msgid "Enter as {format}…"
+msgstr "הזנה כ-{format}…"
+
+msgid "Extra arguments"
+msgstr "ארגומנטים נוספים"
+
+msgid "Failed: {error}"
+msgstr "נכשל: {error}"
+
+msgid "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+msgstr "הטס עם הפיזיקה של RealFlight (RealFlight 8.00.055 ומעלה, 9 או Evolution, עם RealFlight Link פעיל): מוסיף --model flightaxis:127.0.0.1. עבור RealFlight במחשב אחר, שנה את 127.0.0.1 לכתובת ה-IP שלו."
+
+msgid "Flying site (RealFlight)"
+msgstr "אתר טיסה (RealFlight)"
+
+msgid "Ground altitude ({altUnit} AMSL)"
+msgstr "גובה הקרקע ({altUnit} AMSL)"
+
+msgid "Heading (°)"
+msgstr "כיוון (°)"
+
+msgctxt "ArduPilot vehicle type: helicopter"
+msgid "Heli"
+msgstr "מסוק"
+
+msgctxt "position format: latitude, longitude"
+msgid "Lat, Lon"
+msgstr "רוחב, אורך"
+
+msgid "Latest (development)"
+msgstr "אחרונה (פיתוח)"
+
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "נטען כשהסימולטור מתחיל, אחרי פרמטרי ברירת המחדל של מודל הפיזיקה, כך שהערכים שלו גוברים. עם RealFlight: קובץ ה-.parm שמגיע עם דגם ה-RealFlight של ArduPilot."
+
+msgid "Parameter files"
+msgstr "קובצי פרמטרים"
+
+msgid "Physics model"
+msgstr "מודל פיזיקלי"
+
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "בחר את קובץ ה-.parm של הדגם כקובץ פרמטרים למעלה. מצב הטיסה עוקב אחרי מתג ערוץ 8 בשלט שלך ב-RealFlight: בהתחלה ובכל פעם שהוא זז."
+
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "המקומות האמיתיים של שדות התעופה של RealFlight: קובע למטה את מיקום ההתחלה, גובה הקרקע והכיוון."
+
+msgid "Re-download simulator"
+msgstr "הורדה מחדש של הסימולטור"
+
+msgid "Ready: MCS is connected to the simulator."
+msgstr "מוכן: MCS מחובר לסימולטור."
+
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight בכתובת {realFlight}. RealFlight 8: גרסה 8.00.055 ומעלה (הקישור תמיד פעיל). RealFlight 9: הפעל את RealFlight Link ב-Settings > Physics; Evolution: Esc > Settings > Physics > Quality. הגדר את שתי האפשרויות \"Pause Sim…\" ל-No. אחרי התחלה, אפס את כלי הטיס ב-RealFlight (מקש רווח)."
+
+msgid "RealFlight runs in real time"
+msgstr "RealFlight רץ בזמן אמת"
+
+msgctxt "ArduPilot release channel"
+msgid "Release"
+msgstr "גרסה"
+
+msgid "Release is ignored; runtime files still come from the stable release."
+msgstr "בחירת הגרסה אינה בתוקף; קבצי זמן הריצה עדיין מגיעים מהגרסה היציבה."
+
+msgid "Reset parameters"
+msgstr "איפוס פרמטרים"
+
+msgid "Reset the simulated vehicle's parameters to defaults"
+msgstr "אפס את פרמטרי הכלי המדומה לברירות המחדל"
+
+msgctxt "restart the simulator"
+msgid "Restart"
+msgstr "הפעלה מחדש"
+
+msgid "Right-click to enter or copy it in another format."
+msgstr "לחיצה ימנית כדי להזין או להעתיק אותו בפורמט אחר."
+
+msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+msgstr "הרץ בניית SITL משלך (קובץ .exe של Windows, או .elf של ArduPilot) במקום זו שהורדה. לחצני הכלי עדיין בוחרים את הדגם ואת פרמטרי ברירת המחדל."
+
+msgid "SITL program"
+msgstr "תוכנית SITL"
+
+msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr "המודל הפיזיקלי המובנה של SITL לכלי זה (שם המסגרת של ArduPilot בסוגריים). כל מודל שומר את הפרמטרים שלו."
+
+msgid "Set simulator start here"
+msgstr "הגדרת התחלת הסימולטור כאן"
+
+msgid "Simulator ended: {message}"
+msgstr "הסימולטור הסתיים: {message}"
+
+msgid "Simulator started (pid {pid})"
+msgstr "הסימולטור הופעל (pid {pid})"
+
+msgid "Speed-up"
+msgstr "האצה"
+
+msgid "Stable (latest release)"
+msgstr "יציבה (הגרסה האחרונה)"
+
+msgctxt "start the simulator"
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Start latitude"
+msgstr "קו רוחב של ההתחלה"
+
+msgid "Start longitude"
+msgstr "קו אורך של ההתחלה"
+
+msgid "Start position"
+msgstr "מיקום התחלה"
+
+msgid "Start puts the demo's plane on the ground at the start position, disarmed, with a full battery."
+msgstr "התחלה מציבה את מטוס ההדגמה על הקרקע במיקום ההתחלה, לא חמוש, עם סוללה מלאה."
+
+msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+msgstr "התחל את הכלי המדומה כאן (הדמיה; סימולטור פועל ישתמש בזה בפעם הבאה שיתחיל)"
+
+msgid "Starting {vehicle} simulator"
+msgstr "מפעיל סימולטור {vehicle}"
+
+msgctxt "stop the simulator"
+msgid "Stop"
+msgstr "עצירה"
+
+msgid "TCP port"
+msgstr "יציאת TCP"
+
+msgid "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "ההפעלה הראשונה משתמשת בסימולטור שהגיע עם MCS (הגרסה היציבה של כל הכלים מלבד Heli) או מורידה אותו (כ-15 MB) מ-firmware.ardupilot.org. הפעלות הבאות עובדות במצב לא מקוון."
+
+msgid "The physics model's defaults only"
+msgstr "רק ברירות המחדל של מודל הפיזיקה"
+
+msgid "The port the simulator listens on for MCS. Change it when another program, such as a second simulator, uses it. The simulator also uses the ports 2 and 3 after it, so leave 10 between two simulators (5760, 5770). Empty: 5760."
+msgstr "היציאה שבה הסימולטור מאזין ל-MCS. שנה אותה כשתוכנה אחרת, כמו סימולטור שני, משתמשת בה. הסימולטור משתמש גם ביציאות הגבוהות ממנה ב-2 וב-3, לכן השאר הפרש של 10 בין שני סימולטורים (5760, 5770). ריק: 5760."
+
+msgid "The web demo simulates a plane. MCS for the desktop runs ArduPilot's own simulator, with all its vehicles."
+msgstr "ההדגמה לדפדפן מדמה מטוס. MCS לשולחן העבודה מריץ את הסימולטור של ArduPilot עצמו, עם כל הכלים שלו."
+
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "כדי לראות את השדה של RealFlight במפה, פתחו ב-RealFlight את אותו שדה תעופה שבחרתם כאן באתר טיסה: נקודת ההתחלה היא המקום שבו RealFlight מציב את המטוס, והכיוון הוא הכיוון שאליו הוא פונה שם."
+
+msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
+msgstr "הקלד את המיקום כמעלות, דקות, שניות (לדוגמה {example})"
+
+msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
+msgstr "הקלד את המיקום כקו רוחב, קו אורך במעלות (לדוגמה {example})"
+
+msgid "Type the position as {format} (e.g. {example})"
+msgstr "הקלד את המיקום כ-{format} (לדוגמה {example})"
+
+msgid "Use the downloaded simulator"
+msgstr "שימוש בסימולטור שהורד"
+
+msgid "Use the downloaded simulator again"
+msgstr "שימוש חוזר בסימולטור שהורד"
+
+msgid "Use the physics model's defaults only"
+msgstr "השתמש רק בברירות המחדל של מודל הפיזיקה"
+
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "ערכים שכבר נשמרו בכלי המדומה נשארים. סמן איפוס פרמטרים כדי להתחיל מהקובץ הזה."
+
+msgid "Waiting for the simulator to listen on TCP {port}"
+msgstr "ממתין שהסימולטור יאזין ב-TCP {port}"
+
+msgid "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+msgstr "עם RealFlight, כלי הטיס של RealFlight מספק את הפיזיקה; הבחירה הזו עדיין קובעת את פרמטרי ברירת המחדל."
+
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "עם RealFlight: הכיוון שאליו פונה המטוס של RealFlight בנקודת ההתחלה. MCS מסובב את העולם של RealFlight בהתאם, כך שהכיוון והמסלול במפה אמיתיים."
+
+msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
+msgstr "לדוגמה --serial1 udpclient:127.0.0.1:14560"
+
+msgid "from terrain cache"
+msgstr "ממטמון פני השטח"
+
+msgctxt "position format hint: latitude, longitude"
+msgid "lat, lon"
+msgstr "רוחב, אורך"
+
+msgctxt "ground altitude typed by the user"
+msgid "manual"
+msgstr "ידני"
+
+msgid "no terrain data here: 0 {altUnit}"
+msgstr "אין כאן נתוני פני שטח: 0 {altUnit}"
+
+msgid "{height} (terrain)"
+msgstr "{height} (פני שטח)"

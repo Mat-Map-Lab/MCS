@@ -6,12 +6,14 @@
 //! `settings_ui::groups`. Saved things belong in `settings::Key`s.
 //!
 //! ```ignore
-//! page("adsb", "ADS-B traffic", "Aircraft on the Flight Map: …", AdsbPage::default()).find("words"),
+//! page("adsb", msg!("ADS-B traffic"), msg!("Aircraft on the Flight Map: …"), AdsbPage::default()).find("words"),
 //! ```
 //!
 //! Another screen makes its own [`SetupScreen`] with its groups. For the look of what is on a
 //! page: [`section`], [`note`], [`check`], [`choice`], [`status`].
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::tr;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
@@ -124,14 +126,14 @@ impl<L: Lends, F: FnMut(&mut Ui, &mut Cx<'_, L>)> Body<L> for F {
 
 pub struct Page<L: Lends = ()> {
     pub id: &'static str,
-    label: &'static str,
-    description: &'static str,
+    label: Msg,
+    description: Msg,
     keywords: &'static str,
     body: Box<dyn Body<L>>,
 }
 
 /// `id`: what is saved, and what others open the page by.
-pub fn page<L: Lends>(id: &'static str, label: &'static str, description: &'static str, body: impl Body<L> + 'static) -> Page<L> {
+pub fn page<L: Lends>(id: &'static str, label: Msg, description: Msg, body: impl Body<L> + 'static) -> Page<L> {
     Page {
         id,
         label,
@@ -151,14 +153,16 @@ impl<L: Lends> Page<L> {
 }
 
 pub struct Group<L: Lends = ()> {
-    pub label: &'static str,
+    pub label: Msg,
     pub pages: Vec<Page<L>>,
 }
 
 pub struct SetupScreen<L: Lends = ()> {
-    title: &'static str,
-    /// What the screen changes.
-    pub subject: String,
+    title: Msg,
+    /// What the screen changes, always the same.
+    subject: Msg,
+    /// Or as it is now.
+    pub subject_now: String,
     /// Its color, so the two screens aren't mistaken for each other.
     color: fn(&theme::Theme) -> Color32,
     /// The chosen page's id.
@@ -171,8 +175,8 @@ pub struct SetupScreen<L: Lends = ()> {
 
 /// 0 best; None: not found. Every word is somewhere, the name before the rest.
 fn rank<L: Lends>(p: &Page<L>, group: &str, find: &str) -> Option<usize> {
-    let (label, find) = (p.label.to_lowercase(), find.trim().to_lowercase());
-    let rest = format!("{} {} {}", group, p.description, p.keywords).to_lowercase();
+    let (label, find) = (p.label.tr().to_lowercase(), find.trim().to_lowercase());
+    let rest = format!("{group} {} {} {}", p.description.tr(), p.keywords, p.label.english()).to_lowercase();
     if label.starts_with(&find) {
         return Some(0);
     }
@@ -184,10 +188,11 @@ fn rank<L: Lends>(p: &Page<L>, group: &str, find: &str) -> Option<usize> {
 }
 
 impl<L: Lends> SetupScreen<L> {
-    pub fn new(title: &'static str, subject: &'static str, color: fn(&theme::Theme) -> Color32, current: Key<String>, groups: Vec<Group<L>>) -> Self {
+    pub fn new(title: Msg, subject: Msg, color: fn(&theme::Theme) -> Color32, current: Key<String>, groups: Vec<Group<L>>) -> Self {
         Self {
             title,
-            subject: subject.into(),
+            subject,
+            subject_now: String::new(),
             color,
             current,
             groups: groups.into_iter().filter(|g| !g.pages.is_empty()).collect(),
@@ -240,10 +245,11 @@ impl<L: Lends> SetupScreen<L> {
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut enter = false;
         egui::Frame::new().inner_margin(Margin::symmetric(8, 8)).show(ui, |ui| {
-            ui.label(RichText::new(self.title.to_uppercase()).font(theme::bold(11.0)).color(color));
-            ui.label(RichText::new(&self.subject).size(11.0).color(t.text_muted));
+            ui.label(RichText::new(self.title.tr().to_uppercase()).font(theme::bold(11.0)).color(color));
+            let subject = if self.subject_now.is_empty() { self.subject.tr() } else { &self.subject_now };
+            ui.label(RichText::new(subject).size(11.0).color(t.text_muted));
             ui.add_space(6.0);
-            let field = egui::TextEdit::singleline(&mut self.find).hint_text("Find a page…");
+            let field = egui::TextEdit::singleline(&mut self.find).hint_text(tr!("Find a page…"));
             let r = ui.add_sized([ui.available_width(), 24.0], field);
             enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -260,7 +266,7 @@ impl<L: Lends> SetupScreen<L> {
                     ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, t.border));
                     let at = pos2(r.left() + 14.0, r.center().y);
                     ui.painter()
-                        .text(at, egui::Align2::LEFT_CENTER, g.label.to_uppercase(), theme::bold(11.0), t.text);
+                        .text(at, egui::Align2::LEFT_CENTER, g.label.tr().to_uppercase(), theme::bold(11.0), t.text);
                     ui.add_space(3.0);
                     for p in &g.pages {
                         if row(ui, p, cx, p.id == current, color) {
@@ -271,7 +277,7 @@ impl<L: Lends> SetupScreen<L> {
                 }
                 return;
             }
-            let pages = self.groups.iter().flat_map(|g| g.pages.iter().map(move |p| (p, g.label)));
+            let pages = self.groups.iter().flat_map(|g| g.pages.iter().map(move |p| (p, g.label.tr())));
             let mut hits: Vec<_> = pages.filter_map(|(p, g)| Some((rank(p, g, &self.find)?, p))).collect();
             hits.sort_by_key(|h| h.0);
             ui.add_space(4.0);
@@ -283,7 +289,7 @@ impl<L: Lends> SetupScreen<L> {
             match hits.first() {
                 Some((_, best)) if enter => chosen = Some(best.id),
                 None => {
-                    ui.weak("  No page matches.");
+                    ui.weak(format!("  {}", tr!("No page matches.")));
                 }
                 _ => {}
             }
@@ -299,8 +305,8 @@ impl<L: Lends> SetupScreen<L> {
         egui::Frame::new().inner_margin(Margin::symmetric(12, 6)).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
-                ui.label(RichText::new(p.label).font(theme::bold(15.0)));
-                ui.label(RichText::new(p.description).size(12.0).color(t.text_muted));
+                ui.label(RichText::new(p.label.tr()).font(theme::bold(15.0)));
+                ui.label(RichText::new(p.description.tr()).size(12.0).color(t.text_muted));
                 if let Some((level, text)) = p.body.status(cx) {
                     status(ui, level, &text);
                 }
@@ -308,7 +314,7 @@ impl<L: Lends> SetupScreen<L> {
         });
         let line = ui.cursor().top();
         ui.painter().hline(ui.max_rect().x_range(), line - 0.5, Stroke::new(1.0, t.border));
-        let (name, frame) = (format!("The {} page", p.label), ui.ctx().cumulative_frame_nr());
+        let (name, frame) = (tr!("The {name} page", name = p.label.tr()), ui.ctx().cumulative_frame_nr());
         if !self.failed.may_run(&current, Instant::now(), frame) {
             if in_its_place(ui, &name, self.failed.is_off(&current)) {
                 self.failed.forget(&current);
@@ -366,7 +372,7 @@ fn row<L: Lends>(ui: &mut Ui, p: &Page<L>, cx: &Cx<'_, L>, on: bool, color: Colo
     let middle = inner.center().y;
     let left = egui::Align2::LEFT_CENTER;
     ui.painter()
-        .text(pos2(inner.left() + 8.0, middle), left, p.label, theme::semibold(t.font_size), t.text);
+        .text(pos2(inner.left() + 8.0, middle), left, p.label.tr(), theme::semibold(t.font_size), t.text);
     if let Some((level, _)) = &status {
         let (mark, color) = mark(&t, *level);
         let at = pos2(inner.right() - 8.0, middle);
@@ -374,7 +380,7 @@ fn row<L: Lends>(ui: &mut Ui, p: &Page<L>, cx: &Cx<'_, L>, on: bool, color: Colo
     }
     let r = r.on_hover_ui(|ui| {
         ui.set_max_width(320.0);
-        ui.label(p.description);
+        ui.label(p.description.tr());
         if let Some((_, text)) = &status {
             ui.label(text);
         }
@@ -475,7 +481,7 @@ mod tests {
 
     #[test]
     fn find_puts_names_first() {
-        let p = |label, about| page("x", label, about, |_: &mut Ui, _: &mut Cx<'_>| {});
+        let p = |label, about| page("x", Msg::as_is(label), Msg::as_is(about), |_: &mut Ui, _: &mut Cx<'_>| {});
         let (units, other) = (p("Units", "Meters or feet"), p("General", "Units, maps and more").find("coordinates"));
         assert_eq!([rank(&units, "Program", "uni"), rank(&other, "Program", "uni")], [Some(0), Some(2)]);
         assert_eq!(rank(&other, "Program", "coord more"), Some(2));

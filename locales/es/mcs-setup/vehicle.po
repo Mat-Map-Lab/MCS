@@ -1,0 +1,1986 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "\"{name}\" está vacío: haz clic derecho en un parámetro de cualquier lista de parámetros y elige \"Añadir a {name}\"."
+
+msgid "(edit below)"
+msgstr "(editar abajo)"
+
+msgid "+ Another battery monitor…"
+msgstr "+ Otro monitor de batería…"
+
+msgid "+ New group"
+msgstr "+ Nuevo grupo"
+
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "Un número entero, 1 … {MAX_STEP}"
+
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "Acel."
+
+msgid "Accel filter"
+msgstr "Filtro de aceleración"
+
+msgid "Accel max"
+msgstr "Acel. máx."
+
+msgid "Acceleration limit"
+msgstr "Límite de aceleración"
+
+msgid "Accelerometer"
+msgstr "Acelerómetro"
+
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "Logrado"
+
+msgid "Acro pitch rate"
+msgstr "Tasa de cabeceo Acro"
+
+msgid "Acro r/p time const"
+msgstr "Const. de tiempo Acro alab./cab."
+
+msgid "Acro roll rate"
+msgstr "Tasa de alabeo Acro"
+
+msgid "Acro roll/pitch expo"
+msgstr "Expo alabeo/cabeceo Acro"
+
+msgid "Acro roll/pitch rate"
+msgstr "Tasa de alabeo/cabeceo Acro"
+
+msgid "Acro trainer"
+msgstr "Entrenador Acro"
+
+msgid "Acro turn rate"
+msgstr "Tasa de giro Acro"
+
+msgid "Acro yaw expo"
+msgstr "Expo de guiñada Acro"
+
+msgid "Acro yaw rate"
+msgstr "Tasa de guiñada Acro"
+
+msgid "Acro yaw time const"
+msgstr "Const. de tiempo de guiñada Acro"
+
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "Acción"
+
+msgid "Action on breach"
+msgstr "Acción al violarla"
+
+msgid "Add an empty group and name it"
+msgstr "Añadir un grupo vacío y ponerle nombre"
+
+msgid "Add to favorites"
+msgstr "Añadir a favoritos"
+
+msgid "Add to {group}"
+msgstr "Añadir a {group}"
+
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "Tras"
+
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "Tras un vuelo: los mAh que el cargador devolvió a esta batería, frente a los mAh que contó el vehículo"
+
+msgid "Airspeed and throttle"
+msgstr "Velocidad aerodinámica y acelerador"
+
+msgid "Airspeed max"
+msgstr "Velocidad aerodinámica máx"
+
+msgid "Airspeed min"
+msgstr "Velocidad aerodinámica mín."
+
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "Mostrar también D_FF, PDMX, los índices del filtro notch e ILMI en las cuadrículas PID"
+
+msgid "Amps per volt"
+msgstr "Amperios por voltio"
+
+msgid "Angle P"
+msgstr "P de ángulo"
+
+msgid "Angle boost"
+msgstr "Refuerzo por ángulo"
+
+msgid "Angle error to rate gain"
+msgstr "Ganancia de error de ángulo a tasa"
+
+msgid "Angle limit time const"
+msgstr "Const. de tiempo de límite de ángulo"
+
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "Ganancias de ángulo a tasa, los límites de aceleración y de tasa que ajusta AUTOTUNE, y cómo se suavizan las entradas de los sticks (la sensación)."
+
+msgid "Approach sink max"
+msgstr "Descenso máx. en aproximación"
+
+msgid "ArduPilot docs ↗"
+msgstr "Documentación de ArduPilot ↗"
+
+msgid "ArduPilot's guide: {doc}"
+msgstr "Guía de ArduPilot: {doc}"
+
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "El firmware publicado de ArduPilot, o un archivo .apj / .px4, en la controladora de vuelo por USB"
+
+msgid "Arm only above"
+msgstr "Armar solo por encima de"
+
+msgid "Arrow step"
+msgstr "Paso de flecha"
+
+msgid "At most {maxGroups} groups"
+msgstr "Como máximo {maxGroups} grupos"
+
+msgid "Attitude and input shaping"
+msgstr "Actitud y modelado de entrada"
+
+msgid "Attitude and limits"
+msgstr "Actitud y límites"
+
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "Activación automática"
+
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "Autotune"
+
+msgid "Back to 1 / 5 / 10 / 100"
+msgstr "Volver a 1 / 5 / 10 / 100"
+
+msgid "Back to the live view"
+msgstr "Volver a la vista en vivo"
+
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "Volver al valor del vehículo ({vehicleValue})"
+
+msgid "Balance (pitch)"
+msgstr "Equilibrio (cabeceo)"
+
+msgid "Bank limit"
+msgstr "Límite de alabeo"
+
+msgid "Barometer"
+msgstr "Barómetro"
+
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "Batería"
+
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "Batería"
+
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "La batería 1 no tiene monitor: el failsafe de batería no puede funcionar. Configúralo en Monitor de batería."
+
+msgid "Battery Monitor"
+msgstr "Monitor de batería"
+
+msgid "Battery Monitor ›"
+msgstr "Monitor de batería ›"
+
+msgid "Battery monitor"
+msgstr "Monitor de batería"
+
+msgid "Battery monitor setup"
+msgstr "Configuración del monitor de batería"
+
+msgid "Battery voltage max"
+msgstr "Voltaje máx de batería"
+
+msgid "Battery voltage min"
+msgstr "Voltaje de batería mín."
+
+msgid "Battery {n}"
+msgstr "Batería {n}"
+
+msgid "Battery {n} ({prefix}_)"
+msgstr "Batería {n} ({prefix}_)"
+
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "Freno"
+
+msgid "Brake accel"
+msgstr "Aceleración de frenado"
+
+msgid "Brake delay"
+msgstr "Retardo de frenado"
+
+msgid "Brake jerk"
+msgstr "Jerk de frenado"
+
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "Bus"
+
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "Dispositivos CAN: lista de nodos, parámetros, actualizaciones de firmware, inspector"
+
+msgid "Calibrate"
+msgstr "Calibrar"
+
+msgid "Calibrate from a measurement"
+msgstr "Calibrar a partir de una medición"
+
+msgid "Calibrated"
+msgstr "Calibrado"
+
+msgid "Calibrates at next start"
+msgstr "Calibra en el próximo arranque"
+
+msgid "Calibration left on"
+msgstr "Calibración aún activa"
+
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "Capacidad"
+
+msgid "Cell count (for the per-cell voltages)"
+msgstr "Número de celdas (para los voltajes por celda)"
+
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "Celdas"
+
+msgid "Changes are written to the vehicle straight away."
+msgstr "Los cambios se escriben en el vehículo de inmediato."
+
+msgid "Charger put back"
+msgstr "El cargador devolvió"
+
+msgid "Chip"
+msgstr "Chip"
+
+msgid "Circle radius"
+msgstr "Radio del círculo"
+
+msgid "Climb max"
+msgstr "Ascenso máx."
+
+msgid "Climb speed"
+msgstr "Velocidad de ascenso"
+
+msgid "Collapse all"
+msgstr "Contraer todo"
+
+msgid "Compare Params"
+msgstr "Comparar parámetros"
+
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "Varianzas de brújula y velocidad, o de posición y una de ellas, en {threshold} o más (solo velocidad en {velocityAlone} sin flujo óptico)"
+
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "Brújula {compass}, velocidad {velocity}, posición {position}"
+
+msgid "Compasses off"
+msgstr "Brújulas desactivadas"
+
+msgid "Configure"
+msgstr "Configurar"
+
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "Conecta un vehículo para leer sus parámetros, o Cargar desde archivo para ver uno sin conexión."
+
+msgid "Connect a vehicle to see its {what}."
+msgstr "Conecta un vehículo para ver su {what}."
+
+msgid "Copy name"
+msgstr "Copiar nombre"
+
+msgid "Copy table"
+msgstr "Copiar tabla"
+
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "Copiar la tabla como texto separado por tabulaciones, para un foro o una hoja de cálculo"
+
+msgid "Corner accel"
+msgstr "Acel. en curvas"
+
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "Comprobaciones de choque y vibración, opciones de failsafe y (Sub) fugas, presión y temperatura."
+
+msgid "Crash check"
+msgstr "Comprobación de choque"
+
+msgctxt "battery failsafe level"
+msgid "Critical"
+msgstr "Crítico"
+
+msgid "Critical action"
+msgstr "Acción crítica"
+
+msgid "Critical remaining"
+msgstr "Restante crítico"
+
+msgid "Critical voltage"
+msgstr "Voltaje crítico"
+
+msgid "Crosstrack integrator"
+msgstr "Integrador de error lateral"
+
+msgid "Cruise airspeed"
+msgstr "Velocidad aerodinámica de crucero"
+
+msgid "Cruise speed"
+msgstr "Velocidad de crucero"
+
+msgid "Cruise throttle"
+msgstr "Acelerador de crucero"
+
+msgid "Current offset"
+msgstr "Offset de corriente"
+
+msgid "Current pin"
+msgstr "Pin de corriente"
+
+msgid "D-term filter (Hz)"
+msgstr "Filtro del término D (Hz)"
+
+msgid "Dead reckon for"
+msgstr "Navegación a estima durante"
+
+msgid "Dead reckoning action"
+msgstr "Acción de navegación a estima"
+
+msgid "Decel max"
+msgstr "Desaceleración máx"
+
+msgid "Default: {defaultValue}"
+msgstr "Predeterminado: {defaultValue}"
+
+msgid "Delete \"{name}\"?"
+msgstr "¿Eliminar \"{name}\"?"
+
+msgid "Delete group"
+msgstr "Eliminar grupo"
+
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "Eliminar el grupo \"{name}\" (sus parámetros y sus valores no cambian)"
+
+msgid "Derate factor"
+msgstr "Factor de reducción"
+
+msgid "Derate speed"
+msgstr "Velocidad de reducción"
+
+msgid "Derivative feed-forward gain"
+msgstr "Ganancia feed-forward derivativa"
+
+msgid "Derivative gain"
+msgstr "Ganancia derivativa"
+
+msgid "Descent speed"
+msgstr "Velocidad de descenso"
+
+msgid "Description"
+msgstr "Descripción"
+
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "Deseado"
+
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "Deseado y logrado en {unit}; P, I, D y FF tal como los envía el vehículo (PID_TUNING)."
+
+msgid "Detected and reported only: no failsafe action."
+msgstr "Solo se detecta e informa: sin acción de failsafe."
+
+msgid "Device ID"
+msgstr "ID de dispositivo"
+
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "Desarma primero: el autopiloto solo calibra mientras está desarmado"
+
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "Desarma primero: el autopiloto se niega a reiniciarse mientras está armado"
+
+msgid "Discard group changes"
+msgstr "Descartar cambios del grupo"
+
+msgid "Double-click to rename"
+msgstr "Doble clic para renombrar"
+
+msgid "Drag to resize · double-click to fit the names"
+msgstr "Arrastrar para cambiar el tamaño · doble clic para ajustar a los nombres"
+
+msgid "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"
+msgstr "Arrastra para fijar el trim (800 … 2200 µs, la escala de la barra Posición); se escribe al soltar"
+
+msgid "Drag trim"
+msgstr "Arrastrar trim"
+
+msgid "EKF (position estimate)"
+msgstr "EKF (estimación de posición)"
+
+msgid "EKF bad"
+msgstr "EKF mal"
+
+msgid "ESC Calibration"
+msgstr "Calibración de ESC"
+
+msgid "Each cell (the monitor measures them)"
+msgstr "Cada celda (el monitor las mide)"
+
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "Los niveles bajo y crítico de cada monitor y lo que hace el vehículo en cada uno (los mismos ajustes que en Monitor de batería)."
+
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "Función de cada salida, inversión, mín / trim / máx, posición en vivo"
+
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "Cada clic en ▲ ▼, paso de la rueda o tecla Arriba / Abajo cambia el valor en {m} µs"
+
+msgid "Edit the four amounts"
+msgstr "Editar las cuatro cantidades"
+
+msgid "Enabled, but no fence type is ticked."
+msgstr "Activada, pero no hay ningún tipo de valla marcado."
+
+msgid "Equidistant"
+msgstr "Equidistante"
+
+msgid "Error filter (Hz)"
+msgstr "Filtro de error (Hz)"
+
+msgid "Error notch filter index"
+msgstr "Índice del filtro notch de error"
+
+msgid "Every parameter, grouped by prefix"
+msgstr "Todos los parámetros, agrupados por prefijo"
+
+msgid "Expand all"
+msgstr "Expandir todo"
+
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "Failsafe"
+
+msgid "Failsafe flow"
+msgstr "Flujo de failsafes"
+
+msgid "Failsafe setup"
+msgstr "Configuración de failsafes"
+
+msgid "Failsafes"
+msgstr "Failsafes"
+
+msgid "Favorites"
+msgstr "Favoritos"
+
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "El feed-forward hace la mayor parte del trabajo: ajusta FF, luego I igual a FF, luego sube P hasta que haya sobreimpulso y redúcelo, luego D en pasos pequeños. AUTOTUNE es el método recomendado. Cambiar SCALING_SPEED después de una sintonización requiere una nueva sintonización."
+
+msgid "Feed-forward gain"
+msgstr "Ganancia feed-forward"
+
+msgid "Feed-forward speed"
+msgstr "Velocidad feed-forward"
+
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "Valla"
+
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "Vallas"
+
+msgctxt "value in the file"
+msgid "File"
+msgstr "Archivo"
+
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "Archivos en el vehículo: registros, scripts, informes del sistema"
+
+msgid "Filter (Hz)"
+msgstr "Filtro (Hz)"
+
+msgid "Flare height"
+msgstr "Altura de flare"
+
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "Plegar todas las secciones a su título: abre las que estés sintonizando"
+
+msgid "Fold this section to its title"
+msgstr "Plegar esta sección a su título"
+
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "Olvidar los cambios no escritos en los parámetros de este grupo"
+
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "De los parámetros de ID de dispositivo del autopiloto (solo lectura). Dirección es la dirección I2C, o el ID de nodo en DroneCAN."
+
+msgid "Full Parameter Tree"
+msgstr "Árbol completo de parámetros"
+
+msgid "GCS failsafe"
+msgstr "Failsafe de GCS"
+
+msgid "GCS lost"
+msgstr "GCS perdida"
+
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK: los lazos para los que el vehículo envía PID_TUNING"
+
+msgid "Gain scaling speed"
+msgstr "Velocidad de escalado de ganancia"
+
+msgid "Geofence"
+msgstr "Geovalla"
+
+msgid "Go to its settings"
+msgstr "Ir a sus ajustes"
+
+msgid "Ground station (GCS)"
+msgstr "Estación de tierra (GCS)"
+
+msgid "Ground steering"
+msgstr "Dirección en tierra"
+
+msgid "Guessed from the voltage: type the real count"
+msgstr "Estimado a partir del voltaje: escribe el número real"
+
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "Filtros paso bajo del giroscopio y del acelerómetro: las hélices más pequeñas permiten un filtro del giroscopio más alto. Los filtros de tasa (FLTT, FLTD) empiezan en la mitad del filtro del giroscopio."
+
+msgid "Gyro filter"
+msgstr "Filtro del giroscopio"
+
+msgid "Hardware & files"
+msgstr "Hardware y archivos"
+
+msgid "Hardware ID"
+msgstr "ID de hardware"
+
+msgid "Hardware ids copied (tab-separated)"
+msgstr "IDs de hardware copiados (separados por tabulaciones)"
+
+msgid "Height demand filter"
+msgstr "Filtro de altura demandada"
+
+msgid "Height filter"
+msgstr "Filtro de altura"
+
+msgid "Hide the live graph"
+msgstr "Ocultar la gráfica en vivo"
+
+msgid "Highest PWM the output sends (µs)"
+msgstr "PWM más alto que envía la salida (µs)"
+
+msgid "Horizontal accel"
+msgstr "Aceleración horizontal"
+
+msgid "Horizontal jerk"
+msgstr "Jerk horizontal"
+
+msgid "Horizontal position"
+msgstr "Posición horizontal"
+
+msgid "Horizontal speed"
+msgstr "Velocidad horizontal"
+
+msgid "Hover roll trim"
+msgstr "Trim de alabeo en vuelo estacionario"
+
+msgid "Hover thrust"
+msgstr "Empuje de vuelo estacionario"
+
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "Cómo responde Loiter a los sticks: velocidad, aceleración, inclinación y frenado."
+
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "Qué tan rápido alcanza el avión el alabeo y el cabeceo pedidos, sus límites de tasa, y los límites de alabeo y cabeceo que respetan la navegación y TECS."
+
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "Cómo se traducen los sticks en tasas y velocidades de ascenso (input shaping), en los modos estabilizados y Acro."
+
+msgid "I-term leak minimum"
+msgstr "Mínimo de fuga del término I"
+
+msgid "In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "En los modos VTOL estos son los PID de tasa del quadplane (Q_A_RAT_*), mostrados tal como se envían."
+
+msgid "Increment: {increment}"
+msgstr "Incremento: {increment}"
+
+msgid "Input time constant"
+msgstr "Constante de tiempo de entrada"
+
+msgid "Inside the fence"
+msgstr "Dentro de la valla"
+
+msgid "Install Firmware"
+msgstr "Instalar firmware"
+
+msgid "Integral gain"
+msgstr "Ganancia integral"
+
+msgid "Integrator gain"
+msgstr "Ganancia integral"
+
+msgid "Integrator limit"
+msgstr "Límite del integrador"
+
+msgid "Internal pressure"
+msgstr "Presión interna"
+
+msgid "Internal temperature"
+msgstr "Temperatura interna"
+
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "Su controlador funciona en los modos autónomos (Auto, Guided, RTL, SmartRTL)."
+
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "Jerk"
+
+msgid "Keep the amounts as they were (Esc)"
+msgstr "Mantener las cantidades como estaban (Esc)"
+
+msgid "L1 damping"
+msgstr "Amortiguación L1"
+
+msgid "L1 period"
+msgstr "Periodo L1"
+
+msgid "Landed pitch gain ×"
+msgstr "Ganancia de cabeceo en tierra ×"
+
+msgid "Landed roll gain ×"
+msgstr "Ganancia de alabeo en tierra ×"
+
+msgid "Landed yaw gain ×"
+msgstr "Ganancia de guiñada en tierra ×"
+
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "Aterrizaje"
+
+msgid "Large offsets"
+msgstr "Desviaciones grandes"
+
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "Fuga"
+
+msgid "Lean angle max"
+msgstr "Ángulo de inclinación máx."
+
+msgid "Learn hover thrust"
+msgstr "Aprender empuje de vuelo estacionario"
+
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "Aprende primero la velocidad de crucero. Velocidad: P (lo más importante), luego I (menor que P), D puede quedar en 0, deja FF en 0. Tasa de giro de dirección: primero FF (lo más importante), luego P en torno al 20 % de FF e I en torno a P, ambos por debajo de FF; D normalmente 0."
+
+msgid "Left wheel rate"
+msgstr "Velocidad de la rueda izquierda"
+
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "En vivo"
+
+msgid "Live response"
+msgstr "Respuesta en vivo"
+
+msgid "Live response: {loop_name}"
+msgstr "Respuesta en vivo: {loop_name}"
+
+msgid "Load a .param file (its values become changes to write)"
+msgstr "Cargar un archivo .param (sus valores pasan a ser cambios por escribir)"
+
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "Loiter"
+
+msgid "Loiter bank limit"
+msgstr "Límite de inclinación en loiter"
+
+msgid "Loiter speed gain"
+msgstr "Ganancia de velocidad de loiter"
+
+msgid "Loiter type"
+msgstr "Tipo de loiter"
+
+msgid "Long action"
+msgstr "Acción larga"
+
+msgid "Long after"
+msgstr "Larga tras"
+
+msgctxt "battery failsafe level"
+msgid "Low"
+msgstr "Bajo"
+
+msgid "Low action"
+msgstr "Acción por bajo"
+
+msgid "Low remaining"
+msgstr "Restante bajo"
+
+msgid "Low voltage"
+msgstr "Voltaje bajo"
+
+msgid "Lowest PWM the output sends (µs)"
+msgstr "PWM más bajo que envía la salida (µs)"
+
+msgid "MAVLink options"
+msgstr "Opciones de MAVLink"
+
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCS oyó al vehículo hace {seconds} s"
+
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "Margen"
+
+msgid "Max accel"
+msgstr "Acel. máx."
+
+msgid "Max altitude"
+msgstr "Altitud máx."
+
+msgid "Max rate"
+msgstr "Tasa máx."
+
+msgid "Measured current"
+msgstr "Corriente medida"
+
+msgid "Measured voltage"
+msgstr "Voltaje medido"
+
+msgid "Messages from the vehicle"
+msgstr "Mensajes del vehículo"
+
+msgid "Min altitude"
+msgstr "Altitud mín."
+
+msgid "Min must be below Max"
+msgstr "Mín debe ser menor que Máx"
+
+msgid "Min speed"
+msgstr "Velocidad mín."
+
+msgid "Min wheel angle"
+msgstr "Ángulo de rueda mín."
+
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "Monitor"
+
+msgid "Monitor off"
+msgstr "Monitor desactivado"
+
+msgid "Monitor on"
+msgstr "Monitor activado"
+
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "Tipo de monitor, escala del sensor y calibración"
+
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "Tipo de monitor, escala y calibración del sensor, failsafes"
+
+msgid "Monitors that are off: pick one to set it up"
+msgstr "Monitores apagados: elige uno para configurarlo"
+
+msgid "More PID terms"
+msgstr "Más términos PID"
+
+msgid "Motor Test"
+msgstr "Prueba de motores"
+
+msgid "Motors and thrust"
+msgstr "Motores y empuje"
+
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "Navegación"
+
+msgid "Navigation (L1)"
+msgstr "Navegación (L1)"
+
+msgid "Needs a live reading."
+msgstr "Necesita una lectura en vivo."
+
+msgid "No EKF status reported"
+msgstr "No se informa el estado del EKF"
+
+msgid "No GCS for"
+msgstr "Sin GCS durante"
+
+msgid "No GCS heartbeat"
+msgstr "Sin heartbeat de GCS"
+
+msgid "No RC"
+msgstr "Sin RC"
+
+msgid "No RC channels reported"
+msgstr "No se informan canales RC"
+
+msgid "No RC for"
+msgstr "Sin RC durante"
+
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "Sin RC, o acelerador por encima de {value} µs (invertido)"
+
+msgid "No RC, or throttle below {value} µs"
+msgstr "Sin RC, o acelerador por debajo de {value} µs"
+
+msgid "No battery data received from the vehicle yet."
+msgstr "Aún no se han recibido datos de batería del vehículo."
+
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "No hay parámetros de monitor de batería (BATT_MONITOR)."
+
+msgid "No description available."
+msgstr "No hay descripción disponible."
+
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "No hay parámetros de failsafe en la lista de este vehículo."
+
+msgid "No fence status reported"
+msgstr "No se informa el estado de la valla"
+
+msgid "No groups (Param Groups → + New group)"
+msgstr "Sin grupos (Grupos de parámetros → + Nuevo grupo)"
+
+msgid "No groups: press + New group."
+msgstr "Sin grupos: pulsa + Nuevo grupo."
+
+msgid "No joystick input from the GCS"
+msgstr "Sin entrada de joystick desde la GCS"
+
+msgid "No output reported"
+msgstr "Ninguna salida informada"
+
+msgid "No parameters match."
+msgstr "Ningún parámetro coincide."
+
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "Aún no se han leído parámetros (Actualizar parámetros en VEHÍCULO > Árbol completo de parámetros, o conecta un vehículo)."
+
+msgid "No parameters read yet: Refresh Params."
+msgstr "Aún no se han leído parámetros: Actualizar parámetros."
+
+msgid "No radio or GCS failsafe is on"
+msgstr "No hay ningún failsafe de radio ni de GCS activado"
+
+msgid "No reading"
+msgstr "Sin lectura"
+
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "Sin lectura de este monitor (¿conectado, y reiniciado desde que se configuró?)."
+
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "No hay IDs de sensores en los parámetros (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+
+msgid "No tuning parameters in this vehicle's list."
+msgstr "No hay parámetros de sintonización en la lista de este vehículo."
+
+msgid "No tuning sections"
+msgstr "No hay secciones de sintonización"
+
+msgid "None of this group's parameters are on this vehicle."
+msgstr "Ninguno de los parámetros de este grupo está en este vehículo."
+
+msgid "None yet."
+msgstr "Ninguno todavía."
+
+msgid "Not calibrated (defaults)"
+msgstr "Sin calibrar (predeterminados)"
+
+msgid "Not calibrated: IMU {list}"
+msgstr "Sin calibrar: IMU {list}"
+
+msgid "Not in the {dictionary} dictionary"
+msgstr "No está en el diccionario {dictionary}"
+
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "No está en el diccionario de parámetros de {docs}: el parámetro puede venir de un firmware más nuevo o más antiguo, un driver específico de la placa o un script Lua."
+
+msgid "Not on this vehicle: {missingList}"
+msgstr "No están en este vehículo: {missingList}"
+
+msgid "Not this vehicle's parameters"
+msgstr "No son los parámetros de este vehículo"
+
+msgid "Nothing happens"
+msgstr "No pasa nada"
+
+msgid "Nothing received yet for {name}. {when}"
+msgstr "Aún no se ha recibido nada de {name}. {when}"
+
+msgid "Nothing to check in these parameters."
+msgstr "Nada que comprobar en estos parámetros."
+
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "Apagado. Elige el tipo de monitor para configurarlo; sus ajustes aparecen tras un reinicio y Actualizar parámetros."
+
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "Desactivado: un control deslizante de trim mueve solo el trim. Actívalo para mantener Mín y Máx a la misma distancia a ambos lados"
+
+msgid "Off: {list}"
+msgstr "Apagado: {list}"
+
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "En un multirrotor simétrico, escribir una ganancia de alabeo también escribe la misma ganancia de cabeceo (y viceversa). ArduPilot ajusta alabeo y cabeceo juntos solo cuando el bastidor es simétrico."
+
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "Información superpuesta en el video FPV: qué muestra cada pantalla y dónde"
+
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "Activado: arrastrar un control deslizante de trim también fija Mín y Máx a la misma distancia a ambos lados del trim (la mitad del intervalo Mín … Máx actual)"
+
+msgid "Only favorites (★)"
+msgstr "Solo favoritos (★)"
+
+msgid "Only parameters that differ from the firmware default"
+msgstr "Solo los parámetros que difieren del valor predeterminado del firmware"
+
+msgid "Only this GCS"
+msgstr "Solo esta GCS"
+
+msgid "Open every section"
+msgstr "Abrir todas las secciones"
+
+msgid "Open this section"
+msgstr "Abrir esta sección"
+
+msgid "Open {label}"
+msgstr "Abrir {label}"
+
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "Abrir ›"
+
+msgid "Options"
+msgstr "Opciones"
+
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "Opciones"
+
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "Opciones"
+
+msgid "Other failsafes"
+msgstr "Otros failsafes"
+
+msgid "Outside the fence"
+msgstr "Fuera de la valla"
+
+msgid "Outside {min} … {max}"
+msgstr "Fuera de {min} … {max}"
+
+msgid "Overshoot"
+msgstr "Sobreimpulso"
+
+msgid "PD sum maximum"
+msgstr "Suma PD máxima"
+
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "Lazos PID, actitud, navegación (L1), velocidad y altura (TECS), control de posición, sensación del piloto"
+
+msgid "PWM at the center / neutral position (µs)"
+msgstr "PWM en la posición central / neutra (µs)"
+
+msgid "Pack voltage or capacity runs low"
+msgstr "El voltaje o la capacidad de la batería bajan"
+
+msgid "Parameter"
+msgstr "Parámetro"
+
+msgid "Parameter dictionary: {error}"
+msgstr "Diccionario de parámetros: {error}"
+
+msgid "Pilot feel"
+msgstr "Sensación del piloto"
+
+msgid "Pilot input lost"
+msgstr "Entrada del piloto perdida"
+
+msgid "Pilot steering"
+msgstr "Dirección del piloto"
+
+msgid "Piro compensation"
+msgstr "Compensación de piruetas"
+
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "Cabeceo"
+
+msgid "Pitch (balance bot)"
+msgstr "Cabeceo (robot de equilibrio)"
+
+msgid "Pitch damping"
+msgstr "Amortiguación de cabeceo"
+
+msgid "Pitch feed-forward"
+msgstr "Feed-forward de cabeceo"
+
+msgid "Pitch limit down"
+msgstr "Límite de cabeceo abajo"
+
+msgid "Pitch limit up"
+msgstr "Límite de cabeceo arriba"
+
+msgid "Pitch max"
+msgstr "Cabeceo máx"
+
+msgid "Pitch min"
+msgstr "Cabeceo mín"
+
+msgid "Pitch rate"
+msgstr "Tasa de cabeceo"
+
+msgid "Pitch rate max down"
+msgstr "Tasa máx de cabeceo abajo"
+
+msgid "Pitch rate max up"
+msgstr "Tasa de cabeceo máx. arriba"
+
+msgid "Pitch time constant"
+msgstr "Constante de tiempo de cabeceo"
+
+msgid "Pitch trim"
+msgstr "Trim de cabeceo"
+
+msgid "Pivot angle"
+msgstr "Ángulo de pivote"
+
+msgid "Pivot delay"
+msgstr "Retardo de pivote"
+
+msgid "Pivot rate"
+msgstr "Tasa de pivote"
+
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane: corta y luego larga (el failsafe de GCS solo usa la etapa larga)."
+
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane: solo la etapa larga ({action})."
+
+msgid "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "Reproducir una pérdida de enlace a velocidad 4×: mira qué acción toman los failsafes de radio y de GCS, y cuándo"
+
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "Posición"
+
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "Posición"
+
+msgid "Position controller"
+msgstr "Controlador de posición"
+
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "Error de posición a velocidad, velocidad a aceleración y aceleración (vertical) a acelerador. Normalmente necesita poca sintonización una vez sintonizados el alabeo y el cabeceo. Mantén la relación P : I de la aceleración vertical en 1 : 2."
+
+msgid "Pre-arm checks not run"
+msgstr "Comprobaciones previas al armado no ejecutadas"
+
+msgid "Pre-arm checks pass"
+msgstr "Comprobaciones previas al armado superadas"
+
+msgid "Preflight"
+msgstr "Prevuelo"
+
+msgid "Preflight check"
+msgstr "Comprobación prevuelo"
+
+msgid "Pressure above"
+msgstr "Presión por encima de"
+
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "Prioridades, orientación, calibración a bordo y para vehículos grandes"
+
+msgid "Priority {priority}"
+msgstr "Prioridad {priority}"
+
+msgid "Priority {priority}: not found at the last boot"
+msgstr "Prioridad {priority}: no encontrado en el último arranque"
+
+msgid "Proportional gain"
+msgstr "Ganancia proporcional"
+
+msgid "Protocol"
+msgstr "Protocolo"
+
+msgid "Put {param} back to {value}, the value it had before you changed it here"
+msgstr "Devolver {param} a {value}, el valor que tenía antes de que lo cambiaras aquí"
+
+msgid "RTL speed"
+msgstr "Velocidad RTL"
+
+msgid "Radio (RC)"
+msgstr "Radio (RC)"
+
+msgid "Radio Calibration"
+msgstr "Calibración de radio"
+
+msgid "Radio lost"
+msgstr "Radio perdida"
+
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "Radio, GCS, EKF, batería y geovalla: qué activa cada uno y qué ocurre"
+
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "Sube el amortiguador en pasos de 0.05 hasta que la cola oscile, luego redúcelo a la mitad. Sintoniza el integrador de derrape solo después del amortiguador."
+
+msgid "Range: {min} … {max}"
+msgstr "Rango: {min} … {max}"
+
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "Controladores de tasa (alabeo, cabeceo, guiñada)"
+
+msgid "Rate feed-forward"
+msgstr "Feed-forward de tasa"
+
+msgid "Rate limit"
+msgstr "Límite de tasa"
+
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "Accede desde un programa de este PC a una radio de telemetría o un GPS conectado al autopiloto"
+
+msgid "Read all parameters from the vehicle"
+msgstr "Leer todos los parámetros del vehículo"
+
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "Leer todos los parámetros de {pickedName} (elegido en la lista de vehículos, arriba a la derecha)"
+
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "Lee los parámetros (VEHÍCULO > Sintonización) para graficar un lazo PID."
+
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "Lee los parámetros (VEHÍCULO > Sintonización) para ver la sintonización."
+
+msgid "Read the parameters to check the setup."
+msgstr "Lee los parámetros para comprobar la configuración."
+
+msgid "Read the parameters to see the battery monitors."
+msgstr "Lee los parámetros para ver los monitores de batería."
+
+msgid "Read the parameters to see the failsafes."
+msgstr "Lee los parámetros para ver los failsafes."
+
+msgid "Read the parameters to see the sensors."
+msgstr "Lee los parámetros para ver los sensores."
+
+msgid "Read the parameters to see the tuning."
+msgstr "Lee los parámetros para ver la sintonización."
+
+msgid "Read-only"
+msgstr "Solo lectura"
+
+msgid "Read-only, from the parameters ({source})."
+msgstr "Solo lectura, de los parámetros ({source})."
+
+msgid "Reading parameters…"
+msgstr "Leyendo parámetros…"
+
+msgid "Reading parameters… {loadPercent}%"
+msgstr "Leyendo parámetros… {loadPercent}%"
+
+msgid "Reading parameters… {progress}"
+msgstr "Leyendo parámetros… {progress}"
+
+msgid "Ready to arm"
+msgstr "Listo para armar"
+
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "Reiniciar"
+
+msgid "Reboot needed:"
+msgstr "Requiere reinicio:"
+
+msgid "Reboot needed: {names} (VEHICLE > Tuning)."
+msgstr "Requiere reinicio: {names} (VEHÍCULO > Sintonización)."
+
+msgid "Reboot required"
+msgstr "Requiere reinicio"
+
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "Ensayo: la radio y el enlace con la GCS se perdieron en T+0. Iluminado: lo que estaría haciendo el vehículo ahora (armado y volando)."
+
+msgid "Remove from favorites"
+msgstr "Quitar de favoritos"
+
+msgid "Rename \"{name}\""
+msgstr "Renombrar \"{name}\""
+
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "Reiniciar el autopiloto (el enlace se cae unos segundos)"
+
+msgid "Restore ({old})"
+msgstr "Restaurar ({old})"
+
+msgid "Return altitude"
+msgstr "Altitud de regreso"
+
+msgid "Return to"
+msgstr "Regresar a"
+
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "Invertir"
+
+msgid "Right wheel rate"
+msgstr "Velocidad de la rueda derecha"
+
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "Alabeo"
+
+msgid "Roll and pitch together"
+msgstr "Alabeo y cabeceo juntos"
+
+msgid "Roll compensation"
+msgstr "Compensación de alabeo"
+
+msgid "Roll rate"
+msgstr "Tasa de alabeo"
+
+msgid "Roll rate max"
+msgstr "Tasa de alabeo máx."
+
+msgid "Roll time constant"
+msgstr "Constante de tiempo de alabeo"
+
+msgid "Roll, pitch and yaw rate"
+msgstr "Tasa de alabeo, cabeceo y guiñada"
+
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Rudder mix"
+msgstr "Mezcla de timón"
+
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "Vela"
+
+msgid "Sail angles, heel and tacking."
+msgstr "Ángulos de vela, escora y virada."
+
+msgid "Sail heel"
+msgstr "Escora de la vela"
+
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "Velero"
+
+msgid "Save the shown values to a .param file"
+msgstr "Guardar los valores mostrados en un archivo .param"
+
+msgid "Save these amounts (Enter)"
+msgstr "Guardar estas cantidades (Enter)"
+
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "Guardar en el almacenamiento permanente del autopiloto (ArduPilot ya lo hace en cada escritura)"
+
+msgid "Search name or description…"
+msgstr "Buscar nombre o descripción…"
+
+msgid "Seconds since the link was lost"
+msgstr "Segundos desde que se perdió el enlace"
+
+msgid "Select a parameter to see its description and options."
+msgstr "Selecciona un parámetro para ver su descripción y opciones."
+
+msgid "Sensor"
+msgstr "Sensor"
+
+msgid "Sensor filters"
+msgstr "Filtros de sensores"
+
+msgid "Sensors found at the last boot"
+msgstr "Sensores encontrados en el último arranque"
+
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "Sensores encontrados: chip, protocolo, bus, dirección, ID de dispositivo"
+
+msgid "Sent in every mode but MANUAL."
+msgstr "Se envía en todos los modos excepto MANUAL."
+
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "Se envía solo durante la fase de aterrizaje de un aterrizaje automático."
+
+msgid "Sent only in VTOL modes."
+msgstr "Se envía solo en los modos VTOL."
+
+msgid "Servo Output"
+msgstr "Salida de servos"
+
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "Salida de servos es para vehículos ArduPilot. PX4 asigna sus salidas con sus propios parámetros de actuadores (PWM_MAIN_…, PWM_AUX_…): ver VEHÍCULO › Árbol completo de parámetros."
+
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "Ajusta ACRO_TURN_RATE a aproximadamente la tasa de giro máxima del vehículo, y ATC_STR_RAT_MAX al mismo valor. Ajusta los límites de aceleración a lo que el vehículo puede hacer."
+
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "Configúrala antes del primer vuelo de sintonización: una curva de empuje no linealizada no se puede sintonizar bien. No subas el expo por encima de 0.75 sin datos de banco de empuje."
+
+msgid "Set {param} = {value}"
+msgstr "Establecer {param} = {value}"
+
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "Configuración"
+
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "Configuración no comprobada: conecta el vehículo del que son estos parámetros."
+
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "Configuración no comprobada: estos parámetros no se leyeron del vehículo conectado. Actualizar parámetros los lee."
+
+msgid "Short action"
+msgstr "Acción corta"
+
+msgid "Short after"
+msgstr "Corta tras"
+
+msgid "Show the live graph"
+msgstr "Mostrar la gráfica en vivo"
+
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "Solo se muestran: estos parámetros no se leyeron del vehículo conectado"
+
+msgid "Sideslip gain"
+msgstr "Ganancia de derrape"
+
+msgid "Sideslip integrator"
+msgstr "Integrador de derrape"
+
+msgid "Sink max"
+msgstr "Descenso máx"
+
+msgid "Sink min"
+msgstr "Descenso mín"
+
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "Calibración de seis posiciones, nivel, giroscopios, barómetro"
+
+msgid "Slew rate limit"
+msgstr "Límite de tasa de variación"
+
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "Velocidad"
+
+msgid "Speed (throttle)"
+msgstr "Velocidad (acelerador)"
+
+msgid "Speed and height (TECS)"
+msgstr "Velocidad y altura (TECS)"
+
+msgid "Speed and steering rate"
+msgstr "Velocidad y tasa de dirección"
+
+msgid "Speed filter"
+msgstr "Filtro de velocidad"
+
+msgid "Speed weight"
+msgstr "Peso de velocidad"
+
+msgid "Speed, turn rate and acceleration"
+msgstr "Velocidad, tasa de giro y aceleración"
+
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "Velocidades, aceleraciones y esquinas en Auto, Guided y RTL."
+
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "Girar cada motor: orden y sentido, con el diagrama del frame"
+
+msgid "Spin max"
+msgstr "Giro máx."
+
+msgid "Spin min"
+msgstr "Giro mín."
+
+msgid "Stall airspeed"
+msgstr "Velocidad aerodinámica de pérdida"
+
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "Dirección"
+
+msgid "Steering angle P"
+msgstr "P de ángulo de dirección"
+
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "Dirección en tierra (carreras de despegue y aterrizaje, rodaje) cuando la dirección en tierra está configurada."
+
+msgid "Steering rate"
+msgstr "Tasa de giro de dirección"
+
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "Rangos de palancas e interruptores, inversión, interruptor de modo, opciones de canal"
+
+msgid "Sticks come from the GCS's joystick"
+msgstr "El control viene del joystick de la GCS"
+
+msgid "Stop reading; the parameters shown stay as they are"
+msgstr "Dejar de leer; los parámetros mostrados se quedan como están"
+
+msgid "Stop speed"
+msgstr "Velocidad de parada"
+
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "Transmitir"
+
+msgid "Synthetic airspeed"
+msgstr "Velocidad aerodinámica sintética"
+
+msgid "TECS landing"
+msgstr "Aterrizaje TECS"
+
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "TECS en la aproximación y el flare de un aterrizaje automático."
+
+msgid "Take {param} out of {group}"
+msgstr "Quitar {param} de {group}"
+
+msgid "Takeoff integrator"
+msgstr "Integrador de despegue"
+
+msgid "Target filter (Hz)"
+msgstr "Filtro de objetivo (Hz)"
+
+msgid "Target notch filter index"
+msgstr "Índice del filtro notch de objetivo"
+
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "Enseña a los ESC PWM el rango del acelerador: Copter, QuadPlane, motor de un avión"
+
+msgid "Temperature above"
+msgstr "Temperatura por encima de"
+
+msgid "Terrain data lost"
+msgstr "Datos de terreno perdidos"
+
+msgid "Terrain margin"
+msgstr "Margen de terreno"
+
+msgid "The PID graph is for ArduPilot vehicles."
+msgstr "La gráfica de PID es para vehículos ArduPilot."
+
+msgid "The PID loop graphed"
+msgstr "El lazo PID graficado"
+
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "El autopiloto deja de oír el heartbeat de una estación de tierra (solo después de haber oído uno)."
+
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "Los lazos internos. Orden de ArduPilot: configurar los motores y los filtros, lograr un vuelo estacionario estable, ajustar los filtros notch, sintonizar alabeo y cabeceo a mano (subir D hasta que oscile y retroceder, luego P, con I igual a P), luego AUTOTUNE y luego el input shaping. Cambia los valores en tierra."
+
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "Los límites dentro de los que trabaja TECS: configúralos antes de sintonizar TECS. AIRSPEED_MAX al menos un 50 % por encima de AIRSPEED_MIN; AIRSPEED_MIN le permite girar al límite de inclinación sin entrar en pérdida."
+
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "Los mAh que contó el vehículo en ese vuelo (de su lectura actual, o escríbelos desde el registro / OSD)"
+
+msgid "The parameter list changed: compare the file again."
+msgstr "La lista de parámetros cambió: compara el archivo de nuevo."
+
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "La estimación de posición deja de ser fiable: sus varianzas se mantienen por encima del umbral."
+
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "El receptor pierde el transmisor, o el canal del acelerador baja del valor de failsafe que el receptor está configurado para enviar."
+
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "El vehículo cruza la valla: altitud, círculo alrededor de Home, o los polígonos subidos en MISIÓN › Valla."
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "El vehículo solo cuenta los heartbeats de la GCS {id} ({name}); MCS envía como {ours}"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "El vehículo solo cuenta los heartbeats de la GCS {id} ({name}); MCS envía como {ours}. Informa su failsafe de GCS activado"
+
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "El vehículo informa su failsafe de GCS activado: \"{message}\""
+
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "El controlador de tasa de guiñada funciona solo con YAW_RATE_ENABLE activado, en ACRO."
+
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "Estos parámetros no son del vehículo conectado: sin comprobaciones en vivo."
+
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "Estos parámetros no se leyeron del vehículo conectado en esta conexión ({source}): solo se muestran, no se escriben. Actualizar parámetros los lee."
+
+msgid "This GCS ID"
+msgstr "ID de esta GCS"
+
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Los ajustes de este monitor aún no están en la lista de parámetros: reinicia el autopiloto y luego Actualizar parámetros."
+
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "Esta lista de parámetros no tiene salidas de servo (SERVO1_FUNCTION …)."
+
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "Este vehículo no indica lazos PID para transmitir (GCS_PID_MASK)."
+
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "Acelerador (canal {ch}) {pwm} µs"
+
+msgid "Throttle (speed)"
+msgstr "Acelerador (velocidad)"
+
+msgid "Throttle below"
+msgstr "Acelerador por debajo de"
+
+msgid "Throttle damping"
+msgstr "Amortiguación del acelerador"
+
+msgid "Throttle failsafe"
+msgstr "Failsafe de acelerador"
+
+msgid "Throttle filter"
+msgstr "Filtro de acelerador"
+
+msgid "Throttle gain boost"
+msgstr "Refuerzo de ganancia del acelerador"
+
+msgid "Throttle in turns"
+msgstr "Acelerador en giros"
+
+msgid "Throttle limit slew"
+msgstr "Variación del límite de acelerador"
+
+msgid "Throttle max"
+msgstr "Acelerador máx."
+
+msgid "Throttle min"
+msgstr "Acelerador mín"
+
+msgid "Throttle mix manual"
+msgstr "Mezcla de acelerador manual"
+
+msgid "Throttle mix max"
+msgstr "Mezcla máx de acelerador"
+
+msgid "Throttle mix min"
+msgstr "Mezcla de acelerador mín."
+
+msgid "Throttle slew rate"
+msgstr "Tasa de variación del acelerador"
+
+msgid "Throttle to pitch"
+msgstr "Acelerador a cabeceo"
+
+msgid "Thrust expo"
+msgstr "Expo de empuje"
+
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "Marca {name} en Transmitir para que el vehículo lo envíe."
+
+msgid "Time constant"
+msgstr "Constante de tiempo"
+
+msgid "Trim must be between Min and Max"
+msgstr "El trim debe estar entre Mín y Máx"
+
+msgid "Tune"
+msgstr "Sintonizar"
+
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "Sintoniza primero el alabeo y el cabeceo. Un NAVL1_PERIOD más bajo gira más cerrado; si el avión zigzaguea tras un giro, súbelo 1 o 2. Mantén NAVL1_DAMPING por encima de 0.6 aproximadamente. Un WP_RADIUS inicial es el radio de giro del avión."
+
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "Sintoniza primero la velocidad y la dirección. PSC_VEL_I en 0, luego al 20 % de P; sube PSC_VEL_P hasta que siga las curvas sin oscilar en las rectas; PSC_VEL_D como máximo al 10 % de P. Deja PSC_POS_P en 0.2, PSC_VEL_FF en 0 y PSC_VEL_IMAX en 1."
+
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "Sintoniza primero el lazo de cabeceo: TECS no puede corregirlo. Si la altura oscila, sube TECS_TIME_CONST en pasos de 1 (no más de 10), luego TECS_PTCH_DAMP en pasos de 0.1. Ajusta TECS_CLMB_MAX a aproximadamente el 80 % del mejor ascenso medido."
+
+msgid "Tuning"
+msgstr "Sintonización"
+
+msgid "Tuning is for ArduPilot vehicles."
+msgstr "Sintonización es para vehículos ArduPilot."
+
+msgid "Turn accel max"
+msgstr "Acel. máx. en giro"
+
+msgid "Turn decel max"
+msgstr "Desacel. máx. en giro"
+
+msgid "Turn lateral g max"
+msgstr "g lateral máx. en giro"
+
+msgid "Turn radius"
+msgstr "Radio de giro"
+
+msgid "Turn rate max"
+msgstr "Tasa de giro máx."
+
+msgid "Turns on by itself ({autoLabel})."
+msgstr "Se activa sola ({autoLabel})."
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Units: {units}"
+msgstr "Unidades: {units}"
+
+msgid "VTOL vertical acceleration"
+msgstr "Aceleración vertical VTOL"
+
+msgid "VTOL {title}"
+msgstr "VTOL {title}"
+
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "Valores tal como los envía el vehículo (PID_TUNING)."
+
+msgid "Values at −{seconds} s"
+msgstr "Valores a −{seconds} s"
+
+msgid "Variance above"
+msgstr "Varianza por encima de"
+
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "Tipo de vehículo para el diccionario de parámetros de este archivo"
+
+msgid "Vehicle type…"
+msgstr "Tipo de vehículo…"
+
+msgid "Vehicle {sysid} is picked: Refresh Params reads its parameters"
+msgstr "El vehículo {sysid} está elegido: Actualizar parámetros lee sus parámetros"
+
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "El vehículo {waitingFor} está armado: sus parámetros se leerán cuando se desarme (Actualizar parámetros los lee ahora)"
+
+msgid "Vehicle's GCS id"
+msgstr "Id de GCS del vehículo"
+
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "Velocidad"
+
+msgid "Velocity east"
+msgstr "Velocidad este"
+
+msgid "Velocity north"
+msgstr "Velocidad norte"
+
+msgid "Vertical accel"
+msgstr "Aceleración vertical"
+
+msgid "Vertical acceleration"
+msgstr "Aceleración vertical"
+
+msgid "Vertical jerk"
+msgstr "Jerk vertical"
+
+msgid "Vertical position"
+msgstr "Posición vertical"
+
+msgid "Vibration failsafe"
+msgstr "Failsafe de vibración"
+
+msgid "Voltage multiplier"
+msgstr "Multiplicador de voltaje"
+
+msgid "Voltage pin"
+msgstr "Pin de voltaje"
+
+msgid "Voltage used"
+msgstr "Voltaje usado"
+
+msgid "Warn only"
+msgstr "Solo advertir"
+
+msgid "Waypoint navigation"
+msgstr "Navegación por waypoints"
+
+msgid "Waypoint radius"
+msgstr "Radio de waypoint"
+
+msgid "Waypoint radius max"
+msgstr "Radio de waypoint máx."
+
+msgid "Waypoint speed"
+msgstr "Velocidad entre waypoints"
+
+msgid "Waypoint speed min"
+msgstr "Velocidad de waypoint mín."
+
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "Qué sintoniza AUTOTUNE y con qué intensidad. QuadPlane: ahora se recomienda QUICKTUNE en lugar de QAUTOTUNE."
+
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "Lo que marca ahora una pinza amperimétrica / medidor de potencia, con una carga de al menos {MIN_AMPS} A (el monitor indica {monitorAmps} A)"
+
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "Lo que marca ahora un voltímetro en los bornes de la batería (el monitor indica {monitorVolts} V)"
+
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "Qué impide armar y qué revisar antes de un vuelo, con la página que lo soluciona"
+
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "Qué dispara cada failsafe y luego qué hace el vehículo. Un carril discontinuo es un hueco: no pasa nada. Haz clic en un failsafe para ir a sus ajustes."
+
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "Escribir todos los cambios resaltados en el vehículo (también los cambios hechos fuera de este grupo)"
+
+msgid "Write the highlighted changes to the vehicle"
+msgstr "Escribir los cambios resaltados en el vehículo"
+
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "Escribiendo en el vehículo: el flujo muestra sus valores hasta que confirme los nuevos."
+
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "Guiñada"
+
+msgid "Yaw (Acro)"
+msgstr "Guiñada (Acro)"
+
+msgid "Yaw damper"
+msgstr "Amortiguador de guiñada"
+
+msgid "Yaw damper and turn coordination"
+msgstr "Amortiguador de guiñada y coordinación de giro"
+
+msgid "Yaw expo"
+msgstr "Expo de guiñada"
+
+msgid "Yaw in turns"
+msgstr "Guiñada en giros"
+
+msgid "Yaw rate"
+msgstr "Tasa de guiñada"
+
+msgid "Yaw rate controller"
+msgstr "Controlador de tasa de guiñada"
+
+msgid "Yaw slew rate"
+msgstr "Tasa de variación de guiñada"
+
+msgid "Yaw target slew rate"
+msgstr "Tasa de variación del objetivo de guiñada"
+
+msgid "Yaw time constant"
+msgstr "Constante de tiempo de guiñada"
+
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "No tendrá el control de la aeronave tras traspasar la geovalla: con este valor en {value}, se rechaza todo cambio de modo hasta que la aeronave vuelva a estar dentro de la geovalla. Se recomienda encarecidamente ponerlo en {safe}."
+
+msgid "Your favorite parameters (★)"
+msgstr "Tus parámetros favoritos (★)"
+
+msgid "Your own parameter groups, to tune together"
+msgstr "Tus propios grupos de parámetros, para sintonizarlos juntos"
+
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "Tu grupo de parámetros (clic derecho en un parámetro para añadirlo). Doble clic para renombrar."
+
+msgid "after {seconds} s"
+msgstr "tras {seconds} s"
+
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "de inmediato"
+
+msgid "battery monitors"
+msgstr "monitores de batería"
+
+msgid "below {volts} V"
+msgstr "por debajo de {volts} V"
+
+msgid "below {volts} V or {charge} mAh left"
+msgstr "por debajo de {volts} V o con {charge} mAh restantes"
+
+msgid "bit {bit} ({value})"
+msgstr "bit {bit} ({value})"
+
+msgid "failsafes"
+msgstr "failsafes"
+
+msgid "for 1 s"
+msgstr "durante 1 s"
+
+msgid "loading / not available"
+msgstr "cargando / no disponible"
+
+msgid "lost at T+0"
+msgstr "perdido en T+0"
+
+msgid "node {node}"
+msgstr "nodo {node}"
+
+msgctxt "no bits set"
+msgid "none"
+msgstr "ninguno"
+
+msgctxt "no sensor"
+msgid "none"
+msgstr "ninguno"
+
+msgid "none for this component"
+msgstr "ninguno para este componente"
+
+msgid "not available for PX4"
+msgstr "no disponible para PX4"
+
+msgid "not connected (values may be stale)"
+msgstr "sin conexión (los valores pueden estar desactualizados)"
+
+msgid "not on vehicle"
+msgstr "no está en el vehículo"
+
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "apagado"
+
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "al violarla"
+
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "leídos en una conexión anterior: Actualizar parámetros (los valores pueden estar desactualizados)"
+
+msgid "reading too small to calibrate from"
+msgstr "lectura demasiado pequeña para calibrar"
+
+msgid "sensors"
+msgstr "sensores"
+
+msgid "servo outputs"
+msgstr "salidas de servo"
+
+msgid "setup checks"
+msgstr "comprobaciones de configuración"
+
+msgid "still flying as before…"
+msgstr "sigue volando como antes…"
+
+msgid "tuning"
+msgstr "sintonización"
+
+msgid "vehicle {sysid} via {source}"
+msgstr "vehículo {sysid} vía {source}"
+
+msgid "{cells}S (guess)"
+msgstr "{cells}S (estimado)"
+
+msgid "{cells}S (measured)"
+msgstr "{cells}S (medido)"
+
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S: {lowest} V (3.0 V/celda) a {highest} V (4.35 V/celda)"
+
+msgid "{charge} mAh left"
+msgstr "{charge} mAh restantes"
+
+msgid "{component} via {source}"
+msgstr "{component} vía {source}"
+
+msgid "{count} on"
+msgstr "{count} activados"
+
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}; el vehículo salió de su failsafe de GCS"
+
+msgid "{mah} mAh used"
+msgstr "{mah} mAh usados"
+
+msgid "{mah} mAh used of {capacity}"
+msgstr "{mah} mAh usados de {capacity}"
+
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}, paso {step}"
+
+msgid "{names} take effect after the autopilot restarts."
+msgstr "{names} surten efecto tras reiniciarse el autopiloto."
+
+msgid "{name} is picked: Refresh Params reads its parameters"
+msgstr "Elegido: {name}. Actualizar parámetros lee sus parámetros"
+
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name} no está en la lista de parámetros de este vehículo"
+
+msgid "{name} takes effect after the autopilot restarts."
+msgstr "{name} surte efecto tras reiniciarse el autopiloto."
+
+msgid "{n} parameter"
+msgid_plural "{n} parameters"
+msgstr[0] "{n} parámetro"
+msgstr[1] "{n} parámetros"
+
+msgid "{n} to check"
+msgstr "{n} por revisar"
+
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / celda"
+
+msgid "{remaining} % left"
+msgstr "{remaining} % restante"
+
+msgid "{shown} (not a listed option)"
+msgstr "{shown} (no es una opción de la lista)"
+
+msgid "{trim} µs: Min and Max move with it (Equidistant)"
+msgstr "{trim} µs: Mín y Máx se mueven con él (Equidistante)"
+
+msgid "{volts} V now"
+msgstr "{volts} V ahora"
+
+msgid "{volts} V/cell"
+msgstr "{volts} V/celda"
+
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what} es para vehículos ArduPilot. En PX4 usa las páginas Sensors / Radio / Power de QGroundControl, o VEHÍCULO › Árbol completo de parámetros."
+
+msgid "…the vehicle counted"
+msgstr "…el vehículo contó"
+
+msgid "⇪ Write Params"
+msgstr "⇪ Escribir parámetros"
+
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ Escribir parámetros ({pendingCount})"
+
+msgid "■ Pause"
+msgstr "■ Pausa"
+
+msgid "▶ Rehearse lost link"
+msgstr "▶ Ensayar pérdida de enlace"
+
+msgid "● on the graph"
+msgstr "● en la gráfica"
+
+msgid "★ Remove from favorites"
+msgstr "★ Quitar de favoritos"
+
+msgid "☆ Add to favorites"
+msgstr "☆ Añadir a favoritos"
+
+msgid "✓ In {group}: remove"
+msgstr "✓ En {group}: quitar"
+
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ Reiniciar autopiloto"
+
+msgid "⟳ Refresh Params"
+msgstr "⟳ Actualizar parámetros"

@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Please choose a .png or .jpg image"
+msgstr "Elige una imagen .png o .jpg"
+
+msgid "That file isn't a readable image"
+msgstr "Ese archivo no es una imagen legible"

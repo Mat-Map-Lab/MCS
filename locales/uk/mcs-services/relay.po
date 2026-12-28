@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A browser asks for it once, until this endpoint is opened again."
+msgstr "Браузер запитує його один раз, доки цю кінцеву точку не буде відкрито знову."
+
+msgid "Access"
+msgstr "Доступ"
+
+msgid "Address"
+msgstr "Адреса"
+
+msgid "Allow control?"
+msgstr "Дозволити керування?"
+
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "Дозволені"
+
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "Інша наземна станція (Mission Planner, QGroundControl, MAVProxy…) на іншому ПК під’єднується до MCS замість апарата й бачить усе, що надсилає апарат. Кожна кінцева точка визначає, чи можуть наземні станції на ній керувати апаратом. MCS у будь-якому разі зберігає власне керування."
+
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "Відповідати на їхні запити параметрів і місії з MCS"
+
+msgid "Answered by MCS"
+msgstr "Відповідає MCS"
+
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "Будь-яка адреса (або, напр., 192.168.1.20, 192.168.1.21)"
+
+msgid "Baud"
+msgstr "Бод"
+
+msgctxt "pairing code"
+msgid "Code"
+msgstr "Код"
+
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "З’єднайте інший ПК послідовним кабелем або парою радіомодемів і відкрийте його порт на тій самій швидкості."
+
+msgid "Could not change it: {error}"
+msgstr "Не вдалося змінити: {error}"
+
+msgid "Could not open: {error}"
+msgstr "Не вдалося відкрити: {error}"
+
+msgid "Disconnect"
+msgstr "Від’єднати"
+
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "Від’єднати її; її адреса не зможе під’єднатися знову, доки кінцеву точку не вимкнуть і не ввімкнуть"
+
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "Усе, що вони надсилають, надходить апарату: армінг, режими, місії, параметри."
+
+msgid "Fill in where it connects first"
+msgstr "Спершу вкажіть, куди під’єднуватися"
+
+msgid "Fingerprint"
+msgstr "Відбиток"
+
+msgid "Full control"
+msgstr "Повне керування"
+
+msgid "Ground station"
+msgstr "Наземна станція"
+
+msgid "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+msgstr "У браузері на іншому пристрої відкрийте https://, далі адреса цього ПК і :{port}. Першого разу браузер попередить, що не знає сертифіката цього ПК: порівняйте його відбиток SHA-256 із показаним тут, продовжте й введіть код спарювання."
+
+msgid "In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."
+msgstr "У браузері на цьому ПК відкрийте http://127.0.0.1:{port} і введіть код спарювання."
+
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "Вона використовує системний ID самої MCS (НАЛАШТУВАННЯ > Загальні > ID цієї GCS): відповіді апарата будь-якій із цих наземних станцій надходять обом. Задайте їй інший системний ID MAVLink у її налаштуваннях."
+
+msgid "Kept back"
+msgstr "Затримано"
+
+msgid "Last heard"
+msgstr "Востаннє чути"
+
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS надсилає дані на цю адресу; наземна станція там слухає UDP на порту {port} (Mission Planner: UDP, порт {port})."
+
+msgid "Monitor only"
+msgstr "Лише моніторинг"
+
+msgid "No endpoints yet: add one below."
+msgstr "Кінцевих точок ще немає: додайте нижче."
+
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "Ніщо з того, що вони надсилають, не доходить до апарата: їхні команди одразу відхиляються."
+
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "Вимкнена"
+
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "Вимкнено: жодної кінцевої точки не відкрито (їхні налаштування зберігаються). Логи телеметрії, які відтворюються, не ретранслюються."
+
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "На іншому ПК під’єднайтеся через TCP до адреси цього ПК, порт {port} (Mission Planner: TCP)."
+
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "На іншому ПК під’єднайтеся через UDP до адреси цього ПК, порт {port} (Mission Planner: UDPCl). З’єднання з’явиться нижче, щойно надійде перший heartbeat."
+
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "На цьому ПК під’єднайтеся через TCP до 127.0.0.1, порт {port} (Mission Planner: TCP)."
+
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "На цьому ПК під’єднайтеся через UDP до 127.0.0.1, порт {port} (Mission Planner: UDPCl). З’єднання з’явиться нижче, щойно надійде перший heartbeat."
+
+msgid "Open"
+msgstr "Відкрити"
+
+msgid "Open this endpoint"
+msgstr "Відкрити цю кінцеву точку"
+
+msgid "Pick a port…"
+msgstr "Виберіть порт…"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Remove"
+msgstr "Прибрати"
+
+msgid "Serial port"
+msgstr "Послідовний порт"
+
+msgid "Share the vehicle link with other ground stations"
+msgstr "Ділитися зв’язком з апаратом з іншими наземними станціями"
+
+msgid "System id"
+msgstr "Системний ID"
+
+msgid "TCP server"
+msgstr "TCP-сервер"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "Вони отримують параметри, місію, геозону й точки збору, які MCS прочитала або записала, без повторного запиту до апарата через радіо. На запити про те, чого MCS ще не прочитала (спершу прочитайте параметри на екрані АПАРАТ), відповісти неможливо."
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "Вони отримують параметри, місію, геозону й точки збору, які MCS прочитала або записала, без повторного запиту до апарата через радіо. Те, чого MCS ще не прочитала (спершу прочитайте параметри на екрані АПАРАТ), запитується в апарата."
+
+msgid "This MCS was built without its page for browsers: there is nothing to open. The released packages have it."
+msgstr "Цю MCS зібрано без сторінки для браузерів: відкривати нічого. У випущених пакетах вона є."
+
+msgid "This PC only (127.0.0.1)"
+msgstr "Лише цей ПК (127.0.0.1)"
+
+msgid "To vehicle"
+msgstr "До апарата"
+
+msgid "UDP server"
+msgstr "UDP-сервер"
+
+msgid "UDP to an address"
+msgstr "UDP на адресу"
+
+msgid "UDP to {host}:{port}"
+msgstr "UDP на {host}:{port}"
+
+msgid "Web browser"
+msgstr "Веббраузер"
+
+msgctxt "last heard"
+msgid "now"
+msgstr "зараз"
+
+msgid "same as MCS"
+msgstr "такий самий, як у MCS"
+
+msgid "{bad} is not an IP address"
+msgstr "{bad} — не IP-адреса"
+
+msgid "{current} (not present)"
+msgstr "{current} (відсутній)"
+
+msgid "{kind}, port {port}"
+msgstr "{kind}, порт {port}"
+
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}, порт {port} (лише цей ПК)"
+
+msgid "{port} at {baud} baud"
+msgstr "{port}, {baud} бод"

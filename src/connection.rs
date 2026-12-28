@@ -1,6 +1,7 @@
 //! The connection controls (src/shell/ConnectionControls.tsx): which link, and connecting. Opening
 //! and closing a link can wait for a network or a driver, so both happen off the UI thread.
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -128,7 +129,7 @@ impl Connection {
 
     pub fn connect(&mut self, hub: &Arc<Hub>, config: LinkConfig, ctx: &egui::Context) {
         let hub = hub.clone();
-        self.job = Some(away(ctx, move || hub.connect(config).map_err(|e| format!("Connect failed: {e}"))));
+        self.job = Some(away(ctx, move || hub.connect(config).map_err(|e| tr!("Connect failed: {error}", error = e))));
     }
 
     /// Why the link didn't open, once.
@@ -144,7 +145,7 @@ impl Connection {
                 self.job = None;
                 match r {
                     Ok(r) => r.err(),
-                    Err(_) => Some("Connect failed: the link thread stopped".into()),
+                    Err(_) => Some(tr!("Connect failed: the link thread stopped").into()),
                 }
             }
         }
@@ -175,12 +176,12 @@ impl Connection {
         ui.add_enabled_ui(self.job.is_none(), |ui| {
             let busy = self.job.is_some();
             if waiting {
-                let label = if busy { "…" } else { "RECONNECTING" };
+                let label = if busy { "…" } else { tr!("RECONNECTING") };
                 fit(ui, label, size.x);
                 let b = theme::colored(label, t.connect_bg, t.warn);
-                let hint = format!(
-                    "{} dropped: MCS connects again when its port is back. Click to stop waiting.",
-                    status.description
+                let hint = tr!(
+                    "{description} dropped: MCS connects again when its port is back. Click to stop waiting.",
+                    description = status.description
                 );
                 if ui.add_sized(size, b).on_hover_text(hint).clicked() {
                     let hub = hub.clone();
@@ -191,15 +192,15 @@ impl Connection {
                 }
             } else if on && status.playback {
                 // A log's vehicle isn't real: ending it never asks.
-                fit(ui, "DISCONNECT", size.x);
-                if ui.add_sized(size, theme::colored("DISCONNECT", t.disconnect_bg, t.accent_dim)).clicked() {
+                fit(ui, tr!("DISCONNECT"), size.x);
+                if ui.add_sized(size, theme::colored(tr!("DISCONNECT"), t.disconnect_bg, t.accent_dim)).clicked() {
                     self.disconnect(hub, ui.ctx());
                 }
             } else if on {
                 let b = Confirm {
                     id: Id::unique("disconnect"),
-                    label: "DISCONNECT",
-                    question: "DISCONNECT?",
+                    label: tr!("DISCONNECT"),
+                    question: tr!("DISCONNECT?"),
                     how: How::As("disconnect"),
                     fill: t.disconnect_bg,
                     border: t.accent_dim,
@@ -209,7 +210,7 @@ impl Connection {
                     self.disconnect(hub, ui.ctx());
                 }
             } else {
-                let label = if busy { "Connecting…" } else { "CONNECT" };
+                let label = if busy { tr!("Connecting…") } else { tr!("CONNECT") };
                 fit(ui, label, size.x);
                 if ui.add_sized(size, theme::colored(label, t.connect_bg, t.danger)).clicked() {
                     self.connect(hub, link.config(self.lan), ui.ctx());
@@ -225,8 +226,8 @@ impl Connection {
             ui.spacing_mut().interact_size.y = 22.0;
             ui.add_enabled_ui(!on && !waiting && self.job.is_none(), |ui| ui.horizontal(|ui| self.fields(ui, link)));
             let mut pull = PULL_ON_CONNECT.get();
-            let r = ui.checkbox(&mut pull, egui::RichText::new("Pull params on connect").size(11.0).color(t.text_muted))
-                .on_hover_text("Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE.");
+            let r = ui.checkbox(&mut pull, egui::RichText::new(tr!("Pull params on connect")).size(11.0).color(t.text_muted))
+                .on_hover_text(tr!("Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."));
             if r.clicked() {
                 PULL_ON_CONNECT.set(&pull);
             }
@@ -241,7 +242,7 @@ impl Connection {
         let busy = self.job.is_some();
         let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
         if status.reconnecting {
-            if button("STOP RECONNECTING") {
+            if button(tr!("STOP RECONNECTING")) {
                 let hub = hub.clone();
                 self.job = Some(away(ui.ctx(), move || {
                     hub.stop_reconnecting();
@@ -252,7 +253,7 @@ impl Connection {
             // Always asks: click again within 3 s.
             let asked = ui.data(|d| d.get_temp::<Instant>(asking)).filter(|a| a.elapsed() < Duration::from_secs(3));
             let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();
-            if button(if asked.is_some() { "DISCONNECT?" } else { "DISCONNECT" }) {
+            if button(if asked.is_some() { tr!("DISCONNECT?") } else { tr!("DISCONNECT") }) {
                 if asked.is_some() {
                     ui.data_mut(|d| d.remove::<Instant>(asking));
                     self.disconnect(hub, ui.ctx());
@@ -263,7 +264,7 @@ impl Connection {
             if asked.is_some() {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
-        } else if button(&format!("CONNECT ({})", link.name())) {
+        } else if button(&tr!("CONNECT ({link})", link = link.name())) {
             self.connect(hub, link.config(self.lan), ui.ctx());
         }
     }
@@ -282,7 +283,7 @@ impl Connection {
                 && self.listing.is_none()
                 && !self.ports.iter().any(|p| p.name == *name)
             {
-                let _ = ui.selectable_label(true, format!("{name} (not found)"));
+                let _ = ui.selectable_label(true, tr!("{port} (not found)", port = name));
             }
             for p in &self.ports {
                 ui.selectable_value(&mut link.kind, Kind::Serial(p.name.clone()), format!("{} {}", p.name, p.description));
@@ -302,12 +303,13 @@ impl Connection {
                 });
         } else {
             if link.kind != Kind::Udp {
-                ui.add(egui::TextEdit::singleline(&mut link.host).desired_width(96.0)).on_hover_text("Host");
+                ui.add(egui::TextEdit::singleline(&mut link.host).desired_width(96.0))
+                    .on_hover_text(tr!("Host"));
             }
             let (port, hint) = match link.kind {
-                Kind::Tcp => (&mut link.tcp, "Port"),
-                Kind::Udp => (&mut link.port, "Listen port"),
-                _ => (&mut link.port, "Port"),
+                Kind::Tcp => (&mut link.tcp, tr!("Port")),
+                Kind::Udp => (&mut link.port, tr!("Listen port")),
+                _ => (&mut link.port, tr!("Port")),
             };
             ui.add(egui::DragValue::new(port).range(1..=65535).speed(0.0)).on_hover_text(hint);
         }

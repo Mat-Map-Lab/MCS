@@ -1,6 +1,7 @@
 //! Kept layouts (src/layout/presetStore.ts, HudPresets.tsx): the built-in one and three of the
 //! user's. Loading one replaces the layout in use, which is always saved as it is.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -62,7 +63,11 @@ impl Presets {
 }
 
 fn name(id: &str) -> String {
-    if id == DEFAULT { "Default (system)".into() } else { format!("Preset {id}") }
+    if id == DEFAULT {
+        tr!("Default (system)").into()
+    } else {
+        tr!("a HUD layout preset" => "Preset {id}", id)
+    }
 }
 
 /// The layout of this copy of the HUD. A preset that is gone: the one in use.
@@ -78,12 +83,16 @@ pub fn menu(ui: &mut Ui, copy: &str) {
     let id = key.get();
     let there = |id: &str| presets.layout(id).is_some();
     let current = if there(&id) { id.as_str() } else { "" };
-    ui.menu_button("Layout", |ui| {
-        let hint = "The one SETTINGS > HUD layout edits";
-        let r = ui.radio(current.is_empty(), "Layout in use").on_hover_text(hint);
+    ui.menu_button(tr!("Layout"), |ui| {
+        let hint = tr!("The one SETTINGS > HUD layout edits");
+        let r = ui.radio(current.is_empty(), tr!("Layout in use")).on_hover_text(hint);
         let mut picked = r.clicked().then_some("");
         for id in [DEFAULT].into_iter().chain(SLOTS) {
-            let text = if there(id) { name(id) } else { format!("{} (empty)", name(id)) };
+            let text = if there(id) {
+                name(id)
+            } else {
+                tr!("a preset slot" => "{name} (empty)", name = name(id))
+            };
             if ui.add_enabled(there(id), egui::RadioButton::new(current == id, text)).clicked() {
                 picked = Some(id);
             }
@@ -110,9 +119,9 @@ impl Loading {
     /// True: another layout was loaded.
     pub fn ui(&mut self, ui: &mut Ui) -> bool {
         let mut loaded = false;
-        head(ui, "Presets", |ui| {
-            let hint = "Put every element back to its default place and size; your own items are hidden, not deleted";
-            if ui.button("Reset HUD").on_hover_text(hint).clicked() {
+        head(ui, tr!("Presets"), |ui| {
+            let hint = tr!("Put every element back to its default place and size; your own items are hidden, not deleted");
+            if ui.button(tr!("Reset HUD")).on_hover_text(hint).clicked() {
                 LAYOUT.reset();
                 loaded = true;
             }
@@ -126,8 +135,8 @@ impl Loading {
         };
         let text = match shown {
             Some(id) => name(id),
-            None if active == DEFAULT => "Custom layout (not saved)".into(),
-            None => format!("{} (modified)", name(&active)),
+            None if active == DEFAULT => tr!("Custom layout (not saved)").into(),
+            None => tr!("{activeName} (modified)", activeName = name(&active)),
         };
         let mut asked = None;
         ui.add_space(6.0);
@@ -138,7 +147,7 @@ impl Loading {
                 let text = match saved {
                     _ if id == DEFAULT => name(id),
                     Some(p) => format!("{} · {}", name(id), when(p)),
-                    None => format!("{} (empty)", name(id)),
+                    None => tr!("a preset slot" => "{name} (empty)", name = name(id)),
                 };
                 let choice = egui::Button::selectable(shown == Some(id), text);
                 if ui.add_enabled(id == DEFAULT || saved.is_some(), choice).clicked() {
@@ -146,23 +155,24 @@ impl Loading {
                 }
             }
         });
-        r.response.on_hover_text("Load a saved HUD layout. Default (system) is the built-in layout.");
+        r.response
+            .on_hover_text(tr!("Load a saved HUD layout. Default (system) is the built-in layout."));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(muted(ui, "Save as"));
+            ui.label(muted(ui, tr!("Save as")));
             // All as wide, with room for the question.
             let size = egui::vec2(((ui.available_width() - 8.0) / 3.0).floor(), 24.0);
             let font = egui::FontId::proportional(12.5);
             for id in SLOTS {
                 let (name, saved) = (name(id), presets.0.get(id));
                 let hint = saved.map_or_else(
-                    || format!("Save the current layout as {name}"),
-                    |p| format!("Replace {name} (saved {}) with the current layout", when(p)),
+                    || tr!("Save the current layout as {name}", name),
+                    |p| tr!("Replace {name} (saved {saved}) with the current layout", name, saved = when(p)),
                 );
                 // Only a slot that holds another layout is asked about.
                 let save = if saved.is_some() && !like.contains(&id) {
-                    let b = Risky::new("overwritePreset", id, &name).question("Overwrite?");
+                    let b = Risky::new("overwritePreset", id, &name).question(tr!("Overwrite?"));
                     b.font(font.clone()).size(size).ui(ui, &hint)
                 } else {
                     let text = egui::RichText::new(&name).font(font.clone());
@@ -193,11 +203,11 @@ impl Loading {
         let (mut yes, mut no) = (false, false);
         let r = egui::Modal::new(Id::unique("load hud preset")).show(ui.ctx(), |ui| {
             ui.set_max_width(380.0);
-            ui.label("The current layout isn't saved in a preset and will be replaced.");
+            ui.label(tr!("The current layout isn't saved in a preset and will be replaced."));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                yes = ui.button(format!("Load {}", name(id))).clicked();
-                no = ui.button("Cancel").clicked();
+                yes = ui.button(tr!("button: load a preset" => "Load {name}", name = name(id))).clicked();
+                no = ui.button(tr!("Cancel")).clicked();
             });
         });
         if yes {

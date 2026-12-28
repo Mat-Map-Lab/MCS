@@ -2,6 +2,7 @@
 //! Planner's speech does. Nothing is said for what a vehicle already was when first heard (except a
 //! low battery), nor while a log plays. Logic functions' "Speak" is apart, in the same voice.
 
+use mcs_ui::{i18n, tr};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -160,9 +161,9 @@ fn is_low(v: &Now, s: &Alerts, was: bool) -> bool {
 
 fn battery_line(v: &Now, s: &Alerts) -> String {
     if s.battery_percent > 0.0 && v.percent >= 0.0 && v.percent <= s.battery_percent + 5.0 {
-        format!("Battery low, {:.0} percent", v.percent)
+        tr!("Battery low, {percent} percent", percent = format!("{:.0}", v.percent))
     } else {
-        format!("Battery low, {:.1} volts", v.volts)
+        tr!("Battery low, {volts} volts", volts = format!("{:.1}", v.volts))
     }
 }
 
@@ -173,15 +174,18 @@ fn spoken_length(q: Quantity, si: f64, step: f64, u: &Units) -> String {
         s if s >= 0.1 => 1,
         _ => 2,
     };
-    let n = units::trimmed(u.convert(q, si), decimals);
-    let (one, more) = match u.label(q) {
-        "m" => ("meter", "meters"),
-        "ft" => ("foot", "feet"),
-        "mi" => ("mile", "miles"),
-        "nm" => ("nautical mile", "nautical miles"),
-        l => (l, l),
-    };
-    format!("{n} {}", if n == "1" { one } else { more })
+    let length = units::trimmed(u.convert(q, si), decimals);
+    match (u.label(q), length.parse::<u64>()) {
+        ("m", Ok(n)) => tr!("{n} meter" | "{n} meters" % n),
+        ("ft", Ok(n)) => tr!("{n} foot" | "{n} feet" % n),
+        ("mi", Ok(n)) => tr!("{n} mile" | "{n} miles" % n),
+        ("nm", Ok(n)) => tr!("{n} nautical mile" | "{n} nautical miles" % n),
+        ("m", _) => tr!("spoken: not a whole number" => "{length} meters", length),
+        ("ft", _) => tr!("spoken: not a whole number" => "{length} feet", length),
+        ("mi", _) => tr!("spoken: not a whole number" => "{length} miles", length),
+        ("nm", _) => tr!("spoken: not a whole number" => "{length} nautical miles", length),
+        (unit, _) => format!("{length} {unit}"),
+    }
 }
 
 /// What to say of a vehicle since it was last looked at; `track` None: first heard.
@@ -200,7 +204,7 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     };
     let mut say = Vec::new();
     if s.link && t.last.connected != v.connected {
-        say.push(if v.connected { "Link regained" } else { "Link lost" }.to_string());
+        say.push(if v.connected { tr!("Link regained") } else { tr!("Link lost") }.to_string());
     }
     if !v.connected {
         // What it was before the loss is compared with when it is back.
@@ -208,20 +212,27 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
         return say;
     }
     if s.armed && t.last.armed != v.armed {
-        say.push(if v.armed { "Armed" } else { "Disarmed" }.into());
+        say.push(
+            if v.armed {
+                tr!("spoken alert" => "Armed")
+            } else {
+                tr!("spoken alert" => "Disarmed")
+            }
+            .into(),
+        );
     }
     if s.mode && t.last.mode != v.mode && !v.mode.is_empty() {
-        say.push(format!("Mode {}", v.mode));
+        say.push(tr!("spoken alert: the new flight mode" => "Mode {mode}", mode = v.mode));
     }
     if s.failsafe {
         let bad = |s| s == CRITICAL || s == EMERGENCY;
         if v.status == EMERGENCY && t.last.status != EMERGENCY {
-            say.push("Emergency".into());
+            say.push(tr!("spoken alert" => "Emergency").into());
         } else if bad(v.status) && !bad(t.last.status) {
-            say.push("Failsafe".into());
+            say.push(tr!("Failsafe").into());
         }
         if v.fence && !t.last.fence {
-            say.push("Fence breached".into());
+            say.push(tr!("Fence breached").into());
         }
     }
     let low = is_low(&v, s, t.low);
@@ -231,20 +242,25 @@ fn changes(track: &mut Option<Track>, v: Now, s: &Alerts, now: Instant, u: &Unit
     }
     t.low = low;
     if let Some(wp) = v.wp.filter(|wp| s.waypoint && t.last.wp != Some(*wp)) {
-        say.push(format!("Waypoint {wp}"));
+        say.push(tr!("spoken alert: waypoint reached" => "Waypoint {wp}", wp));
     }
     let dist = v.from_home.unwrap_or(f64::NAN);
     let callouts = [
-        ("Altitude", Quantity::Alt, v.alt, s.alt_step, &mut t.alt_mark),
-        ("Distance", Quantity::Dist, dist, s.dist_step, &mut t.dist_mark),
+        (true, Quantity::Alt, v.alt, s.alt_step, &mut t.alt_mark),
+        (false, Quantity::Dist, dist, s.dist_step, &mut t.dist_mark),
     ];
-    for (what, q, value, step, said) in callouts {
+    for (up, q, value, step, said) in callouts {
         if !v.armed {
             *said = None;
         } else if let Some(mark) = near_mark(value, step)
             && said.replace(mark) != Some(mark)
         {
-            say.push(format!("{what} {}", spoken_length(q, f64::from(mark) * step, step, u)));
+            let length = spoken_length(q, f64::from(mark) * step, step, u);
+            say.push(if up {
+                tr!("spoken alert: altitude above home callout" => "Altitude {length}", length)
+            } else {
+                tr!("spoken alert: distance from home callout" => "Distance {length}", length)
+            });
         }
     }
     t.last = v;
@@ -269,10 +285,10 @@ pub fn heard(m: &StatusText) {
 }
 
 /// The joystick turned off by itself.
-pub fn joystick(text: &str) {
+pub fn joystick(text: &str, english: &str) {
     let s = ALERTS.get();
     if s.enabled && s.joystick {
-        speech::say(text, Source::Alert);
+        speech::say_translated(text, english, Source::Alert);
     }
 }
 
@@ -285,6 +301,7 @@ pub fn start(hub: &Arc<Hub>) {
         let mut said: HashMap<(u8, String), Instant> = HashMap::new();
         let mut was_quiet = true;
         while let Some(h) = hub.upgrade() {
+            i18n::remember_english();
             let s = ALERTS.get();
             let quiet = !s.enabled || h.link_status().playback;
             if quiet && !was_quiet {
@@ -297,8 +314,8 @@ pub fn start(hub: &Arc<Hub>) {
             let many = snapshot.vehicles.len() > 1;
             let say = |sysid: u8, line: &str| {
                 if !quiet {
-                    let line = if many { format!("Vehicle {sysid}, {line}") } else { line.into() };
-                    speech::say(&line, Source::Alert);
+                    let line = if many { tr!("Vehicle {sysid}, {line}", sysid, line) } else { line.into() };
+                    speech::say_translated(&line, &i18n::english(&line), Source::Alert);
                 }
             };
             tracks.retain(|id, _| snapshot.vehicles.iter().any(|v| v.sysid == *id));

@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "CONNECT"
+msgstr "התחבר"
+
+msgid "CONNECT ({link})"
+msgstr "התחבר ({link})"
+
+msgid "Connect failed: the link thread stopped"
+msgstr "ההתחברות נכשלה: תהליכון הקישור נעצר"
+
+msgid "Connect failed: {error}"
+msgstr "ההתחברות נכשלה: {error}"
+
+msgid "Host"
+msgstr "מארח"
+
+msgid "Listen port"
+msgstr "יציאת האזנה"
+
+msgid "Pull params on connect"
+msgstr "משיכת פרמטרים בהתחברות"
+
+msgid "RECONNECTING"
+msgstr "מתחבר מחדש"
+
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "קרא את כל הפרמטרים מהכלי כש-MCS מתחבר (ממתין עד לניטרול החימוש אם הכלי חמוש). ללא סימון, פרמטרים נקראים רק כשלוחצים על רענון פרמטרים במסך כלי."
+
+msgid "STOP RECONNECTING"
+msgstr "הפסקת התחברות מחדש"
+
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "{description} נפל: MCS יתחבר שוב כשהיציאה שלו תחזור. לחץ כדי להפסיק להמתין."
+
+msgid "{port} (not found)"
+msgstr "{port} (לא נמצא)"

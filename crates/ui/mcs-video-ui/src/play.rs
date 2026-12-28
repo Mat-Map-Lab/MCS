@@ -1,6 +1,7 @@
 //! Plays one source once, on the player's thread. mcs-video receives RTSP, UDP, WebRTC and MJPEG and
 //! hands over the frames, and makes the requests of HLS streams and files; Windows decodes.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -116,7 +117,12 @@ impl Frames {
         }
         let known = Codec::of(codec);
         let name = known.map_or_else(|| codec.to_string(), |c| c.label().into());
-        let cannot = || unsupported(format!("This computer can't decode {name} video. Set the camera to H.264 if it can send that."));
+        let cannot = || {
+            unsupported(tr!(
+                "This computer can't decode {codec} video. Set the camera to H.264 if it can send that.",
+                codec = name
+            ))
+        };
         let codec = known.ok_or_else(cannot)?;
         let setup = Setup::of(description, codec == Codec::H265).ok_or_else(cannot)?;
         let decoder = Decoder::new(codec).map_err(|e| {
@@ -178,7 +184,7 @@ impl Frames {
         *errors += 1;
         if *errors >= MAX_ERRORS {
             log::warn!("video: the decoder failed: {e}");
-            return Err(lost("The video can't be decoded."));
+            return Err(lost(tr!("The video can't be decoded.")));
         }
         Ok(())
     }
@@ -301,7 +307,7 @@ fn device(shared: &Shared, chosen: &Device) -> Result<(), Stop> {
         match reader.read().map_err(|e| device_end(&e))? {
             Read::Frame(_, sample) => shared.show(reader.picture(&sample).map_err(|e| device_end(&e))?),
             Read::Nothing => {}
-            Read::End => return Err(lost("The device was disconnected.").into()),
+            Read::End => return Err(lost(tr!("The device was disconnected.")).into()),
         }
     }
     Err(Stop::Unwanted)
@@ -358,7 +364,7 @@ fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
             mcs_video::VideoSource::Web { address, .. } => url::Url::parse(&address.url).ok(),
             _ => None,
         })
-        .ok_or_else(|| unsupported("The address is not valid."))?;
+        .ok_or_else(|| unsupported(tr!("The address is not valid.")))?;
     // mcs-video adds the login itself, only for the server it is for.
     let _ = (url.set_username(""), url.set_password(None));
     let pieces = hls::pieces(open.shared.videos.clone(), open.id, url);
@@ -381,7 +387,7 @@ fn hls(open: &mut Open<'_>, stream: &Stream) -> Result<(), Stop> {
         let kind = if piece.first() == Some(&0x47) { "video/MP2T" } else { "video/mp4" };
         let cannot = |e: &dyn std::fmt::Display| {
             log::warn!("video: a piece of an HLS stream can't be decoded: {e}");
-            unsupported("This HLS stream can't be decoded on this computer.")
+            unsupported(tr!("This HLS stream can't be decoded on this computer."))
         };
         let mut reader = Reader::open(Data::memory(piece), kind).map_err(|e| cannot(&e))?;
         let (begin, mut first, mut last, mut frame) = (end, None, end, 0.0);
@@ -410,7 +416,7 @@ fn file(open: &mut Open<'_>) -> Result<(), Stop> {
     let head = part(0).map_err(|e| open.failed(e))?;
     let size = head.content_range.rsplit_once('/').and_then(|(_, s)| s.trim().parse::<u64>().ok());
     let Some(size) = size else {
-        return Err(unsupported("The server can't send this video in parts, which MCS needs to play it.").into());
+        return Err(unsupported(tr!("The server can't send this video in parts, which MCS needs to play it.")).into());
     };
     let mut blocks = vec![(0, head.bytes)];
     let videos = Arc::clone(&open.shared.videos);
@@ -439,7 +445,7 @@ fn file(open: &mut Open<'_>) -> Result<(), Stop> {
     let mut reader = Reader::open(data, &head.content_type).map_err(|e| {
         log::warn!("video: the file can't be played: {e}");
         open.failed(String::new());
-        unsupported("This video file can't be played.")
+        unsupported(tr!("This video file can't be played."))
     })?;
     let length = reader.duration().unwrap_or(0.0);
     let mut clock = Clock::default();

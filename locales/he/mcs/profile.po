@@ -1,0 +1,272 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr "\"{label}\" אינו קיים בגרסה זו של MCS (הוא נוצר על ידי MCS {madeBy}), ולכן הושמט."
+
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr "\"{label}\" אינו קיים בגרסה זו של MCS, ולכן הושמט."
+
+msgid "A folder on this PC: the other PC may not have it"
+msgstr "תיקייה במחשב זה: ייתכן שאינה קיימת במחשב האחר"
+
+msgid "Base map and source per kind, Online, your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "מפת בסיס ומקור לכל סוג, מקוון, שרתי האריחים שלך, אורך מסלול הטיסה, מקור פני השטח (SRTM או Terrain Tiles), רדיוס פני השטח בתצוגות התלת-ממד"
+
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "מיקומי תחנת בסיס שנשמרו אחרי survey-in (הגדרות > RTK / הזרקת GPS): הם שייכים למקומות שבהם עמד הבסיס"
+
+msgid "Colors in use and your saved themes"
+msgstr "הצבעים שבשימוש וערכות הנושא ששמרת"
+
+msgid "Connection fields"
+msgstr "שדות חיבור"
+
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr "כל הפונקציות הלוגיות והלחצנים / המתגים שלהן (מחליף את אלה שכאן)"
+
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr "רכיבי HUD, אזורי AOA, מהירות האוויר והצבעים של סרגל המהירות, סמני יעד, סגנון אופק, תבניות HUD"
+
+msgid "HUD layout"
+msgstr "פריסת HUD"
+
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr "איך כל לחצן מסוכן מבקש אישור (הגדרות > אישורים)"
+
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "פריסה ומראה"
+
+msgid "Logic function {name} uses {what}, not in this version: it comes in switched off, without it."
+msgstr "הפונקציה הלוגית {name} משתמשת ב: {what}, שאינו קיים בגרסה זו: היא נטענת כבויה, בלעדיו."
+
+msgid "Logic function {name} uses {what}, not in this version: it comes in switched off, without them."
+msgstr "הפונקציה הלוגית {name} משתמשת ב: {what}, שאינם קיימים בגרסה זו: היא נטענת כבויה, בלעדיהם."
+
+msgid "Logic functions"
+msgstr "פונקציות לוגיות"
+
+msgid "Logic functions: not loaded, the ones here couldn't be read yet."
+msgstr "פונקציות לוגיות: לא נטענו, עדיין לא ניתן היה לקרוא את אלה שכאן."
+
+msgid "MCS defaults"
+msgstr "ברירות המחדל של MCS"
+
+msgid "Map and terrain data folder"
+msgstr "תיקיית נתוני מפה ופני שטח"
+
+msgid "Map settings"
+msgstr "הגדרות מפה"
+
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr "בחירה בין מטרי לאימפריאלי לכל גודל; פורמט מיקום (מעלות, UTM, MGRS)"
+
+msgid "Mission planning"
+msgstr "תכנון משימה"
+
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr "סדר, שמות וסמלים של המסכים; מסכים מובנים מוסתרים"
+
+msgid "Other system settings"
+msgstr "הגדרות מערכת אחרות"
+
+msgid "Parameter dictionary (for offline use)"
+msgstr "מילון פרמטרים (לשימוש לא מקוון)"
+
+msgid "Parameter groups and favorites"
+msgstr "קבוצות פרמטרים ומועדפים"
+
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr "קבוצות פרמטרים, מועדפים, רוחב העץ; אפשרויות דפי הכלי (צעדי חצים לסרוו, מצב מקלות, שמירה אוטומטית של מצפן, המשך אוטומטי בכיול מד תאוצה, מספר תאים בסוללה, סוג חיבור DroneCAN ובדיקות עדכונים; כוונון: רכיבי PID נוספים, גלגול ועלרוד יחד, מקטעים מקופלים, הלולאה, החלון והקצב של הגרף החי)"
+
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr "יציאה, קצב באוד, מארח ויציאות UDP / TCP שנעשה בהם שימוש לאחרונה, יציאת SLCAN של DroneCAN וממשק ה-multicast (יציאות COM שונות בין מחשבים); מזהה המערכת של MAVLink של GCS זה (לכל תחנת קרקע יש משלה)"
+
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+msgstr "משיכת פרמטרים בהתחברות; התחברות מחדש אוטומטית אחרי שקישור טורי נופל; נעילת פריסה; השארת Windows ער בזמן חיבור; התראות קוליות והקול; הקלטת יומני טלמטריה; פונקציות לוגיות מושהות בזמן ניגון; ניגון חלק; החלקת תנועה"
+
+msgid "RTK base positions"
+msgstr "מיקומי בסיס RTK"
+
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr "הדמיה: כלי, מיקום התחלה, האצה, בנייה מותאמת, ארגומנטים נוספים"
+
+msgid "Screen list"
+msgstr "רשימת מסכים"
+
+msgid "Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped."
+msgstr "רשימת מסכים: {names} אינם כאן (לא נבחרו, או אינם בגרסה זו), ולכן דולגו."
+
+msgid "Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped."
+msgstr "רשימת מסכים: {names} אינו כאן (לא נבחר, או אינו בגרסה זו), ולכן דולג."
+
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "מסכים"
+
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "הגדרות"
+
+msgid "Simulator options"
+msgstr "אפשרויות סימולטור"
+
+msgid "Telemetry log folder"
+msgstr "תיקיית יומני טלמטריה"
+
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr "רשתות הלחצנים: ראשית והתבניות לסוגי כלים אחרים, האריחים והנעילה שלהן; האפשרות הסתר בשימוש של בנק הלחצנים; מסגרת הגובה"
+
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr "הגדרות הג'ויסטיק / בקר המשחק (צירים בכל התקן, היפוך, expo, שטח מת, לחצנים) לכל סוג כלי"
+
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr "מילוני הפרמטרים במחשב זה (הגדרות > שירותים מקוונים), לכל גרסה; כ-300 KB כל אחד"
+
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; runway dimensions"
+msgstr "מרחק הזהירות מפני השטח שלפיו טבלת המשימה וגרף המשימה מסמנים קטעים; מידות מסלולי נחיתה"
+
+msgid "Theme"
+msgstr "ערכת נושא"
+
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "מחשב זה"
+
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr "האם מפת הטיסה מציגה כלי טיס של ADS-B; הסמלים, ההתראות, הטווח, הגובה והסוגים שלהם"
+
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr "המסך שלך: חלוניות, פריסה, שדות מהיר, עמודות טבלה…"
+
+msgid "added as a new screen"
+msgstr "נוסף כמסך חדש"
+
+msgid "panels, layout, Quick fields, table columns…"
+msgstr "חלוניות, פריסה, שדות מהיר, עמודות טבלה…"
+
+msgid "replaces your {screen} screen"
+msgstr "מחליף את מסך {screen} שלך"
+
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr "כבר יש {max} תבניות: שמור על אחת מהן, או מחק אחת קודם"
+
+msgid "this isn't an MCS UI profile"
+msgstr "זהו אינו פרופיל ממשק של MCS"
+
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr "זהו אינו פרופיל ממשק של MCS (לא JSON)"
+
+msgid "{a}: {n} new or newer dictionary"
+msgid_plural "{a}: {n} new or newer dictionaries"
+msgstr[0] "{a}: מילון {n} חדש או עדכני יותר"
+msgstr[1] "{a}: {n} מילונים חדשים או עדכניים יותר"
+msgstr[2] "{a}: {n} מילונים חדשים או עדכניים יותר"
+
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr "{label}: \"{key}\" נשמר בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; שלך נשמר."
+
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr "{label}: \"{key}\" נשמר בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; שלך נשמר."
+
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr "{label}: ההגדרה \"{k}\" אינה קיימת בגרסה זו; הושמטה."
+
+msgid "{label}: unit {units} isn't in this version; yours stay."
+msgstr "{label}: היחידה {units} אינה קיימת בגרסה זו; שלך נשארת."
+
+msgid "{label}: units {units} aren't in this version; yours stay."
+msgstr "{label}: היחידות {units} אינן קיימות בגרסה זו; שלך נשארות."
+
+msgid "{label}: {n} Actions tile not in this version ({items}) left out."
+msgid_plural "{label}: {n} Actions tiles not in this version ({items}) left out."
+msgstr[0] "{label}: אריח פעולות {n} שאינו קיים בגרסה זו ({items}) הושמט."
+msgstr[1] "{label}: {n} אריחי פעולות שאינם קיימים בגרסה זו ({items}) הושמטו."
+msgstr[2] "{label}: {n} אריחי פעולות שאינם קיימים בגרסה זו ({items}) הושמטו."
+
+msgid "{label}: {n} HUD element not in this version ({items}) left out."
+msgid_plural "{label}: {n} HUD elements not in this version ({items}) left out."
+msgstr[0] "{label}: רכיב HUD {n} שאינו קיים בגרסה זו ({items}) הושמט."
+msgstr[1] "{label}: {n} רכיבי HUD שאינם קיימים בגרסה זו ({items}) הושמטו."
+msgstr[2] "{label}: {n} רכיבי HUD שאינם קיימים בגרסה זו ({items}) הושמטו."
+
+msgid "{label}: {n} button not in this version ({items}) left out."
+msgid_plural "{label}: {n} buttons not in this version ({items}) left out."
+msgstr[0] "{label}: לחצן {n} שאינו קיים בגרסה זו ({items}) הושמט."
+msgstr[1] "{label}: {n} לחצנים שאינם קיימים בגרסה זו ({items}) הושמטו."
+msgstr[2] "{label}: {n} לחצנים שאינם קיימים בגרסה זו ({items}) הושמטו."
+
+msgid "{name} has {what}, not in this version: it comes in without it."
+msgstr "{name} כולל {what}, שאינו קיים בגרסה זו: נטען בלעדיו."
+
+msgid "{name} has {what}, not in this version: it comes in without them."
+msgstr "{name} כולל {what}, שאינם קיימים בגרסה זו: נטען בלעדיהם."
+
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על הפריסה הנוכחית שלו."
+
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט חדש יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על פריסת ההתחלה שלו."
+
+msgid "{name}: its layout was saved in a way this version can't read; the screen keeps its current layout."
+msgstr "{name}: הפריסה שלו נשמרה באופן שגרסה זו אינה יכולה לקרוא; המסך שומר על הפריסה הנוכחית שלו."
+
+msgid "{name}: its layout was saved in a way this version can't read; the screen keeps its starting layout."
+msgstr "{name}: הפריסה שלו נשמרה באופן שגרסה זו אינה יכולה לקרוא; המסך שומר על פריסת ההתחלה שלו."
+
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על הפריסה הנוכחית שלו."
+
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: הפריסה שלו נשמרה בפורמט ישן יותר שגרסה זו אינה יכולה לקרוא; המסך שומר על פריסת ההתחלה שלו."
+
+msgid "{name}: {n} panel not in this version ({panels}) is left out of it."
+msgid_plural "{name}: {n} panels not in this version ({panels}) are left out of it."
+msgstr[0] "{name}: חלונית {n} שאינה קיימת בגרסה זו ({panels}) הושמטה ממנו."
+msgstr[1] "{name}: {n} חלוניות שאינן קיימות בגרסה זו ({panels}) הושמטו ממנו."
+msgstr[2] "{name}: {n} חלוניות שאינן קיימות בגרסה זו ({panels}) הושמטו ממנו."
+
+msgid "{name}: {n} setting this version doesn't have ({keys}) left out."
+msgid_plural "{name}: {n} settings this version doesn't have ({keys}) left out."
+msgstr[0] "{name}: הגדרה {n} שאין בגרסה זו ({keys}) הושמטה."
+msgstr[1] "{name}: {n} הגדרות שאין בגרסה זו ({keys}) הושמטו."
+msgstr[2] "{name}: {n} הגדרות שאין בגרסה זו ({keys}) הושמטו."
+
+msgid "{n} dictionary; adds the ones this PC lacks"
+msgid_plural "{n} dictionaries; adds the ones this PC lacks"
+msgstr[0] "מילון אחד; מוסיף את אלה שחסרים במחשב זה"
+msgstr[1] "{n} מילונים; מוסיף את אלה שחסרים במחשב זה"
+msgstr[2] "{n} מילונים; מוסיף את אלה שחסרים במחשב זה"
+
+msgid "{n} function; replaces yours"
+msgid_plural "{n} functions; replaces yours"
+msgstr[0] "פונקציה אחת; מחליפה את שלך"
+msgstr[1] "{n} פונקציות; מחליפות את שלך"
+msgstr[2] "{n} פונקציות; מחליפות את שלך"
+
+msgid "{q} in \"{id}\""
+msgstr "{q} ב-\"{id}\""
+
+msgid "{screen} screen"
+msgstr "מסך {screen}"
+
+msgid "{tab}: {n} button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\"."
+msgstr[0] "{tab}: לחצן / מתג {n} ({names}) מגיע עם \"{logic}\": סמן גם אותה, אחרת הוא יוצג כ\"לחצן שנמחק\"."
+msgstr[1] "{tab}: {n} לחצנים / מתגים ({names}) מגיעים עם \"{logic}\": סמן גם אותה, אחרת הם יוצגו כ\"לחצן שנמחק\"."
+msgstr[2] "{tab}: {n} לחצנים / מתגים ({names}) מגיעים עם \"{logic}\": סמן גם אותה, אחרת הם יוצגו כ\"לחצן שנמחק\"."
+
+msgid "{tab}: {n} button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\"."
+msgstr[0] "{tab}: לחצן / מתג {n} שעליה אינו בפרופיל זה (נוצר ללא \"{logic}\"): הוא מוצג כ\"לחצן שנמחק\"."
+msgstr[1] "{tab}: {n} לחצנים / מתגים שעליה אינם בפרופיל זה (נוצר ללא \"{logic}\"): הם מוצגים כ\"לחצן שנמחק\"."
+msgstr[2] "{tab}: {n} לחצנים / מתגים שעליה אינם בפרופיל זה (נוצר ללא \"{logic}\"): הם מוצגים כ\"לחצן שנמחק\"."
+
+msgid "{tab}: {n} button / switch on it isn't in this profile: it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches on it aren't in this profile: they show as \"Deleted button\"."
+msgstr[0] "{tab}: לחצן / מתג {n} שעליה אינו בפרופיל זה: הוא מוצג כ\"לחצן שנמחק\"."
+msgstr[1] "{tab}: {n} לחצנים / מתגים שעליה אינם בפרופיל זה: הם מוצגים כ\"לחצן שנמחק\"."
+msgstr[2] "{tab}: {n} לחצנים / מתגים שעליה אינם בפרופיל זה: הם מוצגים כ\"לחצן שנמחק\"."

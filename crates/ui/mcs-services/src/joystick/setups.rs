@@ -3,6 +3,7 @@
 
 use mcs_joystick::mapping::{AxisTarget, ChannelRange, JoystickConfig, JoystickPreset, ManualAxis, OutputKind};
 use mcs_joystick::pad::PadInfo;
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 use serde_json::{Map, Value};
 
@@ -35,19 +36,19 @@ pub fn firmware_of(p: JoystickPreset) -> Firmware {
 
 pub fn preset_label(p: JoystickPreset) -> &'static str {
     match p {
-        JoystickPreset::Plane => "Plane",
-        JoystickPreset::Copter => "Copter",
-        JoystickPreset::Rover => "Rover / Boat",
-        JoystickPreset::Sub => "Sub",
+        JoystickPreset::Plane => tr!("kind of vehicle" => "Plane"),
+        JoystickPreset::Copter => tr!("kind of vehicle" => "Copter"),
+        JoystickPreset::Rover => tr!("kind of vehicle" => "Rover / Boat"),
+        JoystickPreset::Sub => tr!("kind of vehicle: submarine" => "Sub"),
     }
 }
 
 pub fn manual_label(a: ManualAxis) -> &'static str {
     match a {
-        ManualAxis::X => "Forward (x)",
-        ManualAxis::Y => "Lateral (y)",
-        ManualAxis::Z => "Vertical (z)",
-        ManualAxis::R => "Yaw (r)",
+        ManualAxis::X => tr!("Forward (x)"),
+        ManualAxis::Y => tr!("Lateral (y)"),
+        ManualAxis::Z => tr!("Vertical (z)"),
+        ManualAxis::R => tr!("Yaw (r)"),
     }
 }
 

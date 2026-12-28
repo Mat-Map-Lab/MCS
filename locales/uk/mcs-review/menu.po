@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "Додати закладку тут"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "Поставити закладку на цьому моменті, щоб пізніше відтворити з нього (зберігається, доки цей лог відкрито або відтворюється)"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "Закладка {bookmarkN}, {bookmarkTime}"
+
+msgid "Play from here"
+msgstr "Відтворити звідси"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "Відтворити лог із цього моменту: усі панелі показують записаний політ. Недоступно, коли апарат під’єднано."
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "Прибрати закладку {bookmarkN}"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "Клацніть трек або крапку повідомлення правою кнопкою: їхній момент"

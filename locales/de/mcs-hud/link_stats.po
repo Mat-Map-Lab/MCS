@@ -1,0 +1,205 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Bytes"
+msgstr "Bytes"
+
+msgid "Bytes per second received and sent"
+msgstr "Empfangene und gesendete Bytes pro Sekunde"
+
+msgid "Bytes/s"
+msgstr "Bytes/s"
+
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Corrected"
+msgstr "Korrigiert"
+
+msgid "Counting starts with the first packet"
+msgstr "Die Zählung beginnt mit dem ersten Paket"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "Jedes System / jede Komponente auf der Verbindung, mit eigenen Sequenznummern"
+
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "Alle Summen, der Bericht des Funkmoduls, Verläufe und jeder Sender"
+
+msgid "Fade margin"
+msgstr "Schwundreserve"
+
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "Freier Platz im Sendepuffer des Funkmoduls: Wenig bedeutet, dass die Luftrate für die gesendete Menge zu langsam ist"
+
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "Voll"
+
+msgid "Gaps"
+msgstr "Lücken"
+
+msgid "Good link"
+msgstr "Gute Verbindung"
+
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "Boden"
+
+msgid "Last packet"
+msgstr "Letztes Paket"
+
+msgid "Link closed"
+msgstr "Verbindung geschlossen"
+
+msgid "Longest gap"
+msgstr "Längste Lücke"
+
+msgid "Losing many packets"
+msgstr "Viele Pakete gehen verloren"
+
+msgid "Losing some packets"
+msgstr "Einige Pakete gehen verloren"
+
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "Verloren"
+
+msgid "Max gap"
+msgstr "Max. Lücke"
+
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "Verpasste Pakete seit Zählbeginn: Lücken in den MAVLink-Sequenznummern jedes Senders"
+
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "Verpasste Pakete: Lücken in den MAVLink-Sequenznummern jedes Senders"
+
+msgid "No packets for {secs} s"
+msgstr "Keine Pakete seit {secs} s"
+
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "Kein Bericht des Telemetriefunkmoduls (RADIO_STATUS) in dieser Zeit"
+
+msgid "Packets"
+msgstr "Pakete"
+
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "Empfangene von gesendeten Paketen in den letzten 3 s"
+
+msgid "Packets the radio's error correction repaired"
+msgstr "Pakete, die die Fehlerkorrektur des Funkmoduls repariert hat"
+
+msgid "Packets/s"
+msgstr "Pakete/s"
+
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "Prozent der in jeder Sekunde empfangenen Pakete und verlorene Pakete (rot)"
+
+msgid "Pkt/s"
+msgstr "Pkt/s"
+
+msgctxt "link quality"
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "RADIO_STATUS vom Telemetriefunkmodul, vor {secs} s"
+
+msgid "RX errors"
+msgstr "RX-Fehler"
+
+msgid "Radio"
+msgstr "Funk"
+
+msgid "Received"
+msgstr "Empfangen"
+
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "Empfangen, als MAVLink-2-Frames (Signaturen nicht mitgezählt)"
+
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Sender"
+msgstr "Sender"
+
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "Von MCS gesendet, als MAVLink-2-Frames"
+
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "Signal"
+
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "Signal über Rauschen am Boden / am Fahrzeug"
+
+msgid "Signal, ground"
+msgstr "Signal, Boden"
+
+msgid "Signal, vehicle"
+msgstr "Signal, Fahrzeug"
+
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "Zählung neu beginnen (Summen, längste Lücke und die Diagramme)"
+
+msgid "TX buffer"
+msgstr "TX-Puffer"
+
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "Signal über Rauschen der Telemetrie, dB, am Boden und am Fahrzeug (RADIO_STATUS)"
+
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI und Rauschen des Bodenfunkmoduls, Rohwerte 0-255"
+
+msgid "The longest wait between two packets since counting started"
+msgstr "Die längste Wartezeit zwischen zwei Paketen seit Zählbeginn"
+
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "Die längste Wartezeit auf ein Paket in jeder Sekunde: Aussetzer erscheinen als Spitzen"
+
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "Nur die wichtigsten Zahlen (wie Link Stats in Mission Planner), für ein kleines Fenster"
+
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI und Rauschen des Fahrzeugfunkmoduls, Rohwerte 0-255"
+
+msgid "Throughput"
+msgstr "Durchsatz"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Upload"
+msgstr "Upload"
+
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "Fahrzeug"
+
+msgid "Waiting for packets"
+msgstr "Warten auf Pakete"
+
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "jetzt"
+
+msgid "{ms} ms ago"
+msgstr "vor {ms} ms"
+
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / Rauschen {noise}"
+
+msgid "{secs} s ago"
+msgstr "vor {secs} s"
+
+msgid "{total} received over {duration}"
+msgstr "{total} in {duration} empfangen"

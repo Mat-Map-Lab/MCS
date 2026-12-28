@@ -1,0 +1,1095 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "color"
+msgid "(default)"
+msgstr "(ברירת מחדל)"
+
+msgid "(missing input)"
+msgstr "(קלט חסר)"
+
+msgid "(no position set)"
+msgstr "(לא נקבע מיקום)"
+
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(התנאים חייבים להתקיים כל הזמן הזה; 0 = מיד)"
+
+msgid "+ Add a condition…"
+msgstr "+ הוספת תנאי…"
+
+msgid "+ Add an action…"
+msgstr "+ הוספת פעולה…"
+
+msgid "+ Button"
+msgstr "+ לחצן"
+
+msgid "+ New"
+msgstr "+ חדש"
+
+msgid "+ New logic function"
+msgstr "+ פונקציה לוגית חדשה"
+
+msgid "+ Switch"
+msgstr "+ מתג"
+
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "לחצן יכול לשנות את מצב הטיסה, לעבור לנקודת ציון, לקבוע סרוו או ממסר, לשנות פרמטר, לאתחל מחדש את הטייס האוטומטי או לשלוח כל פקודת MAVLink. מתג עושה דבר אחד כשהוא מופעל ודבר אחר כשהוא כבוי. לחץ עליהם בלשונית בקרות לוגיקה, או הצב אותם בלשונית הפעולות (הגדרות › לשונית הפעולות, מאגר הלחצנים)."
+
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "פונקציה לוגית עוקבת אחר דברים כמו מצב הטיסה, פקודת המשימה שמבוצעת או הסוללה, וכשהתנאים שלה מתקיימים היא מציגה טקסט ב-HUD, מדברת, משמיעה צליל או שולחת פקודה לכלי. התחל מדוגמה ושנה אותה, או צור חדשה."
+
+msgid "A window asks: Confirm or Cancel"
+msgstr "חלון שואל: אישור או ביטול"
+
+msgid "ADS-B out: ident"
+msgstr "ADS-B out: זיהוי (ident)"
+
+msgid "ARM the vehicle"
+msgstr "לחמש את הכלי"
+
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "מעל 400 ft: טקסט אדום ב-HUD וצליל התראה"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "הפעולות רצות לפי הסדר, כל אחת ממתינה עד 1.5 s לתשובת הכלי (מוצגת על הלחצן ובלשונית ההודעות), ונשלחות לכלי שנבחר בסרגל החיבור."
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "הפעולות רצות לפי הסדר, כל אחת ממתינה עד 1.5 s לתשובת הכלי (מוצגת על המתג ובלשונית ההודעות), ונשלחות לכלי שנבחר בסרגל החיבור."
+
+msgid "Active now"
+msgstr "פעיל כעת"
+
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "הוסף קודם מתג (הגדרות › לחצנים ומתגים)"
+
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "הוספת פונקציות לוגיות (והלחצנים / המתגים שלהן) מקובץ, למשל ממחשב אחר"
+
+msgid "Added {functions}"
+msgstr "נוספו {functions}"
+
+msgid "Added {functions} and {buttons}"
+msgstr "נוספו {functions} ו-{buttons}"
+
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "מוסיף מתג \"החזקה\": הפעלתו עוברת ל-Loiter, כיבויו חוזר ל-Auto (כל אחד שואל קודם)"
+
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "מוסיף לחצן \"שחרור\" (לשונית בקרות לוגיקה במסך טיסה): לחיצה עליו קובעת את סרוו 9 ל-1900 µs, לאחר שאלה"
+
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "כשל חיישן מהירות אוויר: הפעלת כיול אוטומטי של מהירות האוויר"
+
+msgid "Also accept another value"
+msgstr "קבלה גם של ערך נוסף"
+
+msgid "Also match another phrase"
+msgstr "התאמה גם לביטוי נוסף"
+
+msgid "Altitude limit (400 ft)"
+msgstr "מגבלת גובה (400 ft)"
+
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "זווית התקפה של 9° ומעלה: \"High AOA\" בצהוב ב-HUD כל עוד היא נמשכת"
+
+msgid "Another logic function is active"
+msgstr "פונקציה לוגית אחרת פעילה"
+
+msgid "Any vehicle"
+msgstr "כל כלי"
+
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "חמוש עם פחות מ-15 % סוללה במשך 5 שניות: שואל אם לשלוח RTL"
+
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "חמוש, במצב Auto ומבצע פקודת המראה: \"המראה אוטומטית\" ב-HUD עד סיום ההמראה"
+
+msgid "Arming and disarming always ask first"
+msgstr "חימוש וניטרול חימוש תמיד שואלים קודם"
+
+msgid "Ask first"
+msgstr "לשאול קודם"
+
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "שואלת קודם שליחה / אל תשלח (בקשת אישור מופעלת)"
+
+msgid "Asks only when it sends something to the vehicle."
+msgstr "מבקש אישור רק כשהוא שולח משהו לכלי."
+
+msgid "Auto Landing on the HUD and spoken"
+msgstr "נחיתה אוטומטית ב-HUD ובהקראה"
+
+msgid "Auto Takeoff on the HUD"
+msgstr "המראה אוטומטית ב-HUD"
+
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "פונקציית עזר (RCx_OPTION)"
+
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET, P1 = מסכת סוללות (1 = הראשונה), P2 = 100 %"
+
+msgid "Battery 1: reset to full"
+msgstr "סוללה 1: איפוס למלאה"
+
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "סוללה מתחת ל-25 % במשך 5 שניות: \"סוללה חלשה\" באדום ב-HUD, נאמר פעם אחת"
+
+msgid "Black (input boxes)"
+msgstr "שחור (תיבות קלט)"
+
+msgid "Bright red (asking to confirm)"
+msgstr "אדום בוהק (מבקש אישור)"
+
+msgid "Brown (fence tools)"
+msgstr "חום (כלי גדר)"
+
+msgid "Button \"{name}\""
+msgstr "לחצן \"{name}\""
+
+msgid "Button color"
+msgstr "צבע לחצן"
+
+msgid "Buttons & switches"
+msgstr "לחצנים ומתגים"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 0"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 1"
+
+msgid "Calibrate airspeed"
+msgstr "כיול מהירות אוויר"
+
+msgid "Calibrate barometer (ground pressure)"
+msgstr "כיול ברומטר (לחץ קרקע)"
+
+msgid "Calibrate gyros"
+msgstr "כיול ג'ירוסקופים"
+
+msgid "Choose a switch…"
+msgstr "בחירת מתג…"
+
+msgid "Click twice"
+msgstr "לחץ פעמיים"
+
+msgid "Click, then click again within 3 s"
+msgstr "לחץ, ואז לחץ שוב בתוך 3 s"
+
+msgid "Click, then hold"
+msgstr "לחץ והחזק"
+
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "לחץ, ואז לחץ והחזק למשך הזמן שנקבע (שחרור מבטל); לחיצה כפולה לא יכולה להפעיל אותו"
+
+msgid "Common command…"
+msgstr "פקודה נפוצה…"
+
+msgid "Conditions met, waiting {hold} s"
+msgstr "התנאים מתקיימים, ממתין {hold} s"
+
+msgid "Confirm window"
+msgstr "חלון אישור"
+
+msgid "Continue"
+msgstr "המשך"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Critical battery: offer RTL"
+msgstr "סוללה קריטית: הצעת RTL"
+
+msgid "Custom command"
+msgstr "פקודה מותאמת אישית"
+
+msgid "Cyan (Overlay)"
+msgstr "ציאן (שכבת-על)"
+
+msgid "DISARM the vehicle"
+msgstr "לנטרל את חימוש הכלי"
+
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT. רק כשבקרת התעבורה האווירית מבקשת זאת."
+
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION (ArduPilot): P1 = מספר ה-RCx_OPTION של הפונקציה, P2 = 0 נמוך / 1 אמצע / 2 גבוה"
+
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL, P5 = 1 (צילום)"
+
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL, P1 = 0"
+
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL, P1 = 1"
+
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE, P1 = 0"
+
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE, P1 = 1"
+
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION, P1 = 1. עוצר את המנועים בטיסה: הכלי נופל."
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER, P1 = תופסן 1, P2 = 0 (שחרור)"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER, P1 = תופסן 1, P2 = 1 (תפיסה)"
+
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: קופץ לפריט DO_LAND_START של המשימה"
+
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE, P1 = 2 (שחרור)"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE, P1 = 0"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE, P1 = 1"
+
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME, P1 = 1 (המיקום הנוכחי של הכלי)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 3 (מצב רב-מסוק)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 4 (מצב כנף קבועה)"
+
+msgid "Dark green (Servos Active)"
+msgstr "ירוק כהה (סרוו פעילים)"
+
+msgid "Dark red (Arm)"
+msgstr "אדום כהה (חימוש)"
+
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "Delete this button"
+msgstr "מחיקת הלחצן הזה"
+
+msgid "Delete this logic function"
+msgstr "מחיקת הפונקציה הלוגית הזו"
+
+msgid "Delete this switch"
+msgstr "מחיקת המתג הזה"
+
+msgid "Doesn't apply now"
+msgstr "לא רלוונטי כרגע"
+
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "לא רלוונטי: אין כלי כנף קבועה מחובר"
+
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "לא רלוונטי: אין כלי רב-רוטורי מחובר"
+
+msgid "Doesn't apply: no vehicle connected"
+msgstr "לא רלוונטי: אין כלי מחובר"
+
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "לא רלוונטי: כלי {id} אינו כלי כנף קבועה"
+
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "לא רלוונטי: כלי {id} אינו כלי רב-רוטורי"
+
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "לא רלוונטי: כלי {id} אינו מחובר"
+
+msgid "Don't send ({left})"
+msgstr "אל תשלח ({left})"
+
+msgid "Duplicate"
+msgstr "שכפול"
+
+msgid "Edit buttons and switches…"
+msgstr "עריכת לחצנים ומתגים…"
+
+msgid "Edit logic functions…"
+msgstr "עריכת פונקציות לוגיות…"
+
+msgid "Edit on Buttons & Switches…"
+msgstr "עריכה בלחצנים ומתגים…"
+
+msgid "Engine start"
+msgstr "התנעת מנוע"
+
+msgid "Engine stop"
+msgstr "עצירת מנוע"
+
+msgid "Examples…"
+msgstr "דוגמאות…"
+
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "ביצוע פקודת נחיתה במצב Auto: \"נחיתה אוטומטית\" ב-HUD, ואמירת \"נוחת\" פעם אחת"
+
+msgid "Export all…"
+msgstr "ייצוא הכול…"
+
+msgid "Export failed: {why}"
+msgstr "הייצוא נכשל: {why}"
+
+msgid "Export this…"
+msgstr "ייצוא של זו…"
+
+msgid "Failsafe alarm"
+msgstr "התראת מצב כשל בטוח"
+
+msgid "Fence breach"
+msgstr "פריצת גדר"
+
+msgctxt "import / export"
+msgid "File"
+msgstr "קובץ"
+
+msgid "Fixed wing (incl. VTOL)"
+msgstr "כנף קבועה (כולל VTOL)"
+
+msgid "Flight mode button"
+msgstr "לחצן מצב טיסה"
+
+msgid "Flight termination"
+msgstr "סיום טיסה"
+
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "עבור {kindSelect}"
+
+msgid "Format the SD card"
+msgstr "פרמוט כרטיס ה-SD"
+
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "יותר מ-2 km ממיקום שקבעת (בהתחלה Meigs Field): אזהרה ב-HUD, בהקראה"
+
+msgid "Geofence off"
+msgstr "גדר גאוגרפית כבויה"
+
+msgid "Geofence on"
+msgstr "גדר גאוגרפית פעילה"
+
+msgid "Go back if the vehicle refuses"
+msgstr "חזרה אם הכלי מסרב"
+
+msgid "Go to a waypoint"
+msgstr "מעבר לנקודת ציון"
+
+msgid "Go to the landing sequence"
+msgstr "מעבר לרצף הנחיתה"
+
+msgid "Gray (ordinary buttons)"
+msgstr "אפור (לחצנים רגילים)"
+
+msgid "Green (Execute, Disarm)"
+msgstr "ירוק (ביצוע, ניטרול חימוש)"
+
+msgid "Gripper: grab"
+msgstr "תופסן: תפיסה"
+
+msgid "Gripper: release"
+msgstr "תופסן: שחרור"
+
+msgid "High angle of attack"
+msgstr "זווית התקפה גבוהה"
+
+msgid "High latency telemetry off"
+msgstr "טלמטריה בהשהיה גבוהה כבויה"
+
+msgid "High latency telemetry on"
+msgstr "טלמטריה בהשהיה גבוהה פעילה"
+
+msgid "Import failed: {why}"
+msgstr "הייבוא נכשל: {why}"
+
+msgid "Import…"
+msgstr "ייבוא…"
+
+msgid "Light green (Fence)"
+msgstr "ירוק בהיר (גדר)"
+
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "איכות קישור מתחת ל-60 % במשך 3 שניות: טקסט צהוב ב-HUD"
+
+msgid "Logic Functions…"
+msgstr "פונקציות לוגיות…"
+
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "הפונקציה הלוגית \"{rule}\" רוצה:"
+
+msgid "Loiter here"
+msgstr "שיוט במעגל כאן"
+
+msgid "Loiter hold switch"
+msgstr "מתג החזקה ב-Loiter"
+
+msgid "Low battery warning"
+msgstr "אזהרת סוללה חלשה"
+
+msgid "MCS logic functions"
+msgstr "פונקציות לוגיות של MCS"
+
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: מהפריט הראשון (Copter / Rover במצב Auto, לאחר חימוש)"
+
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "גרום ל-MCS להגיב למה שהכלי עושה"
+
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "צור לחצנים ומתגים, ומה הם עושים (גם פונקציה יכולה לעקוב אחריהם)"
+
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "משימה"
+
+msgid "Multirotor / heli"
+msgstr "רב-מסוק / מסוק"
+
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: שיוט במעגל במיקום הנוכחי (ArduPilot: עובר ל-Loiter)"
+
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+msgid "Name"
+msgstr "שם"
+
+msgid "No buttons or switches yet."
+msgstr "אין עדיין לחצנים או מתגים."
+
+msgid "No conditions yet: add one below."
+msgstr "עדיין אין תנאים: הוסף אחד למטה."
+
+msgid "No confirmation"
+msgstr "ללא אישור"
+
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "אף פונקציה לוגית אינה עוקבת אחריו (פונקציה יכולה: \"{name}\" הוא אחד התנאים שלה)."
+
+msgid "No vehicle position"
+msgstr "אין מיקום כלי"
+
+msgid "Not active"
+msgstr "לא פעיל"
+
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "לא בלשונית הפעולות: הוסף אותו ממאגר הלחצנים בהגדרות › לשונית הפעולות."
+
+msgid "Not true now"
+msgstr "לא מתקיים עכשיו"
+
+msgid "Nothing happens yet: add an action below."
+msgstr "עדיין לא קורה כלום: הוסף פעולה למטה."
+
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "עדיין אין כלום (פונקציה לוגית עדיין יכולה לעקוב אחריו): הוסף פעולה למטה."
+
+msgid "Nothing yet: add an action below."
+msgstr "עדיין אין כלום: הוסף פעולה למטה."
+
+msgctxt "a logic switch's state"
+msgid "OFF"
+msgstr "כבוי"
+
+msgctxt "a logic switch's state"
+msgid "ON"
+msgstr "פועל"
+
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "פעילה"
+
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "ב-{vehicle}, כאשר {when} במשך {hold} s: {actions}"
+
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "ב-{vehicle}, כאשר {when}: {actions}"
+
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "מחוץ לגדר הגאוגרפית: \"פריצת גדר\" באדום ב-HUD והתראה"
+
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION, P1 = 1. השאר את הכלי ללא תנועה."
+
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION, P3 = 1. על הקרקע בלבד."
+
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (אתחול). ArduPilot מסרב כשהכלי חמוש."
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (מטען אתחול, לטעינת קושחה)"
+
+msgid "Parachute: release"
+msgstr "מצנח: שחרור"
+
+msgid "Pause (hold position)"
+msgstr "השהיה (החזקת מיקום)"
+
+msgid "Payload release button"
+msgstr "לחצן שחרור מטען"
+
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "בחר פקודה נפוצה כדי למלא את המספר והפרמטרים"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "התוסף \"{rule}\" רוצה:"
+
+msgid "Prompt for confirmation"
+msgstr "בקשת אישור"
+
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "סגול (אתחול הכלי, התכנסות)"
+
+msgid "RC & servos"
+msgstr "RC וסרוו"
+
+msgid "Reading the logic functions…"
+msgstr "קורא את הפונקציות הלוגיות…"
+
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "קריאות"
+
+msgid "Reboot autopilot"
+msgstr "אתחול הטייס האוטומטי"
+
+msgid "Reboot autopilot to bootloader"
+msgstr "אתחול הטייס האוטומטי למטען האתחול"
+
+msgid "Red (Servos Safed)"
+msgstr "אדום (סרוו מאובטחים)"
+
+msgid "Relay switch"
+msgstr "מתג ממסר"
+
+msgid "Remove this action"
+msgstr "הסרת הפעולה הזו"
+
+msgid "Remove this choice"
+msgstr "הסרת הבחירה הזו"
+
+msgid "Remove this condition"
+msgstr "הסרת התנאי הזה"
+
+msgid "Remove this phrase"
+msgstr "הסרת הביטוי הזה"
+
+msgid "Return to launch"
+msgstr "חזרה לנקודת השיגור"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Runs its actions each time it is pressed"
+msgstr "מריץ את הפעולות שלו בכל לחיצה"
+
+msgid "Runs on the first click"
+msgstr "פועל בלחיצה הראשונה"
+
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING (ArduPilot), P1 = 2: עוצר את סקריפטי ה-Lua"
+
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING (ArduPilot), P1 = 3: עוצר את סקריפטי ה-Lua ומפעיל אותם מחדש"
+
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT, P1 = 1 (כרטיס ראשון), P2 = 1. מוחק את כל מה שעליו, כולל היומנים."
+
+msgid "Save every logic function and button / switch to a file"
+msgstr "שמירת כל הפונקציות הלוגיות והלחצנים / המתגים לקובץ"
+
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "שמירה רק של \"{ruleName}\" (והלחצנים / המתגים שהיא משתמשת בהם)"
+
+msgid "Saved to {file}"
+msgstr "נשמר ב-{file}"
+
+msgid "Scripting: stop"
+msgstr "סקריפטים: עצירה"
+
+msgid "Scripting: stop and restart"
+msgstr "סקריפטים: עצירה והפעלה מחדש"
+
+msgid "Selected vehicle"
+msgstr "הכלי הנבחר"
+
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "שליחה"
+
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "נשלח מיד (בקשת אישור כבויה לפונקציה זו)"
+
+msgid "Set home here"
+msgstr "קביעת הבית כאן"
+
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "הצגה"
+
+msgid "Shown here ▾"
+msgstr "מוצג כאן ▾"
+
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "צליל"
+
+msgid "Start from an example…"
+msgstr "התחלה מדוגמה…"
+
+msgid "Start mission"
+msgstr "התחלת משימה"
+
+msgid "Stay within 2 km of a point"
+msgstr "הישאר בטווח 2 km מנקודה"
+
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "נשאר מופעל או כבוי: פעולות להפעלה ופעולות לכיבוי"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch"
+msgstr "מתג"
+
+msgid "Switch \"{name}\""
+msgstr "מתג \"{name}\""
+
+msgid "Switch: off"
+msgstr "מתג: כבוי"
+
+msgid "Switch: on"
+msgstr "מתג: מופעל"
+
+msgid "Take a picture"
+msgstr "צילום תמונה"
+
+msgid "The Actions tab: {presetList}."
+msgstr "לשונית הפעולות: {presetList}."
+
+msgid "The Logic Controls tab (right-click a tab bar, Settings column)."
+msgstr "לשונית בקרות לוגיקה (לחיצה ימנית על סרגל לשוניות, העמודה הגדרות)."
+
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "הטייס האוטומטי מדווח על מצב כשל בטוח: \"מצב כשל בטוח\" באדום ב-HUD, צליל התראה והקראה"
+
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "הטייס האוטומטי מדווח שחיישן מהירות אוויר 1 נכשל / אינו תקין: קביעת ARSPD_AUTOCAL ל-1 (לאחר שאלה) והודעה על כך"
+
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "המיקום, כקו רוחב, קו אורך במעלות (למשל 41.8594, -87.6085)"
+
+msgctxt "when … then …"
+msgid "Then"
+msgstr "אז"
+
+msgid "This input no longer exists"
+msgstr "הקלט הזה כבר לא קיים"
+
+msgid "This is the real button: it sends to the vehicle."
+msgstr "זה הלחצן האמיתי: הוא שולח לכלי."
+
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "זה המתג האמיתי: הוא שולח לכלי."
+
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+msgstr "מסומן: פקודות לכלי מהפונקציה הזו שואלות קודם שליחה / אל תשלח (מומלץ).\nלא מסומן: הן נשלחות מיד. חימוש וניטרול חימוש תמיד שואלים."
+
+msgid "True for a moment each time the button is pressed"
+msgstr "אמת לרגע בכל לחיצה על הלחצן"
+
+msgid "True now"
+msgstr "מתקיים עכשיו"
+
+msgid "Turn off"
+msgstr "כיבוי"
+
+msgid "Turn off?"
+msgstr "לכבות?"
+
+msgid "Turn on"
+msgstr "הפעלה"
+
+msgid "Turn this logic function on or off"
+msgstr "הפעלה או כיבוי של הפונקציה הלוגית הזו"
+
+msgid "Turned off"
+msgstr "כבויה"
+
+msgid "Use it"
+msgstr "שימוש בה"
+
+msgid "Use the vehicle's position now"
+msgstr "שימוש במיקום הנוכחי של הכלי"
+
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: מעבר לטיסה קדימה"
+
+msgid "VTOL: transition to hover"
+msgstr "VTOL: מעבר לריחוף"
+
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "כלי"
+
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "כלי"
+
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "כלי (נשלח פעם אחת בכל פעם שהיא נעשית פעילה)"
+
+msgid "Vehicle commands are sent without asking."
+msgstr "פקודות לכלי נשלחות בלי לשאול."
+
+msgid "Vehicle here"
+msgstr "הכלי כאן"
+
+msgid "Vehicle {vehicleSelect}"
+msgstr "כלי {vehicleSelect}"
+
+msgid "Wait {field} seconds before it becomes active"
+msgstr "המתנה של {field} שניות לפני שהיא נעשית פעילה"
+
+msgid "Waiting for the vehicle's answer"
+msgstr "ממתין לתשובת הכלי"
+
+msgid "Watched by {watcherList}."
+msgstr "במעקב של {watcherList}."
+
+msgid "Watching vehicle {watching}"
+msgstr "עוקבת אחר כלי {watching}"
+
+msgid "Weak link"
+msgstr "קישור חלש"
+
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "כשמופעל, המתג הזה חוזר למצב כבוי אם בקר הטיסה מסרב (או אינו עונה) למה שההפעלה שולחת, וחוזר למצב מופעל אם הוא מסרב לכיבוי. כשמושבת, הוא נשאר היכן ששמת אותו; הסירוב עדיין מוצג עליו."
+
+msgid "When pressed"
+msgstr "בלחיצה"
+
+msgid "When turned off"
+msgstr "בכיבוי"
+
+msgid "When turned on"
+msgstr "בהפעלה"
+
+msgid "When {matchSelect} of these are true"
+msgstr "כאשר {matchSelect} מאלה מתקיימים"
+
+msgid "When {when} for {hold} s: {actions}"
+msgstr "כאשר {when} במשך {hold} s: {actions}"
+
+msgid "When {when}: {actions}"
+msgstr "כאשר {when}: {actions}"
+
+msgid "Where it is"
+msgstr "היכן הוא נמצא"
+
+msgid "Which buttons, switches and lights this panel shows"
+msgstr "אילו לחצנים, מתגים ונוריות חלונית זו מציגה"
+
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "לאיזה סוג כלי מיועדת הפונקציה הזו. כשאין כלי מחובר מהסוג הזה היא לא רלוונטית:\nהיא נשארת כבויה, כאילו כובתה, כך שאותה קבוצת פונקציות משרתת גם Plane וגם Copter."
+
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "באיזה כלי הפונקציה הזו עוקבת, ואליו היא שולחת את הפקודות שלה"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)"
+msgstr "עובד רק כשהכלי אינו חמוש (הגדרות › לחצנים ומתגים)"
+
+msgid "Yellow (Mission)"
+msgstr "צהוב (משימה)"
+
+msgid "Your own buttons and switches"
+msgstr "הלחצנים והמתגים שלך"
+
+msgid "action \"{kind}\""
+msgstr "פעולה \"{kind}\""
+
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "כל"
+
+msgctxt "between two values"
+msgid "and"
+msgstr "לבין"
+
+msgctxt "joins conditions"
+msgid "and"
+msgstr "וגם"
+
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "אחד"
+
+msgid "asks first"
+msgstr "שואלת קודם"
+
+msgid "change mode to {mode}"
+msgstr "לשנות מצב ל-{mode}"
+
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "מכיל"
+
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "בוצע"
+
+msgid "go to waypoint {seq}"
+msgstr "לעבור לנקודת ציון {seq}"
+
+msgid "input \"{input}\""
+msgstr "קלט \"{input}\""
+
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "הוא"
+
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "הוא"
+
+msgctxt "logic condition operator"
+msgid "is (=)"
+msgstr "הוא (=)"
+
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "גדול מ-"
+
+msgctxt "logic condition operator"
+msgid "is above (>)"
+msgstr "גדול מ- (>)"
+
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "לפחות"
+
+msgctxt "logic condition operator"
+msgid "is at least (≥)"
+msgstr "לפחות (≥)"
+
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "לכל היותר"
+
+msgctxt "logic condition operator"
+msgid "is at most (≤)"
+msgstr "לכל היותר (≤)"
+
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "קטן מ-"
+
+msgctxt "logic condition operator"
+msgid "is below (<)"
+msgstr "קטן מ- (<)"
+
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "בין"
+
+msgctxt "logic condition operator"
+msgid "is between (≤ x ≤)"
+msgstr "בין (≤ x ≤)"
+
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "אינו"
+
+msgctxt "logic condition operator"
+msgid "is not (≠)"
+msgstr "אינו (≠)"
+
+msgid "lat, lon (degrees)"
+msgstr "lat, lon (מעלות)"
+
+msgid "no message just now"
+msgstr "אין הודעה כרגע"
+
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "לא לחוץ"
+
+msgctxt "no actions"
+msgid "nothing"
+msgstr "כלום"
+
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "עכשיו: {nowValue}"
+
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "כבוי"
+
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "כבויה"
+
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "פועל"
+
+msgid "operator \"{op}\""
+msgstr "אופרטור \"{op}\""
+
+msgctxt "either value"
+msgid "or"
+msgstr "או"
+
+msgctxt "joins conditions"
+msgid "or"
+msgstr "או"
+
+msgid "play the {sound} sound"
+msgstr "להשמיע את הצליל {sound}"
+
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "לחוץ"
+
+msgid "read the mission from the vehicle"
+msgstr "לקרוא את המשימה מהכלי"
+
+msgid "return to launch (RTL)"
+msgstr "חזרה לנקודת השיגור (RTL)"
+
+msgid "say \"{text}\""
+msgstr "לומר \"{text}\""
+
+msgid "send MAV_CMD {command} ({params})"
+msgstr "לשלוח MAV_CMD {command} ({params})"
+
+msgid "sent without asking"
+msgstr "נשלח בלי לשאול"
+
+msgid "set parameter {name} to {value}"
+msgstr "לקבוע את הפרמטר {name} ל-{value}"
+
+msgid "set servo {servo} to {pwm} µs"
+msgstr "לקבוע את סרוו {servo} ל-{pwm} µs"
+
+msgid "show \"{text}\" on the HUD"
+msgstr "להציג \"{text}\" ב-HUD"
+
+msgid "show the message \"{text}\""
+msgstr "להציג את ההודעה \"{text}\""
+
+msgid "switch to {screen}"
+msgstr "לעבור אל {screen}"
+
+msgid "the fixed-wing vehicle"
+msgstr "כלי הכנף הקבועה"
+
+msgid "the multirotor vehicle"
+msgstr "כלי המולטירוטור"
+
+msgid "the selected vehicle"
+msgstr "הכלי הנבחר"
+
+msgid "this isn't an MCS logic functions file"
+msgstr "זה אינו קובץ פונקציות לוגיות של MCS"
+
+msgid "toggle the switch \"{name}\""
+msgstr "להחליף את מצב המתג \"{name}\""
+
+msgid "turn off the switch \"{name}\""
+msgstr "לכבות את המתג \"{name}\""
+
+msgid "turn on the switch \"{name}\""
+msgstr "להפעיל את המתג \"{name}\""
+
+msgid "turn relay {relay} off"
+msgstr "לכבות את ממסר {relay}"
+
+msgid "turn relay {relay} on"
+msgstr "להפעיל את ממסר {relay}"
+
+msgid "turn relay {relay} {state}"
+msgstr "להעביר את ממסר {relay} למצב {state}"
+
+msgid "turn {state} the switch \"{name}\""
+msgstr "להעביר את המתג \"{name}\" למצב {state}"
+
+msgctxt "live value"
+msgid "unknown"
+msgstr "לא ידוע"
+
+msgid "vehicle {sysid}"
+msgstr "כלי {sysid}"
+
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "כלי {sysid} (אם כנף קבועה)"
+
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "כלי {sysid} (אם מולטירוטור)"
+
+msgid "when it becomes active"
+msgstr "כשהיא נעשית פעילה"
+
+msgid "when it stops"
+msgstr "כשהיא נעצרת"
+
+msgid "while active"
+msgstr "כל עוד היא פעילה"
+
+msgid "words in the message"
+msgstr "מילים בהודעה"
+
+msgid "write the mission to the vehicle"
+msgstr "לכתוב את המשימה לכלי"
+
+msgid "{added}. Made by a newer MCS, switched off or without a part: {parts}"
+msgstr "{added}. נוצר על ידי MCS חדש יותר, כבוי או חסר חלק: {parts}"
+
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} לבין {high}"
+
+msgid "{main}."
+msgstr "{main}."
+
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}; כשהיא נעצרת: {stops}."
+
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: כבוי, לחץ להפעלה"
+
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: פועל, לחץ לכיבוי"
+
+msgid "{n} button / switch"
+msgid_plural "{n} buttons / switches"
+msgstr[0] "לחצן / מתג אחד"
+msgstr[1] "שני לחצנים / מתגים"
+msgstr[2] "{n} לחצנים / מתגים"
+
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "פונקציה אחת"
+msgstr[1] "שתי פונקציות"
+msgstr[2] "{n} פונקציות"
+
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+msgid "… sending"
+msgstr "… שולח"

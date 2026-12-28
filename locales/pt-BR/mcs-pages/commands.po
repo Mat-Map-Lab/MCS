@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Monitor only: MCS on the PC lets this browser watch, not command."
+msgstr "Só monitorar: o MCS no PC deixa este navegador observar, não comandar."

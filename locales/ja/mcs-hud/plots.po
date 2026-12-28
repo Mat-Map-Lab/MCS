@@ -1,0 +1,227 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1、2、3: 各IMU。数値は{averageS}秒間の平均です。"
+
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1、2、3: 各IMU。数値は単一のサンプルで、ArduPilotのアーム前チェックと同じ方法で比較します。"
+
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "機体が名前を付けて送る値です(NAMED_VALUE_FLOAT、例: Luaスクリプトから)。名前を正確に入力してください。接続後に受信したものは上の一覧にあります"
+
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "機体からARMING_ACCTHRESHを読み込んでいないため、デフォルトの{defaultThreshold} m/s²を使います。"
+
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s²、機体の値です。"
+
+msgid "Accel"
+msgstr "加速度"
+
+msgid "Accels consistent"
+msgstr "加速度センサー一致"
+
+msgid "Accels inconsistent"
+msgstr "加速度センサー不一致"
+
+msgid "Accels: nothing to compare"
+msgstr "加速度センサー: 比較対象なし"
+
+msgid "Airspeed, target and throttle"
+msgstr "対気速度、目標、スロットル"
+
+msgid "Altitude and target"
+msgstr "高度と目標"
+
+msgid "ArduPilot check"
+msgstr "ArduPilotのチェック"
+
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilotは、「ストリーム」でチェックしたループのPID値だけを送ります(GCS_PID_MASK)。"
+
+msgid "Battery sag: voltage, current, throttle"
+msgstr "バッテリーの電圧降下: 電圧、電流、スロットル"
+
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "最大と最小の差です。{limit}を超えると⚠"
+
+msgid "Choose the values to graph"
+msgstr "グラフにする値を選択"
+
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Click a value to add it, again to remove it."
+msgstr "値をクリックすると追加、もう一度クリックすると外します。"
+
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nUnticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n\nTicked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n\nMCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "ArduPilotのアーム前チェックと同じ方法でIMUを比較します(「Gyros inconsistent」、「Accels inconsistent」)。\n\nチェックなし(ドリフトや誤った値を示すセンサーを見つけるための、MCS独自の表示): 軸ごとに、各IMUの5秒平均を中央のIMUと比較し、最大と最小の差が5 °/sまたは0.75 m/s²を超えると⚠を表示します。平均するため、短いスパイクは見えなくなります。\n\nチェックあり(ArduPilotの規則): 平均せず全サンプルを使います。各IMUをプライマリ(故障していなければIMU 1)と比べ、3軸をまとめた1つの差で判定します。加速度センサーでは、その差のZ成分を半分にします。限界は、ジャイロが5 °/s、加速度センサーがARMING_ACCTHRESH(デフォルト0.75 m/s²)、IMU 3ではその3倍です。1サンプルでも限界を超えると不合格になり、全サンプルが10秒間一致し続けるまで不合格のままです。そのため、衝撃や振動があると少なくともその間はメッセージが表示されます。再起動後は、IMUが一致していても、ArduPilotは同じくらいの時間これを報告します。\n\nMCSに見えるのは機体が送るサンプルだけです(最大で毎秒50個。メッセージレートを上げてください)。ボードは全サンプルを確認するため、その間に起きたスパイクはボード自身のログにしか残りません。"
+
+msgid "Differences"
+msgstr "差"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "直近{seconds}秒間の、各IMUとプライマリ(IMU {imu})との最大の差と、ArduPilotの限界({unit})。"
+
+msgid "Find a source…"
+msgstr "取得元を検索…"
+
+msgid "Gyro"
+msgstr "ジャイロ"
+
+msgid "Gyros consistent"
+msgstr "ジャイロ一致"
+
+msgid "Gyros inconsistent"
+msgstr "ジャイロ不一致"
+
+msgid "Gyros: nothing to compare"
+msgstr "ジャイロ: 比較対象なし"
+
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}、中央との差{difference}"
+
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}、プライマリとの差{difference}"
+
+msgid "Main readouts"
+msgstr "主な表示値"
+
+msgid "Named values"
+msgstr "名前付きの値"
+
+msgid "Named value…"
+msgstr "名前付きの値…"
+
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "機体からジャイロや加速度センサーの値をまだ受信していません。"
+
+msgid "Not connected."
+msgstr "接続されていません。"
+
+msgid "Not received from the vehicle yet: {names}."
+msgstr "機体からまだ受信していません: {names}。"
+
+msgid "Nothing matches."
+msgstr "一致するものはありません。"
+
+msgid "Pick the values to graph with + Values, or a set."
+msgstr "「+ 値」でグラフにする値を選ぶか、セットを選んでください。"
+
+msgid "Pitch PID: desired and achieved"
+msgstr "ピッチPID: 目標と実際"
+
+msgid "Pitch PID: terms"
+msgstr "ピッチPID: 各項"
+
+msgid "Pitch and demanded pitch"
+msgstr "ピッチと目標ピッチ"
+
+msgid "Readings"
+msgstr "測定値"
+
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "測定値: 各センサーの測定値。差: 各サンプルのプライマリIMUとの差、平均なし"
+
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "測定値: 各センサーの測定値。差: 中央のセンサーとの差(2つの場合は両者の中間との差)を1秒間平均したもので、ドリフトが分かります"
+
+msgid "Remove every value from the graph"
+msgstr "グラフからすべての値を外します"
+
+msgid "Remove from the graph"
+msgstr "グラフから外す"
+
+msgid "Roll PID: desired and achieved"
+msgstr "ロールPID: 目標と実際"
+
+msgid "Roll PID: terms"
+msgstr "ロールPID: 各項"
+
+msgid "Roll and demanded roll"
+msgstr "ロールと目標ロール"
+
+msgid "Roll, pitch and yaw rates"
+msgstr "ロール、ピッチ、ヨーのレート"
+
+msgid "Servo / motor outputs 1-4"
+msgstr "サーボ / モーター出力1-4"
+
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "セット…"
+
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "現在グラフにある値の代わりに、これらのセットの1つを表示します"
+
+msgid "Steering PID: desired and achieved"
+msgstr "ステアリングPID: 目標と実際"
+
+msgid "Steering PID: terms"
+msgstr "ステアリングPID: 各項"
+
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "機体が報告しているのはIMU {only}だけのため、比較できません。"
+
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "使用"
+
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "値"
+
+msgid "Values at {time}"
+msgstr "{time}の値"
+
+msgid "Velocity east PID: desired and achieved"
+msgstr "東方向速度PID: 目標と実際"
+
+msgid "Velocity east PID: terms"
+msgstr "東方向速度PID: 各項"
+
+msgid "Velocity north PID: desired and achieved"
+msgstr "北方向速度PID: 目標と実際"
+
+msgid "Velocity north PID: terms"
+msgstr "北方向速度PID: 各項"
+
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "垂直加速度 / 速度PID: 目標と実際"
+
+msgid "Vertical accel / speed PID: terms"
+msgstr "垂直加速度 / 速度PID: 各項"
+
+msgid "Vibration"
+msgstr "振動"
+
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "2つの場合、どちらが誤っているかはこれだけでは分かりません。"
+
+msgid "Yaw PID: desired and achieved"
+msgstr "ヨーPID: 目標と実際"
+
+msgid "Yaw PID: terms"
+msgstr "ヨーPID: 各項"
+
+msgid "passes {seconds} s after they agree"
+msgstr "一致してから{seconds}秒後に合格"
+
+msgid "spread {spread}"
+msgstr "ばらつき{spread}"
+
+msgid "spread {spread} (IMU {odd})"
+msgstr "ばらつき{spread}(IMU {odd})"
+
+msgid "{n} values at most: remove one first."
+msgstr "値は最大{n}個です: 先に1つ外してください。"

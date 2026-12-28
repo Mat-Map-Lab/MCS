@@ -1,0 +1,85 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "高度{length}"
+
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "アームしました"
+
+msgid "Battery low, {percent} percent"
+msgstr "バッテリー低下、{percent}パーセント"
+
+msgid "Battery low, {volts} volts"
+msgstr "バッテリー低下、{volts}ボルト"
+
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "ディスアームしました"
+
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "距離{length}"
+
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "緊急事態"
+
+msgid "Failsafe"
+msgstr "フェイルセーフ"
+
+msgid "Fence breached"
+msgstr "フェンスを逸脱しました"
+
+msgid "Link lost"
+msgstr "リンク喪失"
+
+msgid "Link regained"
+msgstr "リンク回復"
+
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "モード{mode}"
+
+msgid "Vehicle {sysid}, {line}"
+msgstr "機体{sysid}、{line}"
+
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "ウェイポイント{wp}"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} feet"
+msgstr "{length}フィート"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} meters"
+msgstr "{length}メートル"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} miles"
+msgstr "{length}マイル"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} nautical miles"
+msgstr "{length}海里"
+
+msgid "{n} foot"
+msgid_plural "{n} feet"
+msgstr[0] "{n}フィート"
+
+msgid "{n} meter"
+msgid_plural "{n} meters"
+msgstr[0] "{n}メートル"
+
+msgid "{n} mile"
+msgid_plural "{n} miles"
+msgstr[0] "{n}マイル"
+
+msgid "{n} nautical mile"
+msgid_plural "{n} nautical miles"
+msgstr[0] "{n}海里"

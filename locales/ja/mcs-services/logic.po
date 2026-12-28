@@ -1,0 +1,1091 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "color"
+msgid "(default)"
+msgstr "(デフォルト)"
+
+msgid "(missing input)"
+msgstr "(入力がありません)"
+
+msgid "(no position set)"
+msgstr "(位置が未設定)"
+
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(条件がこの時間続けて真である必要があります。0 = すぐに)"
+
+msgid "+ Add a condition…"
+msgstr "+ 条件を追加…"
+
+msgid "+ Add an action…"
+msgstr "+ アクションを追加…"
+
+msgid "+ Button"
+msgstr "+ ボタン"
+
+msgid "+ New"
+msgstr "+ 新規"
+
+msgid "+ New logic function"
+msgstr "+ 新しいロジック機能"
+
+msgid "+ Switch"
+msgstr "+ スイッチ"
+
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "ボタンでは、フライトモードの変更、ウェイポイントへの移動、サーボやリレーの設定、パラメータの変更、オートパイロットの再起動、任意のMAVLinkコマンドの送信ができます。スイッチでは、オンにしたときとオフにしたときに別々の動作をします。ロジック操作タブで押すか、アクションタブに配置してください(設定 › アクションタブ、ボタン一覧)。"
+
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "ロジック機能は、フライトモード、実行中のミッションコマンド、バッテリーなどを監視し、条件が真になると、HUDへの文字の表示、読み上げ、音の再生、機体へのコマンド送信を行います。例から始めて変更するか、新しく作成してください。"
+
+msgid "A window asks: Confirm or Cancel"
+msgstr "ウィンドウで「確認」か「キャンセル」を選びます"
+
+msgid "ADS-B out: ident"
+msgstr "ADS-B out: IDENT"
+
+msgid "ARM the vehicle"
+msgstr "機体をアームする"
+
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "400 ft超過: HUDに赤い文字を表示し、警告音を鳴らします"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "アクションは順番に実行され、それぞれ機体の応答を最大1.5秒待ちます(応答はボタンとメッセージタブに表示されます)。送信先は接続バーで選択中の機体です。"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "アクションは順番に実行され、それぞれ機体の応答を最大1.5秒待ちます(応答はスイッチとメッセージタブに表示されます)。送信先は接続バーで選択中の機体です。"
+
+msgid "Active now"
+msgstr "現在有効"
+
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "先にスイッチを追加してください(設定 › ボタンとスイッチ)"
+
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "ファイルからロジック機能(とそのボタン / スイッチ)を追加します(別のPCで作ったものなど)"
+
+msgid "Added {functions}"
+msgstr "{functions}を追加しました"
+
+msgid "Added {functions} and {buttons}"
+msgstr "{functions}と{buttons}を追加しました"
+
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "「保持」スイッチを追加します。オンにするとLoiterに変わり、オフにするとAutoに戻ります(それぞれ先に確認します)"
+
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "「投下」ボタンを追加します(フライト画面の「ロジック操作」タブ)。押すと、確認後にサーボ9を1900 µsに設定します"
+
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "対気速度センサー故障: 対気速度の自動キャリブレーションをオン"
+
+msgid "Also accept another value"
+msgstr "別の値も受け入れる"
+
+msgid "Also match another phrase"
+msgstr "別の語句にも一致させる"
+
+msgid "Altitude limit (400 ft)"
+msgstr "高度制限(400 ft)"
+
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "迎え角が9°以上の間、HUDに黄色で「迎え角大」を表示します"
+
+msgid "Another logic function is active"
+msgstr "別のロジック機能がアクティブ"
+
+msgid "Any vehicle"
+msgstr "すべての機体"
+
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "アーム中にバッテリーが15 %未満の状態が5秒続いたとき: RTLを送信するか確認します"
+
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "Autoでアーム中に離陸コマンドを実行している間、離陸が終わるまでHUDに「自動離陸」を表示します"
+
+msgid "Arming and disarming always ask first"
+msgstr "アームとディスアームは常に先に確認します"
+
+msgid "Ask first"
+msgstr "先に確認"
+
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "先に「送信 / 送信しない」を確認します(「送信前に確認」はオンです)"
+
+msgid "Asks only when it sends something to the vehicle."
+msgstr "機体に何かを送信するときだけ確認します。"
+
+msgid "Auto Landing on the HUD and spoken"
+msgstr "自動着陸をHUDに表示して読み上げ"
+
+msgid "Auto Takeoff on the HUD"
+msgstr "自動離陸をHUDに表示"
+
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "補助機能(RCx_OPTION)"
+
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET、P1 = バッテリーマスク(1 = 1番目)、P2 = 100 %"
+
+msgid "Battery 1: reset to full"
+msgstr "バッテリー1: 満充電にリセット"
+
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "バッテリーが25 %未満の状態が5秒続いたとき: HUDに赤で「バッテリー低下」を表示し、1回読み上げます"
+
+msgid "Black (input boxes)"
+msgstr "黒(入力欄)"
+
+msgid "Bright red (asking to confirm)"
+msgstr "明るい赤(確認中)"
+
+msgid "Brown (fence tools)"
+msgstr "茶(フェンスツール)"
+
+msgid "Button \"{name}\""
+msgstr "ボタン「{name}」"
+
+msgid "Button color"
+msgstr "ボタンの色"
+
+msgid "Buttons & switches"
+msgstr "ボタンとスイッチ"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY、P1 = 0"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY、P1 = 1"
+
+msgid "Calibrate airspeed"
+msgstr "対気速度をキャリブレーション"
+
+msgid "Calibrate barometer (ground pressure)"
+msgstr "気圧計をキャリブレーション(地上気圧)"
+
+msgid "Calibrate gyros"
+msgstr "ジャイロをキャリブレーション"
+
+msgid "Choose a switch…"
+msgstr "スイッチを選択…"
+
+msgid "Click twice"
+msgstr "2回クリック"
+
+msgid "Click, then click again within 3 s"
+msgstr "クリックし、3秒以内にもう一度クリックします"
+
+msgid "Click, then hold"
+msgstr "クリック後に長押し"
+
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "クリックした後、設定した時間だけ押し続けます(離すとキャンセル)。ダブルクリックでは作動しません"
+
+msgid "Common command…"
+msgstr "よく使うコマンド…"
+
+msgid "Conditions met, waiting {hold} s"
+msgstr "条件成立、{hold}秒待機中"
+
+msgid "Confirm window"
+msgstr "確認ウィンドウ"
+
+msgid "Continue"
+msgstr "続行"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Critical battery: offer RTL"
+msgstr "バッテリー危険: RTLを提案"
+
+msgid "Custom command"
+msgstr "カスタムコマンド"
+
+msgid "Cyan (Overlay)"
+msgstr "シアン(オーバーレイ)"
+
+msgid "DISARM the vehicle"
+msgstr "機体をディスアームする"
+
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT。航空管制から求められたときだけ使ってください。"
+
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION(ArduPilot): P1 = 機能のRCx_OPTION番号、P2 = 0 低 / 1 中 / 2 高"
+
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL、P5 = 1(撮影)"
+
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL、P1 = 0"
+
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL、P1 = 1"
+
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE、P1 = 0"
+
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE、P1 = 1"
+
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION、P1 = 1。飛行中にモーターを停止します。機体は墜落します。"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER、P1 = グリッパー1、P2 = 0(放す)"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER、P1 = グリッパー1、P2 = 1(つかむ)"
+
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: ミッションのDO_LAND_START項目へジャンプします"
+
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE、P1 = 2(放出)"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE、P1 = 0"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE、P1 = 1"
+
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME、P1 = 1(機体の現在位置)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION、P1 = 3(マルチコプター状態)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION、P1 = 4(固定翼状態)"
+
+msgid "Dark green (Servos Active)"
+msgstr "濃い緑(サーボ有効)"
+
+msgid "Dark red (Arm)"
+msgstr "濃い赤(アーム)"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete this button"
+msgstr "このボタンを削除"
+
+msgid "Delete this logic function"
+msgstr "このロジック機能を削除します"
+
+msgid "Delete this switch"
+msgstr "このスイッチを削除"
+
+msgid "Doesn't apply now"
+msgstr "現在は対象外"
+
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "対象外: 固定翼の機体が接続されていません"
+
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "対象外: マルチローターの機体が接続されていません"
+
+msgid "Doesn't apply: no vehicle connected"
+msgstr "対象外: 機体が接続されていません"
+
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "対象外: 機体{id}は固定翼の機体ではありません"
+
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "対象外: 機体{id}はマルチローターの機体ではありません"
+
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "対象外: 機体{id}が接続されていません"
+
+msgid "Don't send ({left})"
+msgstr "送信しない({left})"
+
+msgid "Duplicate"
+msgstr "複製"
+
+msgid "Edit buttons and switches…"
+msgstr "ボタンとスイッチを編集…"
+
+msgid "Edit logic functions…"
+msgstr "ロジック機能を編集…"
+
+msgid "Edit on Buttons & Switches…"
+msgstr "「ボタンとスイッチ」で編集…"
+
+msgid "Engine start"
+msgstr "エンジン始動"
+
+msgid "Engine stop"
+msgstr "エンジン停止"
+
+msgid "Examples…"
+msgstr "例…"
+
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "Autoで着陸コマンドを実行中: HUDに「自動着陸」を表示し、「着陸します」と1回読み上げます"
+
+msgid "Export all…"
+msgstr "すべてエクスポート…"
+
+msgid "Export failed: {why}"
+msgstr "エクスポートに失敗しました: {why}"
+
+msgid "Export this…"
+msgstr "これをエクスポート…"
+
+msgid "Failsafe alarm"
+msgstr "フェイルセーフのアラーム"
+
+msgid "Fence breach"
+msgstr "フェンス逸脱"
+
+msgctxt "import / export"
+msgid "File"
+msgstr "ファイル"
+
+msgid "Fixed wing (incl. VTOL)"
+msgstr "固定翼(VTOLを含む)"
+
+msgid "Flight mode button"
+msgstr "フライトモードボタン"
+
+msgid "Flight termination"
+msgstr "飛行の強制終了"
+
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "対象: {kindSelect}"
+
+msgid "Format the SD card"
+msgstr "SDカードをフォーマット"
+
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "設定した位置(初期値はMeigs Field)から2 km以上離れたとき: HUDに警告を表示し、読み上げます"
+
+msgid "Geofence off"
+msgstr "ジオフェンスをオフ"
+
+msgid "Geofence on"
+msgstr "ジオフェンスをオン"
+
+msgid "Go back if the vehicle refuses"
+msgstr "機体が拒否したら元に戻す"
+
+msgid "Go to a waypoint"
+msgstr "ウェイポイントへ進む"
+
+msgid "Go to the landing sequence"
+msgstr "着陸シーケンスへ進む"
+
+msgid "Gray (ordinary buttons)"
+msgstr "グレー(通常のボタン)"
+
+msgid "Green (Execute, Disarm)"
+msgstr "緑(実行、ディスアーム)"
+
+msgid "Gripper: grab"
+msgstr "グリッパー: つかむ"
+
+msgid "Gripper: release"
+msgstr "グリッパー: 放す"
+
+msgid "High angle of attack"
+msgstr "迎え角が大きい"
+
+msgid "High latency telemetry off"
+msgstr "高遅延テレメトリをオフ"
+
+msgid "High latency telemetry on"
+msgstr "高遅延テレメトリをオン"
+
+msgid "Import failed: {why}"
+msgstr "インポートに失敗しました: {why}"
+
+msgid "Import…"
+msgstr "インポート…"
+
+msgid "Light green (Fence)"
+msgstr "薄緑(フェンス)"
+
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "リンク品質が60 %未満の状態が3秒続いたとき: HUDに黄色い文字を表示します"
+
+msgid "Logic Functions…"
+msgstr "ロジック機能…"
+
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "ロジック機能「{rule}」が次の操作を求めています:"
+
+msgid "Loiter here"
+msgstr "ここで旋回待機"
+
+msgid "Loiter hold switch"
+msgstr "Loiter保持スイッチ"
+
+msgid "Low battery warning"
+msgstr "バッテリー低下警告"
+
+msgid "MCS logic functions"
+msgstr "MCSロジック機能"
+
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: 最初の項目から(Copter / Rover、Autoモード、アーム後)"
+
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "機体の状態に応じてMCSを動作させます"
+
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "ボタンとスイッチ、およびその動作を作成します(ロジック機能で監視することもできます)"
+
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "ミッション"
+
+msgid "Multirotor / heli"
+msgstr "マルチローター / ヘリ"
+
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: 現在位置で旋回待機します(ArduPilot: Loiterに切り替わります)"
+
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "No buttons or switches yet."
+msgstr "ボタンやスイッチはまだありません。"
+
+msgid "No conditions yet: add one below."
+msgstr "条件はまだありません。下で追加してください。"
+
+msgid "No confirmation"
+msgstr "確認なし"
+
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "監視しているロジック機能はありません(ロジック機能の条件として「{name}」を使えます)。"
+
+msgid "No vehicle position"
+msgstr "機体の位置なし"
+
+msgid "Not active"
+msgstr "条件不成立"
+
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "アクションタブにはありません。「設定 › アクションタブ」のボタン一覧から追加してください。"
+
+msgid "Not true now"
+msgstr "現在は真ではない"
+
+msgid "Nothing happens yet: add an action below."
+msgstr "まだ何も起こりません。下でアクションを追加してください。"
+
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "まだ何もありません(ロジック機能で監視することはできます)。下でアクションを追加してください。"
+
+msgid "Nothing yet: add an action below."
+msgstr "まだ何もありません。下でアクションを追加してください。"
+
+msgctxt "a logic switch's state"
+msgid "OFF"
+msgstr "OFF"
+
+msgctxt "a logic switch's state"
+msgid "ON"
+msgstr "ON"
+
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "オン"
+
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "{vehicle}で、{when}の状態が{hold}秒続いたとき: {actions}"
+
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "{vehicle}で、{when}のとき: {actions}"
+
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "ジオフェンスの外: HUDに赤で「フェンス逸脱」を表示し、アラームを鳴らします"
+
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION、P1 = 1。機体を動かさないでください。"
+
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION、P3 = 1。地上でのみ行ってください。"
+
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION、P6 = 2(ArduPilot)"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN、P1 = 1(再起動)。ArduPilotはアーム中は拒否します。"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN、P1 = 3(ブートローダー、ファームウェア書き込み用)"
+
+msgid "Parachute: release"
+msgstr "パラシュート: 放出"
+
+msgid "Pause (hold position)"
+msgstr "一時停止(位置を保持)"
+
+msgid "Payload release button"
+msgstr "ペイロード投下ボタン"
+
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "よく使うコマンドを選ぶと、番号とパラメータが入力されます"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "プラグイン「{rule}」が次の操作を求めています:"
+
+msgid "Prompt for confirmation"
+msgstr "送信前に確認"
+
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "紫(機体を再起動、ラリー)"
+
+msgid "RC & servos"
+msgstr "RCとサーボ"
+
+msgid "Reading the logic functions…"
+msgstr "ロジック機能を読み込み中…"
+
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "表示値"
+
+msgid "Reboot autopilot"
+msgstr "オートパイロットを再起動"
+
+msgid "Reboot autopilot to bootloader"
+msgstr "オートパイロットをブートローダーで再起動"
+
+msgid "Red (Servos Safed)"
+msgstr "赤(サーボ無効)"
+
+msgid "Relay switch"
+msgstr "リレースイッチ"
+
+msgid "Remove this action"
+msgstr "このアクションを削除"
+
+msgid "Remove this choice"
+msgstr "この選択肢を削除"
+
+msgid "Remove this condition"
+msgstr "この条件を削除"
+
+msgid "Remove this phrase"
+msgstr "この語句を削除"
+
+msgid "Return to launch"
+msgstr "離陸地点へ帰還"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Runs its actions each time it is pressed"
+msgstr "押すたびにアクションを実行します"
+
+msgid "Runs on the first click"
+msgstr "最初のクリックで実行します"
+
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING(ArduPilot)、P1 = 2: Luaスクリプトを停止します"
+
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING(ArduPilot)、P1 = 3: Luaスクリプトを停止して再び開始します"
+
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT、P1 = 1(1枚目のカード)、P2 = 1。ログを含め、カードの内容をすべて消去します。"
+
+msgid "Save every logic function and button / switch to a file"
+msgstr "すべてのロジック機能とボタン / スイッチをファイルに保存します"
+
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "「{ruleName}」(と、それが使うボタン / スイッチ)だけを保存します"
+
+msgid "Saved to {file}"
+msgstr "{file}に保存しました"
+
+msgid "Scripting: stop"
+msgstr "スクリプト: 停止"
+
+msgid "Scripting: stop and restart"
+msgstr "スクリプト: 停止して再開"
+
+msgid "Selected vehicle"
+msgstr "選択中の機体"
+
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "送信"
+
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "すぐに送信します(この機能の「送信前に確認」はオフです)"
+
+msgid "Set home here"
+msgstr "ここをホームに設定"
+
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "表示"
+
+msgid "Shown here ▾"
+msgstr "ここに表示 ▾"
+
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "音"
+
+msgid "Start from an example…"
+msgstr "例から始める…"
+
+msgid "Start mission"
+msgstr "ミッションを開始"
+
+msgid "Stay within 2 km of a point"
+msgstr "ある地点から2 km以内にとどまる"
+
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "オンまたはオフの状態を保ちます。オンにするときとオフにするときのアクションを設定できます"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch"
+msgstr "スイッチ"
+
+msgid "Switch \"{name}\""
+msgstr "スイッチ「{name}」"
+
+msgid "Switch: off"
+msgstr "スイッチ: オフ"
+
+msgid "Switch: on"
+msgstr "スイッチ: オン"
+
+msgid "Take a picture"
+msgstr "写真を撮影"
+
+msgid "The Actions tab: {presetList}."
+msgstr "アクションタブ: {presetList}。"
+
+msgid "The Logic Controls tab (right-click a tab bar, Settings column)."
+msgstr "ロジック操作タブ(タブバーを右クリックし、「設定」の列)。"
+
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "オートパイロットがフェイルセーフを報告したとき: HUDに赤で「フェイルセーフ」を表示し、アラーム音と読み上げで知らせます"
+
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "オートパイロットが対気速度センサー1の故障 / 異常を報告したとき: ARSPD_AUTOCALを1に設定し(確認後)、読み上げます"
+
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "位置を度単位の緯度、経度で入力します(例: 41.8594, -87.6085)"
+
+msgctxt "when … then …"
+msgid "Then"
+msgstr "実行する動作"
+
+msgid "This input no longer exists"
+msgstr "この入力はもう存在しません"
+
+msgid "This is the real button: it sends to the vehicle."
+msgstr "これは本物のボタンです。機体に送信します。"
+
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "これは本物のスイッチです。機体に送信します。"
+
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+msgstr "チェックあり: この機能の機体コマンドは、先に「送信 / 送信しない」を確認します(推奨)。\nチェックなし: すぐに送信します。アームとディスアームは常に確認します。"
+
+msgid "True for a moment each time the button is pressed"
+msgstr "ボタンを押すたびに一瞬だけ真になります"
+
+msgid "True now"
+msgstr "現在は真"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "Turn off?"
+msgstr "オフにしますか?"
+
+msgid "Turn on"
+msgstr "オンにする"
+
+msgid "Turn this logic function on or off"
+msgstr "このロジック機能をオンまたはオフにします"
+
+msgid "Turned off"
+msgstr "オフ"
+
+msgid "Use it"
+msgstr "使ってみる"
+
+msgid "Use the vehicle's position now"
+msgstr "機体の現在位置を使います"
+
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: 前進飛行へ遷移"
+
+msgid "VTOL: transition to hover"
+msgstr "VTOL: ホバリングへ遷移"
+
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "機体"
+
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "機体"
+
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "機体(アクティブになるたびに1回送信)"
+
+msgid "Vehicle commands are sent without asking."
+msgstr "機体コマンドは確認なしで送信されます。"
+
+msgid "Vehicle here"
+msgstr "機体の現在位置"
+
+msgid "Vehicle {vehicleSelect}"
+msgstr "機体{vehicleSelect}"
+
+msgid "Wait {field} seconds before it becomes active"
+msgstr "アクティブになるまで{field}秒待つ"
+
+msgid "Waiting for the vehicle's answer"
+msgstr "機体の応答を待っています"
+
+msgid "Watched by {watcherList}."
+msgstr "{watcherList}が監視しています。"
+
+msgid "Watching vehicle {watching}"
+msgstr "機体{watching}を監視中"
+
+msgid "Weak link"
+msgstr "リンク低下"
+
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "有効にすると、オンにしたときの送信内容をフライトコントローラーが拒否した(または応答しない)場合、このスイッチはオフに戻り、オフにすることを拒否した場合はオンに戻ります。無効にすると、設定した位置のままになります。拒否されたことはスイッチに表示されます。"
+
+msgid "When pressed"
+msgstr "押したとき"
+
+msgid "When turned off"
+msgstr "オフにしたとき"
+
+msgid "When turned on"
+msgstr "オンにしたとき"
+
+msgid "When {matchSelect} of these are true"
+msgstr "次の条件の{matchSelect}を満たすとき"
+
+msgid "When {when} for {hold} s: {actions}"
+msgstr "{when}の状態が{hold}秒続いたとき: {actions}"
+
+msgid "When {when}: {actions}"
+msgstr "{when}のとき: {actions}"
+
+msgid "Where it is"
+msgstr "配置場所"
+
+msgid "Which buttons, switches and lights this panel shows"
+msgstr "このパネルに表示するボタン、スイッチ、ランプ"
+
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "この機能の対象となる機体の種類です。その種類の機体が接続されていないときは対象外となり、\nオフにしたときと同じく動作しません。そのため、1組の機能を飛行機とコプターの両方に使えます。"
+
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "この機能が監視し、コマンドを送信する機体"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)"
+msgstr "機体がディスアーム中のときだけ使えます(設定 › ボタンとスイッチ)"
+
+msgid "Yellow (Mission)"
+msgstr "黄(ミッション)"
+
+msgid "Your own buttons and switches"
+msgstr "自作のボタンとスイッチ"
+
+msgid "action \"{kind}\""
+msgstr "動作「{kind}」"
+
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "すべて"
+
+msgctxt "between two values"
+msgid "and"
+msgstr "〜"
+
+msgctxt "joins conditions"
+msgid "and"
+msgstr "かつ"
+
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "いずれか"
+
+msgid "asks first"
+msgstr "先に確認"
+
+msgid "change mode to {mode}"
+msgstr "モードを{mode}に変更する"
+
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "が次を含む"
+
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "完了"
+
+msgid "go to waypoint {seq}"
+msgstr "ウェイポイント{seq}へ進む"
+
+msgid "input \"{input}\""
+msgstr "入力「{input}」"
+
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "が次と等しい"
+
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "が次と等しい"
+
+msgctxt "logic condition operator"
+msgid "is (=)"
+msgstr "が次と等しい(=)"
+
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "が次より大きい"
+
+msgctxt "logic condition operator"
+msgid "is above (>)"
+msgstr "が次より大きい(>)"
+
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "が次以上"
+
+msgctxt "logic condition operator"
+msgid "is at least (≥)"
+msgstr "が次以上(≥)"
+
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "が次以下"
+
+msgctxt "logic condition operator"
+msgid "is at most (≤)"
+msgstr "が次以下(≤)"
+
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "が次より小さい"
+
+msgctxt "logic condition operator"
+msgid "is below (<)"
+msgstr "が次より小さい(<)"
+
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "が次の範囲内"
+
+msgctxt "logic condition operator"
+msgid "is between (≤ x ≤)"
+msgstr "が次の範囲内(≤ x ≤)"
+
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "が次と等しくない"
+
+msgctxt "logic condition operator"
+msgid "is not (≠)"
+msgstr "が次と等しくない(≠)"
+
+msgid "lat, lon (degrees)"
+msgstr "緯度, 経度(度)"
+
+msgid "no message just now"
+msgstr "現在メッセージなし"
+
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "押されていない"
+
+msgctxt "no actions"
+msgid "nothing"
+msgstr "なし"
+
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "現在: {nowValue}"
+
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "オフ"
+
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "オフ"
+
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "オン"
+
+msgid "operator \"{op}\""
+msgstr "演算子「{op}」"
+
+msgctxt "either value"
+msgid "or"
+msgstr "または"
+
+msgctxt "joins conditions"
+msgid "or"
+msgstr "または"
+
+msgid "play the {sound} sound"
+msgstr "{sound}の音を鳴らす"
+
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "押された"
+
+msgid "read the mission from the vehicle"
+msgstr "機体からミッションを読み込む"
+
+msgid "return to launch (RTL)"
+msgstr "離陸地点へ帰還する(RTL)"
+
+msgid "say \"{text}\""
+msgstr "「{text}」と読み上げる"
+
+msgid "send MAV_CMD {command} ({params})"
+msgstr "MAV_CMD {command}({params})を送信する"
+
+msgid "sent without asking"
+msgstr "確認なしで送信"
+
+msgid "set parameter {name} to {value}"
+msgstr "パラメータ{name}を{value}に設定する"
+
+msgid "set servo {servo} to {pwm} µs"
+msgstr "サーボ{servo}を{pwm} µsに設定する"
+
+msgid "show \"{text}\" on the HUD"
+msgstr "HUDに「{text}」を表示する"
+
+msgid "show the message \"{text}\""
+msgstr "メッセージ「{text}」を表示する"
+
+msgid "switch to {screen}"
+msgstr "{screen}に切り替える"
+
+msgid "the fixed-wing vehicle"
+msgstr "固定翼の機体"
+
+msgid "the multirotor vehicle"
+msgstr "マルチローターの機体"
+
+msgid "the selected vehicle"
+msgstr "選択中の機体"
+
+msgid "this isn't an MCS logic functions file"
+msgstr "MCSのロジック機能ファイルではありません"
+
+msgid "toggle the switch \"{name}\""
+msgstr "スイッチ「{name}」を切り替える"
+
+msgid "turn off the switch \"{name}\""
+msgstr "スイッチ「{name}」をオフにする"
+
+msgid "turn on the switch \"{name}\""
+msgstr "スイッチ「{name}」をオンにする"
+
+msgid "turn relay {relay} off"
+msgstr "リレー{relay}をオフにする"
+
+msgid "turn relay {relay} on"
+msgstr "リレー{relay}をオンにする"
+
+msgid "turn relay {relay} {state}"
+msgstr "リレー{relay}を{state}にする"
+
+msgid "turn {state} the switch \"{name}\""
+msgstr "スイッチ「{name}」を{state}にする"
+
+msgctxt "live value"
+msgid "unknown"
+msgstr "不明"
+
+msgid "vehicle {sysid}"
+msgstr "機体{sysid}"
+
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "機体{sysid}(固定翼の場合)"
+
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "機体{sysid}(マルチローターの場合)"
+
+msgid "when it becomes active"
+msgstr "アクティブになったとき"
+
+msgid "when it stops"
+msgstr "終わったとき"
+
+msgid "while active"
+msgstr "アクティブな間"
+
+msgid "words in the message"
+msgstr "メッセージ内の語句"
+
+msgid "write the mission to the vehicle"
+msgstr "ミッションを機体に書き込む"
+
+msgid "{added}. Made by a newer MCS, switched off or without a part: {parts}"
+msgstr "{added}。新しいMCSで作成されたため、オフにしたもの、または一部を除いたもの: {parts}"
+
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low}〜{high}"
+
+msgid "{main}."
+msgstr "{main}。"
+
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}。終わったとき: {stops}。"
+
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: OFF、クリックでオン"
+
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: ON、クリックでオフ"
+
+msgid "{n} button / switch"
+msgid_plural "{n} buttons / switches"
+msgstr[0] "ボタン / スイッチ{n}個"
+
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "機能{n}件"
+
+msgid "{subject} {op} {values}"
+msgstr "{subject}{op}({values})"
+
+msgid "… sending"
+msgstr "…送信中"

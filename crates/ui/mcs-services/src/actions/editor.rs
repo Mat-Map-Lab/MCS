@@ -2,6 +2,8 @@
 //! grids are arranged. Tiles are dragged in from the button bank, moved, sized by their corner,
 //! and dragged back onto the bank to remove them.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 
 use egui::{self, Align, Align2, Color32, FontId, Id, Key, LayerId, Layout, Order, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, vec2};
@@ -24,7 +26,7 @@ use mcs_ui::toast;
 const STAGE_WIDTH: f32 = 620.0;
 const PAD: f32 = 6.0;
 const BANK_WIDTH: f32 = 210.0;
-const TAKEN: &str = "Those cells are taken: a tile can only go on free cells.";
+const TAKEN: Msg = msg!("Those cells are taken: a tile can only go on free cells.");
 
 /// A button of the bank: a tile type, one quick mode, or one button or switch of the user's.
 #[derive(Clone)]
@@ -34,7 +36,7 @@ struct Item {
     control: Option<String>,
     label: String,
     hint: String,
-    group: &'static str,
+    group: Msg,
     w: usize,
     h: usize,
 }
@@ -55,25 +57,28 @@ fn bank(controls: &[LogicControl]) -> Vec<Item> {
         Kind::Mode => (0..QUICK_SLOTS)
             .map(|i| {
                 let n = i + 1;
-                let hint = format!("The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)");
+                let hint = tr!("The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)", n);
                 Item {
                     mode: Some(i),
-                    ..of(d, format!("Quick mode {n}"), hint)
+                    ..of(d, tr!("Quick mode {n}", n), hint)
                 }
             })
             .collect(),
         Kind::Control => controls
             .iter()
             .map(|c| {
-                let kind = if c.kind == ControlType::Button { "button" } else { "switch" };
-                let name = if c.name.is_empty() { "(unnamed)" } else { &c.name };
+                let hint = match c.kind {
+                    ControlType::Button => tr!("Your button (SETTINGS > Buttons & Switches)"),
+                    ControlType::Switch => tr!("Your switch (SETTINGS > Buttons & Switches)"),
+                };
+                let name = if c.name.is_empty() { tr!("(unnamed)") } else { &c.name };
                 Item {
                     control: Some(c.id.clone()),
-                    ..of(d, name.into(), format!("Your {kind} (SETTINGS > Buttons & Switches)"))
+                    ..of(d, name.into(), hint.into())
                 }
             })
             .collect(),
-        _ => vec![of(d, d.label.into(), d.hint.into())],
+        _ => vec![of(d, d.label.tr().into(), d.hint.tr().into())],
     });
     items.collect()
 }
@@ -135,15 +140,19 @@ fn small(text: impl Into<String>) -> RichText {
 
 fn type_names(ids: &[VehicleClass]) -> String {
     if ids.is_empty() {
-        return "no vehicle type".into();
+        return tr!("no vehicle type").into();
     }
-    let names = PRESET_VEHICLES.iter().filter(|v| ids.contains(&v.0)).map(|v| v.1);
+    let names = PRESET_VEHICLES.iter().filter(|v| ids.contains(&v.0)).map(|v| v.1.tr());
     names.collect::<Vec<_>>().join(", ")
 }
 
 fn cells_text(t: &GridTile) -> String {
-    let s = if t.w * t.h == 1 { "" } else { "s" };
-    format!("{} × {} cell{s}, column {}, row {}", t.w, t.h, t.x + 1, t.y + 1)
+    let (w, h, column, row) = (t.w, t.h, t.x + 1, t.y + 1);
+    if w * h == 1 {
+        tr!("{w} × {h} cell, column {column}, row {row}", w, h, column, row)
+    } else {
+        tr!("{w} × {h} cells, column {column}, row {row}", w, h, column, row)
+    }
 }
 
 impl Editor {
@@ -191,10 +200,10 @@ impl Editor {
                 ui.ctx().request_repaint();
             }
             ui.add_space(22.0);
-            ui.label(RichText::new("Confirmations").font(theme::bold(14.0)));
+            ui.label(RichText::new(tr!("Confirmations")).font(theme::bold(14.0)));
             intro(
                 ui,
-                "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations.",
+                tr!("How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."),
             );
             table(ui, Some(Place::Actions), |c| kept.has_control(&c.id));
         });
@@ -205,8 +214,8 @@ impl Editor {
         let changed = (now.cols, now.rows, &now.tiles) != (standard.cols, standard.rows, &standard.tiles);
         ui.horizontal(|ui| {
             ui.add_enabled_ui(changed && !kept.locked(), |ui| {
-                let b = Risky::new("defaultGrid", id, "Default grid").question("Replace with the default?");
-                if b.ui(ui, "Replace this preset's grid with the built-in one") {
+                let b = Risky::new("defaultGrid", id, tr!("Default grid")).question(tr!("Replace with the default?"));
+                if b.ui(ui, tr!("Replace this preset's grid with the built-in one")) {
                     let g = kept.grid_mut(id);
                     *g = Grid { locked: g.locked, ..standard };
                     self.selected = None;
@@ -216,11 +225,9 @@ impl Editor {
         let main = kept.name(MAIN).replace('*', "");
         intro(
             ui,
-            &format!(
-                "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked \
-                 on it; {main} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add \
-                 it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to \
-                 remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+            &tr!(
+                "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar.",
+                mainName = main
             ),
         );
     }
@@ -235,7 +242,7 @@ impl Editor {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
-                ui.label("Preset");
+                ui.label(tr!("an Actions tab preset" => "Preset"));
                 let shown = |id: &str| format!("{} · {}", kept.name(id), type_names(&kept.vehicles_of(id)));
                 let r = ui.allocate_ui_with_layout(vec2(260.0, 24.0), Layout::left_to_right(Align::Center), |ui| {
                     let list = egui::ComboBox::from_id_salt("preset").selected_text(shown(id)).width(260.0).truncate();
@@ -247,11 +254,11 @@ impl Editor {
                         }
                     })
                 });
-                r.inner.response.on_hover_text("The preset shown below (and changed)");
+                r.inner.response.on_hover_text(tr!("The preset shown below (and changed)"));
 
                 let mut name = self.draft.clone().unwrap_or_else(|| kept.name(id).into());
                 let edit = egui::TextEdit::singleline(&mut name).char_limit(40).desired_width(150.0);
-                let r = ui.add_enabled(!locked, edit).on_hover_text("The preset's name");
+                let r = ui.add_enabled(!locked, edit).on_hover_text(tr!("The preset's name"));
                 if r.changed() {
                     if !name.trim().is_empty() {
                         kept.rename(id, &name);
@@ -264,48 +271,54 @@ impl Editor {
 
                 let full = kept.presets().len() >= MAX_PRESETS;
                 let hint = if full {
-                    format!("There can be {} presets at most", MAX_PRESETS + 1)
+                    tr!("There can be {most} presets at most", most = MAX_PRESETS + 1)
                 } else {
-                    "A new preset, starting as a copy of this one".into()
+                    tr!("A new preset, starting as a copy of this one").into()
                 };
-                let new = ui.add_enabled(!locked && !full, egui::Button::new("+ New preset"));
+                let new = ui.add_enabled(!locked && !full, egui::Button::new(tr!("+ New preset")));
                 if new.on_hover_text(&hint).on_disabled_hover_text(&hint).clicked() {
                     choose = kept.add_preset(id);
                 }
                 let hint = if id == MAIN {
-                    format!("{main} can't be deleted: it is used for every vehicle type no other preset has")
+                    tr!(
+                        "{mainName} can't be deleted: it is used for every vehicle type no other preset has",
+                        mainName = main
+                    )
                 } else {
-                    format!("Delete {}; its vehicle types go back to {main}", kept.name(id))
+                    tr!("Delete {name}; its vehicle types go back to {mainName}", name = kept.name(id), mainName = main)
                 };
                 let deleted = ui.add_enabled_ui(!locked && id != MAIN, |ui| {
-                    Risky::new("delete", ("preset", id), "Delete preset").question("Delete it?").ui(ui, &hint)
+                    Risky::new("delete", ("preset", id), tr!("Delete preset"))
+                        .question(tr!("Delete it?"))
+                        .ui(ui, &hint)
                 });
                 if deleted.inner {
                     kept.delete_preset(id);
                     choose = Some(MAIN.into());
                 }
                 if live == Some(id) {
-                    ui.label(RichText::new("● On the Actions tab now").size(12.0).color(t.accent));
+                    ui.label(RichText::new(tr!("● On the Actions tab now")).size(12.0).color(t.accent));
                 }
             });
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
-                ui.weak("Used for");
+                ui.weak(tr!("Used for"));
                 if id == MAIN {
                     ui.label(type_names(&kept.vehicles_of(MAIN)));
-                    ui.label(small("(every vehicle type not ticked on another preset)").weak());
+                    ui.label(small(tr!("(every vehicle type not ticked on another preset)")).weak());
                     return;
                 }
                 for (class, label) in PRESET_VEHICLES {
+                    let label = label.tr();
                     let owner = kept.preset_for(class).to_string();
                     let owned_by = kept.name(&owner).to_string();
                     let (mut on, elsewhere) = (owner == id, owner != id && owner != MAIN);
                     let hint = if on {
-                        format!("Untick: {label} goes back to {main}")
+                        tr!("Untick: {label} goes back to {mainName}", label, mainName = main)
                     } else if elsewhere {
-                        format!("Now on {owned_by}: ticking moves it here")
+                        tr!("Now on {ownerName}: ticking moves it here", ownerName = owned_by)
                     } else {
-                        format!("Now on {main}")
+                        tr!("Now on {mainName}", mainName = main)
                     };
                     let text = if elsewhere { format!("{label} ({owned_by})") } else { label.into() };
                     if ui.add_enabled(!locked, egui::Checkbox::new(&mut on, text)).on_hover_text(hint).changed() {
@@ -328,7 +341,7 @@ impl Editor {
             let g = kept.grid_mut(id);
             let (mut cols, mut rows) = (g.cols, g.rows);
             ui.add_enabled_ui(!locked, |ui| {
-                for (name, n, most) in [("Columns", &mut cols, MAX_COLS), ("Rows", &mut rows, MAX_ROWS)] {
+                for (name, n, most) in [(tr!("Columns"), &mut cols, MAX_COLS), (tr!("Rows"), &mut rows, MAX_ROWS)] {
                     ui.label(name);
                     let list = egui::ComboBox::from_id_salt(name).selected_text(n.to_string()).width(56.0);
                     list.height(400.0).show_ui(ui, |ui| {
@@ -341,16 +354,19 @@ impl Editor {
             });
             if (cols, rows) != (g.cols, g.rows) {
                 match g.tiles.iter().find(|t| t.x + t.w > cols || t.y + t.h > rows) {
-                    Some(t) => say(ui, format!("\"{}\" is in the way: move or remove it first.", tile_name(t, &self.controls))),
+                    Some(t) => say(
+                        ui,
+                        tr!("\"{name}\" is in the way: move or remove it first.", name = tile_name(t, &self.controls)),
+                    ),
                     None => (g.cols, g.rows) = (cols, rows),
                 }
             }
             let text = if locked {
-                RichText::new("🔒 Grid locked").font(theme::bold(t.font_size)).color(t.warn)
+                RichText::new(tr!("🔒 Grid locked")).font(theme::bold(t.font_size)).color(t.warn)
             } else {
-                RichText::new("Lock grid")
+                RichText::new(tr!("Lock grid"))
             };
-            let hint = "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked";
+            let hint = tr!("Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked");
             if ui.checkbox(&mut locked, text).on_hover_text(hint).changed() {
                 kept.lock(locked);
                 (self.selected, self.drag) = (None, None);
@@ -387,10 +403,10 @@ impl Editor {
         let mut hide_used = HIDE_USED.get();
         ui.set_width(BANK_WIDTH);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Button bank").font(theme::bold(t.font_size)));
+            ui.label(RichText::new(tr!("Button bank")).font(theme::bold(t.font_size)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let r = ui.checkbox(&mut hide_used, RichText::new("Hide used").size(12.0));
-                if r.on_hover_text("Leave out the buttons already on the grid").changed() {
+                let r = ui.checkbox(&mut hide_used, RichText::new(tr!("Hide used")).size(12.0));
+                if r.on_hover_text(tr!("Leave out the buttons already on the grid")).changed() {
                     HIDE_USED.set(&hide_used);
                 }
             });
@@ -417,24 +433,24 @@ impl Editor {
                 .min_scrolled_height(560.0)
                 .auto_shrink([false, true]);
             scroll.show(ui, |ui| {
-                let mut group = "";
+                let mut group = None;
                 for item in &items {
-                    if item.group != group {
-                        if !group.is_empty() {
+                    if group != Some(item.group) {
+                        if group.is_some() {
                             ui.add_space(5.0);
                         }
-                        group = item.group;
-                        ui.label(RichText::new(group.to_uppercase()).font(theme::semibold(11.0)).color(t.text_muted));
+                        group = Some(item.group);
+                        ui.label(RichText::new(item.group.tr().to_uppercase()).font(theme::semibold(11.0)).color(t.text_muted));
                     }
                     asked = bank_item(ui, t, item, g, fw, locked).or(asked.take());
                 }
                 if items.iter().all(|i| i.kind == Kind::Heading) {
-                    ui.label(small("Every button is on the grid.").weak());
+                    ui.label(small(tr!("Every button is on the grid.")).weak());
                 }
             });
         });
         if dropping {
-            let text = "Drop to remove it from the grid";
+            let text = tr!("Drop to remove it from the grid");
             let at = list.response.rect.center();
             let p = ui.ctx().layer_painter(LayerId::new(Order::Foreground, Id::unique("bank drop")));
             tag(&p, at, Align2::CENTER_CENTER, text, theme::semibold(12.0), t.danger, t.bg_panel, Some(t.danger));
@@ -475,9 +491,9 @@ impl Editor {
             let name = tile_name(tile, &self.controls);
             let id = ui.scope_id().with(("tile", &tile.key));
             let hint = if locked {
-                format!("{name} (grid locked)")
+                tr!("{name} (grid locked)", name)
             } else {
-                format!("{name}: drag to move, or onto the button bank to remove")
+                tr!("{name}: drag to move, or onto the button bank to remove", name)
             };
             let whole = ui.interact(r, id, if locked { Sense::click() } else { Sense::click_and_drag() });
             let corner = Rect::from_min_size(r.max - vec2(10.0, 10.0), vec2(12.0, 12.0));
@@ -516,7 +532,7 @@ impl Editor {
                 if selected || hovered {
                     p.rect_filled(corner, 2.0, t.accent);
                 }
-                s.on_hover_cursor(egui::CursorIcon::ResizeNwSe).on_hover_text("Drag to change the size");
+                s.on_hover_cursor(egui::CursorIcon::ResizeNwSe).on_hover_text(tr!("Drag to change the size"));
                 whole.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(hint);
             } else {
                 whole.on_hover_text(hint);
@@ -588,7 +604,7 @@ impl Editor {
                 t.put_at(d.target);
             }
         } else {
-            say(ui, TAKEN);
+            say(ui, TAKEN.tr());
         }
     }
 
@@ -609,7 +625,7 @@ impl Editor {
                 let usual = g.free_spot(item.w.min(g.cols), item.h.min(g.rows));
                 match usual.or_else(|| g.free_spot(1, 1)) {
                     Some(at) => self.place(g, &item, at),
-                    None => say(ui, "No free cell: add a row or a column, or remove a tile."),
+                    None => say(ui, tr!("No free cell: add a row or a column, or remove a tile.")),
                 }
             }
             Some(Asked::Held(item, p)) => {
@@ -628,7 +644,7 @@ impl Editor {
             }
             Some(Asked::Dropped(item, p)) => match target(g, &item, p) {
                 Some((at, true)) => self.place(g, &item, at),
-                Some(_) => say(ui, TAKEN),
+                Some(_) => say(ui, TAKEN.tr()),
                 None => {}
             },
         }
@@ -639,13 +655,15 @@ impl Editor {
         let t = theme::of(ui.ctx());
         let Some(tile) = self.selected.as_ref().and_then(|k| g.tiles.iter_mut().find(|t| t.key == *k)) else {
             let first = if locked {
-                "The grid is locked. Untick Lock grid to change it."
+                tr!("The grid is locked. Untick Lock grid to change it.")
             } else {
-                "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+                tr!(
+                    "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+                )
             };
-            let modes = "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell \
-                         stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in \
-                         its options.";
+            let modes = tr!(
+                "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+            );
             ui.set_max_width(STAGE_WIDTH);
             ui.label(small(first).weak());
             ui.add_space(8.0);
@@ -659,13 +677,13 @@ impl Editor {
             ui.set_max_width(250.0);
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(RichText::new(tile_name(tile, &controls)).font(theme::bold(t.font_size)));
-            ui.label(small(def.hint).weak());
+            ui.label(small(def.hint.tr()).weak());
             ui.add_enabled_ui(!locked, |ui| {
                 match tile.kind {
                     Kind::Mode => mode_list(ui, tile),
                     Kind::Heading => {
                         ui.horizontal(|ui| {
-                            ui.label("Text");
+                            ui.label(tr!("a heading's text" => "Text"));
                             let mut text = tile.text.clone().unwrap_or_default();
                             let edit = egui::TextEdit::singleline(&mut text).char_limit(MAX_TEXT).desired_width(200.0);
                             if ui.add(edit).changed() {
@@ -673,11 +691,11 @@ impl Editor {
                             }
                         });
                         ui.horizontal(|ui| {
-                            ui.label("Also show");
+                            ui.label(tr!("Also show"));
                             let choices = [
-                                (None, "Nothing"),
-                                (Some(Info::Mode), "The current flight mode"),
-                                (Some(Info::Mission), "The current mission item"),
+                                (None, tr!("a heading shows nothing more" => "Nothing")),
+                                (Some(Info::Mode), tr!("The current flight mode")),
+                                (Some(Info::Mission), tr!("The current mission item")),
                             ];
                             let shown = choices.iter().find(|c| c.0 == tile.info).map_or("", |c| c.1);
                             egui::ComboBox::from_id_salt("info").selected_text(shown).width(170.0).show_ui(ui, |ui| {
@@ -706,12 +724,12 @@ impl Editor {
                 }
             });
             if matches!(tile.kind, Kind::Arm | Kind::Safety) {
-                ui.label(small("Its color shows the vehicle's state, so it can't be changed.").weak());
+                ui.label(small(tr!("Its color shows the vehicle's state, so it can't be changed.")).weak());
             }
             ui.label(small(cells_text(tile)).weak());
             ui.add_enabled_ui(!locked, |ui| {
-                remove = Risky::new("delete", ("tile", tile.key.clone()), "Remove tile")
-                    .question("Remove it?")
+                remove = Risky::new("delete", ("tile", tile.key.clone()), tr!("Remove tile"))
+                    .question(tr!("Remove it?"))
                     .ui(ui, "");
             });
         });
@@ -750,13 +768,15 @@ fn bank_item(ui: &mut Ui, t: Theme, item: &Item, g: &Grid, fw: Firmware, locked:
     if used.is_some() {
         p.text(r.right_center() - vec2(12.0, 0.0), Align2::CENTER_CENTER, "✓", font, t.accent);
     }
-    let on = if used.is_some() { " (on the grid: click to select it)" } else { "" };
-    let how = if locked {
-        " (grid locked)"
+    let mut hint = item.hint.clone();
+    if used.is_some() {
+        hint += &format!(" {}", tr!("(on the grid: click to select it)"));
+    }
+    if locked {
+        hint += &format!(" {}", tr!("(grid locked)"));
     } else {
-        "\nDrag onto the grid, or double-click to add it"
-    };
-    let hint = format!("{}{on}{how}", item.hint);
+        hint += &format!("\n{}", tr!("Drag onto the grid, or double-click to add it"));
+    }
 
     let enter = response.has_focus() && ui.input(|i| i.key_pressed(Key::Enter));
     let at = ui.input(|i| i.pointer.latest_pos());
@@ -778,31 +798,36 @@ fn bank_item(ui: &mut Ui, t: Theme, item: &Item, g: &Grid, fw: Firmware, locked:
 fn mode_list(ui: &mut Ui, tile: &mut GridTile) {
     let quick = |n: usize| {
         let of = |fw| quick_modes(fw).get(n).copied().unwrap_or("–");
-        format!("Quick {} ({} / {})", n + 1, of(Firmware::ArduPlane), of(Firmware::ArduCopter))
+        tr!(
+            "Quick {n} ({plane} / {copter})",
+            n = n + 1,
+            plane = of(Firmware::ArduPlane),
+            copter = of(Firmware::ArduCopter)
+        )
     };
     let shown = match tile.quick() {
         Some(n) => quick(n),
         None => tile.mode.clone().unwrap_or_default(),
     };
     ui.horizontal(|ui| {
-        ui.label("Mode");
+        ui.label(tr!("flight mode" => "Mode"));
         let list = egui::ComboBox::from_id_salt("mode").selected_text(shown).width(200.0).truncate().height(400.0);
         list.show_ui(ui, |ui| {
-            ui.label(small("Quick mode (follows the vehicle type)").strong());
+            ui.label(small(tr!("Quick mode (follows the vehicle type)")).strong());
             for n in 0..QUICK_SLOTS {
                 if ui.selectable_label(tile.quick() == Some(n), quick(n)).clicked() {
                     tile.mode = Some(format!("quick:{n}"));
                 }
             }
             let firmwares = [
-                (Firmware::ArduPlane, "Plane"),
-                (Firmware::ArduCopter, "Copter"),
-                (Firmware::ArduRover, "Rover"),
-                (Firmware::ArduSub, "Sub"),
+                (Firmware::ArduPlane, tr!("kind of vehicle" => "Plane")),
+                (Firmware::ArduCopter, tr!("kind of vehicle" => "Copter")),
+                (Firmware::ArduRover, tr!("kind of vehicle" => "Rover")),
+                (Firmware::ArduSub, tr!("kind of vehicle: submarine" => "Sub")),
                 (Firmware::Px4, "PX4"),
             ];
             for (fw, name) in firmwares {
-                ui.label(small(format!("Always this mode: {name}")).strong());
+                ui.label(small(tr!("Always this mode: {firmware}", firmware = name)).strong());
                 for m in modes::modes(fw) {
                     let on = tile.mode.as_deref() == Some(m.name);
                     if ui.push_id(name, |ui| ui.selectable_label(on, m.name).clicked()).inner {

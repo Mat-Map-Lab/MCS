@@ -1,0 +1,395 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ Add axis"
+msgstr "+ Achse hinzufügen"
+
+msgid "+ Add button"
+msgstr "+ Taste hinzufügen"
+
+msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
+msgstr "-100 bis 100: 0 linear, 100 in der Mitte sanft und an den Rändern schnell"
+
+msgid "Actions tab buttons (their confirmation applies)"
+msgstr "Buttons des Aktionen-Tabs (ihre Bestätigung gilt)"
+
+msgid "Arm?"
+msgstr "Scharfschalten?"
+
+msgid "Axis {n}"
+msgstr "Achse {n}"
+
+msgid "Back to MCS's {presetLabel} setup for the devices plugged in"
+msgstr "Zurück zur MCS-Einrichtung „{presetLabel}“ für die angeschlossenen Geräte"
+
+msgid "Button {n}"
+msgstr "Taste {n}"
+
+msgid "Channel {channel}"
+msgstr "Kanal {channel}"
+
+msgid "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead."
+msgstr "Kanal {modeCh} ist der Flugmodus-Kanal ({modeParam}): Nehmen Sie ihn vom Joystick und verwenden Sie stattdessen eine Modus-Taste."
+
+msgid "Connect a vehicle of this kind"
+msgstr "Verbinden Sie ein Fahrzeug dieser Art"
+
+msgid "Deadzone %"
+msgstr "Totzone %"
+
+msgid "Detect"
+msgstr "Erkennen"
+
+msgid "Device and axis"
+msgstr "Gerät und Achse"
+
+msgid "Device and button"
+msgstr "Gerät und Taste"
+
+msgid "Devices plugged in: {plugged}. Each axis and button below can use any of them."
+msgstr "Angeschlossene Geräte: {plugged}. Jede Achse und Taste unten kann ein beliebiges davon verwenden."
+
+msgid "Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \"Click, then hold\" = hold it."
+msgstr "Geräte: Xbox-Gamepads und jeder andere Joystick, Schubhebel, jedes Pedal oder Gamepad, das Windows als Gamecontroller aufführt; sie werden auch gelesen, wenn MCS nicht das aktive Fenster ist. Bei mehreren schaltet sich der Joystick aus, wenn ein verwendetes Gerät abgezogen wird. Buttons des Aktionen-Tabs fragen wie unter EINSTELLUNGEN › Bestätigungen eingestellt: „Zweimal klicken“ = Taste zweimal drücken, „Klicken, dann halten“ = Taste halten."
+
+msgid "Disarm?"
+msgstr "Entschärfen?"
+
+msgid "Does (while the joystick is on)"
+msgstr "Funktion (solange der Joystick an ist)"
+
+msgid "Don't add a button"
+msgstr "Keine Taste hinzufügen"
+
+msgid "Drive with the joystick?"
+msgstr "Mit dem Joystick steuern?"
+
+msgctxt "what a joystick axis drives"
+msgid "Drives"
+msgstr "Steuert"
+
+msgid "Driving vehicle {active}. It turns off by itself if any of its devices, the link or the vehicle goes."
+msgstr "Steuert Fahrzeug {active}. Schaltet sich von selbst aus, wenn eines der Geräte, die Verbindung oder das Fahrzeug wegfällt."
+
+msgid "Expo"
+msgstr "Expo"
+
+msgid "Flight modes (set at once; RTL asks as set for it)"
+msgstr "Flugmodi (werden sofort gesetzt; RTL fragt wie dafür eingestellt)"
+
+msgid "Forward (x)"
+msgstr "Vorwärts (x)"
+
+msgid "Give the button a job (press a button on a device to pick it first)"
+msgstr "Der Taste eine Aufgabe geben (drücken Sie zuerst eine Taste an einem Gerät, um sie zu wählen)"
+
+msgid "Hand the sticks back to the RC radio"
+msgstr "Die Knüppel an die RC-Fernsteuerung zurückgeben"
+
+msgid "Hand the sticks back to the RC radio (never asks)"
+msgstr "Die Knüppel an die RC-Fernsteuerung zurückgeben (fragt nie)"
+
+msgid "Held now: {heldNow}"
+msgstr "Jetzt gehalten: {heldNow}"
+
+msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+msgstr "Wenn MCS nicht mehr sendet, kehrt das Fahrzeug nach {time} s zu seiner RC-Fernsteuerung zurück (RC_OVERRIDE_TIME); wenn möglich, gibt MCS die Kanäle sofort zurück."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT)."
+msgstr "Wenn {timeout} s lang keine Knüppelwerte mehr ankommen (FS_PILOT_TIMEOUT), entschärft sich das Fahrzeug (FS_PILOT_INPUT)."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT)."
+msgstr "Wenn {timeout} s lang keine Knüppelwerte mehr ankommen (FS_PILOT_TIMEOUT), führt das Fahrzeug die Aktion {fs} aus (FS_PILOT_INPUT)."
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT)."
+msgstr "Wenn {timeout} s lang keine Knüppelwerte mehr ankommen (FS_PILOT_TIMEOUT), warnt das Fahrzeug nur (FS_PILOT_INPUT)."
+
+msgid "Joystick ON · Turn off"
+msgstr "Joystick AN · Ausschalten"
+
+msgid "Joystick not turned on: {why}"
+msgstr "Joystick nicht eingeschaltet: {why}"
+
+msgid "Joystick off"
+msgstr "Joystick aus"
+
+msgctxt "spoken alert"
+msgid "Joystick off, {why}"
+msgstr "Joystick aus, {why}"
+
+msgid "Joystick off: {why}"
+msgstr "Joystick aus: {why}"
+
+msgid "Last stop: {lastStop}."
+msgstr "Letztes Ausschalten: {lastStop}."
+
+msgid "Lateral (y)"
+msgstr "Seitlich (y)"
+
+msgctxt "a joystick axis that rests at one end"
+msgid "Lever"
+msgstr "Hebel"
+
+msgctxt "live value"
+msgid "Live"
+msgstr "Live"
+
+msgid "MCS can't drive {firmware} with a joystick yet"
+msgstr "MCS kann {firmware} noch nicht mit einem Joystick steuern"
+
+msgid "MCS is closing"
+msgstr "MCS wird geschlossen"
+
+msgid "MCS's joystick loop failed"
+msgstr "die Joystick-Schleife von MCS ist ausgefallen"
+
+msgid "Make servos live"
+msgstr "Servos freigeben"
+
+msgctxt "a button that sets this flight mode"
+msgid "Mode {savedModeName}"
+msgstr "Modus {savedModeName}"
+
+msgid "Move it…"
+msgstr "Bewegen…"
+
+msgid "Move the stick, lever or pedal this row should use (click again or Esc to cancel)"
+msgstr "Bewegen Sie den Knüppel, Hebel oder das Pedal für diese Zeile (erneut klicken oder Esc zum Abbrechen)"
+
+msgid "No joystick for {firmware}"
+msgstr "Kein Joystick für {firmware}"
+
+msgid "Not sent: {error}"
+msgstr "Nicht gesendet: {error}"
+
+msgctxt "a joystick button does nothing"
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Off. Connect a vehicle of this kind to drive it."
+msgstr "Aus. Verbinden Sie ein Fahrzeug dieser Art, um es zu steuern."
+
+msgid "Off. Reading the vehicle's parameters to turn it on…"
+msgstr "Aus. Die Parameter des Fahrzeugs werden gelesen, um ihn einzuschalten…"
+
+msgid "Off. Ready."
+msgstr "Aus. Bereit."
+
+msgid "Off: {blocked}."
+msgstr "Aus: {blocked}."
+
+msgid "PWM sent (vehicle's RCn_MIN / TRIM / MAX)"
+msgstr "Gesendete PWM (RCn_MIN / TRIM / MAX des Fahrzeugs)"
+
+msgid "Percent of the travel near rest that counts as rest"
+msgstr "Anteil des Wegs nahe der Ruhelage, der als Ruhelage gilt, in Prozent"
+
+msgid "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else."
+msgstr "Der Failsafe für Piloteneingaben ist aus (FS_PILOT_INPUT 0): Wenn MCS nicht mehr sendet, stoppen die Thruster, aber das Fahrzeug tut sonst nichts."
+
+msgid "Plug a device in to see its axes"
+msgstr "Schließen Sie ein Gerät an, um seine Achsen zu sehen"
+
+msgid "Plug a device with buttons in"
+msgstr "Schließen Sie ein Gerät mit Tasten an"
+
+msgid "Press a button on any device to pick it"
+msgstr "Drücken Sie eine Taste an einem beliebigen Gerät, um sie zu wählen"
+
+msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
+msgstr "RC_OVERRIDE_TIME ist -1: Overrides laufen nie ab. Bricht die Verbindung ab, behält das Fahrzeug die letzten Knüppelstellungen bei, bis sie wieder da ist."
+
+msgid "Remove this axis"
+msgstr "Diese Achse entfernen"
+
+msgid "Remove this button"
+msgstr "Diese Taste entfernen"
+
+msgid "Reset this setup?"
+msgstr "Diese Einrichtung zurücksetzen?"
+
+msgid "Reset to MCS's default"
+msgstr "Auf MCS-Standard zurücksetzen"
+
+msgid "Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim."
+msgstr "Ruht an einem Ende (Trigger, Schubhebel, Schieberegler, Pedal): In Ruhe wird das Minimum des Kanals gesendet. Aus: ein Knüppel, zentriert wird Trim gesendet."
+
+msgid "Reverse"
+msgstr "Umkehren"
+
+msgctxt "kind of vehicle"
+msgid "Rover / Boat"
+msgstr "Rover / Boot"
+
+msgid "Safe the servos"
+msgstr "Servos sichern"
+
+msgctxt "value sent to the vehicle"
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "Set current to {n} - {command}"
+msgstr "Aktuelles Element auf {n} - {command} setzen"
+
+msgid "Set current to {n} - {command}?"
+msgstr "Aktuelles Element auf {n} - {command} setzen?"
+
+msgid "Setup for"
+msgstr "Einrichtung für"
+
+msgid "Start sending the sticks to the vehicle"
+msgstr "Beginnen, die Knüppelwerte an das Fahrzeug zu senden"
+
+msgid "Stick: the other way. Lever: its idle end is the other one."
+msgstr "Knüppel: andersherum. Hebel: Die Ruhelage ist am anderen Ende."
+
+msgid "Sub: the vehicle's button (BTNn_FUNCTION)"
+msgstr "Sub: die Taste des Fahrzeugs (BTNn_FUNCTION)"
+
+msgid "The connected vehicle's kind"
+msgstr "Die Art des verbundenen Fahrzeugs"
+
+msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
+msgstr "Der Joystick steuert das Fahrzeug (Einrichtung im Panel „Joystick“)"
+
+msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
+msgstr "Das Fahrzeug ignoriert RC-Overrides: In RC_OPTIONS ist „Ignore MAVLink Overrides“ gesetzt (Bit 1)."
+
+msgid "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0."
+msgstr "Das Fahrzeug ignoriert RC-Overrides: RC_OVERRIDE_TIME ist 0."
+
+msgid "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID)."
+msgstr "Das Fahrzeug nimmt Knüppelwerte nur von Bodenstation {vehicleGcs} an ({gcsParam}); MCS ist {gcsId} (EINSTELLUNGEN > Allgemein > Diese GCS-ID)."
+
+msgid "The vehicle's RCn_MIN / TRIM / MAX"
+msgstr "RCn_MIN / TRIM / MAX des Fahrzeugs"
+
+msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
+msgstr "Bewegen Sie dann den gewünschten Knüppel, Hebel oder das Pedal (oder wählen Sie die Achse in der neuen Zeile)"
+
+msgid "Then move the stick, lever or pedal this row should use, on any device"
+msgstr "Bewegen Sie dann den Knüppel, Hebel oder das Pedal für diese Zeile, an einem beliebigen Gerät"
+
+msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
+msgstr "Drücken Sie dann die Taste an einem beliebigen Gerät (oder wählen Sie sie in der neuen Zeile) und wählen Sie, was sie tut"
+
+msgid "Turn joystick on"
+msgstr "Joystick einschalten"
+
+msgid "Value sent"
+msgstr "Gesendeter Wert"
+
+msgid "Vehicle button {n} (BTN{n}_FUNCTION)"
+msgstr "Fahrzeugtaste {n} (BTN{n}_FUNCTION)"
+
+msgid "Vertical (z)"
+msgstr "Vertikal (z)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off)"
+msgstr "Was gesendet würde, wenn er an wäre (im ausgeschalteten Zustand wird nichts gesendet)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off): PWM in the vehicle's RCn_MIN / TRIM / MAX"
+msgstr "Was gesendet würde, wenn er an wäre (im ausgeschalteten Zustand wird nichts gesendet): PWM in RCn_MIN / TRIM / MAX des Fahrzeugs"
+
+msgid "Yaw (r)"
+msgstr "Yaw (r)"
+
+msgid "a joystick button can't press that button"
+msgstr "eine Joystick-Taste kann diesen Button nicht auslösen"
+
+msgid "a telemetry log is playing: nothing can be sent"
+msgstr "ein Telemetrie-Log wird abgespielt: Es kann nichts gesendet werden"
+
+msgid "already at the first item"
+msgstr "bereits beim ersten Element"
+
+msgid "already at the last item"
+msgstr "bereits beim letzten Element"
+
+msgid "another vehicle is selected now: confirm again"
+msgstr "jetzt ist ein anderes Fahrzeug ausgewählt: Bestätigen Sie erneut"
+
+msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "der zugehörige Button / Schalter wurde gelöscht (EINSTELLUNGEN > Buttons & Schalter)"
+
+msgid "no mission read from the vehicle"
+msgstr "keine Mission vom Fahrzeug gelesen"
+
+msgid "no vehicle connected"
+msgstr "kein Fahrzeug verbunden"
+
+msgctxt "no buttons held"
+msgid "none"
+msgstr "keine"
+
+msgctxt "no devices"
+msgid "none"
+msgstr "keine"
+
+msgid "range not read"
+msgstr "Bereich nicht gelesen"
+
+msgid "the game controller was unplugged"
+msgstr "der Gamecontroller wurde abgezogen"
+
+msgid "the game controllers aren't read yet"
+msgstr "die Gamecontroller sind noch nicht eingelesen"
+
+msgid "the setup changed"
+msgstr "die Einrichtung wurde geändert"
+
+msgid "the setup changed while MCS read the parameters: try again"
+msgstr "die Einrichtung wurde geändert, während MCS die Parameter las: Versuchen Sie es erneut"
+
+msgid "the vehicle changed while MCS read its parameters"
+msgstr "das Fahrzeug hat gewechselt, während MCS seine Parameter las"
+
+msgid "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+msgstr "das Fahrzeug hat {modeParam} (seinen Flugmodus-Kanal) nicht gesendet, daher kann MCS nicht prüfen, ob die Knüppel diesen Kanal frei lassen: Versuchen Sie es erneut"
+
+msgid "the vehicle doesn't report a safety switch"
+msgstr "das Fahrzeug meldet keinen Sicherheitsschalter"
+
+msgid "the vehicle link was lost"
+msgstr "die Verbindung zum Fahrzeug ging verloren"
+
+msgid "turned off"
+msgstr "ausgeschaltet"
+
+msgid "turned off by a joystick button"
+msgstr "durch eine Joystick-Taste ausgeschaltet"
+
+msgid "{confirmLabel} Keep holding {name} for {seconds} s"
+msgstr "{confirmLabel} {name} noch {seconds} s gedrückt halten"
+
+msgid "{confirmLabel} Press {name} again"
+msgstr "{confirmLabel} {name} erneut drücken"
+
+msgid "{firmware} has no such mode"
+msgstr "{firmware} hat keinen solchen Modus"
+
+msgid "{firmware} has no {name} mode"
+msgstr "{firmware} hat keinen Modus {name}"
+
+msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{label}: nicht ausgeführt, funktioniert nur, solange das Fahrzeug entschärft ist (EINSTELLUNGEN › Bestätigungen)"
+
+msgid "{label}: not done, the joystick is off or drives another vehicle now"
+msgstr "{label}: nicht ausgeführt, der Joystick ist aus oder steuert jetzt ein anderes Fahrzeug"
+
+msgid "{min} to {max}"
+msgstr "{min} bis {max}"
+
+msgid "{name} (not plugged in)"
+msgstr "{name} (nicht angeschlossen)"
+
+msgid "{name} let go: cancelled"
+msgstr "{name} losgelassen: abgebrochen"
+
+msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
+msgstr "{name}: nicht ausgeführt, der Joystick steuert Fahrzeug {active}, nicht das ausgewählte"
+
+msgid "{name}: not done, {a}"
+msgstr "{name}: nicht ausgeführt, {a}"

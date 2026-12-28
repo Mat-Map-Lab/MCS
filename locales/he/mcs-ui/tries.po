@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{name} keeps failing and is off. The System Log says why."
+msgstr "{name}: תקלות חוזרות, ולכן כבוי. הסיבה מופיעה ביומן המערכת."
+
+msgid "{name} stopped working again. Next try in {seconds} s."
+msgstr "{name}: אירעה תקלה נוספת. הניסיון הבא בעוד {seconds} s."
+
+msgid "{name} stopped working and starts again in a moment."
+msgstr "{name}: אירעה תקלה, הפעלה מחדש בעוד רגע."
+
+msgid "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: אירעה תקלה ובוצעה הפעלה מחדש. אם לחצת שם על משהו ממש עכשיו, בדוק אם הוא בוצע: הוא לא יבוצע שוב."
+
+msgid "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: אירעה תקלה ובוצעה הפעלה מחדש. אם לחצת שם על משהו ממש עכשיו, בדוק אם הוא בוצע: הוא לא יבוצע שוב."

@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "Типово 255, як у Mission Planner. Дайте кожній наземній станції на одному апараті власний ID. ArduPilot приймає джойстик / перевизначення RC і враховує heartbeat для фейлсейфу GCS лише від ID, указаного в його параметрі SYSID_MYGCS (у новіших прошивках MAV_GCS_SYSID): змініть його відповідно. Зміна одразу діє на відкрите з’єднання."
+
+msgid "A whole number from 1 to 255"
+msgstr "Ціле число від 1 до 255"
+
+msgid "Apply"
+msgstr "Застосувати"
+
+msgid "Back to 255"
+msgstr "Повернути 255"
+
+msgid "Change id?"
+msgstr "Змінити ID?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "Типовий"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "Системний ID MAVLink, з яким надсилає MCS"
+
+msgid "Send with this id from now on"
+msgstr "Відтепер надсилати з цим ID"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "Відтепер надсилати з цим ID: відкрите з’єднання перемикається одразу"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "Апарат {vehicle}: {param} дорівнює {value}, а не {id}. Він ігнорує перевизначення RC від цієї GCS, і його фейлсейф GCS не враховує її heartbeat."
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "Апарат {vehicle}: {param} дорівнює {value}, збігається."
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "З увімкненим SYSID_ENFORCE він ігнорує все, що надсилає ця GCS, зокрема й запис параметрів: щоб змінити їх, поверніть цьому ID значення {value}."

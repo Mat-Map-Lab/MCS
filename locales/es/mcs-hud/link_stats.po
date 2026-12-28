@@ -1,0 +1,205 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Bytes"
+msgstr "Bytes"
+
+msgid "Bytes per second received and sent"
+msgstr "Bytes por segundo recibidos y enviados"
+
+msgid "Bytes/s"
+msgstr "Bytes/s"
+
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "Compacto"
+
+msgid "Corrected"
+msgstr "Corregidos"
+
+msgid "Counting starts with the first packet"
+msgstr "El recuento empieza con el primer paquete"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "Cada sistema / componente del enlace, con sus propios números de secuencia"
+
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "Todos los totales, el informe de la radio, tendencias y cada emisor"
+
+msgid "Fade margin"
+msgstr "Margen de desvanecimiento"
+
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "Espacio libre en el búfer de transmisión de la radio: bajo significa que la velocidad de datos por radio (air rate) es demasiado lenta para lo que se envía"
+
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "Completo"
+
+msgid "Gaps"
+msgstr "Huecos"
+
+msgid "Good link"
+msgstr "Enlace bueno"
+
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "Tierra"
+
+msgid "Last packet"
+msgstr "Último paquete"
+
+msgid "Link closed"
+msgstr "Enlace cerrado"
+
+msgid "Longest gap"
+msgstr "Hueco más largo"
+
+msgid "Losing many packets"
+msgstr "Perdiendo muchos paquetes"
+
+msgid "Losing some packets"
+msgstr "Perdiendo algunos paquetes"
+
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "Perdidos"
+
+msgid "Max gap"
+msgstr "Hueco máx."
+
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "Paquetes perdidos desde que empezó el recuento: huecos en los números de secuencia MAVLink de cada emisor"
+
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "Paquetes perdidos: huecos en los números de secuencia MAVLink de cada emisor"
+
+msgid "No packets for {secs} s"
+msgstr "Sin paquetes desde hace {secs} s"
+
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "Sin informe de la radio de telemetría (RADIO_STATUS) en este tiempo"
+
+msgid "Packets"
+msgstr "Paquetes"
+
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "Paquetes recibidos de los enviados, en los últimos 3 s"
+
+msgid "Packets the radio's error correction repaired"
+msgstr "Paquetes que reparó la corrección de errores de la radio"
+
+msgid "Packets/s"
+msgstr "Paquetes/s"
+
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "Porcentaje de paquetes recibidos cada segundo, y paquetes perdidos (rojo)"
+
+msgid "Pkt/s"
+msgstr "Paq/s"
+
+msgctxt "link quality"
+msgid "Quality"
+msgstr "Calidad"
+
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "RADIO_STATUS de la radio de telemetría, hace {secs} s"
+
+msgid "RX errors"
+msgstr "Errores RX"
+
+msgid "Radio"
+msgstr "Radio"
+
+msgid "Received"
+msgstr "Recibidos"
+
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "Recibidos, como tramas MAVLink 2 (sin contar firmas)"
+
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Sender"
+msgstr "Emisor"
+
+msgid "Sent"
+msgstr "Enviados"
+
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "Enviados por MCS, como tramas MAVLink 2"
+
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "Señal"
+
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "Señal sobre ruido en tierra / en el vehículo"
+
+msgid "Signal, ground"
+msgstr "Señal, tierra"
+
+msgid "Signal, vehicle"
+msgstr "Señal, vehículo"
+
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "Empezar a contar de nuevo (totales, hueco más largo y las gráficas)"
+
+msgid "TX buffer"
+msgstr "Búfer TX"
+
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "Señal sobre ruido de la radio de telemetría, dB, en tierra y en el vehículo (RADIO_STATUS)"
+
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI y ruido de la radio de tierra, unidades brutas 0-255"
+
+msgid "The longest wait between two packets since counting started"
+msgstr "La espera más larga entre dos paquetes desde que empezó el recuento"
+
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "La espera más larga por un paquete cada segundo: las caídas aparecen como picos"
+
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "Solo los números principales (como Link Stats de Mission Planner), para una ventana pequeña"
+
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI y ruido de la radio del vehículo, unidades brutas 0-255"
+
+msgid "Throughput"
+msgstr "Rendimiento"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Upload"
+msgstr "Subir"
+
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "Vehículo"
+
+msgid "Waiting for packets"
+msgstr "Esperando paquetes"
+
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "ahora"
+
+msgid "{ms} ms ago"
+msgstr "hace {ms} ms"
+
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / ruido {noise}"
+
+msgid "{secs} s ago"
+msgstr "hace {secs} s"
+
+msgid "{total} received over {duration}"
+msgstr "{total} recibidos en {duration}"

@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "כעת מוצגים כלי או רשימת פרמטרים אחרים: לא נכתב"
+
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "ArduPilot לא פרסם מילון פרמטרים עבור {version}; זוהי הגרסה המפורסמת הקרובה ביותר מאותה סדרה. לפרמטר שנוסף בינתיים אין תיאור."
+
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "מילון הפרמטרים של ArduPilot לגרסה {release}, הקושחה שהכלי מריץ."
+
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "מילון הפרמטרים של ArduPilot אינו במחשב זה ולא ניתן היה להוריד אותו; מוצג העותק של Mission Planner (ייתכן שהוא לגרסה אחרת). הגדרות > שירותים מקוונים > מילוני פרמטרים מוריד אותם לשימוש לא מקוון."
+
+msgid "Commit Params"
+msgstr "קיבוע פרמטרים"
+
+msgid "Downloaded {fileDate}."
+msgstr "הורד ב-{fileDate}."
+
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "כיול ESC מוגדר: הפעלה מחדש זו עלולה להפעיל את המנועים במצערת מלאה. בטלו אותו קודם בכלי > כיול ESC"
+
+msgid "Load from file"
+msgstr "טעינה מקובץ"
+
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "פרמטרים חדשים הופיעו לאחר הפעלת תכונה. הכלי חמוש: לקרוא מחדש את כל הפרמטרים עכשיו?"
+
+msgid "No"
+msgstr "לא"
+
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "אין מילון פרמטרים עבור {version} במחשב זה או בשרת (לגרסאות פיתוח אין), ולכן מוצג האחרון."
+
+msgid "No vehicle connected"
+msgstr "אין כלי מחובר"
+
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "לא בכלי זה ({count}): {names}"
+
+msgid "Not written:"
+msgstr "לא נכתבו:"
+
+msgid "OK"
+msgstr "תקין"
+
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "האפשרויות והטווחים עשויים להיות שונים מאלה של הכלי."
+
+msgid "Parameter file"
+msgstr "קובץ פרמטרים"
+
+msgid "Parameters"
+msgstr "פרמטרים"
+
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "הפרמטרים נשמרו באחסון הקבוע של הטייס האוטומטי."
+
+msgid "Reading cancelled"
+msgstr "הקריאה בוטלה"
+
+msgid "Reboot the autopilot for these to take effect:\n"
+msgstr "אתחל את הטייס האוטומטי כדי שאלה ייכנסו לתוקף:\n"
+
+msgid "Refresh Params"
+msgstr "רענון פרמטרים"
+
+msgid "Set {list}?"
+msgstr "להגדיר {list}?"
+
+msgid "Set {name} to {value}?"
+msgstr "להגדיר את {name} ל-{value}?"
+
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "הכלי לא דיווח על גרסת הקושחה שלו, ולכן מוצג המילון האחרון."
+
+msgid "The vehicle is ARMED."
+msgstr "הכלי חמוש."
+
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "הכלי חמוש. לקרוא מחדש את כל הפרמטרים בכל זאת?"
+
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "הכלי חמוש. לקרוא את כל הפרמטרים בכל זאת?"
+
+msgid "These parameters aren't from a connected vehicle"
+msgstr "פרמטרים אלה אינם מכלי מחובר"
+
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "פרמטרים אלה נקראו בחיבור קודם: לחץ קודם על רענון פרמטרים"
+
+msgid "Vehicle not connected"
+msgstr "הכלי אינו מחובר"
+
+msgid "Write Params"
+msgstr "כתיבת פרמטרים"
+
+msgid "Write {n} parameter?"
+msgid_plural "Write {n} parameters?"
+msgstr[0] "לכתוב פרמטר אחד?"
+msgstr[1] "לכתוב {n} פרמטרים?"
+msgstr[2] "לכתוב {n} פרמטרים?"
+
+msgid "Yes"
+msgstr "כן"
+
+msgid "another parameter list was loaded meanwhile"
+msgstr "רשימת פרמטרים אחרת נטענה בינתיים"
+
+msgid "file {file}"
+msgstr "קובץ {file}"
+
+msgid "latest ArduPilot"
+msgstr "ArduPilot האחרון"
+
+msgid "not in the list"
+msgstr "לא ברשימה"
+
+msgid "parameter list"
+msgstr "רשימת פרמטרים"
+
+msgid "reading them stopped unexpectedly"
+msgstr "הקריאה שלהם נעצרה באופן בלתי צפוי"
+
+msgid "telemetry log"
+msgstr "יומן טלמטריה"
+
+msgid "the vehicle kept {name} = {got}"
+msgstr "הכלי השאיר {name} = {got}"
+
+msgid "the vehicle kept {value}"
+msgstr "הכלי השאיר את {value}"
+
+msgid "written, but another parameter list was loaded meanwhile"
+msgstr "נכתב, אך רשימת פרמטרים אחרת נטענה בינתיים"
+
+msgid "{component} is no longer on the link"
+msgstr "{component} כבר אינו על הקישור"
+
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v} מחוץ לטווח {min} … {max}"
+
+msgid "{name} is read-only"
+msgstr "{name} לקריאה בלבד"
+
+msgid "{name} to {value}"
+msgstr "{name} ל-{value}"
+
+msgid "{name}: Vehicle not connected"
+msgstr "{name}: הכלי אינו מחובר"
+
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}: {error} (גם השינוי החדש יותר שלך ל-{newer} לא נשלח: הגדר אותו שוב)"
+
+msgid "{n} value differs and is ready to write (highlighted)."
+msgid_plural "{n} values differ and are ready to write (highlighted)."
+msgstr[0] "ערך אחד שונה ומוכן לכתיבה (מסומן)."
+msgstr[1] "{n} ערכים שונים ומוכנים לכתיבה (מסומנים)."
+msgstr[2] "{n} ערכים שונים ומוכנים לכתיבה (מסומנים)."
+
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param} אינו ברשימת הפרמטרים של כלי זה (קרא קודם את הפרמטרים)"
+
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source} (הקרוב ביותר לגרסת הכלי)"
+
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source} (הקרוב ביותר ל-{version} של הכלי)"
+
+msgid "{source} (matches the vehicle)"
+msgstr "{source} (תואם לכלי)"
+
+msgid "{source} (vehicle version unknown)"
+msgstr "{source} (גרסת הכלי לא ידועה)"
+
+msgid "{source}'s copy"
+msgstr "העותק של {source}"
+
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "העותק של {source}, לא {version} של הכלי"
+
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}, לא {version} של הכלי"
+
+msgid "{value} is outside {low} … {high}."
+msgstr "{value} מחוץ לטווח {low} … {high}."

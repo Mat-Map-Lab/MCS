@@ -1,6 +1,7 @@
 //! What the VEHICLE pages that act on hardware share (src/vehicle/setupKit.tsx): what they are
 //! handed, work off the UI thread, commands with their answer, and the look of their parts.
 
+use mcs_ui::tr;
 use std::time::Instant;
 
 use egui::{self, Color32, Id, Margin, RichText, Stroke, Ui, vec2};
@@ -318,7 +319,7 @@ pub fn rate(done: u64, total: u64, started: Instant) -> Option<String> {
     Some(if total <= done {
         speed
     } else {
-        format!("{speed} · {} left", duration((total - done) as f64 / rate))
+        tr!("{speed} · {left} left", speed, left = duration((total - done) as f64 / rate))
     })
 }
 

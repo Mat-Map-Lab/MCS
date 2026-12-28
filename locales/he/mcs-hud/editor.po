@@ -1,0 +1,494 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(not set)"
+msgstr "(לא מוגדר)"
+
+msgid "(the minimum is used)"
+msgstr "(נעשה שימוש במינימום)"
+
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "קובץ .png או .jpg שמשמש במקום הצבעים: האמצע שלו הוא האופק (שמיים מעל, קרקע מתחת). הוא מתגלגל ומשנה עלרוד יחד עם הכלי; סולם העלרוד וכל רכיבי ה-HUD מצוירים מעליו."
+
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL, AIRSPEED_MIN ו-AIRSPEED_MAX, כל הרצועות מוצגות, רוחב ברירת המחדל"
+
+msgid "Above terrain (AGL)"
+msgstr "מעל פני השטח (AGL)"
+
+msgid "Absolute (MSL)"
+msgstr "מוחלט (MSL)"
+
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "הוספת שורה של טקסט משלך עם ערך חי בתוכה: כל אחת מהקריאות של הכלי, חיישנים, סוללות, סרוואים…"
+
+msgid "Add user item"
+msgstr "הוספת פריט משתמש"
+
+msgid "Airspeed colors"
+msgstr "צבעי מהירות אוויר"
+
+msgid "Airspeed parameters"
+msgstr "פרמטרי מהירות אוויר"
+
+msgid "Airspeed shown"
+msgstr "מהירות האוויר המוצגת"
+
+msgid "Align"
+msgstr "יישור"
+
+msgid "Altitude shown"
+msgstr "הגובה המוצג"
+
+msgid "Altitude tape"
+msgstr "סרגל גובה"
+
+msgid "Angle of attack gauge"
+msgstr "מד זווית התקפה"
+
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "אוטומטי"
+
+msgid "Autopilot's airspeed"
+msgstr "מהירות האוויר של הטייס האוטומטי"
+
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "חזרה לזוויות של Mission Planner (0°, 15.6°, 25°)"
+
+msgid "Back to the default colors"
+msgstr "חזרה לצבעי ברירת המחדל"
+
+msgid "Background image"
+msgstr "תמונת רקע"
+
+msgid "Bar width"
+msgstr "רוחב הפס"
+
+msgid "Blue below"
+msgstr "כחול מתחת"
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "מירכוז"
+
+msgctxt "text alignment"
+msgid "Center"
+msgstr "מרכז"
+
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "מרכז"
+
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "מרכז שמאל-ימין, כ-% מה-HUD (50 = מרכז)"
+
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "מירכוז על קו המרכז האנכי של ה-HUD (שמאל-ימין)"
+
+msgid "Center on the horizon line (up-down)"
+msgstr "מירכוז על קו האופק (למעלה-למטה)"
+
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "מרכז למעלה-למטה, כ-% מה-HUD (50 = מרכז)"
+
+msgid "Change image…"
+msgstr "החלפת תמונה…"
+
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "חץ"
+
+msgid "Choose the value this item shows"
+msgstr "בחירת הערך שפריט זה מציג"
+
+msgid "Color"
+msgstr "צבע"
+
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "רצועות צבע בקצה הפנימי (מטוסים ו-VTOL). כל גבול הוא פרמטר של הכלי, או מהירות שאתה מזין."
+
+msgid "Custom layout (not saved)"
+msgstr "פריסה מותאמת (לא נשמרה)"
+
+msgid "Decimals"
+msgstr "ספרות עשרוניות"
+
+msgid "Default (system)"
+msgstr "ברירת מחדל (מערכת)"
+
+msgid "Default airspeed colors"
+msgstr "ברירת מחדל לצבעי מהירות האוויר"
+
+msgid "Default airspeed target marker"
+msgstr "ברירת מחדל לסמן יעד מהירות האוויר"
+
+msgid "Default altitude target marker"
+msgstr "ברירת מחדל לסמן יעד הגובה"
+
+msgid "Default angles"
+msgstr "זוויות ברירת מחדל"
+
+msgid "Default colors"
+msgstr "צבעי ברירת מחדל"
+
+msgid "Delete it?"
+msgstr "למחוק?"
+
+msgid "Delete item"
+msgstr "מחיקת פריט"
+
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "מחיקת פריט זה (הסתרה שומרת אותו להמשך)"
+
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "גרור להזזה (Alt: ללא הצמדה) · גלול לשינוי גודל · חיצים להזזה עדינה (Shift ×10)"
+
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "רכיבים בשליש האמצעי של ה-HUD; ההגדרות שלהם מוצגות בעמודה הימנית"
+
+msgid "Enter a speed"
+msgstr "הזן מהירות"
+
+msgid "Green"
+msgstr "ירוק"
+
+msgid "Green from"
+msgstr "ירוק מ-"
+
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "ירוק מזווית זו ועד צהוב; כחול מתחתיה"
+
+msgid "Green from this speed up to the maximum"
+msgstr "ירוק ממהירות זו ועד המקסימום"
+
+msgid "Green, minimum to maximum"
+msgstr "ירוק, מינימום עד מקסימום"
+
+msgid "Grid"
+msgstr "רשת"
+
+msgid "Ground (bottom)"
+msgstr "קרקע (תחתית)"
+
+msgid "Ground (horizon)"
+msgstr "קרקע (אופק)"
+
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "מהירות קרקע פחות הערכת הרוח של הטייס האוטומטי, מחושבת על ידי MCS בדרך שבה ArduPilot מחשב את מהירות האוויר הסינתטית שלו (קרוב לה, לא זהה). \"---\" עד שיש הערכת רוח; מעומעם כשהטייס האוטומטי אינו טס לפיה."
+
+msgid "Height"
+msgstr "גובה"
+
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "גובה מעל פני הים הממוצעים, כפי שהטייס האוטומטי מדווח. \"MSL\" מוצג אחרי היחידה."
+
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "גובה מעל הקרקע שמתחת לכלי, ממסד נתוני פני השטח של הכלי עצמו (ArduPilot TERRAIN_ENABLE). \"AGL\" מוצג אחרי היחידה; \"---\" כל עוד הכלי אינו מדווח על גובה פני שטח שם; צהוב כשדיווחי פני השטח שלו נעצרו ליותר מ-3 s (הגובה האחרון ששלח). פס היעד מציג את הטיפוס או הירידה שעוד נותרו."
+
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "גובה מעל מיקום הבית, כפי שהטייס האוטומטי מדווח. מוצג עם היחידה בלבד."
+
+msgid "Hide"
+msgstr "הסתרה"
+
+msgid "Horizon (AHI)"
+msgstr "אופק (AHI)"
+
+msgid "Horizon line"
+msgstr "קו אופק"
+
+msgid "Images"
+msgstr "תמונות"
+
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "ב-px בגודל ברירת המחדל של ה-HUD; גדל וקטן יחד עם הסרגל"
+
+msgid "Layout"
+msgstr "פריסה"
+
+msgid "Layout in use"
+msgstr "הפריסה בשימוש"
+
+msgctxt "text alignment"
+msgid "Left"
+msgstr "שמאל"
+
+msgid "Left side"
+msgstr "צד שמאל"
+
+msgid "Live vehicle"
+msgstr "כלי חי"
+
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "טעינת פריסת HUD שמורה. ברירת מחדל (מערכת) היא הפריסה המובנית."
+
+msgctxt "button: load a preset"
+msgid "Load {name}"
+msgstr "טעינת {name}"
+
+msgctxt "target marker"
+msgid "Marker"
+msgstr "סמן"
+
+msgid "Marker size"
+msgstr "גודל הסמן"
+
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "התאמה ל-HUD של טיסה (פתח את מסך טיסה פעם אחת)"
+
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "התאמה ל-HUD של טיסה ({hudW}×{hudH})"
+
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "התאמה ל-HUD של טיסה מציגה תצוגה מקדימה בגודל המדויק של ה-HUD במסך טיסה (מה שרואים זה מה שמקבלים); הצורות האחרות בודקות כיצד הפריסה מסתגלת"
+
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "מקסימום"
+
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "מינימום"
+
+msgid "None (text only)"
+msgstr "ללא (טקסט בלבד)"
+
+msgid "Not read from a vehicle"
+msgstr "לא נקרא מכלי"
+
+msgid "Nothing here: drag an element over."
+msgstr "אין כאן כלום: גרור רכיב לכאן."
+
+msgctxt "no grid"
+msgid "Off"
+msgstr "כבוי"
+
+msgid "Other speeds (m/s)"
+msgstr "מהירויות אחרות (m/s)"
+
+msgid "Overwrite?"
+msgstr "לדרוס?"
+
+msgid "Position"
+msgstr "מיקום"
+
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "תבנית {id}"
+
+msgid "Presets"
+msgstr "תבניות"
+
+msgid "Preview"
+msgstr "תצוגה מקדימה"
+
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "החזרת כל רכיב למקומו ולגודלו המקוריים; הפריטים שלך מוסתרים, לא נמחקים"
+
+msgid "Red"
+msgstr "אדום"
+
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "אדום ({red}°) חייב להיות מעל צהוב ({yellow}°)."
+
+msgid "Red below stall"
+msgstr "אדום מתחת להזדקרות"
+
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "אדום מתחת למהירות זו, צהוב ממנה ועד המינימום. 0 או חסר: אדום מתחת למינימום, כי ArduPilot משתמש אז במינימום כמהירות ההזדקרות"
+
+msgid "Red from"
+msgstr "אדום מ-"
+
+msgid "Relative (above home)"
+msgstr "יחסי (מעל הבית)"
+
+msgid "Remove image"
+msgstr "הסרת תמונה"
+
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "החלפת {name} (נשמר {saved}) בפריסה הנוכחית"
+
+msgid "Reported airspeed"
+msgstr "מהירות אוויר מדווחת"
+
+msgid "Reset HUD"
+msgstr "איפוס HUD"
+
+msgid "Reset element"
+msgstr "איפוס רכיב"
+
+msgctxt "text alignment"
+msgid "Right"
+msgstr "ימין"
+
+msgid "Right side"
+msgstr "צד ימין"
+
+msgid "Sample data"
+msgstr "נתוני דוגמה"
+
+msgid "Save as"
+msgstr "שמירה בשם"
+
+msgid "Save the current layout as {name}"
+msgstr "שמירת הפריסה הנוכחית כ-{name}"
+
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "המסכים והחלוניות נעולים (🔓 בסרגל העליון מבטל את נעילתם)"
+
+msgid "Shape"
+msgstr "צורה"
+
+msgid "Show"
+msgstr "הצגה"
+
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "הצגת רשת המחלקת את ה-HUD לחלקים שווים (קווי המרכז תמיד עליה). כשהצמדה פעילה, רכיבים נצמדים גם אליה."
+
+msgid "Show bar"
+msgstr "הצגת פס"
+
+msgid "Show marker"
+msgstr "הצגת סמן"
+
+msgid "Show the unit"
+msgstr "הצגת היחידה"
+
+msgid "Size"
+msgstr "גודל"
+
+msgid "Sky (horizon)"
+msgstr "שמיים (אופק)"
+
+msgid "Sky (top)"
+msgstr "שמיים (למעלה)"
+
+msgid "Snap"
+msgstr "הצמדה"
+
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "מקור"
+
+msgid "Speed tape"
+msgstr "סרגל מהירות"
+
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "ריבוע"
+
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "הזדקרות"
+
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "עובר מעצמו למהירות האוויר שלפיה הטייס האוטומטי טס: החיישן (AIR), ההערכה הסינתטית (SYN; מחושבת על ידי MCS כל עוד חיישן שאינו בשימוש עדיין מדווח), או מהירות האוויר המדווחת, מעומעמת, כשהוא אינו טס לפי אף אחת (NO SRC). PX4 ואחרים: מהירות האוויר המדווחת."
+
+msgid "Synthetic estimate"
+msgstr "הערכה סינתטית"
+
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "גבוה"
+
+msgid "Target marker"
+msgstr "סמן יעד"
+
+msgid "Text"
+msgstr "טקסט"
+
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "מהירות האוויר שהטייס האוטומטי שולח (VFR_HUD): קריאת החיישן בכל פעם שחיישן פועל, גם כזה שהטייס האוטומטי כבר אינו משתמש בו. מעומעם כשהטייס האוטומטי אינו טס לפיה."
+
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "זווית ההתקפה הקריטית: אדום ממנה ומעלה (גם כיתוב המד הופך לאדום)"
+
+msgid "The current layout isn't saved in a preset and will be replaced."
+msgstr "הפריסה הנוכחית אינה שמורה בתבנית ותוחלף."
+
+msgid "The one SETTINGS > HUD layout edits"
+msgstr "זו שנערכת בהגדרות > פריסת HUD"
+
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "הערך בא אחרי הטקסט, או היכן שתכתוב {mark}."
+
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "מהירויות אלה אינן עולות מהזדקרות למינימום למקסימום, לכן חסרות רצועות מסוימות."
+
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "סימון"
+
+msgid "Upload image…"
+msgstr "העלאת תמונה…"
+
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "אל מה הטייס האוטומטי טס: פס ירוק מהערך הנוכחי, וסמן ביעד."
+
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "מה הפריט אומר. הערך בא אחריו, או היכן שתכתוב {mark}"
+
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "היכן כל צבע מתחיל במד ה-AOA. ברירות המחדל הן של Mission Planner (ירוק 0°, צהוב 15.6°, אדום 25°)."
+
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "איזה קצה נשאר במקומו כשהטקסט מתארך או מתקצר"
+
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "בזמן גרירה, יישר רכיבים עם מרכז ה-HUD (האופק), הקצוות, רכיבים אחרים, ותמונת המראה של רכיבים אחרים. החזק Alt כדי לגרור בחופשיות."
+
+msgid "Width"
+msgstr "רוחב"
+
+msgid "Yellow"
+msgstr "צהוב"
+
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "צהוב ({yellow}°) חייב להיות מעל ירוק ({green}°)."
+
+msgid "Yellow above maximum"
+msgstr "צהוב מעל המקסימום"
+
+msgid "Yellow above this speed"
+msgstr "צהוב מעל מהירות זו"
+
+msgid "Yellow from"
+msgstr "צהוב מ-"
+
+msgid "Yellow from this angle up to red"
+msgstr "צהוב מזווית זו ועד אדום"
+
+msgid "Yellow, stall to minimum"
+msgstr "צהוב, הזדקרות עד מינימום"
+
+msgid "Your text"
+msgstr "הטקסט שלך"
+
+msgid "left third of the HUD"
+msgstr "השליש השמאלי של ה-HUD"
+
+msgid "right third of the HUD"
+msgstr "השליש הימני של ה-HUD"
+
+msgid "uses {uses}°"
+msgstr "משתמש ב-{uses}°"
+
+msgid "{activeName} (modified)"
+msgstr "{activeName} (שונה)"
+
+msgid "{name} (default)"
+msgstr "{name} (ברירת מחדל)"
+
+msgctxt "a preset slot"
+msgid "{name} (empty)"
+msgstr "{name} (ריק)"
+
+msgid "{name}: enter a number of degrees."
+msgstr "{name}: הזן מספר מעלות."

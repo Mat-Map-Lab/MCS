@@ -5,6 +5,7 @@
 
 use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind, vec2};
 use mcs_map::antenna_los::LosStatus;
+use mcs_ui::tr;
 
 use super::paint::{DARK, Project};
 use super::shapes::{At, Pen, at};
@@ -131,7 +132,7 @@ impl Sight {
                 let r = tag(p, &site.name, site_color(site), tags);
                 stations.push(r);
                 if tags {
-                    titles.push((r, format!("{}: a ground station's antenna (Antenna LOS; MISSION > GCS)", site.name)));
+                    titles.push((r, tr!("{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)", name = site.name)));
                 }
             }
         }
@@ -188,32 +189,43 @@ fn said(s: &Stretch, n: usize, cruise: Option<f64>, several: bool, units: &Units
     let length = units.format(Quantity::Dist, s.length, 0);
     let time = cruise.map(|v| (short_time(s.length / v), units.format(Quantity::Speed, v, 0)));
     let amount = time.as_ref().map_or_else(|| length.clone(), |(t, _)| format!("~{t}"));
-    let (name, what) = match s.kind {
-        Kind::Overlap => ("Overlap", "Two or more ground stations see the vehicle clearly"),
-        Kind::Of(LosStatus::Blocked) => ("Blocked", "Terrain blocks the line of sight"),
-        Kind::Of(_) => ("Fresnel", "The Fresnel zone is obstructed"),
+    let blocked = s.kind == Kind::Of(LosStatus::Blocked);
+    let name = match s.kind {
+        Kind::Overlap => tr!("Overlap"),
+        Kind::Of(_) if blocked => tr!("line of sight" => "Blocked"),
+        Kind::Of(_) => tr!("Fresnel"),
     };
-    let none = if several && s.kind != Kind::Overlap {
-        "No ground station sees the vehicle clearly: "
+    // Of the path: "250 m", or "250 m of the path in 3 stretches".
+    let of = if n > 1 {
+        tr!("{length} of the path in {n} stretch" | "{length} of the path in {n} stretches" % n, length)
     } else {
-        ""
+        tr!("{length} of the path", length)
     };
-    let time = match time {
-        Some((t, v)) => {
-            let hand = if s.kind == Kind::Overlap { " to hand the link over" } else { "" };
-            format!(": about {t} at {v}{hand}")
+    let what = match (s.kind == Kind::Overlap, blocked, time) {
+        (true, _, Some((time, speed))) => {
+            tr!(
+                "Two or more ground stations see the vehicle clearly for {part}: about {time} at {speed} to hand the link over",
+                part = of,
+                time,
+                speed
+            )
         }
-        None => " (no cruise speed known for a time)".into(),
+        (true, _, None) => tr!(
+            "Two or more ground stations see the vehicle clearly for {part} (no cruise speed known for a time)",
+            part = of
+        ),
+        (_, true, Some((time, speed))) => tr!("Terrain blocks the line of sight for {part}: about {time} at {speed}", part = of, time, speed),
+        (_, true, None) => tr!("Terrain blocks the line of sight for {part} (no cruise speed known for a time)", part = of),
+        (_, false, Some((time, speed))) => tr!("The Fresnel zone is obstructed for {part}: about {time} at {speed}", part = of, time, speed),
+        (_, false, None) => tr!("The Fresnel zone is obstructed for {part} (no cruise speed known for a time)", part = of),
     };
-    let (times, places) = if n > 1 {
-        (format!(" ({n}×)"), format!(" in {n} stretches"))
+    let what = if several && s.kind != Kind::Overlap {
+        format!("{} {what}", tr!("No ground station sees the vehicle clearly:"))
     } else {
-        Default::default()
+        what
     };
-    (
-        format!("{name} {amount}{times}"),
-        format!("{none}{what} for {length} of the path{places}{time}"),
-    )
+    let times = if n > 1 { format!(" ({n}×)") } else { String::new() };
+    (format!("{name} {amount}{times}"), what)
 }
 
 /// Each station's line of sight at a point of the path.
@@ -223,11 +235,11 @@ fn tip(painter: &Painter, pointer: Pos2, los: &Los, spot: &Spot, t: &Theme) {
     let rows: Vec<_> = los.sites().iter().zip(&spot.status).collect();
     let seen: Vec<&str> = rows.iter().filter(|r| *r.1 == LosStatus::Clear).map(|r| r.0.name.as_str()).collect();
     let title = if !seen.is_empty() {
-        format!("In line of sight: {}", seen.join(", "))
+        tr!("In line of sight: {names}", names = seen.join(", "))
     } else if spot.status.contains(&LosStatus::Unknown) {
-        "Line of sight not known here".into()
+        tr!("Line of sight not known here").into()
     } else {
-        "No ground station in clear line of sight".into()
+        tr!("No ground station in clear line of sight").into()
     };
     let title = painter.layout_no_wrap(title, theme::bold(12.0), t.text);
     let text = |s: &str| painter.layout_no_wrap(s.into(), eframe::egui::FontId::proportional(12.0), t.text);

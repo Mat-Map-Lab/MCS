@@ -1,0 +1,227 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1, 2, 3: las IMU. Los números son promedios de {averageS} s."
+
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1, 2, 3: las IMU. Los números son muestras individuales, comparadas como lo hace la comprobación previa al armado de ArduPilot."
+
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "Un valor que el vehículo envía por nombre (NAMED_VALUE_FLOAT, por ejemplo desde un script Lua). Escribe su nombre exactamente; los recibidos desde la conexión están en la lista de arriba"
+
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "ARMING_ACCTHRESH no se ha leído del vehículo: se usa su valor por defecto, {defaultThreshold} m/s²."
+
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s², del vehículo."
+
+msgid "Accel"
+msgstr "Acel"
+
+msgid "Accels consistent"
+msgstr "Acelerómetros coherentes"
+
+msgid "Accels inconsistent"
+msgstr "Acelerómetros incoherentes"
+
+msgid "Accels: nothing to compare"
+msgstr "Acelerómetros: nada que comparar"
+
+msgid "Airspeed, target and throttle"
+msgstr "Velocidad aerodinámica, objetivo y acelerador"
+
+msgid "Altitude and target"
+msgstr "Altitud y objetivo"
+
+msgid "ArduPilot check"
+msgstr "Comprobación de ArduPilot"
+
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot solo envía valores PID de los lazos marcados en Stream (GCS_PID_MASK)."
+
+msgid "Battery sag: voltage, current, throttle"
+msgstr "Caída de batería: voltaje, corriente, acelerador"
+
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "Entre el más alto y el más bajo. ⚠ por encima de {limit}"
+
+msgid "Choose the values to graph"
+msgstr "Elegir los valores a representar"
+
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "Borrar"
+
+msgid "Click a value to add it, again to remove it."
+msgstr "Haz clic en un valor para añadirlo, y otra vez para quitarlo."
+
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nUnticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n\nTicked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n\nMCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "Comparar las IMU como lo hace la comprobación previa al armado de ArduPilot (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nDesmarcado (la vista propia de MCS, para encontrar un sensor que deriva o mide mal): cada eje por separado; el promedio de 5 s de cada IMU frente al valor central; ⚠ cuando el más alto y el más bajo difieren en más de 5 °/s o 0.75 m/s². El promedio oculta los picos cortos.\n\nMarcado (la regla de ArduPilot): cada muestra, sin promediar; cada IMU frente a la principal (la IMU 1, salvo que haya fallado) como una sola diferencia de los tres ejes juntos; la parte Z de esa diferencia en los acelerómetros se reduce a la mitad; límites: 5 °/s para los giroscopios, ARMING_ACCTHRESH (0.75 m/s² por defecto) para los acelerómetros y el triple para la IMU 3. Una sola muestra por encima del límite hace fallar la comprobación, que sigue fallando hasta que todas las muestras hayan coincidido durante 10 s, así que un golpe o una vibración muestra el mensaje al menos durante ese tiempo. Tras un reinicio, ArduPilot lo informa más o menos durante ese tiempo aunque las IMU coincidan.\n\nMCS solo ve las muestras que envía el vehículo (como máximo 50 por segundo; aumenta la frecuencia de los mensajes), mientras que la placa las comprueba todas, así que un pico que cae entre ellas solo aparece en el registro propio de la placa."
+
+msgid "Differences"
+msgstr "Diferencias"
+
+msgid "Done"
+msgstr "Hecho"
+
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "La mayor diferencia de cada IMU respecto a la principal (IMU {imu}) en los últimos {seconds} s, frente al límite de ArduPilot, {unit}."
+
+msgid "Find a source…"
+msgstr "Buscar una fuente…"
+
+msgid "Gyro"
+msgstr "Giro"
+
+msgid "Gyros consistent"
+msgstr "Giroscopios coherentes"
+
+msgid "Gyros inconsistent"
+msgstr "Giroscopios incoherentes"
+
+msgid "Gyros: nothing to compare"
+msgstr "Giroscopios: nada que comparar"
+
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}, {difference} respecto a la del medio"
+
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}, {difference} respecto a la principal"
+
+msgid "Main readouts"
+msgstr "Lecturas principales"
+
+msgid "Named values"
+msgstr "Valores con nombre"
+
+msgid "Named value…"
+msgstr "Valor con nombre…"
+
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "Aún no se han recibido valores de giroscopio ni acelerómetro del vehículo."
+
+msgid "Not connected."
+msgstr "No conectado."
+
+msgid "Not received from the vehicle yet: {names}."
+msgstr "Aún no recibidos del vehículo: {names}."
+
+msgid "Nothing matches."
+msgstr "Nada coincide."
+
+msgid "Pick the values to graph with + Values, or a set."
+msgstr "Elige los valores a graficar con + Valores, o un conjunto."
+
+msgid "Pitch PID: desired and achieved"
+msgstr "PID de cabeceo: deseado y logrado"
+
+msgid "Pitch PID: terms"
+msgstr "PID de cabeceo: términos"
+
+msgid "Pitch and demanded pitch"
+msgstr "Cabeceo y cabeceo demandado"
+
+msgid "Readings"
+msgstr "Lecturas"
+
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "Lecturas: lo que mide cada sensor. Diferencias: la diferencia de cada muestra respecto a la de la IMU principal, sin promediar"
+
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "Lecturas: lo que mide cada sensor. Diferencias: cuánto se aleja cada uno del del medio (con dos: del punto medio entre ambos), promediado en 1 s, lo que muestra la deriva"
+
+msgid "Remove every value from the graph"
+msgstr "Quitar todos los valores de la gráfica"
+
+msgid "Remove from the graph"
+msgstr "Quitar de la gráfica"
+
+msgid "Roll PID: desired and achieved"
+msgstr "PID de alabeo: deseado y logrado"
+
+msgid "Roll PID: terms"
+msgstr "PID de alabeo: términos"
+
+msgid "Roll and demanded roll"
+msgstr "Alabeo y alabeo demandado"
+
+msgid "Roll, pitch and yaw rates"
+msgstr "Tasas de alabeo, cabeceo y guiñada"
+
+msgid "Servo / motor outputs 1-4"
+msgstr "Salidas de servo / motor 1-4"
+
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "Conjuntos…"
+
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "Mostrar uno de estos conjuntos en lugar de los valores que hay ahora en la gráfica"
+
+msgid "Steering PID: desired and achieved"
+msgstr "PID de dirección: deseado y logrado"
+
+msgid "Steering PID: terms"
+msgstr "PID de dirección: términos"
+
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "El vehículo solo informa de la IMU {only}: no hay con qué compararla."
+
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "Usar"
+
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "Valores"
+
+msgid "Values at {time}"
+msgstr "Valores a las {time}"
+
+msgid "Velocity east PID: desired and achieved"
+msgstr "PID de velocidad este: deseado y logrado"
+
+msgid "Velocity east PID: terms"
+msgstr "PID de velocidad este: términos"
+
+msgid "Velocity north PID: desired and achieved"
+msgstr "PID de velocidad norte: deseado y logrado"
+
+msgid "Velocity north PID: terms"
+msgstr "PID de velocidad norte: términos"
+
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "PID de acel. / velocidad vertical: deseado y logrado"
+
+msgid "Vertical accel / speed PID: terms"
+msgstr "PID de acel. / velocidad vertical: términos"
+
+msgid "Vibration"
+msgstr "Vibración"
+
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "Con dos, no se puede saber solo con esto cuál es el erróneo."
+
+msgid "Yaw PID: desired and achieved"
+msgstr "PID de guiñada: deseado y logrado"
+
+msgid "Yaw PID: terms"
+msgstr "PID de guiñada: términos"
+
+msgid "passes {seconds} s after they agree"
+msgstr "pasa {seconds} s después de que coincidan"
+
+msgid "spread {spread}"
+msgstr "dispersión {spread}"
+
+msgid "spread {spread} (IMU {odd})"
+msgstr "dispersión {spread} (IMU {odd})"
+
+msgid "{n} values at most: remove one first."
+msgstr "{n} valores como máximo: quita uno primero."

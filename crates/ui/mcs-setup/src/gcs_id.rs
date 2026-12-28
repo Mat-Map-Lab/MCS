@@ -2,6 +2,7 @@
 //! SETTINGS and VEHICLE > Failsafes.
 
 use egui::{self, RichText, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::link::{gcs_sysid, set_gcs_sysid};
 
 use mcs_pages::params::{View, number};
@@ -36,19 +37,22 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
     let new = ui
         .horizontal_wrapped(|ui| {
             let field = egui::TextEdit::singleline(&mut text).margin(vec2(5.0, 2.0));
-            ui.add_sized([60.0, 22.0], field).on_hover_text("A whole number from 1 to 255");
+            ui.add_sized([60.0, 22.0], field).on_hover_text(tr!("A whole number from 1 to 255"));
             let typed: Option<u8> = text.trim().parse().ok().filter(|n| *n != 0);
             let hint = if live {
-                "Send with this id from now on: the open link switches at once"
+                tr!("Send with this id from now on: the open link switches at once")
             } else {
-                "Send with this id from now on"
+                tr!("Send with this id from now on")
             };
             let mut new = None;
-            for (label, to, hint) in [("Apply", typed, hint), ("Default", Some(DEFAULT), "Back to 255")] {
+            for (label, to, hint) in [
+                (tr!("Apply"), typed, hint),
+                (tr!("button: back to the default value" => "Default"), Some(DEFAULT), tr!("Back to 255")),
+            ] {
                 let ask = Confirm {
                     id: at.with((label, to)),
                     label,
-                    question: "Change id?",
+                    question: tr!("Change id?"),
                     how: How::As("gcsSysid"),
                     fill: t.bg_raised,
                     border: t.border,
@@ -62,13 +66,15 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
                 });
                 new = new.or(to.filter(|_| clicked.inner));
             }
-            ui.label("MAVLink system id MCS sends with");
+            ui.label(tr!("MAVLink system id MCS sends with"));
             new
         })
         .inner;
-    let about = "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC \
+    let about = tr!(
+        "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC \
                  overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change \
-                 that to match. A change applies to an open link straight away.";
+                 that to match. A change applies to an open link straight away."
+    );
     ui.label(RichText::new(about).size(12.0).color(t.text_muted));
     if let Some(n) = new
         && set_gcs_sysid(n).is_ok()
@@ -90,14 +96,22 @@ pub fn ui(ui: &mut Ui, p: &View, live: bool) {
     };
     let (vehicle, name, value) = (of.sysid, &theirs.name, number(theirs.value, true));
     if theirs.value == f64::from(id) {
-        ui.colored_label(t.accent, format!("Vehicle {vehicle}: {name} is {value}, the same."));
+        ui.colored_label(t.accent, tr!("Vehicle {vehicle}: {param} is {value}, the same.", vehicle, param = name, value));
         return;
     }
-    let mut text = format!(
-        "Vehicle {vehicle}: {name} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+    let mut text = tr!(
+        "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats.",
+        vehicle,
+        param = name,
+        value,
+        id
     );
     if p.param("SYSID_ENFORCE").is_some_and(|e| e.value != 0.0) {
-        text += &format!(" With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.");
+        text.push(' ');
+        text += &tr!(
+            "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them.",
+            value
+        );
     }
     ui.colored_label(t.warn, text);
 }

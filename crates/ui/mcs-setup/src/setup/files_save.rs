@@ -1,6 +1,7 @@
 //! Saving on this PC what a vehicle sent, under names the vehicle chose (src-tauri/src/ftp.rs):
 //! nothing lands outside the folder picked, no file is half replaced, none is replaced unasked.
 
+use mcs_ui::tr;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Component, Path, PathBuf};
@@ -10,13 +11,13 @@ use std::sync::atomic::{AtomicU32, Ordering};
 pub fn local_name_problem(name: &str) -> Option<&'static str> {
     let bad = |c: char| c < ' ' || r#"<>:"/\|?*"#.contains(c);
     if name.is_empty() || name.contains(bad) || name.ends_with(['.', ' ']) {
-        return Some("not a name a file on this PC can have");
+        return Some(tr!("not a name a file on this PC can have"));
     }
     let stem = name.split('.').next().unwrap_or_default().trim_end().to_uppercase();
     let port = stem.strip_prefix("COM").or_else(|| stem.strip_prefix("LPT"));
     let numbered = port.is_some_and(|n| n.chars().count() == 1 && n.chars().all(|c| c.is_ascii_digit() || "¹²³".contains(c)));
     let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$");
-    (device || numbered).then_some("a reserved name on Windows")
+    (device || numbered).then_some(tr!("a reserved name on Windows"))
 }
 
 fn at(path: &Path) -> impl Fn(io::Error) -> String + '_ {
@@ -25,7 +26,7 @@ fn at(path: &Path) -> impl Fn(io::Error) -> String + '_ {
 
 /// Err unless `dest` is inside `root` and names no `..`, drive or device.
 pub fn inside(root: &Path, dest: &Path) -> Result<(), String> {
-    let bad = || format!("{} is outside the folder picked", dest.display());
+    let bad = || tr!("{path} is outside the folder picked", path = dest.display());
     let rest = dest.strip_prefix(root).map_err(|_| bad())?;
     for c in rest.components() {
         let Component::Normal(name) = c else { return Err(bad()) };
@@ -40,7 +41,9 @@ pub fn inside(root: &Path, dest: &Path) -> Result<(), String> {
 /// Make `dir` and the folders between it and `root` (inside it, as [`inside`] checked), each a
 /// real folder: a link or junction among them is refused, whoever made it.
 pub fn folders_inside(root: &Path, dir: &Path) -> Result<(), String> {
-    let rest = dir.strip_prefix(root).map_err(|_| format!("{} is outside the folder picked", dir.display()))?;
+    let rest = dir
+        .strip_prefix(root)
+        .map_err(|_| tr!("{path} is outside the folder picked", path = dir.display()))?;
     let mut now = root.to_path_buf();
     for c in rest.components() {
         now.push(c);
@@ -50,7 +53,7 @@ pub fn folders_inside(root: &Path, dir: &Path) -> Result<(), String> {
         }
         let meta = fs::symlink_metadata(&now).map_err(at(&now))?;
         if meta.file_type().is_symlink() || !meta.is_dir() {
-            return Err(format!("{}: a link or a file, not a folder: nothing is saved through it", now.display()));
+            return Err(tr!("{path}: a link or a file, not a folder: nothing is saved through it", path = now.display()));
         }
     }
     Ok(())
@@ -113,7 +116,7 @@ pub fn publish(part: &Path, folder: &Path, name: &str, extension: &str) -> Resul
             Err(e) => return Err(at(&dest)(e)),
         }
     }
-    Err(format!("{}: no free name for {name}", folder.display()))
+    Err(tr!("{folder}: no free name for {name}", folder = folder.display(), name))
 }
 
 /// Rename `from` to `to` only if nothing is there (checked as it moves): `AlreadyExists` if so.
@@ -144,7 +147,7 @@ fn move_new(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Open the file's folder with the file selected.
 pub fn reveal(path: &Path) -> Result<(), String> {
-    let failed = |_| format!("Could not show {}", path.display());
+    let failed = |_| tr!("Could not show {path}", path = path.display());
     fs::symlink_metadata(path).map_err(failed)?;
     #[cfg(windows)]
     {

@@ -2,6 +2,8 @@
 //! which voice. Edited nowhere else.
 
 use eframe::egui::{ComboBox, RichText, Slider, Ui};
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use mcs_vehicle::readouts::Quantity;
 
 use super::general::row;
@@ -12,55 +14,65 @@ use crate::theme;
 use crate::units::{self, Input};
 
 /// MAV_SEVERITY; -1: none.
-const SEVERITIES: [(i8, &str); 6] = [
-    (-1, "None"),
-    (2, "Critical and worse"),
-    (3, "Error and worse"),
-    (4, "Warning and worse"),
-    (5, "Notice and worse"),
-    (6, "Info and worse"),
+const SEVERITIES: [(i8, Msg); 6] = [
+    (-1, msg!("vehicle messages spoken" => "None")),
+    (2, msg!("Critical and worse")),
+    (3, msg!("Error and worse")),
+    (4, msg!("Warning and worse")),
+    (5, msg!("Notice and worse")),
+    (6, msg!("Info and worse")),
 ];
 
-type Flag = (fn(&mut Alerts) -> &mut bool, &'static str, &'static str);
+type Flag = (fn(&mut Alerts) -> &mut bool, Msg, Msg);
 
 const FLAGS: [Flag; 7] = [
-    (|s| &mut s.armed, "Armed / disarmed", "\"Armed\", \"Disarmed\""),
-    (|s| &mut s.mode, "Flight mode changes", "\"Mode Loiter\""),
+    (|s| &mut s.armed, msg!("Armed / disarmed"), msg!("\"Armed\", \"Disarmed\"")),
+    (|s| &mut s.mode, msg!("Flight mode changes"), msg!("\"Mode Loiter\"")),
     (
         |s| &mut s.failsafe,
-        "Failsafes",
-        "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe",
+        msg!("Failsafes"),
+        msg!("The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"),
     ),
     (
         |s| &mut s.battery,
-        "Low battery",
-        "When it falls to the levels below; again every minute while armed",
+        msg!("Low battery"),
+        msg!("When it falls to the levels below; again every minute while armed"),
     ),
-    (|s| &mut s.waypoint, "Waypoint reached", "\"Waypoint 3\""),
-    (|s| &mut s.link, "Link lost / regained", "Heartbeats from a vehicle stop or come back"),
+    (|s| &mut s.waypoint, msg!("Waypoint reached"), msg!("\"Waypoint 3\"")),
+    (
+        |s| &mut s.link,
+        msg!("Link lost / regained"),
+        msg!("Heartbeats from a vehicle stop or come back"),
+    ),
     (
         |s| &mut s.joystick,
-        "Joystick off by itself",
-        "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)",
+        msg!("Joystick off by itself"),
+        msg!("The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"),
     ),
 ];
 
 pub fn ui(ui: &mut Ui) {
     let test = |ui: &mut Ui| {
-        if ui.button("Test voice").on_hover_text("Say a sample line in the chosen voice").clicked() {
-            speech::say("Mode Loiter. Battery low, 20 percent", Source::Other);
+        if ui
+            .button(tr!("Test voice"))
+            .on_hover_text(tr!("Say a sample line in the chosen voice"))
+            .clicked()
+        {
+            let english = "Mode Loiter. Battery low, 20 percent";
+            speech::say_translated(tr!("Mode Loiter. Battery low, 20 percent"), english, Source::Other);
         }
     };
-    section_with(ui, "Spoken alerts", test, |ui| {
+    section_with(ui, tr!("Spoken alerts"), test, |ui| {
         let old = ALERTS.get();
         let mut s = old.clone();
-        let about = "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played \
-                     back. Logic functions' \"Speak\" action is spoken either way.";
-        check(ui, &mut s.enabled, "Read out vehicle alerts", about);
+        let about = tr!(
+            "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+        );
+        check(ui, &mut s.enabled, tr!("Read out vehicle alerts"), about);
         ui.add_enabled_ui(s.enabled, |ui| {
             ui.indent("spoken", |ui| {
                 for (of, name, about) in FLAGS {
-                    check(ui, of(&mut s), name, about);
+                    check(ui, of(&mut s), name.tr(), about.tr());
                 }
             });
             numbers(ui, &mut s);
@@ -74,15 +86,15 @@ pub fn ui(ui: &mut Ui) {
 
 fn numbers(ui: &mut Ui, s: &mut Alerts) {
     let severity = |ui: &mut Ui| {
-        let now = SEVERITIES.iter().find(|c| c.0 == s.messages).map_or("", |c| c.1);
+        let now = SEVERITIES.iter().find(|c| c.0 == s.messages).map_or("", |c| c.1.tr());
         ComboBox::from_id_salt("severity").width(260.0).selected_text(now).show_ui(ui, |ui| {
             for (n, name) in SEVERITIES {
-                ui.selectable_value(&mut s.messages, n, name);
+                ui.selectable_value(&mut s.messages, n, name.tr());
             }
         });
     };
-    let about = "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute";
-    row(ui, "Vehicle messages", about, severity, "");
+    let about = tr!("Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute");
+    row(ui, tr!("Vehicle messages"), about, severity, "");
     let battery = |ui: &mut Ui| {
         ui.add_enabled_ui(s.battery, |ui| {
             ui.horizontal(|ui| {
@@ -97,12 +109,16 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
             });
         });
     };
-    row(ui, "Low battery at", "Percent left and / or volts; 0 turns that one off", battery, "");
+    row(ui, tr!("Low battery at"), tr!("Percent left and / or volts; 0 turns that one off"), battery, "");
     let u = units::of(ui.ctx());
     let mut callout = |name, about, q, decimals, step: &mut f64| {
         let control = |ui: &mut Ui| {
             let mut m = Some(*step).filter(|s| *s > 0.0);
-            let field = Input::new(q).decimals(decimals).width(72.0).range(0.0, 1e6).hint("Off");
+            let field = Input::new(q)
+                .decimals(decimals)
+                .width(72.0)
+                .range(0.0, 1e6)
+                .hint(tr!("callout turned off" => "Off"));
             if field.ui_or_empty(ui, name, &mut m).changed() {
                 *step = m.unwrap_or(0.0);
             }
@@ -110,17 +126,23 @@ fn numbers(ui: &mut Ui, s: &mut Alerts) {
         };
         row(ui, name, about, control, "");
     };
-    let about = "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off";
-    callout("Altitude callout every", about, Quantity::Alt, 0, &mut s.alt_step);
-    let about = "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off";
-    callout("Distance callout every", about, Quantity::Dist, 2, &mut s.dist_step);
+    let about = tr!("Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off");
+    callout(tr!("Altitude callout every"), about, Quantity::Alt, 0, &mut s.alt_step);
+    let about = tr!("Distance from home while armed (\"Distance 500 meters\"); empty or 0: off");
+    callout(tr!("Distance callout every"), about, Quantity::Dist, 2, &mut s.dist_step);
 }
 
 fn voice(ui: &mut Ui) {
     let old = VOICE.get();
     let mut v = old.clone();
     let voices = |ui: &mut Ui| {
-        let name = |n: &str| if n.is_empty() { "Default".to_string() } else { n.into() };
+        let name = |n: &str| {
+            if n.is_empty() {
+                tr!("default value" => "Default").to_string()
+            } else {
+                n.into()
+            }
+        };
         ComboBox::from_id_salt("voice")
             .width(260.0)
             .truncate()
@@ -132,13 +154,13 @@ fn voice(ui: &mut Ui) {
                 }
             });
     };
-    row(ui, "Voice", "The voices installed in Windows", voices, "");
+    row(ui, tr!("Voice"), tr!("The voices installed in Windows"), voices, "");
     let mut rate = f64::from(v.rate);
     let slider = |ui: &mut Ui| {
         ui.add(Slider::new(&mut rate, 0.5..=2.0).step_by(0.1).show_value(false));
         ui.label(RichText::new(format!("{rate:.1}×")).color(theme::of(ui.ctx()).text_muted));
     };
-    row(ui, "Speaking rate", "1 is normal", slider, "");
+    row(ui, tr!("Speaking rate"), tr!("1 is normal"), slider, "");
     v.rate = rate as f32;
     if v != old {
         VOICE.set(&v);

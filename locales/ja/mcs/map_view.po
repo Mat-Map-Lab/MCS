@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to Flight mode"
+msgstr "フライトモードに戻る"
+
+msgid "Editing the mission"
+msgstr "ミッションを編集中"
+
+msgid "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
+msgstr "⚠ 機体はアーム中です: ミッションを編集しています。「書き込み」で機体に送信されます。"

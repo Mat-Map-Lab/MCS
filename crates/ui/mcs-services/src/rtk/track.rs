@@ -2,6 +2,8 @@
 //! telemetry, the base's from its survey-in, as meters east / north of their own average, so the
 //! scatter shows how much the position wanders.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::LazyLock;
 use std::time::Instant;
 
@@ -44,25 +46,25 @@ pub enum FixClass {
 
 pub fn fix_class(fix: u8) -> (FixClass, &'static str) {
     match fix {
-        6 => (FixClass::Rtk, "RTK Fixed"),
-        5 => (FixClass::Float, "RTK Float"),
+        6 => (FixClass::Rtk, tr!("GPS fix type" => "RTK Fixed")),
+        5 => (FixClass::Float, tr!("GPS fix type" => "RTK Float")),
         4 => (FixClass::Dgps, "DGPS"),
         8 => (FixClass::Dgps, "PPP"),
-        7 => (FixClass::ThreeD, "Static"),
+        7 => (FixClass::ThreeD, tr!("GPS fix type" => "Static")),
         3 => (FixClass::ThreeD, "3D"),
         2 => (FixClass::ThreeD, "2D"),
-        0 => (FixClass::None, "No GPS"),
-        _ => (FixClass::None, "No fix"),
+        0 => (FixClass::None, tr!("GPS fix type" => "No GPS")),
+        _ => (FixClass::None, tr!("GPS fix type" => "No fix")),
     }
 }
 
 /// One entry per color, best first.
-pub const LEGEND: [(FixClass, &str); 5] = [
-    (FixClass::Rtk, "RTK Fixed"),
-    (FixClass::Float, "RTK Float"),
-    (FixClass::Dgps, "DGPS / PPP"),
-    (FixClass::ThreeD, "2D / 3D"),
-    (FixClass::None, "No fix"),
+pub const LEGEND: [(FixClass, Msg); 5] = [
+    (FixClass::Rtk, msg!("GPS fix type" => "RTK Fixed")),
+    (FixClass::Float, msg!("GPS fix type" => "RTK Float")),
+    (FixClass::Dgps, Msg::as_is("DGPS / PPP")),
+    (FixClass::ThreeD, Msg::as_is("2D / 3D")),
+    (FixClass::None, msg!("GPS fix type" => "No fix")),
 ];
 
 /// The selected vehicle's history.

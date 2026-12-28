@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream"
+msgstr "Stream hinzufügen"
+
+msgid "Choose a device"
+msgstr "Gerät wählen"
+
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "Diesen Stream löschen: Panels und HUDs, die ihn zeigen, zeigen dann kein Video"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Find out from the address"
+msgstr "Aus der Adresse ermitteln"
+
+msgid "Kind of source"
+msgstr "Art der Quelle"
+
+msgid "Kind of stream"
+msgstr "Art des Streams"
+
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS lauscht auf diesem Port. Die Kamera oder den Begleitcomputer so einstellen, dass RTP-Video (H.264 oder H.265) an die Adresse dieses PCs gesendet wird."
+
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Name"
+
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "Kein Aufnahmegerät gefunden. Schließen Sie eines an: Es wird aufgelistet, sobald dieser Computer es erkennt."
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "Eine Kamera einmal einrichten, dann nach Namen auswählen: in einem Video-Panel oder hinter dem HUD (Rechtsklick auf den HUD-Tab)."
+
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Transport"
+msgstr "Transport"
+
+msgid "User name (if needed)"
+msgstr "Benutzername (falls nötig)"
+
+msgid "Video file (MP4, WebM)"
+msgstr "Videodatei (MP4, WebM)"
+
+msgid "{label} (not connected)"
+msgstr "{label} (nicht verbunden)"

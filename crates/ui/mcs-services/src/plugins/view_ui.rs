@@ -13,6 +13,7 @@ use super::params::quantity;
 use crate::widgets;
 use mcs_pages::graph::{line_color, nice_ticks};
 use mcs_ui::theme;
+use mcs_ui::tr;
 use mcs_ui::units::{self, Input};
 
 /// A control shows what the user chose until the plugin's view has it, this long at most, s.
@@ -317,7 +318,7 @@ fn chart(ui: &mut Ui, title: &str, x: &Axis, y: &Axis, series: &[Series]) {
     let below = pos2(inner.center().x, rect.bottom());
     p.text(below, Align2::CENTER_BOTTOM, titled(ui, &x.label, x.quantity), font.clone(), t.text_muted);
     let (Some(xs), Some(ys)) = (span(points().map(|q| shown(q[0], x))), span(points().map(|q| shown(q[1], y)))) else {
-        p.text(inner.center(), Align2::CENTER_CENTER, "No data", font, t.text_muted);
+        p.text(inner.center(), Align2::CENTER_CENTER, tr!("No data"), font, t.text_muted);
         return;
     };
     let to_x = |v: f64| inner.left() + ((v - xs.0) / (xs.1 - xs.0)) as f32 * inner.width();

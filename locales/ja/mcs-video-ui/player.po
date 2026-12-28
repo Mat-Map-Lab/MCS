@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Playing the video failed."
+msgstr "映像の再生に失敗しました。"

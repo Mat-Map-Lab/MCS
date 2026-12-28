@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture devices aren't available on this computer."
+msgstr "Пристрої захоплення недоступні на цьому комп’ютері."
+
+msgid "no video decoder on this system"
+msgstr "у цій системі немає відеодекодера"

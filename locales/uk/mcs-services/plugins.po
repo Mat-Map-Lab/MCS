@@ -1,0 +1,283 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(no manifest)"
+msgstr "(немає маніфесту)"
+
+msgid "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on."
+msgstr "Плагін — це програма поза MCS, будь-якою мовою, описана файлом mcs-plugin.json у її папці. MCS запускає її в окремому процесі (без вікна консолі, з низьким пріоритетом; зупиняється, якщо триває надто довго або коли закривається MCS). Її видно на панелі «Плагін», у власному вікні або у вашому браузері — як вибрав автор. Доданий вами плагін одразу ввімкнено: додавайте лише програми, яким довіряєте. Плагіни в {folder} теж є у списку, вимкнені, доки ви їх не ввімкнете."
+
+msgid "A plugin that is off can't run"
+msgstr "Вимкнений плагін не може працювати"
+
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "Доданий вами плагін увімкнено одразу: додавайте лише програми, яким довіряєте"
+
+msgid "Add plugin folder…"
+msgstr "Додати папку плагіна…"
+
+msgid "Choose a plugin."
+msgstr "Виберіть плагін."
+
+msgid "Defaults"
+msgstr "Типові"
+
+msgid "Done in {seconds} s"
+msgstr "Виконано за {seconds} s"
+
+msgid "Downloading terrain {name}"
+msgstr "Завантаження рельєфу {name}"
+
+msgid "Draw on the maps"
+msgstr "Малювати на картах"
+
+msgid "Every setting back to the plugin's default"
+msgstr "Повернути всі налаштування до типових значень плагіна"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Gets"
+msgstr "Отримує"
+
+msgid "In your browser, from this PC only. Starts its service if it has one."
+msgstr "У вашому браузері, лише з цього ПК. Запускає його службу, якщо вона є."
+
+msgid "It hasn't sent anything to show yet."
+msgstr "Він ще не надіслав нічого, що можна показати."
+
+msgid "Its own window, outside MCS. Starts its service if it isn't running."
+msgstr "Його власне вікно поза MCS. Запускає його службу, якщо вона не працює."
+
+msgid "Its service isn't running: press Start."
+msgstr "Його служба не працює: натисніть «Запустити»."
+
+msgid "Last run"
+msgstr "Останній запуск"
+
+msgid "Mission (MISSION screen)"
+msgstr "Місія (екран МІСІЯ)"
+
+msgid "No data"
+msgstr "Немає даних"
+
+msgid "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins."
+msgstr "Не ввімкнено жодного плагіна, який щось показує. Додайте або ввімкніть його в НАЛАШТУВАННЯ › Плагіни."
+
+msgid "No plugins yet."
+msgstr "Плагінів ще немає."
+
+msgctxt "service state"
+msgid "Not started"
+msgstr "Не запущено"
+
+msgctxt "plugin state"
+msgid "Off"
+msgstr "Вимк."
+
+msgctxt "plugin state"
+msgid "On"
+msgstr "Увімк."
+
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "Лише для плагіна, якому довіряєте в польоті: його команди надходять заармленому апарату без запиту"
+
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "Лише для плагіна, якому довіряєте: його команди надходять апарату без запиту"
+
+msgid "Open SETTINGS › Plugins"
+msgstr "Відкрити НАЛАШТУВАННЯ › Плагіни"
+
+msgid "Open page"
+msgstr "Відкрити сторінку"
+
+msgid "Open result"
+msgstr "Відкрити результат"
+
+msgid "Open window"
+msgstr "Відкрити вікно"
+
+msgid "PLUGINS"
+msgstr "ПЛАГІНИ"
+
+msgid "Permissions"
+msgstr "Дозволи"
+
+msgctxt "plugin run status"
+msgid "Preparing"
+msgstr "Підготовка"
+
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "Проблема"
+
+msgid "Program"
+msgstr "Програма"
+
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "Прочитати mcs-plugin.json кожного плагіна знову"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Remove from list"
+msgstr "Прибрати зі списку"
+
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "Запуск"
+
+msgid "Run now"
+msgstr "Запустити зараз"
+
+msgctxt "service state"
+msgid "Running"
+msgstr "Працює"
+
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "Рельєф SRTM навколо місії (спершу завантажується, якщо карти онлайн)"
+
+msgid "Save settings"
+msgstr "Зберегти налаштування"
+
+msgid "Send vehicle commands"
+msgstr "Надсилати команди на апарат"
+
+msgid "Send without asking"
+msgstr "Надсилати без запиту"
+
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "Служба"
+
+msgctxt "where a plugin is seen"
+msgid "Shown in"
+msgstr "Де показано"
+
+msgctxt "start the service"
+msgid "Start"
+msgstr "Запустити"
+
+msgid "Start with MCS"
+msgstr "Запускати разом з MCS"
+
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "Запускається за кілька секунд після відкриття MCS, поки плагін увімкнено"
+
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "Запускається"
+
+msgid "Starting {name}"
+msgstr "Запускається {name}"
+
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "Зупинити"
+
+msgctxt "service state"
+msgid "Stopped"
+msgstr "Зупинено"
+
+msgid "Stopped with exit code {code}"
+msgstr "Зупинено з кодом виходу {code}"
+
+msgid "Stopped: {error}"
+msgstr "Зупинено: {error}"
+
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "Прибрати його зі списку (його папка лишається без змін)"
+
+msgid "The last run's output shows here."
+msgstr "Тут показується виведення останнього запуску."
+
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "Папка плагіна (з його mcs-plugin.json)"
+
+msgid "Time limit"
+msgstr "Обмеження часу"
+
+msgid "Turned on"
+msgstr "Увімкнено"
+
+msgid "Undo changes"
+msgstr "Скасувати зміни"
+
+msgid "Vehicle telemetry"
+msgstr "Телеметрія апарата"
+
+msgid "What it asks for. Its service is refused what isn't ticked; a change stops its service."
+msgstr "Те, що він запитує. Його службі відмовлено в усьому, що не позначено; зміна зупиняє його службу."
+
+msgid "What the last run wrote, in your browser"
+msgstr "Те, що записав останній запуск, у вашому браузері"
+
+msgid "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"
+msgstr "панель «Плагін»: додайте її на будь-який екран, розділ «Місія» в меню смуги вкладок (▾)"
+
+msgid "a window of its own, outside MCS"
+msgstr "власне вікно поза MCS"
+
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "позиція, просторове положення, швидкості й стан кожного апарата, до 10 разів на секунду"
+
+msgid "here, and what it draws on the maps"
+msgstr "тут, а також те, що він малює на картах"
+
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "також у польоті; без позначки кожна команда питає вас, коли апарат заармлено"
+
+msgctxt "plugin state"
+msgid "installed"
+msgstr "встановлено"
+
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "його команди надходять прямо апарату, поки той дизармлений (армінг і дизармінг усе одно питають)"
+
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "режим, RTL, точка маршруту, серво / реле, параметри, армінг / дизармінг, місія; спершу питає вас, якщо нижче не позначено інше"
+
+msgid "nothing from MCS"
+msgstr "нічого від MCS"
+
+msgctxt "plugin state"
+msgid "running"
+msgstr "працює"
+
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "працює поруч з MCS від її відкриття до закриття"
+
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "фігури й маркери на картах екранів МІСІЯ і ПОЛІТ, маркери, які можна перетягувати"
+
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "місія (екран МІСІЯ, зокрема незбережені зміни)"
+
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "місія на екрані МІСІЯ, поки ви її редагуєте (зокрема незбережені зміни)"
+
+msgid "your browser, from this PC only"
+msgstr "ваш браузер, лише з цього ПК"
+
+msgid "{dir} (installed)"
+msgstr "{dir} (встановлено)"
+
+msgid "{name} can't show its pages: {error}"
+msgstr "{name} не може показати свої сторінки: {error}"
+
+msgid "{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins."
+msgstr "{name}: плагіна немає, його вимкнено або з ним проблема: див. НАЛАШТУВАННЯ › Плагіни."
+
+msgid "{setting}: type a number"
+msgstr "{setting}: введіть число"
+
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: від {min} до {max}"
+
+msgid "{timeout} s a run (its service has none)"
+msgstr "{timeout} s на запуск (для його служби обмеження немає)"
+
+msgid "…also while armed"
+msgstr "…також коли заармлено"

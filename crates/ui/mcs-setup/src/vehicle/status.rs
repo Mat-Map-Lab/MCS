@@ -2,6 +2,7 @@
 //! (src/vehicle/setupStatus.ts), and what the pages share about them.
 
 use mcs_pages::setup_screen::Level;
+use mcs_ui::tr;
 
 /// A parameter's value; None: the vehicle doesn't have it, or it isn't read.
 pub type Get<'a> = &'a dyn Fn(&str) -> Option<f64>;
@@ -112,15 +113,15 @@ pub fn accel(get: Get) -> Status {
     }
     let not: Vec<_> = all.iter().filter(|i| !i.calibrated).map(|i| i.n.to_string()).collect();
     Some(if not.is_empty() {
-        (Level::Ok, "Calibrated".into())
+        (Level::Ok, tr!("Calibrated").into())
     } else {
-        (Level::Warn, format!("Not calibrated: IMU {}", not.join(", ")))
+        (Level::Warn, tr!("Not calibrated: IMU {list}", list = not.join(", ")))
     })
 }
 
 pub fn compass(get: Get) -> Status {
     if get("COMPASS_ENABLE") == Some(0.0) {
-        return Some((Level::Off, "Compasses off".into()));
+        return Some((Level::Off, tr!("Compasses off").into()));
     }
     let used: Vec<_> = compasses(get).into_iter().filter(|c| get(&c.used) != Some(0.0)).collect();
     if used.is_empty() {
@@ -128,11 +129,11 @@ pub fn compass(get: Get) -> Status {
     }
     let any = |f: &dyn Fn([f64; 3]) -> bool| used.iter().any(|c| f(c.offsets.each_ref().map(|n| get(n).unwrap_or(0.0))));
     Some(if any(&|o| o == [0.0; 3]) {
-        (Level::Warn, "Not calibrated".into())
+        (Level::Warn, tr!("Not calibrated").into())
     } else if any(&|o| o.iter().any(|v| v.abs() > LARGE_OFFSET)) {
-        (Level::Warn, "Large offsets".into())
+        (Level::Warn, tr!("Large offsets").into())
     } else {
-        (Level::Ok, "Calibrated".into())
+        (Level::Ok, tr!("Calibrated").into())
     })
 }
 
@@ -145,24 +146,24 @@ pub fn radio(get: Get) -> Status {
         untouched &= min == 1100.0 && rest == [Some(1900.0), Some(1500.0)];
     }
     Some(if untouched {
-        (Level::Warn, "Not calibrated (defaults)".into())
+        (Level::Warn, tr!("Not calibrated (defaults)").into())
     } else {
-        (Level::Ok, "Calibrated".into())
+        (Level::Ok, tr!("Calibrated").into())
     })
 }
 
 /// Only a calibration left on: whether the ESCs were calibrated isn't in any parameter.
 pub fn esc(get: Get) -> Status {
     if esc_calibration(get).is_some() {
-        return Some((Level::Warn, "Calibrates at next start".into()));
+        return Some((Level::Warn, tr!("Calibrates at next start").into()));
     }
-    quad_calibration(get).map(|_| (Level::Warn, "Calibration left on".into()))
+    quad_calibration(get).map(|_| (Level::Warn, tr!("Calibration left on").into()))
 }
 
 pub fn battery(get: Get) -> Status {
     get("BATT_MONITOR").map(|v| match v {
-        0.0 => (Level::Off, "Monitor off".into()),
-        _ => (Level::Ok, "Monitor on".into()),
+        0.0 => (Level::Off, tr!("Monitor off").into()),
+        _ => (Level::Ok, tr!("Monitor on").into()),
     })
 }
 

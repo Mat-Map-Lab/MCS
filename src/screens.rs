@@ -37,6 +37,15 @@ impl Entry {
     pub fn is_built_in(&self) -> bool {
         !matches!(self.screen, Screen::User(_))
     }
+
+    /// Its name to show: a built-in screen's own in the user's language, any other as typed.
+    pub fn shown(&self) -> &str {
+        if self.is_built_in() && self.label == self.screen.title() {
+            self.screen.shown()
+        } else {
+            &self.label
+        }
+    }
 }
 
 /// The saved list with the built-in screens it lacks (new in this version), each after the one
@@ -94,8 +103,9 @@ impl Dock {
         self.screens.iter_mut().find(|e| e.screen == s)
     }
 
+    /// Its name to show.
     pub fn label(&self, s: Screen) -> &str {
-        self.entry(s).map_or(s.title(), |e| &e.label)
+        self.entry(s).map_or(s.shown(), Entry::shown)
     }
 
     /// "NAME", "NAME 2", …: one no other screen has.

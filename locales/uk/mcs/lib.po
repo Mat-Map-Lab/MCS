@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A window of its own stopped working: its panels are back in MCS."
+msgstr "В окремому вікні стався збій: його панелі повернуто до MCS."
+
+msgid "Close without saving"
+msgstr "Закрити без збереження"
+
+msgid "Idle"
+msgstr "Спокій"
+
+msgid "The mission has unsaved changes."
+msgstr "У місії є незбережені зміни."
+
+msgid "The {panel} panel"
+msgstr "Панель «{panel}»"
+
+msgid "This screen stopped working. The other screens still work."
+msgstr "На цьому екрані стався збій. Інші екрани працюють."
+
+msgid "tiles {drawn} drawn, {loading} loading"
+msgstr "тайли: намальовано {drawn}, завантажується {loading}"
+
+msgid "zoom {zoom}"
+msgstr "масштаб {zoom}"
+
+msgid "{fps} FPS"
+msgstr "{fps} FPS"
+
+msgid "{ms} ms per frame. Click: draw all the time, to measure."
+msgstr "{ms} ms на кадр. Клацніть, щоб малювати безперервно для вимірювання."
+
+msgid "{points} track points"
+msgstr "точок треку: {points}"

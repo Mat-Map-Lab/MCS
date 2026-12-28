@@ -1,6 +1,8 @@
 //! Drawing the HUD (src/panels/hud/drawHud.ts, hudWidgets.ts): the horizon, the pitch ladder and
 //! the aircraft are fixed; every other element is in its box, where the layout has it.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::f32::consts::TAU;
 
 use egui::emath::Rot2;
@@ -178,22 +180,22 @@ fn notice(p: &Painter, hud: Rect, u: f32, armed: Option<Rect>, s: &Scene<'_>) {
     match s.v {
         None => {
             let how = match mcs_platform::edition() {
-                mcs_platform::Edition::Desktop => "Connect using the controls at the top right",
-                mcs_platform::Edition::Remote => "MCS on the PC has none connected",
-                _ => "Press Start on SIMULATE",
+                mcs_platform::Edition::Desktop => tr!("Connect using the controls at the top right"),
+                mcs_platform::Edition::Remote => tr!("MCS on the PC has none connected"),
+                _ => tr!("Press Start on SIMULATE"),
             };
-            whole("NO VEHICLE", how, hex(0xe0e0e0));
+            whole(tr!("NO VEHICLE"), how, hex(0xe0e0e0));
         }
         Some(v) if !v.connected => {
-            let since = format!("No heartbeat for {} s", (v.ms_since_heartbeat + 500) / 1000);
-            whole("LINK LOST", &since, hex(0xff4040));
+            let since = tr!("No heartbeat for {seconds} s", seconds = (v.ms_since_heartbeat + 500) / 1000);
+            whole(tr!("LINK LOST"), &since, hex(0xff4040));
         }
         // Not dimmed: the attitude under it is what is left to fly by.
         Some(v) if s.position_needed && no_position(v) => {
             let armed = armed.map(|r| r.translate(-hud.min.to_vec2()));
             let y = banner_y(hud.height(), u, armed, v.armed);
             let at = pos2(hud.center().x, hud.top() + y);
-            write("NO POSITION", "Position lost: attitude only", hex(0xffb020), at, (30.0, 13.0), 22.0);
+            write(tr!("NO POSITION"), tr!("Position lost: attitude only"), hex(0xffb020), at, (30.0, 13.0), 22.0);
         }
         Some(_) => {}
     }
@@ -354,15 +356,15 @@ impl Spot<'_> {
             Element::Armed => {
                 let Some(v) = v else { return false };
                 if !v.armed {
-                    self.center("DISARMED", bold(k, 27.0), hex(0xff2020));
+                    self.center(tr!("DISARMED"), bold(k, 27.0), hex(0xff2020));
                 } else if s.just_armed || s.editing {
-                    self.center("ARMED", bold(k, 60.0), hex(0x30ff60));
+                    self.center(tr!("ARMED"), bold(k, 60.0), hex(0x30ff60));
                 } else {
                     return false;
                 }
             }
             Element::Message => {
-                let example = s.editing.then_some(("PreArm: example status message", 4));
+                let example = s.editing.then_some((tr!("PreArm: example status message"), 4));
                 let Some((text, severity)) = s.message.or(example) else { return false };
                 let color = match severity {
                     0..=3 => hex(0xff5050),
@@ -372,7 +374,7 @@ impl Spot<'_> {
                 self.center(text, font(k, 14.0), color);
             }
             Element::LogicText => {
-                let example = [("Logic function text".to_string(), hex(0x30ff60), true)];
+                let example = [(tr!("Logic function text").to_string(), hex(0x30ff60), true)];
                 let lines = if s.logic.is_empty() && s.editing { &example[..] } else { &s.logic };
                 let mut y = 0.0;
                 for (text, color, large) in lines {
@@ -397,7 +399,11 @@ impl Spot<'_> {
                     None if s.editing => "",
                     None => return false,
                 };
-                let (name, color) = if name.is_empty() { ("Unknown", hex(0xff3030)) } else { (name, WHITE) };
+                let (name, color) = if name.is_empty() {
+                    (tr!("HUD: flight mode not known" => "Unknown"), hex(0xff3030))
+                } else {
+                    (name, WHITE)
+                };
                 self.right(name, bold(k, 17.0), color);
             }
             Element::Waypoint => {
@@ -410,16 +416,16 @@ impl Spot<'_> {
             Element::Battery => self.battery(v),
             Element::Ekf => {
                 let (bg, fg) = level(v.and_then(|v| v.ekf.as_ref()).map(|e| e.worst()), 0.5, 0.8);
-                self.pill("EKF", bg, fg);
+                self.pill(tr!("EKF"), bg, fg);
             }
             Element::Vibe => {
                 let (bg, fg) = level(v.and_then(|v| v.vibration).map(|s| s.x.max(s.y).max(s.z)), 30.0, 60.0);
-                self.pill("VIBE", bg, fg);
+                self.pill(tr!("VIBE"), bg, fg);
             }
             Element::Prearm => match v.filter(|v| !v.armed).and_then(|v| v.prearm_ok) {
-                Some(true) => self.pill("Ready to Arm", GREEN, WHITE),
+                Some(true) => self.pill(tr!("Ready to Arm"), GREEN, WHITE),
                 None if !s.editing => return false,
-                _ => self.pill("Not Ready to Arm", RED, WHITE),
+                _ => self.pill(tr!("Not Ready to Arm"), RED, WHITE),
             },
             Element::Gps => {
                 let fix = v.map_or(0, |v| v.gps_fix);
@@ -451,7 +457,7 @@ impl Spot<'_> {
             return false;
         }
         if text.is_empty() {
-            text = "New item".into();
+            text = tr!("New item").into();
         }
         let align = item.align.align();
         self.pen
@@ -470,7 +476,11 @@ impl Spot<'_> {
     fn pill(&self, text: &str, bg: Color32, fg: Color32) {
         let line = Stroke::new(1.0, Color32::from_black_alpha(140));
         self.pen.p.rect(self.r, (4.0 * self.k).min(self.h / 2.0), bg, line, StrokeKind::Inside);
-        self.pen.plain(text, self.w / 2.0, self.h / 2.0, Align::Center, bold(self.k, 12.0), fg);
+        // Other languages need more room for the same.
+        let room = self.w - 8.0 * self.k;
+        let wide = self.pen.p.layout_no_wrap(text.into(), bold(self.k, 12.0), fg).size().x;
+        let size = 12.0 * (room / wide).min(1.0);
+        self.pen.plain(text, self.w / 2.0, self.h / 2.0, Align::Center, bold(self.k, size), fg);
     }
 
     fn roll(&self, roll: f32) {
@@ -512,8 +522,8 @@ impl Spot<'_> {
             let major = n % 15 == 0;
             pen.line(&[(x, h), (x, h - if major { 8.0 } else { 4.0 } * k)], 1.5, WHITE);
             if major {
-                let name = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].get(n as usize / 45).filter(|_| n % 45 == 0);
-                let (text, color) = name.map_or_else(|| (n.to_string(), WHITE), |s| ((*s).into(), hex(0xffd000)));
+                let name = POINTS.get(n as usize / 45).filter(|_| n % 45 == 0);
+                let (text, color) = name.map_or_else(|| (n.to_string(), WHITE), |s| (s.tr().into(), hex(0xffd000)));
                 pen.text(&text, x, h / 2.0 - 2.0 * k, Align::Center, font(k, 11.0), color);
             }
         }
@@ -721,17 +731,29 @@ fn flight_path(p: &Painter, at: Pos2, k: f32) {
     }
 }
 
+/// Every 45° from north.
+const POINTS: [Msg; 8] = [
+    msg!("compass point" => "N"),
+    msg!("compass point" => "NE"),
+    msg!("compass point" => "E"),
+    msg!("compass point" => "SE"),
+    msg!("compass point" => "S"),
+    msg!("compass point" => "SW"),
+    msg!("compass point" => "W"),
+    msg!("compass point" => "NW"),
+];
+
 fn fix_name(fix: u8) -> &'static str {
     match fix {
-        1 => "No Fix",
-        2 => "2D Fix",
-        3 => "3D Fix",
-        4 => "3D DGPS",
-        5 => "RTK Float",
-        6 => "RTK Fixed",
-        7 => "Static",
+        1 => tr!("GPS fix type" => "No Fix"),
+        2 => tr!("GPS fix type" => "2D Fix"),
+        3 => tr!("GPS fix type" => "3D Fix"),
+        4 => tr!("GPS fix type" => "3D DGPS"),
+        5 => tr!("GPS fix type" => "RTK Float"),
+        6 => tr!("GPS fix type" => "RTK Fixed"),
+        7 => tr!("GPS fix type" => "Static"),
         8 => "PPP",
-        _ => "No GPS",
+        _ => tr!("GPS fix type" => "No GPS"),
     }
 }
 

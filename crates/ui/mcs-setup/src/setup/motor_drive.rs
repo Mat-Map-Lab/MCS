@@ -10,6 +10,7 @@
 //! what they were last sent until the test ends (motor_test.cpp), so all run at it together. Ending
 //! the test stops every motor.
 
+use mcs_ui::tr;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -81,7 +82,7 @@ impl Drive {
                 fn drop(&mut self) {
                     let mut s = lock(&self.0);
                     if s.ended.is_none() {
-                        s.ended = Some(Some("Manual throttle stopped: see the log.".into()));
+                        s.ended = Some(Some(tr!("Manual throttle stopped: see the log.").into()));
                     }
                     drop(s);
                     self.1.request_repaint();
@@ -158,15 +159,15 @@ fn drive(hub: &Hub, sysid: u8, link: u64, motors: &[u8], pwm: &AtomicU16, shared
             return Some(End::Page);
         }
         if hub.link_id() != link {
-            return Some(End::Over("Manual throttle stopped: the connection changed.".into()));
+            return Some(End::Over(tr!("Manual throttle stopped: the connection changed.").into()));
         }
         if s.seen.elapsed() > UNSEEN {
-            return Some(End::Stop("Manual throttle stopped: its page was no longer shown.".into()));
+            return Some(End::Stop(tr!("Manual throttle stopped: its page was no longer shown.").into()));
         }
         drop(s);
         // It disarms when a test ends: never start it again.
         let disarmed = hub.vehicle_snapshot(sysid).is_none_or(|v| !v.armed);
-        (start.elapsed() >= SETTLE && disarmed).then(|| End::Over("The vehicle ended the manual throttle test.".into()))
+        (start.elapsed() >= SETTLE && disarmed).then(|| End::Over(tr!("The vehicle ended the manual throttle test.").into()))
     };
     // The round that starts the test; after it, updates.
     let mut first = true;
@@ -191,7 +192,7 @@ fn drive(hub: &Hub, sysid: u8, link: u64, motors: &[u8], pwm: &AtomicU16, shared
                     update: !std::mem::take(&mut first),
                 };
                 if let Err(e) = hub.setup_command(sysid, command) {
-                    let what = if starting { "Manual throttle" } else { "Manual throttle stopped" };
+                    let what = if starting { tr!("Manual throttle") } else { tr!("Manual throttle stopped") };
                     return (End::Stop(format!("{what}: {e}")), began);
                 }
             }

@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Antenna {height} above the ground"
+msgstr "天线离地 {height}"
+
+msgid "Frame {frameId}"
+msgstr "参考系 {frameId}"
+
+msgid "Radius {radius}"
+msgstr "半径 {radius}"

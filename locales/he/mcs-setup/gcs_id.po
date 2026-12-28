@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "255 כברירת מחדל, כמו Mission Planner. תן לכל תחנת קרקע על אותו כלי מזהה משלה. ArduPilot מקבל עקיפות ג'ויסטיק / RC וסופר פעימות לב למצב הכשל הבטוח של GCS רק מהמזהה שבפרמטר SYSID_MYGCS שלו (MAV_GCS_SYSID בקושחה חדשה יותר): שנה אותו בהתאם. שינוי חל מיד על קישור פתוח."
+
+msgid "A whole number from 1 to 255"
+msgstr "מספר שלם מ-1 עד 255"
+
+msgid "Apply"
+msgstr "החלה"
+
+msgid "Back to 255"
+msgstr "חזרה ל-255"
+
+msgid "Change id?"
+msgstr "לשנות מזהה?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "מזהה מערכת MAVLink שאיתו MCS שולח"
+
+msgid "Send with this id from now on"
+msgstr "שליחה עם המזהה הזה מעכשיו"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "שליחה עם המזהה הזה מעכשיו: הקישור הפתוח מתחלף מיד"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "כלי {vehicle}: {param} הוא {value}, לא {id}. הוא מתעלם מעקיפות ה-RC של GCS זה, ומצב הכשל הבטוח GCS שלו אינו סופר את פעימות הלב של GCS זה."
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "כלי {vehicle}: {param} הוא {value}, אותו ערך."
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "כש-SYSID_ENFORCE פעיל הוא מתעלם מכל מה שה-GCS הזה שולח, גם מכתיבת פרמטרים: החזר את המזהה הזה ל-{value} כדי לשנות אותם."

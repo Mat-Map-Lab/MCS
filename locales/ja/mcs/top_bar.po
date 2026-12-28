@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "MCSのバージョンと最近のログを含む、GitHub用の不具合レポートです"
+
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "組み込みのページです。名前の変更、編集、削除はまだできません。"
+
+msgid "About MCS…"
+msgstr "MCSについて…"
+
+msgid "Add a screen"
+msgstr "画面を追加"
+
+msgid "All screens"
+msgstr "すべての画面"
+
+msgid "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "組み込みの画面をデフォルトに戻します。すべてを通常の順序で、デフォルトの名前とレイアウトで表示します(ポップアウトは閉じます)。自作の画面は変更されません。(2回クリック)"
+
+msgid "Built-in: can be hidden, not deleted."
+msgstr "組み込み: 非表示にできますが、削除はできません。"
+
+msgid "CONFIRM"
+msgstr "確認"
+
+msgid "Connect again"
+msgstr "再接続"
+
+msgid "Connection lost"
+msgstr "接続が切れました"
+
+msgid "Copy of {currentName}"
+msgstr "{currentName}のコピー"
+
+msgid "Debug bar"
+msgstr "デバッグバー"
+
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "自作の画面をすべて削除し、組み込みの画面とそのレイアウトをデフォルトに戻します(ポップアウトは閉じます)。単位、HUDレイアウト、ロジック機能、パラメータグループは維持されます。"
+
+msgid "Delete this screen and its layout"
+msgstr "この画面とそのレイアウトを削除します"
+
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "実機を飛ばすにはWindows版MCSをダウンロードしてください"
+
+msgid "Download MCS for Windows to fly the mission"
+msgstr "ミッションを飛行させるにはWindows版MCSをダウンロードしてください"
+
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "空"
+
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+msgstr "ここではすべてがブラウザー内で動作します。機体はシミュレーションで、どこにも何も送信しません。実機、ArduPilotのシミュレーター、キャリブレーション、テレメトリログ、ロジック機能、プラグイン、Google / Bingマップ、気象レーダーにはデスクトップアプリが必要です。"
+
+msgid "Firmware on {board}"
+msgstr "{board}のファームウェア"
+
+msgid "Frame rate and map numbers at the bottom"
+msgstr "下端にフレームレートとマップの数値を表示します"
+
+msgid "From the {screen} layout"
+msgstr "{screen}のレイアウトから作成"
+
+msgid "Get MCS"
+msgstr "MCSを入手"
+
+msgid "Get MCS to fly it"
+msgstr "MCSを入手して飛行"
+
+msgid "Hidden screens"
+msgstr "非表示の画面"
+
+msgid "Hide {shownName}"
+msgstr "{shownName}を非表示"
+
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "画面とパネルをロックします。パネルの移動、クローズ、ポップアウト、追加と、画面の変更ができなくなります(画面とタブの切り替えはできます)"
+
+msgid "MCS on the PC doesn't answer. Trying again…"
+msgstr "PC上のMCSが応答しません。再試行中…"
+
+msgid "MCS on the PC ended this browser's session"
+msgstr "PC上のMCSがこのブラウザーのセッションを終了しました"
+
+msgid "MCS site"
+msgstr "MCSサイト"
+
+msgid "More screens"
+msgstr "その他の画面"
+
+msgid "New screen"
+msgstr "新しい画面"
+
+msgid "Not paired"
+msgstr "ペアリングされていません"
+
+msgid "Plan, open and save missions in your browser"
+msgstr "ミッションをブラウザーで計画、開く、保存"
+
+msgid "Report an issue…"
+msgstr "問題を報告…"
+
+msgid "SETTINGS › General"
+msgstr "設定 › 一般"
+
+msgid "Screens"
+msgstr "画面"
+
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "画面とパネルはロックされています。クリックで解除します。"
+
+msgid "Screens are locked (🔒): unlock to reset layouts."
+msgstr "画面はロックされています(🔒)。レイアウトをリセットするにはロックを解除してください。"
+
+msgid "Simulated plane, made-up data, not every feature"
+msgstr "シミュレーション機、架空のデータ、一部機能のみ"
+
+msgid "Take it off the top menu; + shows it again"
+msgstr "トップメニューから外します。「+」で再び表示できます"
+
+msgid "The MCS website"
+msgstr "MCSのWebサイト"
+
+msgid "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."
+msgstr "ミッションはこのブラウザーに保持され、ファイルに保存できます。機体との読み込みと書き込みにはMCSデスクトップアプリが必要です。"
+
+msgid "This browser may command the vehicle of MCS on the PC"
+msgstr "このブラウザーから、PC上のMCSの機体にコマンドを送れます"
+
+msgid "This browser watches the vehicle of MCS on the PC"
+msgstr "このブラウザーは、PC上のMCSの機体を監視します(コマンドは送れません)"
+
+msgid "To MCS on the PC"
+msgstr "PC上のMCSへ"
+
+msgid "Too many browsers are connected to MCS on the PC"
+msgstr "PC上のMCSに接続しているブラウザーが多すぎます"
+
+msgid "Units…"
+msgstr "単位…"
+
+msgid "Web demo"
+msgstr "Webデモ"
+
+msgid "Web planner"
+msgstr "Webプランナー"
+
+msgid "{shown} on {board}"
+msgstr "{board}上の{shown}"

@@ -1,0 +1,227 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1, 2, 3: the IMUs. Numbers are averages over {averageS} s."
+msgstr "1, 2, 3: יחידות ה-IMU. המספרים הם ממוצעים על פני {averageS} s."
+
+msgid "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does."
+msgstr "1, 2, 3: יחידות ה-IMU. המספרים הם דגימות בודדות, מושוות כפי שעושות בדיקות לפני חימוש של ArduPilot."
+
+msgid "A value the vehicle sends by name (NAMED_VALUE_FLOAT, for example from a Lua script). Type its name exactly; the ones heard since connecting are in the list above"
+msgstr "ערך שהכלי שולח לפי שם (NAMED_VALUE_FLOAT, למשל מסקריפט Lua). הקלד את שמו במדויק; אלה שנשמעו מאז ההתחברות מופיעים ברשימה למעלה"
+
+msgid "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used."
+msgstr "ARMING_ACCTHRESH לא נקרא מהכלי: נעשה שימוש בברירת המחדל שלו, {defaultThreshold} m/s²."
+
+msgid "ARMING_ACCTHRESH {threshold} m/s², from the vehicle."
+msgstr "ARMING_ACCTHRESH {threshold} m/s², מהכלי."
+
+msgid "Accel"
+msgstr "תאוצה"
+
+msgid "Accels consistent"
+msgstr "מדי תאוצה עקביים"
+
+msgid "Accels inconsistent"
+msgstr "מדי תאוצה לא עקביים"
+
+msgid "Accels: nothing to compare"
+msgstr "מדי תאוצה: אין מה להשוות"
+
+msgid "Airspeed, target and throttle"
+msgstr "מהירות אוויר, יעד ומצערת"
+
+msgid "Altitude and target"
+msgstr "גובה ויעד"
+
+msgid "ArduPilot check"
+msgstr "בדיקת ArduPilot"
+
+msgid "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK)."
+msgstr "ArduPilot שולח ערכי PID רק עבור הלולאות המסומנות תחת Stream (GCS_PID_MASK)."
+
+msgid "Battery sag: voltage, current, throttle"
+msgstr "צניחת מתח סוללה: מתח, זרם, מצערת"
+
+msgid "Between the highest and the lowest. ⚠ above {limit}"
+msgstr "בין הגבוה לנמוך. ⚠ מעל {limit}"
+
+msgid "Choose the values to graph"
+msgstr "בחירת הערכים לגרף"
+
+msgctxt "remove every value from the graph"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Click a value to add it, again to remove it."
+msgstr "לחץ על ערך כדי להוסיף אותו, ושוב כדי להסיר אותו."
+
+msgid "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nUnticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.\n\nTicked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.\n\nMCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log."
+msgstr "השוואת יחידות ה-IMU כפי שעושה הבדיקה לפני חימוש של ArduPilot (\"Gyros inconsistent\", \"Accels inconsistent\").\n\nלא מסומן (התצוגה של MCS עצמו, למציאת חיישן שנסחף או קורא לא נכון): כל ציר בנפרד; הממוצע על פני 5 s של כל IMU מול האמצעי; ⚠ כשהפער בין הגבוה ביותר לנמוך ביותר עולה על 5 °/s או 0.75 m/s². המיצוע מסתיר קפיצות קצרות.\n\nמסומן (הכלל של ArduPilot): כל דגימה, ללא מיצוע; כל IMU מול הראשי (IMU 1, אלא אם נכשל) כהפרש אחד של שלושת הצירים יחד; רכיב ה-Z של הפרש זה במדי התאוצה נחצה; המגבלות הן 5 °/s לג'ירוסקופים, ARMING_ACCTHRESH (ברירת המחדל 0.75 m/s²) למדי תאוצה ופי שלושה מכך ל-IMU 3. דגימה אחת מעל המגבלה מכשילה את הבדיקה, והיא נשארת כושלת עד שכל הדגימות תואמות במשך 10 s, כך שמכה או רעידה מציגות את ההודעה לפחות למשך הזמן הזה. לאחר אתחול ArduPilot מדווח עליה למשך זמן דומה גם כשיחידות ה-IMU תואמות.\n\nMCS רואה רק את הדגימות שהכלי שולח (לכל היותר 50 בשנייה; הגדל את קצב ההודעות), בעוד שהלוח בודק כל אחת, ולכן קפיצה שנופלת ביניהן מופיעה רק ביומן של הלוח עצמו."
+
+msgid "Differences"
+msgstr "הפרשים"
+
+msgid "Done"
+msgstr "סיום"
+
+msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
+msgstr "ההפרש הגדול ביותר של כל IMU מהראשי (IMU {imu}) ב-{seconds} s האחרונות, מול הגבול של ArduPilot, {unit}."
+
+msgid "Find a source…"
+msgstr "חיפוש מקור…"
+
+msgid "Gyro"
+msgstr "ג'ירו"
+
+msgid "Gyros consistent"
+msgstr "ג'ירוסקופים עקביים"
+
+msgid "Gyros inconsistent"
+msgstr "ג'ירוסקופים לא עקביים"
+
+msgid "Gyros: nothing to compare"
+msgstr "ג'ירוסקופים: אין מה להשוות"
+
+msgid "IMU {n}: {value}"
+msgstr "IMU {n}: {value}"
+
+msgid "IMU {n}: {value}, {difference} from the middle"
+msgstr "IMU {n}: {value}, {difference} מהאמצעי"
+
+msgid "IMU {n}: {value}, {difference} from the primary"
+msgstr "IMU {n}: {value}, {difference} מהראשי"
+
+msgid "Main readouts"
+msgstr "קריאות עיקריות"
+
+msgid "Named values"
+msgstr "ערכים בעלי שם"
+
+msgid "Named value…"
+msgstr "ערך בעל שם…"
+
+msgid "No gyro or accelerometer values received from the vehicle yet."
+msgstr "עדיין לא התקבלו מהכלי ערכי ג'ירוסקופ או מד תאוצה."
+
+msgid "Not connected."
+msgstr "לא מחובר."
+
+msgid "Not received from the vehicle yet: {names}."
+msgstr "עדיין לא התקבלו מהכלי: {names}."
+
+msgid "Nothing matches."
+msgstr "אין התאמות."
+
+msgid "Pick the values to graph with + Values, or a set."
+msgstr "בחר את הערכים להצגה בגרף עם + ערכים, או בחר ערכה."
+
+msgid "Pitch PID: desired and achieved"
+msgstr "PID עלרוד: רצוי ומושג"
+
+msgid "Pitch PID: terms"
+msgstr "PID עלרוד: רכיבים"
+
+msgid "Pitch and demanded pitch"
+msgstr "עלרוד ועלרוד נדרש"
+
+msgid "Readings"
+msgstr "קריאות"
+
+msgid "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+msgstr "קריאות: מה שכל חיישן מודד. הפרשים: ההפרש של כל דגימה מזו של ה-IMU הראשי, ללא מיצוע"
+
+msgid "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+msgstr "קריאות: מה שכל חיישן מודד. הפרשים: כמה רחוק כל אחד מהאמצעי (כששניים: מנקודת האמצע ביניהם), בממוצע על פני 1 s, מה שמראה סחיפה"
+
+msgid "Remove every value from the graph"
+msgstr "הסרת כל הערכים מהגרף"
+
+msgid "Remove from the graph"
+msgstr "הסרה מהגרף"
+
+msgid "Roll PID: desired and achieved"
+msgstr "PID גלגול: רצוי ומושג"
+
+msgid "Roll PID: terms"
+msgstr "PID גלגול: רכיבים"
+
+msgid "Roll and demanded roll"
+msgstr "גלגול וגלגול נדרש"
+
+msgid "Roll, pitch and yaw rates"
+msgstr "קצבי גלגול, עלרוד וסבסוב"
+
+msgid "Servo / motor outputs 1-4"
+msgstr "יציאות סרוו / מנוע 1-4"
+
+msgctxt "sets of graph values"
+msgid "Sets…"
+msgstr "ערכות…"
+
+msgid "Show one of these sets instead of the values now on the graph"
+msgstr "הצג אחת מהערכות האלה במקום הערכים שעל הגרף כעת"
+
+msgid "Steering PID: desired and achieved"
+msgstr "PID היגוי: רצוי ומושג"
+
+msgid "Steering PID: terms"
+msgstr "PID היגוי: רכיבים"
+
+msgid "The vehicle reports only IMU {only}: nothing to compare it with."
+msgstr "הכלי מדווח רק על IMU {only}: אין לו עם מה להשוות."
+
+msgctxt "button: use this named value"
+msgid "Use"
+msgstr "שימוש"
+
+msgctxt "add values to the graph"
+msgid "Values"
+msgstr "ערכים"
+
+msgid "Values at {time}"
+msgstr "ערכים ב-{time}"
+
+msgid "Velocity east PID: desired and achieved"
+msgstr "PID מהירות מזרחה: רצוי ומושג"
+
+msgid "Velocity east PID: terms"
+msgstr "PID מהירות מזרחה: רכיבים"
+
+msgid "Velocity north PID: desired and achieved"
+msgstr "PID מהירות צפונה: רצוי ומושג"
+
+msgid "Velocity north PID: terms"
+msgstr "PID מהירות צפונה: רכיבים"
+
+msgid "Vertical accel / speed PID: desired and achieved"
+msgstr "PID תאוצה / מהירות אנכית: רצוי ומושג"
+
+msgid "Vertical accel / speed PID: terms"
+msgstr "PID תאוצה / מהירות אנכית: רכיבים"
+
+msgid "Vibration"
+msgstr "רעידות"
+
+msgid "With two, which one is wrong can't be told from this alone."
+msgstr "כשיש שניים, אי אפשר לדעת מזה בלבד איזה מהם שגוי."
+
+msgid "Yaw PID: desired and achieved"
+msgstr "PID סבסוב: רצוי ומושג"
+
+msgid "Yaw PID: terms"
+msgstr "PID סבסוב: רכיבים"
+
+msgid "passes {seconds} s after they agree"
+msgstr "עובר {seconds} s אחרי שהם מסכימים"
+
+msgid "spread {spread}"
+msgstr "פיזור {spread}"
+
+msgid "spread {spread} (IMU {odd})"
+msgstr "פיזור {spread} (IMU {odd})"
+
+msgid "{n} values at most: remove one first."
+msgstr "לכל היותר {n} ערכים: הסר אחד קודם."

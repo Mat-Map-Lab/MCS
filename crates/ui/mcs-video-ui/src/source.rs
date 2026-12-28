@@ -2,6 +2,7 @@
 //! capture devices, each with a name, one list for MCS. What was typed for each kind is kept, so
 //! switching kinds loses nothing.
 
+use mcs_ui::tr;
 use mcs_video::{RtspTransport, VideoAddress, VideoSource, WebStreamKind};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -24,10 +25,10 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Rtsp => "RTSP camera",
-            Self::Web => "Web stream",
-            Self::Udp => "UDP stream",
-            Self::Device => "Capture device",
+            Self::Rtsp => tr!("RTSP camera"),
+            Self::Web => tr!("Web stream"),
+            Self::Udp => tr!("UDP stream"),
+            Self::Device => tr!("Capture device"),
         }
     }
 }

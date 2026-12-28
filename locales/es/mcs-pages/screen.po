@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "VUELO"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "MISIÓN"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "REVISIÓN"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "PANTALLA"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "AJUSTES"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "SIMULAR"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "VEHÍCULO"

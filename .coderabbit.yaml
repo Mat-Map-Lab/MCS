@@ -12,6 +12,8 @@ reviews:
   path_filters:
     # The website and its user guide, with their pictures.
     - "!site/docs/**"
+    # Translations: English and its translation, made by scripts/i18n.mjs and translators.
+    - "!locales/**/*.po"
     - "!THIRD-PARTY-NOTICES.txt"
     - "!licenses/third-party/**"
     - "!**/package-lock.json"

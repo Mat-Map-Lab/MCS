@@ -1,0 +1,59 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All files"
+msgstr "すべてのファイル"
+
+msgid "Could not play {name}: {error}"
+msgstr "{name}を再生できませんでした: {error}"
+
+msgid "DataFlash logs (.bin)"
+msgstr "DataFlashログ(.bin)"
+
+msgctxt "message level"
+msgid "Error"
+msgstr "エラー"
+
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "フライトログ(.bin、.ulg、.tlog)"
+
+msgctxt "message level"
+msgid "Info"
+msgstr "情報"
+
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "同じ飛行のテレメトリログ(.tlog)を関連付けます"
+
+msgid "Open a flight log"
+msgstr "フライトログを開く"
+
+msgid "PX4 logs (.ulg)"
+msgstr "PX4ログ(.ulg)"
+
+msgid "Telemetry logs (.tlog)"
+msgstr "テレメトリログ(.tlog)"
+
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+msgctxt "message level"
+msgid "Warning"
+msgstr "警告"
+
+msgid "{item} reached"
+msgstr "{item}に到達"
+
+msgid "{item} started"
+msgstr "{item}を開始"
+
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "メッセージ{n}件"
+
+msgid "{path}: the log could not be read"
+msgstr "{path}: ログを読み込めませんでした"

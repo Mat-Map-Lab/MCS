@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "FLUG"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "MISSION"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "ANALYSE"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "BILDSCHIRM"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "EINSTELLUNGEN"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "SIMULATION"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "FAHRZEUG"

@@ -2,6 +2,8 @@
 //! (src/shell/buttonColor.ts, ColorPicker.tsx), kept as "#rrggbb" and drawn with black or white
 //! text, whichever reads better.
 
+use crate::i18n::Msg;
+use crate::{msg, tr};
 use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::theme::Theme;
@@ -10,19 +12,19 @@ use crate::theme::Theme;
 pub const REBOOT_COLOR: &str = "#c084fc";
 
 /// The colors MCS's own buttons have, to pick from.
-pub const BUTTON_COLORS: [(&str, &str); 12] = [
-    ("#5d8a26", "Green (Execute, Disarm)"),
-    ("#1d6b30", "Dark green (Servos Active)"),
-    ("#6a2020", "Dark red (Arm)"),
-    ("#b42318", "Red (Servos Safed)"),
-    ("#e04040", "Bright red (asking to confirm)"),
-    ("#6b3a0c", "Brown (fence tools)"),
-    ("#ffe14d", "Yellow (Mission)"),
-    ("#3ddc84", "Light green (Fence)"),
-    (REBOOT_COLOR, "Purple (Reboot Vehicle, Rally)"),
-    ("#00e5ff", "Cyan (Overlay)"),
-    ("#30343a", "Gray (ordinary buttons)"),
-    ("#1a1c1e", "Black (input boxes)"),
+pub const BUTTON_COLORS: [(&str, Msg); 12] = [
+    ("#5d8a26", msg!("Green (Execute, Disarm)")),
+    ("#1d6b30", msg!("Dark green (Servos Active)")),
+    ("#6a2020", msg!("Dark red (Arm)")),
+    ("#b42318", msg!("Red (Servos Safed)")),
+    ("#e04040", msg!("Bright red (asking to confirm)")),
+    ("#6b3a0c", msg!("Brown (fence tools)")),
+    ("#ffe14d", msg!("Yellow (Mission)")),
+    ("#3ddc84", msg!("Light green (Fence)")),
+    (REBOOT_COLOR, msg!("Purple (Reboot Vehicle, Rally)")),
+    ("#00e5ff", msg!("Cyan (Overlay)")),
+    ("#30343a", msg!("Gray (ordinary buttons)")),
+    ("#1a1c1e", msg!("Black (input boxes)")),
 ];
 
 /// A saved color; None when it isn't one.
@@ -162,9 +164,9 @@ impl Look {
 pub fn field(ui: &mut Ui, t: Theme, value: &mut Option<String>, default: Option<&str>) -> bool {
     let before = value.clone();
     ui.horizontal(|ui| {
-        ui.label("Button color");
+        ui.label(tr!("Button color"));
         if value.is_none() {
-            ui.weak("(default)");
+            ui.weak(tr!("color" => "(default)"));
         }
     });
     let shown = value.as_deref().or(default).unwrap_or_default().to_lowercase();
@@ -172,7 +174,7 @@ pub fn field(ui: &mut Ui, t: Theme, value: &mut Option<String>, default: Option<
     for (i, (color, name)) in BUTTON_COLORS.iter().enumerate() {
         let at = area.min + vec2((i % 6) as f32 * 30.0, 4.0 + (i / 6) as f32 * 30.0);
         let r = Rect::from_min_size(at, vec2(24.0, 24.0));
-        let swatch = ui.interact(r, ui.scope_id().with(("swatch", i)), Sense::click()).on_hover_text(*name);
+        let swatch = ui.interact(r, ui.scope_id().with(("swatch", i)), Sense::click()).on_hover_text(name.tr());
         let border = if shown == *color {
             t.text
         } else if swatch.hovered() {
@@ -187,14 +189,14 @@ pub fn field(ui: &mut Ui, t: Theme, value: &mut Option<String>, default: Option<
         }
     }
     ui.allocate_ui_with_layout(vec2(174.0, 24.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.label("Custom");
+        ui.label(tr!("color" => "Custom"));
         let c = parse(&shown).unwrap_or(Color32::from_rgb(0x30, 0x34, 0x3a));
         let mut rgb = [c.r(), c.g(), c.b()];
-        if ui.color_edit_button_srgb(&mut rgb).on_hover_text("Any color").changed() {
+        if ui.color_edit_button_srgb(&mut rgb).on_hover_text(tr!("Any color")).changed() {
             *value = Some(format!("#{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2]));
         }
         let r = Rect::from_min_max(pos2(area.right() - 60.0, ui.max_rect().top()), pos2(area.right(), ui.max_rect().bottom()));
-        if ui.put(r, egui::Button::new(RichText::new("Default"))).clicked() {
+        if ui.put(r, egui::Button::new(RichText::new(tr!("color" => "Default")))).clicked() {
             *value = None;
         }
     });

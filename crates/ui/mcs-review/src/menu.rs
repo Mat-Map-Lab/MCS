@@ -3,6 +3,7 @@
 //! loiter circle) each pass is offered; pointing at one shows it everywhere.
 
 use egui::{Button, Ui};
+use mcs_ui::tr;
 
 use super::state::{Bookmark, Review, fmt_time};
 
@@ -18,27 +19,27 @@ impl MenuAt {
     pub fn ui(&self, ui: &mut Ui, r: &mut Review) {
         match (self.bookmark, self.passes.as_slice()) {
             (Some(b), _) => {
-                ui.weak(format!("Bookmark {}, {}", b.n, fmt_time(b.time, 1)));
+                ui.weak(tr!("Bookmark {bookmarkN}, {bookmarkTime}", bookmarkN = b.n, bookmarkTime = fmt_time(b.time, 1)));
             }
             (None, [t]) => {
                 ui.weak(fmt_time(*t, 1));
             }
             _ => {}
         }
-        let hint = "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.";
-        if let Some(t) = self.item(ui, r, "Play from here", hint) {
+        let hint = tr!("Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected.");
+        if let Some(t) = self.item(ui, r, tr!("Play from here"), hint) {
             r.play_here(t);
         }
         if let Some(b) = self.bookmark {
-            if ui.button(format!("Remove bookmark {}", b.n)).clicked()
+            if ui.button(tr!("Remove bookmark {bookmarkN}", bookmarkN = b.n)).clicked()
                 && let Some(path) = r.path().map(str::to_string)
             {
                 r.remove_bookmark(&path, b.n);
             }
             return;
         }
-        let hint = "Bookmark this moment, to play from it later (kept while this log is open or playing)";
-        if let Some(t) = self.item(ui, r, "Add bookmark here", hint) {
+        let hint = tr!("Bookmark this moment, to play from it later (kept while this log is open or playing)");
+        if let Some(t) = self.item(ui, r, tr!("Add bookmark here"), hint) {
             r.bookmark_here(t);
         }
     }
@@ -48,7 +49,7 @@ impl MenuAt {
         match self.passes.as_slice() {
             [] => {
                 let b = ui.add_enabled(false, Button::new(label));
-                b.on_disabled_hover_text("Right-click a track or a message dot: its moment");
+                b.on_disabled_hover_text(tr!("Right-click a track or a message dot: its moment"));
                 None
             }
             [t] => ui.button(label).on_hover_text(hint).clicked().then_some(*t),

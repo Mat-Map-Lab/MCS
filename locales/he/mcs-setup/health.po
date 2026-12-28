@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+{rise} in {seconds} s"
+msgstr "+{rise} ב-{seconds} s"
+
+msgid "All pre-arm checks pass."
+msgstr "כל הבדיקות לפני חימוש עוברות."
+
+msgid "Ask the autopilot to run its checks now"
+msgstr "בקש מהטייס האוטומטי להריץ את הבדיקות שלו עכשיו"
+
+msgid "Attitude"
+msgstr "מצב מרחבי"
+
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "מתחת ל-30 טוב, מעל 60 זו בעיה. ספירות הקיטוע הן מאז שהכלי הופעל ואמורות להישאר 0; +N ב-{recentSeconds} s פירושו שה-IMU הזה מגיע לקיטוע כעת."
+
+msgid "Clipping"
+msgstr "קיטוע (Clipping)"
+
+msgid "Compass"
+msgstr "מצפן"
+
+msgid "Constant position mode"
+msgstr "מצב מיקום קבוע"
+
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "מוריד נתוני פני שטח עבור {areaNames}; MCS ישלח אותם לכלי כשיגיעו."
+
+msgid "EKF not initialized"
+msgstr "EKF לא אותחל"
+
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "תיקון ›"
+
+msgid "GPS glitching"
+msgstr "תקלות GPS"
+
+msgid "Horizontal position (absolute)"
+msgstr "מיקום אופקי (מוחלט)"
+
+msgid "Horizontal position (relative)"
+msgstr "מיקום אופקי (יחסי)"
+
+msgid "Horizontal velocity"
+msgstr "מהירות אופקית"
+
+msgid "IMU{imu}: clipped {n} time since the vehicle started, {rise} in the last {seconds} s"
+msgid_plural "IMU{imu}: clipped {n} times since the vehicle started, {rise} in the last {seconds} s"
+msgstr[0] "IMU{imu}: קיטוע {n} פעם מאז שהכלי הופעל, {rise} ב-{seconds} s האחרונות"
+msgstr[1] "IMU{imu}: קיטוע {n} פעמים מאז שהכלי הופעל, {rise} ב-{seconds} s האחרונות"
+msgstr[2] "IMU{imu}: קיטוע {n} פעמים מאז שהכלי הופעל, {rise} ב-{seconds} s האחרונות"
+
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "יש לו את כל הבלוקים שביקש. הטייס האוטומטי צריך גם את המיקום שלו ואת הבית (קיבוע GPS) לפני שבדיקה זו עוברת."
+
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "אין לו עדיין נתוני פני שטח מתחת למיקומו: הוא יבקש אותם."
+
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCS לא יכול לשלוח נתוני פני שטח עבור {areaNames}: הם אינם בתיקיית פני השטח, ו-MCS לא יכול להוריד אותם (MCS לא מקוון, פני השטח של ArduPilot כבויים בהגדרות > שירותים מקוונים, או שאין אינטרנט)."
+
+msgid "No EKF status received from the vehicle yet."
+msgstr "עדיין לא התקבל מצב EKF מהכלי."
+
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "אין נתונים מהכלי: לא ידוע אם הוא מוכן לחימוש."
+
+msgid "No vibration data received from the vehicle yet."
+msgstr "עדיין לא התקבלו נתוני רעידות מהכלי."
+
+msgid "Open the VEHICLE page for this"
+msgstr "פתיחת הדף המתאים במסך כלי"
+
+msgid "Position (horiz)"
+msgstr "מיקום (אופקי)"
+
+msgid "Position (vert)"
+msgstr "מיקום (אנכי)"
+
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "בדיקות לפני חימוש נכשלות. ממתין לסיבות מהכלי…"
+
+msgid "Predicted horizontal position (absolute)"
+msgstr "מיקום אופקי חזוי (מוחלט)"
+
+msgid "Predicted horizontal position (relative)"
+msgstr "מיקום אופקי חזוי (יחסי)"
+
+msgid "Re-check"
+msgstr "בדיקה חוזרת"
+
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "בדיקה חוזרת כל {recheckSeconds} s כל עוד פתוח"
+
+msgid "Terrain alt"
+msgstr "גובה פני שטח"
+
+msgid "The terrain data has no height in {areaNames}."
+msgstr "לנתוני פני השטח אין גובה ב-{areaNames}."
+
+msgid "The vehicle is armed."
+msgstr "הכלי חמוש."
+
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "הכלי אינו מריץ בדיקות לפני חימוש, ולכן שום דבר כאן אינו אומר שהוא מוכן."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}."
+msgstr[0] "לכלי חסר {n} בלוק פני שטח והוא מחזיק {loaded}."
+msgstr[1] "לכלי חסרים {n} בלוקי פני שטח והוא מחזיק {loaded}."
+msgstr[2] "לכלי חסרים {n} בלוקי פני שטח והוא מחזיק {loaded}."
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}; MCS has sent {sent}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}; MCS has sent {sent}."
+msgstr[0] "לכלי חסר {n} בלוק פני שטח והוא מחזיק {loaded}; MCS שלח {sent}."
+msgstr[1] "לכלי חסרים {n} בלוקי פני שטח והוא מחזיק {loaded}; MCS שלח {sent}."
+msgstr[2] "לכלי חסרים {n} בלוקי פני שטח והוא מחזיק {loaded}; MCS שלח {sent}."
+
+msgid "Velocity"
+msgstr "מהירות"
+
+msgid "Vertical position (above ground)"
+msgstr "מיקום אנכי (מעל הקרקע)"
+
+msgid "Vertical position (absolute)"
+msgstr "מיקום אנכי (מוחלט)"
+
+msgid "Vertical velocity"
+msgstr "מהירות אנכית"
+
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "ממתין למצב הבדיקות לפני חימוש מהכלי…"

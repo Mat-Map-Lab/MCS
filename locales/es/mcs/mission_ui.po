@@ -1,0 +1,419 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "between two file names"
+msgid " and "
+msgstr " y "
+
+msgid "(changed since it was last written or saved)"
+msgstr "(modificada desde la última escritura o guardado)"
+
+msgid "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed."
+msgstr "Radio de aceptación asignado a los nuevos waypoints (Plane). 0 = usar el WP_RADIUS del autopiloto. Los waypoints existentes no cambian."
+
+msgctxt "import: put with what the mission has"
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Add at the end"
+msgstr "Añadir al final"
+
+msgid "Altitude frame for new points"
+msgstr "Marco de altitud para puntos nuevos"
+
+msgid "Altitude given to new rally points. Existing ones are not changed."
+msgstr "Altitud asignada a los nuevos puntos de reunión. Los existentes no cambian."
+
+msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
+msgstr "Altitud asignada a los nuevos waypoints y comandos. Los existentes no cambian."
+
+msgctxt "button: remove every item from the list"
+msgid "Clear"
+msgstr "Borrar"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear?"
+msgstr "¿Borrar?"
+
+msgid "Commands read: {what}"
+msgstr "Comandos leídos: {what}"
+
+msgid "Commands written: {what}"
+msgstr "Comandos escritos: {what}"
+
+msgid "Connect a vehicle to read its fence"
+msgstr "Conecta un vehículo para leer su valla"
+
+msgid "Connect a vehicle to read its mission"
+msgstr "Conecta un vehículo para leer su misión"
+
+msgid "Connect a vehicle to read its rally points"
+msgstr "Conecta un vehículo para leer sus puntos de reunión"
+
+msgid "Connect a vehicle to write the commands"
+msgstr "Conecta un vehículo para escribir los comandos"
+
+msgid "Connect a vehicle to write the fence"
+msgstr "Conecta un vehículo para escribir la valla"
+
+msgid "Connect a vehicle to write the rally points"
+msgstr "Conecta un vehículo para escribir los puntos de reunión"
+
+msgid "Default Alt"
+msgstr "Alt predet."
+
+msgid "Discard changes"
+msgstr "Descartar cambios"
+
+msgid "Download the commands from the vehicle"
+msgstr "Descargar los comandos del vehículo"
+
+msgid "Download the fence from the vehicle"
+msgstr "Descargar la valla del vehículo"
+
+msgid "Download the rally points from the vehicle"
+msgstr "Descargar los puntos de reunión del vehículo"
+
+msgid "Exclusion zones"
+msgstr "Zonas de exclusión"
+
+msgctxt "dialog title: export the plan"
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Fence read: {what}"
+msgstr "Valla leída: {what}"
+
+msgid "Fence written: {what}"
+msgstr "Valla escrita: {what}"
+
+msgid "Flight logs (the mission in them)"
+msgstr "Registros de vuelo (la misión que contienen)"
+
+msgctxt "the vehicle the mission is for"
+msgid "For"
+msgstr "Para"
+
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth (KML / KMZ)"
+
+msgid "Import"
+msgstr "Importar"
+
+msgid "Import into mission"
+msgstr "Importar en la misión"
+
+msgid "Import into the mission"
+msgstr "Importar en la misión"
+
+msgid "Imported {path}: {what}"
+msgstr "Importado {path}: {what}"
+
+msgid "Inclusion zones"
+msgstr "Zonas de inclusión"
+
+msgid "Leave out"
+msgstr "Omitir"
+
+msgid "Missions, waypoint files, KML and flight logs"
+msgstr "Misiones, archivos de waypoints, KML y registros de vuelo"
+
+msgid "None in the mission"
+msgstr "Nada en la misión"
+
+msgid "None in the mission: writing clears the vehicle's"
+msgstr "Nada en la misión: al escribir se borra lo que tiene el vehículo"
+
+msgid "Open mission"
+msgstr "Abrir misión"
+
+msgctxt "plan mode tab: map overlays"
+msgid "Overlay"
+msgstr "Superposición"
+
+msgid "Overlay from a file"
+msgstr "Superposición desde un archivo"
+
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+msgid "Planned for"
+msgstr "Planificada para"
+
+msgid "Radius of new fence circles. Existing circles are not changed."
+msgstr "Radio de los nuevos círculos de valla. Los círculos existentes no cambian."
+
+msgid "Rally points read: {what}"
+msgstr "Puntos de reunión leídos: {what}"
+
+msgid "Rally points written: {what}"
+msgstr "Puntos de reunión escritos: {what}"
+
+msgid "Rally points: alternative places to return to instead of home"
+msgstr "Puntos de reunión: lugares alternativos a los que regresar en lugar de Home"
+
+msgid "Raw P1–P4"
+msgstr "P1–P4 sin procesar"
+
+msgid "Read commands failed: {error}"
+msgstr "Error al leer los comandos: {error}"
+
+msgid "Read fence failed: {error}"
+msgstr "Error al leer la valla: {error}"
+
+msgid "Read from vehicle"
+msgstr "Leer del vehículo"
+
+msgid "Read rally points failed: {error}"
+msgstr "Error al leer los puntos de reunión: {error}"
+
+msgid "Reading commands {done}/{total}"
+msgstr "Leyendo comandos {done}/{total}"
+
+msgid "Reading failed: see the log"
+msgstr "Error al leer: consulta el registro"
+
+msgid "Reading fence {done}/{total}"
+msgstr "Leyendo valla {done}/{total}"
+
+msgid "Reading rally points {done}/{total}"
+msgstr "Leyendo puntos de reunión {done}/{total}"
+
+msgid "Remove every item from the commands (Undo brings it back)"
+msgstr "Quitar todos los elementos de los comandos (Deshacer los recupera)"
+
+msgid "Remove every item from the fence (Undo brings it back)"
+msgstr "Quitar todos los elementos de la valla (Deshacer los recupera)"
+
+msgid "Remove every item from the rally points (Undo brings it back)"
+msgstr "Quitar todos los elementos de los puntos de reunión (Deshacer los recupera)"
+
+msgid "Replace"
+msgstr "Reemplazar"
+
+msgid "Replaces the {count} in the mission"
+msgstr "Reemplaza lo que hay en la misión: {count}"
+
+msgid "Replaces these lists of the mission (Undo brings them back)."
+msgstr "Reemplaza estas listas de la misión (Deshacer las recupera)."
+
+msgid "Replaces what is on the vehicle."
+msgstr "Reemplaza lo que hay en el vehículo."
+
+msgid "Runways, ground\nstations, overlays"
+msgstr "Pistas, estaciones\nde tierra, superposiciones"
+
+msgid "Saved {names}"
+msgstr "Guardado: {names}"
+
+msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
+msgstr "Fijar Home en la posición Home del vehículo (o clic derecho en el mapa: Fijar Home aquí)"
+
+msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
+msgstr "Mostrar los parámetros MAVLink sin procesar P1-P4 exactamente como se envían al vehículo"
+
+msgid "The commands: waypoints and what is done along the way"
+msgstr "Los comandos: waypoints y lo que se hace por el camino"
+
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "La geovalla del vehículo es idéntica: sin cambios"
+
+msgid "The geofence: inclusion / exclusion polygons and circles, return point"
+msgstr "La geovalla: polígonos y círculos de inclusión / exclusión, punto de retorno"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} higher."
+msgstr "La misión del vehículo es idéntica, pero el Home del vehículo está a {distance} del de esta misión y {height} más alto."
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} lower."
+msgstr "La misión del vehículo es idéntica, pero el Home del vehículo está a {distance} del de esta misión y {height} más bajo."
+
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "La misión del vehículo es idéntica. El vehículo aún no tiene Home."
+
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "La misión del vehículo es idéntica: sin cambios"
+
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "La misión del vehículo es idéntica: sin cambios. El Home coincide."
+
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Los puntos de reunión del vehículo son idénticos: sin cambios"
+
+msgid "The vehicle changed: the rest was not read or written"
+msgstr "El vehículo cambió: el resto no se leyó ni se escribió"
+
+msgid "The vehicle has no home yet: the mission keeps its own."
+msgstr "El vehículo aún no tiene Home: la misión conserva el suyo."
+
+msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
+msgstr "El vehículo solo usa la valla cuando está habilitada (ArduPilot: FENCE_ENABLE, y FENCE_TYPE incluyendo polígono / círculo; FENCE_ACTION define qué ocurre ante una violación)."
+
+msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
+msgstr "El tipo de vehículo para el que se planifica la lista (el del vehículo conectado cuando hay uno conectado)"
+
+msgid "This mission has unsaved changes."
+msgstr "Esta misión tiene cambios sin guardar."
+
+msgid "Unsaved changes"
+msgstr "Cambios sin guardar"
+
+msgid "Upload the commands to the vehicle (replaces its mission)"
+msgstr "Subir los comandos al vehículo (reemplaza su misión)"
+
+msgid "Upload the commands to the vehicle (replaces its mission; empty = clears it)"
+msgstr "Subir los comandos al vehículo (reemplaza su misión; vacío = la borra)"
+
+msgid "Upload the fence to the vehicle (replaces its fence)"
+msgstr "Subir la valla al vehículo (reemplaza su valla)"
+
+msgid "Upload the fence to the vehicle (replaces its fence; empty = clears it)"
+msgstr "Subir la valla al vehículo (reemplaza su valla; vacío = la borra)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points)"
+msgstr "Subir los puntos de reunión al vehículo (reemplaza sus puntos de reunión)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points; empty = clears it)"
+msgstr "Subir los puntos de reunión al vehículo (reemplaza sus puntos de reunión; vacío = los borra)"
+
+msgid "Use vehicle home"
+msgstr "Usar Home del vehículo"
+
+msgid "WP Radius"
+msgstr "Radio WP"
+
+msgid "Waypoint files"
+msgstr "Archivos de waypoints"
+
+msgid "Waypoint files (Mission Planner)"
+msgstr "Archivos de waypoints (Mission Planner)"
+
+msgid "Work with a file failed: see the log"
+msgstr "Falló la operación con un archivo: consulta el registro"
+
+msgctxt "button: write to the vehicle"
+msgid "Write"
+msgstr "Escribir"
+
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "Escritura rápida"
+
+msgid "Write commands failed: {error}"
+msgstr "Error al escribir los comandos: {error}"
+
+msgid "Write fence failed: {error}"
+msgstr "Error al escribir la valla: {error}"
+
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "Escribir por un enlace de radio lento o malo: envía varios elementos a la vez en lugar de esperar a que el vehículo pida cada uno. Como Escribir, reemplaza lo que hay en el vehículo (vacío = lo borra) y solo termina cuando el vehículo confirma."
+
+msgid "Write rally points failed: {error}"
+msgstr "Error al escribir los puntos de reunión: {error}"
+
+msgid "Write the ticked lists to the vehicle"
+msgstr "Escribir en el vehículo las listas marcadas"
+
+msgid "Write to vehicle"
+msgstr "Escribir en el vehículo"
+
+msgid "Writing commands {done}/{total}"
+msgstr "Escribiendo comandos {done}/{total}"
+
+msgid "Writing failed: see the log"
+msgstr "Error al escribir: consulta el registro"
+
+msgid "Writing fence {done}/{total}"
+msgstr "Escribiendo valla {done}/{total}"
+
+msgid "Writing rally points {done}/{total}"
+msgstr "Escribiendo puntos de reunión {done}/{total}"
+
+msgid "commands ({count})"
+msgstr "comandos ({count})"
+
+msgctxt "runways, ground stations and overlays, in a sentence"
+msgid "elements"
+msgstr "elementos"
+
+msgid "fence ({count})"
+msgstr "valla ({count})"
+
+msgid "no commands, fence or rally points"
+msgstr "sin comandos, valla ni puntos de reunión"
+
+msgid "rally points ({count})"
+msgstr "puntos de reunión ({count})"
+
+msgid "return point"
+msgstr "punto de retorno"
+
+msgid "{count} in the file · {have} in the mission"
+msgstr "{count} en el archivo · {have} en la misión"
+
+msgid "{count}, changed"
+msgstr "{count}, con cambios"
+
+msgid "{names} already exist. Replace them?"
+msgstr "{names} ya existen. ¿Reemplazarlos?"
+
+msgid "{names} already exists. Replace it?"
+msgstr "{names} ya existe. ¿Reemplazarlo?"
+
+msgid "{name} has unsaved changes."
+msgstr "{name} tiene cambios sin guardar."
+
+msgid "{name} not imported: {error}"
+msgstr "{name} no importado: {error}"
+
+msgid "{name} not opened: {error}"
+msgstr "{name} no abierto: {error}"
+
+msgid "{name} not saved: {error}"
+msgstr "{name} no guardado: {error}"
+
+msgid "{n} command"
+msgid_plural "{n} commands"
+msgstr[0] "{n} comando"
+msgstr[1] "{n} comandos"
+
+msgid "{n} exclusion circle"
+msgid_plural "{n} exclusion circles"
+msgstr[0] "{n} círculo de exclusión"
+msgstr[1] "{n} círculos de exclusión"
+
+msgid "{n} exclusion polygon"
+msgid_plural "{n} exclusion polygons"
+msgstr[0] "{n} polígono de exclusión"
+msgstr[1] "{n} polígonos de exclusión"
+
+msgid "{n} fence item"
+msgid_plural "{n} fence items"
+msgstr[0] "{n} elemento de geovalla"
+msgstr[1] "{n} elementos de geovalla"
+
+msgid "{n} inclusion circle"
+msgid_plural "{n} inclusion circles"
+msgstr[0] "{n} círculo de inclusión"
+msgstr[1] "{n} círculos de inclusión"
+
+msgid "{n} inclusion polygon"
+msgid_plural "{n} inclusion polygons"
+msgstr[0] "{n} polígono de inclusión"
+msgstr[1] "{n} polígonos de inclusión"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} elemento"
+msgstr[1] "{n} elementos"
+
+msgid "{n} polygon has fewer than 3 corners"
+msgid_plural "{n} polygons have fewer than 3 corners"
+msgstr[0] "{n} polígono tiene menos de 3 esquinas"
+msgstr[1] "{n} polígonos tienen menos de 3 esquinas"
+
+msgid "{n} rally point"
+msgid_plural "{n} rally points"
+msgstr[0] "{n} punto de reunión"
+msgstr[1] "{n} puntos de reunión"

@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "フライト"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "ミッション"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "レビュー"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "画面"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "設定"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "シミュレーション"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "機体"

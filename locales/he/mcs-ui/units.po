@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Feet (ft)"
+msgstr "רגל (ft)"
+
+msgid "Feet per minute (ft/min)"
+msgstr "רגל לדקה (ft/min)"
+
+msgid "Feet per second (ft/s)"
+msgstr "רגל לשנייה (ft/s)"
+
+msgid "Kilometers per hour (kph)"
+msgstr "קילומטר לשעה (kph)"
+
+msgid "Knots (kts)"
+msgstr "קשרים (kts)"
+
+msgid "Meters (m)"
+msgstr "מטרים (m)"
+
+msgid "Meters per second (m/s)"
+msgstr "מטר לשנייה (m/s)"
+
+msgid "Miles per hour (mph)"
+msgstr "מייל לשעה (mph)"
+
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "מיילים ימיים (nm, 1852 m)"
+
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "מיילים יבשתיים (mi, 5280 ft)"

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "The address is not valid."
+msgstr "アドレスが無効です。"
+
+msgid "The device was disconnected."
+msgstr "デバイスが切断されました。"
+
+msgid "The server can't send this video in parts, which MCS needs to play it."
+msgstr "サーバーがこの動画を分割して送信できません。MCSでの再生には分割送信が必要です。"
+
+msgid "The video can't be decoded."
+msgstr "映像をデコードできません。"
+
+msgid "This HLS stream can't be decoded on this computer."
+msgstr "このコンピューターではこのHLSストリームをデコードできません。"
+
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "このコンピューターは {codec} の映像をデコードできません。カメラが対応していれば H.264 に設定してください。"
+
+msgid "This video file can't be played."
+msgstr "この動画ファイルは再生できません。"

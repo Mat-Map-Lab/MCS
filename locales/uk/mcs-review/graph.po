@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "Усе"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "На початку"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "Зняти виділення (або клацніть графік)"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "Клацніть поле ліворуч, щоб побудувати його на лівій осі, правою кнопкою — на правій."
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Клацання: перейти туди · Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "Перетягування: виділити · Shift+перетягування: зсунути · Коліщатко: масштаб · Подвійне клацання: усе"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "Поле"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "Поля"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "Провести пряму через кожне побудоване поле в межах виділення (метод найменших квадратів): мін., макс., середнє, нахил"
+
+msgid "Fit line"
+msgstr "Провести лінію"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "Наскільки точна лінія: 1 — усі відліки лежать на ній"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "Макс."
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "Середнє"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "Мін."
+
+msgid "On the left axis: click for the right"
+msgstr "На лівій осі: клацніть для правої"
+
+msgid "On the right axis: click for the left"
+msgstr "На правій осі: клацніть для лівої"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "Відліки"
+
+msgid "Selection ({selLength})"
+msgstr "Виділення ({selLength})"
+
+msgid "Show only the stretch selected"
+msgstr "Показати лише виділений відрізок"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "Показати або сховати поля логу: клацніть поле, щоб побудувати його (ліва вісь), правою кнопкою — для правої осі"
+
+msgid "Show the whole log"
+msgstr "Показати весь лог"
+
+msgid "Show twice as much"
+msgstr "Показати вдвічі більше"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "Нахил (/s)"
+
+msgid "Take it off the graph"
+msgstr "Прибрати з графіка"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "Елементи місії в момент їх початку (.bin) або досягнення (.ulg, .tlog), на цьому графіку"
+
+msgid "The vehicle's messages on this graph"
+msgstr "Повідомлення апарата на цьому графіку"
+
+msgid "Waypoints ({eventCount})"
+msgstr "Точки маршруту ({eventCount})"
+
+msgid "Which messages this graph shows"
+msgstr "Які повідомлення показує цей графік"
+
+msgid "Zoom out"
+msgstr "Віддалити"
+
+msgid "Zoom to selection"
+msgstr "Наблизити до виділення"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "макс."
+
+msgctxt "average"
+msgid "mean"
+msgstr "середнє"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "мін."
+
+msgid "no samples"
+msgstr "немає відліків"

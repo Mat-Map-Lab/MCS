@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "Додати потік…"
+
+msgid "Choose a stream"
+msgstr "Виберіть потік"
+
+msgid "Choose a stream above."
+msgstr "Виберіть потік угорі."
+
+msgid "Connecting…"
+msgstr "З’єднання…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "Наживо"
+
+msgid "No video"
+msgstr "Немає відео"
+
+msgid "No video: trying again"
+msgstr "Немає відео: нова спроба"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "Зупинено"
+
+msgid "Watch"
+msgstr "Дивитися"

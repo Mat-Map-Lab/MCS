@@ -1,0 +1,1985 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "“{name}”为空：在任一参数列表中右键单击参数，然后选择“添加到 {name}”。"
+
+msgid "(edit below)"
+msgstr "（在下方编辑）"
+
+msgid "+ Another battery monitor…"
+msgstr "+ 另一个电池监测器…"
+
+msgid "+ New group"
+msgstr "+ 新建分组"
+
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "整数，1 … {MAX_STEP}"
+
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "加速度"
+
+msgid "Accel filter"
+msgstr "加速度滤波器"
+
+msgid "Accel max"
+msgstr "最大加速度"
+
+msgid "Acceleration limit"
+msgstr "加速度限制"
+
+msgid "Accelerometer"
+msgstr "加速度计"
+
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "实际"
+
+msgid "Acro pitch rate"
+msgstr "Acro 俯仰角速率"
+
+msgid "Acro r/p time const"
+msgstr "Acro 横滚/俯仰时间常数"
+
+msgid "Acro roll rate"
+msgstr "Acro 横滚速率"
+
+msgid "Acro roll/pitch expo"
+msgstr "Acro 横滚/俯仰曲线"
+
+msgid "Acro roll/pitch rate"
+msgstr "Acro 横滚/俯仰角速率"
+
+msgid "Acro trainer"
+msgstr "Acro 教练模式"
+
+msgid "Acro turn rate"
+msgstr "Acro 转弯角速率"
+
+msgid "Acro yaw expo"
+msgstr "Acro 偏航曲线"
+
+msgid "Acro yaw rate"
+msgstr "Acro 偏航角速率"
+
+msgid "Acro yaw time const"
+msgstr "Acro 偏航时间常数"
+
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "动作"
+
+msgid "Action on breach"
+msgstr "越界动作"
+
+msgid "Add an empty group and name it"
+msgstr "添加一个空分组并命名"
+
+msgid "Add to favorites"
+msgstr "添加到收藏"
+
+msgid "Add to {group}"
+msgstr "添加到 {group}"
+
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "延迟"
+
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "飞行后：充电器为此电池充回的 mAh，与载具统计的 mAh 对比"
+
+msgid "Airspeed and throttle"
+msgstr "空速与油门"
+
+msgid "Airspeed max"
+msgstr "最大空速"
+
+msgid "Airspeed min"
+msgstr "最小空速"
+
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "在 PID 表格中同时显示 D_FF、PDMX、陷波滤波器索引和 ILMI"
+
+msgid "Amps per volt"
+msgstr "每伏安培数"
+
+msgid "Angle P"
+msgstr "角度 P"
+
+msgid "Angle boost"
+msgstr "角度补偿"
+
+msgid "Angle error to rate gain"
+msgstr "角度误差到角速率增益"
+
+msgid "Angle limit time const"
+msgstr "角度限制时间常数"
+
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "角度到角速率增益、AUTOTUNE 设置的加速度和角速率限制，以及摇杆输入的平滑方式（手感）。"
+
+msgid "Approach sink max"
+msgstr "进近最大下沉率"
+
+msgid "ArduPilot docs ↗"
+msgstr "ArduPilot 文档 ↗"
+
+msgid "ArduPilot's guide: {doc}"
+msgstr "ArduPilot 指南：{doc}"
+
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "通过 USB 将 ArduPilot 发布的固件或 .apj / .px4 文件刷写到飞控"
+
+msgid "Arm only above"
+msgstr "仅高于此值时允许解锁"
+
+msgid "Arrow step"
+msgstr "箭头步长"
+
+msgid "At most {maxGroups} groups"
+msgstr "最多 {maxGroups} 个分组"
+
+msgid "Attitude and input shaping"
+msgstr "姿态与输入整形"
+
+msgid "Attitude and limits"
+msgstr "姿态与限制"
+
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "自动启用"
+
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "自动调参"
+
+msgid "Back to 1 / 5 / 10 / 100"
+msgstr "恢复为 1 / 5 / 10 / 100"
+
+msgid "Back to the live view"
+msgstr "返回实时视图"
+
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "恢复为载具的值（{vehicleValue}）"
+
+msgid "Balance (pitch)"
+msgstr "平衡（俯仰）"
+
+msgid "Bank limit"
+msgstr "坡度限制"
+
+msgid "Barometer"
+msgstr "气压计"
+
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "电池"
+
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "电池"
+
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "电池 1 没有监测器：电池失控保护无法工作。请在电池监测器中进行设置。"
+
+msgid "Battery Monitor"
+msgstr "电池监测器"
+
+msgid "Battery Monitor ›"
+msgstr "电池监测器 ›"
+
+msgid "Battery monitor"
+msgstr "电池监测器"
+
+msgid "Battery monitor setup"
+msgstr "电池监测器设置"
+
+msgid "Battery voltage max"
+msgstr "最大电池电压"
+
+msgid "Battery voltage min"
+msgstr "电池最低电压"
+
+msgid "Battery {n}"
+msgstr "电池 {n}"
+
+msgid "Battery {n} ({prefix}_)"
+msgstr "电池 {n}（{prefix}_）"
+
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "刹车"
+
+msgid "Brake accel"
+msgstr "刹车加速度"
+
+msgid "Brake delay"
+msgstr "刹车延迟"
+
+msgid "Brake jerk"
+msgstr "刹车加加速度"
+
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "总线"
+
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "CAN 设备：节点列表、参数、固件更新、检查器"
+
+msgid "Calibrate"
+msgstr "校准"
+
+msgid "Calibrate from a measurement"
+msgstr "根据测量值校准"
+
+msgid "Calibrated"
+msgstr "已校准"
+
+msgid "Calibrates at next start"
+msgstr "下次启动时校准"
+
+msgid "Calibration left on"
+msgstr "校准仍开启"
+
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "容量"
+
+msgid "Cell count (for the per-cell voltages)"
+msgstr "电池节数（用于计算单节电压）"
+
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "节数"
+
+msgid "Changes are written to the vehicle straight away."
+msgstr "更改会立即写入载具。"
+
+msgid "Charger put back"
+msgstr "充电器充回"
+
+msgid "Chip"
+msgstr "芯片"
+
+msgid "Circle radius"
+msgstr "圆半径"
+
+msgid "Climb max"
+msgstr "最大爬升"
+
+msgid "Climb speed"
+msgstr "爬升速度"
+
+msgid "Collapse all"
+msgstr "全部折叠"
+
+msgid "Compare Params"
+msgstr "比较参数"
+
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "罗盘与速度方差，或位置与其中之一的方差，达到 {threshold} 或以上（无光流时仅速度达到 {velocityAlone}）"
+
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "罗盘 {compass}，速度 {velocity}，位置 {position}"
+
+msgid "Compasses off"
+msgstr "罗盘已关闭"
+
+msgid "Configure"
+msgstr "配置"
+
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "连接载具以读取其参数，或从文件加载以离线查看。"
+
+msgid "Connect a vehicle to see its {what}."
+msgstr "连接载具以查看其{what}。"
+
+msgid "Copy name"
+msgstr "复制名称"
+
+msgid "Copy table"
+msgstr "复制表格"
+
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "将表格复制为制表符分隔的文本，用于论坛帖子或电子表格"
+
+msgid "Corner accel"
+msgstr "转弯加速度"
+
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "坠毁和振动检测、失控保护选项，以及（Sub）漏水、压力和温度。"
+
+msgid "Crash check"
+msgstr "坠毁检测"
+
+msgctxt "battery failsafe level"
+msgid "Critical"
+msgstr "严重"
+
+msgid "Critical action"
+msgstr "严重电量动作"
+
+msgid "Critical remaining"
+msgstr "严重剩余量"
+
+msgid "Critical voltage"
+msgstr "严重电压"
+
+msgid "Crosstrack integrator"
+msgstr "横向偏差积分器"
+
+msgid "Cruise airspeed"
+msgstr "巡航空速"
+
+msgid "Cruise speed"
+msgstr "巡航速度"
+
+msgid "Cruise throttle"
+msgstr "巡航油门"
+
+msgid "Current offset"
+msgstr "电流偏移"
+
+msgid "Current pin"
+msgstr "电流引脚"
+
+msgid "D-term filter (Hz)"
+msgstr "D 项滤波器（Hz）"
+
+msgid "Dead reckon for"
+msgstr "航位推算时长"
+
+msgid "Dead reckoning action"
+msgstr "航位推算动作"
+
+msgid "Decel max"
+msgstr "最大减速度"
+
+msgid "Default: {defaultValue}"
+msgstr "默认值：{defaultValue}"
+
+msgid "Delete \"{name}\"?"
+msgstr "删除“{name}”？"
+
+msgid "Delete group"
+msgstr "删除分组"
+
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "删除分组“{name}”（其中的参数及其值不会改变）"
+
+msgid "Derate factor"
+msgstr "降额系数"
+
+msgid "Derate speed"
+msgstr "降额速度"
+
+msgid "Derivative feed-forward gain"
+msgstr "微分前馈增益"
+
+msgid "Derivative gain"
+msgstr "微分增益"
+
+msgid "Descent speed"
+msgstr "下降速度"
+
+msgid "Description"
+msgstr "说明"
+
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "期望"
+
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "期望值和实际值单位为 {unit}；P、I、D 和 FF 为载具发送的原始值（PID_TUNING）。"
+
+msgid "Detected and reported only: no failsafe action."
+msgstr "仅检测并报告：不执行失控保护动作。"
+
+msgid "Device ID"
+msgstr "设备 ID"
+
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "请先上锁：飞控仅在上锁时校准"
+
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "请先上锁：飞控在解锁状态下拒绝重启"
+
+msgid "Discard group changes"
+msgstr "放弃分组更改"
+
+msgid "Double-click to rename"
+msgstr "双击重命名"
+
+msgid "Drag to resize · double-click to fit the names"
+msgstr "拖动以调整大小 · 双击以适应名称宽度"
+
+msgid "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"
+msgstr "拖动以设置微调值（800 … 2200 µs，与“位置”条的刻度相同）；松开时写入"
+
+msgid "Drag trim"
+msgstr "拖动微调"
+
+msgid "EKF (position estimate)"
+msgstr "EKF（位置估计）"
+
+msgid "EKF bad"
+msgstr "EKF 异常"
+
+msgid "ESC Calibration"
+msgstr "电调校准"
+
+msgid "Each cell (the monitor measures them)"
+msgstr "每节电池（由监测器测量）"
+
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "每个监测器的低电量和严重电量阈值，以及载具在各阈值下的动作（与电池监测器中的设置相同）。"
+
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "每个输出的功能、反向、最小 / 中立 / 最大、实时位置"
+
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "每次点击 ▲ ▼、滚轮一格或按 Up / Down 键，值改变 {m} µs"
+
+msgid "Edit the four amounts"
+msgstr "编辑四个数值"
+
+msgid "Enabled, but no fence type is ticked."
+msgstr "已启用，但未勾选任何围栏类型。"
+
+msgid "Equidistant"
+msgstr "等距"
+
+msgid "Error filter (Hz)"
+msgstr "误差滤波（Hz）"
+
+msgid "Error notch filter index"
+msgstr "误差陷波滤波器索引"
+
+msgid "Every parameter, grouped by prefix"
+msgstr "全部参数，按前缀分组"
+
+msgid "Expand all"
+msgstr "全部展开"
+
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "失控保护"
+
+msgid "Failsafe flow"
+msgstr "失控保护流程"
+
+msgid "Failsafe setup"
+msgstr "失控保护设置"
+
+msgid "Failsafes"
+msgstr "失控保护"
+
+msgid "Favorites"
+msgstr "收藏"
+
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "前馈承担大部分工作：先设 FF，然后 I 等于 FF，再增大 P 直到超调后回退，最后小步调整 D。推荐使用 AUTOTUNE。调参后修改 SCALING_SPEED 需要重新调参。"
+
+msgid "Feed-forward gain"
+msgstr "前馈增益"
+
+msgid "Feed-forward speed"
+msgstr "前馈速度"
+
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "围栏"
+
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "围栏类型"
+
+msgctxt "value in the file"
+msgid "File"
+msgstr "文件"
+
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "载具上的文件：日志、脚本、系统报告"
+
+msgid "Filter (Hz)"
+msgstr "滤波器（Hz）"
+
+msgid "Flare height"
+msgstr "拉平高度"
+
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "将所有分区折叠为标题：展开你正在调节的分区"
+
+msgid "Fold this section to its title"
+msgstr "将此分区折叠为标题"
+
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "丢弃此分组参数中未写入的更改"
+
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "来自飞控的设备 ID 参数（只读）。地址为 I2C 地址，在 DroneCAN 上则为节点 ID。"
+
+msgid "Full Parameter Tree"
+msgstr "完整参数树"
+
+msgid "GCS failsafe"
+msgstr "GCS 失控保护"
+
+msgid "GCS lost"
+msgstr "GCS 丢失"
+
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK：载具为其发送 PID_TUNING 的回路"
+
+msgid "Gain scaling speed"
+msgstr "增益缩放速度"
+
+msgid "Geofence"
+msgstr "电子围栏"
+
+msgid "Go to its settings"
+msgstr "转到其设置"
+
+msgid "Ground station (GCS)"
+msgstr "地面站（GCS）"
+
+msgid "Ground steering"
+msgstr "地面转向"
+
+msgid "Guessed from the voltage: type the real count"
+msgstr "根据电压推测：请输入实际节数"
+
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "陀螺仪和加速度计低通滤波器：螺旋桨越小，陀螺仪滤波可设得越高。角速率滤波（FLTT、FLTD）从陀螺仪滤波的一半开始。"
+
+msgid "Gyro filter"
+msgstr "陀螺仪滤波"
+
+msgid "Hardware & files"
+msgstr "硬件和文件"
+
+msgid "Hardware ID"
+msgstr "硬件 ID"
+
+msgid "Hardware ids copied (tab-separated)"
+msgstr "已复制硬件 ID（制表符分隔）"
+
+msgid "Height demand filter"
+msgstr "高度需求滤波"
+
+msgid "Height filter"
+msgstr "高度滤波"
+
+msgid "Hide the live graph"
+msgstr "隐藏实时图表"
+
+msgid "Highest PWM the output sends (µs)"
+msgstr "输出发送的最高 PWM（µs）"
+
+msgid "Horizontal accel"
+msgstr "水平加速度"
+
+msgid "Horizontal jerk"
+msgstr "水平加加速度"
+
+msgid "Horizontal position"
+msgstr "水平位置"
+
+msgid "Horizontal speed"
+msgstr "水平速度"
+
+msgid "Hover roll trim"
+msgstr "悬停横滚配平"
+
+msgid "Hover thrust"
+msgstr "悬停推力"
+
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "Loiter 如何响应摇杆：速度、加速度、倾斜和刹车。"
+
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "飞机达到所要求坡度和俯仰的速度、其角速率限制，以及导航和 TECS 遵守的坡度和俯仰限制。"
+
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "在增稳模式和 Acro 中，摇杆如何映射为角速率和爬升速度（输入整形）。"
+
+msgid "I-term leak minimum"
+msgstr "I 项泄漏最小值"
+
+msgid "In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "在 VTOL 模式下，这些是 QuadPlane 的角速率 PID（Q_A_RAT_*），按发送的值显示。"
+
+msgid "Increment: {increment}"
+msgstr "增量：{increment}"
+
+msgid "Input time constant"
+msgstr "输入时间常数"
+
+msgid "Inside the fence"
+msgstr "在围栏内"
+
+msgid "Install Firmware"
+msgstr "安装固件"
+
+msgid "Integral gain"
+msgstr "积分增益"
+
+msgid "Integrator gain"
+msgstr "积分增益"
+
+msgid "Integrator limit"
+msgstr "积分限幅"
+
+msgid "Internal pressure"
+msgstr "内部压力"
+
+msgid "Internal temperature"
+msgstr "内部温度"
+
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "其控制器在自主模式（Auto、Guided、RTL、SmartRTL）下运行。"
+
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "加加速度"
+
+msgid "Keep the amounts as they were (Esc)"
+msgstr "保持原有数值（Esc）"
+
+msgid "L1 damping"
+msgstr "L1 阻尼"
+
+msgid "L1 period"
+msgstr "L1 周期"
+
+msgid "Landed pitch gain ×"
+msgstr "着地俯仰增益 ×"
+
+msgid "Landed roll gain ×"
+msgstr "着地横滚增益 ×"
+
+msgid "Landed yaw gain ×"
+msgstr "着地偏航增益 ×"
+
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "降落"
+
+msgid "Large offsets"
+msgstr "偏移量过大"
+
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "漏水"
+
+msgid "Lean angle max"
+msgstr "最大倾斜角"
+
+msgid "Learn hover thrust"
+msgstr "学习悬停推力"
+
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "先学习巡航速度。速度：P（最重要），然后 I（低于 P），D 可保持 0，FF 保持 0。转向速率：先调 FF（最重要），然后 P 约为 FF 的 20 %，I 约等于 P，两者都低于 FF；D 通常为 0。"
+
+msgid "Left wheel rate"
+msgstr "左轮速率"
+
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "实时"
+
+msgid "Live response"
+msgstr "实时响应"
+
+msgid "Live response: {loop_name}"
+msgstr "实时响应：{loop_name}"
+
+msgid "Load a .param file (its values become changes to write)"
+msgstr "加载 .param 文件（其中的值将成为待写入的更改）"
+
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "盘旋"
+
+msgid "Loiter bank limit"
+msgstr "盘旋倾斜限制"
+
+msgid "Loiter speed gain"
+msgstr "盘旋速度增益"
+
+msgid "Loiter type"
+msgstr "盘旋类型"
+
+msgid "Long action"
+msgstr "长时动作"
+
+msgid "Long after"
+msgstr "长时延迟"
+
+msgctxt "battery failsafe level"
+msgid "Low"
+msgstr "低"
+
+msgid "Low action"
+msgstr "低电量动作"
+
+msgid "Low remaining"
+msgstr "低剩余量"
+
+msgid "Low voltage"
+msgstr "低电压"
+
+msgid "Lowest PWM the output sends (µs)"
+msgstr "输出发送的最低 PWM（µs）"
+
+msgid "MAVLink options"
+msgstr "MAVLink 选项"
+
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCS 在 {seconds} 秒前收到载具消息"
+
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "裕量"
+
+msgid "Max accel"
+msgstr "最大加速度"
+
+msgid "Max altitude"
+msgstr "最高高度"
+
+msgid "Max rate"
+msgstr "最大角速率"
+
+msgid "Measured current"
+msgstr "实测电流"
+
+msgid "Measured voltage"
+msgstr "实测电压"
+
+msgid "Messages from the vehicle"
+msgstr "来自载具的消息"
+
+msgid "Min altitude"
+msgstr "最低高度"
+
+msgid "Min must be below Max"
+msgstr "最小值必须低于最大值"
+
+msgid "Min speed"
+msgstr "最小速度"
+
+msgid "Min wheel angle"
+msgstr "最小轮转角"
+
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "监测器"
+
+msgid "Monitor off"
+msgstr "监测关闭"
+
+msgid "Monitor on"
+msgstr "监测开启"
+
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "监测器类型、传感器比例和校准"
+
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "监测器类型、传感器比例与校准、失控保护"
+
+msgid "Monitors that are off: pick one to set it up"
+msgstr "已关闭的监测器：选择一个进行设置"
+
+msgid "More PID terms"
+msgstr "更多 PID 项"
+
+msgid "Motor Test"
+msgstr "电机测试"
+
+msgid "Motors and thrust"
+msgstr "电机与推力"
+
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "导航"
+
+msgid "Navigation (L1)"
+msgstr "导航（L1）"
+
+msgid "Needs a live reading."
+msgstr "需要实时读数。"
+
+msgid "No EKF status reported"
+msgstr "未报告 EKF 状态"
+
+msgid "No GCS for"
+msgstr "无 GCS 持续"
+
+msgid "No GCS heartbeat"
+msgstr "无 GCS 心跳"
+
+msgid "No RC"
+msgstr "无 RC"
+
+msgid "No RC channels reported"
+msgstr "未报告 RC 通道"
+
+msgid "No RC for"
+msgstr "无 RC 持续"
+
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "无 RC，或油门高于 {value} µs（反向）"
+
+msgid "No RC, or throttle below {value} µs"
+msgstr "无 RC，或油门低于 {value} µs"
+
+msgid "No battery data received from the vehicle yet."
+msgstr "尚未从载具收到电池数据。"
+
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "没有电池监测器参数（BATT_MONITOR）。"
+
+msgid "No description available."
+msgstr "暂无说明。"
+
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "此载具的参数列表中没有失控保护参数。"
+
+msgid "No fence status reported"
+msgstr "未报告围栏状态"
+
+msgid "No groups (Param Groups → + New group)"
+msgstr "无分组（参数组 → + 新建分组）"
+
+msgid "No groups: press + New group."
+msgstr "无分组：请按“+ 新建分组”。"
+
+msgid "No joystick input from the GCS"
+msgstr "没有来自 GCS 的摇杆输入"
+
+msgid "No output reported"
+msgstr "未报告输出"
+
+msgid "No parameters match."
+msgstr "没有匹配的参数。"
+
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "尚未读取参数（在“载具 > 完整参数树”中刷新参数，或连接载具）。"
+
+msgid "No parameters read yet: Refresh Params."
+msgstr "尚未读取参数：请刷新参数。"
+
+msgid "No radio or GCS failsafe is on"
+msgstr "未开启遥控或 GCS 失控保护"
+
+msgid "No reading"
+msgstr "无读数"
+
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "此监测器无读数（是否已连接？设置后是否已重启？）。"
+
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "参数中没有传感器 ID（COMPASS_DEV_ID、INS_ACC_ID、BARO1_DEVID…）。"
+
+msgid "No tuning parameters in this vehicle's list."
+msgstr "此载具的参数列表中没有调参参数。"
+
+msgid "No tuning sections"
+msgstr "没有调参分区"
+
+msgid "None of this group's parameters are on this vehicle."
+msgstr "此分组的参数都不在此载具上。"
+
+msgid "None yet."
+msgstr "暂无。"
+
+msgid "Not calibrated (defaults)"
+msgstr "未校准（默认值）"
+
+msgid "Not calibrated: IMU {list}"
+msgstr "未校准：IMU {list}"
+
+msgid "Not in the {dictionary} dictionary"
+msgstr "不在 {dictionary} 字典中"
+
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "不在 {docs} 参数字典中：该参数可能来自更新或更旧的固件、板卡专用驱动或 Lua 脚本。"
+
+msgid "Not on this vehicle: {missingList}"
+msgstr "此载具上没有：{missingList}"
+
+msgid "Not this vehicle's parameters"
+msgstr "不是此载具的参数"
+
+msgid "Nothing happens"
+msgstr "无任何动作"
+
+msgid "Nothing received yet for {name}. {when}"
+msgstr "尚未收到 {name} 的数据。{when}"
+
+msgid "Nothing to check in these parameters."
+msgstr "这些参数中没有需要检查的内容。"
+
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "关闭。选择监测器类型进行设置；其设置会在重启并刷新参数后出现。"
+
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "关：微调滑块只移动微调值。开启后最小值和最大值会在其两侧保持相同距离"
+
+msgid "Off: {list}"
+msgstr "关闭：{list}"
+
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "在对称多旋翼上，写入横滚增益时也会写入相同的俯仰增益（反之亦然）。ArduPilot 仅在机架对称时同时调节横滚和俯仰。"
+
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "叠加在 FPV 视频上的显示：每个屏幕显示什么、在哪里"
+
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "开：拖动微调滑块时也会将最小值和最大值设置在微调值两侧相同距离处（当前最小 … 最大跨度的一半）"
+
+msgid "Only favorites (★)"
+msgstr "仅显示收藏（★）"
+
+msgid "Only parameters that differ from the firmware default"
+msgstr "仅显示与固件默认值不同的参数"
+
+msgid "Only this GCS"
+msgstr "仅此 GCS"
+
+msgid "Open every section"
+msgstr "展开所有分区"
+
+msgid "Open this section"
+msgstr "展开此分区"
+
+msgid "Open {label}"
+msgstr "打开{label}"
+
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "打开 ›"
+
+msgid "Options"
+msgstr "选项"
+
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "选项"
+
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "选项"
+
+msgid "Other failsafes"
+msgstr "其他失控保护"
+
+msgid "Outside the fence"
+msgstr "在围栏外"
+
+msgid "Outside {min} … {max}"
+msgstr "超出 {min} … {max}"
+
+msgid "Overshoot"
+msgstr "超调"
+
+msgid "PD sum maximum"
+msgstr "PD 和最大值"
+
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "PID 回路、姿态、导航（L1）、速度和高度（TECS）、位置控制、操控手感"
+
+msgid "PWM at the center / neutral position (µs)"
+msgstr "中位 / 中立位置的 PWM（µs）"
+
+msgid "Pack voltage or capacity runs low"
+msgstr "电池组电压或容量过低"
+
+msgid "Parameter"
+msgstr "参数"
+
+msgid "Parameter dictionary: {error}"
+msgstr "参数字典：{error}"
+
+msgid "Pilot feel"
+msgstr "飞手手感"
+
+msgid "Pilot input lost"
+msgstr "飞手输入丢失"
+
+msgid "Pilot steering"
+msgstr "飞手转向"
+
+msgid "Piro compensation"
+msgstr "自旋补偿"
+
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "俯仰"
+
+msgid "Pitch (balance bot)"
+msgstr "俯仰（平衡车）"
+
+msgid "Pitch damping"
+msgstr "俯仰阻尼"
+
+msgid "Pitch feed-forward"
+msgstr "俯仰前馈"
+
+msgid "Pitch limit down"
+msgstr "俯仰下限（低头）"
+
+msgid "Pitch limit up"
+msgstr "俯仰上限（抬头）"
+
+msgid "Pitch max"
+msgstr "最大俯仰"
+
+msgid "Pitch min"
+msgstr "最小俯仰"
+
+msgid "Pitch rate"
+msgstr "俯仰速率"
+
+msgid "Pitch rate max down"
+msgstr "最大低头俯仰速率"
+
+msgid "Pitch rate max up"
+msgstr "最大上仰角速率"
+
+msgid "Pitch time constant"
+msgstr "俯仰时间常数"
+
+msgid "Pitch trim"
+msgstr "俯仰配平"
+
+msgid "Pivot angle"
+msgstr "原地转向角度"
+
+msgid "Pivot delay"
+msgstr "原地转向延迟"
+
+msgid "Pivot rate"
+msgstr "原地转向角速率"
+
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane：先短时、后长时（GCS 失控保护仅使用长时阶段）。"
+
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane：仅长时阶段（{action}）。"
+
+msgid "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "以 4 倍速演练链路丢失：查看遥控和 GCS 失控保护会执行哪个动作，以及何时执行"
+
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "位置"
+
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "位置"
+
+msgid "Position controller"
+msgstr "位置控制器"
+
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "位置误差到速度、速度到加速度，以及（垂直）加速度到油门。调好横滚和俯仰后通常只需少量调节。保持垂直加速度 P : I 为 1 : 2。"
+
+msgid "Pre-arm checks not run"
+msgstr "未运行解锁前检查"
+
+msgid "Pre-arm checks pass"
+msgstr "解锁前检查通过"
+
+msgid "Preflight"
+msgstr "飞行前"
+
+msgid "Preflight check"
+msgstr "飞行前检查"
+
+msgid "Pressure above"
+msgstr "压力高于"
+
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "优先级、方向、机载校准和大型载具校准"
+
+msgid "Priority {priority}"
+msgstr "优先级 {priority}"
+
+msgid "Priority {priority}: not found at the last boot"
+msgstr "优先级 {priority}：上次启动时未找到"
+
+msgid "Proportional gain"
+msgstr "比例增益"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Put {param} back to {value}, the value it had before you changed it here"
+msgstr "将 {param} 恢复为 {value}，即你在此处更改之前的值"
+
+msgid "RTL speed"
+msgstr "RTL 速度"
+
+msgid "Radio (RC)"
+msgstr "遥控（RC）"
+
+msgid "Radio Calibration"
+msgstr "遥控器校准"
+
+msgid "Radio lost"
+msgstr "遥控信号丢失"
+
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "遥控、GCS、EKF、电池和电子围栏：各自的触发条件及后果"
+
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "以 0.05 为步长增大阻尼，直到尾部摆动，然后减半。仅在调好阻尼后再调节侧滑积分器。"
+
+msgid "Range: {min} … {max}"
+msgstr "范围：{min} … {max}"
+
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "角速率控制器（横滚、俯仰、偏航）"
+
+msgid "Rate feed-forward"
+msgstr "角速率前馈"
+
+msgid "Rate limit"
+msgstr "角速率限制"
+
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "用本机上的程序访问连接到飞控的数传电台或 GPS"
+
+msgid "Read all parameters from the vehicle"
+msgstr "从载具读取全部参数"
+
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "从 {pickedName} 读取所有参数（在右上角载具列表中选择）"
+
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "读取参数（载具 > 调参）以绘制 PID 回路曲线。"
+
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "读取参数（载具 > 调参）以查看调参。"
+
+msgid "Read the parameters to check the setup."
+msgstr "读取参数以检查设置。"
+
+msgid "Read the parameters to see the battery monitors."
+msgstr "读取参数以查看电池监测器。"
+
+msgid "Read the parameters to see the failsafes."
+msgstr "读取参数以查看失控保护。"
+
+msgid "Read the parameters to see the sensors."
+msgstr "读取参数以查看传感器。"
+
+msgid "Read the parameters to see the tuning."
+msgstr "读取参数以查看调参。"
+
+msgid "Read-only"
+msgstr "只读"
+
+msgid "Read-only, from the parameters ({source})."
+msgstr "只读，来自参数（{source}）。"
+
+msgid "Reading parameters…"
+msgstr "正在读取参数…"
+
+msgid "Reading parameters… {loadPercent}%"
+msgstr "正在读取参数… {loadPercent}%"
+
+msgid "Reading parameters… {progress}"
+msgstr "正在读取参数… {progress}"
+
+msgid "Ready to arm"
+msgstr "可解锁"
+
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "重启"
+
+msgid "Reboot needed:"
+msgstr "需要重启："
+
+msgid "Reboot needed: {names} (VEHICLE > Tuning)."
+msgstr "需要重启：{names}（载具 > 调参）。"
+
+msgid "Reboot required"
+msgstr "需要重启"
+
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "演练：遥控和 GCS 链路在 T+0 时丢失。高亮：载具此时会执行的操作（已解锁且在飞行中）。"
+
+msgid "Remove from favorites"
+msgstr "从收藏中移除"
+
+msgid "Rename \"{name}\""
+msgstr "重命名“{name}”"
+
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "重启飞控（链路会中断几秒钟）"
+
+msgid "Restore ({old})"
+msgstr "恢复（{old}）"
+
+msgid "Return altitude"
+msgstr "返航高度"
+
+msgid "Return to"
+msgstr "返回至"
+
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "反向"
+
+msgid "Right wheel rate"
+msgstr "右轮速率"
+
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "横滚"
+
+msgid "Roll and pitch together"
+msgstr "横滚和俯仰联动"
+
+msgid "Roll compensation"
+msgstr "横滚补偿"
+
+msgid "Roll rate"
+msgstr "横滚速率"
+
+msgid "Roll rate max"
+msgstr "最大横滚角速率"
+
+msgid "Roll time constant"
+msgstr "横滚时间常数"
+
+msgid "Roll, pitch and yaw rate"
+msgstr "横滚、俯仰和偏航速率"
+
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Rudder mix"
+msgstr "方向舵混合"
+
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "帆"
+
+msgid "Sail angles, heel and tacking."
+msgstr "帆角、横倾与迎风换舷。"
+
+msgid "Sail heel"
+msgstr "帆横倾"
+
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "帆船"
+
+msgid "Save the shown values to a .param file"
+msgstr "将显示的值保存到 .param 文件"
+
+msgid "Save these amounts (Enter)"
+msgstr "保存这些数值（Enter）"
+
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "保存到飞控的永久存储（ArduPilot 每次写入时已自动保存）"
+
+msgid "Search name or description…"
+msgstr "搜索名称或说明…"
+
+msgid "Seconds since the link was lost"
+msgstr "链路丢失后的秒数"
+
+msgid "Select a parameter to see its description and options."
+msgstr "选择一个参数以查看其说明和选项。"
+
+msgid "Sensor"
+msgstr "传感器"
+
+msgid "Sensor filters"
+msgstr "传感器滤波器"
+
+msgid "Sensors found at the last boot"
+msgstr "上次启动时找到的传感器"
+
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "已发现的传感器：芯片、协议、总线、地址、设备 ID"
+
+msgid "Sent in every mode but MANUAL."
+msgstr "除 MANUAL 外的所有模式下发送。"
+
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "仅在自动降落的着陆阶段发送。"
+
+msgid "Sent only in VTOL modes."
+msgstr "仅在 VTOL 模式下发送。"
+
+msgid "Servo Output"
+msgstr "舵机输出"
+
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "舵机输出适用于 ArduPilot 载具。PX4 使用其自己的执行器参数（PWM_MAIN_…、PWM_AUX_…）分配输出：请参见“载具 › 完整参数树”。"
+
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "将 ACRO_TURN_RATE 设为约等于载具的最大转弯角速率，ATC_STR_RAT_MAX 设为相同值。将加速度限制设为载具实际能达到的值。"
+
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "在首次调参飞行前设置：未线性化的推力曲线无法调好。没有推力台数据时，expo 不要设置高于 0.75。"
+
+msgid "Set {param} = {value}"
+msgstr "设置 {param} = {value}"
+
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "设置"
+
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "未检查设置：请连接这些参数所属的载具。"
+
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "未检查设置：这些参数并非从已连接的载具读取。刷新参数可读取。"
+
+msgid "Short action"
+msgstr "短时动作"
+
+msgid "Short after"
+msgstr "短时延迟"
+
+msgid "Show the live graph"
+msgstr "显示实时图表"
+
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "仅显示：这些参数并非从已连接的载具读取"
+
+msgid "Sideslip gain"
+msgstr "侧滑增益"
+
+msgid "Sideslip integrator"
+msgstr "侧滑积分器"
+
+msgid "Sink max"
+msgstr "最大下沉率"
+
+msgid "Sink min"
+msgstr "最小下沉率"
+
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "六面校准、水平、陀螺仪、气压计"
+
+msgid "Slew rate limit"
+msgstr "变化率限制"
+
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "速度"
+
+msgid "Speed (throttle)"
+msgstr "速度（油门）"
+
+msgid "Speed and height (TECS)"
+msgstr "速度与高度（TECS）"
+
+msgid "Speed and steering rate"
+msgstr "速度与转向角速率"
+
+msgid "Speed filter"
+msgstr "速度滤波器"
+
+msgid "Speed weight"
+msgstr "速度权重"
+
+msgid "Speed, turn rate and acceleration"
+msgstr "速度、转弯角速率和加速度"
+
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "Auto、Guided 和 RTL 下的速度、加速度和转角。"
+
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "逐个转动电机：顺序和方向，附机架示意图"
+
+msgid "Spin max"
+msgstr "最大旋转"
+
+msgid "Spin min"
+msgstr "最小旋转"
+
+msgid "Stall airspeed"
+msgstr "失速空速"
+
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "转向"
+
+msgid "Steering angle P"
+msgstr "转向角 P"
+
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "设置了地面转向时，在地面上的转向（起飞和降落滑跑、滑行）。"
+
+msgid "Steering rate"
+msgstr "转向速率"
+
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "摇杆和开关范围、反向、模式开关、通道选项"
+
+msgid "Sticks come from the GCS's joystick"
+msgstr "摇杆量来自 GCS 的摇杆"
+
+msgid "Stop reading; the parameters shown stay as they are"
+msgstr "停止读取；已显示的参数保持不变"
+
+msgid "Stop speed"
+msgstr "停止速度"
+
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "数据流"
+
+msgid "Synthetic airspeed"
+msgstr "合成空速"
+
+msgid "TECS landing"
+msgstr "TECS 降落"
+
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "自动降落进近和拉平阶段的 TECS。"
+
+msgid "Take {param} out of {group}"
+msgstr "将 {param} 移出 {group}"
+
+msgid "Takeoff integrator"
+msgstr "起飞积分器"
+
+msgid "Target filter (Hz)"
+msgstr "目标滤波（Hz）"
+
+msgid "Target notch filter index"
+msgstr "目标陷波滤波器索引"
+
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "让 PWM 电调学习油门行程：Copter、QuadPlane、固定翼电机"
+
+msgid "Temperature above"
+msgstr "温度高于"
+
+msgid "Terrain data lost"
+msgstr "地形数据丢失"
+
+msgid "Terrain margin"
+msgstr "地形余量"
+
+msgid "The PID graph is for ArduPilot vehicles."
+msgstr "PID 图表适用于 ArduPilot 载具。"
+
+msgid "The PID loop graphed"
+msgstr "绘图的 PID 回路"
+
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "飞控收不到地面站心跳时（仅在曾收到过心跳之后）。"
+
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "内环。ArduPilot 的顺序：设置电机和滤波器，实现稳定悬停，设置陷波滤波器，手动调横滚和俯仰（增大 D 直到振荡再回退，然后调 P，I 等于 P），然后 AUTOTUNE，最后输入整形。请在地面上修改数值。"
+
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "TECS 工作的限制范围：调节 TECS 之前请先设置。AIRSPEED_MAX 至少比 AIRSPEED_MIN 高 50 %；AIRSPEED_MIN 应使其能以倾斜限制转弯而不失速。"
+
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "载具在该次飞行中统计的 mAh（取自当前读数，或根据日志 / OSD 输入）"
+
+msgid "The parameter list changed: compare the file again."
+msgstr "参数列表已更改：请重新比较文件。"
+
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "位置估计变得不可信：其方差持续高于阈值。"
+
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "接收机与遥控器失联，或油门通道低于接收机设定发送的失控保护值。"
+
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "载具越过围栏：高度、以家为圆心的圆，或在“任务 › 围栏”中上传的多边形。"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "载具只认 GCS {id} 的心跳（{name}）；MCS 以 {ours} 发送"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "载具只认 GCS {id} 的心跳（{name}）；MCS 以 {ours} 发送。载具报告其 GCS 失控保护已开启"
+
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "载具报告其 GCS 失控保护已开启：“{message}”"
+
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "偏航速率控制器仅在开启 YAW_RATE_ENABLE 且处于 ACRO 时运行。"
+
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "这些参数不属于已连接的载具：无实时检查。"
+
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "这些参数并非在本次连接中从已连接的载具读取（{source}）：仅显示，不写入。刷新参数可读取。"
+
+msgid "This GCS ID"
+msgstr "本 GCS ID"
+
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "此监测器的设置尚未出现在参数列表中：请重启飞控，然后刷新参数。"
+
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "此参数列表中没有舵机输出（SERVO1_FUNCTION …）。"
+
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "此载具没有列出可发送数据流的 PID 回路（GCS_PID_MASK）。"
+
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "油门（通道 {ch}）{pwm} µs"
+
+msgid "Throttle (speed)"
+msgstr "油门（速度）"
+
+msgid "Throttle below"
+msgstr "油门低于"
+
+msgid "Throttle damping"
+msgstr "油门阻尼"
+
+msgid "Throttle failsafe"
+msgstr "油门失控保护"
+
+msgid "Throttle filter"
+msgstr "油门滤波"
+
+msgid "Throttle gain boost"
+msgstr "油门增益提升"
+
+msgid "Throttle in turns"
+msgstr "转弯时油门"
+
+msgid "Throttle limit slew"
+msgstr "油门限制变化率"
+
+msgid "Throttle max"
+msgstr "油门最大值"
+
+msgid "Throttle min"
+msgstr "最小油门"
+
+msgid "Throttle mix manual"
+msgstr "手动油门混合"
+
+msgid "Throttle mix max"
+msgstr "最大油门混合"
+
+msgid "Throttle mix min"
+msgstr "油门混合最小值"
+
+msgid "Throttle slew rate"
+msgstr "油门变化率"
+
+msgid "Throttle to pitch"
+msgstr "油门到俯仰"
+
+msgid "Thrust expo"
+msgstr "推力曲线"
+
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "在“数据流”下勾选 {name}，让载具发送它。"
+
+msgid "Time constant"
+msgstr "时间常数"
+
+msgid "Trim must be between Min and Max"
+msgstr "微调值必须在最小值和最大值之间"
+
+msgid "Tune"
+msgstr "调参"
+
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "先调好横滚和俯仰。NAVL1_PERIOD 越小转弯越急；如果转弯后飞机左右摆动，将其增大 1 或 2。保持 NAVL1_DAMPING 高于约 0.6。WP_RADIUS 的初始值可取飞机的转弯半径。"
+
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "先调好速度和转向。PSC_VEL_I 设为 0，然后设为 P 的 20 %；逐步增大 PSC_VEL_P，直到转弯跟踪良好且直线段不振荡；PSC_VEL_D 最多为 P 的 10 %。PSC_POS_P 保持 0.2，PSC_VEL_FF 保持 0，PSC_VEL_IMAX 保持 1。"
+
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "先调俯仰环：TECS 无法弥补它。如果高度振荡，以 1 为步长增大 TECS_TIME_CONST（不超过 10），然后以 0.1 为步长增大 TECS_PTCH_DAMP。将 TECS_CLMB_MAX 设为实测最佳爬升率的约 80 %。"
+
+msgid "Tuning"
+msgstr "调参"
+
+msgid "Tuning is for ArduPilot vehicles."
+msgstr "调参适用于 ArduPilot 载具。"
+
+msgid "Turn accel max"
+msgstr "转弯最大加速度"
+
+msgid "Turn decel max"
+msgstr "转弯最大减速度"
+
+msgid "Turn lateral g max"
+msgstr "转弯最大横向 g"
+
+msgid "Turn radius"
+msgstr "转弯半径"
+
+msgid "Turn rate max"
+msgstr "最大转弯角速率"
+
+msgid "Turns on by itself ({autoLabel})."
+msgstr "自动开启（{autoLabel}）。"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Units: {units}"
+msgstr "单位：{units}"
+
+msgid "VTOL vertical acceleration"
+msgstr "VTOL 垂直加速度"
+
+msgid "VTOL {title}"
+msgstr "VTOL {title}"
+
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "载具发送的原始值（PID_TUNING）。"
+
+msgid "Values at −{seconds} s"
+msgstr "−{seconds} s 时的数值"
+
+msgid "Variance above"
+msgstr "方差高于"
+
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "此文件参数字典所用的载具类型"
+
+msgid "Vehicle type…"
+msgstr "载具类型…"
+
+msgid "Vehicle {sysid} is picked: Refresh Params reads its parameters"
+msgstr "已选择载具 {sysid}：刷新参数会读取其参数"
+
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "载具 {waitingFor} 已解锁：将在其上锁后读取参数（刷新参数可立即读取）"
+
+msgid "Vehicle's GCS id"
+msgstr "载具的 GCS ID"
+
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "速度"
+
+msgid "Velocity east"
+msgstr "东向速度"
+
+msgid "Velocity north"
+msgstr "北向速度"
+
+msgid "Vertical accel"
+msgstr "垂直加速度"
+
+msgid "Vertical acceleration"
+msgstr "垂直加速度"
+
+msgid "Vertical jerk"
+msgstr "垂直加加速度"
+
+msgid "Vertical position"
+msgstr "垂直位置"
+
+msgid "Vibration failsafe"
+msgstr "振动失控保护"
+
+msgid "Voltage multiplier"
+msgstr "电压倍率"
+
+msgid "Voltage pin"
+msgstr "电压引脚"
+
+msgid "Voltage used"
+msgstr "使用的电压"
+
+msgid "Warn only"
+msgstr "仅警告"
+
+msgid "Waypoint navigation"
+msgstr "航点导航"
+
+msgid "Waypoint radius"
+msgstr "航点半径"
+
+msgid "Waypoint radius max"
+msgstr "航点半径最大值"
+
+msgid "Waypoint speed"
+msgstr "航点速度"
+
+msgid "Waypoint speed min"
+msgstr "航点最小速度"
+
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "AUTOTUNE 调参的内容和力度。QuadPlane：现推荐使用 QUICKTUNE 而非 QAUTOTUNE。"
+
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "钳形表 / 功率计当前读数，负载电流至少 {MIN_AMPS} A（监测器显示 {monitorAmps} A）"
+
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "电压表当前测得的电池两端电压（监测器显示 {monitorVolts} V）"
+
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "阻止解锁的原因以及飞行前需查看的内容，并附修复页面"
+
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "每种失控保护的触发条件，以及载具随后的动作。虚线通道表示空白：不会发生任何动作。点击某个失控保护可转到其设置。"
+
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "将所有高亮的更改写入载具（包括在此分组之外所做的更改）"
+
+msgid "Write the highlighted changes to the vehicle"
+msgstr "将高亮的更改写入载具"
+
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "正在写入载具：流程图显示载具的值，直到其确认新值。"
+
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "偏航"
+
+msgid "Yaw (Acro)"
+msgstr "偏航（Acro）"
+
+msgid "Yaw damper"
+msgstr "偏航阻尼"
+
+msgid "Yaw damper and turn coordination"
+msgstr "偏航阻尼与转弯协调"
+
+msgid "Yaw expo"
+msgstr "偏航 expo"
+
+msgid "Yaw in turns"
+msgstr "转弯时偏航"
+
+msgid "Yaw rate"
+msgstr "偏航速率"
+
+msgid "Yaw rate controller"
+msgstr "偏航角速率控制器"
+
+msgid "Yaw slew rate"
+msgstr "偏航变化率"
+
+msgid "Yaw target slew rate"
+msgstr "偏航目标变化率"
+
+msgid "Yaw time constant"
+msgstr "偏航时间常数"
+
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "越过围栏后您将无法控制飞行器：此参数为 {value} 时，在飞行器返回围栏内之前，所有模式切换都会被拒绝。强烈建议将其设为 {safe}。"
+
+msgid "Your favorite parameters (★)"
+msgstr "你收藏的参数（★）"
+
+msgid "Your own parameter groups, to tune together"
+msgstr "你自己的参数组，便于一起调参"
+
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "你的参数组（右键单击参数将其添加）。双击可重命名。"
+
+msgid "after {seconds} s"
+msgstr "{seconds} s 后"
+
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "立即"
+
+msgid "battery monitors"
+msgstr "电池监测器"
+
+msgid "below {volts} V"
+msgstr "低于 {volts} V"
+
+msgid "below {volts} V or {charge} mAh left"
+msgstr "低于 {volts} V 或剩余 {charge} mAh"
+
+msgid "bit {bit} ({value})"
+msgstr "位 {bit}（{value}）"
+
+msgid "failsafes"
+msgstr "失控保护"
+
+msgid "for 1 s"
+msgstr "持续 1 秒"
+
+msgid "loading / not available"
+msgstr "加载中 / 不可用"
+
+msgid "lost at T+0"
+msgstr "T+0 时丢失"
+
+msgid "node {node}"
+msgstr "节点 {node}"
+
+msgctxt "no bits set"
+msgid "none"
+msgstr "无"
+
+msgctxt "no sensor"
+msgid "none"
+msgstr "无"
+
+msgid "none for this component"
+msgstr "此组件没有"
+
+msgid "not available for PX4"
+msgstr "不适用于 PX4"
+
+msgid "not connected (values may be stale)"
+msgstr "未连接（值可能已过时）"
+
+msgid "not on vehicle"
+msgstr "载具上没有"
+
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "关闭"
+
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "越界时"
+
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "在之前的连接中读取：请刷新参数（值可能已过时）"
+
+msgid "reading too small to calibrate from"
+msgstr "读数太小，无法用于校准"
+
+msgid "sensors"
+msgstr "传感器"
+
+msgid "servo outputs"
+msgstr "舵机输出"
+
+msgid "setup checks"
+msgstr "设置检查"
+
+msgid "still flying as before…"
+msgstr "仍按原样飞行…"
+
+msgid "tuning"
+msgstr "调参"
+
+msgid "vehicle {sysid} via {source}"
+msgstr "载具 {sysid}，经由 {source}"
+
+msgid "{cells}S (guess)"
+msgstr "{cells}S（推测）"
+
+msgid "{cells}S (measured)"
+msgstr "{cells}S（实测）"
+
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S：{lowest} V（3.0 V/节）至 {highest} V（4.35 V/节）"
+
+msgid "{charge} mAh left"
+msgstr "剩余 {charge} mAh"
+
+msgid "{component} via {source}"
+msgstr "{component}，经由 {source}"
+
+msgid "{count} on"
+msgstr "{count} 项开启"
+
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}；载具已解除其 GCS 失控保护"
+
+msgid "{mah} mAh used"
+msgstr "已用 {mah} mAh"
+
+msgid "{mah} mAh used of {capacity}"
+msgstr "已用 {mah} mAh，共 {capacity}"
+
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}，步长 {step}"
+
+msgid "{names} take effect after the autopilot restarts."
+msgstr "{names} 在飞控重启后生效。"
+
+msgid "{name} is picked: Refresh Params reads its parameters"
+msgstr "已选择 {name}：刷新参数会读取其参数"
+
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name} 不在此载具的参数列表中"
+
+msgid "{name} takes effect after the autopilot restarts."
+msgstr "{name} 在飞控重启后生效。"
+
+msgid "{n} parameter"
+msgid_plural "{n} parameters"
+msgstr[0] "{n} 个参数"
+
+msgid "{n} to check"
+msgstr "{n} 项待检查"
+
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / 节"
+
+msgid "{remaining} % left"
+msgstr "剩余 {remaining} %"
+
+msgid "{shown} (not a listed option)"
+msgstr "{shown}（不在选项列表中）"
+
+msgid "{trim} µs: Min and Max move with it (Equidistant)"
+msgstr "{trim} µs：最小值和最大值随之移动（等距）"
+
+msgid "{volts} V now"
+msgstr "当前 {volts} V"
+
+msgid "{volts} V/cell"
+msgstr "{volts} V/节"
+
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what} 适用于 ArduPilot 载具。在 PX4 上请使用 QGroundControl 的 Sensors / Radio / Power 页面，或“载具 › 完整参数树”。"
+
+msgid "…the vehicle counted"
+msgstr "…载具统计的"
+
+msgid "⇪ Write Params"
+msgstr "⇪ 写入参数"
+
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ 写入参数（{pendingCount}）"
+
+msgid "■ Pause"
+msgstr "■ 暂停"
+
+msgid "▶ Rehearse lost link"
+msgstr "▶ 演练链路丢失"
+
+msgid "● on the graph"
+msgstr "● 在图表上"
+
+msgid "★ Remove from favorites"
+msgstr "★ 从收藏中移除"
+
+msgid "☆ Add to favorites"
+msgstr "☆ 添加到收藏"
+
+msgid "✓ In {group}: remove"
+msgstr "✓ 在 {group} 中：移除"
+
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ 重启飞控"
+
+msgid "⟳ Refresh Params"
+msgstr "⟳ 刷新参数"

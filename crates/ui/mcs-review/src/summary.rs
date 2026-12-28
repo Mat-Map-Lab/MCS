@@ -8,6 +8,7 @@ use std::sync::Arc;
 use mcs_dataflash::Log;
 use mcs_dataflash::log::{ReviewField, ReviewMessage, ReviewMissionEvent, ReviewMissionItem, ReviewMode, ReviewParam, ReviewPath, ReviewText};
 use mcs_mission::mission_commands;
+use mcs_ui::tr;
 use mcs_vehicle::firmware_version::FirmwareVersion;
 use mcs_vehicle::mission::Mission;
 use mcs_vehicle::modes::{Firmware, mode_name};
@@ -314,17 +315,20 @@ fn link_severity(bin: &mut [ReviewText], tlog: &[TlogText]) -> usize {
 /// The .bin's texts with the severities a .tlog of the same flight gives them. Blocking.
 pub fn link(open: &OpenLog, path: &Path) -> Result<ReviewLink, String> {
     let LogSource::Bin(bin) = open.source() else {
-        return Err("A .tlog can be linked to a .bin log only".into());
+        return Err(tr!("A .tlog can be linked to a .bin log only").into());
     };
     let linked = open_log::open(path)?;
     let LogSource::Tlog(tlog) = linked.source() else {
-        return Err(format!("{} is not a telemetry log", file_name(path)));
+        return Err(tr!("{name} is not a telemetry log", name = file_name(path)));
     };
     let mut texts = bin_texts(bin);
     let total = texts.iter().filter(|t| t.severity.is_none()).count();
     let matched = link_severity(&mut texts, &tlog.texts());
     if matched == 0 {
-        return Err(format!("None of the messages in {} are in this .bin: is it the same flight?", file_name(path)));
+        return Err(tr!(
+            "None of the messages in {name} are in this .bin: is it the same flight?",
+            name = file_name(path)
+        ));
     }
     Ok(ReviewLink { texts, matched, total })
 }

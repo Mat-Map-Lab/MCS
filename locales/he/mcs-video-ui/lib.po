@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "הוספת שידור…"
+
+msgid "Choose a stream"
+msgstr "בחירת שידור"
+
+msgid "Choose a stream above."
+msgstr "יש לבחור שידור למעלה."
+
+msgid "Connecting…"
+msgstr "מתחבר…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "שידור חי"
+
+msgid "No video"
+msgstr "אין וידאו"
+
+msgid "No video: trying again"
+msgstr "אין וידאו: מנסה שוב"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "נעצר"
+
+msgid "Watch"
+msgstr "צפייה"

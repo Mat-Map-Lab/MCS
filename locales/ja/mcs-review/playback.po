@@ -1,0 +1,73 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to the start of the log"
+msgstr "ログの先頭に戻ります"
+
+msgid "Back {n} second"
+msgid_plural "Back {n} seconds"
+msgstr[0] "{n}秒戻る"
+
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "ブックマーク"
+
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "表示中の時点をブックマークして、後で戻れるようにします(このログをレビュー画面で開いているか再生している間だけ保持)"
+
+msgid "Bookmark {n}"
+msgstr "ブックマーク{n}"
+
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "ブックマーク{n}({at}): ここから再生"
+
+msgid "Drag to move in the log"
+msgstr "ドラッグでログ内を移動"
+
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "ログの終わりです。「再生」で最初から再生します。スライダーをドラッグすると別の時点を表示します。"
+
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "ロジック機能は記録された飛行に対して動作しません(質問、送信、音、HUDの文字は出ません)。チェックを外すと、実際の飛行中と同じようにログに対して動作します。その場合も機体へのコマンドは送信されません。"
+
+msgid "Pause logic functions"
+msgstr "ロジック機能を一時停止"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Play again from the start"
+msgstr "先頭からもう一度再生"
+
+msgid "Play from bookmark {n} ({at})"
+msgstr "ブックマーク{n}({at})から再生"
+
+msgid "Playback speed (1× = as recorded)"
+msgstr "再生速度(1× = 記録時と同じ)"
+
+msgid "Position / length of the log"
+msgstr "ログ内の位置 / 長さ"
+
+msgid "Remove this bookmark"
+msgstr "このブックマークを削除"
+
+msgid "Smooth playback"
+msgstr "滑らかに再生"
+
+msgid "Speed"
+msgstr "速度"
+
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "このログの再生を停止します(「切断」と同じ)"
+
+msgid "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged."
+msgstr "HUDの姿勢(水平儀、機首方位)を、記録値ごとに段階的に動かさず、値の間を滑らかに動かします。チェックを外すと、記録された値をそのまま表示します。"
+
+msgid "recorded {when}"
+msgstr "記録: {when}"

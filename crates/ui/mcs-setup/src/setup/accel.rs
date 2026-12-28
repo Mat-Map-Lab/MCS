@@ -2,6 +2,8 @@
 //! calibration the autopilot drives, with a picture of each position and a live check that the
 //! vehicle is in it; board level, the one-position calibration, gyros and barometer.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -29,23 +31,23 @@ const SILENT: Duration = Duration::from_millis(2500);
 
 fn label(p: AccelPosition) -> &'static str {
     match p {
-        AccelPosition::Level => "Level",
-        AccelPosition::Left => "Left side",
-        AccelPosition::Right => "Right side",
-        AccelPosition::NoseDown => "Nose down",
-        AccelPosition::NoseUp => "Nose up",
-        AccelPosition::Back => "Upside down",
+        AccelPosition::Level => tr!("accelerometer calibration position" => "Level"),
+        AccelPosition::Left => tr!("Left side"),
+        AccelPosition::Right => tr!("Right side"),
+        AccelPosition::NoseDown => tr!("Nose down"),
+        AccelPosition::NoseUp => tr!("Nose up"),
+        AccelPosition::Back => tr!("Upside down"),
     }
 }
 
 fn how(p: AccelPosition) -> &'static str {
     match p {
-        AccelPosition::Level => "Put the vehicle level on a flat surface, the right way up.",
-        AccelPosition::Left => "Put the vehicle on its LEFT side (left wing / arms down).",
-        AccelPosition::Right => "Put the vehicle on its RIGHT side (right wing / arms down).",
-        AccelPosition::NoseDown => "Stand the vehicle on its nose (nose pointing straight down).",
-        AccelPosition::NoseUp => "Stand the vehicle on its tail (nose pointing straight up).",
-        AccelPosition::Back => "Turn the vehicle upside down (on its back).",
+        AccelPosition::Level => tr!("Put the vehicle level on a flat surface, the right way up."),
+        AccelPosition::Left => tr!("Put the vehicle on its LEFT side (left wing / arms down)."),
+        AccelPosition::Right => tr!("Put the vehicle on its RIGHT side (right wing / arms down)."),
+        AccelPosition::NoseDown => tr!("Stand the vehicle on its nose (nose pointing straight down)."),
+        AccelPosition::NoseUp => tr!("Stand the vehicle on its tail (nose pointing straight up)."),
+        AccelPosition::Back => tr!("Turn the vehicle upside down (on its back)."),
     }
 }
 
@@ -136,7 +138,7 @@ impl Accel {
         if v.accel_cal != Some(AccelCalStep::Success) {
             self.noted.remove(&v.sysid);
         } else if self.noted.insert(v.sysid) {
-            cx.params.note_reboot(v.sysid, "Accelerometer calibration");
+            cx.params.note_reboot(v.sysid, tr!("Accelerometer calibration"));
         }
     }
 
@@ -147,38 +149,42 @@ impl Accel {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        if kit::px4_note(ui, cx, "Accelerometer calibration") {
+        if kit::px4_note(ui, cx, tr!("Accelerometer calibration")) {
             return;
         }
         wide(ui);
         let step = live(cx).and_then(|v| v.accel_cal);
         let running = step.is_some_and(|s| !matches!(s, AccelCalStep::Success | AccelCalStep::Failed));
         let blocked = kit::blocked(cx);
-        kit::toolbar(ui, cx, "accelerometers", |ui| self.run.ui(ui));
+        kit::toolbar(ui, cx, tr!("accelerometers"), |ui| self.run.ui(ui));
         self.run.banner(ui, cx);
 
         let mut auto = AUTO.get();
         let beside = |ui: &mut Ui| {
-            let hint = "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s";
+            let hint = tr!("Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s");
             if ui
-                .checkbox(&mut auto, "Continue by itself when in position and still")
+                .checkbox(&mut auto, tr!("Continue by itself when in position and still"))
                 .on_hover_text(hint)
                 .changed()
             {
                 AUTO.set(&auto);
             }
         };
-        kit::section_with(ui, "Accelerometer calibration (6 positions)", beside, |ui| {
+        kit::section_with(ui, tr!("Accelerometer calibration (6 positions)"), beside, |ui| {
             kit::help(
                 ui,
-                "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle.",
+                tr!(
+                    "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+                ),
             );
             if let Some(step) = step {
                 self.steps(ui, cx, step);
             }
             if running {
                 ui.horizontal_wrapped(|ui| {
-                    ui.weak("ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot.");
+                    ui.weak(tr!(
+                        "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+                    ));
                     wrap(ui, 150.0);
                     self.run.reboot_button(ui, cx);
                 });
@@ -186,43 +192,54 @@ impl Accel {
             let why = blocked.or((running || self.run.is_busy()).then_some(""));
             ui.horizontal_wrapped(|ui| {
                 let again = matches!(step, Some(AccelCalStep::Success | AccelCalStep::Failed));
-                let text = if again { "Calibrate again" } else { "Calibrate Accel" };
-                if button(ui, text, Look::Primary, why, "Start the six-position calibration") {
-                    self.start(cx, SetupCommand::AccelFull, "Calibrate accelerometers");
+                let text = if again { tr!("Calibrate again") } else { tr!("Calibrate Accel") };
+                if button(ui, text, Look::Primary, why, tr!("Start the six-position calibration")) {
+                    self.start(cx, SetupCommand::AccelFull, tr!("Calibrate accelerometers"));
                 }
                 let t = theme::of(ui.ctx());
                 for i in status::imus(&|n| cx.p.get(n)) {
-                    let (text, color) = if i.calibrated { ("calibrated", t.accent) } else { ("not calibrated", t.warn) };
+                    let (text, color) = if i.calibrated {
+                        (tr!("calibrated"), t.accent)
+                    } else {
+                        (tr!("not calibrated"), t.warn)
+                    };
                     let [x, y, z] = i.offsets;
-                    kit::chip(ui, &format!("IMU {}: {text}", i.n), Some(color)).on_hover_text(format!("Offsets {x:.3}, {y:.3}, {z:.3}"));
+                    kit::chip(ui, &tr!("IMU {n}: {value}", n = i.n, value = text), Some(color))
+                        .on_hover_text(tr!("Offsets {offsets}", offsets = format!("{x:.3}, {y:.3}, {z:.3}")));
                 }
             });
         });
 
         let why = blocked.or((running || self.run.is_busy()).then_some(""));
-        kit::section(ui, "Level (board orientation)", |ui| {
+        kit::section(ui, tr!("Level (board orientation)"), |ui| {
             kit::help(
                 ui,
-                "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click.",
+                tr!(
+                    "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+                ),
             );
             ui.horizontal_wrapped(|ui| {
-                if button(ui, "Calibrate Level", Look::Plain, why, "Take the attitude now as level") {
-                    self.start(cx, SetupCommand::Level, "Calibrate level");
+                if button(ui, tr!("Calibrate Level"), Look::Plain, why, tr!("Take the attitude now as level")) {
+                    self.start(cx, SetupCommand::Level, tr!("Calibrate level"));
                 }
-                Field::new("AHRS_TRIM_X").label("Trim roll").ui(ui, cx.params, cx.p);
-                Field::new("AHRS_TRIM_Y").label("Trim pitch").ui(ui, cx.params, cx.p);
+                Field::new("AHRS_TRIM_X").label(tr!("Trim roll")).ui(ui, cx.params, cx.p);
+                Field::new("AHRS_TRIM_Y").label(tr!("Trim pitch")).ui(ui, cx.params, cx.p);
                 if let Some(v) = live(cx) {
-                    ui.weak(format!("Now: roll {:.1}°, pitch {:.1}°", v.roll, v.pitch));
+                    ui.weak(tr!(
+                        "Now: roll {roll}°, pitch {pitch}°",
+                        roll = format!("{:.1}", v.roll),
+                        pitch = format!("{:.1}", v.pitch)
+                    ));
                 }
             });
         });
 
-        kit::section(ui, "Other sensors", |ui| {
+        kit::section(ui, tr!("Other sensors"), |ui| {
             for (text, command, label, hint, help) in OTHERS {
-                if button(ui, text, Look::Plain, why, hint) {
-                    self.start(cx, command, label);
+                if button(ui, text.tr(), Look::Plain, why, hint.tr()) {
+                    self.start(cx, command, label.tr());
                 }
-                kit::help(ui, help);
+                kit::help(ui, help.tr());
             }
         });
         if let Some(since) = self.since {
@@ -278,12 +295,12 @@ impl Accel {
             ui.set_width(ui.available_width());
             let Some(p) = current else {
                 let (text, color) = match step {
-                    AccelCalStep::Success => ("✓ Accelerometer calibration successful.", t.accent),
+                    AccelCalStep::Success => (tr!("✓ Accelerometer calibration successful."), t.accent),
                     AccelCalStep::Failed => (
-                        "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position).",
+                        tr!("✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."),
                         t.danger_text,
                     ),
-                    _ => ("Starting… waiting for the autopilot to ask for the first position.", t.text_muted),
+                    _ => (tr!("Starting… waiting for the autopilot to ask for the first position."), t.text_muted),
                 };
                 ui.colored_label(color, text);
                 return;
@@ -297,25 +314,29 @@ impl Accel {
                     ui.label(RichText::new(format!("{} / 6: {}", index.unwrap_or(0) + 1, label(p))).font(theme::bold(16.0)));
                     ui.label(how(p));
                     if matches!(step, AccelCalStep::Sampling { .. }) {
-                        ui.colored_label(t.warn, "Hold still: the autopilot is measuring…");
+                        ui.colored_label(t.warn, tr!("Hold still: the autopilot is measuring…"));
                         return;
                     }
                     ui.horizontal(|ui| {
                         let (color, text) = match (matched, still) {
-                            (true, true) => (t.accent, "✓ In position and still"),
-                            (true, false) => (t.accent, "✓ In position: hold it still"),
-                            _ => (t.warn, "Not in this position yet"),
+                            (true, true) => (t.accent, tr!("✓ In position and still")),
+                            (true, false) => (t.accent, tr!("✓ In position: hold it still")),
+                            _ => (t.warn, tr!("Not in this position yet")),
                         };
-                        let hint = "From the vehicle's attitude estimate: a guide, the autopilot checks for itself";
+                        let hint = tr!("From the vehicle's attitude estimate: a guide, the autopilot checks for itself");
                         ui.colored_label(color, text).on_hover_text(hint);
-                        ui.weak(format!("(roll {:.0}°, pitch {:.0}°)", v.roll, v.pitch));
+                        ui.weak(tr!(
+                            "(roll {roll}°, pitch {pitch}°)",
+                            roll = format!("{:.0}", v.roll),
+                            pitch = format!("{:.0}", v.pitch)
+                        ));
                     });
-                    let text = format!("Done: vehicle is {}", label(p).to_lowercase());
+                    let text = tr!("Done: vehicle is {lower}", lower = label(p).to_lowercase());
                     if button(ui, &text, Look::Primary, self.run.is_busy().then_some(""), "") {
                         send = Some(p);
                     }
                     if AUTO.get() {
-                        ui.weak("Continues by itself once in position and still for 2 s.");
+                        ui.weak(tr!("Continues by itself once in position and still for 2 s."));
                     }
                 });
             });
@@ -330,33 +351,37 @@ impl Accel {
             _ => self.sent = None,
         }
         if let Some(position) = send {
-            self.start(cx, SetupCommand::AccelPosition { position }, &format!("{} done", label(position)));
+            self.start(
+                cx,
+                SetupCommand::AccelPosition { position },
+                &tr!("{position} done", position = label(position)),
+            );
         }
     }
 }
 
 /// Button, command, what it is called, hint, explanation.
-const OTHERS: [(&str, SetupCommand, &str, &str, &str); 3] = [
+const OTHERS: [(Msg, SetupCommand, Msg, Msg, Msg); 3] = [
     (
-        "Simple Accel Cal",
+        msg!("Simple Accel Cal"),
         SetupCommand::AccelSimple,
-        "Simple accel calibration",
-        "One position only: for vehicles too large to turn over",
-        "For vehicles too large to turn over: the vehicle level, one position only (less accurate).",
+        msg!("Simple accel calibration"),
+        msg!("One position only: for vehicles too large to turn over"),
+        msg!("For vehicles too large to turn over: the vehicle level, one position only (less accurate)."),
     ),
     (
-        "Calibrate Gyros",
+        msg!("Calibrate Gyros"),
         SetupCommand::Gyro,
-        "Calibrate gyros",
-        "Measure the gyro offsets: keep the vehicle still",
-        "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL).",
+        msg!("Calibrate gyros"),
+        msg!("Measure the gyro offsets: keep the vehicle still"),
+        msg!("Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."),
     ),
     (
-        "Calibrate Baro",
+        msg!("Calibrate Baro"),
         SetupCommand::Baro,
-        "Calibrate barometer",
-        "Take the air pressure now as the ground's",
-        "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun.",
+        msg!("Calibrate barometer"),
+        msg!("Take the air pressure now as the ground's"),
+        msg!("Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."),
     ),
 ];
 

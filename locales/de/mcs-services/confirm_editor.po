@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "Alles auf Standard"
+
+msgid "Allow while armed"
+msgstr "Im scharfen Zustand erlauben"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Im scharfen Zustand erlauben: Ohne Häkchen funktioniert der Button nur, solange das Fahrzeug entschärft ist"
+
+msgid "Ask only while armed"
+msgstr "Nur fragen, wenn scharf"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Nur fragen, wenn scharf: Mit Häkchen fragt der Button nur, solange ein Fahrzeug scharf ist, und wird im entschärften Zustand beim ersten Klick ausgeführt"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Fragt nur, wenn etwas an das Fahrzeug gesendet wird"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "Zurück zum Standard: {defaultMode}"
+
+msgid "Button"
+msgstr "Button"
+
+msgid "Confirmation"
+msgstr "Bestätigung"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Standard"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Alle MCS-Buttons auf ihren Standard zurücksetzen (Ihre eigenen Buttons und Schalter behalten ihre Einstellung)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Halten"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Wie jeder riskante Button nachfragt, bevor er etwas ausführt. *Zweimal klicken*: klicken, dann innerhalb von 3 s erneut klicken. *Klicken, dann halten*: klicken, dann für die eingestellte Zeit gedrückt halten; zu frühes Loslassen bricht ab, sodass ein Doppelklick oder eine defekte Maustaste ihn nicht auslösen kann. *Bestätigungsfenster*: Ein Fenster fragt „Bestätigen“ oder „Abbrechen“. *Keine Bestätigung*: wird beim ersten Klick ausgeführt. *Im scharfen Zustand erlauben*: Buttons ohne Häkchen funktionieren nur, solange das Fahrzeug entschärft ist. *Nur fragen, wenn scharf* (TRENNEN): Mit Häkchen wird er im entschärften Zustand beim ersten Klick ausgeführt. Ihre eigenen Buttons und Schalter (EINSTELLUNGEN › Buttons & Schalter) stehen am Ende; ihre Einstellung wird mit ihnen gespeichert."
+
+msgid "How long to hold"
+msgstr "Wie lange zu halten ist"
+
+msgid "No safety check"
+msgstr "Keine Sicherheitsabfrage"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Sendet noch nichts an das Fahrzeug, fragt daher nicht"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "Der Button, wie er in MCS aussieht: Probieren Sie seine Bestätigung hier aus (er tut nichts)"
+
+msgid "Try it"
+msgstr "Ausprobieren"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "Diese Bestätigung ausprobieren (tut nichts)"
+
+msgid "Turn on?"
+msgstr "Einschalten?"
+
+msgid "Your buttons & switches"
+msgstr "Ihre Buttons & Schalter"
+
+msgid "{name} (switch)"
+msgstr "{name} (Schalter)"
+
+msgid "{name}?"
+msgstr "{name}?"

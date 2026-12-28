@@ -1,0 +1,1844 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "% of F1"
+msgstr "% від F1"
+
+msgid "(jump, item {item})"
+msgstr "(перехід, елемент {item})"
+
+msgid "(loiter circle)"
+msgstr "(коло барражування)"
+
+msgid "+ Add ▾"
+msgstr "+ Додати ▾"
+
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "Через 1/3"
+
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "Через 1/4"
+
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60% першої зони Френеля"
+
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30% першої зони Френеля"
+
+msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "Барражування на пів оберту на кожному кінці лінії, з’єднані відрізками, що йдуть уздовж лінії на відстані радіуса розвороту з обох боків (точка маршруту на кожному згині): у кожне барражування входять на його колі й виходять по дотичній, кола повторює DO_JUMP"
+
+msgid "A line needs at least 2 points"
+msgstr "Лінія потребує щонайменше 2 точок"
+
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "Барражування на кожному кінці лінії в протилежних напрямках, з’єднані відрізками, що перетинаються між ними (від одного кінця лінії до іншого: згини не враховуються): у кожне барражування входять на його колі й виходять по дотичній, кола повторює DO_JUMP"
+
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "Абс."
+
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "Абсолютна (AMSL)"
+
+msgid "Add corner here"
+msgstr "Додати кут тут"
+
+msgid "Add corners"
+msgstr "Додати кути"
+
+msgid "Add corners to this area"
+msgstr "Додати кути до цієї ділянки"
+
+msgid "Add corners to this polygon"
+msgstr "Додати кути до цього полігона"
+
+msgid "Add point here"
+msgstr "Додати точку тут"
+
+msgid "Add points"
+msgstr "Додати точки"
+
+msgid "Add points to this line"
+msgstr "Додати точки до цієї лінії"
+
+msgid "Add rally point here"
+msgstr "Додати точку збору тут"
+
+msgid "Add waypoint here"
+msgstr "Додати точку маршруту тут"
+
+msgid "Add waypoints to the mission to draw it."
+msgstr "Додайте точки маршруту до місії, щоб намалювати її."
+
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "Точка прицілювання"
+
+msgid "All runways"
+msgstr "Усі смуги"
+
+msgid "Along longest edge"
+msgstr "Уздовж найдовшого краю"
+
+msgctxt "mission table column: altitude"
+msgid "Alt ({altUnit})"
+msgstr "Вис. ({altUnit})"
+
+msgid "Altitude ({altUnit})"
+msgstr "Висота ({altUnit})"
+
+msgid "Altitude frame of every survey waypoint"
+msgstr "Система відліку висоти кожної точки маршруту зйомки"
+
+msgid "Altitude frame of the survey's waypoints"
+msgstr "Система відліку висоти точок маршруту зйомки"
+
+msgid "Altitude of every survey waypoint"
+msgstr "Висота кожної точки маршруту зйомки"
+
+msgid "Altitude of every survey waypoint, in the frame next to it"
+msgstr "Висота кожної точки маршруту зйомки в системі відліку, вказаній поруч"
+
+msgid "Altitude {alt} AMSL"
+msgstr "Висота {alt} AMSL"
+
+msgid "An area needs at least 3 corners"
+msgstr "Ділянка повинна мати щонайменше 3 кути"
+
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "Оцінка того, як літак пролетить місію, за його параметрами: повітряна швидкість, повороти (навігація L1, обмеження крену), набори й зниження (TECS). Це гіпотетичні характеристики, а не прогноз, на який можна покладатися: без вітру, і літак досягає всього, що задають параметри. Набір у крутих поворотах може тривати трохи довше, ніж показано. Не оцінюйте за цим запас висоти над рельєфом чи перешкодами."
+
+msgctxt "direction of the survey lines"
+msgid "Angle (°)"
+msgstr "Кут (°)"
+
+msgctxt "mission table column: leg climb angle"
+msgid "Angle (°)"
+msgstr "Кут (°)"
+
+msgid "Antenna LOS"
+msgstr "Видимість антен"
+
+msgid "Antenna LOS · all ground stations"
+msgstr "Видимість антен · усі наземні станції"
+
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "Кут заходу (°)"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ігнорує радіус LOITER_TIME: завжди використовує WP_LOITER_RAD ({loiterRad}). Враховується лише знак: від’ємний = проти годинникової стрілки, 0 або додатний = напрямок WP_LOITER_RAD (проти годинникової стрілки: він від’ємний). Введіть 0 або значення WP_LOITER_RAD, від’ємне для напрямку проти годинникової стрілки."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ігнорує радіус LOITER_TIME: завжди використовує WP_LOITER_RAD ({loiterRad}). Враховується лише знак: від’ємний = проти годинникової стрілки, 0 або додатний = напрямок WP_LOITER_RAD. Введіть 0 або значення WP_LOITER_RAD, від’ємне для напрямку проти годинникової стрілки."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane ігнорує радіус LOITER_TIME: завжди використовує WP_LOITER_RAD. Враховується лише знак: від’ємний = проти годинникової стрілки, 0 або додатний = напрямок WP_LOITER_RAD. Введіть 0 або значення WP_LOITER_RAD, від’ємне для напрямку проти годинникової стрілки."
+
+msgctxt "survey area"
+msgid "Area"
+msgstr "Ділянка"
+
+msgctxt "mission table column: leg bearing"
+msgid "Bearing (°)"
+msgstr "Пеленг (°)"
+
+msgid "Bearing from the previous waypoint (° true)"
+msgstr "Пеленг від попередньої точки маршруту (° істинні)"
+
+msgctxt "line of sight"
+msgid "Blocked"
+msgstr "Перекрито"
+
+msgctxt "map tool: box select"
+msgid "Box"
+msgstr "Рамка"
+
+msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
+msgstr "Вибір рамкою: перетягніть прямокутник, щоб вибрати точки всередині нього з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Shift+перетягування робить це без вибору інструмента."
+
+msgid "Camera every ({shortUnit})"
+msgstr "Камера кожні ({shortUnit})"
+
+msgid "Can't compare these altitude frames"
+msgstr "Ці системи відліку висоти не можна порівняти"
+
+msgctxt "survey area"
+msgid "Center"
+msgstr "Центр"
+
+msgid "Change the altitude frame of every mission item"
+msgstr "Змінити систему відліку висоти всіх елементів місії"
+
+msgid "Change the altitude frame of every rally point"
+msgstr "Змінити систему відліку висоти всіх точок збору"
+
+msgid "Checked for line of sight. Off: it stays in the mission, not checked"
+msgstr "Перевіряється на пряму видимість. Вимкнено: лишається в місії, але не перевіряється"
+
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "Коло"
+
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
+msgstr "Коло, всередині якого має лишатися апарат: клацніть центр (радіус — із типового «Радіус кола»; перетягніть ручку, щоб змінити)"
+
+msgid "Circle the vehicle must stay out of: click the center"
+msgstr "Коло, поза яким має лишатися апарат: клацніть центр"
+
+msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
+msgstr "Кола впоперек смуги, одне за одним уздовж лінії, щоб оглянути кожен відрізок з усіх боків"
+
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "Вільно"
+
+msgid "Click a map to place it (Esc cancels)"
+msgstr "Клацніть карту, щоб розмістити (Esc скасовує)"
+
+msgid "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows)."
+msgstr "Клацніть рядок, щоб вибрати його, Ctrl+клацання — додати або вилучити рядок, Shift+клацання — діапазон, Ctrl+A — усі. Shift / Ctrl+клацання у стовпцях «Команда», «Вис.», «Відлік» або параметра також позначає клітинки цього стовпця у вибраних рядках: значення, введене чи вибране в одній, потрапляє в усі. Перетягніть номер рядка, щоб перемістити рядок (разом з іншими вибраними)."
+
+msgid "Click again, press Esc or click off the map to put it down."
+msgstr "Щоб відкласти інструмент, клацніть ще раз, натисніть Esc або клацніть поза картою."
+
+msgid "Click its center on the map, then drag its edge or type the radius"
+msgstr "Клацніть центр на карті, потім перетягніть край або введіть радіус"
+
+msgid "Click its landing threshold on the map, then its far end"
+msgstr "Клацніть на карті посадковий поріг, потім дальній кінець"
+
+msgid "Click the map along a road, river or shore, then Finish (or Esc)"
+msgstr "Клацайте карту вздовж дороги, річки чи берега, потім «Завершити» (або Esc)"
+
+msgid "Click the map for each corner, then Finish (or Esc)"
+msgstr "Клацніть карту для кожного кута, потім «Завершити» (або Esc)"
+
+msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
+msgstr "Клацніть карту, щоб додати кути в кінець цієї ділянки (перетягніть кут, щоб перемістити; ⊕ на краю вставляє кут; клацніть кут правою кнопкою, щоб видалити)"
+
+msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
+msgstr "Клацніть карту, щоб додати точки в кінець цієї лінії (перетягніть точку, щоб перемістити; ⊕ на лінії вставляє точку; клацніть точку правою кнопкою, щоб видалити)"
+
+msgid "Click the map where another crew's antenna is, for Antenna LOS"
+msgstr "Клацніть карту там, де стоїть антена іншого екіпажу, для видимості антен"
+
+msgid "Click the runway's far end"
+msgstr "Клацніть дальній кінець смуги"
+
+msgid "Climb angle from the previous waypoint (negative = descending)"
+msgstr "Кут набору від попередньої точки маршруту (від’ємний = зниження)"
+
+msgid "Clockwise"
+msgstr "За годинниковою стрілкою"
+
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "Команда"
+
+msgid "Command not in MCS's list; parameters shown raw"
+msgstr "Команди немає у списку MCS; параметри показано необробленими"
+
+msgctxt "survey pattern"
+msgid "Concentric"
+msgstr "Концентрична"
+
+msgid "Concentric rings"
+msgstr "Концентричні кільця"
+
+msgid "Contents"
+msgstr "Вміст"
+
+msgctxt "copy a position"
+msgid "Copy {format}: {text}"
+msgstr "Копіювати {format}: {text}"
+
+msgid "Counterclockwise"
+msgstr "Проти годинникової стрілки"
+
+msgid "Criterion"
+msgstr "Критерій"
+
+msgctxt "survey pattern"
+msgid "Crosshatch"
+msgstr "Перехресна сітка"
+
+msgctxt "cruise speed, with its unit"
+msgid "Cruise ({speedUnit})"
+msgstr "Крейсерська ({speedUnit})"
+
+msgctxt "Earth curvature"
+msgid "Curvature"
+msgstr "Кривина"
+
+msgid "Custom Fresnel zone"
+msgstr "Власна зона Френеля"
+
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (елемент {jumpItem}): від домашньої точки назад до елемента {target}. Після нього цикл намальовано ще раз."
+
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (елемент {jumpItem}): від елемента {fromItem} назад до елемента {target}. Після нього цикл намальовано ще раз."
+
+msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
+msgstr "DO_SET_CAM_TRIGG_DIST: камера спрацьовує через кожну таку відстань, від першої точки маршруту до останньої (потім знову 0). 0 = без команд камери"
+
+msgctxt "button: turn a survey into plain rows"
+msgid "Decompose"
+msgstr "Розкласти"
+
+msgctxt "button: delete this row"
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete circle"
+msgstr "Видалити коло"
+
+msgid "Delete every selected item, of every list"
+msgstr "Видалити всі вибрані елементи з усіх списків"
+
+msgid "Delete it (Undo brings it back)"
+msgstr "Видалити («Скасувати дію» поверне)"
+
+msgid "Delete item {itemNumber}"
+msgstr "Видалити елемент {itemNumber}"
+
+msgid "Delete polygon"
+msgstr "Видалити полігон"
+
+msgid "Delete rally point R{itemNumber}"
+msgstr "Видалити точку збору R{itemNumber}"
+
+msgid "Delete return point"
+msgstr "Видалити точку повернення"
+
+msgid "Delete selected"
+msgstr "Видалити вибране"
+
+msgid "Delete the survey and its waypoints (Undo brings them back)"
+msgstr "Видалити зйомку та її точки маршруту («Скасувати дію» поверне їх)"
+
+msgid "Delete this corner"
+msgstr "Видалити цей кут"
+
+msgid "Delete this point"
+msgstr "Видалити цю точку"
+
+msgid "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)"
+msgstr "Видалити цю смугу: утримувані на ній точки маршруту лишаються на місці, розблоковані («Скасувати дію» поверне її)"
+
+msgid "Delete {name}"
+msgstr "Видалити {name}"
+
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "Діагональні відрізки від краю до краю, по одній точці маршруту на поворот"
+
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "Напрямок"
+
+msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
+msgstr "Напрямок обох барражувань, як видно на карті: він визначає, з якого боку лінії йде кожен прямий відрізок"
+
+msgid "Direction around each ring, as seen on the map"
+msgstr "Напрямок обходу кожного кільця, як видно на карті"
+
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "Напрямок обходу навколо центру, як видно на карті (за годинниковою стрілкою = повороти праворуч, стандарт)"
+
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr "Напрямок першого барражування, як видно на карті; друге повертає в інший бік"
+
+msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
+msgstr "Напрямок, у якому дрейфує, істинні градуси (90 = на схід). Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgid "Direction of the first leg out from the center, degrees true. Mouse wheel while focused: steps it"
+msgstr "Напрямок першого відрізка від центру, істинні градуси. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "Напрямок першого відрізка від центру, істинні градуси; для другого пошуку на тій самій ділянці поверніть його на 30°. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
+msgstr "Напрямок ліній, істинні градуси (0 = політ на північ / південь, 90 = на схід / захід). Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "Напрямок, у якому відрізки перетинають ділянку, істинні градуси (0 = північ / південь, 90 = схід / захід); кожен відрізок відхиляється від нього, щоб дійти до наступного повороту. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgctxt "mission table column: leg distance"
+msgid "Dist ({distUnit})"
+msgstr "Відст. ({distUnit})"
+
+msgid "Distance along the line from one loop to the next (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань уздовж лінії від одного кола до наступного (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань між лініями (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between rings (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань між кільцями (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань між поворотами з одного боку (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Відстань від центру до краю (або перетягніть маркер на східному краю кола). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance from the previous waypoint"
+msgstr "Відстань від попередньої точки маршруту"
+
+msgid "Drag to change the radius"
+msgstr "Перетягніть, щоб змінити радіус"
+
+msgid "Drag to give the list more or less room; double-click: as it was"
+msgstr "Перетягніть, щоб дати списку більше або менше місця; подвійне клацання: як було"
+
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "Показувати на картах, як далеко кожна точка, утримувана на заході, від ближчого кінця смуги"
+
+msgid "Drift ({speedUnit})"
+msgstr "Дрейф ({speedUnit})"
+
+msgid "Drifts {driftText}"
+msgstr "Дрейф: {driftText}"
+
+msgid "Drop this runway (Esc)"
+msgstr "Скасувати цю смугу (Esc)"
+
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "Кожен відрізок закінчується на такій відстані всередині межі (0 = на ній)"
+
+msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
+msgstr "Кожна лінія продовжується за край ділянки на цю відстань, щоб розворот був поза ділянкою"
+
+msgid "Edge margin ({shortUnit})"
+msgstr "Відступ від краю ({shortUnit})"
+
+msgid "Effective Earth radius factor k"
+msgstr "Коефіцієнт ефективного радіуса Землі k"
+
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "Висота ({altUnit})"
+
+msgctxt "mission table column"
+msgid "Entry tangent"
+msgstr "Вхід по дотичній"
+
+msgid "Every leg stays at least this far inside the boundary (0 = up to it)"
+msgstr "Кожен відрізок лишається щонайменше на такій відстані всередині межі (0 = до неї)"
+
+msgctxt "fence tool: exclusion circle, abbreviated"
+msgid "Excl. circle"
+msgstr "Забор. коло"
+
+msgctxt "fence tool: exclusion polygon"
+msgid "Exclusion"
+msgstr "Заборона"
+
+msgid "Exclusion circle (drag to move)"
+msgstr "Заборонене коло (перетягніть, щоб перемістити)"
+
+msgid "Exclusion circle here"
+msgstr "Заборонене коло тут"
+
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "Заборонений полігон {polygon}, кут {corner}"
+
+msgctxt "survey pattern"
+msgid "Expanding square"
+msgstr "Розширний квадрат"
+
+msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
+msgstr "Пошук розширним квадратом: від центру ділянки назовні відрізками в 1, 1, 2, 2, 3, 3… інтервали з поворотами на 90°, доки відрізок не вийшов би за межі ділянки"
+
+msgid "Expected path"
+msgstr "Очікуваний шлях"
+
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "Дальній кінець"
+
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "Геозона"
+
+msgid "Fence return point"
+msgstr "Точка повернення геозони"
+
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "Точка повернення геозони: клацніть, щоб розмістити або перемістити. ArduPlane летить сюди після порушення, лише якщо FENCE_ACTION дорівнює 6 або 7 (Guided), а FENCE_RET_RALLY — 0"
+
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr "Вісімка"
+
+msgid "File > Import"
+msgstr "Файл > Імпортувати"
+
+msgid "File > Open mission"
+msgstr "Файл > Відкрити місію"
+
+msgid "Find"
+msgstr "Знайти"
+
+msgid "Finish area"
+msgstr "Завершити ділянку"
+
+msgid "Finish corners"
+msgstr "Завершити кути"
+
+msgid "Finish line"
+msgstr "Завершити лінію"
+
+msgid "Finish points"
+msgstr "Завершити точки"
+
+msgid "Finish polygon"
+msgstr "Завершити полігон"
+
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
+
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "Завершити цю ділянку зйомки (Esc); перетягуйте її кути, щоб змінити"
+
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "Завершити цю лінію зйомки (Esc); перетягуйте її точки, щоб змінити"
+
+msgid "First point"
+msgstr "Перша точка"
+
+msgid "First point, left side"
+msgstr "Перша точка, лівий бік"
+
+msgid "First point, right side"
+msgstr "Перша точка, правий бік"
+
+msgid "Fit all columns"
+msgstr "Підігнати всі стовпці"
+
+msgid "Fit this column"
+msgstr "Підігнати цей стовпець"
+
+msgid "Flown straight from the previous waypoint's height above the ground"
+msgstr "Політ по прямій від висоти попередньої точки маршруту над землею"
+
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr "Входити вздовж кола першого барражування: перша точка маршруту стоїть там, де відрізок від попередньої точки торкається кола в напрямку розвороту, і це барражування повертає лише до місця виходу"
+
+msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr "Входити в перше барражування вздовж його кола: перша точка маршруту стоїть там, де відрізок від попередньої точки торкається кола в напрямку розвороту"
+
+msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr "Входити в барражування вздовж його кола: MCS додає перед ним точку маршруту на колі, там, де відрізок від попередньої точки торкається його в напрямку барражування, і пересуває її разом із барражуванням, його радіусом і напрямком"
+
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr "Пролітати кола як LOITER_TURNS. Вимкнено: кільця з точок маршруту"
+
+msgid "Fly the rings from the boundary in, or from the middle out"
+msgstr "Пролітати кільця від межі до середини або від середини назовні"
+
+msgid "Follows the ground (with terrain data on board)"
+msgstr "Огинає землю (за наявності даних рельєфу на борту)"
+
+msgctxt "mission table column: altitude frame"
+msgid "Frame"
+msgstr "Відлік"
+
+msgid "Frequency (MHz)"
+msgstr "Частота (MHz)"
+
+msgid "Fresnel"
+msgstr "Френель"
+
+msgid "Fresnel zone clearance (% of its radius)"
+msgstr "Вільна частина зони Френеля (% її радіуса)"
+
+msgid "Fresnel zone obstructed"
+msgstr "Зону Френеля перекрито"
+
+msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
+msgstr "З полігона геозони або з полігона чи лінії оверлею (створюється копія: зміна одного не змінює іншого)"
+
+msgctxt "map tool: ground station"
+msgid "GCS"
+msgstr "GCS"
+
+msgid "Geometric line of sight"
+msgstr "Геометрична пряма видимість"
+
+msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
+msgstr "Інструмент наземних станцій: клацання на карті додає наземну станцію іншого екіпажу (видимість антен); перетягніть станцію, щоб перемістити"
+
+msgid "Ground stations"
+msgstr "Наземні станції"
+
+msgctxt "tag on home's row in the mission table"
+msgid "HOME"
+msgstr "ДІМ"
+
+msgid "Height ({altUnit})"
+msgstr "Висота ({altUnit})"
+
+msgid "Hide it on the maps: what it does in the mission stays"
+msgstr "Сховати на картах: дія в місії лишається"
+
+msgid "Hide {name}"
+msgstr "Сховати {name}"
+
+msgid "Hold on {runwayName}'s approach"
+msgstr "Утримувати на заході на {runwayName}"
+
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "Утримує точку на заході на цю смугу: вона лишається на продовженні осьової лінії й рухається разом зі смугою"
+
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "Дім"
+
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "Дім"
+
+msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+msgstr "Висота домашньої точки над рівнем моря: висота землі там, куди переміщено домашню точку (задано на карті, перетягнуто або введено позицію)"
+
+msgid "Home matches"
+msgstr "Домашня точка збігається"
+
+msgid "Home tool: a click on the map puts the mission's home there, on the ground"
+msgstr "Інструмент домашньої точки: клацання на карті ставить туди, на землю, домашню точку місії"
+
+msgid "Home: the vehicle's, else the mission's"
+msgstr "Домашня точка: апарата, інакше — місії"
+
+msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
+msgstr "З якою швидкістю дрейфує те, що шукають (0 = не дрейфує): кожна точка маршруту зсувається туди, де тоді буде її місце у схемі, від початку пошуку. Потребує швидкості пошуку"
+
+msgid "How fast what is searched for drifts along the line, from its first point (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, and the search is repeated to the end of the line. Needs the search speed"
+msgstr "З якою швидкістю те, що шукають, дрейфує вздовж лінії від її першої точки (0 = не дрейфує): кожна точка маршруту зсувається туди, де тоді буде її місце у схемі, а пошук повторюється до кінця лінії. Потребує швидкості пошуку"
+
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "На якій висоті кут заходу проходить над точкою прицілювання, у системі відліку поруч. 0 над рельєфом: там він сягає землі; 15: проходить на 15 вище"
+
+msgid "In MCS"
+msgstr "В MCS"
+
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "У будь-якому форматі, який читає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter застосовує"
+
+msgid "In line of sight: {names}"
+msgstr "У прямій видимості: {names}"
+
+msgid "In the mission: one row, items {items}"
+msgstr "У місії: один рядок, елементи {items}"
+
+msgctxt "fence tool: inclusion circle, abbreviated"
+msgid "Incl. circle"
+msgstr "Дозв. коло"
+
+msgctxt "fence tool: inclusion polygon"
+msgid "Inclusion"
+msgstr "Дозвіл"
+
+msgid "Inclusion circle (drag to move)"
+msgstr "Дозволене коло (перетягніть, щоб перемістити)"
+
+msgid "Inclusion circle here"
+msgstr "Дозволене коло тут"
+
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "Дозволений полігон {polygon}, кут {corner}"
+
+msgid "Insert waypoint after selected"
+msgstr "Вставити точку маршруту після вибраної"
+
+msgid "Inside to outside"
+msgstr "Зсередини назовні"
+
+msgid "It has no polygons or lines to start from"
+msgstr "Немає полігонів чи ліній, з яких можна почати"
+
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "Елемент {item}: коло {radius} тісніше, ніж може повертати цей літак: приблизно {least} за {speed} і обмеження крену {bank}°, без вітру. Він може й далі кружляти поряд і ніколи не продовжити місію, хоч би що показував очікуваний шлях після цього елемента."
+
+msgid "Item {item}: {text}"
+msgstr "Елемент {item}: {text}"
+
+msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
+msgstr "Елементи {entryItem}–{loiterItem}: точка маршруту, яку MCS веде для входу по дотичній, потім барражування"
+
+msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
+msgstr "Елементи {firstItem}–{lastItem} (як надіслано на апарат). Перетягніть, щоб перемістити зйомку."
+
+msgid "Its area and corners on the maps; its track is always shown"
+msgstr "Ділянка та її кути на картах; трек показано завжди"
+
+msgid "Its lines on the maps"
+msgstr "Лінії на картах"
+
+msgid "Its marker on the maps, and its name where the path is hovered"
+msgstr "Її маркер на картах і назва там, де на шлях наведено вказівник"
+
+msgid "Its marker on the maps; Antenna LOS still uses it"
+msgstr "Маркер на картах; видимість антен усе одно його враховує"
+
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "Перехід (елемент {jumpItem}) до {target}"
+
+msgid "Jump {target}"
+msgstr "Перехід {target}"
+
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "Сідати з іншого боку: точки, утримувані на одному заході, переходять на інший. Кожен кінець зберігає свій кут заходу"
+
+msgid "Lap length {lengthText}"
+msgstr "Довжина кола {lengthText}"
+
+msgctxt "racetrack: times round"
+msgid "Laps"
+msgstr "Кола"
+
+msgid "Laps {forever}"
+msgstr "Кола: {forever}"
+
+msgctxt "map tool: lasso select"
+msgid "Lasso"
+msgstr "Ласо"
+
+msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection)."
+msgstr "Вибір ласо: обведіть петлею точки, які треба вибрати, з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного)."
+
+msgid "Last point"
+msgstr "Остання точка"
+
+msgid "Last point, left side"
+msgstr "Остання точка, лівий бік"
+
+msgid "Last point, right side"
+msgstr "Остання точка, правий бік"
+
+msgctxt "mission table column: latitude"
+msgid "Lat"
+msgstr "Шир."
+
+msgctxt "mission table column: a leg between two waypoints"
+msgid "Leg"
+msgstr "Відрізок"
+
+msgid "Leg {legName}"
+msgstr "Відрізок {legName}"
+
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "Довжина ({lengthUnit})"
+
+msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Довжина першого відрізка та відстань між сусідніми відрізками (не менше ніж {MIN_SPACING} m). Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "Length {lengthText}"
+msgstr "Довжина {lengthText}"
+
+msgid "Line color"
+msgstr "Колір лінії"
+
+msgid "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there."
+msgstr "Пряма видимість від наземних станцій місії (МІСІЯ, панель «Об’єкти») за найкращою лінією будь-якої з них: шлях місії фіолетовий там, де його чітко бачать дві або більше (вікно для передавання зв’язку), зелений — де одна, жовтий — де перекрито зону Френеля, червоний — де видимість перекриває рельєф, сірий — де рельєф невідомий. Де шляхи накладаються, червоний лежить зверху. Наведіть вказівник на шлях, щоб побачити лінію кожної наземної станції до цього місця."
+
+msgid "Line of sight not known here"
+msgstr "Пряма видимість тут невідома"
+
+msgctxt "survey pattern"
+msgid "Lines"
+msgstr "Лінії"
+
+msgid "Lines along the area's longest edge: usually the fewest turns"
+msgstr "Лінії вздовж найдовшого краю ділянки: зазвичай найменше розворотів"
+
+msgid "Lines for reference: never sent to the vehicle"
+msgstr "Лінії для довідки: ніколи не надсилаються на апарат"
+
+msgid "Lines from KML files, for reference"
+msgstr "Лінії з файлів KML, для довідки"
+
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "Лінії з файлу Google Earth .kml / .kmz, для довідки (повітряний простір, межі, дороги)"
+
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"
+
+msgctxt "lock a column's cells"
+msgid "Lock all"
+msgstr "Заблокувати всі"
+
+msgid "Lock altitude"
+msgstr "Заблокувати висоту"
+
+msgid "Lock bearing"
+msgstr "Заблокувати пеленг"
+
+msgid "Lock climb angle"
+msgstr "Заблокувати кут набору"
+
+msgid "Lock distance"
+msgstr "Заблокувати відстань"
+
+msgid "Lock position"
+msgstr "Заблокувати позицію"
+
+msgid "Lock the altitude"
+msgstr "Заблокувати висоту"
+
+msgid "Lock the altitude on every row"
+msgstr "Заблокувати висоту в усіх рядках"
+
+msgid "Lock the bearing from the previous waypoint"
+msgstr "Заблокувати пеленг від попередньої точки маршруту"
+
+msgid "Lock the bearing from the previous waypoint on every row"
+msgstr "Заблокувати пеленг від попередньої точки маршруту в усіх рядках"
+
+msgid "Lock the climb angle from the previous waypoint"
+msgstr "Заблокувати кут набору від попередньої точки маршруту"
+
+msgid "Lock the climb angle from the previous waypoint on every row"
+msgstr "Заблокувати кут набору від попередньої точки маршруту в усіх рядках"
+
+msgid "Lock the distance from the previous waypoint"
+msgstr "Заблокувати відстань від попередньої точки маршруту"
+
+msgid "Lock the distance from the previous waypoint on every row"
+msgstr "Заблокувати відстань від попередньої точки маршруту в усіх рядках"
+
+msgid "Lock the position"
+msgstr "Заблокувати позицію"
+
+msgid "Lock the position on every row"
+msgstr "Заблокувати позицію в усіх рядках"
+
+msgid "Locked: the altitude"
+msgstr "Заблоковано: висота"
+
+msgid "Locked: the bearing from the previous waypoint"
+msgstr "Заблоковано: пеленг від попередньої точки маршруту"
+
+msgid "Locked: the climb angle from the previous waypoint"
+msgstr "Заблоковано: кут набору від попередньої точки маршруту"
+
+msgid "Locked: the distance from the previous waypoint"
+msgstr "Заблоковано: відстань від попередньої точки маршруту"
+
+msgid "Locked: the position"
+msgstr "Заблоковано: позиція"
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "Барражування (елемент {item}): один оберт по колу від місця, де його досягає попередній відрізок, і далі до місця виходу по дотичній."
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "Барражування (елемент {item}): один оберт по колу від місця, де його досягає попередній відрізок."
+
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr "Розвороти барражуванням"
+
+msgid "Loiter {item}"
+msgstr "Барражування {item}"
+
+msgid "Loiter {item}, once round"
+msgstr "Барражування {item}, один оберт"
+
+msgctxt "mission table column: longitude"
+msgid "Lon"
+msgstr "Довг."
+
+msgid "Looking up terrain…"
+msgstr "Пошук даних рельєфу…"
+
+msgctxt "survey pattern"
+msgid "Loops"
+msgstr "Кола"
+
+msgid "MCS mission"
+msgstr "Місія MCS"
+
+msgid "Make it an exclusion circle"
+msgstr "Зробити забороненим колом"
+
+msgid "Make it an exclusion polygon"
+msgstr "Зробити забороненим полігоном"
+
+msgid "Make it an inclusion circle"
+msgstr "Зробити дозволеним колом"
+
+msgid "Make it an inclusion polygon"
+msgstr "Зробити дозволеним полігоном"
+
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "Середина смуги"
+
+msgid "Min turn radius ({shortUnit})"
+msgstr "Мін. радіус розвороту ({shortUnit})"
+
+msgid "Mission"
+msgstr "Місія"
+
+msgid "Mission differs from vehicle"
+msgstr "Місія відрізняється від тієї, що в апараті"
+
+msgid "Mission matches vehicle"
+msgstr "Місія збігається з тією, що в апараті"
+
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "Точки місії, утримувані на заході (стовпець «Смуга» списку команд)"
+
+msgctxt "altitude frames that differ"
+msgid "Mixed"
+msgstr "Різні"
+
+msgid "Move down"
+msgstr "Перемістити вниз"
+
+msgid "Move up"
+msgstr "Перемістити вгору"
+
+msgid "Nearest the waypoint before it (or home)"
+msgstr "Найближчий до попередньої точки маршруту (або домашньої точки)"
+
+msgid "New survey from it…"
+msgstr "Нова зйомка з цього…"
+
+msgid "No fence polygons, overlay polygons or lines to start from"
+msgstr "Немає полігонів геозони, полігонів чи ліній оверлеїв, з яких можна почати"
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {open} / {import}."
+msgstr "Геозони немає. Виберіть форму на панелі інструментів карти на екрані МІСІЯ й клацніть карту (для полігона — по клацанню на кут) або скористайтеся {open} / {import}."
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {read} / {open} / {import}."
+msgstr "Геозони немає. Виберіть форму на панелі інструментів карти на екрані МІСІЯ й клацніть карту (для полігона — по клацанню на кут) або скористайтеся {read} / {open} / {import}."
+
+msgid "No ground station in clear line of sight"
+msgstr "Жодної наземної станції в чистій прямій видимості"
+
+msgid "No ground station sees the vehicle clearly:"
+msgstr "Жодна наземна станція не бачить апарат чітко:"
+
+msgid "No home yet"
+msgstr "Домашньої точки ще немає"
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {open}."
+msgstr "Точок збору немає. Виберіть «Точка збору» серед інструментів карти й клацніть карту або скористайтеся {open}."
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {read} / {open}."
+msgstr "Точок збору немає. Виберіть «Точка збору» серед інструментів карти й клацніть карту або скористайтеся {read} / {open}."
+
+msgid "No terrain data for part of the route (offline?)"
+msgstr "Для частини маршруту немає даних рельєфу (офлайн?)"
+
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "Немає поворотів: на маршруті потрібна точка між двома іншими."
+
+msgid "No vehicle home yet"
+msgstr "Апарат ще не має домашньої точки"
+
+msgid "No vehicle home yet: heights from the mission's home"
+msgstr "Апарат ще не має домашньої точки: висоти від домашньої точки місії"
+
+msgid "None found, altitude or terrain not known for part of the path"
+msgstr "Не знайдено, висота або рельєф невідомі для частини шляху"
+
+msgid "None found, terrain not known for {percent}% of the path"
+msgstr "Не знайдено, рельєф невідомий для {percent}% шляху"
+
+msgid "Not checked yet"
+msgstr "Ще не перевірено"
+
+msgid "Not checked: turn Antenna LOS on in the Layers of a map"
+msgstr "Не перевірено: увімкніть «Видимість антен» у «Шарах» карти"
+
+msgid "Not known"
+msgstr "Невідомо"
+
+msgid "Nowhere along the path"
+msgstr "Ніде на шляху"
+
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "Пронумеровані маркери на точках маршруту, кожен на лінії до землі"
+
+msgid "Obstructed"
+msgstr "Перекрито"
+
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "На заході"
+
+msgid "On vehicle"
+msgstr "В апараті"
+
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "Один неперервний шлях, що закручується від межі всередину (або назовні до неї), не замикаючи кожне кільце"
+
+msgid "Outside to inside"
+msgstr "Ззовні всередину"
+
+msgid "Overlap"
+msgstr "Перекриття"
+
+msgid "Overlay from a file…"
+msgstr "Оверлей із файлу…"
+
+msgctxt "map layer: KML overlays"
+msgid "Overlays"
+msgstr "Оверлеї"
+
+msgid "Overshoot ({shortUnit})"
+msgstr "Виліт за край ({shortUnit})"
+
+msgid "Parallel lines across the area, flown back and forth (lawnmower)"
+msgstr "Паралельні лінії через ділянку, туди й назад («газонокосаркою»)"
+
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "Проходи"
+
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "Проходи через центр (3 = стандартний секторний пошук: дев’ять відрізків із поворотами на 120° над круглою ділянкою)"
+
+msgctxt "the mission's flight path"
+msgid "Path"
+msgstr "Шлях"
+
+msgctxt "survey pattern"
+msgid "Pattern"
+msgstr "Схема"
+
+msgctxt "button: pick a position on the map"
+msgid "Pick"
+msgstr "Вибрати"
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {open}."
+msgstr "Виберіть «Точка» серед інструментів карти й клацніть карту або скористайтеся {open}."
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {read} / {open}."
+msgstr "Виберіть «Точка» серед інструментів карти й клацніть карту або скористайтеся {read} / {open}."
+
+msgid "Place it with a click on a map"
+msgstr "Розмістіть клацанням на карті"
+
+msgid "Place the center with a click on a map"
+msgstr "Розмістіть центр клацанням на карті"
+
+msgid "Plugin drawings"
+msgstr "Малюнки плагінів"
+
+msgctxt "mission table column: fence polygon number"
+msgid "Polygon"
+msgstr "Полігон"
+
+msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
+msgstr "Полігон, усередині якого має лишатися апарат: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
+
+msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
+msgstr "Полігон, поза яким має лишатися апарат: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
+
+msgctxt "a waypoint's position"
+msgid "Position"
+msgstr "Позиція"
+
+msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
+msgstr "Позиція у форматі {posLabel} (НАЛАШТУВАННЯ > Загальні > Позиція). Клацніть клітинку правою кнопкою, щоб ввести або скопіювати її в іншому форматі."
+
+msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
+msgstr "P{s} = {v} (ця команда на цьому апараті його не використовує; лишається без змін)"
+
+msgid "QGroundControl plan"
+msgstr "План QGroundControl"
+
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+msgctxt "survey pattern"
+msgid "Racetrack"
+msgstr "Іподром"
+
+msgid "Radius ({shortUnit})"
+msgstr "Радіус ({shortUnit})"
+
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Радіус барражування на кожному кінці лінії (половина ширини смуги); понад 255 м ArduPlane округлює вниз до кратного 10 м, щонайбільше 2550 м. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "Збір"
+
+msgctxt "map tool"
+msgid "Rally point"
+msgstr "Точка збору"
+
+msgid "Rally point tool: a click on the map adds a rally point"
+msgstr "Інструмент точок збору: клацання на карті додає точку збору"
+
+msgid "Rally point {n}"
+msgstr "Точка збору {n}"
+
+msgid "Rally points and surveys"
+msgstr "Точки збору й зйомки"
+
+msgid "Raw MAVLink parameter"
+msgstr "Необроблений параметр MAVLink"
+
+msgctxt "button: read from the vehicle"
+msgid "Read"
+msgstr "Прочитати"
+
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "Відн."
+
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "Відносна"
+
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "Відносні висоти відлічуються від домашньої точки апарата, яку він задає знову під час армування. «Взяти домашню точку апарата» (МІСІЯ, панель «Місія») переносить туди домашню точку плану."
+
+msgid "Remove the locks of the selected rows, and let them go from their runway"
+msgstr "Зняти блокування з вибраних рядків і відпустити їх зі смуги"
+
+msgctxt "fence tool: the fence return point"
+msgid "Return"
+msgstr "Поверн."
+
+msgid "Reverse landing direction"
+msgstr "Змінити напрямок посадки на протилежний"
+
+msgid "Reverse selected"
+msgstr "Обернути порядок вибраних"
+
+msgid "Reverse the order of the selected rows"
+msgstr "Змінити порядок вибраних рядків на зворотний"
+
+msgid "Right-click a column for its menu"
+msgstr "Клацніть стовпець правою кнопкою, щоб відкрити його меню"
+
+msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
+msgstr "Клацніть правою кнопкою, щоб ввести або скопіювати позицію як DMS, UTM або MGRS"
+
+msgctxt "survey rings"
+msgid "Rings"
+msgstr "Кільця"
+
+msgid "Rings inside the boundary, each `spacing` inside the last"
+msgstr "Кільця всередині межі, кожне на `інтервал` усередині попереднього"
+
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "Смуга"
+
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "Кінець смуги"
+
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "Початок смуги"
+
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "Смуга: клацніть посадковий поріг, потім дальній кінець; після цього точки маршруту можна утримувати на заході на посадку"
+
+msgid "Runways"
+msgstr "Смуги"
+
+msgctxt "tag on a survey's row in the mission table"
+msgid "SURVEY"
+msgstr "ЗЙОМКА"
+
+msgid "Search speed ({speedUnit})"
+msgstr "Швидкість пошуку ({speedUnit})"
+
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "Сектор"
+
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "Секторний пошук: проходи через центр ділянки під рівними кутами, з початком і кінцем у ньому"
+
+msgid "Select an element here or on the map to change it."
+msgstr "Виберіть об’єкт тут або на карті, щоб змінити його."
+
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach."
+msgstr "Визначає {runwayName}: обидві точки утримуються під кутом її заходу. Змініть кут на панелі «Об’єкти» або зніміть одну з точок із заходу."
+
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "Визначає {runwayName}: обидві точки утримуються на заході. Щоб змінити, поверніть смугу або зніміть одну з точок із заходу."
+
+msgid "Set home to draw the mission along its route."
+msgstr "Задайте домашню точку, щоб намалювати місію вздовж її маршруту."
+
+msgid "Set home to work out its slope."
+msgstr "Задайте домашню точку, щоб обчислити нахил."
+
+msgid "Set return point here"
+msgstr "Задати точку повернення тут"
+
+msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
+msgstr "Найкоротший шлях через вибрані рядки (зйомка — одна зупинка, політ від її найвигіднішого кута)"
+
+msgid "Shortest route"
+msgstr "Найкоротший маршрут"
+
+msgid "Show distances"
+msgstr "Показувати відстані"
+
+msgid "Show it on the maps"
+msgstr "Показати на картах"
+
+msgid "Show the selected fence items in the Mission panel"
+msgstr "Показати вибрані елементи геозони на панелі «Місія»"
+
+msgid "Show the selected rally points in the Mission panel"
+msgstr "Показати вибрані точки збору на панелі «Місія»"
+
+msgid "Show the selected waypoints in the Mission panel"
+msgstr "Показати вибрані точки маршруту на панелі «Місія»"
+
+msgid "Show {name}"
+msgstr "Показати {name}"
+
+msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
+msgstr "Показано на панелі «Місія»: щоб сховати цей список, покажіть там інший («Команда», «Геозона», «Збір»)"
+
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "Пропуск ліній"
+
+msgid "Spacing ({shortUnit})"
+msgstr "Інтервал ({shortUnit})"
+
+msgid "Speed the search is flown at, set on the vehicle (DO_CHANGE_SPEED) at its first waypoint and kept after the search (0 = left as it is). A plane's is its airspeed: in wind, the drift is matched less closely"
+msgstr "Швидкість, з якою виконується пошук: задається апарату (DO_CHANGE_SPEED) на першій точці маршруту й зберігається після пошуку (0 = лишається як є). Для літака це повітряна швидкість: за вітру дрейф враховується менш точно"
+
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "Спіраль"
+
+msgctxt "where a survey starts"
+msgid "Start"
+msgstr "Початок"
+
+msgid "Start a runway here"
+msgstr "Почати смугу тут"
+
+msgid "Start a survey area here"
+msgstr "Почати ділянку зйомки тут"
+
+msgid "Start a survey from one of its polygons or lines (it is copied)"
+msgstr "Почати зйомку з одного з полігонів чи ліній (створюється копія)"
+
+msgid "Start a survey line here"
+msgstr "Почати лінію зйомки тут"
+
+msgid "Start exclusion polygon here"
+msgstr "Почати заборонений полігон тут"
+
+msgid "Start inclusion polygon here"
+msgstr "Почати дозволений полігон тут"
+
+msgid "Stop adding corners (Esc)"
+msgstr "Припинити додавання кутів (Esc)"
+
+msgid "Stop adding points (Esc)"
+msgstr "Припинити додавання точок (Esc)"
+
+msgid "Survey"
+msgstr "Зйомка"
+
+msgid "Survey center: drag to move"
+msgstr "Центр зйомки: перетягніть, щоб перемістити"
+
+msgid "Survey circle"
+msgstr "Коло зйомки"
+
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "Коло зйомки"
+
+msgid "Survey circle here"
+msgstr "Коло зйомки тут"
+
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "Коло зйомки: клацніть його центр, потім перетягніть край або введіть радіус; клацання на ділянці вибирає її"
+
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "Кут зйомки {corner}: перетягніть, щоб перемістити, клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "Survey from a shape…"
+msgstr "Зйомка з форми…"
+
+msgid "Survey line"
+msgstr "Лінія зйомки"
+
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "Лінія зйомки"
+
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "Точка {corner} лінії зйомки: перетягніть, щоб перемістити, клацніть правою кнопкою для меню"
+
+msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
+msgstr "Лінія зйомки: клацайте карту вздовж дороги, річки чи берега, потім «Завершити»; клацання на ділянці вибирає її"
+
+msgid "Survey polygon"
+msgstr "Полігон зйомки"
+
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "Полігон зйомки"
+
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "Полігон зйомки: клацніть карту для кожного кута, потім «Завершити»; клацання на ділянці вибирає її"
+
+msgid "Surveys"
+msgstr "Зйомки"
+
+msgid "Swap selected"
+msgstr "Поміняти вибрані місцями"
+
+msgid "Swap the two selected rows"
+msgstr "Поміняти місцями два вибрані рядки"
+
+msgid "Take these out of the selection"
+msgstr "Вилучити їх із вибраного"
+
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "Рел."
+
+msgid "Terrain blocked"
+msgstr "Перекрито рельєфом"
+
+msgid "Terrain blocks the line of sight for {part} (no cruise speed known for a time)"
+msgstr "Рельєф перекриває пряму видимість: {part} (крейсерська швидкість невідома, часу немає)"
+
+msgid "Terrain blocks the line of sight for {part}: about {time} at {speed}"
+msgstr "Рельєф перекриває пряму видимість: {part}, приблизно {time} за швидкості {speed}"
+
+msgid "Terrain not known"
+msgstr "Рельєф невідомий"
+
+msgid "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)"
+msgstr "Опуклість Землі між антеною та апаратом, з коефіцієнтом ефективного радіуса Землі k (4/3 у стандартній атмосфері)"
+
+msgid "The Fresnel zone is obstructed for {part} (no cruise speed known for a time)"
+msgstr "Зону Френеля перекрито: {part} (крейсерська швидкість невідома, часу немає)"
+
+msgid "The Fresnel zone is obstructed for {part}: about {time} at {speed}"
+msgstr "Зону Френеля перекрито: {part}, приблизно {time} за швидкості {speed}"
+
+msgid "The antenna's height above the ground"
+msgstr "Висота антени над землею"
+
+msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Позиція антени в будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає її"
+
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "Кут заходу над горизонтом: точки, утримувані на заході, отримують від нього висоту, аж до висоти в точці прицілювання. Порожньо: їхні висоти вільні"
+
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Центр у будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає його"
+
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "Коптер зупиняється тут: система відліку висоти змінюється між «Рельєф» та іншою, а ArduCopter не може пролетіти сплайн через таку зміну. Щоб пролітати без зупинки, задайте «Рельєф» з обох боків або «Абсолютна» / «Відносна» з обох."
+
+msgid "The end landed over"
+msgstr "Кінець, над яким заходять на посадку"
+
+msgid "The first line is this far inside the boundary (0 = on it)"
+msgstr "Перша лінія на такій відстані всередині межі (0 = на ній)"
+
+msgid "The first ring is this far inside the boundary (0 = on it)"
+msgstr "Перше кільце на такій відстані всередині межі (0 = на ній)"
+
+msgid "The geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "Геозона на землі: дозволені ділянки зелені, заборонені — червоні"
+
+msgid "The ground stations for Antenna LOS; home's is home"
+msgstr "Наземні станції для видимості антен; станція в домашній точці стоїть у ній"
+
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "Напрямок посадки, істинний: після введення смуга повертається навколо свого порога"
+
+msgid "The leg's two waypoints"
+msgstr "Дві точки маршруту відрізка"
+
+msgid "The line of sight to the vehicle now"
+msgstr "Пряма видимість до апарата зараз"
+
+msgid "The lines, then a second set at 90° to them"
+msgstr "Лінії, а потім другий набір під кутом 90° до них"
+
+msgid "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "Місія, яку редагують (МІСІЯ, панель «Місія»); «Записати» надсилає її на апарат"
+
+msgid "The mission's geofence (MISSION, the Mission panel)"
+msgstr "Геозона місії (МІСІЯ, панель «Місія»)"
+
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why."
+msgstr "Перевірка місії щодо землі, як на 2D-картах і в таблиці місії: жовтий ! там, де відрізок або барражування наближається до землі менше ніж на відстань застереження щодо рельєфу, червоний ! там, де входить у землю. Наведіть вказівник на позначку, щоб побачити причину."
+
+msgid "The mission's rally points (MISSION, the Mission panel)"
+msgstr "Точки збору місії (МІСІЯ, панель «Місія»)"
+
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "Місія, геозона й точки збору, прочитані з вибраного апарата"
+
+msgid "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs"
+msgstr "Шляхи місій на їхніх висотах: вибраного апарата й тієї, яку редагують, де вона відрізняється"
+
+msgid "The path of the mission being edited (MISSION, the Mission panel)"
+msgstr "Шлях місії, яку редагують (МІСІЯ, панель «Місія»)"
+
+msgid "The rally points"
+msgstr "Точки збору"
+
+msgid "The runway and its approaches on the maps; waypoints stay held on it"
+msgstr "Смуга та її заходи на картах; точки маршруту й далі утримуються на ній"
+
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "Два напрямки посадки на смугу, кожен зі своїм заходом"
+
+msgid "The runways and their approaches"
+msgstr "Смуги та їхні заходи"
+
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "Геозона вибраного апарата, прочитана з нього"
+
+msgid "The selected vehicle's mission, as read from it"
+msgstr "Місія вибраного апарата, прочитана з нього"
+
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "Точки збору вибраного апарата, прочитані з нього"
+
+msgid "The speed the obstructed stretches are timed at"
+msgstr "Швидкість, за якою обчислюється час перекритих ділянок"
+
+msgid "The surveys' areas; their tracks are part of the mission"
+msgstr "Ділянки зйомок; їхні треки є частиною місії"
+
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr "Найтісніше коло, яке пролітається як барражування (0 = WP_LOITER_RAD літака); тісніші — точки маршруту. Не ставте менше, ніж літак може розвернутися: він може кружляти без кінця"
+
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr "Найтісніший розворот між лініями (0 = WP_LOITER_RAD літака): для ближчих ліній — краплеподібний розворот із цим радіусом. Не ставте менше, ніж літак може розвернутися: він може кружляти без кінця"
+
+msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+msgstr "Цей відрізок огинає землю (кінець типу «Рельєф»): його кут набору не можна заблокувати"
+
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "Поріг"
+
+msgctxt "how long a search takes"
+msgid "Time {time}"
+msgstr "Час {time}"
+
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr "Скільки кіл пролетіти, перш ніж місія піде далі. Як повтор DO_JUMP: -1 = без кінця, 0 = без DO_JUMP (одне коло)"
+
+msgid "Too tight: min ~{least}"
+msgstr "Затісно: мін. ~{least}"
+
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr "Розвертатися з однієї лінії на наступну через LOITER_TURNS поза ділянкою, повернувшись на наступну лінію до її початку. Вимкнено: точка маршруту на кожному кінці лінії"
+
+msgid "Turn it into plain waypoints; the survey is gone"
+msgstr "Перетворити на звичайні точки маршруту; зйомка зникає"
+
+msgid "Turn radius ({shortUnit})"
+msgstr "Радіус розвороту ({shortUnit})"
+
+msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
+msgstr "Перетворити цю зйомку на звичайні точки маршруту й команди, які редагуються по одній, як будь-який інший рядок. Саму зйомку буде прибрано («Скасувати дію» поверне її)"
+
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "Повороти"
+
+msgid "Two or more ground stations see the vehicle clearly for {part} (no cruise speed known for a time)"
+msgstr "Дві або більше наземних станцій чітко бачать апарат: {part} (крейсерська швидкість невідома, часу немає)"
+
+msgid "Two or more ground stations see the vehicle clearly for {part}: about {time} at {speed} to hand the link over"
+msgstr "Дві або більше наземних станцій чітко бачать апарат: {part}, приблизно {time} за швидкості {speed} на передавання зв’язку"
+
+msgid "Typed, the far end moves"
+msgstr "Після введення переміщується дальній кінець"
+
+msgctxt "lock a column's cells"
+msgid "Unlock all"
+msgstr "Розблокувати всі"
+
+msgid "Unlock selected"
+msgstr "Розблокувати вибрані"
+
+msgid "Unlock the altitude on every row"
+msgstr "Розблокувати висоту в усіх рядках"
+
+msgid "Unlock the bearing from the previous waypoint on every row"
+msgstr "Розблокувати пеленг від попередньої точки маршруту в усіх рядках"
+
+msgid "Unlock the climb angle from the previous waypoint on every row"
+msgstr "Розблокувати кут набору від попередньої точки маршруту в усіх рядках"
+
+msgid "Unlock the distance from the previous waypoint on every row"
+msgstr "Розблокувати відстань від попередньої точки маршруту в усіх рядках"
+
+msgid "Unlock the position on every row"
+msgstr "Розблокувати позицію в усіх рядках"
+
+msgid "Use for Antenna LOS"
+msgstr "Використовувати для видимості антен"
+
+msgid "Values not shown in the current columns:"
+msgstr "Значення, яких немає в поточних стовпцях:"
+
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "Домашня точка апарата за {distance}, на {height} вище"
+
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "Домашня точка апарата за {distance}, на {height} нижче"
+
+msgid "Vehicle now"
+msgstr "Апарат зараз"
+
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
+msgctxt "map tool"
+msgid "Waypoint"
+msgstr "Точка"
+
+msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
+msgstr "Інструмент точок маршруту: клацання на карті додає точку в кінець місії"
+
+msgid "Waypoint {n}"
+msgstr "Точка маршруту {n}"
+
+msgid "What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone"
+msgstr "Що має бути вільним від рельєфу: лише пряма лінія чи також частина першої зони Френеля радіо"
+
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "Те, що малюють плагіни з дозволом на карту (НАЛАШТУВАННЯ > Плагіни)"
+
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "Від чого вимірюється висота: від дому (Rel), рівня моря (Abs) чи землі в точці прицілювання (рельєф). Після зміни захід лишається на місці"
+
+msgid "Where no ground station sees the path clearly"
+msgstr "Де жодна наземна станція не бачить шлях чітко"
+
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "Куди на смузі веде кут заходу, рахуючи від кінця, над яким сідають"
+
+msgid "Where the first line starts"
+msgstr "Де починається перша лінія"
+
+msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"
+msgstr "Де дві або більше наземних станцій чітко бачать шлях: вікна для передавання зв’язку"
+
+msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
+msgstr "З якого кінця лінії починати політ і з якого її боку (якщо дивитися від першої точки)"
+
+msgid "Which fence polygon this corner belongs to"
+msgstr "До якого полігона геозони належить цей кут"
+
+msgid "Width ({shortUnit})"
+msgstr "Ширина ({shortUnit})"
+
+msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Ширина смуги вздовж лінії, по половині з кожного боку; кола й пошуки такі ж завширшки. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "Зигзаг"
+
+msgctxt "button: zoom the maps to it"
+msgid "Zoom"
+msgstr "Наблизити"
+
+msgid "Zoom the maps to this overlay"
+msgstr "Наблизити карти до цього оверлею"
+
+msgid "along the line"
+msgstr "уздовж лінії"
+
+msgid "flight log"
+msgstr "лог польоту"
+
+msgctxt "laps of a racetrack: without end"
+msgid "forever"
+msgstr "без кінця"
+
+msgctxt "a runway's waypoints, by number"
+msgid "holds {waypoints}"
+msgstr "утримує {waypoints}"
+
+msgctxt "a turn's direction, after its angle"
+msgid "left"
+msgstr "ліворуч"
+
+msgid "not in the mission yet"
+msgstr "ще не в місії"
+
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "нічого"
+
+msgctxt "a turn's direction, after its angle"
+msgid "right"
+msgstr "праворуч"
+
+msgctxt "a turn's direction, after its angle"
+msgid "straight on"
+msgstr "прямо"
+
+msgctxt "drift: toward this direction"
+msgid "toward"
+msgstr "у напрямку"
+
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "точка маршруту"
+
+msgid "waypoint file (Mission Planner)"
+msgstr "файл точок маршруту (Mission Planner)"
+
+msgid "{acres} acres"
+msgstr "{acres} акрів"
+
+msgid "{commandLabel} (not for this vehicle)"
+msgstr "{commandLabel} (не для цього апарата)"
+
+msgid "{hint} (P{slot}). 0: shows {source}"
+msgstr "{hint} (P{slot}). 0: показує {source}"
+
+msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: набирає висоту під кутом {angle}° від попередньої точки маршруту. Не можна задати чи заблокувати."
+
+msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: набирає висоту під кутом {angle}° від попередньої точки маршруту; найкрутіше на {stretch}: {up}° угору, {down}° униз. Не можна задати чи заблокувати."
+
+msgid "{how}: descends {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: знижується під кутом {angle}° від попередньої точки маршруту. Не можна задати чи заблокувати."
+
+msgid "{how}: descends {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: знижується під кутом {angle}° від попередньої точки маршруту; найкрутіше на {stretch}: {up}° угору, {down}° униз. Не можна задати чи заблокувати."
+
+msgid "{how}: looking up the terrain…"
+msgstr "{how}: пошук даних рельєфу…"
+
+msgid "{how}: no terrain data here, so its slope is unknown."
+msgstr "{how}: тут немає даних рельєфу, тому нахил невідомий."
+
+msgid "{label} ({count} selected)"
+msgstr "{label} (вибрано {count})"
+
+msgid "{legIn} in, {legOut} out"
+msgstr "вхід {legIn}, вихід {legOut}"
+
+msgid "{length} of the path"
+msgstr "{length} шляху"
+
+msgid "{length} of the path in {n} stretch"
+msgid_plural "{length} of the path in {n} stretches"
+msgstr[0] "{length} шляху на {n} ділянці"
+msgstr[1] "{length} шляху на {n} ділянках"
+msgstr[2] "{length} шляху на {n} ділянках"
+
+msgid "{name} corner"
+msgstr "{name} кут"
+
+msgid "{name} corner, along the other way"
+msgstr "{name} кут, уздовж іншого напрямку"
+
+msgid "{name}, corner {n}"
+msgstr "{name}, кут {n}"
+
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, дальній кінець: перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, посадковий поріг: перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "{name}, point {n}"
+msgstr "{name}, точка {n}"
+
+msgid "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu"
+msgstr "{name}: наземна станція (видимість антен); перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
+msgstr "{name}: наземна станція (видимість антен, не перевіряється); перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: антена наземної станції (видимість антен; МІСІЯ > GCS)"
+
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: елементи {first}–{last}"
+
+msgid "{n} camera command"
+msgid_plural "{n} camera commands"
+msgstr[0] "{n} команда камери"
+msgstr[1] "{n} команди камери"
+msgstr[2] "{n} команд камери"
+
+msgid "{n} corner"
+msgid_plural "{n} corners"
+msgstr[0] "{n} кут"
+msgstr[1] "{n} кути"
+msgstr[2] "{n} кутів"
+
+msgid "{n} corner (needs {least}+)"
+msgid_plural "{n} corners (needs {least}+)"
+msgstr[0] "{n} кут (потрібно {least}+)"
+msgstr[1] "{n} кути (потрібно {least}+)"
+msgstr[2] "{n} кутів (потрібно {least}+)"
+
+msgid "{n} fence zone"
+msgid_plural "{n} fence zones"
+msgstr[0] "{n} зона геозони"
+msgstr[1] "{n} зони геозони"
+msgstr[2] "{n} зон геозони"
+
+msgid "{n} hole made an exclusion zone"
+msgid_plural "{n} holes made exclusion zones"
+msgstr[0] "{n} отвір перетворено на заборонену зону"
+msgstr[1] "{n} отвори перетворено на заборонені зони"
+msgstr[2] "{n} отворів перетворено на заборонені зони"
+
+msgid "{n} lap"
+msgid_plural "{n} laps"
+msgstr[0] "{n} коло"
+msgstr[1] "{n} кола"
+msgstr[2] "{n} кіл"
+
+msgid "{n} leg"
+msgid_plural "{n} legs"
+msgstr[0] "{n} відрізок"
+msgstr[1] "{n} відрізки"
+msgstr[2] "{n} відрізків"
+
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "{n} лінія"
+msgstr[1] "{n} лінії"
+msgstr[2] "{n} ліній"
+
+msgid "{n} loop"
+msgid_plural "{n} loops"
+msgstr[0] "{n} коло"
+msgstr[1] "{n} кола"
+msgstr[2] "{n} кіл"
+
+msgid "{n} of {of} rows are locked. Click: lock the altitude on the rest"
+msgstr "Заблоковано рядків: {n} з {of}. Клацніть, щоб заблокувати висоту в решті"
+
+msgid "{n} of {of} rows are locked. Click: lock the bearing from the previous waypoint on the rest"
+msgstr "Заблоковано рядків: {n} з {of}. Клацніть, щоб заблокувати пеленг від попередньої точки маршруту в решті"
+
+msgid "{n} of {of} rows are locked. Click: lock the climb angle from the previous waypoint on the rest"
+msgstr "Заблоковано рядків: {n} з {of}. Клацніть, щоб заблокувати кут набору від попередньої точки маршруту в решті"
+
+msgid "{n} of {of} rows are locked. Click: lock the distance from the previous waypoint on the rest"
+msgstr "Заблоковано рядків: {n} з {of}. Клацніть, щоб заблокувати відстань від попередньої точки маршруту в решті"
+
+msgid "{n} of {of} rows are locked. Click: lock the position on the rest"
+msgstr "Заблоковано рядків: {n} з {of}. Клацніть, щоб заблокувати позицію в решті"
+
+msgid "{n} pass"
+msgid_plural "{n} passes"
+msgstr[0] "{n} прохід"
+msgstr[1] "{n} проходи"
+msgstr[2] "{n} проходів"
+
+msgid "{n} point"
+msgid_plural "{n} points"
+msgstr[0] "{n} точка"
+msgstr[1] "{n} точки"
+msgstr[2] "{n} точок"
+
+msgid "{n} point (needs {least}+)"
+msgid_plural "{n} points (needs {least}+)"
+msgstr[0] "{n} точка (потрібно {least}+)"
+msgstr[1] "{n} точки (потрібно {least}+)"
+msgstr[2] "{n} точок (потрібно {least}+)"
+
+msgid "{n} polygon"
+msgid_plural "{n} polygons"
+msgstr[0] "{n} полігон"
+msgstr[1] "{n} полігони"
+msgstr[2] "{n} полігонів"
+
+msgid "{n} ring"
+msgid_plural "{n} rings"
+msgstr[0] "{n} кільце"
+msgstr[1] "{n} кільця"
+msgstr[2] "{n} кілець"
+
+msgid "{n} shape in an overlay"
+msgid_plural "{n} shapes in an overlay"
+msgstr[0] "{n} фігура в оверлеї"
+msgstr[1] "{n} фігури в оверлеї"
+msgstr[2] "{n} фігур в оверлеї"
+
+msgid "{n} shape left out"
+msgid_plural "{n} shapes left out"
+msgstr[0] "{n} фігуру пропущено"
+msgstr[1] "{n} фігури пропущено"
+msgstr[2] "{n} фігур пропущено"
+
+msgid "{n} stretch, {distance} (no cruise speed for a time)"
+msgid_plural "{n} stretches, {distance} (no cruise speed for a time)"
+msgstr[0] "{n} ділянка, {distance} (без крейсерської швидкості часу немає)"
+msgstr[1] "{n} ділянки, {distance} (без крейсерської швидкості часу немає)"
+msgstr[2] "{n} ділянок, {distance} (без крейсерської швидкості часу немає)"
+
+msgid "{n} stretch, {handover}"
+msgid_plural "{n} stretches, shortest {handover}"
+msgstr[0] "{n} ділянка, {handover}"
+msgstr[1] "{n} ділянки, найкоротша {handover}"
+msgstr[2] "{n} ділянок, найкоротша {handover}"
+
+msgid "{n} stretch, ~{time} in all"
+msgid_plural "{n} stretches, ~{time} in all"
+msgstr[0] "{n} ділянка, усього ~{time}"
+msgstr[1] "{n} ділянки, усього ~{time}"
+msgstr[2] "{n} ділянок, усього ~{time}"
+
+msgid "{n} waypoint"
+msgid_plural "{n} waypoints"
+msgstr[0] "{n} точка маршруту"
+msgstr[1] "{n} точки маршруту"
+msgstr[2] "{n} точок маршруту"
+
+msgid "{n} waypoint + {cam} camera commands"
+msgid_plural "{n} waypoints + {cam} camera commands"
+msgstr[0] "{n} точка маршруту + команди камери: {cam}"
+msgstr[1] "{n} точки маршруту + команди камери: {cam}"
+msgstr[2] "{n} точок маршруту + команди камери: {cam}"
+
+msgid "{text}; altitude or terrain not known for part of the path"
+msgstr "{text}; висота або рельєф невідомі для частини шляху"
+
+msgid "{text}; terrain not known for {percent}% of the path"
+msgstr "{text}; рельєф невідомий для {percent}% шляху"
+
+msgid "{value} (unknown)"
+msgstr "{value} (невідомо)"
+
+msgid "…and {more} more"
+msgstr "…і ще {more}"

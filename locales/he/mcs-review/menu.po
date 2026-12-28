@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "הוספת סימנייה כאן"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "סמן את הרגע הזה כדי לנגן ממנו מאוחר יותר (נשמר כל עוד היומן פתוח או מתנגן)"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "סימנייה {bookmarkN}, {bookmarkTime}"
+
+msgid "Play from here"
+msgstr "ניגון מכאן"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "נגן את היומן מרגע זה: כל החלוניות מציגות את הטיסה המוקלטת. לא כשכלי מחובר."
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "הסרת סימנייה {bookmarkN}"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "לחיצה ימנית על מסלול או על נקודת הודעה: הרגע שלה"

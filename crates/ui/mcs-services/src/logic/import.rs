@@ -2,6 +2,7 @@
 //! they use, imported as copies. A function that uses something this version doesn't know loses
 //! that part and comes in switched off, so it never runs with half its conditions or actions.
 
+use mcs_ui::tr;
 use std::collections::{BTreeSet, HashMap};
 
 use mcs_logic::model::{Action, ActionKind, Condition, ControlType, LogicControl, LogicRule};
@@ -80,7 +81,7 @@ impl Ids {
             }
             Some(a)
         };
-        let read = |v: &Value| one(v).ok_or_else(|| format!("action \"{}\"", text(v, "kind")));
+        let read = |v: &Value| one(v).ok_or_else(|| tr!("action \"{kind}\"", kind = text(v, "kind")));
         let (ok, bad): (Vec<_>, Vec<_>) = of.iter().map(read).partition(Result::is_ok);
         lost.extend(bad.into_iter().filter_map(Result::err));
         ok.into_iter().filter_map(Result::ok).collect()
@@ -88,7 +89,7 @@ impl Ids {
 }
 
 pub fn import(file: &str) -> Result<Imported, String> {
-    let not = || "this isn't an MCS logic functions file".to_string();
+    let not = || tr!("this isn't an MCS logic functions file").to_string();
     let v: Value = serde_json::from_str(file).map_err(|_| not())?;
     if v.get("format").and_then(Value::as_str) != Some(FORMAT) || !v.get("rules").is_some_and(Value::is_array) {
         return Err(not());
@@ -131,8 +132,11 @@ fn read(v: &Value, new: bool) -> Imported {
             to.revert_on_refusal = field(c, "revertOnRefusal").unwrap_or(false);
         }
         if !lost.is_empty() {
-            let kind = if kind == ControlType::Button { "Button" } else { "Switch" };
-            out.lost.push((format!("{kind} \"{}\"", to.name), lost));
+            let what = match kind {
+                ControlType::Button => tr!("Button \"{name}\"", name = to.name),
+                ControlType::Switch => tr!("Switch \"{name}\"", name = to.name),
+            };
+            out.lost.push((what, lost));
         }
         out.controls.push(to);
     }
@@ -150,7 +154,7 @@ fn read(v: &Value, new: bool) -> Imported {
             }
             match serde_json::from_value::<Condition>(c.clone()) {
                 Ok(c) => conditions.push(c),
-                Err(_) => lost.push(format!("operator \"{}\"", text(&c, "op"))),
+                Err(_) => lost.push(tr!("operator \"{op}\"", op = text(&c, "op"))),
             }
         }
         // Whatever else can't be read is as if it were missing.
@@ -173,7 +177,7 @@ fn read(v: &Value, new: bool) -> Imported {
         r.conditions.retain(|c| {
             let known = is_known(&c.input, &all, &out.controls);
             if !known {
-                lost.push(format!("input \"{}\"", c.input));
+                lost.push(tr!("input \"{input}\"", input = c.input));
             }
             known
         });

@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add another {tabBase}"
+msgstr "Додати ще: {tabBase}"
+
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "Додати сюди ще: {title} (кожна копія має власні налаштування)"
+
+msgid "Add panel"
+msgstr "Додати панель"
+
+msgid "Add panel here"
+msgstr "Додати сюди панель"
+
+msgid "Add panel…"
+msgstr "Додати панель…"
+
+msgid "Add {title} here"
+msgstr "Додати сюди: {title}"
+
+msgid "Close other tabs"
+msgstr "Закрити інші вкладки"
+
+msgid "Closing the window does the same"
+msgstr "Закриття вікна робить те саме"
+
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "Окреме вікно ОС: будь-який монітор, прикріплення вікон Windows"
+
+msgid "Map type"
+msgstr "Тип карти"
+
+msgid "Move {title} here (only one per screen)"
+msgstr "Перемістити сюди: {title} (на екрані може бути лише одна)"
+
+msgid "Pop out"
+msgstr "Окреме вікно"
+
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "Відкрити в окремому вікні (перетягуйте його куди завгодно, навіть на інший монітор)"
+
+msgid "Pop out this tab"
+msgstr "Відкрити вкладку в окремому вікні"
+
+msgid "Put this screen's panels back in their default places"
+msgstr "Повернути панелі цього екрана на типові місця"
+
+msgid "Reset {screenName} layout"
+msgstr "Скинути макет {screenName}"
+
+msgid "Return to MCS"
+msgstr "Повернути до MCS"
+
+msgid "Return to MCS (closing this window does the same), or drag it to a place in another MCS window"
+msgstr "Повернути до MCS (закриття цього вікна робить те саме) або перетягніть на місце в іншому вікні MCS"
+
+msgid "Return window to MCS"
+msgstr "Повернути вікно до MCS"
+
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "Екрани заблоковано (🔒 у меню ⚙ вгорі праворуч): розблокуйте, щоб додавати панелі."
+
+msgid "This screen has no panels yet."
+msgstr "На цьому екрані ще немає панелей."
+
+msgid "This screen's panels are in their own windows."
+msgstr "Панелі цього екрана відкрито в окремих вікнах."
+
+msgid "This tab in its own OS window"
+msgstr "Ця вкладка в окремому вікні ОС"
+
+msgctxt "OS window"
+msgid "Window"
+msgstr "Вікно"
+
+msgid "Window: pop out, add panels here"
+msgstr "Вікно: винести в окреме вікно, додати сюди панелі"
+
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "тут"
+
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "відкрито"
+
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "відкрито: {count}"
+
+msgid "{panel} is shown in its own window."
+msgstr "{panel}: показано в окремому вікні."
+
+msgid "{screen}'s layout stopped working. The other screens still work."
+msgstr "Макет екрана «{screen}»: стався збій. Інші екрани працюють."
+
+msgid "{title} is in this group: show it"
+msgstr "{title}: уже в цій групі, показати"

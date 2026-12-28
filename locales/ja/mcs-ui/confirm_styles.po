@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED: write?"
+msgstr "アーム中: 書き込みますか?"
+
+msgid "Actions tab"
+msgstr "アクションタブ"
+
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "再起動が必要な変更の後に使います。アーム中はオートパイロットが拒否します"
+
+msgctxt "button"
+msgid "Apply"
+msgstr "適用"
+
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "ArduPilotがブートローダーを書き換えます。書き込み中に電源が切れると、ボードの復旧にDFUモードが必要になります"
+
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "Spektrumサテライトをバインド(機体 > ラジオキャリブレーション)"
+
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "このGCSのIDを変更(設定 > 一般、機体 > フェイルセーフ)"
+
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Clear the mission"
+msgstr "ミッションをクリア"
+
+msgid "Click again to delete"
+msgstr "もう一度クリックで削除"
+
+msgid "Click again: deletes your screens"
+msgstr "もう一度クリック: 自作の画面を削除します"
+
+msgid "Click again: resets the layouts"
+msgstr "もう一度クリック: レイアウトをリセット"
+
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "DroneCANを切断するまで、そのポートのMAVLinkを閉じます"
+
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "機体とのリンクを閉じます。「接続」とログの再生終了では確認しません"
+
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "接続"
+
+msgid "Connection"
+msgstr "接続"
+
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "OSD画面のレイアウトをコピー(機体 > OSD)"
+
+msgid "DISCONNECT"
+msgstr "切断"
+
+msgid "DISCONNECT (top bar)"
+msgstr "切断(トップバー)"
+
+msgid "DISCONNECT?"
+msgstr "切断しますか?"
+
+msgctxt "button"
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "削除(ロジック機能、ボタン、グループ、プリセット、オーバーレイ、サーベイ)"
+
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "機体上のファイルやフォルダーを削除(機体 > MAVFTP)"
+
+msgid "Delete a screen"
+msgstr "画面を削除"
+
+msgid "Delete screen"
+msgstr "画面を削除"
+
+msgid "Editing"
+msgstr "編集"
+
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "保存されたパラメータを消去します。再起動後はデフォルトになります"
+
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "ボードのファームウェアを消去し、ファイルのものを書き込みます。終わるまでボードは使えません"
+
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "チップのフラッシュの先頭を消去し、ブートローダーファイルを書き込みます"
+
+msgid "Flight map"
+msgstr "フライトマップ"
+
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "飛行"
+
+msgid "Fly To Here"
+msgstr "ここへ飛行"
+
+msgid "Fly To Here (map right-click)"
+msgstr "ここへ飛行(マップを右クリック)"
+
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "高度を指定してここへ飛行: 高度ポップアップの「飛行」ボタン"
+
+msgid "Fly here? Click again"
+msgstr "ここへ飛行しますか? もう一度クリック"
+
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "中継先の地上局に操作を許可(設定 > GCS中継)"
+
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "DFUモードでブートローダーをインストール(機体 > ファームウェアのインストール)"
+
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "パススルーの設定を機体に残す(機体 > パススルー)"
+
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "そのエンドポイントの地上局に、アーム、モード変更、ミッションとパラメータの書き込みを許可します"
+
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "フライトコントローラーにファームウェアを書き込む(機体 > ファームウェアのインストール)"
+
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCSは切断し、オートパイロットのUSBポートを別のプログラムに譲ります"
+
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCSはパラメータの変更前の値を削除します"
+
+msgid "Make servos live (Servos Safed)"
+msgstr "サーボを有効にする(「サーボ無効」ボタン)"
+
+msgid "Makes mission item 1 the current one"
+msgstr "ミッション項目1を現在の項目にします"
+
+msgid "Overwrite a HUD preset"
+msgstr "HUDプリセットを上書き"
+
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "機体上のもう一方の画面の項目と位置を上書きします"
+
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "機体上のこの画面の項目と位置を上書きします"
+
+msgid "Planning"
+msgstr "計画"
+
+msgid "Preset 1"
+msgstr "プリセット1"
+
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "DSMポートのサテライト受信機をバインドモードにします。ディスアーム中のみ送信します"
+
+msgid "RESET SCREENS"
+msgstr "画面をリセット"
+
+msgid "RTL"
+msgstr "RTL"
+
+msgid "RTL mode button"
+msgstr "RTLモードボタン"
+
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "オートパイロットを再起動(機体の各ページ)"
+
+msgid "Reload with default layouts"
+msgstr "既定のレイアウトで再読み込み"
+
+msgid "Reload with default layouts (recovery page)"
+msgstr "既定のレイアウトで再読み込み (リカバリーページ)"
+
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "機体のストレージから削除します。元に戻せません"
+
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "CANノードのパラメータをデフォルトに戻す(機体 > DroneCAN)"
+
+msgid "Reset all UI (⚙ menu)"
+msgstr "UIをすべてリセット(⚙メニュー)"
+
+msgid "Reset all UI…"
+msgstr "UIをすべてリセット…"
+
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "OSD画面のレイアウトをデフォルトに戻す(機体 > OSD)"
+
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "再起動"
+
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "CANノードを再起動(機体 > DroneCAN)"
+
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "RTK基準局のサーベイインをやり直す、または保存した位置に設定(設定 > RTK / GPSインジェクト)"
+
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "オートパイロットを再起動します。アーム中はオートパイロットが拒否します"
+
+msgid "Safe the servos (Servos Active)"
+msgstr "サーボを無効にする(「サーボ有効」ボタン)"
+
+msgid "Screens and settings"
+msgstr "画面と設定"
+
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "一覧で選んだアクションを送信します。モーターを停止するものもあります"
+
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "ESCキャリブレーションを設定(機体 > ESCキャリブレーション)"
+
+msgid "Spin A (Motor 1)"
+msgstr "Aを回す(モーター1)"
+
+msgid "Spin A? Props off?"
+msgstr "Aを回しますか? プロペラは外しましたか?"
+
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "すべてのモーターを順番に回す(機体 > モーターテスト)"
+
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "モーターを1つ回す(機体 > モーターテスト)"
+
+msgid "Spins every motor in turn: propellers off first"
+msgstr "すべてのモーターを順番に回します。先にプロペラを外してください"
+
+msgid "Spins the motor for real: propellers off first"
+msgstr "モーターが実際に回ります。先にプロペラを外してください"
+
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "シリアルパススルーを開始(機体 > パススルー)"
+
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "オートパイロットのUSBをSLCANに切り替える(機体 > DroneCAN)"
+
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "Guidedに切り替え、現在の高度のままクリックした地点へ飛行します"
+
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "基準局がやり直している間、補正データが止まるか変化します。それを使っている機体はRTK Fixを失います"
+
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "デバイス(GPS、コンパス、ESC…)は再起動中に動作を停止します"
+
+msgid "The device is out of action until the update ends"
+msgstr "更新が終わるまで、デバイスは使えません"
+
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "ジョイスティックまたはゲームパッドで機体の操縦を始めます。オフにするときは確認しません。"
+
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "実行時にモーターへフルスロットルが送られます。先にプロペラを外してください"
+
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "開いているリンクはすぐに切り替わります。SYSID_MYGCSが古いIDのままの機体は、MCSのハートビートを数えなくなり(GCSフェイルセーフが作動します)、RCオーバーライドも受け付けなくなります"
+
+msgid "The small delete / remove buttons in editors"
+msgstr "エディターの小さな削除ボタン"
+
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "ジョイスティックをオンにする(アクションタブ、ジョイスティックパネル)"
+
+msgid "Turns the safety switch off"
+msgstr "セーフティスイッチをオフにします"
+
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "セーフティスイッチをオンにします。サーボとモーターが停止します。飛行中は危険なため、デフォルトでは長押しが必要です。"
+
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "高度の入力自体が意図的な操作なので、デフォルトでは最初のクリックで実行します"
+
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "更新"
+
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "CANノードのファームウェアを更新(機体 > DroneCAN)"
+
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "オートパイロットのブートローダーを更新(機体 > ファームウェアのインストール)"
+
+msgid "Vehicle files"
+msgstr "機体のファイル"
+
+msgid "Vehicle setup"
+msgstr "機体のセットアップ"
+
+msgid "Write mission / fence / rally while armed"
+msgstr "アーム中のミッション / フェンス / ラリーの書き込み"
+
+msgid "⇧ Write"
+msgstr "⇧ 書き込み"
+
+msgid "⟲ CONFIRM"
+msgstr "⟲ 確認"
+
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ 画面をリセット"

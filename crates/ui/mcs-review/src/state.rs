@@ -3,6 +3,8 @@
 //! selection, the bookmarks, the log playing. Reading and long sums happen on threads, which send
 //! back what to change.
 
+use mcs_ui::bidi::unmarked;
+use mcs_ui::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -97,9 +99,9 @@ impl Level {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Error => "Error",
-            Self::Warn => "Warning",
-            Self::Info => "Info",
+            Self::Error => tr!("message level" => "Error"),
+            Self::Warn => tr!("message level" => "Warning"),
+            Self::Info => tr!("message level" => "Info"),
         }
     }
 }
@@ -353,12 +355,14 @@ impl Review {
         self.error = None;
         let path = path.to_path_buf();
         self.away("open-log", move || {
+            mcs_ui::i18n::remember_english();
             let read = std::panic::catch_unwind(|| {
                 let log = open_log::open(&path)?;
                 let summary = summary::summarize(&log);
                 Ok::<_, String>(Doc { log, summary })
             });
-            let read = read.unwrap_or_else(|_| Err(format!("{}: the log could not be read", path.display())));
+            let read = read.unwrap_or_else(|_| Err(tr!("{path}: the log could not be read", path = path.display())));
+            let read = read.map_err(|e| (mcs_ui::i18n::english(&e), e));
             move |r: &mut Self| {
                 if r.asked != me {
                     return;
@@ -367,8 +371,8 @@ impl Review {
                 r.remember(&path.display().to_string(), read.is_ok());
                 match read {
                     Ok(doc) => r.opened(doc),
-                    Err(e) => {
-                        log::warn!("log not opened: {e}");
+                    Err((english, e)) => {
+                        log::warn!("log not opened: {english}");
                         r.error = Some(e);
                     }
                 }
@@ -486,13 +490,13 @@ impl Review {
         let dir = Some(LAST_DIR.get()).filter(|d| !d.is_empty()).map(PathBuf::from);
         let dir = dir.unwrap_or_else(tlog::folder);
         let dialog = FileDialog::new()
-            .set_title("Open a flight log")
+            .set_title(unmarked(tr!("Open a flight log")))
             .set_directory(dir)
-            .add_filter("Flight logs (.bin, .ulg, .tlog)", &["bin", "ulg", "tlog"])
-            .add_filter("DataFlash logs (.bin)", &["bin"])
-            .add_filter("PX4 logs (.ulg)", &["ulg"])
-            .add_filter("Telemetry logs (.tlog)", &["tlog"])
-            .add_filter("All files", &["*"]);
+            .add_filter(unmarked(tr!("Flight logs (.bin, .ulg, .tlog)")), &["bin", "ulg", "tlog"])
+            .add_filter(unmarked(tr!("DataFlash logs (.bin)")), &["bin"])
+            .add_filter(unmarked(tr!("PX4 logs (.ulg)")), &["ulg"])
+            .add_filter(unmarked(tr!("Telemetry logs (.tlog)")), &["tlog"])
+            .add_filter(unmarked(tr!("All files")), &["*"]);
         self.away_asking(dialog.open(), "pick-log", move |picked| {
             move |r: &mut Self| {
                 let Some(path) = picked else { return };
@@ -535,9 +539,9 @@ impl Review {
         let dir = found.unwrap_or_else(tlog::folder);
         let id = self.doc_id;
         let dialog = FileDialog::new()
-            .set_title("Link the telemetry log (.tlog) of the same flight")
+            .set_title(unmarked(tr!("Link the telemetry log (.tlog) of the same flight")))
             .set_directory(dir)
-            .add_filter("Telemetry logs (.tlog)", &["tlog"]);
+            .add_filter(unmarked(tr!("Telemetry logs (.tlog)")), &["tlog"]);
         self.away_asking(dialog.open(), "pick-tlog", move |picked| {
             move |r: &mut Self| {
                 if let Some(path) = picked.filter(|_| r.doc_id == id) {
@@ -675,7 +679,7 @@ impl Review {
         let (hub, ctx) = (self.hub.clone(), self.ctx.clone());
         self.away("play-log", move || {
             if let Err(e) = hub.play_log(Path::new(&path), t.max(0.0), true) {
-                toast::bad(&ctx, format!("Could not play {}: {e}", file_name(Path::new(&path))));
+                toast::bad(&ctx, tr!("Could not play {name}: {error}", name = file_name(Path::new(&path)), error = e));
             }
             |_: &mut Self| {}
         });
@@ -909,12 +913,21 @@ fn nearest<'a, T>(all: impl Iterator<Item = &'a T>, t: f64, within: f64, time: i
 
 /// "WP 3 WAYPOINT": a mission item as the graph and map name it.
 pub fn item_label(seq: u32, name: &str) -> String {
-    if name.is_empty() { format!("WP {seq}") } else { format!("WP {seq} {name}") }
+    if name.is_empty() {
+        tr!("WP {seq}", seq)
+    } else {
+        tr!("WP {seq} {name}", seq, name)
+    }
 }
 
 /// A .tlog and a .ulg report items reached, a .bin items started.
 pub fn event_text(e: &ReviewMissionEvent) -> String {
-    format!("{} {}", item_label(e.seq, &e.name), if e.reached { "reached" } else { "started" })
+    let item = item_label(e.seq, &e.name);
+    if e.reached {
+        tr!("{item} reached", item)
+    } else {
+        tr!("{item} started", item)
+    }
 }
 
 /// "1:05.3", "1:02:03" (from the start of the log).
@@ -966,6 +979,24 @@ pub fn count(n: u64) -> String {
         out.push(c);
     }
     out
+}
+
+/// "1,234 messages".
+pub fn message_count(n: u64) -> String {
+    tr!("{n} message" | "{n} messages" % n).replacen(&n.to_string(), &count(n), 1)
+}
+
+/// Around what is bold in a text.
+const BOLD: char = '\u{1}';
+
+/// For a value of a text shown in parts.
+pub fn bold(s: &str) -> String {
+    format!("{BOLD}{s}{BOLD}")
+}
+
+/// The parts of such a text, and which are bold.
+pub fn parts(text: &str) -> impl Iterator<Item = (&str, bool)> {
+    text.split(BOLD).enumerate().map(|(i, s)| (s, i % 2 == 1)).filter(|p| !p.0.is_empty())
 }
 
 #[cfg(test)]

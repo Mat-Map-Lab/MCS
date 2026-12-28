@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "Elige una carpeta. Hasta entonces se usa la carpeta predeterminada."
+
+msgid "Map tiles: {names}"
+msgstr "Teselas de mapa: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "No hay teselas de mapa aquí (sin carpeta gmapcache\\TileDBv3\\en)."
+
+msgid "No terrain here (no srtm folder)."
+msgstr "No hay terreno aquí (sin carpeta srtm)."
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "No hay teselas de terreno (.hgt) en la carpeta srtm."
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "Elige la carpeta que contiene gmapcache y srtm, no una de ellas."
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "Terrain Tiles (AWS): {n} tesela"
+msgstr[1] "Terrain Tiles (AWS): {n} teselas"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "Terreno: {n} tesela (.hgt)"
+msgstr[1] "Terreno: {n} teselas (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "La caché de mapas está vacía."
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} aún no existe: se crea cuando se descargan teselas de mapa."
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} no existe."

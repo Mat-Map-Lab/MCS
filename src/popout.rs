@@ -315,7 +315,7 @@ impl Dock {
             p.at = p.at.or_else(|| Some(main? + p.from.to_vec2() + vec2(30.0, 30.0)));
             let title = format!("{} ({label}) - MCS", shown.join(", "));
             let mut builder = ViewportBuilder::default()
-                .with_title(&title)
+                .with_title(mcs_ui::bidi::unmarked(&title))
                 .with_decorations(false)
                 .with_inner_size(p.size)
                 .with_min_inner_size(LEAST)

@@ -1,6 +1,7 @@
 //! How the horizon and the angle-of-attack gauge look (src/panels/hud/horizonStyle.ts,
 //! aoaZones.ts).
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use base64::Engine;
@@ -149,7 +150,7 @@ impl Picture {
     pub fn from_file(bytes: &[u8]) -> Result<Self, String> {
         let format = image::guess_format(bytes).ok();
         let Some(format @ (ImageFormat::Png | ImageFormat::Jpeg)) = format else {
-            return Err("Please choose a .png or .jpg image".into());
+            return Err(tr!("Please choose a .png or .jpg image").into());
         };
         let png = format == ImageFormat::Png;
         let mut img = decode(bytes)?;
@@ -227,7 +228,7 @@ fn decode(bytes: &[u8]) -> Result<image::DynamicImage, String> {
     let mut limits = image::Limits::default();
     (limits.max_image_width, limits.max_image_height) = (Some(20_000), Some(20_000));
     reader.limits(limits);
-    reader.decode().map_err(|_| "That file isn't a readable image".into())
+    reader.decode().map_err(|_| tr!("That file isn't a readable image").into())
 }
 
 #[cfg(test)]

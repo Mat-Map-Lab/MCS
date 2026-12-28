@@ -2,6 +2,7 @@
 //! the thread that made it, which holds a [`Media`] meanwhile.
 //! https://learn.microsoft.com/windows/win32/medfound/microsoft-media-foundation-sdk
 
+use mcs_ui::tr;
 use std::io;
 use std::mem::ManuallyDrop;
 use std::sync::{Mutex, OnceLock};
@@ -541,10 +542,10 @@ pub fn device_end(e: &Error) -> VideoEnd {
     let (reason, message) = match e.code() {
         E_ACCESSDENIED => (
             VideoEndReason::NotAllowed,
-            "MCS may not use the camera. Allow it in this computer's privacy settings, then try again.",
+            tr!("MCS may not use the camera. Allow it in this computer's privacy settings, then try again."),
         ),
-        MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED => (VideoEndReason::Lost, "The device isn't connected."),
-        SHARING | MF_E_HW_MFT_FAILED_START_STREAMING => (VideoEndReason::Lost, "The device can't be opened: another program may be using it."),
+        MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED => (VideoEndReason::Lost, tr!("The device isn't connected.")),
+        SHARING | MF_E_HW_MFT_FAILED_START_STREAMING => (VideoEndReason::Lost, tr!("The device can't be opened: another program may be using it.")),
         _ => return super::lost(e.message()),
     };
     VideoEnd {

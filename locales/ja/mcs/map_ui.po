@@ -1,0 +1,761 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D terrain"
+msgstr "3D地形"
+
+msgid "A line ahead of the vehicle's nose"
+msgstr "機首の前方に線を描きます"
+
+msgid "A line toward the waypoint or point the vehicle is flying to (while armed)"
+msgstr "機体が向かっているウェイポイントまたは地点への線(アーム中)"
+
+msgid "ADS-B traffic"
+msgstr "ADS-Bトラフィック"
+
+msgid "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
+msgstr "機体のADS-B受信機による航空機。すべてのフライトマップに表示(詳細は「設定 > ADS-Bトラフィック」)"
+
+msgid "Airliners and heavy"
+msgstr "旅客機と重量機"
+
+msgctxt "ADS-B: altitude, short"
+msgid "Alt: {alt}"
+msgstr "高度: {alt}"
+
+msgctxt "month, short"
+msgid "Apr"
+msgstr "4月"
+
+msgctxt "month, short"
+msgid "Aug"
+msgstr "8月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Balloon / airship"
+msgstr "気球 / 飛行船"
+
+msgid "Balloons and airships"
+msgstr "気球と飛行船"
+
+msgid "Base map"
+msgstr "ベースマップ"
+
+msgid "Callsign: {callsign}"
+msgstr "コールサイン: {callsign}"
+
+msgctxt "wind indicator: no wind"
+msgid "Calm"
+msgstr "無風"
+
+msgid "Cancel measuring"
+msgstr "計測をキャンセル"
+
+msgctxt "map button: center on the vehicle"
+msgid "Center"
+msgstr "中央"
+
+msgid "Center on the selected vehicle"
+msgstr "選択中の機体を中央に表示"
+
+msgctxt "3D map camera"
+msgid "Chase"
+msgstr "追跡"
+
+msgid "Chase: behind and above the vehicle"
+msgstr "追跡: 機体の後ろ上方から見ます"
+
+msgid "Clear measurement"
+msgstr "計測を消去"
+
+msgid "Clear the line behind the vehicle"
+msgstr "機体の後ろの線を消去します"
+
+msgid "Clear track"
+msgstr "経路をクリア"
+
+msgid "Click to add points; double-click or Enter to finish, Esc to cancel"
+msgstr "クリックで点を追加、ダブルクリックかEnterで終了、Escでキャンセル"
+
+msgctxt "3D map camera"
+msgid "Cockpit"
+msgstr "コックピット"
+
+msgid "Cockpit: from the vehicle, looking ahead"
+msgstr "コックピット: 機体から前方を見ます"
+
+msgid "Contours"
+msgstr "等高線"
+
+msgid "Contours ({contourStep})"
+msgstr "等高線({contourStep})"
+
+msgctxt "month, short"
+msgid "Dec"
+msgstr "12月"
+
+msgid "Decimal degrees, degrees-minutes-seconds, UTM or MGRS."
+msgstr "十進度、度分秒、UTM、MGRS。"
+
+msgid "Distance: {distance}"
+msgstr "距離: {distance}"
+
+msgid "Draw the HUD over the cockpit view"
+msgstr "コックピット表示の上にHUDを描きます"
+
+msgctxt "ADS-B aircraft type"
+msgid "Drone (UAV)"
+msgstr "ドローン(UAV)"
+
+msgid "Drones (UAV)"
+msgstr "ドローン(UAV)"
+
+msgid "Edit mission"
+msgstr "ミッションを編集"
+
+msgid "Edit mission: change the commands, geofence and rally points on this map (Done switches back)"
+msgstr "ミッションを編集: このマップでコマンド、ジオフェンス、ラリーポイントを変更します(「完了」で戻ります)"
+
+msgid "Edition {edition}, valid to {validTo}. Current edition: {current}."
+msgstr "版{edition}、{validTo}まで有効。現行版: {current}。"
+
+msgid "Elevation colors"
+msgstr "標高の色分け"
+
+msgid "Emergency and service surface vehicles, fixed obstacles, space vehicles"
+msgstr "地上の緊急車両と作業車両、固定障害物、宇宙機"
+
+msgctxt "ADS-B aircraft type"
+msgid "Emergency vehicle (ground)"
+msgstr "緊急車両(地上)"
+
+msgid "Exaggeration"
+msgstr "高さの強調"
+
+msgid "FAA VFR Sectional"
+msgstr "FAA VFR Sectional"
+
+msgctxt "month, short"
+msgid "Feb"
+msgstr "2月"
+
+msgid "Finish measuring"
+msgstr "計測を終了"
+
+msgctxt "map button: zoom to fit"
+msgid "Fit"
+msgstr "全体表示"
+
+msgid "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)"
+msgstr "全体表示: ミッション全体(経路、ジオフェンス、ラリーポイント、サーベイ範囲、滑走路、地上局)が見えるように拡大縮小します"
+
+msgid "Fit: zoom to the mission, geofence and rally points"
+msgstr "全体表示: ミッション、ジオフェンス、ラリーポイントが見えるように拡大縮小します"
+
+msgid "Fly To Here Alt…"
+msgstr "高度を指定してここへ飛行…"
+
+msgid "Fly To Here point"
+msgstr "「ここへ飛行」の地点"
+
+msgid "Fly To Here works with ArduPilot vehicles only for now"
+msgstr "「ここへ飛行」は、現在はArduPilotの機体でのみ使えます"
+
+msgctxt "map button: follow the vehicle"
+msgid "Follow"
+msgstr "追従"
+
+msgid "Follow: keep the selected vehicle centered (dragging the map stops it)"
+msgstr "追従: 選択中の機体を中央に保ちます(マップをドラッグすると解除)"
+
+msgid "Glider"
+msgstr "グライダー"
+
+msgid "Gliders, ultralights / hang gliders / paragliders, parachutists"
+msgstr "グライダー、超軽量動力機 / ハンググライダー / パラグライダー、スカイダイバー"
+
+msgid "Gliders, ultralights, parachutes"
+msgstr "グライダー、超軽量動力機、パラシュート"
+
+msgid "Globe"
+msgstr "地球儀"
+
+msgctxt "button: jump to the typed position"
+msgid "Go"
+msgstr "移動"
+
+msgid "Go online to load it."
+msgstr "読み込むにはオンラインにしてください。"
+
+msgid "Go online to load the current edition."
+msgstr "現行版を読み込むにはオンラインにしてください。"
+
+msgctxt "map layer: lines on the ground"
+msgid "Grid"
+msgstr "グリッド"
+
+msgctxt "3D map: what covers the terrain"
+msgid "Ground"
+msgstr "地表"
+
+msgid "Ground elevation under the mouse (above mean sea level)."
+msgstr "マウス位置の地面の標高(平均海面基準)。"
+
+msgid "Ground vehicles, obstacles, space"
+msgstr "地上車両、障害物、宇宙機"
+
+msgctxt "map cursor readout: ground elevation"
+msgid "Ground {elevation}"
+msgstr "地面{elevation}"
+
+msgctxt "map layer: heading line"
+msgid "Heading"
+msgstr "機首方位"
+
+msgid "Headwind {along}, crosswind {across} from the left"
+msgstr "向かい風{along}、左からの横風{across}"
+
+msgid "Headwind {along}, crosswind {across} from the right"
+msgstr "向かい風{along}、右からの横風{across}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Heavy"
+msgstr "重量機"
+
+msgid "Helicopters"
+msgstr "ヘリコプター"
+
+msgctxt "ADS-B aircraft type"
+msgid "High vortex large"
+msgstr "後方乱気流の大きい大型機"
+
+msgctxt "ADS-B aircraft type"
+msgid "Highly maneuverable"
+msgstr "高機動"
+
+msgid "How much taller the terrain is drawn than it is"
+msgstr "地形の高さを実際より強調する倍率"
+
+msgid "How see-through {overlay} is"
+msgstr "{overlay}の透け具合"
+
+msgctxt "map kind: satellite with labels"
+msgid "Hybrid"
+msgstr "ハイブリッド"
+
+msgid "IEM Radar"
+msgstr "IEMレーダー"
+
+msgid "It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show."
+msgstr "サーバーが「要求が多すぎます」と応答したため、MCSは数分間アクセスを控えます。読み込み済みのフレームは表示されます。"
+
+msgctxt "month, short"
+msgid "Jan"
+msgstr "1月"
+
+msgctxt "month, short"
+msgid "Jul"
+msgstr "7月"
+
+msgid "Jump to"
+msgstr "座標へ移動"
+
+msgid "Jump to…"
+msgstr "座標へ移動…"
+
+msgctxt "month, short"
+msgid "Jun"
+msgstr "6月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Large"
+msgstr "大型"
+
+msgid "Large, high vortex large and heavy aircraft"
+msgstr "大型、後方乱気流の大きい大型機、重量機"
+
+msgid "Last heard: {seconds} s ago"
+msgstr "最終受信: {seconds}秒前"
+
+msgid "Latest frame: radar as of {time} ({local} local)."
+msgstr "最新フレーム: レーダー、{time}時点(現地時刻{local})。"
+
+msgid "Latest frame: {name} as of {time} ({local} local)."
+msgstr "最新フレーム: {name}、{time}時点(現地時刻{local})。"
+
+msgid "Latest radar frame is {age} old"
+msgstr "最新のレーダーフレームは{age}前のものです"
+
+msgid "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"
+msgstr "このマップに地形の色分け、航空図、気象レーダー、または自分のオーバーレイサーバーを重ねます"
+
+msgid "Layers"
+msgstr "レイヤー"
+
+msgctxt "ADS-B aircraft type"
+msgid "Light"
+msgstr "軽量"
+
+msgid "Light and small aircraft"
+msgstr "軽量機と小型機"
+
+msgid "Light, small and highly maneuverable aircraft"
+msgstr "軽量、小型、高機動の航空機"
+
+msgid "Lighter than air"
+msgstr "軽航空機"
+
+msgid "Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+msgstr "同じ標高を結ぶ線で、5本ごとに太線になります。間隔は機体周辺の地形に応じて変わります"
+
+msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+msgstr "地面に200 mごとの線を描き(1 kmごとは太線)、特徴のない場所でも高さと傾斜が分かるようにします"
+
+msgid "MCS is offline (the network button at the top)"
+msgstr "MCSはオフラインです(上部のネットワークボタン)"
+
+msgctxt "3D map: terrain covered by the base map"
+msgid "Map"
+msgstr "マップ"
+
+msgctxt "layers panel: base map kind"
+msgid "Map"
+msgstr "マップ"
+
+msgid "Map source: {source}"
+msgstr "マップの取得元: {source}"
+
+msgid "Map source: {source} (the only one for this base map)"
+msgstr "マップの取得元: {source}(このベースマップではこれのみ)"
+
+msgid "Map type and what the map shows"
+msgstr "マップの種類と表示内容"
+
+msgctxt "month, short"
+msgid "Mar"
+msgstr "3月"
+
+msgctxt "month, short"
+msgid "May"
+msgstr "5月"
+
+msgid "Measure distance from here"
+msgstr "ここから距離を計測"
+
+msgid "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+msgstr "「ミラーのみ」の設定で、ミラーがありません(設定 > オンラインサービス)"
+
+msgid "Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"
+msgstr "マップを座標へ移動します(十進度、度分秒、UTM、MGRS)"
+
+msgid "NEXRAD radar mosaic of the continental US by the Iowa Environmental Mesonet, a frame every 5 minutes. For situational awareness only, not a weather briefing."
+msgstr "Iowa Environmental MesonetによるNEXRADレーダーの米国本土合成画像、5分ごとに1フレーム。状況把握専用であり、気象ブリーフィングではありません。"
+
+msgid "NOAA Radar"
+msgstr "NOAAレーダー"
+
+msgid "No chart tiles shown yet: zoom in to level 8 or closer over the US"
+msgstr "航空図のタイルはまだ表示されていません。米国上空でレベル8以上に拡大してください"
+
+msgid "No frames yet"
+msgstr "フレームはまだありません"
+
+msgid "No overlay"
+msgstr "オーバーレイなし"
+
+msgid "No vehicle selected"
+msgstr "機体が選択されていません"
+
+msgid "North up"
+msgstr "北を上にする"
+
+msgid "Not a position MCS reads."
+msgstr "MCSが読み取れる位置ではありません。"
+
+msgctxt "month, short"
+msgid "Nov"
+msgstr "11月"
+
+msgid "Now: {alt} ({frame})."
+msgstr "現在: {alt}({frame})。"
+
+msgctxt "ADS-B aircraft type"
+msgid "Obstacle"
+msgstr "障害物"
+
+msgctxt "month, short"
+msgid "Oct"
+msgstr "10月"
+
+msgid "Offline: go online for newer frames."
+msgstr "オフライン: 新しいフレームを得るにはオンラインにしてください。"
+
+msgid "Only what is already in the cache is shown for:"
+msgstr "次はキャッシュ済みのものだけを表示しています:"
+
+msgid "Opacity"
+msgstr "不透明度"
+
+msgctxt "map source: open data"
+msgid "Open (Sentinel-2, USGS)"
+msgstr "オープンデータ(Sentinel-2、USGS)"
+
+msgctxt "3D map camera"
+msgid "Orbit"
+msgstr "周回"
+
+msgid "Orbit home"
+msgstr "ホームを周回"
+
+msgid "Orbit home again (Home)"
+msgstr "再びホームを周回(Home)"
+
+msgid "Orbit the vehicle"
+msgstr "機体を周回"
+
+msgid "Orbit the vehicle again (Home)"
+msgstr "再び機体を周回(Home)"
+
+msgid "Orbit the vehicle again (Orbit camera)"
+msgstr "再び機体を周回(周回カメラ)"
+
+msgid "Orbit: Drag: move · Right-drag: turn · Wheel: zoom on the mouse (with the vehicle: on it) · Double-click: orbit that point · Home: back to the vehicle (with none: to home)"
+msgstr "周回: ドラッグ: 移動 · 右ドラッグ: 回転 · ホイール: マウス位置を中心に拡大縮小(機体があるとき: 機体を中心) · ダブルクリック: その地点を周回 · Home: 機体に戻る(機体がなければホーム)"
+
+msgid "Orbiting the vehicle"
+msgstr "機体を周回中"
+
+msgctxt "map kind: the user's own tile servers"
+msgid "Other"
+msgstr "その他"
+
+msgctxt "layers panel: map overlay"
+msgid "Overlay"
+msgstr "オーバーレイ"
+
+msgid "Overlay (loop)"
+msgstr "オーバーレイ(ループ)"
+
+msgid "Overlay (static)"
+msgstr "オーバーレイ(静止)"
+
+msgid "Overlay: {overlayTitle}"
+msgstr "オーバーレイ: {overlayTitle}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Parachute"
+msgstr "パラシュート"
+
+msgid "Pause the loop"
+msgstr "ループを一時停止"
+
+msgid "Pick an overlay first"
+msgstr "先にオーバーレイを選んでください"
+
+msgid "Play the last {n} frame of {name}"
+msgid_plural "Play the last {n} frames of {name}"
+msgstr[0] "{name}の直近{n}フレームを再生"
+
+msgid "Radar: looking for the latest frame…"
+msgstr "レーダー: 最新フレームを探しています…"
+
+msgctxt "ADS-B: altitude relative to the vehicle, short"
+msgid "Rel. alt: {alt}"
+msgstr "相対高度: {alt}"
+
+msgid "Remove the measurement (Esc)"
+msgstr "計測を消去します(Esc)"
+
+msgid "Rotorcraft"
+msgstr "回転翼機"
+
+msgctxt "map kind"
+msgid "Satellite"
+msgstr "衛星"
+
+msgctxt "map overlay: FAA VFR sectional chart"
+msgid "Sectional"
+msgstr "セクショナル"
+
+msgctxt "month, short"
+msgid "Sep"
+msgstr "9月"
+
+msgctxt "ADS-B aircraft type"
+msgid "Service vehicle (ground)"
+msgstr "作業車両(地上)"
+
+msgctxt "ADS-B: a simulated aircraft"
+msgid "Simulated"
+msgstr "シミュレーション"
+
+msgid "Simulator start"
+msgstr "シミュレーター開始位置"
+
+msgctxt "ADS-B aircraft type"
+msgid "Small"
+msgstr "小型"
+
+msgctxt "layers panel: map tile source"
+msgid "Source"
+msgstr "取得元"
+
+msgctxt "ADS-B aircraft type"
+msgid "Space vehicle"
+msgstr "宇宙機"
+
+msgid "Speed: {speed}"
+msgstr "速度: {speed}"
+
+msgctxt "ADS-B transponder code"
+msgid "Squawk: {squawk}"
+msgstr "スコーク: {squawk}"
+
+msgid "Stop measuring and keep the line on the map (or double-click / Enter)"
+msgstr "計測を終了し、線をマップに残します(またはダブルクリック / Enter)"
+
+msgid "Street map"
+msgstr "道路地図"
+
+msgid "Switch to Guided and fly here at an altitude you choose, then hold here"
+msgstr "Guidedに切り替え、選んだ高度でここへ飛行し、その場で待機します"
+
+msgid "Switch to Guided and fly here at the current altitude, then hold here"
+msgstr "Guidedに切り替え、現在の高度でここへ飛行し、その場で待機します"
+
+msgid "Tailwind {along}, crosswind {across} from the left"
+msgstr "追い風{along}、左からの横風{across}"
+
+msgid "Tailwind {along}, crosswind {across} from the right"
+msgstr "追い風{along}、右からの横風{across}"
+
+msgid "Target bearing"
+msgstr "目標方位"
+
+msgid "Terrain"
+msgstr "地形"
+
+msgctxt "map overlay: ground colored by elevation"
+msgid "Terrain"
+msgstr "地形"
+
+msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
+msgstr "地形の色分け: 表示範囲の最低地点から最高地点まで(平均海面基準)。マップの動きが止まるとスケールが変わります。"
+
+msgid "Terrain: downloading…"
+msgstr "地形: ダウンロード中…"
+
+msgid "Terrain: no data here"
+msgstr "地形: ここにはデータがありません"
+
+msgid "Terrain: zoom in to level {level}"
+msgstr "地形: レベル{level}まで拡大してください"
+
+msgid "The FAA VFR sectional chart (US only; zoom level 8 and closer)"
+msgstr "FAAのVFRセクショナル航空図(米国のみ。ズームレベル8以上)"
+
+msgid "The HUD over the view (Cockpit camera)"
+msgstr "表示の上に重ねるHUD(コックピットカメラ)"
+
+msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
+msgstr "National Weather Serviceの品質管理済みレーダー(MRMS)。米国本土、アラスカ、ハワイ、カリブ海、グアム、6〜8分ごとに1フレーム。状況把握専用であり、気象ブリーフィングではありません。"
+
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "表示範囲の最も低い地点(紫)から最も高い地点(赤)まで地面を色分けし、陰影を付けます。SRTM地形データを使用します(ズームレベル9以上。不足する地形はオンライン中にダウンロード)。地形とのクリアランス判断には使わないでください。"
+
+msgid "The transponder doesn't say what it is"
+msgstr "トランスポンダーが種類を示していません"
+
+msgid "The vehicle isn't connected"
+msgstr "機体が接続されていません"
+
+msgid "The vehicle switches to Guided, flies here and holds here."
+msgstr "機体はGuidedに切り替わり、ここへ飛行してその場で待機します。"
+
+msgctxt "map kind"
+msgid "Topographic"
+msgstr "地形図"
+
+msgctxt "measured distance: the whole line"
+msgid "Total {distance}"
+msgstr "合計{distance}"
+
+msgctxt "map layer: the flight track"
+msgid "Track"
+msgstr "飛行経路"
+
+msgid "Type an altitude"
+msgstr "高度を入力してください"
+
+msgctxt "ADS-B aircraft"
+msgid "Type: {kind}"
+msgstr "種類: {kind}"
+
+msgctxt "ADS-B aircraft type"
+msgid "Ultralight"
+msgstr "超軽量動力機"
+
+msgctxt "ADS-B aircraft type"
+msgid "Unknown"
+msgstr "不明"
+
+msgid "Unknown type"
+msgstr "種類不明"
+
+msgid "Unmanned aircraft"
+msgstr "無人航空機"
+
+msgid "VFR chart {edition}, valid to {validToShort}"
+msgstr "VFR航空図 {edition}、{validToShort}まで有効"
+
+msgid "VFR chart: zoom in to see it"
+msgstr "VFR航空図: 拡大すると表示されます"
+
+msgctxt "ADS-B: vertical speed, short"
+msgid "VSpeed: {speed}"
+msgstr "垂直速度: {speed}"
+
+msgid "Vertical down {vertical}"
+msgstr "下降気流{vertical}"
+
+msgid "Vertical up {vertical}"
+msgstr "上昇気流{vertical}"
+
+msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
+msgstr "地形の表面に表示するもの: 標高の色分け、またはマップ(2Dマップのベースマップ)"
+
+msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
+msgstr "シミュレーション画面でシミュレーション機が開始する場所(マップを右クリック: ここをシミュレーター開始位置に設定)"
+
+msgid "Where the vehicle has flown"
+msgstr "機体が飛行した経路"
+
+msgid "Where the vehicle was sent with Fly To Here, while it is in Guided"
+msgstr "「ここへ飛行」で機体を向かわせた地点(機体がGuidedの間)"
+
+msgid "Whose maps and terrain these are"
+msgstr "マップと地形の提供元"
+
+msgid "Wind from {direction}° at {windSpeed} (autopilot estimate)"
+msgstr "{direction}°からの風、{windSpeed}(オートパイロットの推定)"
+
+msgid "Your tile server: {url}"
+msgstr "自分のタイルサーバー: {url}"
+
+msgid "Your tile servers"
+msgstr "自分のタイルサーバー"
+
+msgid "Zoom in"
+msgstr "拡大"
+
+msgid "Zoom level"
+msgstr "ズームレベル"
+
+msgid "Zoom to the log's tracks"
+msgstr "ログの飛行経路に合わせて拡大縮小します"
+
+msgid "Zoomed out, show the Earth as a globe"
+msgstr "縮小したとき、地球を球体で表示します"
+
+msgid "downloading terrain…"
+msgstr "地形をダウンロード中…"
+
+msgid "downloading…"
+msgstr "ダウンロード中…"
+
+msgid "downloads are off (SETTINGS > Online services)"
+msgstr "ダウンロードがオフです(設定 > オンラインサービス)"
+
+msgid "downloads are off by your organization's policy"
+msgstr "組織のポリシーでダウンロードがオフです"
+
+msgctxt "ADS-B emergency squawk 7700"
+msgid "emergency"
+msgstr "緊急事態"
+
+msgctxt "wind direction"
+msgid "from {direction}°"
+msgstr "{direction}°から"
+
+msgctxt "ADS-B emergency squawk 7500"
+msgid "hijack"
+msgstr "ハイジャック"
+
+msgid "no connection: the network seems down"
+msgstr "接続なし: ネットワークが切れているようです"
+
+msgid "no terrain data"
+msgstr "地形データなし"
+
+msgid "no terrain data (offline)"
+msgstr "地形データなし(オフライン)"
+
+msgctxt "ADS-B emergency squawk 7600"
+msgid "radio failure"
+msgstr "無線故障"
+
+msgid "zoom in for terrain"
+msgstr "拡大すると地形を表示"
+
+msgid "{count} pts"
+msgstr "{count}点"
+
+msgid "{elevation} AMSL"
+msgstr "{elevation} AMSL"
+
+msgid "{elevation} AMSL (sea)"
+msgstr "{elevation} AMSL(海)"
+
+msgid "{names}: cached only"
+msgstr "{names}: キャッシュのみ"
+
+msgid "{name} ({pluginTitle}): drag to move"
+msgstr "{name}({pluginTitle}): ドラッグで移動"
+
+msgid "{name} as of {time} (the latest frame)"
+msgstr "{name}、{time}時点(最新フレーム)"
+
+msgid "{name} as of {time}, {n} minute before the latest frame"
+msgid_plural "{name} as of {time}, {n} minutes before the latest frame"
+msgstr[0] "{name}、{time}時点、最新フレームの{n}分前"
+
+msgid "{name}: latest frame is {age} old"
+msgstr "{name}: 最新フレームは{age}前のものです"
+
+msgid "{name}: looking for the latest frame…"
+msgstr "{name}: 最新フレームを探しています…"
+
+msgid "{name}: offline, no frames loaded"
+msgstr "{name}: オフライン、読み込み済みのフレームなし"
+
+msgid "{name}: the server is refusing requests, trying again in {min} min"
+msgstr "{name}: サーバーが要求を拒否しています。{min}分後に再試行します"
+
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n}時間"
+
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n}分"
+
+msgid "{title} (needs a vehicle's position)"
+msgstr "{title}(機体の位置が必要)"
+
+msgid "⚠ Caution: VFR chart expired today"
+msgstr "⚠ 注意: VFR航空図は本日で期限切れです"
+
+msgid "⚠ Caution: VFR chart is {n} day out of date"
+msgid_plural "⚠ Caution: VFR chart is {n} days out of date"
+msgstr[0] "⚠ 注意: VFR航空図は期限を{n}日過ぎています"
+
+msgid "⚠ Caution: latest radar frame is {age} old"
+msgstr "⚠ 注意: 最新のレーダーフレームは{age}前のものです"
+
+msgid "⚠ Radar: offline, no frames loaded"
+msgstr "⚠ レーダー: オフライン、読み込み済みのフレームなし"
+
+msgid "⚠ {name}: the service is refusing requests, trying again in {min} min"
+msgstr "⚠ {name}: サービスが要求を拒否しています。{min}分後に再試行します"

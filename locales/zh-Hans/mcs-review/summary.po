@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .tlog can be linked to a .bin log only"
+msgstr ".tlog 只能关联到 .bin 日志"
+
+msgid "None of the messages in {name} are in this .bin: is it the same flight?"
+msgstr "{name} 中的消息都不在此 .bin 中：是同一次飞行吗？"
+
+msgid "{name} is not a telemetry log"
+msgstr "{name} 不是遥测日志"

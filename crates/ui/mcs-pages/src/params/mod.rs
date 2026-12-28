@@ -54,9 +54,6 @@ pub use write::with_bit;
 /// Read every parameter when a vehicle connects.
 pub const PULL_ON_CONNECT: Key<bool> = Key::new("conn.pullParams", || true);
 
-/// A list read from a telemetry log being played back.
-pub const LOG_SOURCE: &str = "telemetry log";
-
 /// A part of a vehicle that has parameters: its autopilot, an ADS-B receiver, a radio...
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Component {
@@ -91,6 +88,8 @@ pub struct List {
     pub has_defaults: bool,
     /// "MAVFTP", "parameter list", "telemetry log" or "file <name>".
     pub source: String,
+    /// Read from a telemetry log being played back.
+    from_log: bool,
     /// Counts the lists: an answer goes only to the list its question was about.
     pub generation: u64,
 }
@@ -368,7 +367,7 @@ impl Params {
     fn may_write(&self) -> bool {
         let watches = mcs_vehicle::page_link::only_watches();
         if watches {
-            self.problem(crate::commands::WATCHES);
+            self.problem(crate::commands::WATCHES.tr());
         }
         !watches
     }

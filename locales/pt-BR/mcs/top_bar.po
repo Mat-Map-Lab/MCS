@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "Um relatório de bug com a versão do MCS e o log recente, para o GitHub"
+
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "Uma página integrada: ainda não pode ser renomeada, alterada nem excluída."
+
+msgid "About MCS…"
+msgstr "Sobre o MCS…"
+
+msgid "Add a screen"
+msgstr "Adicionar uma tela"
+
+msgid "All screens"
+msgstr "Todas as telas"
+
+msgid "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "Telas integradas de volta ao padrão: todas mostradas, na ordem de sempre, com os nomes e layouts padrão (janelas destacadas fechadas). Suas próprias telas não são alteradas. (Clique duas vezes)"
+
+msgid "Built-in: can be hidden, not deleted."
+msgstr "Integrada: pode ser ocultada, não excluída."
+
+msgid "CONFIRM"
+msgstr "CONFIRMAR"
+
+msgid "Connect again"
+msgstr "Conectar de novo"
+
+msgid "Connection lost"
+msgstr "Conexão perdida"
+
+msgid "Copy of {currentName}"
+msgstr "Cópia de {currentName}"
+
+msgid "Debug bar"
+msgstr "Barra de depuração"
+
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "Excluir todas as telas que você criou e voltar as telas integradas e os layouts delas ao padrão (as janelas destacadas são fechadas). Unidades, layout do HUD, funções lógicas e grupos de parâmetros são mantidos."
+
+msgid "Delete this screen and its layout"
+msgstr "Excluir esta tela e o layout dela"
+
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "Baixe o MCS para Windows para voar um veículo real"
+
+msgid "Download MCS for Windows to fly the mission"
+msgstr "Baixe o MCS para Windows para voar a missão"
+
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "Vazia"
+
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+msgstr "Tudo aqui é executado no seu navegador. O veículo é simulado: nada é enviado a lugar nenhum. Veículos reais, o simulador do ArduPilot, calibrações, logs de telemetria, funções lógicas, plugins, mapas do Google / Bing e radar meteorológico precisam do aplicativo para desktop."
+
+msgid "Firmware on {board}"
+msgstr "Firmware em {board}"
+
+msgid "Frame rate and map numbers at the bottom"
+msgstr "Taxa de quadros e números do mapa na parte de baixo"
+
+msgid "From the {screen} layout"
+msgstr "Do layout de {screen}"
+
+msgid "Get MCS"
+msgstr "Obter o MCS"
+
+msgid "Get MCS to fly it"
+msgstr "Obter o MCS para voar"
+
+msgid "Hidden screens"
+msgstr "Telas ocultas"
+
+msgid "Hide {shownName}"
+msgstr "Ocultar {shownName}"
+
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "Bloquear telas e painéis: nada de mover, fechar, destacar ou adicionar painéis, nem mudar as telas (trocar de tela e de aba continua funcionando)"
+
+msgid "MCS on the PC doesn't answer. Trying again…"
+msgstr "O MCS no PC não responde. Tentando de novo…"
+
+msgid "MCS on the PC ended this browser's session"
+msgstr "O MCS no PC encerrou a sessão deste navegador"
+
+msgid "MCS site"
+msgstr "Site do MCS"
+
+msgid "More screens"
+msgstr "Mais telas"
+
+msgid "New screen"
+msgstr "Nova tela"
+
+msgid "Not paired"
+msgstr "Não pareado"
+
+msgid "Plan, open and save missions in your browser"
+msgstr "Planeje, abra e salve missões no seu navegador"
+
+msgid "Report an issue…"
+msgstr "Relatar um problema…"
+
+msgid "SETTINGS › General"
+msgstr "CONFIGURAÇÕES › Geral"
+
+msgid "Screens"
+msgstr "Telas"
+
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "Telas e painéis estão bloqueados. Clique para desbloquear."
+
+msgid "Screens are locked (🔒): unlock to reset layouts."
+msgstr "As telas estão bloqueadas (🔒): desbloqueie para redefinir layouts."
+
+msgid "Simulated plane, made-up data, not every feature"
+msgstr "Avião simulado, dados inventados, nem todos os recursos"
+
+msgid "Take it off the top menu; + shows it again"
+msgstr "Tirar do menu superior; + mostra de novo"
+
+msgid "The MCS website"
+msgstr "O site do MCS"
+
+msgid "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."
+msgstr "A missão é guardada neste navegador e salva em arquivos. Ler de um veículo e gravar nele exige o aplicativo MCS para desktop."
+
+msgid "This browser may command the vehicle of MCS on the PC"
+msgstr "Este navegador pode comandar o veículo do MCS no PC"
+
+msgid "This browser watches the vehicle of MCS on the PC"
+msgstr "Este navegador observa o veículo do MCS no PC"
+
+msgid "To MCS on the PC"
+msgstr "Para o MCS no PC"
+
+msgid "Too many browsers are connected to MCS on the PC"
+msgstr "Há navegadores demais conectados ao MCS no PC"
+
+msgid "Units…"
+msgstr "Unidades…"
+
+msgid "Web demo"
+msgstr "Demo web"
+
+msgid "Web planner"
+msgstr "Planejador web"
+
+msgid "{shown} on {board}"
+msgstr "{shown} em {board}"

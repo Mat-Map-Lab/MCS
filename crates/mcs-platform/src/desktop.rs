@@ -163,3 +163,30 @@ pub fn touch_screen() -> bool {
     #[cfg(not(windows))]
     false
 }
+
+/// The languages of the system's own windows, the preferred one first ("de-DE").
+#[cfg(windows)]
+pub fn languages() -> Vec<String> {
+    use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    use windows::core::PWSTR;
+
+    let (mut count, mut size) = (0, 0);
+    // SAFETY: without a buffer it only says how long the list is.
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &raw mut count, None, &raw mut size) }.is_err() {
+        return Vec::new();
+    }
+    let mut names = vec![0_u16; size as usize];
+    // SAFETY: `names` has the `size` characters it asked for.
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &raw mut count, Some(PWSTR(names.as_mut_ptr())), &raw mut size) }.is_err() {
+        return Vec::new();
+    }
+    names.split(|c| *c == 0).filter(|n| !n.is_empty()).map(String::from_utf16_lossy).collect()
+}
+
+/// The languages of the system's own windows, the preferred one first ("de_DE.UTF-8").
+#[cfg(not(windows))]
+pub fn languages() -> Vec<String> {
+    let set = |name| std::env::var(name).ok().filter(|v| !v.is_empty());
+    let first = set("LANGUAGE").or_else(|| set("LC_ALL")).or_else(|| set("LC_MESSAGES")).or_else(|| set("LANG"));
+    first.iter().flat_map(|v| v.split(':')).map(|l| l.replace('_', "-")).collect()
+}

@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A dot where the vehicle was at each message; point at one to read it"
+msgstr "נקודה היכן שהכלי היה בכל הודעה; הצבע על נקודה כדי לקרוא אותה"
+
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "דגל ממוספר היכן שהכלי היה כשהגיע לכל פריט במשימה"
+
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "דגל ממוספר היכן שהכלי היה כשהתחיל כל פריט במשימה"
+
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "סימן ממוספר היכן שהכלי היה בכל אחת מסימניות היומן"
+
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "סימנייה"
+
+msgid "Bookmark which pass?"
+msgstr "איזה מעבר לסמן?"
+
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "סימנייה {n} ({time}): לחץ להצגתה; לחיצה ימנית לניגון ממנה או להסרתה"
+
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "סימנייה: לחץ על מסלול או על נקודת הודעה כדי לסמן את הרגע שלו (כשהמסלול עובר באותו מקום יותר מפעם אחת, בחר את המעבר). לחץ שוב כדי להניח את הכלי."
+
+msgid "Bookmarks"
+msgstr "סימניות"
+
+msgid "Click: each time in turn"
+msgstr "לחיצה: כל פעם בתורה"
+
+msgid "Errors"
+msgstr "שגיאות"
+
+msgid "Log tracks"
+msgstr "מסלולי יומן"
+
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "הודעות"
+
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "משימה"
+
+msgid "No log open: LOG in the top bar opens one"
+msgstr "אין יומן פתוח: יומן בסרגל העליון פותח אחד"
+
+msgid "No positions in this log"
+msgstr "אין מיקומים ביומן זה"
+
+msgid "Numbered markers at the mission's waypoints"
+msgstr "סמנים ממוספרים בנקודות הציון של המשימה"
+
+msgid "On this map"
+msgstr "במפה זו"
+
+msgid "Overlays"
+msgstr "שכבות-על"
+
+msgid "Terrain warnings"
+msgstr "אזהרות פני שטח"
+
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog)"
+msgstr "המשימה של היומן (כפי שהכלי שמר אותה, או כפי שנשלחה לאחרונה ב-.tlog)"
+
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why."
+msgstr "בדיקת הקרקע של המשימה: ! צהוב היכן שהמסלול שלה מתקרב לקרקע עד מרחק הזהירות מפני השטח (הגדרות > כללי), ! אדום היכן שהוא נכנס בה. הצבע על סימן כדי לראות מדוע."
+
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "קובצי שכבות-העל שנטענו במסך המשימה (שכבת-על)"
+
+msgid "Warnings"
+msgstr "אזהרות"
+
+msgid "Waypoints"
+msgstr "נקודות ציון"
+
+msgid "Waypoints reached"
+msgstr "נקודות ציון שהושגו"
+
+msgid "Waypoints started"
+msgstr "נקודות ציון שהתחילו"
+
+msgid "Whether the messages of this level have a dot"
+msgstr "האם להודעות ברמה זו יש נקודה"
+
+msgid "and {more} more"
+msgstr "ועוד {more}"
+
+msgid "{event} at {time}"
+msgstr "{event} ב-{time}"
+
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name} (המשימה כפי שנשמרה), הושגה ב-{timeList}"
+
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name} (המשימה כפי שנשמרה), התחילה ב-{timeList}"
+
+msgid "{points} points"
+msgstr "{points} נקודות"

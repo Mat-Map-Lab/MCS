@@ -10,6 +10,8 @@ use eframe::egui::{
     self, Align2, Area, Context, Event, FontId, Id, Key, Modifiers, Order, PointerButton, Pos2, RawInput, Rect, Sense, Stroke, StrokeKind, ViewportCommand,
     ViewportId, vec2,
 };
+use mcs_ui::i18n::Msg;
+use mcs_ui::msg;
 
 use crate::platform::DESKTOP;
 use crate::theme;
@@ -22,11 +24,11 @@ enum Item {
     SelectAll,
 }
 
-const ITEMS: [(Item, &str); 4] = [
-    (Item::Cut, "Cut"),
-    (Item::Copy, "Copy"),
-    (Item::Paste, "Paste"),
-    (Item::SelectAll, "Select all"),
+const ITEMS: [(Item, Msg); 4] = [
+    (Item::Cut, msg!("edit menu" => "Cut")),
+    (Item::Copy, msg!("edit menu" => "Copy")),
+    (Item::Paste, msg!("edit menu" => "Paste")),
+    (Item::SelectAll, msg!("edit menu" => "Select all")),
 ];
 const ROW: f32 = 24.0;
 const PAD: f32 = 4.0;
@@ -237,7 +239,7 @@ pub fn ui(ctx: &Context) {
         p.text(
             row.left_center() + vec2(8.0, 0.0),
             Align2::LEFT_CENTER,
-            *name,
+            name.tr(),
             FontId::proportional(t.font_size),
             color,
         );

@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream…"
+msgstr "添加视频流…"
+
+msgid "Choose a stream"
+msgstr "选择视频流"
+
+msgid "Choose a stream above."
+msgstr "请在上方选择视频流。"
+
+msgid "Connecting…"
+msgstr "正在连接…"
+
+msgctxt "video"
+msgid "Live"
+msgstr "直播"
+
+msgid "No video"
+msgstr "无视频"
+
+msgid "No video: trying again"
+msgstr "无视频:正在重试"
+
+msgctxt "video"
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Watch"
+msgstr "观看"

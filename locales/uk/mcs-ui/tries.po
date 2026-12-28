@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "{name} keeps failing and is off. The System Log says why."
+msgstr "{name}: збої повторюються, вимкнено. Причину вказано в «Системному журналі»."
+
+msgid "{name} stopped working again. Next try in {seconds} s."
+msgstr "{name}: знову стався збій. Наступна спроба через {seconds} s."
+
+msgid "{name} stopped working and starts again in a moment."
+msgstr "{name}: стався збій, за мить буде перезапущено."
+
+msgid "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: стався збій, роботу перезапущено. Якщо ви щойно щось там клацнули, перевірте, чи це виконано: повторно воно не виконується."
+
+msgid "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again."
+msgstr "{name}: стався збій, роботу перезапущено. Якщо ви щойно щось там клацнули, перевірте, чи це виконано: повторно воно не виконується."

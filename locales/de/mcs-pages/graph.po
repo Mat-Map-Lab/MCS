@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Go on with the live values"
+msgstr "Mit den Live-Werten weitermachen"
+
+msgid "Hold the graph still to look at it (recording goes on)"
+msgstr "Das Diagramm zum Betrachten anhalten (die Aufzeichnung läuft weiter)"
+
+msgid "How much time the graph shows. The last 10 minutes are kept"
+msgstr "Wie viel Zeit das Diagramm zeigt. Die letzten 10 Minuten werden behalten"
+
+msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
+msgstr "Wie oft das Fahrzeug die hier gezeigten Werte senden soll. Seine eigenen Raten sind langsam (2 bis 10 pro Sekunde): Zum Tuning über USB oder WLAN wählen Sie 25 oder 50 Hz. Lehnt ein Fahrzeug die Rate ab (ArduPlane erlaubt 25 Hz, sofern SCHED_LOOP_RATE nicht erhöht ist), wird die Hälfte angefordert. Ein langsames Telemetriefunkmodul kommt evtl. nicht mit. Die eigene Rate des Fahrzeugs kehrt zurück, wenn das Diagramm ausgeblendet oder geschlossen wird."
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Vehicle's rate"
+msgstr "Rate des Fahrzeugs"
+
+msgctxt "graph's right edge while paused"
+msgid "paused"
+msgstr "pausiert"

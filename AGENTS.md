@@ -19,8 +19,8 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
   flight takes the pilot's panel or link away: CONTRIBUTING.md (4), clippy in CI.
 - Everything internal is SI; convert only where shown or typed (`crates/ui/mcs-ui/src/units.rs`); parameters are never
   converted: `mcs-ui-controls`, review.
-- UI text is plain American English in the code (translations come in a later release); never respell
-  what isn't ours or is stored: review.
+- UI text: `tr!` with plain American English; code changes never edit `locales/`; never respell what
+  isn't ours or is stored: `mcs-i18n`.
 - Waypoint table columns have fixed meanings, never relabeled per command: tests in
   `crates/mcs-mission/src/mission_commands.rs`.
 - MCS never reads the full parameter list on its own; full reads and writes ask first while armed:
@@ -49,6 +49,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
 | `mcs-features/SKILL.md` | first, for a new feature or anything on more than one page |
 | `mcs-ui/SKILL.md` | UI code: a panel, a page, state, settings, threads, startup, a new dependency |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, colors, toasts, wording |
+| `mcs-i18n/SKILL.md` | shown text, translations |
 | `mcs-ui-shell/SKILL.md` | screens, tiling, copies, pop-out windows, layout lock, saved layouts |
 | `mcs-gpu/SKILL.md` | map drawing: wgpu, shaders, tiles, tracks, 3D; speed |
 | `mcs-hud-layout/SKILL.md` | the HUD |

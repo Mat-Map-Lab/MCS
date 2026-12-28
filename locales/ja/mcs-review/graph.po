@@ -1,0 +1,122 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "button: show the whole log"
+msgid "All"
+msgstr "全体"
+
+msgctxt "table column: fitted line's value at the selection's start"
+msgid "At start"
+msgstr "開始時"
+
+msgid "Clear the selection (or click the graph)"
+msgstr "選択を解除(またはグラフをクリック)"
+
+msgid "Click a field on the left to plot it on the left axis, right-click for the right axis."
+msgstr "左のフィールドをクリックすると左軸、右クリックすると右軸に表示します。"
+
+msgid "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "クリック: そこへ移動 · ドラッグ: 選択 · Shift+ドラッグ: 移動 · ホイール: 拡大縮小 · ダブルクリック: 全体"
+
+msgid "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+msgstr "ドラッグ: 選択 · Shift+ドラッグ: 移動 · ホイール: 拡大縮小 · ダブルクリック: 全体"
+
+msgctxt "table column: a log field"
+msgid "Field"
+msgstr "フィールド"
+
+msgctxt "button: show the log's field list"
+msgid "Fields"
+msgstr "フィールド"
+
+msgid "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+msgstr "選択範囲の各フィールドに直線を当てはめます(最小二乗法): 最小、最大、平均、傾き"
+
+msgid "Fit line"
+msgstr "直線を当てはめ"
+
+msgid "How well the line fits: 1 is every sample on it"
+msgstr "直線の当てはまりの良さ: 1ならすべてのサンプルが線上にあります"
+
+msgctxt "table column: maximum"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "table column: average"
+msgid "Mean"
+msgstr "平均"
+
+msgctxt "log graph: show the vehicle's messages"
+msgid "Messages"
+msgstr "メッセージ"
+
+msgctxt "table column: minimum"
+msgid "Min"
+msgstr "最小"
+
+msgid "On the left axis: click for the right"
+msgstr "左軸に表示中: クリックで右軸へ"
+
+msgid "On the right axis: click for the left"
+msgstr "右軸に表示中: クリックで左軸へ"
+
+msgctxt "table column"
+msgid "Samples"
+msgstr "サンプル数"
+
+msgid "Selection ({selLength})"
+msgstr "選択範囲({selLength})"
+
+msgid "Show only the stretch selected"
+msgstr "選択した区間だけを表示"
+
+msgid "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+msgstr "ログのフィールドを表示 / 非表示: クリックで左軸、右クリックで右軸に表示します"
+
+msgid "Show the whole log"
+msgstr "ログ全体を表示"
+
+msgid "Show twice as much"
+msgstr "2倍の範囲を表示"
+
+msgctxt "table column: fitted line's slope per second"
+msgid "Slope (/s)"
+msgstr "傾き(/s)"
+
+msgid "Take it off the graph"
+msgstr "グラフから外す"
+
+msgid "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph"
+msgstr "ミッション項目が開始した時点(.bin)または到達した時点(.ulg、.tlog)をこのグラフに表示します"
+
+msgid "The vehicle's messages on this graph"
+msgstr "機体のメッセージをこのグラフに表示します"
+
+msgid "Waypoints ({eventCount})"
+msgstr "ウェイポイント({eventCount})"
+
+msgid "Which messages this graph shows"
+msgstr "このグラフに表示するメッセージ"
+
+msgid "Zoom out"
+msgstr "縮小"
+
+msgid "Zoom to selection"
+msgstr "選択範囲に拡大"
+
+msgctxt "highest value"
+msgid "max"
+msgstr "最大"
+
+msgctxt "average"
+msgid "mean"
+msgstr "平均"
+
+msgctxt "lowest value"
+msgid "min"
+msgstr "最小"
+
+msgid "no samples"
+msgstr "サンプルなし"

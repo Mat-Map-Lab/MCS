@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a video stream…"
+msgstr "Додати відеопотік…"
+
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "Тло"
+
+msgid "Crop to fill"
+msgstr "Обрізати до заповнення"
+
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "Обрізати до заповнення: відео заповнює HUD, краї обрізано. Вимкнено: усе зображення."
+
+msgid "Edit video streams…"
+msgstr "Редагувати відеопотоки…"
+
+msgid "Horizon"
+msgstr "Горизонт"
+
+msgid "Synthetic Vision"
+msgstr "Синтетичний огляд"
+
+msgid "Try again now"
+msgstr "Спробувати зараз"

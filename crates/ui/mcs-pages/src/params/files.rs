@@ -1,5 +1,6 @@
 //! .param files: load (as edits to write), save, compare.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -23,7 +24,7 @@ fn read(path: &Path) -> Result<Vec<(String, f64)>, String> {
 }
 
 fn dialog() -> mcs_platform::FileDialog {
-    mcs_platform::FileDialog::new().add_filter("Parameter file", &["param", "parm"])
+    mcs_platform::FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("Parameter file")), &["param", "parm"])
 }
 
 impl Params {
@@ -32,9 +33,9 @@ impl Params {
         self.away_asking(dialog().open(), "param-file", |me, path| {
             let Some(path) = path else { return };
             match me.load_file(&path) {
-                Ok(Some(text)) => me.tell("Load from file", text),
+                Ok(Some(text)) => me.tell(tr!("Load from file"), text),
                 Ok(None) => {}
-                Err(e) => me.tell("Parameters", e),
+                Err(e) => me.tell(tr!("Parameters"), e),
             }
         });
     }
@@ -46,7 +47,7 @@ impl Params {
             let shown = |p: &Param| (p.name.clone(), v.pending.get(&p.name).copied().unwrap_or(p.value));
             let all: Vec<_> = v.list.params.iter().map(shown).collect();
             if let Err(e) = mcs_util::file::write_whole(&path, write_param_file(&all).as_bytes()) {
-                me.tell("Parameters", format!("{}: {e}", mcs_platform::shown(&path)));
+                me.tell(tr!("Parameters"), format!("{}: {e}", mcs_platform::shown(&path)));
             }
         });
     }
@@ -61,7 +62,7 @@ impl Params {
                     let v = me.view();
                     found(compare(&v.list, &v.pending, entries), v.list.generation);
                 }
-                Err(e) => me.tell("Parameters", e),
+                Err(e) => me.tell(tr!("Parameters"), e),
             }
         });
     }
@@ -75,7 +76,7 @@ impl Params {
             s.generation += 1;
             let list = List {
                 firmware: s.view.list.firmware,
-                source: format!("file {file}"),
+                source: tr!("file {file}", file),
                 generation: s.generation,
                 ..Default::default()
             };
@@ -105,14 +106,13 @@ impl Params {
                 }
             }
         }
-        let mut text = match changed {
-            1 => "1 value differs and is ready to write (highlighted).".to_string(),
-            n => format!("{n} values differ and are ready to write (highlighted)."),
-        };
+        let mut text = tr!("{n} value differs and is ready to write (highlighted)." | "{n} values differ and are ready to write (highlighted)." % changed);
         if !unknown.is_empty() {
             let more = if unknown.len() > 20 { " …" } else { "" };
             let first: Vec<_> = unknown.iter().take(20).cloned().collect();
-            text += &format!("\n\nNot on this vehicle ({}): {}{more}", unknown.len(), first.join(", "));
+            let names = first.join(", ") + more;
+            text += "\n\n";
+            text += &tr!("Not on this vehicle ({count}): {names}", count = unknown.len(), names);
         }
         Ok(Some(text))
     }

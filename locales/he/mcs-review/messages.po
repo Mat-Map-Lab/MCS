@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "קובץ .bin מתעד את חומרת השגיאות (ERR) והאירועים (EV) שלו, לא של הודעות הטקסט: אלה נחשבות כמידע עד שמקושר קובץ ה-.tlog של אותה טיסה."
+
+msgid "A .tlog recorded during this flight"
+msgstr ".tlog שהוקלט במהלך טיסה זו"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "חזרה לחומרות של יומן זה עצמו (השגיאות והאירועים שלו בלבד)"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "סינון"
+
+msgid "Link a .tlog…"
+msgstr "קישור .tlog…"
+
+msgid "Link {bestName}"
+msgstr "קישור {bestName}"
+
+msgid "Linking…"
+msgstr "מקשר…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "מחפש את ה-.tlog של טיסה זו…"
+
+msgid "Message severities from {path}"
+msgstr "חומרות הודעות מתוך {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "רוב ההודעות של יומן זה אינן ב-.tlog הזה: ייתכן שזו טיסה אחרת"
+
+msgid "No .tlog of this flight found"
+msgstr "לא נמצא .tlog של טיסה זו"
+
+msgid "Other .tlog…"
+msgstr ".tlog אחר…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "בחר את יומן הטלמטריה (.tlog) של אותה טיסה: חומרות ההודעות שלו יוחלו על הודעות יומן זה"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "הקלטה של {overlap} מטיסה זו. חומרות ההודעות שלה (שגיאה, אזהרה, מידע) יוחלו על הודעות יומן זה."
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "חומרות מתוך {name} ({matched} מתוך {total} הודעות)"
+
+msgid "Unlink"
+msgstr "ביטול קישור"
+
+msgid "few matched"
+msgstr "מעט התאמות"

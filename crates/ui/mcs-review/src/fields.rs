@@ -2,12 +2,13 @@
 //! graph (src/logReview/LogFields.tsx). A click plots a field on the left axis, a right-click on
 //! the right; again on the same axis: off.
 
+use mcs_ui::tr;
 use std::collections::HashSet;
 
 use egui::{self, CursorIcon, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::search::{self, MessageHit};
-use super::state::{Axis, Graph, count};
+use super::state::{Axis, Graph, message_count};
 use super::{Review, line_color};
 use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, put, search_box, span};
 use mcs_ui::theme::{self, Theme};
@@ -54,17 +55,17 @@ impl Fields {
         let t = theme::of(ui.ctx());
         egui::Frame::new().inner_margin(6.0).show(ui, |ui| {
             let width = ui.available_width();
-            search_box(ui, &mut self.filter, "Search (GPS.Alt, altitude, elevator…)", width)
-                .on_hover_text("Names, units and what each field is; typos and abbreviations are fine");
+            search_box(ui, &mut self.filter, tr!("Search (GPS.Alt, altitude, elevator…)"), width)
+                .on_hover_text(tr!("Names, units and what each field is; typos and abbreviations are fine"));
         });
-        let hint = "Click: left axis · right-click: right axis";
+        let hint = tr!("Click: left axis · right-click: right axis");
         let (at, _) = ui.allocate_exact_size(vec2(ui.available_width(), 19.0), Sense::hover());
         let hint = line(ui, hint, FontId::proportional(11.0), t.text_muted, at.width() - 2.0 * PAD);
         ui.painter().galley(at.min + vec2(PAD, 0.0), hint, t.text_muted);
 
         self.search(r);
         if self.hits.is_empty() {
-            empty(ui, t, "No field matches.");
+            empty(ui, t, tr!("No field matches."));
             return;
         }
         let list = egui::ScrollArea::vertical().id_salt("log fields").auto_shrink(false);
@@ -167,7 +168,7 @@ impl Fields {
                     if let Some(d) = doc.filter(|d| !d.description.is_empty()) {
                         ui.label(&d.description);
                     }
-                    ui.label(format!("{} message{}", count(m.count), if m.count == 1 { "" } else { "s" }));
+                    ui.label(message_count(m.count));
                 });
                 continue;
             };
@@ -216,7 +217,7 @@ impl Fields {
                 let what = doc.and_then(|d| d.fields.get(&f.name)).filter(|d| !d.is_empty());
                 let unit = if unit.is_empty() { String::new() } else { format!(" ({unit})") };
                 ui.label(format!("{id}{unit}{}", what.map_or(String::new(), |d| format!(": {d}"))));
-                ui.label("Click for the left axis, right-click for the right");
+                ui.label(tr!("Click for the left axis, right-click for the right"));
             });
         }
         clicked

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "The address is not valid."
+msgstr "Die Adresse ist ungültig."
+
+msgid "The device was disconnected."
+msgstr "Das Gerät wurde getrennt."
+
+msgid "The server can't send this video in parts, which MCS needs to play it."
+msgstr "Der Server kann dieses Video nicht in Teilen senden, was MCS zum Abspielen braucht."
+
+msgid "The video can't be decoded."
+msgstr "Das Video kann nicht dekodiert werden."
+
+msgid "This HLS stream can't be decoded on this computer."
+msgstr "Dieser HLS-Stream kann auf diesem Computer nicht dekodiert werden."
+
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "Dieser Computer kann {codec}-Video nicht dekodieren. Stellen Sie die Kamera auf H.264, falls sie das senden kann."
+
+msgid "This video file can't be played."
+msgstr "Diese Videodatei kann nicht abgespielt werden."

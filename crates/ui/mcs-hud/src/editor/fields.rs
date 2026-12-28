@@ -1,6 +1,8 @@
 //! What the tapes, the angle of attack gauge and the horizon show and how (src/layout/
 //! TapesEditor.tsx, AoaZonesEditor.tsx, HorizonEditor.tsx). Saved as they change.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use egui::color_picker::{Alpha, color_edit_button_srgba};
@@ -45,14 +47,14 @@ fn px(ui: &mut Ui, name: &str, on: bool, value: &mut f64, (least, most): (f64, f
             named(ui, 70.0, name);
             ui.spacing_mut().slider_width = 110.0;
             let r = ui.add(Slider::new(value, least..=most).step_by(1.0).show_value(false));
-            r.on_hover_text("In px at the default HUD size; it grows and shrinks with the tape");
+            r.on_hover_text(tr!("In px at the default HUD size; it grows and shrinks with the tape"));
             ui.label(format!("{value:.0} px"));
         });
     });
 }
 
 /// One of several, each with what it means, in a box of its own.
-fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: T, usual: T, all: &[(T, &str, &str)]) -> Option<T> {
+fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: T, usual: T, all: &[(T, Msg, Msg)]) -> Option<T> {
     let t = theme::of(ui.ctx());
     let mut chosen = None;
     for (value, name, about) in all {
@@ -69,13 +71,17 @@ fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: T, usual: T, all: &[(T, &str, 
                 ui.radio(on, "").clicked() | {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        let name = if *value == usual { format!("{name} (default)") } else { (*name).into() };
+                        let name = if *value == usual {
+                            tr!("{name} (default)", name = name.tr())
+                        } else {
+                            name.tr().into()
+                        };
                         ui.add(
                             egui::Label::new(RichText::new(name).font(theme::semibold(t.font_size)))
                                 .selectable(false)
                                 .wrap(),
                         );
-                        ui.add(egui::Label::new(muted(ui, about)).selectable(false).wrap());
+                        ui.add(egui::Label::new(muted(ui, about.tr())).selectable(false).wrap());
                     });
                     false
                 }
@@ -89,64 +95,74 @@ fn choices<T: Copy + PartialEq>(ui: &mut Ui, now: T, usual: T, all: &[(T, &str, 
     chosen
 }
 
-const SPEEDS: [(SpeedSource, &str, &str); 3] = [
+const SPEEDS: [(SpeedSource, Msg, Msg); 3] = [
     (
         SpeedSource::Autopilot,
-        "Autopilot's airspeed",
-        "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused \
-         sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed.",
+        msg!("Autopilot's airspeed"),
+        msg!(
+            "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused \
+         sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+        ),
     ),
     (
         SpeedSource::Reported,
-        "Reported airspeed",
-        "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when \
-         the autopilot isn't flying on it.",
+        msg!("Reported airspeed"),
+        msg!(
+            "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when \
+         the autopilot isn't flying on it."
+        ),
     ),
     (
         SpeedSource::Synthetic,
-        "Synthetic estimate",
-        "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not \
-         identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it.",
+        msg!("Synthetic estimate"),
+        msg!(
+            "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not \
+         identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+        ),
     ),
 ];
 
-const ALTITUDES: [(AltSource, &str, &str); 3] = [
+const ALTITUDES: [(AltSource, Msg, Msg); 3] = [
     (
         AltSource::Relative,
-        "Relative (above home)",
-        "Height above the home position, as the autopilot reports it. Shown with its unit alone.",
+        msg!("Relative (above home)"),
+        msg!("Height above the home position, as the autopilot reports it. Shown with its unit alone."),
     ),
     (
         AltSource::Msl,
-        "Absolute (MSL)",
-        "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit.",
+        msg!("Absolute (MSL)"),
+        msg!("Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."),
     ),
     (
         AltSource::Terrain,
-        "Above terrain (AGL)",
-        "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \
+        msg!("Above terrain (AGL)"),
+        msg!(
+            "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \
          \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). \
-         The target bar keeps the climb or descent still to go.",
+         The target bar keeps the climb or descent still to go."
+        ),
     ),
 ];
 
 pub fn speed_tape(ui: &mut Ui, p: &View) {
-    part(ui, "Airspeed shown", |ui| {
+    part(ui, tr!("Airspeed shown"), |ui| {
         if let Some(s) = choices(ui, SPEED_SOURCE.get(), SPEED_SOURCE.default(), &SPEEDS) {
             SPEED_SOURCE.set(&s);
         }
     });
-    part(ui, "Airspeed colors", |ui| bands(ui, p));
-    part(ui, "Target marker", |ui| target(ui, "airspeed", |t| &mut t.speed));
+    part(ui, tr!("Airspeed colors"), |ui| bands(ui, p));
+    part(ui, tr!("Target marker"), |ui| {
+        target(ui, tr!("Default airspeed target marker"), |t| &mut t.speed)
+    });
 }
 
 pub fn altitude_tape(ui: &mut Ui) {
-    part(ui, "Altitude shown", |ui| {
+    part(ui, tr!("Altitude shown"), |ui| {
         if let Some(s) = choices(ui, ALT_SOURCE.get(), ALT_SOURCE.default(), &ALTITUDES) {
             ALT_SOURCE.set(&s);
         }
     });
-    part(ui, "Target marker", |ui| target(ui, "altitude", |t| &mut t.alt));
+    part(ui, tr!("Target marker"), |ui| target(ui, tr!("Default altitude target marker"), |t| &mut t.alt));
 }
 
 /// The names a limit can have: the airspeeds, then the other speeds in m/s.
@@ -172,33 +188,48 @@ fn bands(ui: &mut Ui, p: &View) {
     let mut b = saved.clone();
     ui.label(muted(
         ui,
-        "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter.",
+        tr!("Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."),
     ));
     let now = tapes::limit_speeds(&b, p, false);
+    let not_set = tr!("(not set)");
     let rows = [
-        ("Maximum", "Yellow above this speed", now.max, &mut b.limits.max),
-        ("Minimum", "Green from this speed up to the maximum", now.min, &mut b.limits.min),
         (
-            "Stall",
-            "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the \
-             stall speed",
+            tr!("airspeed limit" => "Maximum"),
+            tr!("Yellow above this speed"),
+            not_set,
+            now.max,
+            &mut b.limits.max,
+        ),
+        (
+            tr!("airspeed limit" => "Minimum"),
+            tr!("Green from this speed up to the maximum"),
+            not_set,
+            now.min,
+            &mut b.limits.min,
+        ),
+        (
+            tr!("airspeed limit" => "Stall"),
+            tr!(
+                "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+            ),
+            tr!("(the minimum is used)"),
             now.stall,
             &mut b.limits.stall,
         ),
     ];
-    for (name, hint, speed, l) in rows {
-        limit(ui, p, name, hint, speed, l);
+    for (name, hint, none, speed, l) in rows {
+        limit(ui, p, (name, hint, none), speed, l);
     }
     let goes_down = |a: Option<f64>, b: Option<f64>, same: bool| a.zip(b).is_some_and(|(a, b)| a > b || (same && a == b));
     if goes_down(now.stall, now.min, false) || goes_down(now.min, now.max, true) || goes_down(now.stall, now.max, true) {
-        wrong(ui, "These speeds don't go up from stall to minimum to maximum, so some bands are missing.");
+        wrong(ui, tr!("These speeds don't go up from stall to minimum to maximum, so some bands are missing."));
     }
     let show = &mut b.show;
     for (on, color, name) in [
-        (&mut show.high, tapes::YELLOW, "Yellow above maximum"),
-        (&mut show.normal, tapes::GREEN, "Green, minimum to maximum"),
-        (&mut show.caution, tapes::YELLOW, "Yellow, stall to minimum"),
-        (&mut show.low, tapes::RED, "Red below stall"),
+        (&mut show.high, tapes::YELLOW, tr!("Yellow above maximum")),
+        (&mut show.normal, tapes::GREEN, tr!("Green, minimum to maximum")),
+        (&mut show.caution, tapes::YELLOW, tr!("Yellow, stall to minimum")),
+        (&mut show.low, tapes::RED, tr!("Red below stall")),
     ] {
         ui.horizontal(|ui| {
             ui.checkbox(on, "");
@@ -208,10 +239,14 @@ fn bands(ui: &mut Ui, p: &View) {
             }
         });
     }
-    px(ui, "Width", true, &mut b.width, WIDTHS);
+    px(ui, tr!("Width"), true, &mut b.width, WIDTHS);
     let usual = SpeedBands::default();
-    let hint = "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width";
-    if ui.add_enabled(b != usual, wide(ui, "Default airspeed colors")).on_hover_text(hint).clicked() {
+    let hint = tr!("AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width");
+    if ui
+        .add_enabled(b != usual, wide(ui, tr!("Default airspeed colors")))
+        .on_hover_text(hint)
+        .clicked()
+    {
         b = usual;
     }
     if b != saved {
@@ -219,22 +254,23 @@ fn bands(ui: &mut Ui, p: &View) {
     }
 }
 
-fn limit(ui: &mut Ui, p: &View, name: &str, hint: &str, speed: Option<f64>, l: &mut LimitSource) {
+/// `none`: what is said of a parameter that is 0.
+fn limit(ui: &mut Ui, p: &View, (name, hint, none): (&str, &str, &str), speed: Option<f64>, l: &mut LimitSource) {
     const NAME: f32 = 64.0;
     let name_here = |n: &str| tapes::speed_param(n, p).map_or_else(|| n.to_string(), |s| s.0.to_string());
     let own = l.from == From::Value;
     ui.horizontal(|ui| {
         let r = named(ui, NAME, name);
         r.on_hover_text(hint);
-        let text = if own { "Enter a speed".into() } else { name_here(&l.param) };
+        let text = if own { tr!("Enter a speed").into() } else { name_here(&l.param) };
         let list = ComboBox::from_id_salt(name).selected_text(text).width(COLUMN - NAME - 40.0).truncate();
         list.show_ui(ui, |ui| {
-            if ui.selectable_label(own, "Enter a speed").clicked() {
+            if ui.selectable_label(own, tr!("Enter a speed")).clicked() {
                 // From the speed used until now.
                 (l.from, l.value) = (From::Value, speed.unwrap_or(l.value));
             }
             let (air, other) = speed_names(&l.param, p);
-            for (title, names) in [("Airspeed parameters", air), ("Other speeds (m/s)", other)] {
+            for (title, names) in [(tr!("Airspeed parameters"), air), (tr!("Other speeds (m/s)"), other)] {
                 if !names.is_empty() {
                     ui.label(muted(ui, title));
                 }
@@ -259,28 +295,34 @@ fn limit(ui: &mut Ui, p: &View, name: &str, hint: &str, speed: Option<f64>, l: &
             return;
         }
         let text = match tapes::speed_param(&l.param, p) {
-            None => "Not read from a vehicle".into(),
+            None => tr!("Not read from a vehicle").into(),
             Some((_, v)) => {
-                let none = if name == "Stall" { " (the minimum is used)" } else { " (not set)" };
-                format!("{} m/s{}", trimmed(v, 2), if v <= 0.0 { none } else { "" })
+                let speed = format!("{} m/s", trimmed(v, 2));
+                if v <= 0.0 { format!("{speed} {none}") } else { speed }
             }
         };
         ui.label(muted(ui, &text));
     });
 }
 
-fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
+fn target(ui: &mut Ui, reset: &str, pick: fn(&mut Targets) -> &mut Target) {
     let saved = TARGETS.get();
     let mut all = saved;
     let t = pick(&mut all);
     ui.label(muted(
         ui,
-        "What the autopilot is flying to: a green bar from the current value, and a marker at the target.",
+        tr!("What the autopilot is flying to: a green bar from the current value, and a marker at the target."),
     ));
     ui.horizontal(|ui| {
-        named(ui, 70.0, "Marker");
+        named(ui, 70.0, tr!("target marker" => "Marker"));
         ui.add_enabled_ui(t.show_marker, |ui| {
-            let name = |s| if s == Shape::Tick { "Tick" } else { "Chevron" };
+            let name = |s| {
+                if s == Shape::Tick {
+                    tr!("target marker shape" => "Tick")
+                } else {
+                    tr!("target marker shape" => "Chevron")
+                }
+            };
             ComboBox::from_id_salt("shape").selected_text(name(t.shape)).width(100.0).show_ui(ui, |ui| {
                 for s in [Shape::Tick, Shape::Chevron] {
                     ui.selectable_value(&mut t.shape, s, name(s));
@@ -288,12 +330,12 @@ fn target(ui: &mut Ui, of: &str, pick: fn(&mut Targets) -> &mut Target) {
             });
         });
     });
-    ui.checkbox(&mut t.show_marker, "Show marker");
-    px(ui, "Marker size", t.show_marker, &mut t.size, MARKERS);
-    ui.checkbox(&mut t.show_bar, "Show bar");
-    px(ui, "Bar width", t.show_bar, &mut t.width, WIDTHS);
+    ui.checkbox(&mut t.show_marker, tr!("Show marker"));
+    px(ui, tr!("Marker size"), t.show_marker, &mut t.size, MARKERS);
+    ui.checkbox(&mut t.show_bar, tr!("Show bar"));
+    px(ui, tr!("Bar width"), t.show_bar, &mut t.width, WIDTHS);
     let usual = *pick(&mut Targets::default());
-    if ui.add_enabled(*t != usual, wide(ui, format!("Default {of} target marker"))).clicked() {
+    if ui.add_enabled(*t != usual, wide(ui, reset)).clicked() {
         *t = usual;
     }
     if all != saved {
@@ -320,7 +362,7 @@ pub struct Angles {
 }
 
 impl Angles {
-    const NAMES: [&str; 3] = ["Red", "Yellow", "Green"];
+    const NAMES: [Msg; 3] = [msg!("Red"), msg!("Yellow"), msg!("Green")];
 
     /// What the boxes say together: red 13 while yellow is still 15.6 waits for a lower yellow.
     fn read(&self, saved: &Zones) -> Result<Zones, String> {
@@ -328,7 +370,7 @@ impl Angles {
         let mut n = now;
         for ((n, typed), name) in n.iter_mut().zip(&self.typed).zip(Self::NAMES) {
             if let Some(s) = typed {
-                *n = units::parse_number(s).ok_or_else(|| format!("{name}: enter a number of degrees."))?;
+                *n = units::parse_number(s).ok_or_else(|| tr!("{name}: enter a number of degrees.", name = name.tr()))?;
             }
         }
         let [red, yellow, green] = n;
@@ -336,9 +378,9 @@ impl Angles {
         if z.go_up() {
             Ok(z)
         } else if yellow <= green {
-            Err(format!("Yellow ({yellow}°) must be above green ({green}°)."))
+            Err(tr!("Yellow ({yellow}°) must be above green ({green}°).", yellow, green))
         } else {
-            Err(format!("Red ({red}°) must be above yellow ({yellow}°)."))
+            Err(tr!("Red ({red}°) must be above yellow ({yellow}°).", red, yellow))
         }
     }
 
@@ -346,17 +388,22 @@ impl Angles {
         let saved = ZONES.get();
         ui.label(muted(
             ui,
-            "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°).",
+            tr!("Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."),
         ));
         let rows = [
             (
-                "Red from",
+                tr!("Red from"),
                 0xff0000,
                 saved.red,
-                "The critical angle of attack: red at and above it (the gauge's caption turns red too)",
+                tr!("The critical angle of attack: red at and above it (the gauge's caption turns red too)"),
             ),
-            ("Yellow from", 0xffff00, saved.yellow, "Yellow from this angle up to red"),
-            ("Green from", 0x008000, saved.green, "Green from this angle up to yellow; blue below it"),
+            (tr!("Yellow from"), 0xffff00, saved.yellow, tr!("Yellow from this angle up to red")),
+            (
+                tr!("Green from"),
+                0x008000,
+                saved.green,
+                tr!("Green from this angle up to yellow; blue below it"),
+            ),
         ];
         let mut done = false;
         for ((name, color, uses, hint), typed) in rows.into_iter().zip(&mut self.typed) {
@@ -376,13 +423,13 @@ impl Angles {
                 }
                 ui.label("°");
                 if self.error.is_some() && typed.is_some() {
-                    wrong(ui, &format!("uses {uses}°"));
+                    wrong(ui, &tr!("uses {uses}°", uses));
                 }
             });
         }
         ui.horizontal(|ui| {
             swatch(ui, super::super::pen::hex(0x0000ff));
-            named(ui, 82.0, "Blue below");
+            named(ui, 82.0, tr!("Blue below"));
             ui.label(format!("{}°", saved.green));
         });
         if done {
@@ -399,8 +446,8 @@ impl Angles {
         if let Some(e) = &self.error {
             wrong(ui, e);
         }
-        let hint = "Back to Mission Planner's angles (0°, 15.6°, 25°)";
-        let r = ui.add_enabled(saved != Zones::default(), wide(ui, "Default angles"));
+        let hint = tr!("Back to Mission Planner's angles (0°, 15.6°, 25°)");
+        let r = ui.add_enabled(saved != Zones::default(), wide(ui, tr!("Default angles")));
         if r.on_hover_text(hint).clicked() {
             ZONES.reset();
             *self = Self::default();
@@ -427,10 +474,10 @@ impl Horizons {
             None => {}
         }
         for (name, c) in [
-            ("Sky (top)", &mut h.sky_top),
-            ("Sky (horizon)", &mut h.sky_bottom),
-            ("Ground (horizon)", &mut h.ground_top),
-            ("Ground (bottom)", &mut h.ground_bottom),
+            (tr!("Sky (top)"), &mut h.sky_top),
+            (tr!("Sky (horizon)"), &mut h.sky_bottom),
+            (tr!("Ground (horizon)"), &mut h.ground_top),
+            (tr!("Ground (bottom)"), &mut h.ground_bottom),
         ] {
             ui.horizontal(|ui| {
                 color_edit_button_srgba(ui, c, Alpha::Opaque);
@@ -439,30 +486,29 @@ impl Horizons {
         }
         ui.horizontal(|ui| {
             ui.add_enabled_ui(h.show_horizon_line, |ui| color_edit_button_srgba(ui, &mut h.horizon_line, Alpha::Opaque));
-            ui.checkbox(&mut h.show_horizon_line, "Horizon line");
+            ui.checkbox(&mut h.show_horizon_line, tr!("Horizon line"));
         });
         let plain = h.plain();
-        let default = ui.add_enabled(h != plain, wide(ui, "Default colors"));
-        if default.on_hover_text("Back to the default colors").clicked() {
+        let default = ui.add_enabled(h != plain, wide(ui, tr!("Default colors")));
+        if default.on_hover_text(tr!("Back to the default colors")).clicked() {
             h = plain;
         }
         ui.add_space(4.0);
-        ui.label(RichText::new("Background image").font(theme::semibold(13.0)));
+        ui.label(RichText::new(tr!("Background image")).font(theme::semibold(13.0)));
         ui.label(muted(
             ui,
-            "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the \
-             pitch ladder and all HUD elements are drawn on top.",
+            tr!("A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."),
         ));
         if let Some(t) = h.image.as_ref().and_then(|p| p.texture(ui.ctx())) {
             let most = vec2(ui.available_width(), 110.0);
             ui.add(egui::Image::new(&t).max_size(most).maintain_aspect_ratio(true));
         }
         ui.horizontal(|ui| {
-            if ui.button(if h.image.is_some() { "Change image…" } else { "Upload image…" }).clicked() {
+            if ui.button(if h.image.is_some() { tr!("Change image…") } else { tr!("Upload image…") }).clicked() {
                 self.error = None;
                 self.choose(ui.ctx());
             }
-            if h.image.is_some() && ui.button("Remove image").clicked() {
+            if h.image.is_some() && ui.button(tr!("Remove image")).clicked() {
                 h.image = None;
             }
         });
@@ -476,7 +522,9 @@ impl Horizons {
 
     fn choose(&mut self, ctx: &egui::Context) {
         let (to, ctx) = (self.read.clone(), ctx.clone());
-        let ask = FileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).open();
+        let ask = FileDialog::new()
+            .add_filter(mcs_ui::bidi::unmarked(tr!("Images")), &["png", "jpg", "jpeg"])
+            .open();
         let started = ask.then("horizon image", move |path| {
             let Some(path) = path else { return };
             let read = std::fs::read(&path).map_err(|e| e.to_string()).and_then(|b| Picture::from_file(&b));

@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1. Connect to …\n2. Click …"
+msgstr "1. התחברות אל …\n2. לחיצה על …"
+
+msgid "Bandwidth"
+msgstr "רוחב פס"
+
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Close every open message"
+msgstr "סגירת כל ההודעות הפתוחות"
+
+msgid "Comp {compid}"
+msgstr "רכיב {compid}"
+
+msgid "Copied {n} line"
+msgid_plural "Copied {n} lines"
+msgstr[0] "הועתקה {n} שורה"
+msgstr[1] "הועתקו {n} שורות"
+msgstr[2] "הועתקו {n} שורות"
+
+msgid "Copy report"
+msgstr "העתקת הדוח"
+
+msgid "Could not open the folder"
+msgstr "לא ניתן לפתוח את התיקייה"
+
+msgctxt "log level"
+msgid "Debug"
+msgstr "ניפוי באגים"
+
+msgid "End of the last run's log, if it crashed (none)"
+msgstr "סוף היומן של ההרצה האחרונה, אם קרסה (אין)"
+
+msgid "End of the last run's log, which crashed"
+msgstr "סוף היומן של ההרצה האחרונה, שקרסה"
+
+msgctxt "log level"
+msgid "Error"
+msgstr "שגיאה"
+
+msgid "Filter by name or id…"
+msgstr "סינון לפי שם או מזהה…"
+
+msgid "Filter…"
+msgstr "סינון…"
+
+msgid "GCS traffic"
+msgstr "תעבורת GCS"
+
+msgid "GitHub opens in your browser: check the report there and submit it."
+msgstr "GitHub נפתח בדפדפן: בדוק שם את הדוח ושלח אותו."
+
+msgid "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+msgstr "GitHub נפתח בדפדפן; הדוח המלא נמצא בלוח: הדבק אותו בתיאור."
+
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "הסתרת השורות המוצגות כעת (הן נשארות בקובץ היומן)"
+
+msgctxt "message id column"
+msgid "ID"
+msgstr "מזהה"
+
+msgctxt "log level"
+msgid "Info"
+msgstr "מידע"
+
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "{REPORT_LINES} השורות האחרונות ביומן המערכת"
+
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "שורות מוצגות / נשמרות (2000 האחרונות; MCS_LOG=debug לפרטים נוספים)"
+
+msgid "Lowest level shown: it and everything more serious"
+msgstr "הרמה הנמוכה ביותר המוצגת: היא וכל מה שחמור ממנה"
+
+msgid "MCS (sent)"
+msgstr "MCS (נשלח)"
+
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "הודעות מתחנות קרקע: מה ש-MCS שולח, וכל GCS אחר על הקישור"
+
+msgid "New issue on {repo}"
+msgstr "בעיה חדשה ב-{repo}"
+
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "אין עדיין הודעות MAVLink. התחבר לכלי: כל סוג הודעה שהוא שולח מופיע כאן עם הקצב שלו; לחץ על אחד כדי לראות את ערכיו."
+
+msgid "No fields"
+msgstr "אין שדות"
+
+msgid "No lines match."
+msgstr "אין שורות תואמות."
+
+msgid "No messages match."
+msgstr "אין הודעות תואמות."
+
+msgid "Nothing logged yet."
+msgstr "עדיין לא נרשם דבר."
+
+msgid "One line: what went wrong"
+msgstr "שורה אחת: מה השתבש"
+
+msgid "Open on GitHub"
+msgstr "פתיחה ב-GitHub"
+
+msgid "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+msgstr "קרא את הדוח לפני שתשלח אותו. MCS משמיט נתיבי קבצים, שמות משתמש, כתובות ופרטי התחברות ממה שהוא מוסיף, אך לא ממה שאתה כותב. שום דבר לא נשלח עד שתשלח את הדוח ב-GitHub."
+
+msgctxt "issue report"
+msgid "Report"
+msgstr "דוח"
+
+msgid "Report an issue"
+msgstr "דיווח על בעיה"
+
+msgid "Report copied."
+msgstr "הדוח הועתק."
+
+msgid "Steps to reproduce"
+msgstr "צעדים לשחזור"
+
+msgid "Summary"
+msgstr "תקציר"
+
+msgid "System {sysid}"
+msgstr "מערכת {sysid}"
+
+msgctxt "log level"
+msgid "Trace"
+msgstr "מעקב"
+
+msgctxt "log level"
+msgid "Warning"
+msgstr "אזהרה"
+
+msgid "What happened"
+msgstr "מה קרה"
+
+msgid "What you expected, and what MCS did instead"
+msgstr "מה ציפית, ומה MCS עשה במקום זאת"
+
+msgid "Write a summary first"
+msgstr "כתוב תקציר תחילה"
+
+msgid "{component} (comp {compid})"
+msgstr "{component} (רכיב {compid})"
+
+msgid "{count} received · last {age}"
+msgstr "{count} התקבלו · אחרון {age}"
+
+msgid "{hours} h ago"
+msgstr "לפני {hours} h"
+
+msgid "{mins} min ago"
+msgstr "לפני {mins} min"
+
+msgid "{n} ground station component hidden"
+msgid_plural "{n} ground station components hidden"
+msgstr[0] "{n} רכיב תחנת קרקע מוסתר"
+msgstr[1] "{n} רכיבי תחנת קרקע מוסתרים"
+msgstr[2] "{n} רכיבי תחנת קרקע מוסתרים"
+
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n} סוג"
+msgstr[1] "{n} סוגים"
+msgstr[2] "{n} סוגים"

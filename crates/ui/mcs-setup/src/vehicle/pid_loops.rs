@@ -11,6 +11,7 @@
 //! on 4.7.3 SITL against the vehicle's own body rates and speed: Copter rate loops rad/s, Plane
 //! fixed-wing rate loops and Rover steering deg/s, Rover speed and velocity m/s, Rover pitch deg.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 
 use egui::{Button, Id, TextWrapMode, Ui};
@@ -82,31 +83,33 @@ impl Loop {
 
 fn multirotor(unit: Unit) -> Vec<Loop> {
     vec![
-        new("roll", "Roll rate", (0, 1), "ATC_rate", unit),
-        new("pitch", "Pitch rate", (1, 2), "ATC_rate", unit),
-        new("yaw", "Yaw rate", (2, 3), "ATC_rate", unit),
-        new("accz", "Vertical acceleration", (3, 4), "PSC_pos", None),
+        new("roll", tr!("Roll rate"), (0, 1), "ATC_rate", unit),
+        new("pitch", tr!("Pitch rate"), (1, 2), "ATC_rate", unit),
+        new("yaw", tr!("Yaw rate"), (2, 3), "ATC_rate", unit),
+        new("accz", tr!("Vertical acceleration"), (3, 4), "PSC_pos", None),
     ]
 }
 
 fn plane(quadplane: bool) -> Vec<Loop> {
-    let flying = "Sent in every mode but MANUAL.";
+    let flying = tr!("Sent in every mode but MANUAL.");
     // new-roll-and-pitch-tuning.html: the yaw rate controller is ACRO's.
-    let yaw = "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO.";
+    let yaw = tr!("The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO.");
     let mut all = vec![
-        new("roll", "Roll rate", (0, 1), "fw-rate", DEG_S).vtol("Q_A_rate").when(flying),
-        new("pitch", "Pitch rate", (1, 2), "fw-rate", DEG_S).vtol("Q_A_rate").when(flying),
-        new("yaw", "Yaw rate", (2, 3), "fw-rate", DEG_S).vtol("Q_A_rate").when(yaw),
-        new("steer", "Ground steering", (3, 5), "fw-steer", None).when(flying),
-        new("landing", "Landing", (4, 6), "tecs-land", None).when("Sent only during the landing stage of an automatic landing."),
+        new("roll", tr!("Roll rate"), (0, 1), "fw-rate", DEG_S).vtol("Q_A_rate").when(flying),
+        new("pitch", tr!("Pitch rate"), (1, 2), "fw-rate", DEG_S).vtol("Q_A_rate").when(flying),
+        new("yaw", tr!("Yaw rate"), (2, 3), "fw-rate", DEG_S).vtol("Q_A_rate").when(yaw),
+        new("steer", tr!("Ground steering"), (3, 5), "fw-steer", None).when(flying),
+        new("landing", tr!("PID loop: Plane landing" => "Landing"), (4, 6), "tecs-land", None)
+            .when(tr!("Sent only during the landing stage of an automatic landing.")),
     ];
     if quadplane {
         // Its rate loops are the fixed-wing or the quadplane's PIDs, by mode: no one unit.
         for l in all.iter_mut().take(3) {
             l.unit = None;
-            l.when += " In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.";
+            l.when.push(' ');
+            l.when += tr!("In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent.");
         }
-        all.push(new("accz", "VTOL vertical acceleration", (5, 4), "Q_P_pos", None).when("Sent only in VTOL modes."));
+        all.push(new("accz", tr!("VTOL vertical acceleration"), (5, 4), "Q_P_pos", None).when(tr!("Sent only in VTOL modes.")));
     }
     all
 }
@@ -114,17 +117,17 @@ fn plane(quadplane: bool) -> Vec<Loop> {
 /// The parameters of every loop are on every Rover: their values tell which it has.
 fn rover(get: &dyn Fn(&str) -> Option<f64>) -> Vec<Loop> {
     let on = |n: &str| get(n).is_some_and(|v| v >= 1.0);
-    let auto = "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).";
+    let auto = tr!("Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL).");
     let balances = get("FRAME_CLASS") == Some(3.0);
     let all = [
-        (true, new("steer", "Steering rate", (0, 5), "rover-rate", DEG_S)),
-        (true, new("speed", "Throttle (speed)", (1, 4), "rover-rate", M_S)),
-        (balances, new("pitch", "Pitch (balance bot)", (2, 2), "rover-rate", Some(("°", 1.0)))),
-        (on("WRC_ENABLE"), new("wheelL", "Left wheel rate", (3, 7), "", None)),
-        (on("WRC_ENABLE"), new("wheelR", "Right wheel rate", (4, 8), "", None)),
-        (on("SAIL_ENABLE"), new("heel", "Sail heel", (5, 9), "sail", None)),
-        (true, new("velN", "Velocity north", (6, 10), "rover-nav", M_S).when(auto)),
-        (true, new("velE", "Velocity east", (7, 11), "rover-nav", M_S).when(auto)),
+        (true, new("steer", tr!("Steering rate"), (0, 5), "rover-rate", DEG_S)),
+        (true, new("speed", tr!("Throttle (speed)"), (1, 4), "rover-rate", M_S)),
+        (balances, new("pitch", tr!("Pitch (balance bot)"), (2, 2), "rover-rate", Some(("°", 1.0)))),
+        (on("WRC_ENABLE"), new("wheelL", tr!("Left wheel rate"), (3, 7), "", None)),
+        (on("WRC_ENABLE"), new("wheelR", tr!("Right wheel rate"), (4, 8), "", None)),
+        (on("SAIL_ENABLE"), new("heel", tr!("Sail heel"), (5, 9), "sail", None)),
+        (true, new("velN", tr!("Velocity north"), (6, 10), "rover-nav", M_S).when(auto)),
+        (true, new("velE", tr!("Velocity east"), (7, 11), "rover-nav", M_S).when(auto)),
     ];
     all.into_iter().filter(|l| l.0).map(|l| l.1).collect()
 }
@@ -176,11 +179,13 @@ pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
         ui.disable();
     }
     let hint = if p.editable() {
-        "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+        tr!("GCS_PID_MASK: the loops the vehicle sends PID_TUNING for")
     } else {
-        "Shown only: these parameters weren't read from the connected vehicle"
+        tr!("Shown only: these parameters weren't read from the connected vehicle")
     };
-    ui.weak("Stream").on_hover_text(hint).on_disabled_hover_text(hint);
+    ui.weak(tr!("PID loops the vehicle streams (check boxes follow)" => "Stream"))
+        .on_hover_text(hint)
+        .on_disabled_hover_text(hint);
     if p.being_written(MASK).is_some() {
         ui.visuals_mut().override_text_color = Some(t.warn);
     }
@@ -200,8 +205,12 @@ pub fn stream(ui: &mut Ui, params: &Params, p: &View, loops: &[Loop]) {
     let before = ui.data(|d| d.get_temp::<Before>(shared)).and_then(|b| b.get(&key).copied());
     let Some(old) = before.filter(|old| !same_value(*old, value)) else { return };
     let text = number(old, true);
-    let hint = format!("Put {MASK} back to {text}, the value it had before you changed it here");
-    if ui.add(Button::new(format!("Restore ({text})"))).on_hover_text(hint).clicked() {
+    let hint = tr!(
+        "Put {param} back to {value}, the value it had before you changed it here",
+        param = MASK,
+        value = text
+    );
+    if ui.add(Button::new(tr!("Restore ({old})", old = text))).on_hover_text(hint).clicked() {
         params.write(MASK, old);
     }
 }

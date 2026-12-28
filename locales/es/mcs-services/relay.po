@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A browser asks for it once, until this endpoint is opened again."
+msgstr "Un navegador lo pide una vez, hasta que este punto de conexión se abra de nuevo."
+
+msgid "Access"
+msgstr "Acceso"
+
+msgid "Address"
+msgstr "Dirección"
+
+msgid "Allow control?"
+msgstr "¿Permitir el control?"
+
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "Permitidas"
+
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "Otra estación de tierra (Mission Planner, QGroundControl, MAVProxy…) en otro PC se conecta a MCS en lugar de al vehículo y ve todo lo que el vehículo envía. Cada punto de conexión decide si las estaciones de tierra conectadas a él pueden enviar comandos al vehículo. MCS mantiene su propio control en cualquier caso."
+
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "Responder desde MCS a sus lecturas de parámetros y misión"
+
+msgid "Answered by MCS"
+msgstr "Respondido por MCS"
+
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "Cualquier dirección (o p. ej. 192.168.1.20, 192.168.1.21)"
+
+msgid "Baud"
+msgstr "Baudios"
+
+msgctxt "pairing code"
+msgid "Code"
+msgstr "Código"
+
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "Conecta el otro PC con un cable serie o un par de radios, y abre su puerto a la misma velocidad en baudios."
+
+msgid "Could not change it: {error}"
+msgstr "No se pudo cambiar: {error}"
+
+msgid "Could not open: {error}"
+msgstr "No se pudo abrir: {error}"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "Desconectarlo; su dirección no podrá volver a conectarse hasta que el punto de conexión se apague y se encienda"
+
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "Todo lo que envían llega al vehículo: armado, modos, misiones, parámetros."
+
+msgid "Fill in where it connects first"
+msgstr "Indica primero adónde se conecta"
+
+msgid "Fingerprint"
+msgstr "Huella digital"
+
+msgid "Full control"
+msgstr "Control total"
+
+msgid "Ground station"
+msgstr "Estación de tierra"
+
+msgid "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+msgstr "En un navegador del otro dispositivo, abre https:// seguido de la dirección de este PC y de :{port}. La primera vez, el navegador advierte de que no conoce el certificado de este PC: compara su huella digital SHA-256 con la que se muestra aquí, continúa y escribe el código de emparejamiento."
+
+msgid "In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."
+msgstr "En un navegador de este PC, abre http://127.0.0.1:{port} y escribe el código de emparejamiento."
+
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "Usa el propio ID de sistema de MCS (AJUSTES > General > ID de esta GCS): las respuestas del vehículo a cualquiera de las dos estaciones de tierra van a ambas. Dale otro ID de sistema MAVLink en sus ajustes."
+
+msgid "Kept back"
+msgstr "Retenidos"
+
+msgid "Last heard"
+msgstr "Última recepción"
+
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS envía a esa dirección; la estación de tierra allí escucha UDP en el puerto {port} (Mission Planner: UDP, puerto {port})."
+
+msgid "Monitor only"
+msgstr "Solo monitorizar"
+
+msgid "No endpoints yet: add one below."
+msgstr "Aún no hay puntos de conexión: añade uno abajo."
+
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "Nada de lo que envían llega al vehículo: sus comandos se rechazan al instante."
+
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "Desactivado: ningún punto de conexión está abierto (conservan sus ajustes). Los registros de telemetría que se reproducen no se comparten."
+
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "En el otro PC, conéctate por TCP a la dirección de este PC, puerto {port} (Mission Planner: TCP)."
+
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "En el otro PC, conéctate por UDP a la dirección de este PC, puerto {port} (Mission Planner: UDPCl). Aparece abajo en cuanto envía su primer heartbeat."
+
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "En este PC, conéctate por TCP a 127.0.0.1, puerto {port} (Mission Planner: TCP)."
+
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "En este PC, conéctate por UDP a 127.0.0.1, puerto {port} (Mission Planner: UDPCl). Aparece abajo en cuanto envía su primer heartbeat."
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open this endpoint"
+msgstr "Abrir este punto de conexión"
+
+msgid "Pick a port…"
+msgstr "Elige un puerto…"
+
+msgid "Port"
+msgstr "Puerto"
+
+msgid "Remove"
+msgstr "Quitar"
+
+msgid "Serial port"
+msgstr "Puerto serie"
+
+msgid "Share the vehicle link with other ground stations"
+msgstr "Compartir el enlace del vehículo con otras estaciones de tierra"
+
+msgid "System id"
+msgstr "ID de sistema"
+
+msgid "TCP server"
+msgstr "Servidor TCP"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "Reciben los parámetros, la misión, la geovalla y los puntos de reunión que MCS ha leído o escrito, sin volver a pedirlos al vehículo por radio. Lo que MCS aún no ha leído (lee primero los parámetros en VEHÍCULO) no se puede responder."
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "Reciben los parámetros, la misión, la geovalla y los puntos de reunión que MCS ha leído o escrito, sin volver a pedirlos al vehículo por radio. Lo que MCS aún no ha leído (lee primero los parámetros en VEHÍCULO) se pide al vehículo."
+
+msgid "This MCS was built without its page for browsers: there is nothing to open. The released packages have it."
+msgstr "Este MCS se compiló sin su página para navegadores: no hay nada que abrir. Los paquetes publicados la incluyen."
+
+msgid "This PC only (127.0.0.1)"
+msgstr "Solo este PC (127.0.0.1)"
+
+msgid "To vehicle"
+msgstr "Al vehículo"
+
+msgid "UDP server"
+msgstr "Servidor UDP"
+
+msgid "UDP to an address"
+msgstr "UDP a una dirección"
+
+msgid "UDP to {host}:{port}"
+msgstr "UDP a {host}:{port}"
+
+msgid "Web browser"
+msgstr "Navegador web"
+
+msgctxt "last heard"
+msgid "now"
+msgstr "ahora"
+
+msgid "same as MCS"
+msgstr "igual que MCS"
+
+msgid "{bad} is not an IP address"
+msgstr "{bad} no es una dirección IP"
+
+msgid "{current} (not present)"
+msgstr "{current} (no presente)"
+
+msgid "{kind}, port {port}"
+msgstr "{kind}, puerto {port}"
+
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}, puerto {port} (solo este PC)"
+
+msgid "{port} at {baud} baud"
+msgstr "{port} a {baud} baudios"

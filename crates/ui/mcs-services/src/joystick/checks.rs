@@ -2,6 +2,7 @@
 //! ArduPilot's docs): for the panel, and before turning it on (an error refuses).
 
 use mcs_joystick::mapping::{JoystickConfig, JoystickPreset};
+use mcs_ui::tr;
 
 use super::setups::{channels_of, mode_channel_param};
 
@@ -26,42 +27,66 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     if let Some(id) = get(gcs_param).filter(|id| *id != f64::from(gcs_id) && get("MAV_GCS_SYSID_HI").is_none()) {
         add(
             Level::Error,
-            format!("The vehicle takes sticks only from ground station {id} ({gcs_param}); MCS is {gcs_id} (SETTINGS > General > This GCS ID)."),
+            tr!(
+                "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID).",
+                vehicleGcs = id,
+                gcsParam = gcs_param,
+                gcsId = gcs_id
+            ),
         );
     }
     if p == JoystickPreset::Sub {
         let timeout = get("FS_PILOT_TIMEOUT").map_or("?".into(), |t| t.to_string());
-        let stop = format!("If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle");
         match get("FS_PILOT_INPUT") {
             None => {}
             Some(0.0) => add(
                 Level::Warn,
-                "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.".into(),
+                tr!("Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.").into(),
             ),
-            Some(1.0) => add(Level::Ok, format!("{stop} warns only (FS_PILOT_INPUT).")),
-            Some(2.0) => add(Level::Ok, format!("{stop} disarms (FS_PILOT_INPUT).")),
-            Some(n) => add(Level::Ok, format!("{stop} does action {n} (FS_PILOT_INPUT).")),
+            Some(1.0) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT).",
+                    timeout
+                ),
+            ),
+            Some(2.0) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT).",
+                    timeout
+                ),
+            ),
+            Some(n) => add(
+                Level::Ok,
+                tr!(
+                    "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT).",
+                    timeout,
+                    fs = n
+                ),
+            ),
         }
         return out;
     }
     match get("RC_OVERRIDE_TIME") {
         None => {}
-        Some(0.0) => add(Level::Error, "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0.".into()),
+        Some(0.0) => add(Level::Error, tr!("The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0.").into()),
         Some(t) if t < 0.0 => add(
             Level::Warn,
-            "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.".into(),
+            tr!("RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.").into(),
         ),
         Some(t) => add(
             Level::Ok,
-            format!(
-                "If MCS stops sending, the vehicle goes back to its RC radio after {t} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+            tr!(
+                "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can.",
+                time = t
             ),
         ),
     }
     if get("RC_OPTIONS").is_some_and(|o| o as i64 & 2 != 0) {
         add(
             Level::Error,
-            "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1).".into(),
+            tr!("The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1).").into(),
         );
     }
     if let Some(name) = mode_channel_param(p)
@@ -70,7 +95,11 @@ pub fn vehicle_checks(p: JoystickPreset, c: &JoystickConfig, get: impl Fn(&str) 
     {
         add(
             Level::Error,
-            format!("Channel {ch} is the flight mode channel ({name}): take it off the joystick and use a mode button instead."),
+            tr!(
+                "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead.",
+                modeCh = ch,
+                modeParam = name
+            ),
         );
     }
     out

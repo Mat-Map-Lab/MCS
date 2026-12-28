@@ -1,6 +1,7 @@
 //! The Quick and Status panels: the vehicle's readouts (`mcs_vehicle::readouts`), big or as a list.
 
 use egui::{self, Align2, Color32, FontId, Popup, PopupCloseBehavior, Sense, Stroke, Vec2, pos2, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::{READOUTS, ReadoutDef, ReadoutValue};
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -184,10 +185,10 @@ impl Quick {
             if self.editing {
                 pencil = pencil.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
             }
-            if ui.add(pencil).on_hover_text("Choose readouts").clicked() {
+            if ui.add(pencil).on_hover_text(tr!("Choose readouts")).clicked() {
                 self.editing = !self.editing;
             }
-            if self.editing && ui.button("Reset readouts").clicked() {
+            if self.editing && ui.button(tr!("Reset readouts")).clicked() {
                 self.reset_readouts();
             }
         });
@@ -295,16 +296,27 @@ impl Quick {
                 }
                 (Page::Count, _) => {
                     let (mut columns, mut rows) = (self.columns, self.rows);
-                    stepper(ui, "Columns", &mut columns, 1, 1..=MAX_COLUMNS, ["Fewer columns", "More columns"]);
-                    stepper(ui, "Rows", &mut rows, 1, 1..=MAX_ROWS, ["Fewer rows", "More rows"]);
+                    stepper(
+                        ui,
+                        tr!("Columns"),
+                        &mut columns,
+                        1,
+                        1..=MAX_COLUMNS,
+                        [tr!("Fewer columns"), tr!("More columns")],
+                    );
+                    stepper(ui, tr!("Rows"), &mut rows, 1, 1..=MAX_ROWS, [tr!("Fewer rows"), tr!("More rows")]);
                     (self.columns, self.rows) = (columns, rows);
                     self.fill_to(columns * rows);
                 }
                 (Page::Size, _) => {
-                    stepper(ui, "Text size %", &mut self.scale, 10, 50..=200, ["Smaller text", "Larger text"]);
+                    stepper(ui, tr!("Text size %"), &mut self.scale, 10, 50..=200, [tr!("Smaller text"), tr!("Larger text")]);
                 }
                 _ => {
-                    let items = [("Change color…", Page::Color), ("Set view count…", Page::Count), ("Text size…", Page::Size)];
+                    let items = [
+                        (tr!("Change color…"), Page::Color),
+                        (tr!("Set view count…"), Page::Count),
+                        (tr!("Text size…"), Page::Size),
+                    ];
                     for (text, to) in items.into_iter().skip(usize::from(cell.is_none())) {
                         if ui.button(text).clicked() {
                             page = to;
@@ -328,7 +340,7 @@ fn choose(ui: &mut egui::Ui, id: &mut String, width: f32) {
         .show_ui(ui, |ui| {
             ui.set_min_width(180.0);
             let mut text: String = ui.data(|d| d.get_temp(search)).unwrap_or_default();
-            let edit = ui.add(egui::TextEdit::singleline(&mut text).hint_text("Search").desired_width(f32::INFINITY));
+            let edit = ui.add(egui::TextEdit::singleline(&mut text).hint_text(tr!("Search")).desired_width(f32::INFINITY));
             if ui.memory(|m| m.focused().is_none()) {
                 edit.request_focus();
             }
@@ -381,10 +393,14 @@ fn pick_color(ui: &mut egui::Ui, now: u32, page: &mut Page) -> Option<Picked> {
     }
     ui.horizontal(|ui| {
         let any = *page == Page::AnyColor;
-        if ui.add(framed(ui, "Custom").selected(any)).on_hover_text("Any color").clicked() {
+        if ui
+            .add(framed(ui, tr!("color" => "Custom")).selected(any))
+            .on_hover_text(tr!("Any color"))
+            .clicked()
+        {
             *page = if any { Page::Color } else { Page::AnyColor };
         }
-        if ui.add(framed(ui, "Default")).clicked() {
+        if ui.add(framed(ui, tr!("color" => "Default"))).clicked() {
             picked = Some(Picked::Default);
         }
     });
@@ -431,7 +447,7 @@ pub fn status(ui: &mut egui::Ui, v: Option<&VehicleState>) {
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("No vehicle connected.").color(t.text_muted));
+            ui.label(egui::RichText::new(tr!("No vehicle connected.")).color(t.text_muted));
         });
         return;
     };

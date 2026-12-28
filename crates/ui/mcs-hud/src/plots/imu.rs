@@ -7,6 +7,8 @@
 //! part of the difference halved; it passes once every sample has agreed for 10 s.
 //! <https://ardupilot.org/plane/docs/parameters.html#arming-accthresh>
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 
 use egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
@@ -41,7 +43,7 @@ impl Sensor {
     const ALL: [Self; 2] = [Gyro, Acc];
 
     fn name(self) -> &'static str {
-        if self == Gyro { "Gyro" } else { "Accel" }
+        if self == Gyro { tr!("Gyro") } else { tr!("Accel") }
     }
 
     fn unit(self) -> &'static str {
@@ -336,13 +338,13 @@ struct Kept {
     check: bool,
 }
 
-const CHECK_HINT: &str = "Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").
+const CHECK_HINT: Msg = msg!("Compare the IMUs the way ArduPilot's pre-arm check does (\"Gyros inconsistent\", \"Accels inconsistent\").
 
 Unticked (MCS's own view, to find a sensor that drifts or reads wrong): each axis on its own; each IMU's 5 s average against the middle one; ⚠ when the highest and lowest are more than 5 °/s or 0.75 m/s² apart. Averaging hides short spikes.
 
 Ticked (ArduPilot's rule): every sample, no averaging; each IMU against the primary one (IMU 1 unless it has failed) as one difference of all three axes together; the accelerometers' Z part of that difference is halved; limits 5 °/s for gyros, ARMING_ACCTHRESH (0.75 m/s² by default) for accelerometers and three times that for IMU 3. One sample over the limit fails the check, and it stays failed until every sample has agreed for 10 s, so a bump or vibration shows the message for at least that long. After a reboot ArduPilot reports it for about that long even when the IMUs agree.
 
-MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log.";
+MCS sees only the samples the vehicle sends (at most 50 a second; raise the message rate), while the board checks every one, so a spike that falls between them shows only in the board's own log.");
 
 #[derive(Default)]
 pub struct Imu {
@@ -394,11 +396,11 @@ impl Imu {
     fn draw(&mut self, ui: &mut Ui, hub: &Arc<Hub>, sysid: Option<u8>, param: &dyn Fn(&str) -> Option<f64>, kept: &mut Kept) {
         ui.horizontal_wrapped(|ui| {
             let hint = if kept.check {
-                "Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged"
+                tr!("Readings: what each sensor measures. Differences: each sample's difference from the primary IMU's, not averaged")
             } else {
-                "Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift"
+                tr!("Readings: what each sensor measures. Differences: how far each is from the middle one (of two: from halfway between them), averaged over 1 s, which shows drift")
             };
-            let name = |d: bool| if d { "Differences" } else { "Readings" };
+            let name = |d: bool| if d { tr!("Differences") } else { tr!("Readings") };
             let list = egui::ComboBox::from_id_salt("graphed").width(96.0).selected_text(name(kept.differences));
             let r = list.show_ui(ui, |ui| {
                 for d in [false, true] {
@@ -406,7 +408,7 @@ impl Imu {
                 }
             });
             r.response.on_hover_text(hint);
-            ui.checkbox(&mut kept.check, "ArduPilot check").on_hover_text(CHECK_HINT);
+            ui.checkbox(&mut kept.check, tr!("ArduPilot check")).on_hover_text(CHECK_HINT.tr());
             controls(ui, &mut kept.seconds, &mut kept.rate, hub.playback().is_some(), &mut self.view);
         });
         ui.separator();
@@ -494,26 +496,29 @@ impl Imu {
                         (true, Some(d)) => signed(d, 2),
                         (true, None) => "--".into(),
                     };
-                    let mut hint = format!("IMU {}: {value:.3} {unit}", i + 1);
-                    if let Some(d) = from {
-                        let what = if kept.check { "primary" } else { "middle" };
-                        hint += &format!(", {} from the {what}", signed(d, 3));
-                    }
+                    let (n, value) = (i + 1, format!("{value:.3} {unit}"));
+                    let hint = match from.map(|d| signed(d, 3)) {
+                        None => tr!("IMU {n}: {value}", n, value),
+                        Some(difference) if kept.check => tr!("IMU {n}: {value}, {difference} from the primary", n, value, difference),
+                        Some(difference) => tr!("IMU {n}: {value}, {difference} from the middle", n, value, difference),
+                    };
                     key(ui, line_color(t, i), &(i + 1).to_string(), &shown, "").on_hover_text(hint);
                 }
                 let Some((spread, odd)) = compared.as_ref().and_then(|c| Some((c.spread?, c.odd))) else {
                     return;
                 };
                 let high = spread > sensor.limit();
-                let mut text = format!("spread {spread:.2}");
-                if high {
-                    text = format!("⚠ {text}");
-                    if let Some(i) = odd {
-                        text += &format!(" (IMU {})", i + 1);
-                    }
-                }
+                let spread = format!("{spread:.2}");
+                let text = match odd.filter(|_| high) {
+                    Some(i) => tr!("spread {spread} (IMU {odd})", spread, odd = i + 1),
+                    None => tr!("spread {spread}", spread),
+                };
+                let text = if high { format!("⚠ {text}") } else { text };
                 let text = RichText::new(text).color(if high { t.warn } else { t.text_muted });
-                let hint = format!("Between the highest and the lowest. ⚠ above {} {unit}", sensor.limit());
+                let hint = tr!(
+                    "Between the highest and the lowest. ⚠ above {limit}",
+                    limit = format!("{} {unit}", sensor.limit())
+                );
                 // At the right where it fits.
                 let text = egui::WidgetText::from(text).into_galley(ui, Some(TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body);
                 let left = ui.available_size_before_wrap().x - text.size().x - ui.spacing().item_spacing.x;
@@ -552,20 +557,30 @@ impl Imu {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             for (sensor, r) in Sensor::ALL.into_iter().zip(results) {
-                let name = sensor.name();
+                let (nothing, inconsistent, consistent) = if sensor == Gyro {
+                    (tr!("Gyros: nothing to compare"), tr!("Gyros inconsistent"), tr!("Gyros consistent"))
+                } else {
+                    (tr!("Accels: nothing to compare"), tr!("Accels inconsistent"), tr!("Accels consistent"))
+                };
                 if r.peak.iter().all(Option::is_none) {
-                    ui.weak(format!("{name}s: nothing to compare"));
+                    ui.weak(nothing);
                     continue;
                 }
                 let first = primary(axis_of(&self.feed, self.fitted, sensor, 0)).map_or("?".into(), |p| (p + 1).to_string());
-                let mut hint = format!(
-                    "Each IMU's largest difference from the primary (IMU {first}) in the last 10 s, against ArduPilot's limit, {}.",
-                    sensor.unit()
+                let mut hint = tr!(
+                    "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}.",
+                    imu = first,
+                    seconds = 10,
+                    unit = sensor.unit()
                 );
                 if sensor == Acc {
+                    hint.push(' ');
                     hint += &match known {
-                        Some(v) => format!(" ARMING_ACCTHRESH {v} m/s², from the vehicle."),
-                        None => format!(" ARMING_ACCTHRESH not read from the vehicle: its default, {ACC_THRESH} m/s², is used."),
+                        Some(v) => tr!("ARMING_ACCTHRESH {threshold} m/s², from the vehicle.", threshold = v),
+                        None => tr!(
+                            "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used.",
+                            defaultThreshold = ACC_THRESH
+                        ),
                     };
                 }
                 let font = |high: bool| {
@@ -583,9 +598,9 @@ impl Imu {
                 };
                 let failing = r.passes_in.is_some();
                 let word = if failing {
-                    format!("⚠ {name}s inconsistent")
+                    format!("⚠ {inconsistent}")
                 } else {
-                    format!("✓ {name}s consistent")
+                    format!("✓ {consistent}")
                 };
                 add(&word, theme::bold(t.font_size), color(failing));
                 for (i, p) in r.peak.iter().enumerate() {
@@ -595,7 +610,7 @@ impl Imu {
                     add(&format!("{}: {p:.2} / {limit:.2}", i + 1), font(high), color(high));
                 }
                 if let Some(ms) = r.passes_in {
-                    let text = format!("passes {} s after they agree", (ms / 1000.0).ceil());
+                    let text = tr!("passes {seconds} s after they agree", seconds = (ms / 1000.0).ceil());
                     add(&text, font(false), t.text_muted);
                 }
                 // Each sensor's on a line of its own rather than broken in two, where it fits on one.
@@ -615,16 +630,17 @@ impl Imu {
     /// What the numbers are, and what can't be told.
     fn note(&self, check: bool, connected: bool) -> String {
         if !connected {
-            return "Not connected.".into();
+            return tr!("Not connected.").into();
         }
         let gyros = axis_of(&self.feed, self.fitted, Gyro, 0);
         let heard: Vec<usize> = gyros.iter().enumerate().filter(|(_, b)| b.is_some()).map(|(i, _)| i).collect();
+        let averages = tr!("1, 2, 3: the IMUs. Numbers are averages over {averageS} s.", averageS = 5);
         match heard[..] {
-            [] => "No gyro or accelerometer values received from the vehicle yet.".into(),
-            [only] => format!("The vehicle reports only IMU {}: nothing to compare it with.", only + 1),
-            _ if check => "1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.".into(),
-            [_, _] => "1, 2, 3: the IMUs. Numbers are averages over 5 s. With two, which one is wrong can't be told from this alone.".into(),
-            _ => "1, 2, 3: the IMUs. Numbers are averages over 5 s.".into(),
+            [] => tr!("No gyro or accelerometer values received from the vehicle yet.").into(),
+            [only] => tr!("The vehicle reports only IMU {only}: nothing to compare it with.", only = only + 1),
+            _ if check => tr!("1, 2, 3: the IMUs. Numbers are single samples, compared as ArduPilot's pre-arm check does.").into(),
+            [_, _] => format!("{averages} {}", tr!("With two, which one is wrong can't be told from this alone.")),
+            _ => averages,
         }
     }
 }

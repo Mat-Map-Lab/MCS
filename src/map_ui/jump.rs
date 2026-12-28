@@ -1,6 +1,7 @@
 //! Jump to coordinates (src/panels/map/JumpTo.tsx).
 
 use eframe::egui;
+use mcs_ui::tr;
 
 use crate::{coords, theme};
 
@@ -23,7 +24,7 @@ impl Jump {
         let wrong = &mut self.wrong;
         let answer = egui::Modal::new(egui::Id::unique("jump to")).show(ctx, |ui| {
             ui.set_width(330.0);
-            ui.label(egui::RichText::new("Jump to").font(theme::bold(14.0)));
+            ui.label(egui::RichText::new(tr!("Jump to")).font(theme::bold(14.0)));
             let example = coords::format(41.858, -87.6085, 4, coords::FORMAT.get());
             let edit = egui::TextEdit::singleline(text).desired_width(f32::INFINITY).hint_text(example);
             let r = ui.add(edit);
@@ -33,16 +34,19 @@ impl Jump {
             }
             *wrong &= !r.changed();
             if *wrong {
-                ui.colored_label(theme::of(ui.ctx()).danger, "Not a position MCS reads.");
+                ui.colored_label(theme::of(ui.ctx()).danger, tr!("Not a position MCS reads."));
             } else {
-                ui.weak("Decimal degrees, degrees-minutes-seconds, UTM or MGRS.");
+                ui.weak(tr!("Decimal degrees, degrees-minutes-seconds, UTM or MGRS."));
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let size = egui::vec2(80.0, 26.0);
-                let go = ui.add_enabled(!text.trim().is_empty(), egui::Button::new("Go").min_size(size));
+                let go = ui.add_enabled(
+                    !text.trim().is_empty(),
+                    egui::Button::new(tr!("button: jump to the typed position" => "Go")).min_size(size),
+                );
                 let go = go.clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
-                (go, ui.add(egui::Button::new("Cancel").min_size(size)).clicked())
+                (go, ui.add(egui::Button::new(tr!("Cancel")).min_size(size)).clicked())
             })
             .inner
         });

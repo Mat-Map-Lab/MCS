@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "\"{name}\" חוסם את הדרך: הזז או הסר אותו תחילה."
+
+msgid "(current)"
+msgstr "(נוכחי)"
+
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "(כל סוג כלי שאינו מסומן בתבנית אחרת)"
+
+msgid "(grid locked)"
+msgstr "(הרשת נעולה)"
+
+msgid "(on the grid: click to select it)"
+msgstr "(ברשת: לחץ כדי לבחור אותו)"
+
+msgid "(unnamed)"
+msgstr "(ללא שם)"
+
+msgid "+ New preset"
+msgstr "+ תבנית חדשה"
+
+msgid "A button or switch made on SETTINGS > Buttons & Switches"
+msgstr "לחצן או מתג שנוצר בהגדרות > לחצנים ומתגים"
+
+msgid "A new preset, starting as a copy of this one"
+msgstr "תבנית חדשה, שמתחילה כעותק של זו"
+
+msgid "A section heading (its text, optionally the current mode / mission item)"
+msgstr "כותרת מקטע (הטקסט שלה, ואופציונלית המצב / פריט המשימה הנוכחי)"
+
+msgid "ARMED / DISARMED"
+msgstr "חמוש / לא חמוש"
+
+msgid "Above mean sea level"
+msgstr "מעל פני הים הממוצעים"
+
+msgid "Above the ground below (needs terrain data on the vehicle)"
+msgstr "מעל הקרקע שמתחת (דורש נתוני פני שטח בכלי)"
+
+msgid "Above the home position"
+msgstr "מעל נקודת הבית"
+
+msgid "Airspeed"
+msgstr "מהירות אוויר"
+
+msgid "Already at the first item"
+msgstr "כבר בפריט הראשון"
+
+msgid "Already at the last item"
+msgstr "כבר בפריט האחרון"
+
+msgid "Also show"
+msgstr "הצגה גם של"
+
+msgid "Altitude"
+msgstr "גובה"
+
+msgid "Always this mode: {firmware}"
+msgstr "תמיד מצב זה: {firmware}"
+
+msgid "ArduPlane only changes speed in Auto or Guided; in other modes it refuses"
+msgstr "ArduPlane משנה מהירות רק במצב Auto או Guided; במצבים אחרים הוא מסרב"
+
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "חימוש"
+
+msgid "Arm / Disarm"
+msgstr "חימוש / ניטרול חימוש"
+
+msgid "Arm, or Disarm when armed"
+msgstr "חימוש, או ניטרול חימוש כשחמוש"
+
+msgid "Armed indicator"
+msgstr "מחוון חימוש"
+
+msgctxt "Actions tab button group"
+msgid "Arming"
+msgstr "חימוש"
+
+msgid "Back to mission item 1 (asks first)"
+msgstr "חזרה לפריט משימה 1 (שואל קודם)"
+
+msgid "Back to the previous mission item"
+msgstr "חזרה לפריט המשימה הקודם"
+
+msgctxt "kind of vehicle"
+msgid "Boat"
+msgstr "סירה"
+
+msgid "Button bank"
+msgstr "מאגר לחצנים"
+
+msgid "Buttons shown"
+msgstr "הלחצנים המוצגים"
+
+msgid "By vehicle type"
+msgstr "לפי סוג הכלי"
+
+msgid "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"
+msgstr "עקיפת בדיקות לפני חימוש / ניטרול חימוש בטיסה (משמש את חימוש / ניטרול חימוש)"
+
+msgid "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care."
+msgstr "עקיפת בדיקות לפני חימוש / ניטרול חימוש בטיסה, לחימוש / ניטרול החימוש הבא בלבד (השליחה מבטלת את הסימון). השתמש בזהירות."
+
+msgid "Change Altitude"
+msgstr "שינוי גובה"
+
+msgid "Change Speed"
+msgstr "שינוי מהירות"
+
+msgid "Choose an action…"
+msgstr "בחירת פעולה…"
+
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "לחץ על אריח כדי לבחור את האפשרויות שלו או להסיר אותו. גרור לחצן מהמאגר כדי להוסיף אותו (או לחץ עליו פעמיים: הוא ימוקם במקום הפנוי הראשון)."
+
+msgid "Confirm?"
+msgstr "לאשר?"
+
+msgid "Confirmations"
+msgstr "אישורים"
+
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Current flight mode"
+msgstr "מצב טיסה נוכחי"
+
+msgid "Current mode"
+msgstr "מצב נוכחי"
+
+msgid "Current mode: {modeName}"
+msgstr "מצב נוכחי: {modeName}"
+
+msgid "Current: {current}"
+msgstr "נוכחי: {current}"
+
+msgid "Default grid"
+msgstr "רשת ברירת מחדל"
+
+msgid "Delete preset"
+msgstr "מחיקת תבנית"
+
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "מחיקת {name}; סוגי הכלים שלה חוזרים ל-{mainName}"
+
+msgid "Deleted button"
+msgstr "לחצן שנמחק"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
+msgid "Do Action"
+msgstr "ביצוע פעולה"
+
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "גרור אל הרשת, או לחץ פעמיים כדי להוסיף"
+
+msgid "Drag to change the size"
+msgstr "גרור כדי לשנות את הגודל"
+
+msgid "Drop to remove it from the grid"
+msgstr "שחרר כדי להסיר אותו מהרשת"
+
+msgid "Every button is on the grid."
+msgstr "כל הלחצנים נמצאים ברשת."
+
+msgid "Every mode of the vehicle"
+msgstr "כל מצבי הכלי"
+
+msgid "Execute"
+msgstr "ביצוע"
+
+msgid "Execute Next WP"
+msgstr "ביצוע WP הבא"
+
+msgid "Execute Next WP ▶"
+msgstr "ביצוע WP הבא ▶"
+
+msgid "Execute Previous WP"
+msgstr "ביצוע WP קודם"
+
+msgid "Fixed wing"
+msgstr "כנף קבועה"
+
+msgctxt "Actions tab button group"
+msgid "Flight mode"
+msgstr "מצב טיסה"
+
+msgctxt "checkbox: force arm / disarm"
+msgid "Force"
+msgstr "כפייה"
+
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "הקפאת כל התבניות: ללא הזזה, שינוי גודל, הוספה או הסרה של אריחים, וללא שינויי תבנית, עד לביטול הנעילה"
+
+msgid "Go to {target}"
+msgstr "מעבר אל {target}"
+
+msgctxt "a section heading on the Actions tab"
+msgid "Heading"
+msgstr "כותרת"
+
+msgid "Heading: {heading}"
+msgstr "כיוון: {heading}"
+
+msgid "Helicopter"
+msgstr "מסוק"
+
+msgid "Hide used"
+msgstr "הסתרת משומשים"
+
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "כיצד הלחצנים המסוכנים בלשונית מבקשים אישור לפני פעולה. כל לחצן ב-MCS שמבקש אישור מופיע בהגדרות › אישורים."
+
+msgid "Its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "הלחצן / המתג שלו נמחק (הגדרות > לחצנים ומתגים)"
+
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "הצבע שלו מציג את מצב הכלי, לכן לא ניתן לשנותו."
+
+msgctxt "Actions tab button group"
+msgid "Joystick"
+msgstr "ג'ויסטיק"
+
+msgid "Joystick Off"
+msgstr "ג'ויסטיק כבוי"
+
+msgid "Joystick On"
+msgstr "ג'ויסטיק פועל"
+
+msgid "Joystick On / Off"
+msgstr "ג'ויסטיק פועל / כבוי"
+
+msgctxt "Actions tab button group"
+msgid "Layout"
+msgstr "פריסה"
+
+msgid "Leave out the buttons already on the grid"
+msgstr "השמטת הלחצנים שכבר נמצאים ברשת"
+
+msgid "Lock grid"
+msgstr "נעילת רשת"
+
+msgid "Loiter Radius"
+msgstr "רדיוס שיוט"
+
+msgid "Loiter radius"
+msgstr "רדיוס שיוט"
+
+msgctxt "altitude frame: mean sea level"
+msgid "MSL"
+msgstr "MSL"
+
+msgctxt "the main Actions tab preset"
+msgid "Main"
+msgstr "ראשי"
+
+msgid "Make servos live?"
+msgstr "להפעיל את הסרוואים?"
+
+msgid "Make the selected item the current one (the vehicle goes to it in AUTO)"
+msgstr "הפוך את הפריט הנבחר לנוכחי (הכלי טס אליו במצב AUTO)"
+
+msgid "Make {firstItem} the current item (the vehicle goes there in AUTO)"
+msgstr "הפוך את {firstItem} לפריט הנוכחי (הכלי טס אליו במצב AUTO)"
+
+msgctxt "Actions tab button group"
+msgid "Mission"
+msgstr "משימה"
+
+msgid "Mission item + Execute"
+msgstr "פריט משימה + ביצוע"
+
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "מצב"
+
+msgid "Mode button"
+msgstr "לחצן מצב"
+
+msgid "Mode list + Set Mode"
+msgstr "רשימת מצבים + קביעת מצב"
+
+msgid "Multicopter"
+msgstr "רב-מסוק"
+
+msgid "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+msgstr "דורש את הפרמטרים של הכלי (WP_LOITER_RAD במטוסים)"
+
+msgid "New target altitude; where the vehicle is going stays the same"
+msgstr "גובה יעד חדש; היעד של הכלי נשאר זהה"
+
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "אין תא פנוי: הוסף שורה או עמודה, או הסר אריח."
+
+msgid "No mission on the vehicle"
+msgstr "אין משימה בכלי"
+
+msgid "No mission read from the vehicle"
+msgstr "לא נקראה משימה מהכלי"
+
+msgid "No safety switch"
+msgstr "אין מתג בטיחות"
+
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "כלום"
+
+msgid "Now on {mainName}"
+msgstr "כעת ב-{mainName}"
+
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "כעת ב-{ownerName}: סימון יעביר אותו לכאן"
+
+msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
+msgstr "מצב טיסה אחד (מצב מהיר לסוג הכלי, או מצב קבוע)"
+
+msgid "Pick a mission item and make it the current one"
+msgstr "בחר פריט משימה והפוך אותו לנוכחי"
+
+msgid "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"
+msgstr "בחר פקודה מוכנה (כיול, התחלת המשימה, איפוס סוללה…) ושלח אותה"
+
+msgid "Pick an action to send to the vehicle"
+msgstr "בחר פעולה לשליחה לכלי"
+
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "Plane"
+
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "תבנית"
+
+msgid "Quick mode (follows the vehicle type)"
+msgstr "מצב מהיר (לפי סוג הכלי)"
+
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "לחצני מצב מהיר מציגים את המצבים הרגילים של סוג הכלי (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). תא נשאר ריק כשלכלי אין מצב כזה. ללחצן שהוא תמיד מצב אחד, הוסף לחצן מצב מהיר ובחר את המצב באפשרויות שלו."
+
+msgid "Quick mode {n}"
+msgstr "מצב מהיר {n}"
+
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "מהיר {n} ({plane} / {copter})"
+
+msgid "Reboot Vehicle"
+msgstr "אתחול הכלי"
+
+msgid "Reboot now?"
+msgstr "לאתחל עכשיו?"
+
+msgctxt "altitude frame"
+msgid "Relative"
+msgstr "יחסי"
+
+msgid "Remove it?"
+msgstr "להסיר?"
+
+msgid "Remove tile"
+msgstr "הסרת אריח"
+
+msgid "Replace this preset's grid with the built-in one"
+msgstr "החלפת הרשת של תבנית זו ברשת המובנית"
+
+msgid "Replace with the default?"
+msgstr "להחליף בברירת המחדל?"
+
+msgid "Restart Mission"
+msgstr "הפעלת המשימה מחדש"
+
+msgid "Restart from 1?"
+msgstr "להתחיל מחדש מ-1?"
+
+msgid "Restart the autopilot (it refuses while armed)"
+msgstr "הפעלה מחדש של הטייס האוטומטי (הוא מסרב כשהכלי חמוש)"
+
+msgid "Restart the autopilot (the link drops for a few seconds). It refuses while armed."
+msgstr "הפעלה מחדש של הטייס האוטומטי (הקישור נופל לכמה שניות). הוא מסרב כשהכלי חמוש."
+
+msgctxt "kind of vehicle"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Safe the servos?"
+msgstr "סרוואים למצב בטוח?"
+
+msgid "Safety switch"
+msgstr "מתג בטיחות"
+
+msgid "Servos Active"
+msgstr "סרוואים פעילים"
+
+msgid "Servos Safed"
+msgstr "סרוואים מאובטחים"
+
+msgid "Servos Safed / Servos Active"
+msgstr "סרוואים מאובטחים / סרוואים פעילים"
+
+msgid "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+msgstr "הסרוואים והמנועים פעילים (מתג הבטיחות כבוי). לחץ ואז אשר כדי לאבטח אותם (בטיחות פעילה)."
+
+msgid "Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+msgstr "הסרוואים והמנועים מאובטחים (מתג הבטיחות פעיל). אשר כדי להפוך אותם לפעילים (בטיחות כבויה)."
+
+msgid "Set Loiter Radius"
+msgstr "קביעת רדיוס שיוט"
+
+msgid "Set Mode"
+msgstr "קביעת מצב"
+
+msgid "Sets {name}"
+msgstr "קובע את {name}"
+
+msgid "Sets {name} (whole meters)"
+msgstr "קובע את {name} (מטרים שלמים)"
+
+msgid "Sets {name} (whole meters); anticlockwise kept"
+msgstr "קובע את {name} (מטרים שלמים); כיוון נגד השעון נשמר"
+
+msgid "Sets {name}; anticlockwise kept"
+msgstr "קובע את {name}; כיוון נגד השעון נשמר"
+
+msgid "Shows the flight mode"
+msgstr "מציג את מצב הטיסה"
+
+msgid "Skip ahead to the next mission item"
+msgstr "דילוג לפריט המשימה הבא"
+
+msgctxt "Actions tab button group"
+msgid "Speed, altitude & loiter"
+msgstr "מהירות, גובה ושיוט במעגל"
+
+msgid "Speed, altitude & loiter radius"
+msgstr "מהירות, גובה ורדיוס שיוט"
+
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Target airspeed"
+msgstr "מהירות אוויר יעד"
+
+msgid "Target airspeed / ground speed"
+msgstr "מהירות אוויר / מהירות קרקע יעד"
+
+msgid "Target altitude, with its frame"
+msgstr "גובה יעד, עם המסגרת שלו"
+
+msgid "Target ground speed"
+msgstr "מהירות קרקע יעד"
+
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "פני שטח"
+
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "טקסט"
+
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+msgstr "לשונית הפעולות היא רשת של אריחים, המסודרת רק כאן. כל תבנית היא רשת משלה, ומשמשת אוטומטית לסוגי הכלים המסומנים בה; {mainName} משמשת לכל סוג אחר. שינויים נכנסים ישירות לתבנית המוצגת. גרור לחצן מהבנק אל תא פנוי כדי להוסיף אותו, גרור אריח כדי להזיז אותו וגרור את הפינה שלו כדי שיתפרס על פני יותר תאים; אפשר להניח אותו רק על תאים פנויים. גרור אריח בחזרה אל הבנק כדי להסיר אותו. בלשונית הרשת תמיד מותאמת לחלונית: האריחים והטקסט שלהם קטנים איתה, כך שלעולם אין פס גלילה."
+
+msgid "The current flight mode"
+msgstr "מצב הטיסה הנוכחי"
+
+msgid "The current mission item"
+msgstr "פריט המשימה הנוכחי"
+
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "הרשת נעולה. בטל את הסימון של 'נעילת רשת' כדי לשנות אותה."
+
+msgid "The preset made for the type of the vehicle selected"
+msgstr "התבנית שנוצרה לסוג של הכלי הנבחר"
+
+msgid "The preset shown below (and changed)"
+msgstr "התבנית המוצגת למטה (והמשתנה)"
+
+msgid "The preset's name"
+msgstr "שם התבנית"
+
+msgid "The vehicle doesn't report a safety switch"
+msgstr "הכלי אינו מדווח על מתג בטיחות"
+
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "מצב מהיר {n} של סוג הכלי (בחר במקום זאת מצב קבוע באפשרויות האריח)"
+
+msgid "There can be {most} presets at most"
+msgstr "ניתן ליצור לכל היותר {most} תבניות"
+
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "התאים האלה תפוסים: אריח יכול להיות רק על תאים פנויים."
+
+msgid "Turn joystick / gamepad control on or off (set up in the Joystick panel)"
+msgstr "הפעלה או כיבוי של שליטה בג'ויסטיק / בקר משחק (ההגדרה בחלונית הג'ויסטיק)"
+
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "ביטול סימון: {label} חוזר ל-{mainName}"
+
+msgid "Used for"
+msgstr "משמש עבור"
+
+msgid "VTOL / QuadPlane"
+msgstr "VTOL / QuadPlane"
+
+msgid "WP_LOITER_RAD / LOIT_RADIUS"
+msgstr "WP_LOITER_RAD / LOIT_RADIUS"
+
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "הלחצן שלך (הגדרות > לחצנים ומתגים)"
+
+msgid "Your button / switch"
+msgstr "הלחצן / המתג שלך"
+
+msgctxt "Actions tab button group"
+msgid "Your buttons & switches"
+msgstr "הלחצנים והמתגים שלך"
+
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "המתג שלך (הגדרות > לחצנים ומתגים)"
+
+msgid "no mission read"
+msgstr "לא נקראה משימה"
+
+msgid "no vehicle type"
+msgstr "אין סוג כלי"
+
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "לא ניתן למחוק את {mainName}: היא משמשת לכל סוג כלי שאין לו תבנית אחרת"
+
+msgid "{name} (grid locked)"
+msgstr "{name} (הרשת נעולה)"
+
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}: גרור כדי להזיז, או אל מאגר הלחצנים כדי להסיר"
+
+msgid "{w} × {h} cell, column {column}, row {row}"
+msgstr "תא של {w} × {h}, עמודה {column}, שורה {row}"
+
+msgid "{w} × {h} cells, column {column}, row {row}"
+msgstr "תאים: {w} × {h}, עמודה {column}, שורה {row}"
+
+msgid "— current: {info}"
+msgstr "— נוכחי: {info}"
+
+msgid "◀ Execute Previous WP"
+msgstr "◀ ביצוע WP קודם"
+
+msgid "● On the Actions tab now"
+msgstr "● כעת בלשונית הפעולות"
+
+msgid "🔒 Grid locked"
+msgstr "🔒 הרשת נעולה"

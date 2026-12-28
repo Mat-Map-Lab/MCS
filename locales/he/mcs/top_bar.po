@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A bug report with MCS's version and recent log, for GitHub"
+msgstr "דוח באג עם גרסת MCS והיומן האחרון, עבור GitHub"
+
+msgid "A built-in page: it can't be renamed, changed or deleted yet."
+msgstr "דף מובנה: עדיין לא ניתן לשנות את שמו, לשנות אותו או למחוק אותו."
+
+msgid "About MCS…"
+msgstr "אודות MCS…"
+
+msgid "Add a screen"
+msgstr "הוספת מסך"
+
+msgid "All screens"
+msgstr "כל המסכים"
+
+msgid "Built-in screens back to default: all shown, in their usual order, with their default names and layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+msgstr "המסכים המובנים חוזרים לברירת המחדל: כולם מוצגים, בסדר הרגיל, עם השמות והפריסות של ברירת המחדל (חלונות נפרדים נסגרים). המסכים שלך אינם משתנים. (לחץ פעמיים)"
+
+msgid "Built-in: can be hidden, not deleted."
+msgstr "מובנה: ניתן להסתיר, לא למחוק."
+
+msgid "CONFIRM"
+msgstr "אישור"
+
+msgid "Connect again"
+msgstr "התחברות מחדש"
+
+msgid "Connection lost"
+msgstr "החיבור אבד"
+
+msgid "Copy of {currentName}"
+msgstr "עותק של {currentName}"
+
+msgid "Debug bar"
+msgstr "סרגל ניפוי באגים"
+
+msgid "Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+msgstr "מחק כל מסך שיצרת והחזר את המסכים המובנים ואת הפריסות שלהם לברירת המחדל (חלונות נפרדים נסגרים). יחידות, פריסת HUD, פונקציות לוגיות וקבוצות פרמטרים נשמרים."
+
+msgid "Delete this screen and its layout"
+msgstr "מחק מסך זה ואת הפריסה שלו"
+
+msgid "Download MCS for Windows to fly a real vehicle"
+msgstr "הורד את MCS ל-Windows כדי להטיס כלי אמיתי"
+
+msgid "Download MCS for Windows to fly the mission"
+msgstr "הורד את MCS ל-Windows כדי להטיס את המשימה"
+
+msgctxt "new screen template"
+msgid "Empty"
+msgstr "ריק"
+
+msgid "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere. Real vehicles, ArduPilot's simulator, calibrations, telemetry logs, logic functions, plugins, Google / Bing maps and weather radar need the desktop app."
+msgstr "הכול כאן פועל בדפדפן שלך. הכלי מדומה: שום דבר לא נשלח לשום מקום. כלים אמיתיים, הסימולטור של ArduPilot, כיולים, יומני טלמטריה, פונקציות לוגיות, תוספים, מפות Google / Bing ומכ״ם מזג אוויר דורשים את אפליקציית שולחן העבודה."
+
+msgid "Firmware on {board}"
+msgstr "קושחה על {board}"
+
+msgid "Frame rate and map numbers at the bottom"
+msgstr "קצב פריימים ונתוני מפה בתחתית"
+
+msgid "From the {screen} layout"
+msgstr "מתוך הפריסה של {screen}"
+
+msgid "Get MCS"
+msgstr "הורדת MCS"
+
+msgid "Get MCS to fly it"
+msgstr "השג את MCS כדי להטיס"
+
+msgid "Hidden screens"
+msgstr "מסכים מוסתרים"
+
+msgid "Hide {shownName}"
+msgstr "הסתרת {shownName}"
+
+msgid "Lock screens and panels: no moving, closing, popping out or adding panels, and no changes to the screens (switching screens and tabs still works)"
+msgstr "נעילת מסכים וחלוניות: אין הזזה, סגירה, הוצאה לחלון נפרד או הוספה של חלוניות, ואין שינויים במסכים (מעבר בין מסכים ולשוניות עדיין עובד)"
+
+msgid "MCS on the PC doesn't answer. Trying again…"
+msgstr "MCS במחשב אינו עונה. מנסה שוב…"
+
+msgid "MCS on the PC ended this browser's session"
+msgstr "MCS במחשב סיים את ההתחברות של הדפדפן הזה"
+
+msgid "MCS site"
+msgstr "אתר MCS"
+
+msgid "More screens"
+msgstr "מסכים נוספים"
+
+msgid "New screen"
+msgstr "מסך חדש"
+
+msgid "Not paired"
+msgstr "לא מצומד"
+
+msgid "Plan, open and save missions in your browser"
+msgstr "תכנון, פתיחה ושמירה של משימות בדפדפן"
+
+msgid "Report an issue…"
+msgstr "דיווח על בעיה…"
+
+msgid "SETTINGS › General"
+msgstr "הגדרות › כללי"
+
+msgid "Screens"
+msgstr "מסכים"
+
+msgid "Screens and panels are locked. Click to unlock."
+msgstr "המסכים והחלוניות נעולים. לחץ לביטול הנעילה."
+
+msgid "Screens are locked (🔒): unlock to reset layouts."
+msgstr "המסכים נעולים (🔒): בטל את הנעילה כדי לאפס פריסות."
+
+msgid "Simulated plane, made-up data, not every feature"
+msgstr "מטוס מדומה, נתונים בדויים, לא כל התכונות"
+
+msgid "Take it off the top menu; + shows it again"
+msgstr "הסר אותו מהתפריט העליון; + מציג אותו שוב"
+
+msgid "The MCS website"
+msgstr "אתר MCS"
+
+msgid "The mission is kept in this browser and saved to files. Reading from and writing to a vehicle needs the MCS desktop app."
+msgstr "המשימה נשמרת בדפדפן הזה ובקבצים ששומרים. קריאה מכלי וכתיבה אליו דורשות את אפליקציית שולחן העבודה של MCS."
+
+msgid "This browser may command the vehicle of MCS on the PC"
+msgstr "הדפדפן הזה רשאי לשלוח פקודות לכלי של MCS במחשב"
+
+msgid "This browser watches the vehicle of MCS on the PC"
+msgstr "הדפדפן הזה צופה בכלי של MCS במחשב"
+
+msgid "To MCS on the PC"
+msgstr "אל MCS במחשב"
+
+msgid "Too many browsers are connected to MCS on the PC"
+msgstr "יותר מדי דפדפנים מחוברים ל-MCS במחשב"
+
+msgid "Units…"
+msgstr "יחידות…"
+
+msgid "Web demo"
+msgstr "הדגמה לדפדפן"
+
+msgid "Web planner"
+msgstr "מתכנן אינטרנטי"
+
+msgid "{shown} on {board}"
+msgstr "{shown} על {board}"

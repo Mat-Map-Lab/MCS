@@ -4,6 +4,7 @@
 //! every value is written straight away. Above the sections, one live graph of a loop as the
 //! vehicle runs it. The sections and the graph are also panels for any screen.
 
+use mcs_ui::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -53,15 +54,15 @@ impl PidGraph {
     pub fn panel(&mut self, ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
         if p.firmware() == Some(Firmware::Px4) {
-            ui.weak("The PID graph is for ArduPilot vehicles.");
+            ui.weak(tr!("The PID graph is for ArduPilot vehicles."));
             return;
         }
         let loops = pid_loops::of(p);
         if loops.is_empty() {
             let text = if p.list.params.is_empty() {
-                "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+                tr!("Read the parameters (VEHICLE > Tuning) to graph a PID loop.")
             } else {
-                "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+                tr!("This vehicle lists no PID loops to stream (GCS_PID_MASK).")
             };
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
@@ -96,7 +97,7 @@ impl PidGraph {
                         }
                     }
                 });
-                r.response.on_hover_text("The PID loop graphed");
+                r.response.on_hover_text(tr!("The PID loop graphed"));
                 graph::controls(ui, &mut seconds, &mut rate, hub.playback().is_some(), &mut self.view);
                 super::tree::separator(ui);
                 pid_loops::stream(ui, params, p, loops);
@@ -120,7 +121,7 @@ impl PidGraph {
         let (top, bottom) = rest.split_top_bottom_at_y(rest.center().y);
         let (unit, factor) = now.unit.unwrap_or_default();
         let factor = if now.unit.is_some() { factor } else { 1.0 };
-        let names = ["Desired", "Achieved", "P", "I", "D", "FF"];
+        let names = [tr!("PID graph line" => "Desired"), tr!("PID graph line" => "Achieved"), "P", "I", "D", "FF"];
         for (rect, lines, unit, factor) in [(top, 0..2, unit, factor), (bottom, 2..6, "", 1.0)] {
             ui.scope_builder(UiBuilder::new().max_rect(rect).id_salt(lines.start), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -159,19 +160,19 @@ impl PidGraph {
     /// The moment pointed at, else why there are no lines.
     fn note(&self, hub: &Arc<Hub>, p: &View, l: &Loop) -> String {
         if let Some(at) = self.view.cursor {
-            return format!("Values at −{:.1} s", (1.0 - at) * self.view.seconds);
+            return tr!("Values at −{seconds} s", seconds = format!("{:.1}", (1.0 - at) * self.view.seconds));
         }
         let none = l.sources().iter().take(2).all(|id| self.feed.get(id).is_none());
         if !hub.is_connected() {
-            "Not connected.".into()
+            tr!("Not connected.").into()
         } else if none && !pid_loops::is_streamed(p, l) {
-            format!("Tick {} under Stream to have the vehicle send it.", l.label)
+            tr!("Tick {name} under Stream to have the vehicle send it.", name = l.label)
         } else if none {
-            format!("Nothing received yet for {}. {}", l.label, l.when)
+            tr!("Nothing received yet for {name}. {when}", name = l.label, when = l.when)
         } else if let Some((unit, _)) = l.unit {
-            format!("Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).")
+            tr!("Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING).", unit)
         } else {
-            "Values as the vehicle sends them (PID_TUNING).".into()
+            tr!("Values as the vehicle sends them (PID_TUNING).").into()
         }
     }
 }
@@ -186,12 +187,14 @@ fn toggles(ui: &mut Ui, sections: &[Section]) {
         }
     };
     if grids().any(|g| g.columns.iter().any(|c| c.more)) {
-        let hint = "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids";
-        toggle(ui, MORE_TERMS, "More PID terms", hint);
+        let hint = tr!("Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids");
+        toggle(ui, MORE_TERMS, tr!("More PID terms"), hint);
     }
     if grids().any(|g| g.linked) {
-        let hint = "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical.";
-        toggle(ui, TOGETHER, "Roll and pitch together", hint);
+        let hint = tr!(
+            "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+        );
+        toggle(ui, TOGETHER, tr!("Roll and pitch together"), hint);
     }
 }
 
@@ -240,8 +243,8 @@ fn contents(ui: &mut Ui, params: &Params, p: &View, s: &Section, all: &[Section]
             grid.show(ui, |ui| {
                 ui.label("");
                 for c in g.columns.iter().filter(|c| shown(c)) {
-                    let title = RichText::new(c.name).font(theme::semibold(12.0)).color(t.text_muted);
-                    ui.vertical_centered(|ui| ui.label(title).on_hover_text(c.about));
+                    let title = RichText::new(c.title()).font(theme::semibold(12.0)).color(t.text_muted);
+                    ui.vertical_centered(|ui| ui.label(title).on_hover_text(c.about.tr()));
                 }
                 ui.end_row();
                 for (i, (title, cells)) in g.rows.iter().enumerate() {
@@ -312,7 +315,11 @@ fn field(ui: &mut Ui, params: &Params, p: &View, (label, name): &(&str, String))
 }
 
 fn guide(ui: &mut Ui, s: &Section) {
-    if ui.button("ArduPilot docs ↗").on_hover_text(format!("ArduPilot's guide: {}", s.doc)).clicked() {
+    if ui
+        .button(tr!("ArduPilot docs ↗"))
+        .on_hover_text(tr!("ArduPilot's guide: {doc}", doc = s.doc))
+        .clicked()
+    {
         ui.ctx().open_url(OpenUrl::new_tab(&s.doc));
     }
 }
@@ -341,14 +348,13 @@ impl TuningPage {
         let open = GRAPH_OPEN.get();
         let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         ui.painter().rect_filled(rect, 0.0, if r.hovered() { t.hover() } else { t.bg_panel });
-        let text = format!(
-            "{} Live response{}",
-            if open { "▾" } else { "▸" },
-            graphed(loops, "").map_or(String::new(), |l| format!(": {}", l.label))
-        );
+        let text = graphed(loops, "").map_or_else(|| tr!("Live response").to_string(), |l| tr!("Live response: {loop_name}", loop_name = l.label));
+        let text = format!("{} {text}", if open { "▾" } else { "▸" });
         let at = rect.left_center() + vec2(12.0, 0.0);
         ui.painter().text(at, egui::Align2::LEFT_CENTER, text, theme::semibold(t.font_size), t.text);
-        if r.on_hover_text(if open { "Hide the live graph" } else { "Show the live graph" }).clicked() {
+        if r.on_hover_text(if open { tr!("Hide the live graph") } else { tr!("Show the live graph") })
+            .clicked()
+        {
             GRAPH_OPEN.set(&!open);
         }
         if open {
@@ -376,7 +382,11 @@ impl TuningPage {
                 let caret = if open { "▾" } else { "▸" };
                 let title = RichText::new(format!("{caret} {}", s.title)).font(theme::bold(13.0));
                 let r = ui.add(egui::Label::new(title).selectable(false).sense(Sense::click()));
-                let hint = if open { "Fold this section to its title" } else { "Open this section" };
+                let hint = if open {
+                    tr!("Fold this section to its title")
+                } else {
+                    tr!("Open this section")
+                };
                 fold = r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(hint).clicked();
                 on_graph(ui, graphed);
                 guide(ui, s);
@@ -414,7 +424,7 @@ impl TuningPage {
 fn on_graph(ui: &mut Ui, yes: bool) {
     if yes {
         let color = theme::of(ui.ctx()).accent;
-        ui.label(RichText::new("● on the graph").size(11.0).color(color));
+        ui.label(RichText::new(tr!("● on the graph")).size(11.0).color(color));
     }
 }
 
@@ -424,22 +434,22 @@ impl Body for TuningPage {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Tuning") {
+        if kit::px4_note(ui, cx, tr!("Tuning")) {
             return;
         }
         let all = sections(cx.p);
         let saved = COLLAPSED.get();
         let mut folded = saved.clone();
-        kit::bar(ui, cx, "tuning", kit::Writes::AtOnce, |ui| {
+        kit::bar(ui, cx, tr!("tuning"), kit::Writes::AtOnce, |ui| {
             toggles(ui, &all);
             if all.is_empty() {
                 return;
             }
-            let hint = "Fold every section to its title: open the ones you are tuning";
-            if ui.button("Collapse all").on_hover_text(hint).clicked() {
+            let hint = tr!("Fold every section to its title: open the ones you are tuning");
+            if ui.button(tr!("Collapse all")).on_hover_text(hint).clicked() {
                 folded = all.iter().map(|s| s.id.clone()).collect();
             }
-            if ui.button("Expand all").on_hover_text("Open every section").clicked() {
+            if ui.button(tr!("Expand all")).on_hover_text(tr!("Open every section")).clicked() {
                 folded.clear();
             }
         });
@@ -452,9 +462,9 @@ impl Body for TuningPage {
             self.runner.banner(ui, cx);
             if all.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the tuning."
+                    tr!("Read the parameters to see the tuning.")
                 } else {
-                    "No tuning parameters in this vehicle's list."
+                    tr!("No tuning parameters in this vehicle's list.")
                 });
                 return;
             }
@@ -484,7 +494,7 @@ impl Body for TuningPage {
 pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
     ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg_panel);
     if p.firmware() == Some(Firmware::Px4) {
-        ui.weak("Tuning is for ArduPilot vehicles.");
+        ui.weak(tr!("Tuning is for ArduPilot vehicles."));
         return;
     }
     let (all, loops, key) = (sections(p), pid_loops::of(p), SECTION.at(copy));
@@ -496,7 +506,7 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         ui.horizontal_wrapped(|ui| {
             let title = |s: &Section| if on(s) { format!("{} ●", s.title) } else { s.title.clone() };
             ui.add_enabled_ui(now.is_some(), |ui| {
-                let text = now.map_or("No tuning sections".into(), title);
+                let text = now.map_or(tr!("No tuning sections").into(), title);
                 let list = egui::ComboBox::from_id_salt("section").width(220.0).height(400.0).selected_text(text);
                 list.show_ui(ui, |ui| {
                     for s in &all {
@@ -513,14 +523,14 @@ pub fn panel(ui: &mut Ui, params: &Params, p: &View, copy: &str) {
         let waits = p.reboot_needed();
         if !waits.is_empty() {
             kit::banner(ui, |ui| {
-                ui.label(format!("Reboot needed: {} (VEHICLE > Tuning).", waits.join(", ")));
+                ui.label(tr!("Reboot needed: {names} (VEHICLE > Tuning).", names = waits.join(", ")));
             });
         }
         let Some(s) = now else {
             ui.weak(if p.list.params.is_empty() {
-                "Read the parameters (VEHICLE > Tuning) to see the tuning."
+                tr!("Read the parameters (VEHICLE > Tuning) to see the tuning.")
             } else {
-                "No tuning parameters in this vehicle's list."
+                tr!("No tuning parameters in this vehicle's list.")
             });
             return;
         };

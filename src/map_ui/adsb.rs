@@ -1,6 +1,8 @@
 //! ADS-B traffic on the Flight Maps (src/panels/map/adsb.ts, adsbOverlay.ts): the user's choices
 //! (SETTINGS > ADS-B traffic), which aircraft they let through, and how those are drawn. In SI.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -30,54 +32,54 @@ const EVERY: Duration = Duration::from_millis(500);
 /// Kinds of aircraft shown or hidden together.
 pub struct Group {
     pub id: &'static str,
-    pub label: &'static str,
-    pub hint: &'static str,
+    pub label: Msg,
+    pub hint: Msg,
 }
 
-const fn group(id: &'static str, label: &'static str, hint: &'static str) -> Group {
+const fn group(id: &'static str, label: Msg, hint: Msg) -> Group {
     Group { id, label, hint }
 }
 
 pub const GROUPS: [Group; 8] = [
-    group("airliner", "Airliners and heavy", "Large, high vortex large and heavy aircraft"),
-    group("light", "Light and small aircraft", "Light, small and highly maneuverable aircraft"),
-    group("rotorcraft", "Helicopters", "Rotorcraft"),
+    group("airliner", msg!("Airliners and heavy"), msg!("Large, high vortex large and heavy aircraft")),
+    group("light", msg!("Light and small aircraft"), msg!("Light, small and highly maneuverable aircraft")),
+    group("rotorcraft", msg!("Helicopters"), msg!("Rotorcraft")),
     group(
         "glider",
-        "Gliders, ultralights, parachutes",
-        "Gliders, ultralights / hang gliders / paragliders, parachutists",
+        msg!("Gliders, ultralights, parachutes"),
+        msg!("Gliders, ultralights / hang gliders / paragliders, parachutists"),
     ),
-    group("balloon", "Balloons and airships", "Lighter than air"),
-    group("uav", "Drones (UAV)", "Unmanned aircraft"),
+    group("balloon", msg!("Balloons and airships"), msg!("Lighter than air")),
+    group("uav", msg!("Drones (UAV)"), msg!("Unmanned aircraft")),
     group(
         "ground",
-        "Ground vehicles, obstacles, space",
-        "Emergency and service surface vehicles, fixed obstacles, space vehicles",
+        msg!("Ground vehicles, obstacles, space"),
+        msg!("Emergency and service surface vehicles, fixed obstacles, space vehicles"),
     ),
-    group("unknown", "Unknown type", "The transponder doesn't say what it is"),
+    group("unknown", msg!("Unknown type"), msg!("The transponder doesn't say what it is")),
 ];
 
 /// The group's id, and the kind's name.
 fn kind(c: AdsbCategory) -> (&'static str, &'static str) {
     use AdsbCategory as C;
     match c {
-        C::Unknown => ("unknown", "Unknown"),
-        C::Light => ("light", "Light"),
-        C::Small => ("light", "Small"),
-        C::Large => ("airliner", "Large"),
-        C::HighVortexLarge => ("airliner", "High vortex large"),
-        C::Heavy => ("airliner", "Heavy"),
-        C::HighlyManeuverable => ("light", "Highly maneuverable"),
-        C::Rotorcraft => ("rotorcraft", "Helicopter"),
-        C::Glider => ("glider", "Glider"),
-        C::LighterThanAir => ("balloon", "Balloon / airship"),
-        C::Parachute => ("glider", "Parachute"),
-        C::UltraLight => ("glider", "Ultralight"),
-        C::Uav => ("uav", "Drone (UAV)"),
-        C::Space => ("ground", "Space vehicle"),
-        C::EmergencySurface => ("ground", "Emergency vehicle (ground)"),
-        C::ServiceSurface => ("ground", "Service vehicle (ground)"),
-        C::PointObstacle => ("ground", "Obstacle"),
+        C::Unknown => ("unknown", tr!("ADS-B aircraft type" => "Unknown")),
+        C::Light => ("light", tr!("ADS-B aircraft type" => "Light")),
+        C::Small => ("light", tr!("ADS-B aircraft type" => "Small")),
+        C::Large => ("airliner", tr!("ADS-B aircraft type" => "Large")),
+        C::HighVortexLarge => ("airliner", tr!("ADS-B aircraft type" => "High vortex large")),
+        C::Heavy => ("airliner", tr!("ADS-B aircraft type" => "Heavy")),
+        C::HighlyManeuverable => ("light", tr!("ADS-B aircraft type" => "Highly maneuverable")),
+        C::Rotorcraft => ("rotorcraft", tr!("Helicopter")),
+        C::Glider => ("glider", tr!("Glider")),
+        C::LighterThanAir => ("balloon", tr!("ADS-B aircraft type" => "Balloon / airship")),
+        C::Parachute => ("glider", tr!("ADS-B aircraft type" => "Parachute")),
+        C::UltraLight => ("glider", tr!("ADS-B aircraft type" => "Ultralight")),
+        C::Uav => ("uav", tr!("ADS-B aircraft type" => "Drone (UAV)")),
+        C::Space => ("ground", tr!("ADS-B aircraft type" => "Space vehicle")),
+        C::EmergencySurface => ("ground", tr!("ADS-B aircraft type" => "Emergency vehicle (ground)")),
+        C::ServiceSurface => ("ground", tr!("ADS-B aircraft type" => "Service vehicle (ground)")),
+        C::PointObstacle => ("ground", tr!("ADS-B aircraft type" => "Obstacle")),
     }
 }
 
@@ -176,9 +178,9 @@ impl Display {
 
 fn emergency(squawk: Option<u16>) -> Option<&'static str> {
     match squawk? {
-        7500 => Some("hijack"),
-        7600 => Some("radio failure"),
-        7700 => Some("emergency"),
+        7500 => Some(tr!("ADS-B emergency squawk 7500" => "hijack")),
+        7600 => Some(tr!("ADS-B emergency squawk 7600" => "radio failure")),
+        7700 => Some(tr!("ADS-B emergency squawk 7700" => "emergency")),
         _ => None,
     }
 }
@@ -270,24 +272,25 @@ fn details(s: &Shown<'_>, u: &Units) -> String {
     });
     let mut rows = vec![
         format!("ICAO: {:06X}", a.icao),
-        format!("Callsign: {}", or(a.callsign.clone())),
-        format!("Type: {}", kind(a.category).1),
-        format!("Squawk: {}", or(squawk)),
-        format!("Alt: {}", or(alt)),
-        format!("Speed: {}", or(a.speed.map(|v| u.format(Quantity::Speed, v, 0)))),
-        format!("VSpeed: {}", or(a.vspeed.map(|v| u.format(Quantity::Vspeed, v, 1)))),
-        format!("Heading: {}", or(a.heading.map(|v| format!("{v:.0}°")))),
+        tr!("Callsign: {callsign}", callsign = or(a.callsign.clone())),
+        tr!("ADS-B aircraft" => "Type: {kind}", kind = kind(a.category).1),
+        tr!("ADS-B transponder code" => "Squawk: {squawk}", squawk = or(squawk)),
+        tr!("ADS-B: altitude, short" => "Alt: {alt}", alt = or(alt)),
+        tr!("Speed: {speed}", speed = or(a.speed.map(|v| u.format(Quantity::Speed, v, 0)))),
+        tr!("ADS-B: vertical speed, short" => "VSpeed: {speed}", speed = or(a.vspeed.map(|v| u.format(Quantity::Vspeed, v, 1)))),
+        tr!("Heading: {heading}", heading = or(a.heading.map(|v| format!("{v:.0}°")))),
     ];
-    rows.extend(s.dist.map(|m| format!("Distance: {}", u.format(Quantity::Dist, m, 0))));
+    rows.extend(s.dist.map(|m| tr!("Distance: {distance}", distance = u.format(Quantity::Dist, m, 0))));
     rows.extend(s.rel_alt.map(|m| {
         let sign = if m >= 0.0 { '+' } else { '−' };
-        format!("Rel. alt: {sign}{}", u.format(Quantity::Alt, m.abs(), 0))
+        let alt = format!("{sign}{}", u.format(Quantity::Alt, m.abs(), 0));
+        tr!("ADS-B: altitude relative to the vehicle, short" => "Rel. alt: {alt}", alt)
     }));
     if a.age >= 2.0 {
-        rows.push(format!("Last heard: {:.0} s ago", a.age));
+        rows.push(tr!("Last heard: {seconds} s ago", seconds = format!("{:.0}", a.age)));
     }
     if a.simulated {
-        rows.push("Simulated".into());
+        rows.push(tr!("ADS-B: a simulated aircraft" => "Simulated").into());
     }
     rows.join("\n")
 }

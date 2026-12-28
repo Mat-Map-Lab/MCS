@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "screen name"
+msgid "FLIGHT"
+msgstr "VOO"
+
+msgctxt "screen name"
+msgid "MISSION"
+msgstr "MISSÃO"
+
+msgctxt "screen name"
+msgid "REVIEW"
+msgstr "ANÁLISE"
+
+msgctxt "name of a new screen"
+msgid "SCREEN"
+msgstr "TELA"
+
+msgctxt "screen name"
+msgid "SETTINGS"
+msgstr "CONFIGURAÇÕES"
+
+msgctxt "screen name"
+msgid "SIMULATE"
+msgstr "SIMULAÇÃO"
+
+msgctxt "screen name"
+msgid "VEHICLE"
+msgstr "VEÍCULO"

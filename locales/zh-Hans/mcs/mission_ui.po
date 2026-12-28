@@ -1,0 +1,410 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "between two file names"
+msgid " and "
+msgstr " 和 "
+
+msgid "(changed since it was last written or saved)"
+msgstr "（自上次写入或保存后已更改）"
+
+msgid "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed."
+msgstr "新航点的到达半径（Plane）。0 = 使用飞控的 WP_RADIUS。已有航点不变。"
+
+msgctxt "import: put with what the mission has"
+msgid "Add"
+msgstr "添加"
+
+msgid "Add at the end"
+msgstr "添加到末尾"
+
+msgid "Altitude frame for new points"
+msgstr "新点的高度参考系"
+
+msgid "Altitude given to new rally points. Existing ones are not changed."
+msgstr "新集结点的高度。已有集结点不变。"
+
+msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
+msgstr "新航点和命令使用的高度。现有的不会更改。"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear"
+msgstr "清除"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear?"
+msgstr "清空？"
+
+msgid "Commands read: {what}"
+msgstr "已读取命令：{what}"
+
+msgid "Commands written: {what}"
+msgstr "已写入命令：{what}"
+
+msgid "Connect a vehicle to read its fence"
+msgstr "连接载具以读取其围栏"
+
+msgid "Connect a vehicle to read its mission"
+msgstr "连接载具以读取其任务"
+
+msgid "Connect a vehicle to read its rally points"
+msgstr "连接载具以读取其集结点"
+
+msgid "Connect a vehicle to write the commands"
+msgstr "连接载具以写入命令"
+
+msgid "Connect a vehicle to write the fence"
+msgstr "连接载具以写入围栏"
+
+msgid "Connect a vehicle to write the rally points"
+msgstr "连接载具以写入集结点"
+
+msgid "Default Alt"
+msgstr "默认高度"
+
+msgid "Discard changes"
+msgstr "放弃更改"
+
+msgid "Download the commands from the vehicle"
+msgstr "从载具下载命令"
+
+msgid "Download the fence from the vehicle"
+msgstr "从载具下载围栏"
+
+msgid "Download the rally points from the vehicle"
+msgstr "从载具下载集结点"
+
+msgid "Exclusion zones"
+msgstr "排除区域"
+
+msgctxt "dialog title: export the plan"
+msgid "Export"
+msgstr "导出"
+
+msgid "Fence read: {what}"
+msgstr "已读取围栏：{what}"
+
+msgid "Fence written: {what}"
+msgstr "已写入围栏：{what}"
+
+msgid "Flight logs (the mission in them)"
+msgstr "飞行日志（其中的任务）"
+
+msgctxt "the vehicle the mission is for"
+msgid "For"
+msgstr "适用于"
+
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth（KML / KMZ）"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Import into mission"
+msgstr "导入到任务"
+
+msgid "Import into the mission"
+msgstr "导入到任务中"
+
+msgid "Imported {path}: {what}"
+msgstr "已导入 {path}：{what}"
+
+msgid "Inclusion zones"
+msgstr "包含区域"
+
+msgid "Leave out"
+msgstr "略过"
+
+msgid "Missions, waypoint files, KML and flight logs"
+msgstr "任务、航点文件、KML 和飞行日志"
+
+msgid "None in the mission"
+msgstr "任务中没有"
+
+msgid "None in the mission: writing clears the vehicle's"
+msgstr "任务中没有：写入会清除载具上的内容"
+
+msgid "Open mission"
+msgstr "打开任务"
+
+msgctxt "plan mode tab: map overlays"
+msgid "Overlay"
+msgstr "叠加层"
+
+msgid "Overlay from a file"
+msgstr "从文件添加叠加层"
+
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+msgid "Planned for"
+msgstr "规划用于"
+
+msgid "Radius of new fence circles. Existing circles are not changed."
+msgstr "新围栏圆的半径。已有的圆不变。"
+
+msgid "Rally points read: {what}"
+msgstr "已读取集结点：{what}"
+
+msgid "Rally points written: {what}"
+msgstr "已写入集结点：{what}"
+
+msgid "Rally points: alternative places to return to instead of home"
+msgstr "集结点：代替家的备用返航地点"
+
+msgid "Raw P1–P4"
+msgstr "原始 P1–P4"
+
+msgid "Read commands failed: {error}"
+msgstr "读取命令失败：{error}"
+
+msgid "Read fence failed: {error}"
+msgstr "读取围栏失败：{error}"
+
+msgid "Read from vehicle"
+msgstr "从载具读取"
+
+msgid "Read rally points failed: {error}"
+msgstr "读取集结点失败：{error}"
+
+msgid "Reading commands {done}/{total}"
+msgstr "正在读取命令 {done}/{total}"
+
+msgid "Reading failed: see the log"
+msgstr "读取失败：请查看日志"
+
+msgid "Reading fence {done}/{total}"
+msgstr "正在读取围栏 {done}/{total}"
+
+msgid "Reading rally points {done}/{total}"
+msgstr "正在读取集结点 {done}/{total}"
+
+msgid "Remove every item from the commands (Undo brings it back)"
+msgstr "移除命令中的所有项（撤销可恢复）"
+
+msgid "Remove every item from the fence (Undo brings it back)"
+msgstr "移除围栏中的所有项（撤销可恢复）"
+
+msgid "Remove every item from the rally points (Undo brings it back)"
+msgstr "移除集结点中的所有项（撤销可恢复）"
+
+msgid "Replace"
+msgstr "替换"
+
+msgid "Replaces the {count} in the mission"
+msgstr "替换任务中的 {count}"
+
+msgid "Replaces these lists of the mission (Undo brings them back)."
+msgstr "替换任务中的这些列表（撤销可恢复）。"
+
+msgid "Replaces what is on the vehicle."
+msgstr "替换载具上的内容。"
+
+msgid "Runways, ground\nstations, overlays"
+msgstr "跑道、地面站、\n叠加层"
+
+msgid "Saved {names}"
+msgstr "已保存 {names}"
+
+msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
+msgstr "将家设为载具的返航点（或右键地图：在此设为家）"
+
+msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
+msgstr "显示与发送到载具时完全一致的原始 MAVLink 参数 P1-P4"
+
+msgid "The commands: waypoints and what is done along the way"
+msgstr "命令：航点以及沿途执行的操作"
+
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "载具上的围栏完全相同：无更改"
+
+msgid "The geofence: inclusion / exclusion polygons and circles, return point"
+msgstr "电子围栏：包含 / 排除多边形和圆、返回点"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} higher."
+msgstr "载具上的任务完全相同，但载具的家距此任务的家 {distance}，高 {height}。"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} lower."
+msgstr "载具上的任务完全相同，但载具的家距此任务的家 {distance}，低 {height}。"
+
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "载具上的任务完全相同。载具尚无家。"
+
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "载具上的任务完全相同：无更改"
+
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "载具上的任务完全相同：无更改。家一致。"
+
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "载具上的集结点完全相同：无更改"
+
+msgid "The vehicle changed: the rest was not read or written"
+msgstr "载具已改变：其余内容未读取或写入"
+
+msgid "The vehicle has no home yet: the mission keeps its own."
+msgstr "载具尚无家：任务保留自己的家。"
+
+msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
+msgstr "载具仅在围栏启用时才使用它（ArduPilot：FENCE_ENABLE，且 FENCE_TYPE 包含多边形 / 圆；FENCE_ACTION 设置越界时的动作）。"
+
+msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
+msgstr "该列表规划所针对的载具类型（已连接载具时为该载具的类型）"
+
+msgid "This mission has unsaved changes."
+msgstr "此任务有未保存的更改。"
+
+msgid "Unsaved changes"
+msgstr "未保存的更改"
+
+msgid "Upload the commands to the vehicle (replaces its mission)"
+msgstr "将命令上传到载具（替换其任务）"
+
+msgid "Upload the commands to the vehicle (replaces its mission; empty = clears it)"
+msgstr "将命令上传到载具（替换其任务；空 = 清除其任务）"
+
+msgid "Upload the fence to the vehicle (replaces its fence)"
+msgstr "将围栏上传到载具（替换其围栏）"
+
+msgid "Upload the fence to the vehicle (replaces its fence; empty = clears it)"
+msgstr "将围栏上传到载具（替换其围栏；空 = 清除其围栏）"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points)"
+msgstr "将集结点上传到载具（替换其集结点）"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points; empty = clears it)"
+msgstr "将集结点上传到载具（替换其集结点；空 = 清除其集结点）"
+
+msgid "Use vehicle home"
+msgstr "使用载具的家"
+
+msgid "WP Radius"
+msgstr "航点半径"
+
+msgid "Waypoint files"
+msgstr "航点文件"
+
+msgid "Waypoint files (Mission Planner)"
+msgstr "航点文件（Mission Planner）"
+
+msgid "Work with a file failed: see the log"
+msgstr "文件操作失败：请查看日志"
+
+msgctxt "button: write to the vehicle"
+msgid "Write"
+msgstr "写入"
+
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "快速写入"
+
+msgid "Write commands failed: {error}"
+msgstr "写入命令失败：{error}"
+
+msgid "Write fence failed: {error}"
+msgstr "写入围栏失败：{error}"
+
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "适用于缓慢或较差的无线电链路：一次发送多个项目，而不是等待载具逐个请求。与“写入”一样，它会替换载具上的内容（空 = 清除），并且只有在载具确认后才算完成。"
+
+msgid "Write rally points failed: {error}"
+msgstr "写入集结点失败：{error}"
+
+msgid "Write the ticked lists to the vehicle"
+msgstr "将勾选的列表写入载具"
+
+msgid "Write to vehicle"
+msgstr "写入载具"
+
+msgid "Writing commands {done}/{total}"
+msgstr "正在写入命令 {done}/{total}"
+
+msgid "Writing failed: see the log"
+msgstr "写入失败：请查看日志"
+
+msgid "Writing fence {done}/{total}"
+msgstr "正在写入围栏 {done}/{total}"
+
+msgid "Writing rally points {done}/{total}"
+msgstr "正在写入集结点 {done}/{total}"
+
+msgid "commands ({count})"
+msgstr "命令（{count}）"
+
+msgctxt "runways, ground stations and overlays, in a sentence"
+msgid "elements"
+msgstr "元素"
+
+msgid "fence ({count})"
+msgstr "围栏（{count}）"
+
+msgid "no commands, fence or rally points"
+msgstr "没有命令、围栏或集结点"
+
+msgid "rally points ({count})"
+msgstr "集结点（{count}）"
+
+msgid "return point"
+msgstr "返回点"
+
+msgid "{count} in the file · {have} in the mission"
+msgstr "文件中 {count} 个 · 任务中 {have} 个"
+
+msgid "{count}, changed"
+msgstr "{count}，已更改"
+
+msgid "{names} already exist. Replace them?"
+msgstr "{names} 已存在。替换它们？"
+
+msgid "{names} already exists. Replace it?"
+msgstr "{names} 已存在。替换它？"
+
+msgid "{name} has unsaved changes."
+msgstr "{name} 有未保存的更改。"
+
+msgid "{name} not imported: {error}"
+msgstr "{name} 未导入：{error}"
+
+msgid "{name} not opened: {error}"
+msgstr "{name} 未打开：{error}"
+
+msgid "{name} not saved: {error}"
+msgstr "{name} 未保存：{error}"
+
+msgid "{n} command"
+msgid_plural "{n} commands"
+msgstr[0] "{n} 条命令"
+
+msgid "{n} exclusion circle"
+msgid_plural "{n} exclusion circles"
+msgstr[0] "{n} 个排除圆"
+
+msgid "{n} exclusion polygon"
+msgid_plural "{n} exclusion polygons"
+msgstr[0] "{n} 个排除多边形"
+
+msgid "{n} fence item"
+msgid_plural "{n} fence items"
+msgstr[0] "{n} 个围栏项"
+
+msgid "{n} inclusion circle"
+msgid_plural "{n} inclusion circles"
+msgstr[0] "{n} 个包含圆"
+
+msgid "{n} inclusion polygon"
+msgid_plural "{n} inclusion polygons"
+msgstr[0] "{n} 个包含多边形"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} 项"
+
+msgid "{n} polygon has fewer than 3 corners"
+msgid_plural "{n} polygons have fewer than 3 corners"
+msgstr[0] "{n} 个多边形少于 3 个角点"
+
+msgid "{n} rally point"
+msgid_plural "{n} rally points"
+msgstr[0] "{n} 个集结点"

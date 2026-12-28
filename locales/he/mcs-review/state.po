@@ -1,0 +1,61 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All files"
+msgstr "כל הקבצים"
+
+msgid "Could not play {name}: {error}"
+msgstr "לא ניתן לנגן את {name}: {error}"
+
+msgid "DataFlash logs (.bin)"
+msgstr "יומני DataFlash (.bin)"
+
+msgctxt "message level"
+msgid "Error"
+msgstr "שגיאה"
+
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "יומני טיסה (.bin, .ulg, .tlog)"
+
+msgctxt "message level"
+msgid "Info"
+msgstr "מידע"
+
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "קשר את יומן הטלמטריה (.tlog) של אותה טיסה"
+
+msgid "Open a flight log"
+msgstr "פתיחת יומן טיסה"
+
+msgid "PX4 logs (.ulg)"
+msgstr "יומני PX4 (.ulg)"
+
+msgid "Telemetry logs (.tlog)"
+msgstr "יומני טלמטריה (.tlog)"
+
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+msgctxt "message level"
+msgid "Warning"
+msgstr "אזהרה"
+
+msgid "{item} reached"
+msgstr "{item} הושג"
+
+msgid "{item} started"
+msgstr "{item} התחיל"
+
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "הודעה אחת"
+msgstr[1] "{n} הודעות"
+msgstr[2] "{n} הודעות"
+
+msgid "{path}: the log could not be read"
+msgstr "{path}: לא ניתן היה לקרוא את היומן"

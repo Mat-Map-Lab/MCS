@@ -1,6 +1,8 @@
 //! The Link Stats panel (src/panels/linkStats/LinkStatsPanel.tsx): how well the telemetry link is
 //! doing. The Hub counts (mcs-vehicle link_stats.rs); this looks once a second while it shows.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::time::{Duration, Instant};
 
 use egui::{self, Align, Align2, Color32, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -44,13 +46,16 @@ fn thousands(n: u64) -> String {
     out
 }
 
-const TRENDS: [(&str, &str); 4] = [
-    ("Quality", "Percent of packets received each second, and packets lost (red)"),
-    ("Throughput", "Bytes per second received and sent"),
-    ("Gaps", "The longest wait for a packet each second: dropouts show as spikes"),
+const TRENDS: [(Msg, Msg); 4] = [
     (
-        "Signal",
-        "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)",
+        msg!("link quality" => "Quality"),
+        msg!("Percent of packets received each second, and packets lost (red)"),
+    ),
+    (msg!("Throughput"), msg!("Bytes per second received and sent")),
+    (msg!("Gaps"), msg!("The longest wait for a packet each second: dropouts show as spikes")),
+    (
+        msg!("radio signal" => "Signal"),
+        msg!("Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"),
     ),
 ];
 
@@ -92,18 +97,18 @@ enum Level {
 /// How the link reads now.
 fn health(s: &LinkStatsSnapshot) -> (Level, String) {
     if s.closed {
-        return (Level::None, "Link closed".into());
+        return (Level::None, tr!("Link closed").into());
     }
     if s.rx_packets == 0 {
-        return (Level::None, "Waiting for packets".into());
+        return (Level::None, tr!("Waiting for packets").into());
     }
     if let Some(ms) = s.silence_ms.filter(|ms| *ms >= SILENT) {
-        return (Level::Poor, format!("No packets for {:.1} s", ms as f64 / 1000.0));
+        return (Level::Poor, tr!("No packets for {secs} s", secs = format!("{:.1}", ms as f64 / 1000.0)));
     }
     let (level, text) = match s.quality.unwrap_or(100.0) {
-        q if q >= 95.0 => (Level::Good, "Good link"),
-        q if q >= 80.0 => (Level::Fair, "Losing some packets"),
-        _ => (Level::Poor, "Losing many packets"),
+        q if q >= 95.0 => (Level::Good, tr!("Good link")),
+        q if q >= 80.0 => (Level::Fair, tr!("Losing some packets")),
+        _ => (Level::Poor, tr!("Losing many packets")),
     };
     (level, text.into())
 }
@@ -149,20 +154,24 @@ fn series(trend: usize, history: &[LinkSecond], t: Theme) -> Vec<Series> {
     let db: fn(f64) -> String = |v| format!("{v:.0} dB");
     match trend {
         1 => vec![
-            of("Received", first, false, per_second, &|h| Some(h.rx_bytes.into())),
-            of("Sent", second, false, per_second, &|h| Some(h.tx_bytes.into())),
+            of(tr!("Received"), first, false, per_second, &|h| Some(h.rx_bytes.into())),
+            of(tr!("Sent"), second, false, per_second, &|h| Some(h.tx_bytes.into())),
         ],
-        2 => vec![of("Longest gap", fourth, true, |v| format!("{v:.0} ms"), &|h| {
+        2 => vec![of(tr!("Longest gap"), fourth, true, |v| format!("{v:.0} ms"), &|h| {
             h.max_gap_ms.map(f64::from).or((h.rx_packets > 0).then_some(0.0))
         })],
         3 if history.iter().all(|h| h.radio.is_none()) => Vec::new(),
         3 => vec![
-            of("Ground", first, false, db, &|h| h.radio.map(|r| snr(r.rssi, r.noise))),
-            of("Vehicle", second, false, db, &|h| h.radio.map(|r| snr(r.remrssi, r.remnoise))),
+            of(tr!("the ground radio" => "Ground"), first, false, db, &|h| {
+                h.radio.map(|r| snr(r.rssi, r.noise))
+            }),
+            of(tr!("the vehicle's radio" => "Vehicle"), second, false, db, &|h| {
+                h.radio.map(|r| snr(r.remrssi, r.remnoise))
+            }),
         ],
         _ => vec![
-            of("Lost", t.danger, true, |v| format!("{v:.0}"), &|h| Some(h.lost.into())),
-            of("Received", first, false, |v| format!("{v:.1}%"), &|h| {
+            of(tr!("packets lost" => "Lost"), t.danger, true, |v| format!("{v:.0}"), &|h| Some(h.lost.into())),
+            of(tr!("Received"), first, false, |v| format!("{v:.1}%"), &|h| {
                 let all = h.rx_packets + h.lost;
                 (all > 0).then(|| 100.0 * f64::from(h.rx_packets) / f64::from(all))
             }),
@@ -187,13 +196,13 @@ fn stat(label: &'static str, value: String, hint: &'static str, warn: bool) -> S
     Stat { label, value, hint, warn }
 }
 
-const QUALITY_HINT: &str = "Packets received out of those sent, over the last 3 s";
-const GAP_HINT: &str = "The longest wait between two packets since counting started";
-const BUFFER_HINT: &str = "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent";
+const QUALITY_HINT: Msg = msg!("Packets received out of those sent, over the last 3 s");
+const GAP_HINT: Msg = msg!("The longest wait between two packets since counting started");
+const BUFFER_HINT: Msg = msg!("Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent");
 
 fn last_packet(s: &LinkStatsSnapshot) -> Stat {
-    let text = s.silence_ms.map_or("–".into(), |ms| format!("{ms} ms ago"));
-    stat("Last packet", text, "", s.silence_ms.unwrap_or(0) >= SILENT)
+    let text = s.silence_ms.map_or("–".into(), |ms| tr!("{ms} ms ago", ms));
+    stat(tr!("Last packet"), text, "", s.silence_ms.unwrap_or(0) >= SILENT)
 }
 
 /// The radio's fade margin and transmit buffer.
@@ -201,49 +210,53 @@ fn radio_main(r: &mcs_vehicle::link_stats::LinkRadio) -> [Stat; 2] {
     let margin = format!("{:.0} / {:.0} dB", r.local_snr_db, r.remote_snr_db);
     [
         stat(
-            "Fade margin",
+            tr!("Fade margin"),
             margin,
-            "Signal over noise at the ground / at the vehicle",
+            tr!("Signal over noise at the ground / at the vehicle"),
             r.local_snr_db.min(r.remote_snr_db) < 10.0,
         ),
-        stat("TX buffer", format!("{}%", r.txbuf), BUFFER_HINT, r.txbuf < 50),
+        stat(tr!("TX buffer"), format!("{}%", r.txbuf), BUFFER_HINT.tr(), r.txbuf < 50),
     ]
 }
 
 /// The groups of numbers: their names, what they are, and the numbers.
-fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(&'static str, String, Vec<Stat>)> {
+fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(String, String, Vec<Stat>)> {
     let lost_hint = if compact {
-        "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+        tr!("Missed packets since counting started: gaps in each sender's MAVLink sequence numbers")
     } else {
-        "Missed packets: gaps in each sender's MAVLink sequence numbers"
+        tr!("Missed packets: gaps in each sender's MAVLink sequence numbers")
     };
     let mut down = vec![
         stat(
-            "Bytes",
+            tr!("Bytes"),
             bytes(s.rx_bytes as f64),
-            "Received, as MAVLink 2 frames (signatures not counted)",
+            tr!("Received, as MAVLink 2 frames (signatures not counted)"),
             false,
         ),
-        stat("Bytes/s", bytes(s.rx_bytes_per_sec.into()), "", false),
-        stat("Packets", thousands(s.rx_packets), "", false),
-        stat("Packets/s", format!("{:.0}", s.rx_packets_per_sec), "", false),
-        stat("Lost", thousands(s.lost), lost_hint, s.lost > 0),
-        stat("Quality", percent(s.quality), QUALITY_HINT, false),
-        stat("Max gap", format!("{} ms", s.max_gap_ms), GAP_HINT, false),
+        stat(tr!("Bytes/s"), bytes(s.rx_bytes_per_sec.into()), "", false),
+        stat(tr!("Packets"), thousands(s.rx_packets), "", false),
+        stat(tr!("Packets/s"), format!("{:.0}", s.rx_packets_per_sec), "", false),
+        stat(tr!("packets lost" => "Lost"), thousands(s.lost), lost_hint, s.lost > 0),
+        stat(tr!("link quality" => "Quality"), percent(s.quality), QUALITY_HINT.tr(), false),
+        stat(tr!("Max gap"), format!("{} ms", s.max_gap_ms), GAP_HINT.tr(), false),
         last_packet(s),
     ];
     let mut up = vec![
-        stat("Bytes", bytes(s.tx_bytes as f64), "Sent by MCS, as MAVLink 2 frames", false),
-        stat("Bytes/s", bytes(s.tx_bytes_per_sec.into()), "", false),
-        stat("Packets", thousands(s.tx_packets), "", false),
-        stat("Packets/s", format!("{:.1}", s.tx_packets_per_sec), "", false),
+        stat(tr!("Bytes"), bytes(s.tx_bytes as f64), tr!("Sent by MCS, as MAVLink 2 frames"), false),
+        stat(tr!("Bytes/s"), bytes(s.tx_bytes_per_sec.into()), "", false),
+        stat(tr!("Packets"), thousands(s.tx_packets), "", false),
+        stat(tr!("Packets/s"), format!("{:.1}", s.tx_packets_per_sec), "", false),
     ];
     if compact {
+        let totals = [tr!("Bytes"), tr!("Packets")];
         for list in [&mut down, &mut up] {
-            list.retain(|s| !matches!(s.label, "Bytes" | "Packets"));
+            list.retain(|s| !totals.contains(&s.label));
         }
     }
-    let mut out = vec![("DOWNLOAD", String::new(), down), ("UPLOAD", String::new(), up)];
+    let mut out = vec![
+        (tr!("Download").to_uppercase(), String::new(), down),
+        (tr!("Upload").to_uppercase(), String::new(), up),
+    ];
     if let Some(r) = &s.radio {
         let mut list = Vec::new();
         if !compact {
@@ -253,23 +266,36 @@ fn groups(s: &LinkStatsSnapshot, compact: bool) -> Vec<(&'static str, String, Ve
                 noise,
                 remnoise,
             } = r.levels;
-            let ground = format!("{rssi} / noise {noise}");
-            let vehicle = format!("{remrssi} / noise {remnoise}");
-            list.push(stat("Signal, ground", ground, "The ground radio's RSSI and noise, raw 0-255 units", false));
-            list.push(stat("Signal, vehicle", vehicle, "The vehicle radio's RSSI and noise, raw 0-255 units", false));
-        }
-        list.extend(radio_main(r));
-        if !compact {
-            list.push(stat("RX errors", thousands(r.rxerrors.into()), "", false));
+            let ground = tr!("{rssi} / noise {noise}", rssi, noise);
+            let vehicle = tr!("{rssi} / noise {noise}", rssi = remrssi, noise = remnoise);
             list.push(stat(
-                "Corrected",
-                thousands(r.fixed.into()),
-                "Packets the radio's error correction repaired",
+                tr!("Signal, ground"),
+                ground,
+                tr!("The ground radio's RSSI and noise, raw 0-255 units"),
+                false,
+            ));
+            list.push(stat(
+                tr!("Signal, vehicle"),
+                vehicle,
+                tr!("The vehicle radio's RSSI and noise, raw 0-255 units"),
                 false,
             ));
         }
-        let hint = format!("RADIO_STATUS from the telemetry radio, {:.0} s ago", r.age_ms as f64 / 1000.0);
-        out.push(("RADIO", hint, list));
+        list.extend(radio_main(r));
+        if !compact {
+            list.push(stat(tr!("RX errors"), thousands(r.rxerrors.into()), "", false));
+            list.push(stat(
+                tr!("Corrected"),
+                thousands(r.fixed.into()),
+                tr!("Packets the radio's error correction repaired"),
+                false,
+            ));
+        }
+        let hint = tr!(
+            "RADIO_STATUS from the telemetry radio, {secs} s ago",
+            secs = format!("{:.0}", r.age_ms as f64 / 1000.0)
+        );
+        out.push((tr!("Radio").to_uppercase(), hint, list));
     }
     out
 }
@@ -365,18 +391,23 @@ impl LinkStats {
         let inside = body.with_min_x(rect.left() + ring + 22.0).with_max_x(rect.right() - 8.0);
         let builder = egui::UiBuilder::new().max_rect(inside).layout(Layout::right_to_left(Align::Center));
         ui.scope_builder(builder, |ui| {
-            let hint = "Start counting again (totals, longest gap and the graphs)";
-            reset = ui.button("Reset").on_hover_text(hint).clicked();
+            let hint = tr!("Start counting again (totals, longest gap and the graphs)");
+            reset = ui.button(tr!("start counting again" => "Reset")).on_hover_text(hint).clicked();
             // One switch of two halves.
             let (switch, _) = ui.allocate_exact_size(vec2(122.0, 24.0), Sense::hover());
             let (full, compact) = switch.split_left_right_at_x(switch.left() + 48.0);
             for (rect, is, text, hint) in [
-                (full, false, "Full", "Every total, the radio's report, trends and each sender"),
+                (
+                    full,
+                    false,
+                    tr!("Link Stats layout" => "Full"),
+                    tr!("Every total, the radio's report, trends and each sender"),
+                ),
                 (
                     compact,
                     true,
-                    "Compact",
-                    "The main numbers only (as Mission Planner's Link Stats), for a small window",
+                    tr!("Link Stats layout" => "Compact"),
+                    tr!("The main numbers only (as Mission Planner's Link Stats), for a small window"),
                 ),
             ] {
                 let r = ui.interact(rect, ui.scope_id().with(text), Sense::click()).on_hover_text(hint);
@@ -397,9 +428,13 @@ impl LinkStats {
             ui.painter().rect_stroke(switch, 4.0, Stroke::new(1.0, t.border), StrokeKind::Inside);
 
             let counted = if s.rx_packets > 0 {
-                format!("{} received over {}", percent(s.quality_total), duration(s.counted_ms))
+                tr!(
+                    "{total} received over {duration}",
+                    total = percent(s.quality_total),
+                    duration = duration(s.counted_ms)
+                )
             } else {
-                "Counting starts with the first packet".into()
+                tr!("Counting starts with the first packet").into()
             };
             let room = ui.available_rect_before_wrap();
             let lines = Rect::from_center_size(room.center(), vec2(room.width(), if kept.compact { 32.0 } else { 38.0 }));
@@ -487,7 +522,7 @@ impl LinkStats {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             for (i, (name, hint)) in TRENDS.into_iter().enumerate() {
-                if button(ui, name, kept.trend == i).on_hover_text(hint).clicked() {
+                if button(ui, name.tr(), kept.trend == i).on_hover_text(hint.tr()).clicked() {
                     kept.trend = i;
                 }
             }
@@ -523,8 +558,16 @@ impl LinkStats {
             ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, line));
             r
         };
-        let head = ["Sender", "Type", "Packets", "Lost", "Quality", "Pkt/s"].map(|s| (s.to_string(), t.text_muted));
-        row(head, theme::semibold(t.font_size), t.border).on_hover_text("Each system / component on the link, with its own sequence numbers");
+        let head = [
+            tr!("Sender"),
+            tr!("Type"),
+            tr!("Packets"),
+            tr!("packets lost" => "Lost"),
+            tr!("link quality" => "Quality"),
+            tr!("Pkt/s"),
+        ]
+        .map(|s| (s.to_string(), t.text_muted));
+        row(head, theme::semibold(t.font_size), t.border).on_hover_text(tr!("Each system / component on the link, with its own sequence numbers"));
         for s in &self.shown.senders {
             let cells = [
                 (format!("{}/{}", s.sysid, s.compid), t.text),
@@ -591,10 +634,12 @@ fn chart(ui: &mut Ui, trend: usize, history: &[LinkSecond], span: usize) {
         let value = p.text(mid(name.right() + 4.0), Align2::LEFT_CENTER, value, theme::semibold(small.size), t.text);
         at = value.right() + 12.0;
     }
-    let when = hover.map_or("now".into(), |i| format!("{} s ago", history.len() - i));
+    let when = hover.map_or(tr!("graph's right edge: the present" => "now").into(), |i| {
+        tr!("{secs} s ago", secs = history.len() - i)
+    });
     p.text(legend.right_center(), Align2::RIGHT_CENTER, when, small.clone(), t.text_muted);
     if series.is_empty() {
-        let text = "No telemetry radio report (RADIO_STATUS) in this time";
+        let text = tr!("No telemetry radio report (RADIO_STATUS) in this time");
         p.text(rect.center(), Align2::CENTER_CENTER, text, FontId::proportional(t.font_size), t.text_muted);
         return;
     }
@@ -628,7 +673,13 @@ fn chart(ui: &mut Ui, trend: usize, history: &[LinkSecond], span: usize) {
         tick_font.clone(),
         t.text_muted,
     );
-    p.text(pos2(plot.right(), bottom), Align2::RIGHT_BOTTOM, "now", tick_font, t.text_muted);
+    p.text(
+        pos2(plot.right(), bottom),
+        Align2::RIGHT_BOTTOM,
+        tr!("graph's right edge: the present" => "now"),
+        tick_font,
+        t.text_muted,
+    );
 
     // Lost packets: their own scale, on the bottom quarter, so a few stand out against 100%.
     let most = values(true).fold(1.0, f64::max);

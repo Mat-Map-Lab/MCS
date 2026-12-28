@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A dot where the vehicle was at each message; point at one to read it"
+msgstr "在每条消息出现时载具所在的位置显示圆点；指向圆点可阅读消息"
+
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "在载具到达每个任务项时所在位置显示带编号的旗标"
+
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "在载具开始每个任务项时所在位置显示带编号的旗标"
+
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "在日志每个书签时载具所在位置显示带编号的标记"
+
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "书签"
+
+msgid "Bookmark which pass?"
+msgstr "为哪一次经过添加书签？"
+
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "书签 {n}（{time}）：点击显示；右键从此处播放或删除"
+
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "书签：点击轨迹或消息点为其时刻添加书签（轨迹多次经过同一处时，选择哪一次）。再次点击可放下工具。"
+
+msgid "Bookmarks"
+msgstr "书签"
+
+msgid "Click: each time in turn"
+msgstr "点击：依次切换各个时刻"
+
+msgid "Errors"
+msgstr "错误"
+
+msgid "Log tracks"
+msgstr "日志轨迹"
+
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "消息"
+
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "任务"
+
+msgid "No log open: LOG in the top bar opens one"
+msgstr "未打开日志：用顶栏的日志打开"
+
+msgid "No positions in this log"
+msgstr "此日志中没有位置"
+
+msgid "Numbered markers at the mission's waypoints"
+msgstr "任务航点处带编号的标记"
+
+msgid "On this map"
+msgstr "在此地图上"
+
+msgid "Overlays"
+msgstr "叠加层"
+
+msgid "Terrain warnings"
+msgstr "地形警告"
+
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog)"
+msgstr "日志中的任务（载具所存储的，或 .tlog 中最后一次发送的）"
+
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why."
+msgstr "任务的地面检查：航线进入地形警戒距离（设置 > 常规）以内处显示黄色 !，航线撞入地面处显示红色 !。指向标记可查看原因。"
+
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "在任务屏幕上加载的叠加文件（叠加层）"
+
+msgid "Warnings"
+msgstr "警告"
+
+msgid "Waypoints"
+msgstr "航点"
+
+msgid "Waypoints reached"
+msgstr "已到达的航点"
+
+msgid "Waypoints started"
+msgstr "已开始的航点"
+
+msgid "Whether the messages of this level have a dot"
+msgstr "此级别的消息是否显示圆点"
+
+msgid "and {more} more"
+msgstr "以及另外 {more} 条"
+
+msgid "{event} at {time}"
+msgstr "{time} {event}"
+
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name}（存储的任务），到达于 {timeList}"
+
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name}（存储的任务），开始于 {timeList}"
+
+msgid "{points} points"
+msgstr "{points} 个点"

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "ここにブックマークを追加"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "この時点をブックマークして、後でそこから再生します(このログを開いているか再生している間だけ保持)"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "ブックマーク{bookmarkN}、{bookmarkTime}"
+
+msgid "Play from here"
+msgstr "ここから再生"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "この時点からログを再生します。すべてのパネルに記録された飛行が表示されます。機体の接続中はできません。"
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "ブックマーク{bookmarkN}を削除"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "飛行経路またはメッセージの点を右クリック: その時点"

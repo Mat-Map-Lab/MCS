@@ -1,0 +1,354 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(network)"
+msgstr "(רשת)"
+
+msgid "(none)"
+msgstr "(אין)"
+
+msgid "95% within"
+msgstr "95% בטווח"
+
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "שרת TCP שמזרים RTCM 3 (בסיס ברשת, תוכנה אחרת)."
+
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "דיוק ({accuracyUnit})"
+
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "הכול"
+
+msgid "Ask the caster for its source table"
+msgstr "בקשת טבלת המקורות מה-caster"
+
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "שואל…"
+
+msgid "Base GPS (serial)"
+msgstr "GPS בסיס (טורי)"
+
+msgid "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}"
+msgstr "קיבועי הבסיס: {satellites} לוויינים, דיוק אופקי ±{accuracy}"
+
+msgid "Caster"
+msgstr "Caster"
+
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Connect"
+msgstr "התחבר"
+
+msgid "Connect the base GPS first"
+msgstr "יש לחבר קודם את GPS הבסיס"
+
+msgid "Connect the base GPS to survey in."
+msgstr "חברו את GPS הבסיס כדי לבצע survey-in."
+
+msgid "Connected to {source}"
+msgstr "מחובר אל {source}"
+
+msgid "Connecting to {source}…"
+msgstr "מתחבר אל {source}…"
+
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "תיקונים ל-GPS RTK שעל הכלי, הנשלחים בקישור הכלי (GPS_RTCM_DATA). הם מגיעים מ-GPS בסיס המחובר למחשב הזה, מ-caster של NTRIP באינטרנט, או מתוכנה אחרת ב-TCP או UDP. הכלי צריך קודם קיבוע 3D; אחר כך הוא עובר ל-RTK Float ול-RTK Fixed."
+
+msgid "Couldn't connect: {error}"
+msgstr "לא ניתן להתחבר: {error}"
+
+msgid "Couldn't disconnect: {error}"
+msgstr "לא ניתן להתנתק: {error}"
+
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "לא ניתן לקבל את נקודות העגינה: {error}"
+
+msgid "Couldn't set the base: {error}"
+msgstr "לא ניתן להגדיר את הבסיס: {error}"
+
+msgid "Couldn't start the survey-in: {error}"
+msgstr "לא ניתן להתחיל survey-in: {error}"
+
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "כמות"
+
+msgid "Country"
+msgstr "מדינה"
+
+msgid "Disconnect to change the source"
+msgstr "יש להתנתק כדי לשנות את המקור"
+
+msgid "Distance"
+msgstr "מרחק"
+
+msgid "Every position of the last minute"
+msgid_plural "Every position of the last {n} minutes"
+msgstr[0] "כל המיקומים מהדקה האחרונה"
+msgstr[1] "כל המיקומים מ-{n} הדקות האחרונות"
+msgstr[2] "כל המיקומים מ-{n} הדקות האחרונות"
+
+msgid "Field name"
+msgstr "שם השדה"
+
+msgid "Fix type, satellites: last minute"
+msgid_plural "Fix type, satellites: last {n} minutes"
+msgstr[0] "סוג קיבוע, לוויינים: הדקה האחרונה"
+msgstr[1] "סוג קיבוע, לוויינים: {n} הדקות האחרונות"
+msgstr[2] "סוג קיבוע, לוויינים: {n} הדקות האחרונות"
+
+msgid "Fixed base at {position}"
+msgstr "בסיס קבוע ב-{position}"
+
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "תבנית"
+
+msgid "Half within"
+msgstr "מחצית בטווח"
+
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "הוא מתבקש לשלוח תיקוני RTCM 3 (מיקום הבסיס, MSM4 של GPS, GLONASS, Galileo ו-BeiDou) ואת התקדמות ה-survey-in, ומתחיל survey-in. כבוי: הבסיס שולח את מה שהוגדר לו לשלוח."
+
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "אחרון"
+
+msgid "List mountpoints"
+msgstr "הצגת נקודות עגינה"
+
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "הפיכת הבסיס לתחנה קבועה כאן: התיקונים מתחילים מיד"
+
+msgid "Message"
+msgstr "הודעה"
+
+msgid "Mount"
+msgstr "נקודה"
+
+msgid "Mountpoint"
+msgstr "נקודת עגינה"
+
+msgid "NTRIP caster"
+msgstr "caster של NTRIP"
+
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "נדרש לזרמי רשת (תחנת ייחוס וירטואלית, הבסיס הקרוב ביותר): בלעדיו הם לא שולחים דבר. ה-caster יודע אז היכן הכלי. נשלח כל 10 s."
+
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "דורש את מיקום הכלי (זרם רשת)"
+
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "אין קיבוע"
+
+msgid "No fixes from the base yet."
+msgstr "אין עדיין קיבועים מהבסיס."
+
+msgid "No survey-in reported yet."
+msgstr "עדיין לא דווח survey-in."
+
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "עדיין אין: בצעו survey-in, ואז שמירת מיקום. השתמשו במיקום רק כשאנטנת הבסיס בדיוק באותה נקודה."
+
+msgid "Not connected"
+msgstr "לא מחובר"
+
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "לא נשלח לכלי (שליחת תיקונים לכלי כבויה)"
+
+msgid "Not surveying"
+msgstr "לא מבצע survey-in"
+
+msgid "Password"
+msgstr "סיסמה"
+
+msgid "Paste"
+msgstr "הדבקה"
+
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "מיקום"
+
+msgid "Position is valid"
+msgstr "המיקום תקף"
+
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3 שנשלח ליציאה הזו."
+
+msgid "Restart it?"
+msgstr "להפעיל אותו מחדש?"
+
+msgid "Restart survey-in"
+msgstr "התחלת survey-in מחדש"
+
+msgid "Satellites"
+msgstr "לוויינים"
+
+msgid "Save position"
+msgstr "שמירת מיקום"
+
+msgid "Saved base positions"
+msgstr "מיקומי בסיס שמורים"
+
+msgid "Send corrections to the vehicle"
+msgstr "שליחת תיקונים לכלי"
+
+msgid "Send the vehicle's position to the caster"
+msgstr "שליחת מיקום הכלי ל-caster"
+
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "הגדרת בסיס u-blox (M8P, F9P) כשהוא מתחבר"
+
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "מקור"
+
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "התחלת הגרפים מחדש (למשל אחרי הזזת הכלי)"
+
+msgid "Start the survey-in again with these limits"
+msgstr "התחלת survey-in מחדש עם המגבלות האלה"
+
+msgid "Starting the survey-in…"
+msgstr "מתחיל survey-in…"
+
+msgid "Survey-in"
+msgstr "Survey-in"
+
+msgid "Surveying in…"
+msgstr "מבצע survey-in…"
+
+msgid "Systems"
+msgstr "מערכות"
+
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "הבסיס ממצע את מיקומו עד שהוא בתוך טווח הדיוק והזמן חלף; אז מתחילים התיקונים. u-blox ממליצה על 5 m או פחות; מקובלים 2 m ו-60 s. כששני התנאים מתקיימים הבסיס מפסיק למצע ושומר על המיקום הזה: לקבלת מיקום טוב יותר, הקטן את ערך הדיוק או הארך את הזמן והתחל מחדש. שמור את המיקום כדי להשתמש בו שוב בנקודה זו בלי להמתין."
+
+msgid "The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+msgid_plural "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)."
+msgstr[0] "הבסיס דחה הגדרה אחת: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo)."
+msgstr[1] "הבסיס דחה {n} הגדרות: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo)."
+msgstr[2] "הבסיס דחה {n} הגדרות: ייתכן שאין לו חלק מההודעות (ל-M8P אין Galileo)."
+
+msgid "The caster listed no streams"
+msgstr "ה-caster לא הציג זרמים"
+
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "ה-caster ממתין למיקום הכלי: עדיין אין (חברו את הכלי; הוא צריך קיבוע GPS)."
+
+msgid "The positions since the fix type last changed"
+msgstr "המיקומים מאז שסוג הקיבוע השתנה לאחרונה"
+
+msgid "The survey-in didn't start: {error}"
+msgstr "ה-survey-in לא התחיל: {error}"
+
+msgid "This fix"
+msgstr "קיבוע זה"
+
+msgid "Time (s)"
+msgstr "זמן (שנ')"
+
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "שימוש"
+
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "שימוש"
+
+msgid "Use it?"
+msgstr "להשתמש בו?"
+
+msgctxt "label: user name"
+msgid "User"
+msgstr "משתמש"
+
+msgid "Vehicle GPS"
+msgstr "GPS של הכלי"
+
+msgid "Waiting for a position…"
+msgstr "ממתין למיקום…"
+
+msgid "What"
+msgstr "מה"
+
+msgid "Where"
+msgstr "איפה"
+
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://user:password@caster:2101/MOUNT (ממלא את השדות)"
+
+msgid "last: {ago}"
+msgstr "אחרון: {ago}"
+
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "עכשיו"
+
+msgid "{error}: trying again…"
+msgstr "{error}: מנסה שוב…"
+
+msgid "{min} min {sec} s ago"
+msgstr "לפני {min} min {sec} s"
+
+msgid "{n} damaged"
+msgid_plural "{n} damaged"
+msgstr[0] "{n} פגומה"
+msgstr[1] "{n} פגומות"
+msgstr[2] "{n} פגומות"
+
+msgid "{n} not sent"
+msgid_plural "{n} not sent"
+msgstr[0] "{n} לא נשלחה"
+msgstr[1] "{n} לא נשלחו"
+msgstr[2] "{n} לא נשלחו"
+
+msgid "{n} observation"
+msgid_plural "{n} observations"
+msgstr[0] "תצפית אחת"
+msgstr[1] "{n} תצפיות"
+msgstr[2] "{n} תצפיות"
+
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "מיקום אחד"
+msgstr[1] "{n} מיקומים"
+msgstr[2] "{n} מיקומים"
+
+msgid "{n} sent to the vehicle"
+msgid_plural "{n} sent to the vehicle"
+msgstr[0] "{n} נשלחה לכלי"
+msgstr[1] "{n} נשלחו לכלי"
+msgstr[2] "{n} נשלחו לכלי"
+
+msgid "{n} too long"
+msgid_plural "{n} too long"
+msgstr[0] "{n} ארוכה מדי"
+msgstr[1] "{n} ארוכות מדי"
+msgstr[2] "{n} ארוכות מדי"
+
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (אליפסואיד) · ±{accuracy}"
+
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} לוויינים, HDOP {hdop}"
+
+msgid "{state} · {secs} s · {observations}"
+msgstr "{state} · {secs} s · {observations}"
+
+msgid "−{minutes} min"
+msgstr "−{minutes} min"

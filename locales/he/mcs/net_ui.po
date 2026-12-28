@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "אפשר"
+
+msgid "Allowed until MCS closes"
+msgstr "מותר עד ש-MCS ייסגר"
+
+msgid "Click to change."
+msgstr "לחץ כדי לשנות."
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "ההגדרה שלו היא שאל קודם (הגדרות > שירותים מקוונים)."
+
+msgid "Just this once"
+msgstr "רק הפעם"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "הורדות גדולות (סימולטורים, קושחה, לולאות מכ״ם) מבקשות אישור קודם בחיבור מוגבל בנפח."
+
+msgid "MCS wants to download from {label}."
+msgstr "MCS רוצה להוריד מ-{label}."
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "שרתי מראה בלבד"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "רשת"
+
+msgid "Network status not known yet."
+msgstr "מצב הרשת עדיין לא ידוע."
+
+msgid "Network: {label}."
+msgstr "רשת: {label}."
+
+msgid "No connection"
+msgstr "אין חיבור"
+
+msgid "Not asked again until MCS closes"
+msgstr "לא תישאל שוב עד ש-MCS ייסגר"
+
+msgid "Not now"
+msgstr "לא עכשיו"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "שום דבר לא יוצא מהמחשב הזה: מפות ופני שטח ממה שכבר נמצא עליו"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "לא מקוון"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "מקוון"
+
+msgid "Online services…"
+msgstr "שירותים מקוונים…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "רק שרתי המראה ושרתי האריחים שאתה או הארגון שלך הגדרתם"
+
+msgid "Requests are failing: the network seems down."
+msgstr "בקשות נכשלות: נראה שהרשת מושבתת."
+
+msgid "Set by your organization's policy."
+msgstr "נקבע על ידי מדיניות הארגון שלך."
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "החיבור מוגבל בנפח. להוריד מ-{label} דרכו?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "החיבור מוגבל בנפח: הורדות גדולות מבקשות אישור קודם."
+
+msgid "The outside services, each by its setting below"
+msgstr "השירותים החיצוניים, כל אחד לפי ההגדרה שלו למטה"
+
+msgid "Turn it On: not asked again"
+msgstr "העבר למופעל: לא תישאל שוב"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "קישורי כלי (טורי, UDP, TCP, ממסר ה-GCS) לעולם אינם מושפעים."
+
+msgid "Vehicle links are never affected."
+msgstr "קישורי כלים לעולם אינם מושפעים."
+
+msgid "metered"
+msgstr "מוגבל בנפח"

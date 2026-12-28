@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture device"
+msgstr "התקן לכידה"
+
+msgid "RTSP camera"
+msgstr "מצלמת RTSP"
+
+msgid "UDP stream"
+msgstr "שידור UDP"
+
+msgid "Web stream"
+msgstr "שידור רשת"

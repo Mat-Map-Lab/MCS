@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "The address is not valid."
+msgstr "地址无效。"
+
+msgid "The device was disconnected."
+msgstr "设备已断开。"
+
+msgid "The server can't send this video in parts, which MCS needs to play it."
+msgstr "服务器无法分段发送此视频，而 MCS 需要分段才能播放。"
+
+msgid "The video can't be decoded."
+msgstr "无法解码视频。"
+
+msgid "This HLS stream can't be decoded on this computer."
+msgstr "此计算机无法解码该 HLS 流。"
+
+msgid "This computer can't decode {codec} video. Set the camera to H.264 if it can send that."
+msgstr "此计算机无法解码 {codec} 视频。如果摄像头支持,请将其设为 H.264。"
+
+msgid "This video file can't be played."
+msgstr "无法播放此视频文件。"

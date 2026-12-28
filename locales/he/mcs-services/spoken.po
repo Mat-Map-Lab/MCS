@@ -1,0 +1,93 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "spoken alert: altitude above home callout"
+msgid "Altitude {length}"
+msgstr "גובה {length}"
+
+msgctxt "spoken alert"
+msgid "Armed"
+msgstr "חמוש"
+
+msgid "Battery low, {percent} percent"
+msgstr "סוללה חלשה, {percent} אחוז"
+
+msgid "Battery low, {volts} volts"
+msgstr "סוללה חלשה, {volts} וולט"
+
+msgctxt "spoken alert"
+msgid "Disarmed"
+msgstr "לא חמוש"
+
+msgctxt "spoken alert: distance from home callout"
+msgid "Distance {length}"
+msgstr "מרחק {length}"
+
+msgctxt "spoken alert"
+msgid "Emergency"
+msgstr "חירום"
+
+msgid "Failsafe"
+msgstr "מצב כשל בטוח"
+
+msgid "Fence breached"
+msgstr "הגדר נפרצה"
+
+msgid "Link lost"
+msgstr "הקישור אבד"
+
+msgid "Link regained"
+msgstr "הקישור חזר"
+
+msgctxt "spoken alert: the new flight mode"
+msgid "Mode {mode}"
+msgstr "מצב {mode}"
+
+msgid "Vehicle {sysid}, {line}"
+msgstr "כלי {sysid}, {line}"
+
+msgctxt "spoken alert: waypoint reached"
+msgid "Waypoint {wp}"
+msgstr "נקודת ציון {wp}"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} feet"
+msgstr "{length} רגל"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} meters"
+msgstr "{length} מטרים"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} miles"
+msgstr "{length} מיילים"
+
+msgctxt "spoken: not a whole number"
+msgid "{length} nautical miles"
+msgstr "{length} מיילים ימיים"
+
+msgid "{n} foot"
+msgid_plural "{n} feet"
+msgstr[0] "{n} רגל"
+msgstr[1] "{n} רגל"
+msgstr[2] "{n} רגל"
+
+msgid "{n} meter"
+msgid_plural "{n} meters"
+msgstr[0] "{n} מטר"
+msgstr[1] "{n} מטרים"
+msgstr[2] "{n} מטרים"
+
+msgid "{n} mile"
+msgid_plural "{n} miles"
+msgstr[0] "{n} מייל"
+msgstr[1] "{n} מיילים"
+msgstr[2] "{n} מיילים"
+
+msgid "{n} nautical mile"
+msgid_plural "{n} nautical miles"
+msgstr[0] "{n} מייל ימי"
+msgstr[1] "{n} מיילים ימיים"
+msgstr[2] "{n} מיילים ימיים"

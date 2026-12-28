@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Confirm"
+msgstr "確認"
+
+msgid "Confirm {labelText}?"
+msgstr "{labelText}を実行しますか?"
+
+msgid "Hold {holdSecs} s"
+msgstr "{holdSecs}秒長押し"
+
+msgid "Press and hold for {holdSecs} s (letting go cancels)"
+msgstr "{holdSecs}秒間押し続けてください(離すとキャンセル)"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "機体がディスアーム中のときだけ使えます(設定 › 確認方法)"

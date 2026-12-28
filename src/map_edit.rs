@@ -3,6 +3,7 @@
 //! `mission::map_menu`, the lines and areas in `mission::draw`. On FLIGHT nothing can be changed.
 //! As the app's src/panels/plan/PlanMode.tsx.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -947,12 +948,12 @@ impl MissionLayer {
         let digits = if step < 1.0 { 1 } else { 0 };
         let alt = u.format(Quantity::Alt, value, digits);
         match hit {
-            Hit::Fence(_) => format!("Radius {}", u.format(Quantity::Dist, value, digits)),
-            Hit::Station(_) => format!("Antenna {alt} above the ground"),
+            Hit::Fence(_) => tr!("Radius {radius}", radius = u.format(Quantity::Dist, value, digits)),
+            Hit::Station(_) => tr!("Antenna {height} above the ground", height = alt),
             _ => {
                 let frame = hit.row().and_then(|(k, r)| plan.doc(k).rows().get(r)).map_or(0, |r| r.item.frame);
-                let name = table::FRAMES.iter().find(|f| f.0 == frame).map(|f| f.2);
-                format!("{alt} ({})", name.map_or_else(|| format!("Frame {frame}"), Into::into))
+                let name = table::FRAMES.iter().find(|f| f.0 == frame).map(|f| f.2.tr());
+                format!("{alt} ({})", name.map_or_else(|| tr!("Frame {frameId}", frameId = frame), Into::into))
             }
         }
     }

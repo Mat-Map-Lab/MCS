@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "clear the message list"
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Copy all messages"
+msgstr "Копіювати всі повідомлення"
+
+msgid "Copy message"
+msgstr "Копіювати повідомлення"
+
+msgid "Empty this panel's list"
+msgstr "Очистити список цієї панелі"
+
+msgid "Errors only"
+msgstr "Лише помилки"
+
+msgid "Everything"
+msgstr "Усе"
+
+msgid "Info and above"
+msgstr "Інформаційні й вище"
+
+msgid "No messages."
+msgstr "Немає повідомлень."
+
+msgctxt "messages filter: which severities to show"
+msgid "Show"
+msgstr "Показати"
+
+msgid "Warnings and errors"
+msgstr "Попередження й помилки"

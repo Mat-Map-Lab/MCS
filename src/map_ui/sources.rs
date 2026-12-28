@@ -3,6 +3,7 @@
 //! cache has their tiles or their downloads are on. The user's own tile servers join their kind, or
 //! the overlays (overlays.rs).
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -39,12 +40,12 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Satellite => "Satellite",
-            Self::Hybrid => "Hybrid",
-            Self::Street => "Street map",
-            Self::Topo => "Topographic",
-            Self::Sectional => "FAA VFR Sectional",
-            Self::Custom => "Other",
+            Self::Satellite => tr!("map kind" => "Satellite"),
+            Self::Hybrid => tr!("map kind: satellite with labels" => "Hybrid"),
+            Self::Street => tr!("Street map"),
+            Self::Topo => tr!("map kind" => "Topographic"),
+            Self::Sectional => tr!("FAA VFR Sectional"),
+            Self::Custom => tr!("map kind: the user's own tile servers" => "Other"),
         }
     }
 }
@@ -125,7 +126,13 @@ fn built_in() -> Vec<MapType> {
     };
     let (google_sat, labels) = (google("GoogleSatelliteMap"), google(LABELS));
     vec![
-        one(DEFAULT, Kind::Satellite, "Open (Sentinel-2, USGS)", &[EOX, USGS], false),
+        one(
+            DEFAULT,
+            Kind::Satellite,
+            tr!("map source: open data" => "Open (Sentinel-2, USGS)"),
+            &[EOX, USGS],
+            false,
+        ),
         one("google-sat", Kind::Satellite, "Google", std::slice::from_ref(&google_sat), true),
         one("bing-sat", Kind::Satellite, "Bing", &[bing("BingSatelliteMap")], true),
         one("google-hybrid", Kind::Hybrid, "Google", &[google_sat.clone(), labels], true),
